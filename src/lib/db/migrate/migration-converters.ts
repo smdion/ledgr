@@ -73,10 +73,12 @@ export type DataConverter = {
    *  (it adds what the converter writes). */
   readonly runs: "beforeSql" | "afterSql";
   /** The tables it may insert into (grows) or delete from (shrinks): the
-   *  runners refuse any other, and scripts/test-migration.sh allows these. */
+   *  runners refuse any other, and scripts/test-migration.sh allows these.
+   *  `drops`: the tables its tag's SQL drops, which that check requires gone. */
   readonly rowCounts?: {
     readonly grows?: readonly string[];
     readonly shrinks?: readonly string[];
+    readonly drops?: readonly string[];
   };
   /** Idempotent: gates on structure or a closed set, rewrites in place only
    *  as a projection, never infers "done" or a unit from a magnitude (DESIGN

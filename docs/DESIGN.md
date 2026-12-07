@@ -1048,6 +1048,9 @@ SQLite and PostgreSQL).
   other; the release gate's row-count check reads the same lists), and an
   insert names every column but `id`: a restore writes NULL, not the
   column's default, for one it leaves out.
+  A tag whose SQL drops a table names it in `rowCounts.drops`. The
+  row-count check then requires that table gone, and fails on any other
+  table gone (`scripts/row-count-changes.awk`).
   The tag logs one line per phase with the counts.
 - **Refusing the start:** rows a converter can't convert without changing
   what they read as make it throw `ConverterRefusal` with a code it

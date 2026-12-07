@@ -230,8 +230,8 @@ fi
 
 # Reference tables may gain rows (the tax-data reconcile), never lose them;
 # app_settings gains the upgrade-backup flag; a pending migration's
-# converters or plain SQL may grow or shrink the tables they declare. Every other table
-# is unchanged.
+# converters or plain SQL may grow, shrink or drop the tables they declare. Every other table
+# is unchanged (scripts/row-count-changes.awk).
 REFERENCE_TABLES="contribution_limits tax_brackets ltcg_brackets irmaa_brackets fpl_by_household tax_params"
 if [[ "$DIALECT" == postgresql ]]; then
   TABLES_SQL="SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'app_settings'"
@@ -366,20 +366,8 @@ while IFS='|' read -r t way; do
   [[ -z "$t" ]] && continue
   warn "$t ($way, allowed by a pending tag): $(count_of "$t" "$COUNTS_BEFORE") → $(count_of "$t" "$COUNTS_AFTER")"
 done <<< "$ALLOWED"
-CHANGED=$(awk -F'|' -v refs=" $REFERENCE_TABLES " '
-  FILENAME == ARGV[1] { allow[$1 "|" $2] = 1; next }
-  FILENAME == ARGV[2] { before[$1] = $2; next }
-  { after[$1] = $2 }
-  END {
-    for (t in before) {
-      if (!(t in after)) { print t ": " before[t] " → table gone"; continue }
-      b = before[t] + 0; a = after[t] + 0
-      if (a == b) continue
-      if (a > b && (allow[t "|grows"] || index(refs, " " t " "))) continue
-      if (a < b && allow[t "|shrinks"]) continue
-      print t ": " b " → " a
-    }
-  }' <(echo "$ALLOWED") <(echo "$COUNTS_BEFORE") <(echo "$COUNTS_AFTER"))
+CHANGED=$(awk -F'|' -v refs=" $REFERENCE_TABLES " -f "$REPO/scripts/row-count-changes.awk" \
+  <(echo "$ALLOWED") <(echo "$COUNTS_BEFORE") <(echo "$COUNTS_AFTER"))
 if [[ -n "$CHANGED" ]]; then
   err "Row counts changed where nothing allows it (see /tmp/ledgr-migrate.log):"
   echo "$CHANGED" >&2

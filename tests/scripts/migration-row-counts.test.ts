@@ -70,6 +70,17 @@ describe("rowCountAllowances", () => {
     ).toEqual(["budget_api_cache|shrinks", "savings_monthly|grows"]);
   });
 
+  it("lists a pending tag's declared drops as `table|dropped`", () => {
+    const folder = journal(["0001_a", "0002_b"]);
+    const registry = {
+      "0001_a": converter({ drops: ["applied_drop"] }),
+      "0002_b": converter({ shrinks: ["app_settings"], drops: ["old_table"] }),
+    };
+    expect(
+      rowCountAllowances(folder, new Set([hash("0001_a")]), registry, {}),
+    ).toEqual(["app_settings|shrinks", "old_table|dropped"]);
+  });
+
   it("allows nothing when every tag is recorded or declares nothing", () => {
     const folder = journal(["0001_a"]);
     const registry = { "0001_a": converter({ grows: ["t"] }) };
