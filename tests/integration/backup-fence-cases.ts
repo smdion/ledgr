@@ -922,6 +922,53 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
+  it("a backup with a person and no flag keeps today's true flag, so deleting every person after even the CLI's import leaves the first-admin gate closed", async () => {
+    const { db, done } = await fresh();
+    try {
+      const {
+        schema,
+        exportBackup,
+        importBackup,
+        createVersion,
+        restoreVersion,
+      } = await app();
+      const { firstRunState } = await import("@/server/data/first-run");
+      await db.delete(schema.localAdmins); // an Authentik-only install
+      await db
+        .delete(schema.appSettings)
+        .where(eq(schema.appSettings.key, "onboarding_completed"));
+      await db
+        .insert(schema.people)
+        .values({ name: "Robin", dateOfBirth: "1990-06-15" });
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      );
+      const version = await createVersion(db, {
+        name: "person, no flag",
+        type: "manual",
+        createdBy: "test",
+      });
+      // As the first-admin latch tag leaves an upgraded install.
+      await db
+        .insert(schema.appSettings)
+        .values({ key: "onboarding_completed", value: true });
+
+      for (const by of [admin, notAdmin])
+        for (const restore of [
+          () => importBackup(db, backup, by),
+          () => restoreVersion(db, version.id, by),
+        ]) {
+          await restore();
+          await db.delete(schema.people);
+          expect(await firstRunState(db as never)).toEqual({
+            adminNeeded: false,
+          });
+        }
+    } finally {
+      await done();
+    }
+  });
+
   it("a non-admin restore keeps today's mappings and linked column where they name the same restored row, and takes the version's elsewhere", async () => {
     const { db, done } = await fresh();
     try {

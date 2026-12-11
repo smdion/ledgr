@@ -148,6 +148,23 @@ describe("after a restore", () => {
       });
     }));
 
+  it("stays closed after the last person is deleted, when a version with a person and no flag is restored on an Authentik install", () =>
+    withCtx(async (ctx) => {
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
+      await seedPerson(ctx.db, "Robin");
+      const version = await ctx.caller.version.create({ name: "no flag" });
+      // As the first-admin latch tag leaves an upgraded install.
+      ctx.db
+        .insert(schema.appSettings)
+        .values({ key: "onboarding_completed", value: true })
+        .run();
+      await ctx.caller.version.restore({ id: version.id });
+      ctx.db.delete(schema.people).run();
+      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
+        adminNeeded: false,
+      });
+    }));
+
   it("is closed when the restored version holds a local admin", () =>
     withCtx(async (ctx) => {
       seedLocalAdmin(ctx);

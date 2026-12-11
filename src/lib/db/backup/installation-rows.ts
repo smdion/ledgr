@@ -111,7 +111,8 @@ function onboardingFlagIn(settings: Row[]): boolean | null {
 }
 
 /** A true onboarding flag row when onboarding keeps the first-admin gate
- *  closed today but wouldn't with the backup's rows; else null. */
+ *  closed today but wouldn't with the backup's rows; else null. A gate today's
+ *  flag closes stays closed only by the backup's flag, not by its people. */
 async function finishedOnboarding(
   settings: Row[],
   tables: Record<string, unknown[]>,
@@ -122,7 +123,7 @@ async function finishedOnboarding(
   const people = flag === null && (await today("people")).length > 0;
   if (!onboardingClosesGate(flag, people)) return null;
   const theirFlag = onboardingFlagIn(rowsOf(tables["app_settings"]));
-  const theirPeople = rowsOf(tables["people"]).length > 0;
+  const theirPeople = flag !== true && rowsOf(tables["people"]).length > 0;
   if (onboardingClosesGate(theirFlag, theirPeople)) return null;
   // The backup's form: JSON text for a SQLite source, parsed for PostgreSQL's.
   const asText = sourceDialect === "sqlite";
