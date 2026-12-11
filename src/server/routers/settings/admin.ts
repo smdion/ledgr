@@ -26,6 +26,7 @@ import {
   SK_ROTH_IRA_DIRECT_MARGIN,
   SK_HSA_CASH_BUFFER,
   SK_TAX_FILING_STATUS,
+  SK_CHAT_USAGE,
 } from "@/lib/constants/settings-keys";
 import { currentGlidePathSchema } from "@/lib/pure/simulation/current-glide-path";
 import {
@@ -172,7 +173,7 @@ export const adminProcedures = {
 
   // ══ APP SETTINGS ══
   appSettings: createTRPCRouter({
-    /** Every app setting, by key; the RBAC group keys only for an admin. */
+    /** Every app setting by key, but chat_usage (each person's chat count); the RBAC keys only for an admin. */
     list: protectedProcedure.query(async ({ ctx }) => {
       const stored = await ctx.db
         .select()
@@ -181,9 +182,10 @@ export const adminProcedures = {
       const isAdmin = ctx.session.user.role === "admin";
       return readableSettingRows(stored).filter(
         (r) =>
-          isAdmin ||
-          (!r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
-            r.key !== RBAC_ADMIN_GROUP_KEY),
+          r.key !== SK_CHAT_USAGE &&
+          (isAdmin ||
+            (!r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
+              r.key !== RBAC_ADMIN_GROUP_KEY)),
       );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
@@ -246,10 +248,7 @@ export const adminProcedures = {
      *  server, so two admins changing different items both stick). */
     setDismissal: adminProcedure
       .input(
-        z.object({
-          id: dismissalIdSchema,
-          value: dismissalSchema.nullable(),
-        }),
+        z.object({ id: dismissalIdSchema, value: dismissalSchema.nullable() }),
       )
       .mutation(({ ctx, input }) =>
         mergeSettingAtomically(ctx.db, SK_RECOMMENDATION_DISMISSALS, (stored) =>

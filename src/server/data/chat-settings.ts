@@ -12,8 +12,10 @@ import {
   SK_CHAT_ENABLED,
   SK_CHAT_MODEL,
   SK_CHAT_TOOL_CALL_CAP,
+  SK_CHAT_USAGE,
 } from "@/lib/constants/settings-keys";
 import { readStoredShape, storedValueLog } from "@/lib/db/stored-shape";
+import { chatUsageSchema } from "./chat-usage";
 
 const chatSettingFields = {
   enabled: {
@@ -44,11 +46,14 @@ export type ChatSettings = {
   [K in keyof Fields]: z.output<Fields[K]["shape"]>;
 };
 
-/** Each chat setting's shape, by key: settings.appSettings.upsert checks writes against it. */
-export const CHAT_SETTING_SHAPES: Record<string, z.ZodType> =
-  Object.fromEntries(
+/** Each chat setting's shape, by key, the daily counts' included:
+ *  settings.appSettings.upsert checks writes against it. */
+export const CHAT_SETTING_SHAPES: Record<string, z.ZodType> = {
+  ...Object.fromEntries(
     Object.values(chatSettingFields).map((f) => [f.key, f.shape]),
-  );
+  ),
+  [SK_CHAT_USAGE]: chatUsageSchema,
+};
 
 /** The chat's settings, each stored value or its default. */
 export async function loadChatSettings(db: DbOrTx): Promise<ChatSettings> {

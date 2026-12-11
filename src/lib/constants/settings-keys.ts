@@ -114,6 +114,8 @@ export const SK_CHAT_ENABLED = "chat_enabled";
 export const SK_CHAT_MODEL = "chat_model";
 export const SK_CHAT_DAILY_QUESTION_CAP = "chat_daily_question_cap";
 export const SK_CHAT_TOOL_CALL_CAP = "chat_tool_call_cap";
+/** Today's question count per person (server/data/chat-usage.ts); never listed. */
+export const SK_CHAT_USAGE = "chat_usage";
 
 // ── Reset ───────────────────────────────────────────────────────────
 
