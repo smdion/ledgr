@@ -4,8 +4,8 @@
 // No import from migration-converters.ts, which registers this one.
 import { isEmpty, type Row, type Update } from "./converter-rows";
 import {
-  householdRows,
-  primaryPersonId,
+  pairKey,
+  retirementTagRows,
   rowsOf,
 } from "./v0112-retirement-one-source";
 
@@ -26,9 +26,6 @@ const DROPPED_COLUMNS = [
   SS_START_AGE,
 ] as const;
 
-const pairKey = (profileId: unknown, personId: unknown) =>
-  `${String(profileId)}:${String(personId)}`;
-
 /** A person's own settings row's amount, when it holds a number: never another person's. */
 const ownAmount = (own: Row | undefined) =>
   own && Number.isFinite(parseFloat(String(own[SS_AMOUNT])))
@@ -44,31 +41,13 @@ export const RETIREMENT_PERSON_VALUES_CONVERTER = {
   convert: (
     tables: Readonly<Record<string, readonly unknown[] | undefined>>,
   ) => {
-    const people = [...rowsOf(tables, "people")].sort(
-      (a, b) => Number(a["id"]) - Number(b["id"]),
-    );
-    const profiles = new Set(
-      rowsOf(tables, "retirement_profiles").map((p) => p["id"]),
-    );
-    const settings = rowsOf(tables, SETTINGS).filter(
-      (s) => !isEmpty(s["profile_id"]) && SS_START_AGE in s,
-    );
-    const own = new Map(
-      settings.map((s) => [pairKey(s["profile_id"], s["person_id"]), s]),
-    );
-    const personRows = new Map(
-      rowsOf(tables, PERSON_ROWS).map((r) => [
-        pairKey(r["profile_id"], r["person_id"]),
-        r,
-      ]),
-    );
+    const { people, households, own, personRows, noProfile } =
+      retirementTagRows(tables, SS_START_AGE);
     const updates: Update[] = [];
     const inserts: { table: string; row: Row }[] = [];
     let startAges = 0;
     let amounts = 0;
-    const households = householdRows(settings, primaryPersonId(people));
     for (const [profileId, household] of households) {
-      if (!profiles.has(profileId)) continue;
       for (const person of people) {
         const key = pairKey(profileId, person["id"]);
         const amount = ownAmount(own.get(key));
@@ -104,9 +83,6 @@ export const RETIREMENT_PERSON_VALUES_CONVERTER = {
           updates.push({ table: PERSON_ROWS, id: Number(row["id"]), set });
       }
     }
-    const noProfile = rowsOf(tables, SETTINGS).filter(
-      (s) => isEmpty(s["profile_id"]) && SS_START_AGE in s,
-    ).length;
     return {
       updates,
       ...(inserts.length > 0 && { inserts }),
