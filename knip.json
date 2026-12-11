@@ -8,6 +8,7 @@
     "drizzle-sqlite.config.ts!",
     "src/lib/db/schema.ts!",
     "src/server/auth.ts!",
+    "src/server/tools/index.ts!",
     "src/lib/config/enum-values.ts!",
     "src/lib/config/enum-values.schema.ts!",
     "src/lib/db/shapes/json-schemas.ts!",

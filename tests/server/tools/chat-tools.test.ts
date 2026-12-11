@@ -1,0 +1,132 @@
+/**
+ * The chat's five tools (src/server/tools/): each runs its query as the
+ * signed-in person and sends the model a summary with its units, years
+ * rather than ages, and no year-by-year rows.
+ */
+import "../../routers/setup-mocks";
+import { describe, it, expect, afterEach } from "vitest";
+import * as schema from "@/lib/db/schema-sqlite";
+import type { Context } from "@/server/trpc";
+import { chatTools } from "@/server/tools";
+import {
+  seedContributionAccount,
+  seedFirstProfileWithRaise,
+  seedStandardDataset,
+  viewerSession,
+} from "../../routers/setup";
+import { createTestCaller } from "../../routers/setup-app";
+
+const TOOL_NAMES = [
+  "project_retirement",
+  "net_worth_history",
+  "paycheck",
+  "budget",
+  "coast_fire",
+];
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups) c();
+  cleanups = [];
+});
+
+/** A viewer's request context on a fresh database, and its seed handle. */
+async function household() {
+  const { db, rawDb, cleanup } = await createTestCaller(viewerSession);
+  cleanups.push(cleanup);
+  const ctx: Context = { db: rawDb, session: viewerSession, demoSchema: null };
+  return { db, ctx };
+}
+
+/** Every tool's answer, by tool name, after one model turn calls them all. */
+async function callAll(ctx: Context) {
+  const outcomes = await chatTools.run(
+    ctx,
+    TOOL_NAMES.map((name) => ({ name, input: {} })),
+  );
+  return Object.fromEntries(TOOL_NAMES.map((n, i) => [n, outcomes[i]]));
+}
+
+describe("the chat's tools", () => {
+  it("are the five, each taking an empty input the model can fill", () => {
+    expect(chatTools.definitions.map((d) => d.name)).toEqual(TOOL_NAMES);
+    for (const d of chatTools.definitions)
+      expect(d.input_schema).toMatchObject({
+        type: "object",
+        additionalProperties: false,
+      });
+  });
+
+  it("answer a set-up household with summaries, years and no ages", async () => {
+    const { db, ctx } = await household();
+    const { personId, perfAcctId } = seedStandardDataset(db);
+    db.insert(schema.retirementSettings)
+      .values({
+        personId,
+        retirementAge: 62,
+        endAge: 92,
+        returnAfterRetirement: "0.045",
+        annualInflation: "0.025",
+      })
+      .run();
+    seedFirstProfileWithRaise(db, "0.03");
+    db.insert(schema.returnRateTable)
+      .values([
+        { age: 30, rateOfReturn: "0.06" },
+        { age: 62, rateOfReturn: "0.045" },
+      ])
+      .run();
+    seedContributionAccount(db, {
+      personId,
+      performanceAccountId: perfAcctId,
+    });
+
+    const answers = await callAll(ctx);
+    for (const name of TOOL_NAMES)
+      expect(answers[name], name).toMatchObject({ ok: true });
+    const text = JSON.stringify(answers);
+    expect(text).not.toMatch(/"(age|averageAge|primaryBirthYear)":/);
+    expect(text).not.toContain("projectionByYear");
+
+    expect(answers.project_retirement).toMatchObject({
+      content: {
+        ready: true,
+        units: expect.stringContaining("Nominal"),
+        retirementYear: expect.any(Number),
+        atRetirement: { year: expect.any(Number) },
+        assumptionsUsed: { annualInflation: 0.025, returnRateNow: 0.06 },
+        warnings: expect.any(Array),
+      },
+    });
+    expect(answers.coast_fire).toMatchObject({
+      content: { ready: true, answer: expect.any(String) },
+    });
+    expect(answers.net_worth_history).toMatchObject({
+      content: { years: expect.arrayContaining([expect.any(Object)]) },
+    });
+    expect(answers.paycheck).toMatchObject({
+      content: {
+        people: [{ name: "Test Person", perCheck: expect.any(Object) }],
+      },
+    });
+    expect(answers.budget).toMatchObject({
+      content: {
+        ready: true,
+        profile: "Main Budget",
+        columns: [{ label: "Standard", totalMonthly: 2800 }],
+      },
+    });
+  });
+
+  it("answer an empty household as not set up, never failing", async () => {
+    const { ctx } = await household();
+    const answers = await callAll(ctx);
+    for (const name of TOOL_NAMES)
+      expect(answers[name], name).toMatchObject({ ok: true });
+    expect(answers.project_retirement).toMatchObject({
+      content: { ready: false },
+    });
+    expect(answers.coast_fire).toMatchObject({ content: { ready: false } });
+    expect(answers.budget).toMatchObject({ content: { ready: false } });
+  });
+});

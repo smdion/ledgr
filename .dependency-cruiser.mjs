@@ -38,6 +38,8 @@ const LAYERS = {
   data: "^src/server/data/",
   services: "^src/server/services/",
   routers: "^src/server/routers/",
+  // Chat tools: each calls one query through the person's caller.
+  tools: "^src/server/tools/",
   serverCore:
     "^src/server/(trpc|auth|auth\\.config|trpc-server|mutation-events)\\.ts$",
   // Sign-in helpers below the server core: the environment and local admins.
@@ -183,9 +185,35 @@ const config = {
         "A src/server/ file outside every layer is checked by no direction rule (it could import routers): add its folder to LAYERS.",
       from: {
         path: "^src/server/",
-        pathNot: [L.data, L.services, L.routers, L.serverCore, L.serverAuth],
+        pathNot: [
+          L.data,
+          L.services,
+          L.routers,
+          L.tools,
+          L.serverCore,
+          L.serverAuth,
+        ],
       },
       to: {},
+    },
+    {
+      name: "tools-only-through-the-caller",
+      severity: "error",
+      comment:
+        "A tool reads through the app router's caller, so the session, demo and permission checks run; never a router, data, service or the database directly.",
+      from: { path: L.tools },
+      to: {
+        path: `${L.routers}|${L.data}|${L.services}|^src/lib/db/(?!${SHAPE_FILES})`,
+        pathNot: "^src/server/routers/index\\.ts$",
+      },
+    },
+    {
+      name: "nothing-below-imports-tools",
+      severity: "error",
+      from: {
+        path: [L.data, L.services, L.routers, L.serverCore, L.serverAuth],
+      },
+      to: { path: L.tools },
     },
     {
       name: "lib-files-in-a-layer",
