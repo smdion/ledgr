@@ -46,7 +46,7 @@ This is the architectural foundation. Every data model, UI component, and calcul
 2. **Entities are generic, not special-cased.** Contribution accounts are one generic system — adding a 529 plan is one config entry, not new code (the target; see RULES.md § Known Gaps).
 3. **Budget profiles are fully user-created.** Not hard-wired scenarios.
 4. **Savings buckets are user-defined.** Users can add, rename, archive, or remove goals.
-5. **Retirement scenarios are fully composable.** Different withdrawal rates, target incomes, start years — all mix-and-match.
+5. **Retirement Profiles are user-created and independent.** Each holds its own assumptions: withdrawal strategy, Retirement budget, FI rate and each person's ages. A Plan is a saved set of profiles, one of each kind.
 6. **The calculation engine is modular.** Each calculator takes inputs and returns outputs with no hidden dependencies.
 7. **Job changes are a first-class event.** Old job gets an end date, new job starts. Historical data preserved.
 8. **Year-over-year limits are versioned.** IRS limits, tax brackets — all keyed by year in the DB. Figures set by law and not indexed (the NIIT thresholds, penalty rates and ages, the RMD table) live in code, each cited (`src/lib/config/`, `lib/constants.ts`); Settings → Reference Data → Fixed by law lists the single figures (`lib/config/fixed-by-law.ts`).
