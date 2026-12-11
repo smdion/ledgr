@@ -97,9 +97,16 @@ describe("prunePreUpgradeBackups", () => {
 
 describe("preUpgradeBackupTables (PostgreSQL's pre-upgrade backup)", () => {
   it("holds every versioned table, and a table a tag drops while the database still has it", () => {
-    expect(preUpgradeBackupTables(new Set())).toEqual(VERSION_TABLE_NAMES);
-    expect(
-      preUpgradeBackupTables(new Set(["retirement_budget_overrides"])),
-    ).toEqual([...VERSION_TABLE_NAMES, "retirement_budget_overrides"]);
+    // Containment, not order: a later tag that declares a drop changes the list.
+    expect(preUpgradeBackupTables(new Set())).toEqual(
+      expect.arrayContaining([...VERSION_TABLE_NAMES]),
+    );
+    const withDropped = preUpgradeBackupTables(
+      new Set(["retirement_budget_overrides"]),
+    );
+    expect(withDropped).toEqual(
+      expect.arrayContaining([...VERSION_TABLE_NAMES]),
+    );
+    expect(withDropped).toContain("retirement_budget_overrides");
   });
 });
