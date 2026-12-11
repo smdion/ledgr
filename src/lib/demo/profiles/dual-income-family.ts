@@ -218,7 +218,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   ],
 
   savingsMonthly: [
-    // Emergency Fund: grew from $15,000 to $20,000 over 12 months
     { goalName: "Emergency Fund", monthDate: "2025-04-01", balance: "15000" },
     { goalName: "Emergency Fund", monthDate: "2025-05-01", balance: "15450" },
     { goalName: "Emergency Fund", monthDate: "2025-06-01", balance: "15900" },
@@ -231,7 +230,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { goalName: "Emergency Fund", monthDate: "2026-01-01", balance: "19100" },
     { goalName: "Emergency Fund", monthDate: "2026-02-01", balance: "19550" },
     { goalName: "Emergency Fund", monthDate: "2026-03-01", balance: "20000" },
-    // Kids College: grew from $5,000 to $8,000 over 12 months
     { goalName: "Kids College", monthDate: "2025-04-01", balance: "5000" },
     { goalName: "Kids College", monthDate: "2025-05-01", balance: "5270" },
     { goalName: "Kids College", monthDate: "2025-06-01", balance: "5550" },
@@ -244,7 +242,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { goalName: "Kids College", monthDate: "2026-01-01", balance: "7450" },
     { goalName: "Kids College", monthDate: "2026-02-01", balance: "7730" },
     { goalName: "Kids College", monthDate: "2026-03-01", balance: "8000" },
-    // Family Vacation: grew from $1,000 to $3,000 over 12 months
     { goalName: "Family Vacation", monthDate: "2025-04-01", balance: "1000" },
     { goalName: "Family Vacation", monthDate: "2025-05-01", balance: "1180" },
     { goalName: "Family Vacation", monthDate: "2025-06-01", balance: "1360" },
@@ -257,7 +254,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { goalName: "Family Vacation", monthDate: "2026-01-01", balance: "2640" },
     { goalName: "Family Vacation", monthDate: "2026-02-01", balance: "2820" },
     { goalName: "Family Vacation", monthDate: "2026-03-01", balance: "3000" },
-    // Home Repairs (existing single snapshot)
     { goalName: "Home Repairs", monthDate: "2026-03-01", balance: "8500" },
   ],
 
@@ -480,6 +476,10 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     socialSecurityMonthly: "3200",
     ssStartAge: 67,
   },
+
+  perPersonRetirementSettings: [
+    { personName: "Taylor", socialSecurityMonthly: "3200", ssStartAge: 67 },
+  ],
 
   returnRates: [
     { age: 25, rateOfReturn: "0.08" },
