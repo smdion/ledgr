@@ -3,6 +3,7 @@
 import { z } from "zod/v4";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
+import { untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 
 const NOMINAL =
@@ -67,7 +68,7 @@ export const projectRetirement = defineTool({
         withdrawalStrategy: settings.withdrawalStrategy,
         filingStatus: settings.filingStatus,
       },
-      warnings: result.warnings,
+      warnings: untrustedAll(result.warnings),
     };
   },
 });
@@ -80,16 +81,17 @@ export const coastFire = defineTool({
   procedure: "projection.computeCoastFire",
   args: () => ({}),
   shape: (out) => {
+    const notes = untrustedAll(out.notes);
     if (!out.result) {
       const why = "notConfigured" in out ? out.notConfigured : undefined;
-      return { ...notReady(why), notes: out.notes };
+      return { ...notReady(why), notes };
     }
     const r = out.result;
     if (r.status === "unreachable")
       return {
         ready: true as const,
         answer: r.retired ? "retiredPlanFails" : "notReachable",
-        notes: out.notes,
+        notes,
       };
     return {
       ready: true as const,
@@ -99,7 +101,7 @@ export const coastFire = defineTool({
       sustainableWithdrawalAtRetirement: r.sustainableWithdrawalToday,
       spendingAtRetirement: r.projectedExpensesAtRetirementToday,
       retirementBalanceAtEnd: r.endRetirementBalanceToday,
-      notes: out.notes,
+      notes,
     };
   },
 });

@@ -1,0 +1,176 @@
+/**
+ * What the chat sends the model of a household's own text
+ * (src/server/tools/privacy.ts): typed text capped and marked untrusted,
+ * account-number-like digit runs masked everywhere, memos dropped, and a
+ * TRPCError's own message never sent.
+ */
+import "../../routers/setup-mocks";
+import { describe, it, expect, afterEach } from "vitest";
+import { TRPCError } from "@trpc/server";
+import { eq } from "drizzle-orm";
+import { z } from "zod/v4";
+import * as schema from "@/lib/db/schema-sqlite";
+import type { Context } from "@/server/trpc";
+import { chatTools } from "@/server/tools";
+import {
+  LABEL_LIMIT,
+  maskNumbers,
+  shareable,
+  untrusted,
+} from "@/server/tools/privacy";
+import { createToolRegistry, defineTool } from "@/server/tools/registry";
+import {
+  seedBudgetItem,
+  seedStandardDataset,
+  viewerSession,
+} from "../../routers/setup";
+import { createTestCaller } from "../../routers/setup-app";
+
+const HIDDEN = "[number hidden]";
+const CARD = "4111 1111 1111 1111";
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups) c();
+  cleanups = [];
+});
+
+async function household() {
+  const { db, rawDb, cleanup } = await createTestCaller(viewerSession);
+  cleanups.push(cleanup);
+  const ctx: Context = { db: rawDb, session: viewerSession, demoSchema: null };
+  return { db, ctx };
+}
+
+describe("untrusted", () => {
+  it("masks an account number, however it is written", () => {
+    for (const written of [CARD, "4111-1111-1111-1111", "000123456789"])
+      expect(untrusted(`Visa ${written} payoff`, 80)).toEqual({
+        untrusted: `Visa ${HIDDEN} payoff`,
+      });
+    expect(untrusted("Checking 12345", 80).untrusted).toBe(
+      `Checking ${HIDDEN}`,
+    );
+  });
+
+  it("keeps short numbers, amounts and dates", () => {
+    const text =
+      "Card ending 1234: $125000 due 2026-12-11, 2026-2030 plan, $1,234,567";
+    expect(untrusted(text, 200).untrusted).toBe(text);
+  });
+
+  it("keeps a number after '$', so an engine warning keeps its amounts", () => {
+    // The trade-off: a name typed with "$" before an account number passes.
+    expect(maskNumbers("MAGI $87000 over the cliff")).toBe(
+      "MAGI $87000 over the cliff",
+    );
+    expect(maskNumbers("Checking $12345678")).toBe("Checking $12345678");
+  });
+
+  it("caps long text at the limit, after masking", () => {
+    const capped = untrusted(`${"x".repeat(70)} ${CARD}`, 75).untrusted;
+    expect(Array.from(capped)).toHaveLength(75);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(capped).not.toMatch(/\d/);
+    expect(untrusted("short", 75).untrusted).toBe("short");
+  });
+});
+
+describe("shareable", () => {
+  it("drops every memo and masks every string, at any depth", () => {
+    expect(
+      shareable({
+        memo: "secret",
+        rows: [{ Memos: ["x"], label: `Loan ${CARD}`, amount: 12345678 }],
+        nested: { note: `acct 98765432`, when: "2026-01-02" },
+      }),
+    ).toEqual({
+      rows: [{ label: `Loan ${HIDDEN}`, amount: 12345678 }],
+      nested: { note: `acct ${HIDDEN}`, when: "2026-01-02" },
+    });
+    expect(maskNumbers("routing 021000021")).toBe(`routing ${HIDDEN}`);
+  });
+});
+
+describe("a tool's answer as it leaves", () => {
+  const leaky = (shape: () => unknown) =>
+    createToolRegistry([
+      defineTool({
+        name: "count_settings",
+        description: "A shaper under test.",
+        input: z.strictObject({}),
+        procedure: "settings.appSettings.list",
+        shape,
+      }),
+    ]);
+
+  it("carries no memo and no account number, whatever the shaper returns", async () => {
+    const { ctx } = await household();
+    const [outcome] = await leaky(() => ({
+      items: [{ memo: "paid from 99887766", label: `Card ${CARD}` }],
+    })).run(ctx, [{ name: "count_settings", input: {} }]);
+    expect(outcome).toEqual({
+      ok: true,
+      content: { items: [{ label: `Card ${HIDDEN}` }] },
+    });
+  });
+
+  it("never carries a TRPCError's own message", async () => {
+    const { ctx } = await household();
+    const [outcome] = await leaky(() => {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: `No account ${CARD} for Alex`,
+      });
+    }).run(ctx, [{ name: "count_settings", input: {} }]);
+    expect(outcome).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+      error: "NOT_FOUND",
+    });
+  });
+});
+
+describe("the five tools' household text", () => {
+  it("is marked untrusted, capped and masked", async () => {
+    const { db, ctx } = await household();
+    const { personId, profileId } = seedStandardDataset(db);
+    db.update(schema.people)
+      .set({ name: `Alex ${CARD}` })
+      .where(eq(schema.people.id, personId))
+      .run();
+    seedBudgetItem(db, profileId, {
+      category: "Debt",
+      subcategory: `Visa ${CARD} ${"payoff ".repeat(30)}`,
+      amounts: [100],
+    });
+
+    const [paycheck, budget] = await chatTools.run(ctx, [
+      { name: "paycheck", input: {} },
+      { name: "budget", input: {} },
+    ]);
+    const text = JSON.stringify([paycheck, budget]);
+    expect(text).not.toContain("4111");
+    expect(paycheck).toMatchObject({
+      content: { people: [{ name: { untrusted: `Alex ${HIDDEN}` } }] },
+    });
+    const debt = JSON.stringify(budget).match(
+      /"label":\{"untrusted":"(Visa [^"]*)"\}/,
+    );
+    expect(debt?.[1]).toMatch(/^Visa \[number hidden\] payoff .*…$/);
+    expect(Array.from(debt?.[1] ?? "")).toHaveLength(LABEL_LIMIT);
+    expect(budget).toMatchObject({
+      content: {
+        profile: { untrusted: "Main Budget" },
+        columns: [
+          {
+            label: { untrusted: "Standard" },
+            categories: expect.arrayContaining([
+              expect.objectContaining({ name: { untrusted: "Debt" } }),
+            ]),
+          },
+        ],
+      },
+    });
+  });
+});

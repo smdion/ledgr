@@ -1,11 +1,21 @@
 /** The chat's tools for today's money: net worth by year end, each person's
  *  paycheck and the household's tax, and the active budget. */
 import { z } from "zod/v4";
+import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 
 /** A paycheck's deduction lines as name and amount per check. */
 function lines(deductions: readonly { name: string; amount: number }[]) {
-  return deductions.map(({ name, amount }) => ({ name, amount }));
+  return deductions.map(({ name, amount }) => ({
+    name: untrusted(name, LABEL_LIMIT),
+    amount,
+  }));
+}
+
+/** A budget column's label, or null where the profile names none. */
+function labelAt(labels: readonly string[], index: number) {
+  const label = labels[index];
+  return label === undefined ? null : untrusted(label, LABEL_LIMIT);
 }
 
 export const netWorthHistory = defineTool({
@@ -52,7 +62,7 @@ export const paycheck = defineTool({
       filingStatusSource: out.filingStatusSource,
     },
     people: out.people.map((p) => ({
-      name: p.person.name,
+      name: untrusted(p.person.name, LABEL_LIMIT),
       salary: p.salary,
       perCheck: p.paycheck && {
         payFrequency: p.paycheck.payFrequencyLabel,
@@ -72,7 +82,7 @@ export const paycheck = defineTool({
         netRegular: p.earnings.netRegular,
         netBonus: p.earnings.netBonus,
       },
-      warnings: p.paycheck?.warnings ?? [],
+      warnings: untrustedAll(p.paycheck?.warnings ?? []),
     })),
     household: {
       income: out.householdIncome && {
@@ -89,7 +99,10 @@ export const paycheck = defineTool({
         marginalRate: out.householdTax.marginalRate,
       },
     },
-    warnings: [...(out.householdTax?.warnings ?? []), ...out.unknownTypeNotes],
+    warnings: untrustedAll([
+      ...(out.householdTax?.warnings ?? []),
+      ...out.unknownTypeNotes,
+    ]),
   }),
 });
 
@@ -105,24 +118,24 @@ export const budget = defineTool({
     return {
       ready: true as const,
       units: "Monthly dollars, as entered (today's dollars).",
-      profile: out.profile.name,
+      profile: untrusted(out.profile.name, LABEL_LIMIT),
       netMonthlyIncome: out.netMonthlyIncome,
       columns: out.allColumnResults.map((column, index) => ({
-        label: out.columnLabels[index],
+        label: labelAt(out.columnLabels, index),
         totalMonthly: column.totalMonthly,
         essentialTotal: column.essentialTotal,
         discretionaryTotal: column.discretionaryTotal,
         categories: column.categories.map((c) => ({
-          name: c.name,
+          name: untrusted(c.name, LABEL_LIMIT),
           total: c.total,
           items: c.items.map((i) => ({
-            label: i.label,
+            label: untrusted(i.label, LABEL_LIMIT),
             amount: i.amount,
             essential: i.isEssential,
           })),
         })),
       })),
-      warnings: out.result.warnings,
+      warnings: untrustedAll(out.result.warnings),
     };
   },
 });

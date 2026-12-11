@@ -14,6 +14,7 @@ import { userMessageFor } from "@/lib/budget-api/errors";
 import { log } from "@/lib/logger";
 import { createCallerFactory, type Context } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
+import { maskNumbers, shareable } from "./privacy";
 
 type AppRecord = (typeof appRouter)["_def"]["record"];
 
@@ -130,6 +131,12 @@ function failure(tool: string, error: unknown): ToolOutcome {
   return refused("INTERNAL_SERVER_ERROR", "INTERNAL_SERVER_ERROR");
 }
 
+/** An outcome as it may leave: its content or its error text `shareable`. */
+function shared(outcome: ToolOutcome): ToolOutcome {
+  if (outcome.ok) return { ok: true, content: shareable(outcome.content) };
+  return { ...outcome, error: maskNumbers(outcome.error) };
+}
+
 /**
  * The registry over a set of tools. Refuses at load a malformed or duplicate
  * name, or a procedure that is not a query.
@@ -157,9 +164,9 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
     };
   });
 
-  /** Runs one model turn's tool calls as the request's person, one outcome
-   *  per call in order. `internal` is forced off, so every call spends that
-   *  person's rate limit; a failed call never stops the others. */
+  /** One model turn's calls as the request's person, one `shared` outcome
+   *  each, in order. `internal` is off, so each call spends the person's
+   *  rate limit; a failed call never stops the others. */
   async function run(
     ctx: Context,
     calls: readonly ToolCall[],
@@ -168,9 +175,11 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
     return Promise.all(
       calls.map(async (call) => {
         const [result] = await Promise.allSettled([runCall(caller, call)]);
-        return result.status === "fulfilled"
-          ? result.value
-          : failure(call.name, result.reason);
+        return shared(
+          result.status === "fulfilled"
+            ? result.value
+            : failure(call.name, result.reason),
+        );
       }),
     );
   }

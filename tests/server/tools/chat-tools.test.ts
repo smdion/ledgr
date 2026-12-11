@@ -106,14 +106,19 @@ describe("the chat's tools", () => {
     });
     expect(answers.paycheck).toMatchObject({
       content: {
-        people: [{ name: "Test Person", perCheck: expect.any(Object) }],
+        people: [
+          {
+            name: { untrusted: "Test Person" },
+            perCheck: expect.any(Object),
+          },
+        ],
       },
     });
     expect(answers.budget).toMatchObject({
       content: {
         ready: true,
-        profile: "Main Budget",
-        columns: [{ label: "Standard", totalMonthly: 2800 }],
+        profile: { untrusted: "Main Budget" },
+        columns: [{ label: { untrusted: "Standard" }, totalMonthly: 2800 }],
       },
     });
   });
