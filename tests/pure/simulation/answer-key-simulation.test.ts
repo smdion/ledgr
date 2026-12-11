@@ -69,7 +69,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
 
 const DEFLATE_BY_DATE =
   'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3, with D2)';
-const SUCCESS_ITEM = `v0.11 Simulation ""Success" isn't comparable across strategies and is misdescribed" (decision "'vs budget' compares delivered spending")`;
 
 // ---------------------------------------------------------------------------
 // The sampler's parts (random.ts)
@@ -398,29 +397,20 @@ describe('answer key: "vs budget" compares delivered spending', () => {
     // every retirement year (SIMULATION_SPENDING_STABILITY_THRESHOLD, Ledgr's
     // choice): year 3 is 20,000 / 40,000 = 50% and year 4 is 0%, so no
     // trial is stable: "vs budget" 0 of 5 = 0%, with year 3's ratio 0.5 and
-    // year 4's 0. Today `strategySpending` returns Fixed's target
-    // (`projectedExpenses`, 40,000 every year: `strategy-spending.ts:strategySpending`,
-    // read at `monte-carlo.ts:483-486`), so every trial reads stable: 100%,
-    // ratios 1.
-    xfail({
-      id: "sim/T5 [SIM-11]",
-      todo: SUCCESS_ITEM,
-      run: () => {
-        const r = calculateMonteCarlo(
-          flatSimulation(
-            { start: 100_000, spend: 40_000, years: 30, inflation: 0 },
-            0,
-          ),
-        );
-        const bands = r.spendingStabilityBands?.budgetRatio;
-        return {
-          vsBudget: r.budgetStabilityRate,
-          year3: bands?.[2]?.p50 ?? Number.NaN,
-          year4: bands?.[3]?.p50 ?? Number.NaN,
-        };
-      },
-      expected: { vsBudget: 0, year3: 0.5, year4: 0 },
-      today: { vsBudget: 1, year3: 1, year4: 1 },
+    // year 4's 0.
+    it("sim/T5 [SIM-11] a trial that runs dry reads what it delivered: 0% vs budget", () => {
+      const r = calculateMonteCarlo(
+        flatSimulation(
+          { start: 100_000, spend: 40_000, years: 30, inflation: 0 },
+          0,
+        ),
+      );
+      const bands = r.spendingStabilityBands?.budgetRatio;
+      expect({
+        vsBudget: r.budgetStabilityRate,
+        year3: bands?.[2]?.p50,
+        year4: bands?.[3]?.p50,
+      }).toEqual({ vsBudget: 0, year3: 0.5, year4: 0 });
     });
 
     // The stability bands are labelled by the years they read: the

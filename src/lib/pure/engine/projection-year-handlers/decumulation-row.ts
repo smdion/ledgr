@@ -43,9 +43,8 @@ export function decumulationYearRow(
   parts: DecumulationRowParts,
 ): EngineDecumulationYear {
   const { balances, accountBalance } = state;
-  const { year, age, config, eligibility, ssIncome, ssIncomeByPerson } =
-    thisYear;
-  const { estTraditionalPortion, priorYearEndTradBalance } = thisYear;
+  const { year, age, config, eligibility } = thisYear;
+  const { ssIncome, ssIncomeByPerson, estTraditionalPortion } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
   const { afterTaxNeed, targetWithdrawal, pay } = flow.need;
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
@@ -107,6 +106,7 @@ export function decumulationYearRow(
     brokerageZeroLtcgCapacity: routeResult.brokerageZeroLtcgCapacity,
     unmetNeed: unmetNeedRaw,
     unmetNeedMaterial,
+    netUnmetNeed: parts.shortfall.netUnmetNeed,
     shortfallMaterialityFloor,
     penaltyAvoidedShortfall,
     nonRetirementShortfall,
@@ -132,7 +132,7 @@ export function decumulationYearRow(
     rmdAmount,
     rmdByPerson: parts.owed.rmdByPerson,
     rmdDivisor,
-    priorYearEndTradBalance,
+    priorYearEndTradBalance: thisYear.priorYearEndTradBalance,
     rmdOverrodeRouting,
     rmdShortfallAmount,
     ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0

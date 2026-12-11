@@ -4,7 +4,10 @@
 import { shortfallFloor, spendingYears } from "../engine";
 import { yearlyDraw, yearlyRate } from "../retirement/yearly-rate";
 import type { EngineYearProjection, ProjectionInput } from "../engine/types";
-import { strategySpending } from "../retirement/strategy-spending";
+import {
+  deliveredSpending,
+  strategySpending,
+} from "../retirement/strategy-spending";
 import { safeDivide } from "../../utils/math";
 
 /** What the Simulation reads of a run's phases (the engine's, the same in every trial): its
@@ -38,10 +41,16 @@ export function yearRatio(
 type StabilityReading = ReturnType<typeof stabilityReading>[number];
 
 /** Where a strategy without raises is measured from: the first spending year that draws over
- *  its shortfall floor. An earlier year Social Security covers would anchor every baseline at 0.
+ *  its target's shortfall floor. An earlier year Social Security covers would anchor every baseline at 0.
  *  -1: no year draws. */
 function stabilityAnchor(readings: readonly StabilityReading[]) {
-  return readings.findIndex((r) => r.draw >= shortfallFloor(r.spending));
+  return readings.findIndex(
+    (r) =>
+      r.draw >=
+      shortfallFloor(
+        yearlyRate(strategySpending(r.row), r.row.proRateFraction),
+      ),
+  );
 }
 
 /** Each spending year's "vs strategy" baseline: a raise strategy's raise baseline; otherwise
@@ -71,8 +80,8 @@ export function stabilityReading(years: readonly EngineYearProjection[]) {
     /** The year's raise-adjusted need, not capped at the balance (the baseline of a strategy
      *  that raises). */
     raiseBaseline: yearlyRate(y.grossedUpNeed, y.proRateFraction),
-    /** What the strategy had the household spend, and the year's budget (the budget view). */
-    spending: yearlyRate(strategySpending(y), y.proRateFraction),
+    /** What the year delivered to spend, and the year's budget (the budget view). */
+    spending: yearlyRate(deliveredSpending(y), y.proRateFraction),
     budget: yearlyRate(y.budgetOnlyExpenses, y.proRateFraction),
   }));
 }

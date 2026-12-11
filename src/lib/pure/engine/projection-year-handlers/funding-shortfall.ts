@@ -24,8 +24,7 @@ export function fundingShortfallForYear(
   const irmaaPayment = payIrmaaCharge(irmaa, state, thisYear, {
     deliveredAfterTax,
   });
-  // A withdrawal-sized year's gap: what couldn't leave the portfolio; else
-  // the need less what was delivered and Social Security's surplus credit.
+  // Withdrawal-sized: what couldn't leave the portfolio; else need less delivered and SS surplus.
   const { spendingShare } = thisYear.setup;
   const needGap = roundToCents(
     state.portfolioWithdrawal !== null
@@ -52,6 +51,7 @@ export function fundingShortfallForYear(
     shortfallMaterialityFloor: floor,
     unmetNeedRaw,
     unmetNeedMaterial,
+    netUnmetNeed: unmetNeedMaterial ? netFundingShortfall : undefined,
     ...shortfallPartsInUnmet(flow.route, fundingShortfall),
   };
 }

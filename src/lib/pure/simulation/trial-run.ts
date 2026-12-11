@@ -197,8 +197,8 @@ export function runTrials(
         trialInflation.growthBetween(from - asOf, to - asOf);
       const baselines = strategyBaselines(readings, strategyUsesRaise, grown);
       // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
-      // Budget: strategySpending against the year's real budget (budgetOnlyExpenses, never
-      // changed by a strategy's guardrails), so a budget year has no unmet-need reading.
+      // Budget: delivered spending against the year's real budget (budgetOnlyExpenses, never
+      // changed by a strategy's guardrails); a year that went short reads what it delivered.
       const stratRatios = readings.map((entry, i) =>
         yearRatio(entry.draw, baselines[i]!, entry.unfunded),
       );

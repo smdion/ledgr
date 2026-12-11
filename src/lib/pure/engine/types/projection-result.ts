@@ -418,13 +418,13 @@ export type EngineDecumulationYear = YearRowBase & {
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;
   brokerageZeroLtcgCapacity?: number;
-  /** The need (a `withdrawalSized` year's: gross), or with money gone and nothing drawn the due
-   *  (`withYearFunding`), less what was delivered, plus unpaid IRMAA on top; never the router's gross
-   *  shortfall. Includes need left to avoid penalized money. */
+  /** The need (`withdrawalSized`: gross; money gone, nothing drawn: the due, `withYearFunding`)
+   *  less delivered, plus unpaid IRMAA; never routing's gross shortfall. Counts penalty-avoided need. */
   unmetNeed?: number;
-  /** The one verdict on whether `unmetNeed` is a material shortfall (`unmetNeed` can carry
-   *  rounding residue); UI alerting keys off this (`SHORTFALL_MATERIALITY`). */
+  /** The one verdict on whether the year fell materially short; UI alerting keys off this. */
   unmetNeedMaterial?: boolean;
+  /** `unmetNeed` less a gross-up-off year's by-design tax and penalty; unset in a `withYearFunding` year. */
+  netUnmetNeed?: number;
   /** The bar `unmetNeedMaterial` uses ($50 or 1% of the need, the larger), and `moneyGone`'s. */
   shortfallMaterialityFloor?: number;
   /** Part of `unmetNeed` due to excluding penalty-exposed money: routing's share, in the unmet

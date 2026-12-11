@@ -24,3 +24,19 @@ export function strategySpending(y: {
 }): number {
   return y.withdrawalSized ? y.spending : y.projectedExpenses;
 }
+
+/**
+ * What a retirement year delivered to spend ("vs budget"): a withdrawal-sized year's `spending`;
+ * else the strategy's amount less its material shortfall (`netUnmetNeed`, after tax), never below
+ * 0. With none (also a year short only of its due, `withYearFunding`) it delivered it all.
+ */
+export function deliveredSpending(y: {
+  withdrawalSized: boolean;
+  spending: number;
+  projectedExpenses: number;
+  netUnmetNeed?: number;
+}): number {
+  if (y.withdrawalSized || y.netUnmetNeed === undefined)
+    return strategySpending(y);
+  return Math.max(0, y.projectedExpenses - y.netUnmetNeed);
+}

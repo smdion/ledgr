@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { stabilityReading } from "@/lib/pure/simulation/stability-reading";
-import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
+import { deliveredSpending } from "@/lib/pure/retirement/strategy-spending";
 import { acct, household } from "../fixtures/two-person-household";
 
 const share = 10 / 12;
@@ -24,7 +24,7 @@ describe("stabilityReading", () => {
     const [first] = stabilityReading(run().projectionByYear);
     expect(first!.row.year).toBe(2026);
     expect(first!.spending).toBeCloseTo(
-      strategySpending(first!.row) / share,
+      deliveredSpending(first!.row) / share,
       6,
     );
     expect(first!.budget).toBeCloseTo(first!.row.budgetOnlyExpenses / share, 6);
@@ -50,6 +50,16 @@ describe("stabilityReading", () => {
     const runsOut = readings.find((r) => r.row.unmetNeedMaterial === true);
     expect(runsOut).toBeDefined();
     expect(runsOut!.raiseBaseline).toBeGreaterThan(runsOut!.draw * 1.1);
+    // The budget view reads what that year delivered: the need less what went unmet.
+    const row = runsOut!.row;
+    expect(runsOut!.spending).toBeCloseTo(
+      yearlyRate(
+        row.projectedExpenses - row.netUnmetNeed!,
+        row.proRateFraction,
+      ),
+      6,
+    );
+    expect(runsOut!.spending).toBeLessThan(runsOut!.budget);
     // A year whose need is met keeps its target to the cent.
     const met = readings.filter((r) => r.row.unmetNeed === undefined);
     expect(met.length).toBeGreaterThan(0);
@@ -57,6 +67,26 @@ describe("stabilityReading", () => {
       expect(r.raiseBaseline).toBe(
         yearlyRate(r.row.targetWithdrawal, r.row.proRateFraction),
       );
+  });
+
+  it("with gross-up off, a short year's delivered spending leaves out the tax it owes by design", () => {
+    const input = household([acct("Traditional IRA", "ira", 100_000, 1)], {
+      decumulationAnnualExpenses: 40_000,
+    });
+    input.decumulationDefaults.distributionTaxRates.grossUpForTaxes = false;
+    const readings = stabilityReading(
+      calculateProjection(input).projectionByYear,
+    );
+    const short = readings.find((r) => r.row.unmetNeedMaterial === true)!;
+    const { row } = short;
+    expect(row.netUnmetNeed!).toBeLessThan(row.unmetNeed!);
+    expect(short.spending).toBeCloseTo(
+      yearlyRate(
+        row.projectedExpenses - row.netUnmetNeed!,
+        row.proRateFraction,
+      ),
+      6,
+    );
   });
 
   it("a December year 0 has no share and isn't read: the first reading is 2027", () => {
