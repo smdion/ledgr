@@ -1,6 +1,7 @@
 /** The chat's Projection and Coast FIRE tools: the summary the Retirement
  *  page shows, by calendar year, with the assumptions behind it. */
 import { z } from "zod/v4";
+import { yearOfPlanAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { untrustedAll } from "./privacy";
@@ -76,7 +77,7 @@ export const projectRetirement = defineTool({
 export const coastFire = defineTool({
   name: "coast_fire",
   description:
-    "Coast FIRE at the plan's fixed return rates (not the Simulation): whether contributions can stop now, later, or not at all with the plan still funded to its end, and the retirement figures in that case, in today's dollars. A later stop is given as the plan's age (the primary person's).",
+    "Coast FIRE at the plan's fixed return rates (not the Simulation): whether contributions can stop now, later, or not at all with the plan still funded to its end, and the retirement figures in that case, in today's dollars. A later stop is given as the calendar year contributions stop.",
   input: z.strictObject({}),
   procedure: "projection.computeCoastFire",
   args: () => ({}),
@@ -96,7 +97,10 @@ export const coastFire = defineTool({
     return {
       ready: true as const,
       answer: r.status === "already_coast" ? "alreadyCoast" : "found",
-      stopAtPlanAge: r.status === "found" ? r.coastFireAge : null,
+      stopInYear:
+        r.status === "found"
+          ? yearOfPlanAge(out.firstYear, r.coastFireAge)
+          : null,
       units: TODAYS,
       sustainableWithdrawalAtRetirement: r.sustainableWithdrawalToday,
       spendingAtRetirement: r.projectedExpensesAtRetirementToday,

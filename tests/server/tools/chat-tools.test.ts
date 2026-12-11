@@ -8,6 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
+import { coastFire } from "@/server/tools/retirement-tools";
 import {
   seedContributionAccount,
   seedFirstProfileWithRaise,
@@ -121,6 +122,28 @@ describe("the chat's tools", () => {
         columns: [{ label: { untrusted: "Standard" }, totalMonthly: 2800 }],
       },
     });
+  });
+
+  it("give coast_fire's later stop as a calendar year, not an age", async () => {
+    const found = {
+      result: {
+        status: "found",
+        coastFireAge: 45,
+        retired: false,
+        sustainableWithdrawalToday: 40000,
+        projectedExpensesAtRetirementToday: 38000,
+        endRetirementBalanceToday: 250000,
+      },
+      notes: [],
+      firstYear: { year: 2026, age: 36 },
+    };
+    const caller = {
+      projection: { computeCoastFire: async () => found },
+      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
+    } as unknown as Parameters<typeof coastFire.run>[0];
+    const content = await coastFire.run(caller, {});
+    expect(content).toMatchObject({ answer: "found", stopInYear: 2035 });
+    expect(JSON.stringify(content)).not.toMatch(/Age|"age"/);
   });
 
   it("answer an empty household as not set up, never failing", async () => {

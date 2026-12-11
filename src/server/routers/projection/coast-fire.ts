@@ -1,7 +1,5 @@
-/**
- * Coast FIRE endpoints: `computeCoastFire` (deterministic binary search for the earliest
- * age stopping contributions still funds expenses) and `computeCoastFireSimulation` (Simulation).
- */
+/** Coast FIRE endpoints: `computeCoastFire` (deterministic binary search for the earliest
+ *  age stopping contributions still funds expenses) and `computeCoastFireSimulation` (Simulation). */
 import { z } from "zod/v4";
 import {
   createTRPCRouter,
@@ -53,8 +51,10 @@ export const coastFireRouter = createTRPCRouter({
       const engineInput = await prepareEngineInput(ctx.db, payload, input);
       const notes = setupNotes([engineInput], []);
 
-      // Its today's-dollar figures come from the run's own price level.
-      return { result: findCoastFireAge(engineInput), notes };
+      // Today's dollars at the run's own price level; firstYear dates its ages.
+      const { asOfDate, currentAge } = engineInput;
+      const firstYear = { year: asOfDate.getFullYear(), age: currentAge };
+      return { result: findCoastFireAge(engineInput), notes, firstYear };
     }),
 
   /**
