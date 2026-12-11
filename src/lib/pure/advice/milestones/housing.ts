@@ -1,5 +1,4 @@
-/** Housing and protection: the mortgage still owed, the wills/term-life/
- *  directive checklist, housing cost and the paid-off home. */
+/** Housing and protection: the mortgage owed, the protection checklist, housing cost, paid-off home. */
 import {
   HOUSING_COST_SHARE,
   MILESTONE_CHECKLIST_TODOS,
@@ -17,8 +16,7 @@ import type {
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-/** A mortgage is still owed: the active loan, or a balance in this year's
- *  figures when the loan details aren't available. */
+/** A mortgage is owed: the active loan, or a balance in this year's figures without loan details. */
 export function owesMortgage(
   input: MilestoneInput,
   now: MilestoneYear,
@@ -30,11 +28,10 @@ export function protection(
   input: MilestoneInput,
   now: MilestoneYear,
 ): MilestoneResult {
-  const items: MilestoneChecklistItem[] = [
-    "will",
-    "termLife",
-    "healthDirective",
-  ];
+  const selfInsured = now.fiProgress >= 1;
+  const items: MilestoneChecklistItem[] = selfInsured
+    ? ["will", "healthDirective"]
+    : ["will", "termLife", "healthDirective"];
   const done = items.filter((k) => input.checklist[k] === true).length;
   return result("protection", {
     status:
@@ -46,7 +43,10 @@ export function protection(
     value: { kind: "count", amount: done },
     target: { kind: "count", amount: items.length },
     progress: done / items.length,
-    headline: `${done} of ${items.length} done: wills, term life insurance, health-care directives`,
+    headline: `${done} of ${items.length} done: wills, ${selfInsured ? "" : "term life insurance, "}health-care directives`,
+    note: selfInsured
+      ? "Term life insurance isn't needed: investments have reached the FI target, so the household is self-insured"
+      : null,
     nextStep:
       done < items.length
         ? `Still to do: ${formatList(

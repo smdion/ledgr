@@ -580,6 +580,28 @@ describe("saving, safety and home", () => {
     ).toBe("reached");
   });
 
+  it("a household at its FI target is self-insured: term life leaves the list", () => {
+    const at = (fiProgress: number) => {
+      const input = makeInput({
+        checklist: { will: true, healthDirective: true },
+      });
+      input.years[2] = { ...input.years[2]!, age: 45, fiProgress };
+      return byId(evaluateMilestones(input), "protection");
+    };
+    expect(at(1.1)).toMatchObject({
+      status: "reached",
+      headline: "2 of 2 done: wills, health-care directives",
+      note: "Term life insurance isn't needed: investments have reached the FI target, so the household is self-insured",
+      nextStep: null,
+    });
+    expect(at(0.9)).toMatchObject({
+      status: "behind",
+      headline:
+        "2 of 3 done: wills, term life insurance, health-care directives",
+      note: null,
+    });
+  });
+
   it("3/5/25 housing bands", () => {
     const at = (cost: number) =>
       byId(
