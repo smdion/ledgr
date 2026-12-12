@@ -194,7 +194,7 @@ export function trialSetup(
   const clampMin = input.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN;
   const clampMax = input.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX;
 
-  // Whether the stability baseline grows by the engine's raise or by the trial's inflation.
+  // Whether the strategy's own spending grows by the raise (the bands record the trial's raise).
   const { laterYears } = runningStrategyConfig(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
   ).spendingRule;

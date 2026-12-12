@@ -421,7 +421,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The need (`withdrawalSized`: gross; money gone, nothing drawn: the due, `withYearFunding`)
    *  less delivered, plus unpaid IRMAA; never routing's gross shortfall. Counts penalty-avoided need. */
   unmetNeed?: number;
-  /** The one verdict on whether the year fell materially short; UI alerting keys off this. */
+  /** The one material-shortfall verdict (`unmetNeed` can hold rounding residue); UI alerts on it. */
   unmetNeedMaterial?: boolean;
   /** `unmetNeed` less a gross-up-off year's by-design tax and penalty; unset in a `withYearFunding` year. */
   netUnmetNeed?: number;

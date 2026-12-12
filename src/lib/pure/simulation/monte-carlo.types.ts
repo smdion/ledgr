@@ -121,9 +121,9 @@ export type MonteCarloResult = {
   /** Share of trials the plan judge passes (assessPlan): retirement money lasts and no year's
    *  spending falls short by more than the materiality floor (SHORTFALL_MATERIALITY). */
   successRate: number;
-  /** % of trials where withdrawals stayed ≥75% of initial inflation-adjusted withdrawal in every decumulation year. */
+  /** % of trials whose draw stayed ≥75% of the strategy's own target in every retirement year that spends. */
   spendingStabilityRate: number;
-  /** % of trials where withdrawals stayed ≥75% of the user's retirement budget (inflation-adjusted) in every decumulation year. */
+  /** % of trials whose delivered spending stayed ≥75% of the Retirement budget line in every retirement year that spends. */
   budgetStabilityRate: number;
   /** % of trials that failed because `avoidPenalizedWithdrawals` left a year's need unfunded
    *  (savings out of reach before 59½), as opposed to running out of money. */
@@ -178,9 +178,9 @@ export type MonteCarloResult = {
   /** Spending stability percentile bands as ratios to baseline (p25=0.82: the 25th percentile
    *  spent 82% of baseline). Null when there are no decumulation years. */
   spendingStabilityBands: {
-    /** Bands for vs-Strategy ratio (withdrawal / the year's strategy baseline, strategyBaselines). */
+    /** Bands for vs-Strategy ratio (withdrawal / the strategy's own target for the year). */
     stratRatio: MonteCarloPercentileBand[];
-    /** Bands for vs-Budget ratio (withdrawal / retirement budget inflation-adjusted). Null when no budget set. */
+    /** Bands for vs-Budget ratio (delivered spending / the year's Retirement budget). Null when no budget set. */
     budgetRatio: MonteCarloPercentileBand[] | null;
   } | null;
 

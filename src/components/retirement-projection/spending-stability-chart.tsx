@@ -4,7 +4,6 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { STABILITY_BASELINE } from "@/lib/config/display-labels/simulation-results";
 import {
   stabilityReading,
-  strategyBaselines,
   yearRatio,
 } from "@/lib/pure/simulation/stability-reading";
 import { useEffect, useRef } from "react";
@@ -34,7 +33,6 @@ import { ChartFrame } from "@/components/charts/chart-frame";
 import { stabilitySummary } from "./spending-stability-chart.summary";
 import { CHART_COLORS, chartLinePalette } from "@/lib/utils/colors";
 import { useTheme } from "@/lib/hooks/use-theme";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import type { ProjectionState } from "./projection-table-types";
 
 export function SpendingStabilityChart({
@@ -92,17 +90,12 @@ export function SpendingStabilityChart({
     );
   }
 
-  const inflation = clampInflationRate(Number(engineSettings.annualInflation));
   const isStrategy = view === "strategy";
   const baselineLabel = isStrategy ? "Strategy" : "Budget";
 
-  // A raise strategy's baseline is its raise-adjusted need, never capped at the balance.
-  // Any other strategy's is the first drawing year's draw, grown by the plan's inflation.
   const strategyCfg = runningStrategyConfig(engineSettings.withdrawalStrategy);
-  const usesRaise = strategyCfg.spendingRule.laterYears === "raise";
-  const strategyBaseline = strategyBaselines(readings, usesRaise, (from, to) =>
-    Math.pow(1 + inflation, to - from),
-  );
+  // Every strategy's baseline is its own target for the year, never capped at the balance.
+  const strategyBaseline = readings.map((r) => r.target);
 
   const hasSimulationData = !!simulationStabilityBands;
   const simulationBandMap = isStrategy
@@ -205,9 +198,7 @@ export function SpendingStabilityChart({
           <span className="text-micro text-faint ml-2 font-normal normal-case">
             Withdrawal as % of{" "}
             {isStrategy
-              ? usesRaise
-                ? STABILITY_BASELINE.raise
-                : STABILITY_BASELINE.noRaise
+              ? STABILITY_BASELINE.strategy
               : STABILITY_BASELINE.budget}
           </span>
         </h5>

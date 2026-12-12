@@ -28,10 +28,7 @@ describe("stabilityReading", () => {
       6,
     );
     expect(first!.budget).toBeCloseTo(first!.row.budgetOnlyExpenses / share, 6);
-    expect(first!.raiseBaseline).toBeCloseTo(
-      first!.row.targetWithdrawal / share,
-      6,
-    );
+    expect(first!.target).toBeCloseTo(first!.row.targetWithdrawal / share, 6);
   });
 
   it("a whole year reads as it is", () => {
@@ -40,7 +37,7 @@ describe("stabilityReading", () => {
     expect(second!.budget).toBe(second!.row.budgetOnlyExpenses);
   });
 
-  it("a raise baseline is the year's need, not the balance left when the money runs out", () => {
+  it("a strategy's target is the year's need, not the balance left when the money runs out", () => {
     const short = calculateProjection(
       household([acct("Traditional IRA", "ira", 100_000, 1)], {
         decumulationAnnualExpenses: 40_000,
@@ -49,7 +46,7 @@ describe("stabilityReading", () => {
     const readings = stabilityReading(short.projectionByYear);
     const runsOut = readings.find((r) => r.row.unmetNeedMaterial === true);
     expect(runsOut).toBeDefined();
-    expect(runsOut!.raiseBaseline).toBeGreaterThan(runsOut!.draw * 1.1);
+    expect(runsOut!.target).toBeGreaterThan(runsOut!.draw * 1.1);
     // The budget view reads what that year delivered: the need less what went unmet.
     const row = runsOut!.row;
     expect(runsOut!.spending).toBeCloseTo(
@@ -64,7 +61,7 @@ describe("stabilityReading", () => {
     const met = readings.filter((r) => r.row.unmetNeed === undefined);
     expect(met.length).toBeGreaterThan(0);
     for (const r of met)
-      expect(r.raiseBaseline).toBe(
+      expect(r.target).toBe(
         yearlyRate(r.row.targetWithdrawal, r.row.proRateFraction),
       );
   });

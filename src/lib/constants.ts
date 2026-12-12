@@ -158,8 +158,8 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
 export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 
-/** A trial is "spending stable" if withdrawals stay at or above this fraction of the initial
- *  inflation-adjusted withdrawal in every decumulation year. */
+/** A trial is stable if every retirement year reads at or above this fraction of its baseline:
+ *  the strategy's own target ("vs strategy"), the Retirement budget ("vs budget"). */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
 /** Alert when Lifetime Income Stability's "vs strategy" rate trails Portfolio Survival by

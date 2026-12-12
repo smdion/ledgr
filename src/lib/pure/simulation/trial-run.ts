@@ -2,12 +2,7 @@
 import { planEndAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
-import {
-  runPhases,
-  stabilityReading,
-  strategyBaselines,
-  yearRatio,
-} from "./stability-reading";
+import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleNormalMeanStd } from "./random";
@@ -185,22 +180,17 @@ export function runTrials(
       failureReasonCounts[outcome.failureReason]++;
     }
 
-    // Spending stability: withdrawals ≥ the threshold share of baseline every year that spends,
-    // each a rate a year (stabilityReading and strategyBaselines, shared with the chart), the
-    // anchor's draw kept up with the inflation this trial saw.
+    // Spending stability: each year that spends, as a rate a year (stabilityReading, shared with
+    // the chart). Strategy: the draw against the strategy's own target for the year.
     const anchor = strategyAnchorRate(strategy, result.projectionByYear);
     if (anchor !== null) gkAnchorRates.push(anchor);
     const readings = stabilityReading(result.projectionByYear);
     if (readings.length > 0) {
-      const asOf = engineInput.asOfDate.getFullYear();
-      const grown = (from: number, to: number) =>
-        trialInflation.growthBetween(from - asOf, to - asOf);
-      const baselines = strategyBaselines(readings, strategyUsesRaise, grown);
       // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
       // Budget: delivered spending against the year's real budget (budgetOnlyExpenses, never
       // changed by a strategy's guardrails); a year that went short reads what it delivered.
-      const stratRatios = readings.map((entry, i) =>
-        yearRatio(entry.draw, baselines[i]!, entry.unfunded),
+      const stratRatios = readings.map((entry) =>
+        yearRatio(entry.draw, entry.target, entry.unfunded),
       );
       const budgetRatios = readings.map((entry) =>
         yearRatio(entry.spending, entry.budget, false),

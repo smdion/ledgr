@@ -413,6 +413,27 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       }).toEqual({ vsBudget: 0, year3: 0.5, year4: 0 });
     });
 
+    // "vs strategy" compares each year's draw with the strategy's own
+    // target for that year, for every strategy. Invented household:
+    // Spending Decline (its default 2% real decline), Roth 10,000,000,
+    // Retirement budget 40,000, 0% return, no volatility, 0% inflation, 30
+    // years. Its spending falls 2% a year on schedule and the balance never
+    // runs short, so every year draws its own target: "vs strategy" 100%,
+    // year 20's ratio 1.
+    it("sim/T10 [SIM-11] Spending Decline drawing its own schedule reads 100% vs strategy", () => {
+      const sim = flatSimulation(
+        { start: 10_000_000, spend: 40_000, years: 30, inflation: 0 },
+        0,
+      );
+      sim.engineInput.decumulationDefaults.withdrawalStrategy =
+        "spending_decline";
+      const r = calculateMonteCarlo(sim);
+      expect({
+        vsStrategy: r.spendingStabilityRate,
+        year20: r.spendingStabilityBands?.stratRatio[19]?.p50,
+      }).toEqual({ vsStrategy: 1, year20: 1 });
+    });
+
     // The stability bands are labelled by the years they read: the
     // retirement years that spend, from the first one. Retired in 2020, the
     // plan starts in 2026 at 65, so the first band is 2026 at 65 (not the
@@ -559,11 +580,11 @@ describe('answer key: "vs budget" compares delivered spending', () => {
   //         draw 0; 1,000,000 × 2 = 2,000,000.
   //   2027: amount 100,000, draw 50,000; 1,950,000 × 0.6 = 1,170,000.
   //   2028: amount 58,500 (floor 45,000), draw 8,500.
-  // The strategy has no raise, so a year is measured against the first year
-  // that draws (2027: 50,000), kept up with inflation. 2026 drew nothing and
-  // asked nothing: ratio 1. 2027: 1. 2028: 8,500 / 50,000 = 0.17, under 75%:
-  // "vs strategy" 0 of 5 = 0%.
-  it("sim/T8 [SIM-11] a strategy without raises is measured from its first year that draws, not a year Social Security covers", () => {
+  // Every year is measured against the strategy's own target for it. 2026
+  // drew nothing and asked nothing: ratio 1. 2027 drew its 50,000: 1. 2028
+  // drew its 8,500: 1. "vs strategy" 5 of 5 = 100%, as a balance-sized
+  // strategy reads unless its money runs short.
+  it("sim/T8 [SIM-11] a balance-sized strategy is measured against its own amount each year", () => {
     const sim = flatSimulation(
       { start: 1_000_000, spend: 40_000, years: 3, inflation: 0 },
       0,
@@ -604,9 +625,9 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       success: r.successRate,
       vsStrategy: r.spendingStabilityRate,
     }).toEqual({
-      p50: [1, 1, 0.17],
+      p50: [1, 1, 1],
       success: 1,
-      vsStrategy: 0,
+      vsStrategy: 1,
     });
   });
 

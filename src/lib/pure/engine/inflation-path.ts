@@ -18,10 +18,8 @@ export type InflationPath = {
   postRate(yearIndex: number): number;
   /** Price level at this index against index 0. */
   growth(yearIndex: number): number;
-  /** Price level at `to` against `from` (from <= to). */
-  growthBetween(from: number, to: number): number;
-  /** `growthBetween`, or null with no shocks: a caller with its own closed
-   *  form keeps it, so a plain run stays byte-identical. */
+  /** Price level at `to` against `from` (from <= to), or null with no shocks: a caller
+   *  with its own closed form keeps it, so a plain run stays byte-identical. */
   shockedGrowthBetween(from: number, to: number): number | null;
   /** A table dated `vintage` grown to `year` (1 before it). `forecastYears`
    *  looks that far past `year`, at the plan's rate: a future year's
@@ -59,8 +57,6 @@ export function buildInflationPath(args: {
       rate: () => inflationRate,
       postRate: () => postRetirementRaise,
       growth: (i) => Math.pow(1 + inflationRate, Math.max(0, i)),
-      growthBetween: (from, to) =>
-        Math.pow(1 + inflationRate, Math.max(0, to - from)),
       shockedGrowthBetween: () => null,
       growthSinceVintage: (year, vintage, forecastYears = 0) =>
         taxGrowthFactor(year + forecastYears, vintage, inflationRate),
@@ -97,7 +93,6 @@ export function buildInflationPath(args: {
         ? shocked(postRetirementRaise, shocks[i]!)
         : postRetirementRaise,
     growth,
-    growthBetween,
     shockedGrowthBetween: growthBetween,
     growthSinceVintage: (year, vintage, forecastYears = 0) => {
       if (vintage == null) return 1;

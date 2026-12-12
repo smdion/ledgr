@@ -1867,8 +1867,8 @@
         "computes": "Spending and budget stability",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "7 test cases worked out by hand pass.",
-        "gaps": "\"vs strategy\" has two definitions: a raise strategy's own target, else the first drawing year's draw grown by inflation. A raise strategy's baseline in a year the money runs short prices the need at the tax rate of what was drawn, so it understates the tax on the part not drawn. Once nothing is left, the baseline is the after-tax need with no tax"
+        "tests": "8 test cases worked out by hand pass.",
+        "gaps": "A strategy's target in a year the money runs short prices the need at the tax rate of what was drawn, so it understates the tax on the part not drawn. Once nothing is left, the baseline is the after-tax need with no tax"
       },
       {
         "id": "SIM-12",
@@ -3341,7 +3341,7 @@
       "text": [
         "- 157 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 383 pass and 12 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 384 pass and 12 are known to fail today."
       ]
     },
     {
