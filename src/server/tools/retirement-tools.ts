@@ -18,6 +18,7 @@ import {
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
+import { planInput } from "./plan-input";
 import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 import {
@@ -43,7 +44,7 @@ export const projectRetirement = defineTool({
     "Call this for any question about the retirement Projection: whether retirement money lasts to the plan's end, when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no Simulation success rate, no year-by-year rows. Each figure carries its meaning in `means`: use that, not the field name.",
   input: z.strictObject({}),
   procedure: "projection.computeProjection",
-  args: () => ({}),
+  args: (_input, caller) => planInput(caller),
   shape: (out) => {
     if (!out.result) return notReady(out.notConfigured);
     const { result, settings, returnRateSummary, perPersonSettings } = out;
@@ -179,7 +180,7 @@ export const coastFire = defineTool({
     "Call this for Coast FIRE: whether everyone's contributions can stop now, in a later year, or not at all with the Projection still holding to the plan's end, and the retirement figures in that case, in today's dollars. Fixed returns only, not the Simulation. Each figure carries its meaning in `means`.",
   input: z.strictObject({}),
   procedure: "projection.computeCoastFire",
-  args: () => ({}),
+  args: (_input, caller) => planInput(caller),
   shape: (out) => {
     const notes = untrustedAll(out.notes);
     if (!out.result) {

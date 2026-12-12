@@ -9,7 +9,8 @@ import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
 import { budget } from "@/server/tools/household-tools";
-import { coastFire } from "@/server/tools/retirement-tools";
+import { coastFire, projectRetirement } from "@/server/tools/retirement-tools";
+import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import {
   seedContributionAccount,
   seedFirstProfileWithRaise,
@@ -40,6 +41,11 @@ async function household() {
   const ctx: Context = { db: rawDb, session: viewerSession, demoSchema: null };
   return { db, ctx };
 }
+
+/** A stub caller's settings query, answering `saved`. */
+const savedSettings = (saved: { key: string; value: unknown }[] = []) => ({
+  appSettings: { list: async () => saved },
+});
 
 /** Every tool's answer, by tool name, after one model turn calls them all. */
 async function callAll(ctx: Context) {
@@ -206,6 +212,7 @@ describe("the chat's tools", () => {
       firstYear: { year: 2026, age: 36 },
     };
     const caller = {
+      settings: savedSettings(),
       projection: { computeCoastFire: async () => found },
       // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
     } as unknown as Parameters<typeof coastFire.run>[0];
@@ -217,6 +224,30 @@ describe("the chat's tools", () => {
     });
     expect(JSON.stringify(content)).not.toMatch(/Age|"age"/);
     expect(unexplainedFigures(content)).toEqual([]);
+  });
+
+  it("run the retirement tools on the Retirement page's input, its saved snapshot included", async () => {
+    const asked: unknown[] = [];
+    const ask = async (input: unknown) => {
+      asked.push(input);
+      return { result: null, notes: [] };
+    };
+    const caller = {
+      settings: savedSettings([{ key: "retirement_snapshot_id", value: "7" }]),
+      projection: { computeProjection: ask, computeCoastFire: ask },
+      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the queries the tools call
+    } as unknown as Parameters<typeof coastFire.run>[0];
+    await projectRetirement.run(caller, {});
+    await coastFire.run(caller, {});
+    // usePlanEngineInput's input: the page's cached runs are keyed by it.
+    const page = {
+      snapshotId: 7,
+      decumulationDefaults: {
+        withdrawalTaxPreference:
+          defaultDecumulationConfig().withdrawalTaxPreference,
+      },
+    };
+    expect(asked).toEqual([page, page]);
   });
 
   it("give the budget the Budget page's saved column, and mark it", async () => {
@@ -274,6 +305,7 @@ describe("the chat's tools", () => {
       firstYear: { year: 2026, age: 70 },
     };
     const caller = {
+      settings: savedSettings(),
       projection: { computeCoastFire: async () => retired },
       // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
     } as unknown as Parameters<typeof coastFire.run>[0];
