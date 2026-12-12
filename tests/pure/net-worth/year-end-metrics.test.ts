@@ -5,7 +5,16 @@
  */
 import { describe, expect, it } from "vitest";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
+import type { FiBasis } from "@/lib/pure/net-worth/fi-basis";
 import type { YearEndRow } from "@/lib/pure/net-worth/year-end-rows";
+
+/** A basis of $60,000 a year at the given rate. */
+function basis(
+  withdrawalRate: number,
+  withdrawalRateIsDefault: boolean,
+): FiBasis {
+  return { annualExpenses: 60000, withdrawalRate, withdrawalRateIsDefault };
+}
 
 function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
   return {
@@ -87,10 +96,8 @@ describe("yearEndWealthMetrics", () => {
       rows,
       [],
       people,
-      [{ profileId: 1, personId: 1, withdrawalRate: "0.035" }],
-      [{ id: 1 }],
       [{ isActive: true, propertyValuePurchase: "350000" }],
-      60000,
+      basis(0.035, false),
     );
     expect(rows.map((r) => r.year)).toEqual([2024, 2025]);
     const [first, second] = rows;
@@ -120,19 +127,14 @@ describe("yearEndWealthMetrics", () => {
       [{ key: "use_salary_average_3_year", value: 1 }],
       people,
       [],
-      [],
-      [],
-      60000,
+      basis(0.04, true),
     );
     expect(rows[1]!.effectiveIncome).toBe(135000);
   });
 
-  it("falls back to the default withdrawal rate with no settings row", () => {
+  it("gives every row the basis' FI target: its Budget over its rate", () => {
     const rows = history();
-    yearEndWealthMetrics(rows, [], people, [], [], [], 0);
-    expect(rows[0]).toMatchObject({
-      withdrawalRate: 0.04,
-      withdrawalRateIsDefault: true,
-    });
+    yearEndWealthMetrics(rows, [], people, [], basis(0.04, false));
+    expect(rows.map((r) => r.fiTarget)).toEqual([1500000, 1500000]);
   });
 });

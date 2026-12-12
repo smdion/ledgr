@@ -4290,11 +4290,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/net-worth/year-end-metrics.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/lib/pure/net-worth/year-end-rows.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1

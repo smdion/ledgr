@@ -1,52 +1,25 @@
 import { toNumber } from "@/lib/utils/numbers";
 import { safeDivide } from "@/lib/utils/math";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import {
-  resolveRetirementProfileIdFrom,
-  pickProfileSettingsRow,
-} from "@/lib/pure/household/retirement-profile";
 import { getActiveMortgageLoan } from "@/lib/pure/debts/mortgage-balance";
 import { calculateNetWorth, wealthFormulaIncome } from "./net-worth";
 import type { NetWorthInput } from "./net-worth.types";
 import type { YearEndRow } from "./year-end-rows";
+import type { FiBasis } from "./fi-basis";
 
 export function yearEndWealthMetrics(
   history: YearEndRow[],
   settings: { key: string; value: unknown }[],
-  people: { id: number; isPrimaryUser: boolean; dateOfBirth: string }[],
-  retirementSettingsRows: {
-    profileId: number | null;
-    personId: number;
-    withdrawalRate: string | null;
-  }[],
-  retirementProfileRows: { id: number }[],
+  people: { dateOfBirth: string }[],
   mortgageLoans: { isActive: boolean; propertyValuePurchase: string | null }[],
-  annualExpensesBudget: number,
+  basis: FiBasis,
 ) {
   const setting = parseAppSettings(settings);
   const useSalaryAverage = setting("use_salary_average_3_year", 0) === 1;
 
   // Birth years for average age
   const birthYears = people.map((p) => calendarYear(p.dateOfBirth));
-
-  // Withdrawal rate from the active retirement profile's settings row, so
-  // it agrees with what the projection uses.
-  const primaryPerson = getPrimaryPerson(people);
-  const activeRetProfileId = resolveRetirementProfileIdFrom(
-    settings,
-    retirementProfileRows,
-  );
-  const primaryRetSettings = pickProfileSettingsRow(
-    retirementSettingsRows,
-    activeRetProfileId,
-    primaryPerson?.id ?? null,
-  );
-  const withdrawalRate = primaryRetSettings
-    ? toNumber(primaryRetSettings.withdrawalRate)
-    : DEFAULT_WITHDRAWAL_RATE;
 
   // Purchase price for cost basis
   const activeMortgageForCostBasis = getActiveMortgageLoan(mortgageLoans);
@@ -107,8 +80,8 @@ export function yearEndWealthMetrics(
       averageAge: avgAge,
       effectiveIncome,
       lifetimeEarnings: cumulativeEarnings,
-      annualExpenses: annualExpensesBudget,
-      withdrawalRate,
+      annualExpenses: basis.annualExpenses,
+      withdrawalRate: basis.withdrawalRate,
       asOfDate: parseLocalDateOnly(row.yearEndDate),
     };
     const result = calculateNetWorth(nwInput);
@@ -126,8 +99,8 @@ export function yearEndWealthMetrics(
     row.averageAge = avgAge;
     row.effectiveIncome = effectiveIncome;
     row.lifetimeEarnings = cumulativeEarnings;
-    row.annualExpenses = annualExpensesBudget;
-    row.withdrawalRate = withdrawalRate;
-    row.withdrawalRateIsDefault = !primaryRetSettings;
+    row.annualExpenses = basis.annualExpenses;
+    row.withdrawalRate = basis.withdrawalRate;
+    row.withdrawalRateIsDefault = basis.withdrawalRateIsDefault;
   }
 }

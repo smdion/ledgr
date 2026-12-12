@@ -18,10 +18,8 @@ import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
-import {
-  getAnnualExpensesFromBudget,
-  type BudgetTargeting,
-} from "@/server/services/budget/annual-expenses";
+import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
+import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import {
   computeMortgageBalance,
   getActiveMortgageLoan,
@@ -107,9 +105,7 @@ async function computeYearEndHistory(
     snapshotData,
     propTaxRows,
     people,
-    retirementSettingsRows,
-    retirementProfileRows,
-    annualExpensesBudget,
+    fiBasis,
     homeImprovementItems,
   ] = await Promise.all([
     db
@@ -129,12 +125,7 @@ async function computeYearEndHistory(
     getLatestSnapshot(db),
     db.select().from(schema.propertyTaxes),
     getAllPeople(db),
-    db.select().from(schema.retirementSettings),
-    db
-      .select()
-      .from(schema.retirementProfiles)
-      .orderBy(asc(schema.retirementProfiles.id)),
-    getAnnualExpensesFromBudget(db, asOfDate, targeting),
+    loadFiBasis(db, asOfDate, targeting),
     db
       .select()
       .from(schema.homeImprovementItems)
@@ -528,14 +519,6 @@ async function computeYearEndHistory(
   // Final pass: compute wealth metrics for every row (single computation path)
   // =========================================================================
 
-  yearEndWealthMetrics(
-    history,
-    settings,
-    people,
-    retirementSettingsRows,
-    retirementProfileRows,
-    mortgageLoans,
-    annualExpensesBudget,
-  );
+  yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
   return history;
 }

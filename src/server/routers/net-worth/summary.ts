@@ -1,5 +1,4 @@
 import { eq, asc, desc, and } from "drizzle-orm";
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
@@ -16,6 +15,7 @@ import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
@@ -161,11 +161,11 @@ export const summaryProcedures = {
       );
       const warnings = leftOutMortgageNotes(mortgageLoans);
 
-      // Read computed metrics from buildYearEndHistory (single computation path)
-      const yearEndHistory = await buildYearEndHistory(ctx.db, asOfDate, {
-        budgetProfileId: input?.budgetProfileId,
-        budgetColumn: input?.budgetColumn,
-      });
+      // The rows' metrics, and the FI basis they were computed from
+      const [yearEndHistory, fiBasis] = await Promise.all([
+        buildYearEndHistory(ctx.db, asOfDate, input),
+        loadFiBasis(ctx.db, asOfDate, input),
+      ]);
       const currentRow =
         yearEndHistory.find((h) => h.isCurrent) ??
         yearEndHistory[yearEndHistory.length - 1];
@@ -247,8 +247,8 @@ export const summaryProcedures = {
         otherLiabilities,
         /** Its parts — the card edits only the typed figure. */
         otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
-        withdrawalRate: currentRow?.withdrawalRate ?? DEFAULT_WITHDRAWAL_RATE,
-        withdrawalRateIsDefault: currentRow?.withdrawalRateIsDefault ?? true,
+        withdrawalRate: fiBasis.withdrawalRate,
+        withdrawalRateIsDefault: fiBasis.withdrawalRateIsDefault,
       };
     }),
 };
