@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**401 procedures across 29 routers.**
+**405 procedures across 30 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -72,6 +72,15 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `budget.updateItemAmount`                   | mutation | `budgetProcedure`    | `budget/item-amounts.ts` | Update a single amount cell for a budget item.                                                                                                                                                                                                                         |
 | `budget.updateItemAmounts`                  | mutation | `budgetProcedure`    | `budget/item-amounts.ts` | Batch update multiple amount cells.                                                                                                                                                                                                                                    |
 | `budget.updateItemEssential`                | mutation | `budgetProcedure`    | `budget/items.ts`        | Update a budget item's essential flag.                                                                                                                                                                                                                                 |
+
+## `chat`
+
+| Procedure          | Kind     | Auth                 | Source    | Description                                                                                      |
+| ------------------ | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `chat.getSettings` | query    | `adminProcedure`     | `chat.ts` | On/off, model and caps as they apply (stored, else the default), for the settings card.          |
+| `chat.getStatus`   | query    | `protectedProcedure` | `chat.ts` | Whether a readable key is saved, and whether chat is available: a key, chat on, no demo profile. |
+| `chat.removeKey`   | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                 |
+| `chat.saveKey`     | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                     |
 
 ## `contribution`
 

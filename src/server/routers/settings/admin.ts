@@ -59,6 +59,7 @@ import {
   readableSettingRows,
   writableSettingKey,
 } from "@/lib/db/stored-setting";
+import { CHAT_SETTING_SHAPES } from "@/server/data/chat-settings";
 
 const appSettingInput = z.object({
   key: writableSettingKey,
@@ -70,6 +71,7 @@ const appSettingInput = z.object({
 const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS]: returnFilingStatusSchema,
   ...CLOSED_SET_SETTINGS,
+  ...CHAT_SETTING_SHAPES,
   [SK_MILESTONE_CUSTOM_GOALS]: customGoalsSchema,
   [SK_MILESTONE_CHECKLIST]: milestoneChecklistSchema,
   [SK_MILESTONE_FIRST_REACHED]: firstReachedSchema,
@@ -176,15 +178,13 @@ export const adminProcedures = {
         .select()
         .from(schema.appSettings)
         .orderBy(asc(schema.appSettings.key));
-      const rows = readableSettingRows(stored);
-      if (ctx.session.user.role !== "admin") {
-        return rows.filter(
-          (r) =>
-            !r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
-            r.key !== RBAC_ADMIN_GROUP_KEY,
-        );
-      }
-      return rows;
+      const isAdmin = ctx.session.user.role === "admin";
+      return readableSettingRows(stored).filter(
+        (r) =>
+          isAdmin ||
+          (!r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
+            r.key !== RBAC_ADMIN_GROUP_KEY),
+      );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
     upsert: adminProcedure
@@ -222,7 +222,6 @@ export const adminProcedures = {
                 "The glide path uses an asset class that doesn't exist (or is turned off)",
             });
         }
-        // value column is NOT NULL — when null, delete the row so the default applies
         if (input.value === null) {
           await ctx.db
             .delete(schema.appSettings)

@@ -9,6 +9,7 @@ const shapes = {
   tiingo: z.object({ apiKey: required }),
   sec: z.object({ contactEmail: required }),
   simplefin: z.object({ accessUrl: required }),
+  anthropic: z.object({ apiKey: required }),
   ynab: z.object({ accessToken: required, budgetId: required }),
   actual: z.object({
     serverUrl: required,

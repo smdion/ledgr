@@ -4554,11 +4554,6 @@
       "count": 2
     }
   },
-  "src/lib/sec/connection.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "src/lib/sec/parsers.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
@@ -4596,11 +4591,6 @@
   "src/lib/tiingo/client.ts": {
     "ratchet/no-clock-read": {
       "count": 3
-    }
-  },
-  "src/lib/tiingo/connection.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
     }
   },
   "src/lib/utils/account-name.ts": {
@@ -5463,9 +5453,6 @@
     }
   },
   "src/server/services/sync/simplefin/sync.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "max-lines-per-function": {
       "count": 1
     }

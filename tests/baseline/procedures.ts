@@ -350,6 +350,8 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "investments.computeBuyingMonths" },
   { path: "investments.getCurrentBalances" },
   { path: "sec.getStatus" },
+  { path: "chat.getStatus" },
+  { path: "chat.getSettings" },
   { path: "demo.listProfiles" },
   { path: "taxBuckets.computeBreakdown" },
 ];

@@ -109,6 +109,12 @@ export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
 /** Custom Simulation return clamps: { returnClampMin, returnClampMax }. */
 export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
 
+// ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
+export const SK_CHAT_ENABLED = "chat_enabled";
+export const SK_CHAT_MODEL = "chat_model";
+export const SK_CHAT_DAILY_QUESTION_CAP = "chat_daily_question_cap";
+export const SK_CHAT_TOOL_CALL_CAP = "chat_tool_call_cap";
+
 // ── Reset ───────────────────────────────────────────────────────────
 
 /** app_settings keys describing the household's data (row ids, derived history, sync state),

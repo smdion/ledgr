@@ -100,6 +100,7 @@ const CREDENTIAL_NOUNS = {
   tiingo: "Tiingo key",
   sec: "SEC contact",
   simplefin: "SimpleFIN access URL",
+  anthropic: "Anthropic key",
 };
 
 /** A service with saved credentials (`CredentialService` in lib/db/shapes). */

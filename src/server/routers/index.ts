@@ -24,6 +24,7 @@ import { simplefinRouter } from "./simplefin";
 import { tiingoRouter } from "./tiingo";
 import { investmentsRouter } from "./investments";
 import { secRouter } from "./sec";
+import { chatRouter } from "./chat";
 import { demoRouter } from "./demo";
 import { dataBrowserRouter } from "./data-browser";
 import { taxBucketsRouter } from "./tax-buckets";
@@ -57,6 +58,7 @@ export const appRouter = createTRPCRouter({
   tiingo: tiingoRouter,
   investments: investmentsRouter,
   sec: secRouter,
+  chat: chatRouter,
   demo: demoRouter,
   dataBrowser: dataBrowserRouter,
   taxBuckets: taxBucketsRouter,

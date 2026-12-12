@@ -7,8 +7,8 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
 import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
-import { encryptJson } from "@/lib/crypto";
-import { readAccessUrl, type SimplefinConfig } from "./credentials";
+import { encryptedConnection } from "@/lib/db/encrypted-connection";
+import { readAccessUrl } from "./credentials";
 import { NO_READER } from "@/lib/config/display-labels";
 import { getAccounts, isSimplefinReplayMode } from "@/lib/simplefin/client";
 import {
@@ -206,25 +206,13 @@ async function clearPartialSyncAttempts(db: DbOrTx): Promise<void> {
     .where(eq(schema.appSettings.key, PARTIAL_SYNC_STATE_KEY));
 }
 
-/** Store (upsert) the SimpleFIN access URL, encrypted at rest. */
-export async function saveSimplefinConnection(db: Db, accessUrl: string) {
-  const config = encryptJson({ accessUrl } satisfies SimplefinConfig);
-  // eslint-disable-next-line no-restricted-syntax -- encrypted envelope stored in the generic ApiConfig jsonb column, same pattern as saveConnection() in sync/connections.ts
-  const storedConfig = config as unknown as schema.ApiConfig;
-  await db
-    .insert(schema.apiConnections)
-    .values({ service: "simplefin", config: storedConfig })
-    .onConflictDoUpdate({
-      target: schema.apiConnections.service,
-      set: { config: storedConfig },
-    });
-}
+const simplefinConnection = encryptedConnection("simplefin");
 
-export async function removeSimplefinConnection(db: Db) {
-  await db
-    .delete(schema.apiConnections)
-    .where(eq(schema.apiConnections.service, "simplefin"));
-}
+/** Store (upsert) the SimpleFIN access URL, encrypted at rest. */
+export const saveSimplefinConnection = (db: Db, accessUrl: string) =>
+  simplefinConnection.save(db, { accessUrl });
+
+export const removeSimplefinConnection = simplefinConnection.remove;
 
 /** Upsert today's simplefin_balance_snapshots row — the single write path shared by every sync/recompute flow. */
 async function writeSnapshot(

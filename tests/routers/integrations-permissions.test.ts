@@ -14,8 +14,10 @@ import { secRouter } from "@/server/routers/sec";
 import { simplefinRouter } from "@/server/routers/simplefin";
 import { syncRouter } from "@/server/routers/sync";
 import { tiingoRouter } from "@/server/routers/tiingo";
+import { chatRouter } from "@/server/routers/chat";
 
 const createTestCaller = createTestCallerFor({
+  chat: chatRouter,
   sec: secRouter,
   simplefin: simplefinRouter,
   sync: syncRouter,
@@ -59,6 +61,8 @@ const ADMIN_ONLY: Record<string, Call> = {
   "sec.saveContact": (c) => c.sec.saveContact(BAD),
   "sec.testConnection": (c) => c.sec.testConnection(),
   "sec.removeConnection": (c) => c.sec.removeConnection(),
+  "chat.saveKey": (c) => c.chat.saveKey(BAD),
+  "chat.removeKey": (c) => c.chat.removeKey(),
 };
 
 const STILL_SYNC: Record<string, Call> = {
