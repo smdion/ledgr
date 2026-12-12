@@ -46,10 +46,10 @@ describe("an orphaned link's refusal points at the page that links it again", ()
     const refusal = (canTake: CanTake) =>
       orphanedLinkRefusal("YNAB", canTake, roofFund);
     expect(refusal(budgetHolder)).toBe(
-      '"Roof Fund" is linked to a category that no longer exists in YNAB. Unlink it on the Savings page. Then link it again.',
+      '"Roof Fund" is linked to a category that no longer exists in YNAB. Relink it on the Savings page.',
     );
     expect(refusal(viewer)).toBe(
-      '"Roof Fund" is linked to a category that no longer exists in YNAB. Someone with the Savings permission can unlink it on the Savings page and link it again.',
+      '"Roof Fund" is linked to a category that no longer exists in YNAB. Someone with the Savings permission can relink it on the Savings page.',
     );
   });
 });

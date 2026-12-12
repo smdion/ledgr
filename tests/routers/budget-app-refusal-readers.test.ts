@@ -180,9 +180,7 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
       return caller.savings.pushContributionsToApi();
     });
     expect(r.userMessage).toBe(
-      gone("Roof Fund", "Unlink it on the Savings page. Then link it again.")[
-        reader
-      ],
+      gone("Roof Fund", "Relink it on the Savings page.")[reader],
     );
   });
 

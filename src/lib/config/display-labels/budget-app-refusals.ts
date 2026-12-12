@@ -8,8 +8,8 @@ import { isBudgetApiService, type BudgetApiService } from "../budget-apps";
 export type LinkedItem = { name: string; kind: LinkedItemKind };
 
 /** Each kind is linked again on its own page, behind that page's permission
- *  (`budget.linkToApi`; `savings.unlinkGoalFromApi`, then `linkGoalToApi`:
- *  a linked goal's menu offers only Unlink). */
+ *  (`budget.linkToApi`; `savings.linkGoalToApi`, a linked goal's Relink
+ *  API). */
 const LINK_AGAIN_ON_PAGE: Record<LinkedItemKind, Remedy> = {
   "budget item": {
     gate: "budget",
@@ -18,8 +18,8 @@ const LINK_AGAIN_ON_PAGE: Record<LinkedItemKind, Remedy> = {
   },
   "savings goal": {
     gate: "savings",
-    how: "Unlink it on the Savings page. Then link it again.",
-    what: "unlink it on the Savings page and link it again",
+    how: "Relink it on the Savings page.",
+    what: "relink it on the Savings page",
   },
 };
 
