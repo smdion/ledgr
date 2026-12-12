@@ -8,6 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
+import { budget } from "@/server/tools/household-tools";
 import { coastFire } from "@/server/tools/retirement-tools";
 import {
   seedContributionAccount,
@@ -26,7 +27,7 @@ const TOOL_NAMES = [
   "coast_fire",
 ];
 /** The tools whose every figure carries its meaning (figure-meanings.ts). */
-const EXPLAINED = ["project_retirement", "coast_fire"];
+const EXPLAINED = ["project_retirement", "coast_fire", "paycheck", "budget"];
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -141,19 +142,41 @@ describe("the chat's tools", () => {
     });
     expect(answers.paycheck).toMatchObject({
       content: {
-        people: [
-          {
-            name: { untrusted: "Test Person" },
-            perCheck: expect.any(Object),
+        people: {
+          rows: [
+            {
+              name: { untrusted: "Test Person" },
+              perCheck: expect.any(Object),
+            },
+          ],
+        },
+        household: {
+          tax: {
+            federalAndFicaTax: {
+              means: expect.stringContaining("state and local"),
+            },
+            federalEffectiveRate: {
+              means: expect.stringContaining("FICA is left out"),
+            },
           },
-        ],
+        },
       },
     });
+    expect(text).not.toMatch(/"(totalTax|effectiveRate)":/);
     expect(answers.budget).toMatchObject({
       content: {
         ready: true,
         profile: { untrusted: "Main Budget" },
-        columns: [{ label: { untrusted: "Standard" }, totalMonthly: 2800 }],
+        activeColumn: { value: { untrusted: "Standard" } },
+        columns: {
+          rows: [
+            {
+              label: { untrusted: "Standard" },
+              active: true,
+              totalMonthly: 2800,
+            },
+          ],
+        },
       },
     });
   });
@@ -182,6 +205,47 @@ describe("the chat's tools", () => {
       sustainableWithdrawal: { value: 40000 },
     });
     expect(JSON.stringify(content)).not.toMatch(/Age|"age"/);
+    expect(unexplainedFigures(content)).toEqual([]);
+  });
+
+  it("give the budget the Budget page's saved column, and mark it", async () => {
+    const asked: unknown[] = [];
+    const column = (totalMonthly: number) => ({
+      totalMonthly,
+      essentialTotal: 0,
+      discretionaryTotal: totalMonthly,
+      categories: [],
+      warnings: [],
+    });
+    const caller = {
+      settings: {
+        appSettings: {
+          list: async () => [{ key: "budget_active_column", value: 1 }],
+        },
+      },
+      budget: {
+        computeActiveSummary: async (input: unknown) => {
+          asked.push(input);
+          return {
+            profile: { name: "Plan B", columnLabels: ["Lean", "Usual"] },
+            result: column(3000),
+            columnLabels: ["Lean", "Usual"],
+            allColumnResults: [column(2000), column(3000)],
+            columnMonths: null,
+            weightedAnnualTotal: 36000,
+            netMonthlyIncome: 5000,
+          };
+        },
+      },
+      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the queries the tool calls
+    } as unknown as Parameters<typeof budget.run>[0];
+    const content = await budget.run(caller, {});
+    expect(asked).toEqual([{ selectedColumn: 1 }]);
+    expect(content).toMatchObject({
+      activeColumn: { value: { untrusted: "Usual" } },
+      annualTotal: { value: 36000 },
+      columns: { rows: [{ active: false }, { active: true }] },
+    });
     expect(unexplainedFigures(content)).toEqual([]);
   });
 

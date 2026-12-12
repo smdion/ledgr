@@ -56,18 +56,19 @@ export type ChatTool = {
   run: (caller: AppCaller, input: unknown) => Promise<unknown>;
 };
 
-/**
- * A tool over one query. `args` maps the tool's own input onto the
- * procedure's (the tool's input stays a plain object the model can fill,
- * without the page's What-If fields); `shape` trims what the model is sent.
- */
+/** A tool over one query. `args` maps the model's plain input onto the
+ *  query's (no What-If fields), reading any saved setting the page passes
+ *  through the same caller; `shape` trims what the model is sent. */
 export function defineTool<P extends QueryPath, I extends z.ZodObject>(spec: {
   name: string;
   description: string;
   input: I;
   procedure: P;
-  args?: (input: z.output<I>) => QueryInput<P>;
-  shape: (output: QueryOutput<P>) => unknown;
+  args: (
+    input: z.output<I>,
+    caller: AppCaller,
+  ) => QueryInput<P> | Promise<QueryInput<P>>;
+  shape: (output: QueryOutput<P>, query: QueryInput<P>) => unknown;
 }): ChatTool {
   const { name, description, input, procedure, args, shape } = spec;
   return {
@@ -76,9 +77,9 @@ export function defineTool<P extends QueryPath, I extends z.ZodObject>(spec: {
     input,
     procedure,
     run: async (caller, raw) => {
-      const parsed = input.parse(raw);
+      const query = await args(input.parse(raw), caller);
       const call = procedureOf(caller, procedure);
-      return shape(await call(args ? args(parsed) : parsed));
+      return shape(await call(query), query);
     },
   };
 }

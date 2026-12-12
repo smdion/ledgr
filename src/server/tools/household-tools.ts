@@ -1,7 +1,24 @@
 /** The chat's tools for today's money: net worth by year end, each person's
  *  paycheck and the household's tax, and the active budget. */
 import { z } from "zod/v4";
-import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
+import { filingStatusLabel } from "@/lib/config/display-labels";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { storedInteger } from "@/lib/utils/stored-integer";
+import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
+import {
+  BUDGET_MEANINGS as B,
+  COLUMN_LEGEND,
+  PAYCHECK_LEFT_OUT,
+  PAYCHECK_MEANINGS as P,
+  PERSON_LEGEND,
+} from "./household-meanings";
+import {
+  LABEL_LIMIT,
+  untrusted,
+  untrustedAll,
+  type Untrusted,
+} from "./privacy";
 import { defineTool } from "./registry";
 
 /** A paycheck's deduction lines as name and amount per check. */
@@ -49,92 +66,145 @@ export const netWorthHistory = defineTool({
 export const paycheck = defineTool({
   name: "paycheck",
   description:
-    "Each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, deductions, net pay) and this tax year's pay, plus the household's income and tax for the year.",
+    "Call this for pay and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, deductions, take-home), their pay for the whole tax year, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. Each figure carries its meaning in `means` or its table's `legend`.",
   input: z.strictObject({}),
   procedure: "paycheck.computeSummary",
   args: () => ({}),
-  shape: (out) => ({
-    units:
-      "perCheck: one regular paycheck. thisYear and household: this tax year's dollars.",
-    assumptionsUsed: {
-      taxYear: out.taxYear,
-      filingStatus: out.filingStatus,
-      filingStatusSource: out.filingStatusSource,
-    },
-    people: out.people.map((p) => ({
-      name: untrusted(p.person.name, LABEL_LIMIT),
-      salary: p.salary,
-      perCheck: p.paycheck && {
-        payFrequency: p.paycheck.payFrequencyLabel,
-        gross: p.paycheck.gross,
-        preTaxDeductions: lines(p.paycheck.preTaxDeductions),
-        federalWithholding: p.paycheck.federalWithholding,
-        socialSecurity: p.paycheck.ficaSS,
-        medicare: p.paycheck.ficaMedicare,
-        postTaxDeductions: lines(p.paycheck.postTaxDeductions),
-        netPay: p.paycheck.netPay,
-        nextPayDate: p.paycheck.nextPayDate,
+  shape: (out) => {
+    const tax = out.householdTax;
+    const status = out.filingStatus;
+    return {
+      rates: RATES,
+      notIncluded: [STATE_TAX_LEFT_OUT, PAYCHECK_LEFT_OUT],
+      taxYear: figure(out.taxYear, P.taxYear),
+      filingStatus:
+        status === null
+          ? figure(null, P.filingStatusNone)
+          : figure(filingStatusLabel(status), P.filingStatus),
+      people: table(
+        PERSON_LEGEND,
+        out.people.map((p) => ({
+          name: untrusted(p.person.name, LABEL_LIMIT),
+          salary: p.salary,
+          perCheck: p.paycheck && {
+            payFrequency: p.paycheck.payFrequencyLabel,
+            gross: p.paycheck.gross,
+            preTaxDeductions: lines(p.paycheck.preTaxDeductions),
+            federalWithholding: p.paycheck.federalWithholding,
+            socialSecurity: p.paycheck.ficaSS,
+            medicare: p.paycheck.ficaMedicare,
+            postTaxDeductions: lines(p.paycheck.postTaxDeductions),
+            netPay: p.paycheck.netPay,
+            nextPayDate: p.paycheck.nextPayDate,
+          },
+          thisYear: p.earnings && {
+            salaryPay: p.earnings.salary,
+            bonusPay: p.earnings.bonus,
+            grossPay: p.earnings.gross,
+            takeHomeRegular: p.earnings.netRegular,
+            takeHomeBonus: p.earnings.netBonus,
+          },
+          notes: payNotes(p),
+          warnings: untrustedAll(p.paycheck?.warnings ?? []),
+        })),
+      ),
+      household: {
+        grossPay:
+          out.householdIncome &&
+          figure(out.householdIncome.gross, P.incomeGross),
+        wageAgi:
+          out.householdIncome &&
+          figure(out.householdIncome.federalWages, P.federalWages),
+        tax: tax && {
+          taxableIncome: figure(tax.taxableIncome, P.taxableIncome),
+          federalIncomeTax: figure(tax.federalTax, P.federalIncomeTax),
+          socialSecurityTax: figure(tax.ficaSS, P.socialSecurityTax),
+          medicareTax: figure(tax.ficaMedicare, P.medicareTax),
+          federalAndFicaTax: figure(tax.totalTax, P.federalAndFicaTax),
+          federalEffectiveRate: figure(
+            tax.effectiveRate,
+            P.federalEffectiveRate,
+          ),
+          marginalRate: figure(tax.marginalRate, P.marginalRate),
+        },
       },
-      thisYear: p.earnings && {
-        salary: p.earnings.salary,
-        bonus: p.earnings.bonus,
-        gross: p.earnings.gross,
-        netRegular: p.earnings.netRegular,
-        netBonus: p.earnings.netBonus,
-      },
-      warnings: untrustedAll(p.paycheck?.warnings ?? []),
-    })),
-    household: {
-      income: out.householdIncome && {
-        gross: out.householdIncome.gross,
-        federalWages: out.householdIncome.federalWages,
-      },
-      tax: out.householdTax && {
-        taxableIncome: out.householdTax.taxableIncome,
-        federalTax: out.householdTax.federalTax,
-        socialSecurity: out.householdTax.ficaSS,
-        medicare: out.householdTax.ficaMedicare,
-        totalTax: out.householdTax.totalTax,
-        effectiveRate: out.householdTax.effectiveRate,
-        marginalRate: out.householdTax.marginalRate,
-      },
-    },
-    warnings: untrustedAll([
-      ...(out.householdTax?.warnings ?? []),
-      ...out.unknownTypeNotes,
-    ]),
-  }),
+      warnings: untrustedAll([
+        ...(tax?.warnings ?? []),
+        ...out.unknownTypeNotes,
+      ]),
+    };
+  },
 });
+
+/** What a person's year leaves out: pay before a job's start, an undated
+ *  bonus of a job ending this year, a job not started yet. */
+function payNotes(person: {
+  yearPayNote?: { startDate: string } | null;
+  bonusNotCounted?: readonly string[];
+  upcomingJob?: { employerName: string; startDate: string } | null;
+}) {
+  const notes: { note: string; employer?: Untrusted }[] = [];
+  if (person.yearPayNote)
+    notes.push({
+      note: `Pay before this job started on ${person.yearPayNote.startDate} isn't in this year's figures.`,
+    });
+  for (const employer of person.bonusNotCounted ?? [])
+    notes.push({
+      note: "This employer's bonus has no date, so this year's figures leave it out.",
+      employer: untrusted(employer, LABEL_LIMIT),
+    });
+  if (person.upcomingJob)
+    notes.push({
+      note: `A job at this employer starts on ${person.upcomingJob.startDate}; there is no paycheck until then, so salary is 0.`,
+      employer: untrusted(person.upcomingJob.employerName, LABEL_LIMIT),
+    });
+  return notes;
+}
 
 export const budget = defineTool({
   name: "budget",
   description:
-    "The active budget profile: for each of its columns (spending levels), the monthly total, essential and discretionary totals, and each category with its items; plus the household's monthly take-home pay.",
+    "Call this for today's budget: the active Budget profile's columns (spending levels), which one is the household's budget, each column's monthly totals and categories with their items, the budget for the year, and the monthly take-home the budget counts. Each figure carries its meaning in `means` or its table's `legend`.",
   input: z.strictObject({}),
   procedure: "budget.computeActiveSummary",
-  args: () => ({}),
-  shape: (out) => {
+  // The Budget page's column: the saved active column, else the first.
+  args: async (_input, caller) => {
+    const settings = await caller.settings.appSettings.list();
+    const saved = settings.find((s) => s.key === SK_BUDGET_ACTIVE_COLUMN);
+    return { selectedColumn: storedInteger(saved?.value, 0) };
+  },
+  shape: (out, query) => {
     if (out.profile === null) return { ready: false as const };
+    const active = clampBudgetColumn(out.profile, query?.selectedColumn ?? 0);
     return {
       ready: true as const,
-      units: "Monthly dollars, as entered (today's dollars).",
       profile: untrusted(out.profile.name, LABEL_LIMIT),
-      netMonthlyIncome: out.netMonthlyIncome,
-      columns: out.allColumnResults.map((column, index) => ({
-        label: labelAt(out.columnLabels, index),
-        totalMonthly: column.totalMonthly,
-        essentialTotal: column.essentialTotal,
-        discretionaryTotal: column.discretionaryTotal,
-        categories: column.categories.map((c) => ({
-          name: untrusted(c.name, LABEL_LIMIT),
-          total: c.total,
-          items: c.items.map((i) => ({
-            label: untrusted(i.label, LABEL_LIMIT),
-            amount: i.amount,
-            essential: i.isEssential,
+      activeColumn: figure(labelAt(out.columnLabels, active), B.activeColumn),
+      annualTotal: figure(
+        out.weightedAnnualTotal,
+        out.columnMonths ? B.annualTotalByMonths : B.annualTotal,
+      ),
+      netMonthlyIncome: figure(out.netMonthlyIncome, B.netMonthlyIncome),
+      columns: table(
+        COLUMN_LEGEND,
+        out.allColumnResults.map((column, index) => ({
+          label: labelAt(out.columnLabels, index),
+          active: index === active,
+          months: out.columnMonths?.[index] ?? null,
+          totalMonthly: column.totalMonthly,
+          essentialTotal: column.essentialTotal,
+          discretionaryTotal: column.discretionaryTotal,
+          categories: column.categories.map((c) => ({
+            name: untrusted(c.name, LABEL_LIMIT),
+            total: c.total,
+            items: c.items.map((i) => ({
+              label: untrusted(i.label, LABEL_LIMIT),
+              amount: i.amount,
+              essential: i.isEssential,
+            })),
           })),
         })),
-      })),
+      ),
       warnings: untrustedAll(out.result.warnings),
     };
   },

@@ -24,6 +24,7 @@ const countSettings = defineTool({
   description: "How many app settings are saved.",
   input: z.strictObject({}),
   procedure: "settings.appSettings.list",
+  args: () => undefined,
   shape: (rows) => ({ count: rows.length }),
 });
 
@@ -41,6 +42,7 @@ const holdingsHealth = defineTool({
   description: "Holdings checks (portfolio permission).",
   input: z.strictObject({}),
   procedure: "investments.computeHealth",
+  args: () => undefined,
   shape: (health) => health,
 });
 
@@ -115,6 +117,7 @@ describe("tool definitions", () => {
       input: z.strictObject({ name: z.string() }),
       // @ts-expect-error -- only query paths type-check
       procedure: "budget.createProfile",
+      args: () => undefined,
       shape: (out: unknown) => out,
     });
     expect(() => createToolRegistry([writes])).toThrow(
@@ -207,6 +210,7 @@ describe("running a tool as the signed-in person", () => {
         description: "A shaper that fails.",
         input: z.strictObject({}),
         procedure: "settings.appSettings.list",
+        args: () => undefined,
         shape: () => {
           throw new Error("secret detail 12345");
         },

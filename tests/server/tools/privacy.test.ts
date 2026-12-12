@@ -100,6 +100,7 @@ describe("a tool's answer as it leaves", () => {
         description: "A shaper under test.",
         input: z.strictObject({}),
         procedure: "settings.appSettings.list",
+        args: () => undefined,
         shape,
       }),
     ]);
@@ -152,7 +153,9 @@ describe("the five tools' household text", () => {
     const text = JSON.stringify([paycheck, budget]);
     expect(text).not.toContain("4111");
     expect(paycheck).toMatchObject({
-      content: { people: [{ name: { untrusted: `Alex ${HIDDEN}` } }] },
+      content: {
+        people: { rows: [{ name: { untrusted: `Alex ${HIDDEN}` } }] },
+      },
     });
     const debt = JSON.stringify(budget).match(
       /"label":\{"untrusted":"(Visa [^"]*)"\}/,
@@ -162,14 +165,16 @@ describe("the five tools' household text", () => {
     expect(budget).toMatchObject({
       content: {
         profile: { untrusted: "Main Budget" },
-        columns: [
-          {
-            label: { untrusted: "Standard" },
-            categories: expect.arrayContaining([
-              expect.objectContaining({ name: { untrusted: "Debt" } }),
-            ]),
-          },
-        ],
+        columns: {
+          rows: [
+            {
+              label: { untrusted: "Standard" },
+              categories: expect.arrayContaining([
+                expect.objectContaining({ name: { untrusted: "Debt" } }),
+              ]),
+            },
+          ],
+        },
       },
     });
   });
