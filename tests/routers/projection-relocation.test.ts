@@ -1369,11 +1369,11 @@ describe("projection.relocation — move-year handoff", () => {
       expect(moved!.blended!.succeeds).toBe(false);
     });
 
-    it("a move in the earliest move year, when there is one, holds", async () => {
+    it("a move in the earliest move year holds", async () => {
       const { plain, moved } = await query((p) => p.earliestRelocateYear);
-      expect(moved?.blended?.succeeds ?? null).toBe(
-        plain.earliestRelocateYear === null ? null : true,
-      );
+      // This household has one, after year 0 (2027 under the fixed clock).
+      expect(plain.earliestRelocateYear).toBeGreaterThan(plain.baseYear);
+      expect(moved!.blended!.succeeds).toBe(true);
     });
 
     it("a move while working retires on the relocation's Retirement budget; a move year past retirement doesn't", async () => {
