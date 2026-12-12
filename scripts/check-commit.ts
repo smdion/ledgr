@@ -65,6 +65,7 @@ const DAY_SECONDS = 86_400;
 const GENERATED = [
   /^src\/lib\/db\/sqlite\//,
   /^src\/lib\/db\/schema-sqlite\.ts$/,
+  /^src\/server\/tools\/generated\/chat-docs\.json$/,
 ];
 /** Docs and generated code, left out of the engine-file limit. */
 const NOT_ENGINE_LIMIT_COUNTED = [/\.md$/, /^src\/lib\/generated\//];
