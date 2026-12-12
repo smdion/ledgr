@@ -3,6 +3,7 @@
  * per-person row, the household person's row where an age is missing.
  */
 import { finiteNumberOrNull } from "@/lib/utils/numbers";
+import { zDecimal } from "@/lib/utils/zod-fields";
 import {
   missingRaiseRateNote,
   missingSocialSecurityNote,
@@ -39,14 +40,18 @@ export function activeProfileRows(
 export function settingsFor(personId: number, profile: ActiveProfileRows) {
   const { household } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
+  const ssMonthly = pp?.socialSecurityMonthly ?? null;
   return {
     retirementAge: pp?.retirementAge ?? household.retirementAge,
     endAge: pp?.endAge ?? household.endAge,
     // Only the per-person row holds it: null or no number is missing (warned),
     // never another person's. An explicit 0 is a real rate (a cap, a freeze).
     salaryAnnualIncrease: finiteNumberOrNull(pp?.salaryAnnualIncrease),
-    // Only the per-person row holds it: null is missing (no benefit, warned).
-    socialSecurityMonthly: pp?.socialSecurityMonthly ?? null,
+    // Only the per-person row holds it: null, or text a save would refuse, is
+    // missing (no benefit, warned), so the engine and the screens read one number.
+    socialSecurityMonthly: zDecimal.safeParse(ssMonthly).success
+      ? ssMonthly
+      : null,
     // PIA is per person with no household value. null is "not opted in".
     socialSecurityPia: pp?.socialSecurityPia ?? null,
     // null: the person's full retirement age (perPersonSettingsFor).

@@ -127,6 +127,36 @@ describe("settingsFor", () => {
       settingsFor(2, rows({ profilePeople: [pp] })).salaryAnnualIncrease,
     ).toBeNull();
   });
+
+  it("a stored benefit that holds no number is missing, warned, and counts no benefit", () => {
+    const people = [
+      { id: 1, name: "Avery", dateOfBirth: "1980-04-02" },
+      { id: 2, name: "Blake", dateOfBirth: "1982-09-15" },
+    ] as Parameters<typeof perPersonSettingsFor>[0];
+    const pp = profilePerson({
+      socialSecurityMonthly: "abc",
+      socialSecurityPia: null,
+    });
+    const profile = rows({ profilePeople: [household, pp] });
+    expect(settingsFor(2, profile).socialSecurityMonthly).toBeNull();
+    // A number followed by text is refused too, as a save refuses it: the
+    // engine's parseFloat and the screens' Number() would read it apart.
+    for (const stored of ["12abc", "1,200", ""]) {
+      const partial = profilePerson({ socialSecurityMonthly: stored });
+      expect(
+        settingsFor(2, rows({ profilePeople: [partial] }))
+          .socialSecurityMonthly,
+      ).toBeNull();
+    }
+    const { perPersonSettings, notes } = perPersonSettingsFor(
+      people,
+      profile,
+      {},
+    );
+    expect(notes).toContain(missingSocialSecurityNote("Blake"));
+    const entries = buildSocialSecurityEntries(perPersonSettings, "Single");
+    expect(entries[1]!.annualAmount).toBe(0);
+  });
 });
 
 describe("perPersonSettingsFor", () => {
