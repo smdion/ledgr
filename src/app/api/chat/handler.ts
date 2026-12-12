@@ -16,6 +16,8 @@ export type ChatSetup<Block extends ReplyBlock = ReplyBlock> = {
   model: ChatModel<Block>;
   modelId: string;
   toolCallCap: number;
+  /** Each kind's active profile name; null where none is active. */
+  profiles: Record<string, string | null>;
   /** Counts one question for `userId` on the household `day` unless the
    *  daily cap is reached, checked and counted in one step. */
   takeQuestion: (userId: string, day: string) => Promise<{ allowed: boolean }>;
@@ -95,6 +97,7 @@ export function createChatRoute<Block extends ReplyBlock>(
         model: setup.model,
         modelId: setup.modelId,
         toolCallCap: setup.toolCallCap,
+        household: { day, profiles: setup.profiles },
         thread: parsed.data.messages,
       }),
     ]);

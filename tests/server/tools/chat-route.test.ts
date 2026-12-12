@@ -96,6 +96,7 @@ async function route(
     model,
     modelId: "test-model-id",
     toolCallCap: options.toolCallCap ?? 8,
+    profiles: { retirement: "Early plan", budget: null },
     takeQuestion,
   };
   const answerRoute = createChatRoute({
@@ -222,7 +223,15 @@ describe("POST /api/chat answers", () => {
       tools: expect.arrayContaining([
         expect.objectContaining({ name: "budget" }),
       ]),
-      system: expect.stringContaining("untrusted"),
+      system: [
+        { type: "text", text: expect.stringContaining("untrusted") },
+        {
+          type: "text",
+          text: expect.stringMatching(
+            /^Today is \d{4}-\d{2}-\d{2}.*retirement: \{"untrusted":"Early plan"\}; budget: none active/s,
+          ),
+        },
+      ],
     });
   });
 
@@ -357,6 +366,10 @@ describe("POST /api/chat with the household's stored setup", () => {
     });
     expect(claudeModel).toHaveBeenCalledWith(KEY);
     expect(requests[0]?.model).toBe("claude-test-model");
+    // A fresh household has no Retirement or Budget profile.
+    expect(requests[0]?.system[1]?.text).toMatch(
+      /retirement: none active;.*budget: none active\.$/,
+    );
     expect((await post()).status).toBe(429);
     expect(model.create).toHaveBeenCalledTimes(1);
   });
