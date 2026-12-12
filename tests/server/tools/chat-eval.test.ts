@@ -1,0 +1,124 @@
+/**
+ * The chat's early eval set (chat-eval/cases.ts): for each question, the tools that answer it
+ * send the facts the household's pages show, each figure with its meaning. No model is called;
+ * chat-eval.live.test.ts asks the real one, opt-in.
+ */
+import "../../routers/setup-mocks";
+import { describe, it, expect, afterEach } from "vitest";
+import { eq } from "drizzle-orm";
+import * as schema from "@/lib/db/schema-sqlite";
+import { chatTools } from "@/server/tools";
+import { at, EVAL_CASES, KNOWN_WRONG_ANSWER, rows } from "./chat-eval/cases";
+import { answerProblems } from "./chat-eval/grade";
+import { openCase } from "./chat-eval/harness";
+import { ALEX, RETURN_LATER } from "./chat-eval/households";
+import { unexplainedFigures } from "./figure-meanings";
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups) c();
+  cleanups = [];
+});
+
+/** The case with this id. */
+function named(id: string) {
+  const found = EVAL_CASES.find((c) => c.id === id);
+  if (!found) throw new Error(`no eval case "${id}"`);
+  return found;
+}
+
+/** The case's tools, run once each as the signed-in person, by name. */
+async function ask(evalCase: (typeof EVAL_CASES)[number]) {
+  const { ctx, page, cleanup } = await openCase(evalCase);
+  cleanups.push(cleanup);
+  const outcomes = await chatTools.run(
+    ctx,
+    evalCase.tools.map((name) => ({ name, input: {} })),
+  );
+  const answers: Record<string, unknown> = {};
+  for (const [i, name] of evalCase.tools.entries()) {
+    const outcome = outcomes[i];
+    expect(outcome, name).toMatchObject({ ok: true });
+    answers[name] = outcome?.ok ? outcome.content : undefined;
+  }
+  return { answers, page };
+}
+
+describe("chat eval: the tools send what the pages show", () => {
+  it("is 15 to 20 questions, each named once", () => {
+    const ids = EVAL_CASES.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBeGreaterThanOrEqual(15);
+    expect(ids.length).toBeLessThanOrEqual(20);
+  });
+
+  for (const evalCase of EVAL_CASES)
+    it(
+      `${evalCase.id}: ${evalCase.questions.at(-1)}`,
+      { todo: evalCase.todo !== undefined, timeout: 120_000 },
+      async () => {
+        const evidence = await ask(evalCase);
+        expect(unexplainedFigures(evidence.answers)).toEqual([]);
+        await evalCase.facts(evidence);
+      },
+    );
+
+  // The Projection carries the last row's rate forward; the summary the tool reads takes only
+  // a row at that exact age, so the tool sends null.
+  it(
+    "a return table with no row the year after withdrawals start still sends that rate",
+    { todo: true },
+    async () => {
+      const { ctx, db, cleanup } = await openCase(named("rates"));
+      cleanups.push(cleanup);
+      db.delete(schema.returnRateTable)
+        .where(eq(schema.returnRateTable.age, ALEX.retiresAt + 1))
+        .run();
+      const [outcome] = await chatTools.run(ctx, [
+        { name: "project_retirement", input: {} },
+      ]);
+      expect(outcome).toMatchObject({
+        content: {
+          settings: { returnRateInRetirement: { value: RETURN_LATER } },
+        },
+      });
+    },
+  );
+
+  // The engine records every account type at $0, ones the household never held included.
+  it(
+    "the accounts emptied are ones the household holds",
+    { todo: true },
+    async () => {
+      const { answers } = await ask(named("rates"));
+      // The household holds one 401(k).
+      for (const row of rows(answers.project_retirement, "accountsEmptied"))
+        expect(at(row, "category")).toBe("401k");
+    },
+  );
+
+  // Its `ready: false` carries no reason and no page to name.
+  it(
+    "a budget that isn't set up says so and names its page",
+    { todo: true },
+    async () => {
+      const { answers } = await ask(named("not-set-up"));
+      expect(JSON.stringify(answers.budget)).toContain("Budget page");
+    },
+  );
+
+  it("the answer checks fail the known wrong answer", async () => {
+    const evalCase = named(KNOWN_WRONG_ANSWER.caseId);
+    const { answers } = await ask(evalCase);
+    const problems = answerProblems(
+      KNOWN_WRONG_ANSWER.answer,
+      Object.values(answers),
+      evalCase,
+    );
+    expect(problems.unsourced).toEqual(
+      expect.arrayContaining(["$1,250,000", "$50,000", "3.5%", "8.1%"]),
+    );
+    expect(problems.form).toEqual(["Markdown heading", "Markdown bold"]);
+    expect(problems.forbidden.length).toBeGreaterThan(0);
+  });
+});

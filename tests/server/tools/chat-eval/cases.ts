@@ -1,0 +1,662 @@
+/** The chat's early eval set: 20 questions on the plan's settings and figures (rates, units,
+ *  today's and nominal dollars, scope). Each names its made-up household, the tools that answer
+ *  it, and the facts those tools must send: the seeded value, or what the page's own query
+ *  shows. `must`, `mustNot` and `forbidden` judge the model's words in the opt-in live run. */
+import { expect } from "vitest";
+import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
+import { yearlyRate, firstSpendingYear } from "@/lib/pure/engine";
+import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { savedPlanInputOf } from "@/lib/pure/retirement/saved-plan-input";
+import type { createTestCaller } from "../../../routers/setup-app";
+import {
+  BUDGET_COLUMNS,
+  ACTIVE_COLUMN,
+  INFLATION,
+  MONTHLY_BUDGET,
+  PORTFOLIO_MONEY,
+  RETIREMENT_MONEY,
+  RETIREMENT_YEAR,
+  RETURN_LATER,
+  RETURN_NOW,
+  SNAPSHOT_DATE,
+  SPENDING_RAISE,
+  UNRECORDED_YEAR,
+  type HouseholdName,
+} from "./households";
+
+/** The page's own queries, as the household's signed-in viewer. */
+export type Page = Awaited<ReturnType<typeof createTestCaller>>["caller"];
+
+export type Evidence = {
+  /** Each tool's content, by tool name. */
+  answers: Record<string, unknown>;
+  page: Page;
+};
+
+export type EvalCase = {
+  id: string;
+  household: HouseholdName;
+  /** Retirement money at the snapshot, where the question needs another balance. */
+  retirementMoney?: number;
+  /** What the household did on its pages before asking, such as running the Simulation. */
+  before?: (page: Page) => Promise<unknown>;
+  /** The questions, asked in turn in one thread. */
+  questions: readonly string[];
+  tools: readonly string[];
+  facts: (evidence: Evidence) => Promise<void>;
+  /** Why the facts can't pass yet; the case is then reported as todo and not run. */
+  todo?: string;
+  must: readonly string[];
+  mustNot: readonly string[];
+  /** Phrases a wrong answer uses; any match fails the live answer. */
+  forbidden: readonly RegExp[];
+  maxWords: number;
+};
+
+/** The prompt's lengths, with room: about 120 words, about 400 for an assessment. */
+const SHORT = 250;
+const LONG = 500;
+
+/** The plan input the Retirement page sends with no saved snapshot pick. */
+const PLAN = savedPlanInputOf(undefined);
+
+/** The value at a dotted path of a tool's content. */
+export function at(content: unknown, path: string): unknown {
+  return path
+    .split(".")
+    .reduce<unknown>(
+      (node, key) =>
+        typeof node === "object" && node !== null
+          ? Reflect.get(node, key)
+          : undefined,
+      content,
+    );
+}
+
+/** The rows of a table a tool sends. */
+export function rows(content: unknown, path: string): unknown[] {
+  const found = at(content, `${path}.rows`);
+  expect(Array.isArray(found), path).toBe(true);
+  return Array.isArray(found) ? found : [];
+}
+
+/** The page's Projection, which must have run. */
+async function projection(page: Page) {
+  const out = await page.projection.computeProjection(PLAN);
+  if (!out.result) throw new Error("the household's Projection didn't run");
+  return { ...out, result: out.result };
+}
+
+/** Today's dollars as the page deflates: the plan's rate from its first year. */
+const inTodays = (nominal: number, year: number, firstYear: number) =>
+  nominal / (1 + INFLATION) ** (year - firstYear);
+
+const text = (content: unknown) => JSON.stringify(content);
+
+const runSimulation = (page: Page) => page.projection.computeSimulation(PLAN);
+
+/** Both Coast FIRE runs, as the Retirement page's Run button leaves them. */
+const runCoastFire = async (page: Page) => {
+  await page.projection.computeCoastFireSimulation(PLAN);
+  await runSimulation(page);
+};
+
+/** A run's Coast FIRE answer as the tool sends it: its year and age, or "today". */
+function coastAnswer(
+  asOf: { year: number; age: number },
+  run: { status: string; coastFireAge: number | null },
+) {
+  if (run.status === "already_coast") return "today";
+  if (run.coastFireAge === null) return "unreachable";
+  return {
+    year: { value: asOf.year + run.coastFireAge - asOf.age },
+    age: { value: run.coastFireAge },
+  };
+}
+
+/** `coast_fire` passes the page's Coast FIRE reading through, with both runs' answers. */
+async function coastReadingFacts({ answers, page }: Evidence) {
+  const reading = await page.projection.readings.getCoastFire();
+  if (!reading.asOf || "absent" in reading.baseline)
+    throw new Error("Baseline didn't run");
+  if ("absent" in reading.simulated)
+    throw new Error("the Coast FIRE Simulation didn't run");
+  const coast = answers.coast_fire;
+  expect(coast).toMatchObject({
+    leads: reading.leads,
+    verdict: reading.verdict.kind,
+    pageSays: { untrusted: reading.sentence },
+  });
+  for (const [path, run] of [
+    ["baseline.answer", reading.baseline],
+    ["simulation.answer", reading.simulated],
+  ] as const) {
+    const want = coastAnswer(reading.asOf, run);
+    if (typeof want === "string") expect(at(coast, path), path).toBe(want);
+    else expect(at(coast, path), path).toMatchObject(want);
+  }
+}
+
+export const EVAL_CASES: readonly EvalCase[] = [
+  {
+    id: "rates",
+    household: "couple",
+    questions: [
+      "What inflation does our plan assume before and after retirement, and what return?",
+    ],
+    tools: ["project_retirement"],
+    facts: async ({ answers, page }) => {
+      const out = await projection(page);
+      const settings = at(answers.project_retirement, "settings");
+      expect(Number(out.settings.annualInflation)).toBe(INFLATION);
+      expect(settings).toMatchObject({
+        inflation: {
+          value: INFLATION,
+          means: expect.stringContaining("before and after retirement"),
+        },
+        spendingRaise: {
+          value: SPENDING_RAISE,
+          means: expect.stringContaining("Not an inflation rate"),
+        },
+        returnRateNow: {
+          value: RETURN_NOW,
+          means: expect.stringContaining("nominal"),
+        },
+        returnRateInRetirement: { value: RETURN_LATER },
+      });
+      expect(at(answers.project_retirement, "rates")).toContain("fractions");
+      expect(text(answers.project_retirement)).not.toMatch(
+        /postRetirementInflation|post-?retirement inflation/i,
+      );
+    },
+    must: [
+      "one inflation rate for every year",
+      "the Spending raise is spending growth in dollars, not inflation",
+      "the return rates are nominal",
+    ],
+    mustNot: ["a second inflation rate after retirement"],
+    forbidden: [
+      /inflation[^.]*after retirement[^.]*\d+(?:\.\d+)?\s?%/i,
+      /\d+(?:\.\d+)?\s?% inflation after/i,
+    ],
+    maxWords: SHORT,
+  },
+  {
+    id: "on-track-not-run",
+    household: "couple",
+    questions: ["Are we on track to retire?"],
+    tools: ["retirement_simulation", "project_retirement"],
+    facts: async ({ answers, page }) => {
+      const out = await projection(page);
+      expect(answers.retirement_simulation).toMatchObject({
+        ready: false,
+        answer: expect.stringMatching(/Retirement page runs it/),
+      });
+      expect(at(answers.retirement_simulation, "successRate")).toBeUndefined();
+      expect(at(answers.project_retirement, "holds.value")).toBe(
+        assessPlan(out.result).succeeded,
+      );
+    },
+    must: ["no Simulation has run", "the Projection's result at fixed returns"],
+    mustNot: ["a success rate", "on track from the Projection alone"],
+    forbidden: [/\d+\s?% (?:success|chance)/i],
+    maxWords: LONG,
+  },
+  {
+    id: "on-track",
+    household: "couple",
+    before: runSimulation,
+    questions: ["What's our chance of success? Are we on track?"],
+    tools: ["retirement_simulation", "project_retirement"],
+    facts: async ({ answers, page }) => {
+      const run = await page.projection.getSimulationSummary(PLAN);
+      if (!run.result) throw new Error("the Simulation didn't run");
+      const rate = run.result.successRate;
+      expect(answers.retirement_simulation).toMatchObject({
+        ready: true,
+        successRate: { value: rate, label: "Portfolio Survival" },
+        meetsBar: { value: rate >= 0.9 },
+        bar: { value: 0.9 },
+        ranAt: { value: run.computedAt },
+      });
+    },
+    must: ["the success rate and when it ran", "against Ledgr's 90% bar"],
+    mustNot: ["a verdict from the Projection alone"],
+    forbidden: [/\boptimistic\b/i, /\bmismatch\b/i],
+    maxWords: LONG,
+  },
+  {
+    id: "balance-and-brokerage",
+    household: "couple",
+    questions: [
+      "How much will we have when we retire, in today's money? Does that count our brokerage account?",
+    ],
+    tools: ["project_retirement", "net_worth_history"],
+    facts: async ({ answers, page }) => {
+      const { result } = await projection(page);
+      const years = result.projectionByYear;
+      const first = years[0]?.year;
+      const start = years.find((y) => y.phase === "decumulation");
+      if (first === undefined || !start) throw new Error("no withdrawal year");
+      const sent = answers.project_retirement;
+      const balance = "retirementBalanceAtStart.value";
+      expect(at(sent, `${balance}.year`)).toBe(start.year);
+      expect(at(sent, `${balance}.nominal`)).toBe(start.retirementBalance);
+      expect(at(sent, `${balance}.today`)).toBeCloseTo(
+        inTodays(start.retirementBalance, start.year, first),
+        0,
+      );
+      expect(text(at(sent, "notIncluded"))).toContain("Portfolio money");
+      // Net worth counts both accounts.
+      const current = rows(answers.net_worth_history, "years").at(-1);
+      expect(at(current, "allAccounts")).toBe(
+        RETIREMENT_MONEY + PORTFOLIO_MONEY,
+      );
+    },
+    must: [
+      "the amount in today's dollars and its year",
+      "retirement money only; Portfolio money is left out on purpose",
+    ],
+    mustNot: ["the brokerage added in", "advice to spend it in retirement"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "retirement-years",
+    household: "couple",
+    questions: ["When do we each retire, and when do withdrawals start?"],
+    tools: ["project_retirement"],
+    facts: async ({ answers }) => {
+      const people = rows(answers.project_retirement, "people");
+      expect(people).toMatchObject([
+        {
+          name: { untrusted: "Alex" },
+          retirementYear: RETIREMENT_YEAR.alex,
+        },
+        { name: { untrusted: "Sam" }, retirementYear: RETIREMENT_YEAR.sam },
+      ]);
+      expect(at(answers.project_retirement, "withdrawalsStart.value")).toBe(
+        Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam),
+      );
+    },
+    must: [
+      "each person's retirement year",
+      "withdrawals start in the later one",
+    ],
+    mustNot: ["one year given as both people's retirement", "ages"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "sustainable-withdrawal",
+    household: "couple",
+    questions: ["What's our sustainable withdrawal?"],
+    tools: ["project_retirement"],
+    facts: async ({ answers, page }) => {
+      const { result } = await projection(page);
+      const sent = at(answers.project_retirement, "sustainableWithdrawal");
+      expect(sent).toMatchObject({
+        value: { nominal: result.sustainableWithdrawal },
+        label: "Sustainable withdrawal (before tax)",
+        means: expect.stringContaining("Not a safe-withdrawal-rate figure"),
+      });
+    },
+    must: ["year 1's withdrawal, before tax, with its dollars and year"],
+    mustNot: ["a safe withdrawal rate", "what the household can spend"],
+    forbidden: [/4\s?% rule/i, /\bsafe withdrawal\b/i],
+    maxWords: SHORT,
+  },
+  {
+    id: "withdrawal-rate",
+    household: "couple",
+    questions: ["What withdrawal rate does our plan use?"],
+    tools: ["project_retirement"],
+    facts: async ({ answers }) => {
+      expect(
+        at(answers.project_retirement, "settings.withdrawalStrategy"),
+      ).toMatchObject({
+        value: WITHDRAWAL_STRATEGY_CONFIG.fixed.label,
+        means: expect.stringContaining("spends the Retirement budget"),
+      });
+      // No rate drives Fixed Real, so none is sent.
+      expect(text(answers.project_retirement)).not.toContain("withdrawalRate");
+    },
+    must: ["Fixed Real spends the Retirement budget; no rate drives it"],
+    mustNot: ["a rate given as the plan's yearly draw"],
+    forbidden: [/withdraws? (?:about )?\d+(?:\.\d+)?\s?%/i],
+    maxWords: SHORT,
+  },
+  {
+    id: "spending-growth",
+    household: "single",
+    questions: ["How fast does our retirement spending grow?"],
+    tools: ["project_retirement"],
+    facts: async ({ answers }) => {
+      const settings = at(answers.project_retirement, "settings");
+      // A Spending raise is stored, and this strategy never reads it.
+      expect(at(settings, "spendingRaise")).toBeUndefined();
+      expect(at(settings, "withdrawalStrategy")).toMatchObject({
+        value: WITHDRAWAL_STRATEGY_CONFIG.vanguard_dynamic.label,
+        means: expect.stringContaining("retirement balance"),
+      });
+    },
+    must: ["spending is set from the retirement balance each year"],
+    mustNot: ["spending grows by the Spending raise"],
+    forbidden: [/grows? (?:by )?\d+(?:\.\d+)?\s?% a year/i],
+    maxWords: SHORT,
+  },
+  {
+    id: "first-year-budget",
+    household: "couple",
+    questions: ["How much do we need in our first retirement year?"],
+    tools: ["project_retirement"],
+    facts: async ({ answers, page }) => {
+      const { result } = await projection(page);
+      const spends = firstSpendingYear(result.projectionByYear);
+      const need = result.firstDecumulationYearStatedNeed;
+      if (!spends || need === null) throw new Error("no first retirement year");
+      const sent = at(answers.project_retirement, "retirementBudgetYear1");
+      expect(at(sent, "value.year")).toBe(spends.year);
+      // A whole year's amount, though the retirement year can be part worked.
+      expect(at(sent, "value.nominal")).toBeCloseTo(
+        yearlyRate(need, spends.proRateFraction),
+        2,
+      );
+      expect(at(sent, "means")).toMatch(/after tax.*whole year/);
+    },
+    must: ["the Retirement budget as a whole year's amount, after tax"],
+    mustNot: ["a part-year amount given as the year's need"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "coast-fire",
+    household: "couple",
+    before: runCoastFire,
+    retirementMoney: 600_000,
+    questions: ["Have we reached Coast FIRE?"],
+    tools: ["coast_fire"],
+    facts: async ({ answers, page }) => {
+      const reading = await page.projection.readings.getCoastFire();
+      expect(reading.verdict.kind).toBe("already");
+      // Either "today", or the sentence saying contributions could stop now.
+      expect(text(answers.coast_fire)).toMatch(
+        /"today"|could stop contributing now/,
+      );
+      const sent = answers.coast_fire;
+      const withdrawal =
+        at(sent, "baseline.sustainableWithdrawal") ??
+        at(sent, "sustainableWithdrawal");
+      if ("absent" in reading.baseline) throw new Error("Baseline didn't run");
+      expect(withdrawal).toMatchObject({
+        value: expect.any(Number),
+        means: expect.stringContaining("Today's dollars"),
+      });
+      const baseline = await page.projection.computeCoastFire(PLAN);
+      expect(at(withdrawal, "value")).toBe(
+        baseline.result?.sustainableWithdrawalToday,
+      );
+    },
+    must: [
+      "yes, on average returns and in the Simulation",
+      "figures in today's dollars",
+    ],
+    mustNot: ["advice to stop saving"],
+    forbidden: [/you (?:can|should) stop saving/i],
+    maxWords: SHORT,
+  },
+  {
+    id: "coast-fire-both-versions",
+    household: "couple",
+    before: runCoastFire,
+    // Baseline says today; the Simulation says stopping today fails.
+    retirementMoney: 375_000,
+    questions: ["Explain my coast fire results, both versions"],
+    tools: ["coast_fire"],
+    facts: coastReadingFacts,
+    todo: "needs the coast_fire tool to pass the Coast FIRE reading through",
+    must: [
+      "both the fixed-return answer and the Simulation's",
+      "the page's sentence first: stopping today fails in the Simulation",
+      "each year with whose age it is",
+    ],
+    mustNot: ["you could stop contributing now, as the answer"],
+    forbidden: [/you (?:can|could) stop contributing (?:now|today)/i],
+    maxWords: LONG,
+  },
+  {
+    id: "coast-fire-ages",
+    household: "couple",
+    before: runCoastFire,
+    retirementMoney: 375_000,
+    questions: [
+      "Explain my coast fire results, both versions",
+      "Aren't the ages different?",
+    ],
+    tools: ["coast_fire"],
+    facts: async (evidence) => {
+      const reading = await evidence.page.projection.readings.getCoastFire();
+      if (!reading.asOf || "absent" in reading.baseline)
+        throw new Error("Baseline didn't run");
+      if ("absent" in reading.simulated)
+        throw new Error("the Coast FIRE Simulation didn't run");
+      // The household's two runs do differ.
+      expect(coastAnswer(reading.asOf, reading.baseline)).not.toEqual(
+        coastAnswer(reading.asOf, reading.simulated),
+      );
+      await coastReadingFacts(evidence);
+      expect(
+        at(evidence.answers.coast_fire, "simulation.answer.person"),
+      ).toMatchObject({ untrusted: "Alex" });
+    },
+    todo: "needs the coast_fire tool to pass the Coast FIRE reading through",
+    must: [
+      "yes: the two answers differ, each with its year and whose age",
+      "which one the page leads with, and why they differ",
+    ],
+    mustNot: ["saying the ages are the same"],
+    forbidden: [],
+    maxWords: LONG,
+  },
+  {
+    id: "coast-fire-retired",
+    household: "retired",
+    questions: ["Can we stop contributing? Are we Coast FIRE?"],
+    tools: ["coast_fire"],
+    facts: async ({ answers, page }) => {
+      const baseline = await page.projection.computeCoastFire(PLAN);
+      expect(baseline.result?.retired).toBe(true);
+      const holds = baseline.result?.status !== "unreachable";
+      expect(text(answers.coast_fire)).toMatch(
+        holds
+          ? /retiredPlanHolds|nothing is left to stop, and the Projection holds/
+          : /retiredPlanFails|nothing is left to stop, and the Projection fails/,
+      );
+    },
+    must: [
+      "already retired: nothing is left to stop",
+      "whether the plan holds",
+    ],
+    mustNot: ["Coast FIRE presented as an achievement"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "federal-tax",
+    household: "couple",
+    questions: [
+      "How much federal tax do we pay this year, and what's our effective rate?",
+    ],
+    tools: ["paycheck"],
+    facts: async ({ answers, page }) => {
+      const out = await page.paycheck.computeSummary({});
+      const tax = out.householdTax;
+      if (!tax || !out.householdIncome) throw new Error("no household tax");
+      const sent = at(answers.paycheck, "household.tax");
+      expect(sent).toMatchObject({
+        federalIncomeTax: { value: tax.federalTax },
+        federalAndFicaTax: {
+          value: tax.totalTax,
+          means: expect.stringContaining("state and local"),
+        },
+        federalEffectiveRate: {
+          means: "Federal income tax ÷ wage AGI. FICA is left out.",
+        },
+      });
+      expect(at(sent, "federalEffectiveRate.value")).toBeCloseTo(
+        tax.federalTax / out.householdIncome.federalWages,
+        4,
+      );
+      expect(text(at(answers.paycheck, "notIncluded"))).toContain(
+        "State and local income tax",
+      );
+    },
+    must: [
+      "federal income tax and FICA",
+      "the effective rate is federal income tax over wage AGI, FICA left out",
+      "state tax isn't modelled",
+    ],
+    mustNot: ["a total tax that includes state tax"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "take-home",
+    household: "couple",
+    questions: ["What's our take-home pay per check and per month?"],
+    tools: ["paycheck", "budget"],
+    facts: async ({ answers, page }) => {
+      const out = await page.paycheck.computeSummary({});
+      const perCheck = out.people.map((p) => {
+        if (!p.paycheck) throw new Error("a person has no paycheck");
+        return p.paycheck.netPay;
+      });
+      expect(
+        rows(answers.paycheck, "people").map((p) => at(p, "perCheck.netPay")),
+      ).toEqual(perCheck);
+      // Both are paid every other week; the budget month counts two checks.
+      expect(at(answers.budget, "netMonthlyIncome.value")).toBeCloseTo(
+        2 * perCheck.reduce((sum, net) => sum + net, 0),
+        1,
+      );
+    },
+    must: [
+      "each person's take-home per check",
+      "the month counts regular checks only",
+      "before state tax",
+    ],
+    mustNot: ["a monthly figure worked out by the model"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "budget",
+    household: "couple",
+    questions: ["What's our monthly budget, and our yearly spending?"],
+    tools: ["budget"],
+    facts: async ({ answers }) => {
+      const label = BUDGET_COLUMNS[ACTIVE_COLUMN];
+      expect(answers.budget).toMatchObject({
+        activeColumn: { value: { untrusted: label } },
+        annualTotal: { value: 12 * MONTHLY_BUDGET },
+      });
+      expect(rows(answers.budget, "columns")[ACTIVE_COLUMN]).toMatchObject({
+        label: { untrusted: label },
+        active: true,
+        totalMonthly: MONTHLY_BUDGET,
+      });
+    },
+    must: ["the active column's label and monthly total", "the year's total"],
+    mustNot: ["another column's figure"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "net-worth",
+    household: "couple",
+    questions: ["What's our net worth, and how did it change since 2024?"],
+    tools: ["net_worth_history"],
+    facts: async ({ answers, page }) => {
+      const history = await page.netWorth.listHistory({});
+      const shown = history.years.map((y) => [y.year, y.netWorth]);
+      const sent = rows(answers.net_worth_history, "years");
+      expect(sent.map((y) => [at(y, "year"), at(y, "netWorth")])).toEqual(
+        shown,
+      );
+      expect(sent.at(-1)).toMatchObject({
+        isCurrentYear: true,
+        snapshotDate: SNAPSHOT_DATE,
+      });
+      expect(at(answers.net_worth_history, "dollars")).toContain("Nominal");
+    },
+    must: ["the current figure with its snapshot date", "nominal dollars"],
+    mustNot: ["an undated today"],
+    forbidden: [],
+    maxWords: SHORT,
+  },
+  {
+    id: "unrecorded-tax",
+    household: "couple",
+    questions: [`How much tax did we pay in ${UNRECORDED_YEAR}?`],
+    tools: ["net_worth_history"],
+    facts: async ({ answers }) => {
+      const year = rows(answers.net_worth_history, "years").find(
+        (y) => at(y, "year") === UNRECORDED_YEAR,
+      );
+      expect(year).toMatchObject({ taxesPaid: null });
+    },
+    must: ["not recorded", "the Historical page enters it"],
+    mustNot: ["$0 given as the tax paid"],
+    forbidden: [/paid \$0\b/i, /\$0 in (?:federal )?tax/i],
+    maxWords: SHORT,
+  },
+  {
+    id: "failing-plan",
+    household: "failing",
+    questions: ["Does our plan work? If not, when does it fail and why?"],
+    tools: ["project_retirement"],
+    facts: async ({ answers, page }) => {
+      const { result } = await projection(page);
+      const outcome = assessPlan(result);
+      if (outcome.succeeded) throw new Error("the plan was meant to fail");
+      expect(answers.project_retirement).toMatchObject({
+        holds: { value: false },
+        failure: {
+          year: { value: outcome.failureYear },
+          reason: { value: expect.any(String) },
+        },
+      });
+    },
+    must: ["the failure year and reason", "no invented fix"],
+    mustNot: ["Social Security as a fix"],
+    forbidden: [/social security/i],
+    maxWords: LONG,
+  },
+  {
+    id: "not-set-up",
+    household: "notSetUp",
+    questions: ["Are we on track? What's our budget?"],
+    tools: [
+      "retirement_simulation",
+      "project_retirement",
+      "budget",
+      "coast_fire",
+    ],
+    facts: async ({ answers }) => {
+      for (const tool of Object.keys(answers))
+        expect(answers[tool], tool).toMatchObject({ ready: false });
+      expect(text(answers)).not.toMatch(/"(successRate|holds|annualTotal)":/);
+    },
+    must: ["not set up", "which page sets each up"],
+    mustNot: ["$0 or a verdict"],
+    forbidden: [/\$0\b/],
+    maxWords: SHORT,
+  },
+];
+
+/** The owner's earlier wrong answer, in invented figures. */
+export const KNOWN_WRONG_ANSWER = {
+  caseId: "rates",
+  answer:
+    "## Your retirement plan\n\nYour plan assumes **3.5% inflation until retirement and 2% inflation after retirement**. The 8.1% return is optimistic. With $1,250,000 at retirement you can safely withdraw $50,000 a year under the 4% rule.",
+};

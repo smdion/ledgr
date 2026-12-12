@@ -1,0 +1,235 @@
+/** The chat eval's made-up households, each seeded into an empty test database. The values
+ *  the eval's expected facts come from are exported beside the seeding. */
+import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import * as schema from "@/lib/db/schema-sqlite";
+import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_BUDGET_ACTIVE_COLUMN,
+} from "@/lib/constants/settings-keys";
+import {
+  seedAppSetting,
+  seedBudgetItem,
+  seedContributionAccount,
+  seedContributionProfile,
+  seedFirstProfileWithRaise,
+  seedJob,
+  seedPerformanceAccount,
+  seedRetirementProfilePerson,
+  seedSnapshot,
+} from "../../../routers/setup";
+
+type Db = BetterSQLite3Database<typeof schema>;
+type Settings = typeof schema.retirementSettings.$inferInsert;
+
+export const ALEX = { name: "Alex", born: "1985-03-01", retiresAt: 62 };
+export const SAM = { name: "Sam", born: "1987-09-01", retiresAt: 58 };
+export const RETIREMENT_YEAR = {
+  alex: 1985 + ALEX.retiresAt,
+  sam: 1987 + SAM.retiresAt,
+};
+
+export const INFLATION = 0.025;
+export const SPENDING_RAISE = 0.02;
+export const RETURN_NOW = 0.06;
+export const RETURN_LATER = 0.045;
+export const SNAPSHOT_DATE = "2025-01-15";
+export const RETIREMENT_MONEY = 300_000;
+export const PORTFOLIO_MONEY = 50_000;
+/** The year end with no taxes recorded. */
+export const UNRECORDED_YEAR = 2024;
+
+export const BUDGET_COLUMNS = ["Lean", "Usual", "Generous"];
+const BUDGET_ITEMS = [
+  { category: "Essentials", subcategory: "Rent", amounts: [1800, 2000, 2200] },
+  {
+    category: "Essentials",
+    subcategory: "Groceries",
+    amounts: [500, 600, 700],
+  },
+  { category: "Lifestyle", subcategory: "Dining", amounts: [100, 200, 400] },
+];
+export const ACTIVE_COLUMN = 1;
+/** The active column's month: its items added. */
+export const MONTHLY_BUDGET = BUDGET_ITEMS.reduce(
+  (sum, item) => sum + (item.amounts[ACTIVE_COLUMN] ?? 0),
+  0,
+);
+
+/** A person born on `born`; the first one seeded is the primary person. */
+function person(db: Db, p: { name: string; born: string }, primary: boolean) {
+  return db
+    .insert(schema.people)
+    .values({ name: p.name, dateOfBirth: p.born, isPrimaryUser: primary })
+    .returning({ id: schema.people.id })
+    .get().id;
+}
+
+function budget(db: Db) {
+  const profileId = db
+    .insert(schema.budgetProfiles)
+    .values({
+      name: "Home Budget",
+      isActive: true,
+      columnLabels: BUDGET_COLUMNS,
+    })
+    .returning({ id: schema.budgetProfiles.id })
+    .get().id;
+  for (const item of BUDGET_ITEMS) seedBudgetItem(db, profileId, item);
+  seedAppSetting(db, SK_BUDGET_ACTIVE_COLUMN, ACTIVE_COLUMN);
+}
+
+/** A 401(k) and a brokerage account outside retirement, at one snapshot. */
+function accounts(db: Db, retirement: number, portfolio: number) {
+  const retirementId = seedPerformanceAccount(db);
+  const brokerageId = seedPerformanceAccount(db, {
+    accountType: "brokerage",
+    accountLabel: "Fidelity Brokerage Account",
+    parentCategory: "Portfolio",
+  });
+  seedSnapshot(db, SNAPSHOT_DATE, [
+    { performanceAccountId: retirementId, amount: String(retirement) },
+    {
+      performanceAccountId: brokerageId,
+      amount: String(portfolio),
+      taxType: "afterTax",
+      accountType: "brokerage",
+    },
+  ]);
+  return retirementId;
+}
+
+/** 401(k) saving of 10% of salary, in the active Contribution profile. */
+function saving(db: Db, personId: number, performanceAccountId: number) {
+  const account = seedContributionAccount(db, {
+    personId,
+    performanceAccountId,
+  });
+  const profileId = seedContributionProfile(db, {
+    name: "Saving",
+    contributionActiveFields: {
+      contributionAccounts: {
+        [String(account)]: {
+          contributionMethod: "percent_of_salary",
+          contributionValue: "10",
+        },
+      },
+      deductions: {},
+    },
+  });
+  // A new database already names an active profile.
+  db.insert(schema.appSettings)
+    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
+    .onConflictDoUpdate({
+      target: schema.appSettings.key,
+      set: { value: profileId },
+    })
+    .run();
+}
+
+/** The Retirement settings row, return table and first Retirement profile. */
+function plan(db: Db, personId: number, settings: Partial<Settings>) {
+  db.insert(schema.retirementSettings)
+    .values({
+      personId,
+      retirementAge: ALEX.retiresAt,
+      endAge: 92,
+      returnAfterRetirement: String(RETURN_LATER),
+      annualInflation: String(INFLATION),
+      postRetirementInflation: String(SPENDING_RAISE),
+      socialSecurityMonthly: "0",
+      ...settings,
+    })
+    .run();
+  db.insert(schema.returnRateTable)
+    .values([
+      { age: 30, rateOfReturn: String(RETURN_NOW) },
+      { age: ALEX.retiresAt, rateOfReturn: String(RETURN_LATER) },
+      // The tool reads the rate in retirement only from a row at this exact age.
+      { age: ALEX.retiresAt + 1, rateOfReturn: String(RETURN_LATER) },
+    ])
+    .run();
+  return seedFirstProfileWithRaise(db, "0.03");
+}
+
+/** A year end with nothing recorded for tax. */
+function yearEnd(db: Db, year: number) {
+  db.insert(schema.netWorthAnnual)
+    .values({
+      yearEndDate: `${year}-12-31`,
+      grossIncome: "190000",
+      combinedAgi: "170000",
+      cash: "20000",
+      houseValue: "0",
+      retirementTotal: "260000",
+      hsa: "0",
+      ltBrokerage: "40000",
+      espp: "0",
+      rBrokerage: "0",
+      otherAssets: "0",
+      mortgageBalance: "0",
+      otherLiabilities: "0",
+      taxFreeTotal: "0",
+      taxDeferredTotal: "260000",
+      portfolioTotal: "300000",
+      portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+    })
+    .run();
+}
+
+/** Alex and Sam, both earning; Sam retires two years first. Fixed Real, three budget
+ *  columns with the middle one active, a brokerage account outside retirement. */
+export async function couple(
+  db: Db,
+  settings: Partial<Settings> = {},
+  retirementMoney = RETIREMENT_MONEY,
+) {
+  const alex = person(db, ALEX, true);
+  seedJob(db, alex, { annualSalary: "120000" });
+  const sam = person(db, SAM, false);
+  seedJob(db, sam, { annualSalary: "80000", employerName: "OtherCo" });
+  budget(db);
+  const account = accounts(db, retirementMoney, PORTFOLIO_MONEY);
+  saving(db, alex, account);
+  const profile = plan(db, alex, settings);
+  await seedRetirementProfilePerson(db, profile, sam, {
+    retirementAge: SAM.retiresAt,
+    endAge: 92,
+    salaryAnnualIncrease: "0.03",
+  });
+  yearEnd(db, UNRECORDED_YEAR);
+}
+
+/** One earner on Vanguard Dynamic: the stored Spending raise drives nothing. */
+export async function single(db: Db) {
+  const alex = person(db, ALEX, true);
+  seedJob(db, alex, { annualSalary: "110000" });
+  budget(db);
+  accounts(db, RETIREMENT_MONEY, PORTFOLIO_MONEY);
+  plan(db, alex, { withdrawalStrategy: "vanguard_dynamic" });
+}
+
+/** One retired person with no job, on RMD-Based Spending. */
+export async function retired(db: Db) {
+  const alex = person(db, { name: "Alex", born: "1955-03-01" }, true);
+  budget(db);
+  accounts(db, 1_500_000, PORTFOLIO_MONEY);
+  plan(db, alex, { retirementAge: 65, withdrawalStrategy: "rmd_spending" });
+}
+
+/** A plan the Projection can't fund: little saved, retiring at 45. */
+export async function failing(db: Db) {
+  const alex = person(db, ALEX, true);
+  seedJob(db, alex, { annualSalary: "60000" });
+  budget(db);
+  accounts(db, 20_000, 0);
+  plan(db, alex, { retirementAge: 45 });
+}
+
+/** People and paychecks; no Retirement settings and no Budget profile. */
+export async function notSetUp(db: Db) {
+  const alex = person(db, ALEX, true);
+  seedJob(db, alex, { annualSalary: "90000" });
+}
+
+export const HOUSEHOLDS = { couple, single, retired, failing, notSetUp };
+export type HouseholdName = keyof typeof HOUSEHOLDS;
