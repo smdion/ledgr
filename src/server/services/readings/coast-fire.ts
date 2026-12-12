@@ -17,8 +17,6 @@ import { peekCoastFireRun } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekCoastFireRun>[0];
 type CoastFireInput = Parameters<typeof peekCoastFireRun>[1];
-type FirstRow = NonNullable<CoastFireBaselineRun["asOf"]>;
-
 /** Baseline's answer at fixed returns, with its setup notes, the plan's first row and its
  *  primary person. */
 async function runBaseline(
@@ -53,14 +51,9 @@ async function runBaseline(
   };
 }
 
-/** The router's `computeCoastFire`: Baseline's answer, its setup notes and, when it ran, the
- *  plan's first row as `firstYear`. */
-export async function baselineCoastFire(
-  ctx: Ctx,
-  input: CoastFireInput,
-): Promise<CoastFireBaselineRun["answer"] & { firstYear?: FirstRow }> {
-  const { answer, asOf } = await runBaseline(ctx, input);
-  return asOf ? { ...answer, firstYear: asOf } : answer;
+/** The router's `computeCoastFire`: Baseline's answer and its setup notes. */
+export async function baselineCoastFire(ctx: Ctx, input: CoastFireInput) {
+  return (await runBaseline(ctx, input)).answer;
 }
 
 /** The reading for `input`, or for the saved plan when none is sent. */

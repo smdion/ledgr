@@ -9,9 +9,17 @@ import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
 import { budget } from "@/server/tools/household-tools";
-import { coastFire, projectRetirement } from "@/server/tools/retirement-tools";
+import { coastFire } from "@/server/tools/coast-fire-tool";
+import { projectRetirement } from "@/server/tools/retirement-tools";
 import { retirementSimulation } from "@/server/tools/simulation-tool";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import {
+  coastFireReadingOf,
+  type CoastFireReading,
+} from "@/lib/pure/retirement/coast-fire-reading";
+import { coastFireAnswerOf } from "../../fixtures/coast-fire-answer";
+import { coastFireReadingFor } from "../../fixtures/coast-fire-reading";
 import {
   seedContributionAccount,
   seedFirstProfileWithRaise,
@@ -48,6 +56,17 @@ async function household() {
 const savedSettings = (saved: { key: string; value: unknown }[] = []) => ({
   appSettings: { list: async () => saved },
 });
+
+/** A stub caller whose Coast FIRE reading answers `reading`, recording each input. */
+function readingCaller(reading: CoastFireReading, asked: unknown[] = []) {
+  const getCoastFire = async (input?: unknown) => {
+    asked.push(input);
+    return reading;
+  };
+  const caller = { projection: { readings: { getCoastFire } } };
+  // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
+  return caller as unknown as Parameters<typeof coastFire.run>[0];
+}
 
 /** Every tool's answer, by tool name, after one model turn calls them all. */
 async function callAll(ctx: Context) {
@@ -141,8 +160,14 @@ describe("the chat's tools", () => {
     // Every figure each tool sends carries its meaning (figure-meanings.ts).
     for (const name of TOOL_NAMES)
       expect(unexplainedFigures(answers[name]), name).toEqual([]);
+    // No Simulation has run: Baseline's answer leads.
     expect(answers.coast_fire).toMatchObject({
-      content: { ready: true, answer: expect.any(String) },
+      content: {
+        ready: true,
+        leads: "baseline",
+        pageSays: { untrusted: expect.any(String) },
+        simulation: { absent: "notRun" },
+      },
     });
     // Unrecorded taxes stay absent, never $0; all accounts aren't "portfolio".
     expect(answers.net_worth_history).toMatchObject({
@@ -200,31 +225,79 @@ describe("the chat's tools", () => {
     });
   });
 
-  it("give coast_fire's later stop as a calendar year, not an age", async () => {
-    const found = {
-      result: {
-        status: "found",
-        coastFireAge: 45,
-        retired: false,
-        sustainableWithdrawalToday: 40000,
-        projectedExpensesAtRetirementToday: 38000,
-        endRetirementBalanceToday: 250000,
+  // Eval case (the owner's screenshot): asked for both Coast FIRE results, the chat said
+  // "you could stop contributing now"; the page said stopping today fails in the Simulation.
+  it("say what the page says when stopping today passes at fixed returns but fails in the Simulation", async () => {
+    const reading = coastFireReadingOf(
+      {
+        answer: {
+          result: {
+            ...coastFireAnswerOf("already_coast", 39),
+            retired: false,
+            endRetirementBalance: 0,
+            sustainableWithdrawal: 0,
+            projectedExpensesAtRetirement: 0,
+            endRetirementBalanceToday: 250000,
+            sustainableWithdrawalToday: 40000,
+            projectedExpensesAtRetirementToday: 38000,
+          },
+          notes: [],
+        },
+        asOf: { year: 2026, age: 39 },
+        person: "Alex",
       },
-      notes: [],
-      firstYear: { year: 2026, age: 36 },
-    };
-    const caller = {
-      settings: savedSettings(),
-      projection: { computeCoastFire: async () => found },
-      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
-    } as unknown as Parameters<typeof coastFire.run>[0];
-    const content = await coastFire.run(caller, {});
+      {
+        result: {
+          ...coastFireAnswerOf("found", 46),
+          retired: false,
+          successRate: 0.91,
+          stopNowSuccessRate: 0.65,
+          confidenceThreshold: 0.9,
+          stopNowPenaltyAvoidedShortfallRate: 0,
+          stopNowMedianPenaltyAvoidedShortfallPV: 0,
+        },
+        computedAt: "2026-01-01T00:00:00.000Z",
+      },
+    );
+    const content = await coastFire.run(readingCaller(reading), {});
     expect(content).toMatchObject({
-      answer: expect.stringContaining("later year"),
-      stopInYear: { value: 2035, label: "Everyone stops contributing in" },
-      sustainableWithdrawal: { value: 40000 },
+      ready: true,
+      pageSays: {
+        untrusted:
+          "Stopping today fails in the Simulation; contributions could stop in 2033 (Alex, 46)",
+      },
+      leads: "simulated",
+      verdict: "stopTodayFails",
+      when: {
+        year: { value: 2033, label: "Contributions could stop in" },
+        person: { untrusted: "Alex" },
+        age: { value: 46 },
+      },
+      baseline: { answer: "today", sustainableWithdrawal: { value: 40000 } },
+      simulation: {
+        answer: { year: { value: 2033 } },
+        stopNowSuccessRate: { value: 0.65 },
+      },
     });
-    expect(JSON.stringify(content)).not.toMatch(/Age|"age"/);
+    // No answer string of the tool's own: nothing says stopping now works.
+    expect(JSON.stringify(content)).not.toMatch(/could stop contributing now/i);
+    expect(unexplainedFigures(content)).toEqual([]);
+  });
+
+  it("before any Simulation run, lead with Baseline's answer and say the page's Run button runs it", async () => {
+    const reading = coastFireReadingFor(
+      { status: "found", age: 55 },
+      undefined,
+    );
+    const content = await coastFire.run(readingCaller(reading), {});
+    expect(content).toMatchObject({
+      leads: "baseline",
+      pageSays: { untrusted: expect.stringMatching(/^Baseline: .*2035/) },
+      simulation: {
+        absent: "notRun",
+        says: expect.stringContaining("Run button"),
+      },
+    });
     expect(unexplainedFigures(content)).toEqual([]);
   });
 
@@ -236,20 +309,27 @@ describe("the chat's tools", () => {
     };
     const caller = {
       settings: savedSettings([{ key: "retirement_snapshot_id", value: "7" }]),
-      projection: { computeProjection: ask, computeCoastFire: ask },
+      projection: { computeProjection: ask },
       // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the queries the tools call
-    } as unknown as Parameters<typeof coastFire.run>[0];
+    } as unknown as Parameters<typeof projectRetirement.run>[0];
     await projectRetirement.run(caller, {});
-    await coastFire.run(caller, {});
     // usePlanEngineInput's input: the page's cached runs are keyed by it.
-    const page = {
-      snapshotId: 7,
-      decumulationDefaults: {
-        withdrawalTaxPreference:
-          defaultDecumulationConfig().withdrawalTaxPreference,
+    expect(asked).toEqual([
+      {
+        snapshotId: 7,
+        decumulationDefaults: {
+          withdrawalTaxPreference:
+            defaultDecumulationConfig().withdrawalTaxPreference,
+        },
       },
-    };
-    expect(asked).toEqual([page, page]);
+    ]);
+  });
+
+  it("send coast_fire's reading no input, so the server builds the saved plan's", async () => {
+    const asked: unknown[] = [];
+    const reading = coastFireReadingFor(undefined, undefined);
+    await coastFire.run(readingCaller(reading, asked), {});
+    expect(asked).toEqual([undefined]);
   });
 
   it("give the budget the Budget page's saved column, and mark it", async () => {
@@ -295,27 +375,50 @@ describe("the chat's tools", () => {
 
   it("answer a retired household's coast_fire with whether the plan holds, not a stop", async () => {
     const retired = {
-      result: {
-        status: "already_coast",
-        coastFireAge: 70,
-        retired: true,
-        sustainableWithdrawalToday: 40000,
-        projectedExpensesAtRetirementToday: 38000,
-        endRetirementBalanceToday: 250000,
-      },
-      notes: [],
-      firstYear: { year: 2026, age: 70 },
+      status: "unreachable" as const,
+      age: null,
+      retired: true,
     };
-    const caller = {
-      settings: savedSettings(),
-      projection: { computeCoastFire: async () => retired },
-      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
-    } as unknown as Parameters<typeof coastFire.run>[0];
-    const content = await coastFire.run(caller, {});
+    const reading = coastFireReadingFor(retired, retired);
+    const content = await coastFire.run(readingCaller(reading), {});
     expect(content).toMatchObject({
-      answer: expect.stringContaining("Projection holds"),
+      pageSays: { untrusted: RETIRED_PLAN_FAILS },
+      when: null,
+      baseline: { answer: "retiredPlanFails" },
+      simulation: { answer: "retiredPlanFails" },
     });
-    expect(content).not.toHaveProperty("stopInYear");
+    // Nothing is left to stop, so no stop rate goes out either.
+    expect(content).not.toHaveProperty("simulation.stopNowSuccessRate");
+    const holds = { status: "already_coast" as const, age: 70, retired: true };
+    const short = { rate: 0.3, shortfallToday: 12000 };
+    const held = await coastFire.run(
+      readingCaller({
+        ...coastFireReadingFor(holds, holds),
+        stopTodayGap: short,
+      }),
+      {},
+    );
+    expect(held).toMatchObject({
+      when: null,
+      baseline: { answer: "retiredPlanHolds" },
+      simulation: { answer: "retiredPlanHolds" },
+      stopTodayShortfall: null,
+    });
+  });
+
+  it("send no Coast FIRE figures when no stop year is reachable", async () => {
+    const never = { status: "unreachable" as const, age: null };
+    const content = await coastFire.run(
+      readingCaller(coastFireReadingFor(never, never)),
+      {},
+    );
+    expect(content).toMatchObject({
+      when: null,
+      baseline: { answer: "unreachable" },
+      simulation: { answer: "unreachable" },
+    });
+    expect(content).not.toHaveProperty("baseline.sustainableWithdrawal");
+    expect(content).not.toHaveProperty("simulation.successRate");
   });
 
   it("answer an empty household as not set up, never failing", async () => {

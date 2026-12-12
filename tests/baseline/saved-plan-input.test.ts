@@ -30,6 +30,14 @@ describe("the saved plan input", () => {
     },
   );
 
+  it("finds the page's cached Simulation run, so the comparison covers the run's half", () => {
+    // The recording keeps numbers only, so `simulated` is there only when a run was found.
+    const withRun = HOUSEHOLDS.filter((h) =>
+      readFileSync(recorded(h.key, "saved"), "utf8").includes('"simulated"'),
+    );
+    expect(withRun.length).toBeGreaterThan(0);
+  });
+
   it("is the active profiles, the saved snapshot pick and the page's tax preference", () => {
     const decumulationDefaults = {
       withdrawalTaxPreference:

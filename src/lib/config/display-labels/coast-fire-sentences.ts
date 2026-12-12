@@ -15,4 +15,7 @@ export const COAST_FIRE_SENTENCES = {
     "Your projection works on average returns, but not in the Simulation",
   needsContributions:
     "Your projection needs contributions all the way to retirement",
+  /** Before any run, for a surface without the page's Run button. */
+  notRun:
+    "The Simulation hasn't run for today's saved settings; the Retirement page's Run button runs it",
 } as const;

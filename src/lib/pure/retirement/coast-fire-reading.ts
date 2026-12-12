@@ -49,6 +49,8 @@ export type CoastFireRunPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
+type OwnAnswer = Pick<SimulatedAnswer, "status" | "coastFireAge" | "retired">;
+
 export function coastFireReadingOf(
   { answer: baseline, asOf, person }: CoastFireBaselineRun,
   peek: CoastFireRunPeek,
@@ -67,7 +69,15 @@ export function coastFireReadingOf(
     baseline.result ?? undefined,
     run ?? undefined,
   );
-  const scenario = coastFireScenario(run);
+  /** One run's own answer: its year, today, not reachable, or a retired plan failing. */
+  const answerOf = (own: OwnAnswer | null | undefined) => {
+    const scenario = coastFireScenario(own);
+    return typeof scenario === "number"
+      ? whenOf(scenario)
+      : scenario === "unreachable" && own?.retired
+        ? ("retiredPlanFails" as const)
+        : scenario;
+  };
   return {
     topic: "coastFire" as const,
     asOf: asOf ?? null,
@@ -96,13 +106,10 @@ export function coastFireReadingOf(
         : ("none" as const),
     verdict,
     when: whenOfVerdict(verdict, whenOf),
+    /** Baseline's own answer, before the Simulation weighs in. */
+    baselineAnswer: answerOf(baseline.result),
     /** The Simulation's own answer, as the Scenario tab and the simulated note show it. */
-    simulatedAnswer:
-      typeof scenario === "number"
-        ? whenOf(scenario)
-        : scenario === "unreachable" && run?.retired
-          ? ("retiredPlanFails" as const)
-          : scenario,
+    simulatedAnswer: answerOf(run),
     stopTodayGap: coastFireStopTodayGap(run ?? undefined),
     sentence: coastFireSentence(
       verdict,

@@ -86,6 +86,15 @@ const activeSelection = ({ ids }: ProcedureContext) => ({
   },
 });
 
+/** usePlanEngineInput's input with no edits: the active profiles and the default tax preference. */
+const pageInput = (ctx: ProcedureContext) => ({
+  ...activeSelection(ctx),
+  decumulationDefaults: {
+    withdrawalTaxPreference:
+      defaultDecumulationConfig().withdrawalTaxPreference,
+  },
+});
+
 export const PROCEDURES: BaselineProcedure[] = [
   { path: "people.list" },
   { path: "jobs.list" },
@@ -189,17 +198,17 @@ export const PROCEDURES: BaselineProcedure[] = [
   // After the run above, so the reading weighs its cached answer.
   { path: "projection.readings.getCoastFire", input: activeSelection },
   // What the Retirement page sends with no edits (usePlanEngineInput), and no input: the
-  // saved plan built on the server. saved-plan-input.test.ts holds the two equal.
+  // saved plan built on the server. The page's run comes first, so both readings must find
+  // it; saved-plan-input.test.ts holds the two equal.
+  {
+    path: "projection.computeCoastFireSimulation",
+    variant: "page",
+    input: pageInput,
+  },
   {
     path: "projection.readings.getCoastFire",
     variant: "page",
-    input: (ctx) => ({
-      ...activeSelection(ctx),
-      decumulationDefaults: {
-        withdrawalTaxPreference:
-          defaultDecumulationConfig().withdrawalTaxPreference,
-      },
-    }),
+    input: pageInput,
   },
   { path: "projection.readings.getCoastFire", variant: "saved" },
   {

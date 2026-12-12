@@ -185,29 +185,60 @@ export const SIMULATION_MEANINGS = {
 } satisfies Record<string, Meaning>;
 
 export const COAST_MEANINGS = {
-  stopInYear: {
-    label: "Everyone stops contributing in",
+  stopYear: {
+    label: "Contributions could stop in",
     means:
-      "The first year everyone's contributions and employer match can stop with the Projection still holding to the plan's end.",
+      "The year everyone's contributions and employer match could stop with retirement still working to the plan's end. One year for the whole household.",
     glossary: "Coast FIRE",
-    calculation: "ENG-30",
+    calculation: "ENG-31",
+  },
+  age: {
+    label: "Age that year",
+    means:
+      "The named person's age in that year: the primary person, whose ages the plan runs on.",
+    calculation: "ENG-31",
+  },
+  successRate: {
+    label: "Success rate stopping in that year",
+    means:
+      "The share of the Simulation's trials in which the plan holds to its end when contributions stop in the Simulation's year (today, if that passes).",
+    glossary: "Success rate",
+    calculation: "ENG-31",
+  },
+  stopNowSuccessRate: {
+    label: "Success rate stopping today",
+    means:
+      "The share of the Simulation's trials in which the plan holds to its end when contributions stop today.",
+    glossary: "Success rate",
+    calculation: "ENG-31",
+  },
+  stopTodayShortRate: {
+    label: "Trials short before 59½",
+    means:
+      "Of the trials that stop contributions today, the share short of money before 59½ because savings with an early-withdrawal penalty stay untouched.",
+    calculation: "ENG-31",
+  },
+  stopTodayShortfall: {
+    label: "Median shortfall before 59½",
+    means: "The median shortfall among those trials. Today's dollars.",
+    calculation: "ENG-31",
   },
   sustainableWithdrawal: {
     label: "Sustainable withdrawal (before tax)",
     means:
-      "Year 1's withdrawal from retirement accounts, before tax, in this scenario: spending less Social Security, plus tax. Today's dollars.",
+      "Year 1's withdrawal from retirement accounts, before tax, in Baseline's Coast FIRE run: spending less Social Security, plus tax. Today's dollars.",
     calculation: "ENG-30",
   },
   spending: {
     label: "Spending in the first retirement year",
     means:
-      "The strategy's spending in the first year of withdrawals, after tax, in this scenario. Today's dollars.",
+      "The strategy's spending in the first year of withdrawals, after tax, in Baseline's Coast FIRE run. Today's dollars.",
     calculation: "ENG-30",
   },
   balanceAtEnd: {
     label: "Retirement money at the plan's end",
     means:
-      "Retirement accounts' balance in the plan's last year, in this scenario; Portfolio money left out. Today's dollars.",
+      "Retirement accounts' balance in the plan's last year, in Baseline's Coast FIRE run; Portfolio money left out. Today's dollars.",
     glossary: "Retirement vs Portfolio money",
     calculation: "ENG-30",
   },

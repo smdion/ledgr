@@ -113,6 +113,9 @@ describe("coastFireReadingOf", () => {
       "Stopping today fails in the Simulation; contributions could stop in 2028 (Alex, 48)",
     );
     expect(reading.stopTodayGap).toEqual({ rate: 0.3, shortfallToday: 12_000 });
+    // Each run's own answer stays readable beside the headline.
+    expect(reading.baselineAnswer).toBe("today");
+    expect(reading.simulatedAnswer).toMatchObject({ year: 2028, age: 48 });
   });
 
   it("says why it isn't reachable", () => {
@@ -128,6 +131,7 @@ describe("coastFireReadingOf", () => {
     );
     expect(retired.sentence).toBe("Already retired: the plan doesn't pass");
     expect(retired.simulatedAnswer).toBe("retiredPlanFails");
+    expect(retired.baselineAnswer).toBe("retiredPlanFails");
   });
 
   it("says when the Simulation isn't set up", () => {

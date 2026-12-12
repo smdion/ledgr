@@ -1,4 +1,4 @@
-/** The chat's Projection and Coast FIRE tools: the summary the Retirement
+/** The chat's Projection tool: the summary the Retirement
  *  page shows, by calendar year, each figure with its meaning. */
 import { z } from "zod/v4";
 import { filingStatusLabel } from "@/lib/config/display-labels";
@@ -7,7 +7,6 @@ import {
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
 import { firstSpendingYear, yearlyRate } from "@/lib/pure/engine";
-import { yearOfPlanAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
@@ -17,26 +16,17 @@ import {
 } from "@/lib/pure/simulation/inflation-rate";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
+import { figure, notReady, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
 import { planInput } from "./plan-input";
 import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 import {
-  COAST_MEANINGS as C,
   FAILURE_REASONS,
   PROJECTION_LEFT_OUT,
   RETIREMENT_MEANINGS as M,
   RUN,
   spendingRuleText,
 } from "./retirement-meanings";
-
-const COAST_RUN =
-  "Coast FIRE at the plan's fixed return rates (not the Simulation). Its figures are from the run where everyone's contributions and employer match stop, so they differ from project_retirement's.";
-
-/** A plan the page can't run yet, and what it needs (a code, or none known). */
-function notReady(why: string | undefined) {
-  return { ready: false as const, why: why ?? "not_set_up" };
-}
 
 export const projectRetirement = defineTool({
   name: "project_retirement",
@@ -170,68 +160,6 @@ export const projectRetirement = defineTool({
         ),
       },
       warnings: untrustedAll(result.warnings),
-    };
-  },
-});
-
-export const coastFire = defineTool({
-  name: "coast_fire",
-  description:
-    "Call this for Coast FIRE: whether everyone's contributions can stop now, in a later year, or not at all with the Projection still holding to the plan's end, and the retirement figures in that case, in today's dollars. Fixed returns only, not the Simulation. Each figure carries its meaning in `means`.",
-  input: z.strictObject({}),
-  procedure: "projection.computeCoastFire",
-  args: (_input, caller) => planInput(caller),
-  shape: (out) => {
-    const notes = untrustedAll(out.notes);
-    if (!out.result || !out.firstYear) {
-      const why = out.notConfigured;
-      return { ...notReady(why), notes };
-    }
-    const r = out.result;
-    // Retired: nothing is left to stop, so the answer is whether the plan holds.
-    if (r.retired)
-      return {
-        ready: true as const,
-        run: COAST_RUN,
-        answer:
-          r.status === "unreachable"
-            ? "Already retired: nothing is left to stop, and the Projection fails."
-            : "Already retired: nothing is left to stop, and the Projection holds.",
-        notes,
-      };
-    if (r.status === "unreachable")
-      return {
-        ready: true as const,
-        run: COAST_RUN,
-        answer:
-          "Not reachable: stopping contributions in any year before retirement leaves the Projection failing.",
-        notes,
-      };
-    const stopYear =
-      r.status === "found"
-        ? yearOfPlanAge(out.firstYear, r.coastFireAge)
-        : out.firstYear.year;
-    return {
-      ready: true as const,
-      run: COAST_RUN,
-      answer:
-        r.status === "already_coast"
-          ? "Already Coast FIRE: everyone could stop contributing now."
-          : "Found: everyone could stop contributing in a later year.",
-      stopInYear: figure(stopYear, C.stopInYear),
-      sustainableWithdrawal: figure(
-        r.sustainableWithdrawalToday,
-        C.sustainableWithdrawal,
-      ),
-      spendingAtRetirement: figure(
-        r.projectedExpensesAtRetirementToday,
-        C.spending,
-      ),
-      retirementBalanceAtEnd: figure(
-        r.endRetirementBalanceToday,
-        C.balanceAtEnd,
-      ),
-      notes,
     };
   },
 });
