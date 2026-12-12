@@ -315,6 +315,23 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
     expect(blended.employeeContrib).toBeCloseTo((6_000 * 12) / 26, 2);
   });
 
+  it("the Year-end estimate keeps a per-check row with no job of its own a whole year's", async () => {
+    const p = await summaryFor({ endDate: "2026-06-30" }, [
+      {
+        row: { jobId: null, isPayrollDeducted: false },
+        fields: {
+          contributionMethod: "fixed_per_period",
+          contributionValue: "500",
+        },
+        actual: "1000",
+      },
+    ]);
+    const { projected, blended } = p.accountTypes[0]!.views;
+    // $500 on each of a year's 12 paydays; $1,000 in by March, 10 paydays left by month.
+    expect(projected.employeeContrib).toBeCloseTo(6_000, 2);
+    expect(blended.employeeContrib).toBeCloseTo(6_000, 2);
+  });
+
   it("a household joint row stays a whole year's next to a part-year job", async () => {
     const p = await summaryFor({ endDate: "2026-06-30" }, [
       perCheck401k,

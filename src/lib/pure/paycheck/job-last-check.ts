@@ -76,7 +76,8 @@ export function jobCheckShare(
 }
 
 /** A job's checks paid by `asOfDate` this year (at most its `total`) and the share still to come,
- *  `left`: its checks after `asOfDate` over its schedule's year of checks (jobCheckShare's unit). */
+ *  `left`: its checks after `asOfDate` over its schedule's year of checks (jobCheckShare's unit).
+ *  `lastMonth` is where its monthly rows stop, in that unit: 12 × its last check ÷ that year. */
 export function jobChecksLeft(
   job: Parameters<typeof jobCheckShare>[0],
   payPeriod: PaycheckInput["payPeriod"],
@@ -94,23 +95,17 @@ export function jobChecksLeft(
       dates.startDate,
     ),
   );
-  return { ...checks, paid, left: safeDivide(total - paid, periods, 0) };
+  return {
+    ...checks,
+    paid,
+    left: safeDivide(total - paid, periods, 0),
+    lastMonth: safeDivide(12 * checks.lastCheck, periods, 12),
+  };
 }
 
-/** The month a job's monthly rows stop in `asOfDate`'s year, in the cap pass's unit: 12 × its
- *  last check over the schedule's year of checks (jobCheckShare); 12 when it doesn't end in it. */
-export function jobLastMonth(
-  job: Parameters<typeof jobCheckShare>[0],
-  payPeriod: PaycheckInput["payPeriod"],
-  asOfDate: Date,
-): number {
-  const { lastCheck, periods } = jobCheckShare(job, payPeriod, asOfDate);
-  return safeDivide(12 * lastCheck, periods, 12);
-}
-
-/** A row's share of a year's checks still to come: its job's (jobChecksLeft); with no job's
- *  schedule, the year's paydays left, estimated from the month. */
-export function rowChecksLeft(
+/** A row's year still to come: its job's checks left and last month (jobChecksLeft); with no
+ *  job's schedule, the year's paydays left, estimated from the month, through December. */
+export function rowYearLeft(
   job:
     | (Parameters<typeof jobCheckShare>[0] & {
         payPeriod: PaycheckInput["payPeriod"] | null | undefined;
@@ -118,8 +113,15 @@ export function rowChecksLeft(
     | undefined,
   asOfDate: Date,
   periodsPerYear: number,
-): number {
-  if (job?.payPeriod) return jobChecksLeft(job, job.payPeriod, asOfDate).left;
+): { checksLeft: number; lastMonth: number } {
+  if (job?.payPeriod) {
+    const { left, lastMonth } = jobChecksLeft(job, job.payPeriod, asOfDate);
+    return { checksLeft: left, lastMonth };
+  }
   const elapsed = periodsElapsedYtd(asOfDate, "", null, periodsPerYear);
-  return safeDivide(Math.max(0, periodsPerYear - elapsed), periodsPerYear, 1);
+  const left = Math.max(0, periodsPerYear - elapsed);
+  return {
+    checksLeft: safeDivide(left, periodsPerYear, 1),
+    lastMonth: 12,
+  };
 }

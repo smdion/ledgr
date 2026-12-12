@@ -237,7 +237,7 @@ export function capForSaveCheck<R extends CapPassRow>(
 
 /** The job whose checks a row's part year counts (rowPaySchedule's), or none, by months: a row with
  *  no job of its own is a yearly amount once its person's job ends in `year`. */
-function partYearJob<J extends JobRef & JobLike>(
+export function partYearJob<J extends JobRef & JobLike>(
   row: Parameters<typeof rowPaySchedule>[0],
   jobs: readonly J[],
   year: number,

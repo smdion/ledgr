@@ -18,13 +18,9 @@ import {
 import {
   contribRemainingFraction,
   monthsDoneYtd,
-  monthsElapsedYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import {
-  jobChecksLeft,
-  jobLastMonth,
-} from "@/lib/pure/paycheck/job-last-check";
+import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
@@ -54,14 +50,17 @@ import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import { isPriorYearContributionWindow } from "@/lib/utils/date";
 import { limitAge } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
-import { findActiveJob } from "@/lib/pure/household/profiles";
+import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { loadYearIrsLimits } from "@/server/services/contributions/year-irs-limits";
 import {
   incompleteRowNotes,
   loadPageContributionAccounts,
 } from "@/server/services/contributions/unknown-type-notes";
-import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
+import {
+  capForRequestWithYearMoney,
+  partYearJob,
+} from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   contributionGroup,
@@ -253,6 +252,7 @@ export async function computeContributionSummary(
     perfActualMap,
   );
 
+  const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
@@ -360,12 +360,6 @@ export async function computeContributionSummary(
 
       const { categoryMap } = newCategoryMap();
 
-      // The year still to come, by each method's cadence (a job's monthly rows: jobLastMonth).
-      const elapsed = {
-        checksLeft: checks.left,
-        monthsElapsed: monthsElapsedYtd(asOfDate),
-      };
-      const lastMonth = jobLastMonth(activeJob, activeJob.payPeriod, asOfDate);
       for (let i = 0; i < accounts.length; i++) {
         const account = accounts[i]!;
         const rawContribution = rawContribs[i]!;
@@ -440,13 +434,15 @@ export async function computeContributionSummary(
           entry.ytdContributions += contributionActual.contributions;
           entry.ytdEmployerMatch += contributionActual.employerMatch;
         }
-        // Blended = actual YTD + stale-gap fill (periods since the last performance
-        // update, at the current projected rate) + projected remaining.
+        // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
         const remaining = contribRemainingFraction(
           rawContribution.contributionMethod,
           {
-            ...elapsed,
-            lastMonth: rawContribution.jobId === null ? 12 : lastMonth,
+            ...rowYearLeft(
+              partYearJob(rawContribution, activeJobs, currentYear),
+              asOfDate,
+              periodsPerYear,
+            ),
             monthsElapsed: monthsDoneYtd(
               asOfDate,
               rawContribution.performanceAccountId != null

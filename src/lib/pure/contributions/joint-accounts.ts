@@ -15,7 +15,7 @@ import {
   contribRemainingFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
@@ -77,7 +77,7 @@ export function jointAccountRows(
         : undefined;
     const jointRemaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
-      checksLeft: rowChecksLeft(undefined, asOfDate, periodsPerYear),
+      ...rowYearLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(
         asOfDate,
         c.performanceAccountId != null

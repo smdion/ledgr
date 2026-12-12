@@ -3,7 +3,10 @@
  * treatment, to split a feed's single deposit (lib/pure/investments/flow-suggestions.ts).
  */
 import { loadCapHousehold } from "@/server/services/contributions/caps";
-import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import {
+  capForRequest,
+  partYearJob,
+} from "@/lib/pure/contributions/cap-request";
 import { getAllPeople } from "@/server/data/people";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
@@ -20,7 +23,7 @@ import {
   contribStepFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   contributionPay,
@@ -125,11 +128,11 @@ export async function loadContributionMix(
     const regularShare = annual > 0 ? regular / annual : 1;
     const matchPay =
       salary + (bonusGroups.has(matchGroupKey(c)) ? pay.bonusGross : 0);
-    // Where the year stands on this contribution's schedule — the same
-    // paycheck walk the Contributions page's YTD / Year-End Estimate use.
+    // Where the year stands on this contribution's schedule, as the engine and
+    // the Contributions page's Year-end estimate count it (partYearJob).
     const payPeriods = periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR;
     const elapsed = {
-      checksLeft: rowChecksLeft(job, asOf, payPeriods),
+      ...rowYearLeft(partYearJob(c, jobs, year), asOf, payPeriods),
       monthsElapsed: monthsDoneYtd(
         asOf,
         contributedThrough?.get(c.performanceAccountId!),
