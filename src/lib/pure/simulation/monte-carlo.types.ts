@@ -25,6 +25,9 @@ export type MonteCarloPercentileBand = {
     volatility: number;
     /** This year's drawn return across the trials. */
     drawnReturn: MiddleHalf;
+    /** Share of the trials whose drawn return was below zero this year (0.23 = 23%). Absent on
+     *  a cached older result. */
+    lostMoneyShare?: number;
     /** With inflation risk: each year's draw has this spread, and prices at
      *  this year against today landed in this range across the trials. */
     inflation?: {

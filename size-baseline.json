@@ -354,7 +354,7 @@
     "src/lib/pure/simulation/monte-carlo.ts": 230,
     "src/lib/pure/simulation/stress-test-run.ts": 108,
     "src/lib/pure/simulation/trial-run.ts": 273,
-    "src/lib/pure/simulation/trial-summary.ts": 250,
+    "src/lib/pure/simulation/trial-summary.ts": 241,
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 460,
     "src/lib/tax-data/validate.ts": 393,

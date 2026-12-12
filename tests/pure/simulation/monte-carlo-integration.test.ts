@@ -738,6 +738,21 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(assumptions.inflation).toBeUndefined();
   });
 
+  it("each year's share of runs that lost money agrees with its drawn returns", () => {
+    const r = calculateMonteCarlo(mc(makeInput({}), { stdDev: 0 }));
+    const drawn = r.percentileBands.flatMap((b) => b.assumptions ?? []);
+    expect(drawn.length).toBeGreaterThan(1);
+    for (const { drawnReturn, lostMoneyShare } of drawn) {
+      expect(lostMoneyShare).toBeGreaterThanOrEqual(0);
+      expect(lostMoneyShare).toBeLessThanOrEqual(1);
+      // A median below zero means at least half lost money; above zero, at most half.
+      if (drawnReturn.p50 < 0)
+        expect(lostMoneyShare).toBeGreaterThanOrEqual(0.5);
+      else expect(lostMoneyShare).toBeLessThanOrEqual(0.5);
+      if (drawnReturn.p25 < 0) expect(lostMoneyShare).toBeGreaterThan(0.2);
+    }
+  });
+
   it("Guyton-Klinger: retirement bands carry the range of anchors the trials set", () => {
     const base = makeInput({});
     const r = calculateMonteCarlo({

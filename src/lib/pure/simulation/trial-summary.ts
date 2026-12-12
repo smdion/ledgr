@@ -20,29 +20,18 @@ export function percentile(sorted: number[], p: number): number {
   return sorted[lo]! + (index - lo) * (sorted[hi]! - sorted[lo]!);
 }
 
-/** Compute summary statistics for a distribution. */
+/** Summary statistics for a distribution; with no values, every field is 0. */
 export function computeDistribution(values: number[]): DistributionSummary {
-  if (values.length === 0) {
-    return {
-      min: 0,
-      p5: 0,
-      p10: 0,
-      p25: 0,
-      median: 0,
-      p75: 0,
-      p90: 0,
-      p95: 0,
-      max: 0,
-      mean: 0,
-      stdDev: 0,
-    };
-  }
   const sorted = [...values].sort((a, b) => a - b);
-  const mean = sumBy(values, (v) => v) / values.length;
-  const variance = sumBy(values, (v) => (v - mean) ** 2) / values.length;
+  const sum = sumBy(values, (v) => v);
+  const mean = safeDivide(sum, values.length);
+  const variance = safeDivide(
+    sumBy(values, (v) => (v - mean) ** 2),
+    values.length,
+  );
 
   return {
-    min: sorted[0]!,
+    min: percentile(sorted, 0),
     p5: percentile(sorted, 5),
     p10: percentile(sorted, 10),
     p25: percentile(sorted, 25),
@@ -50,7 +39,7 @@ export function computeDistribution(values: number[]): DistributionSummary {
     p75: percentile(sorted, 75),
     p90: percentile(sorted, 90),
     p95: percentile(sorted, 95),
-    max: sorted[sorted.length - 1]!,
+    max: percentile(sorted, 100),
     mean,
     stdDev: Math.sqrt(variance),
   };
@@ -77,7 +66,8 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
       setup.glidePath,
       startAge + yearIndex,
     );
-    const drawnReturn = middleHalf(records.returnsByYear[yearIndex]);
+    const returns = records.returnsByYear[yearIndex] ?? [];
+    const drawnReturn = middleHalf(returns);
     if (!stats || !drawnReturn) return {};
     const priceLevel = middleHalf(records.priceLevelsByYear[yearIndex]);
     const rate = middleHalf(records.inflationRatesByYear[yearIndex]);
@@ -96,6 +86,7 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
       assumptions: {
         ...stats,
         drawnReturn,
+        lostMoneyShare: returns.filter((r) => r < 0).length / returns.length,
         ...(inflation && { inflation }),
         ...(gkAnchorRange && retired && { gkAnchorRange }),
       },
