@@ -579,6 +579,37 @@ describe("savings.linkGoalToApi / unlinkGoalFromApi", () => {
       expect(ynabLinks.get(dualGoalId)?.categoryId).toBe("ynab-only-cat");
       expect(actualLinks.get(dualGoalId)?.categoryId).toBe("actual-only-cat");
     });
+
+    it.each(["ynab", "actual"] as const)(
+      "relinks a linked goal to another category in one step (%s)",
+      async (service) => {
+        const relinkGoalId = seedSavingsGoal(db, {
+          name: `Relinked Goal (${service})`,
+          targetAmount: "900",
+        });
+        const link = (id: string) =>
+          caller.savings.linkGoalToApi({
+            goalId: relinkGoalId,
+            service,
+            apiCategoryId: id,
+            apiCategoryName: `Fund: ${id}`,
+          });
+        await link("first-cat");
+        await link("second-cat");
+        const { loadSavingsGoalLinks } =
+          await import("@/server/data/category-links");
+        const links = await loadSavingsGoalLinks(
+          rawDb,
+          [relinkGoalId],
+          service,
+          "primary",
+        );
+        expect(links.get(relinkGoalId)).toMatchObject({
+          categoryId: "second-cat",
+          categoryName: "Fund: second-cat",
+        });
+      },
+    );
   });
 
   describe("unlinkGoalFromApi", () => {

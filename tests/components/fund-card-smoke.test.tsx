@@ -345,6 +345,18 @@ describe("FundCard smoke", () => {
     expect(cb.onDeleteGoal).toHaveBeenCalledWith({ id: 4 });
   });
 
+  it("a linked goal's menu relinks it through the link flow, or unlinks it", () => {
+    mount();
+    const open = () => fireEvent.click(screen.getByTitle("Actions"));
+    open();
+    expect(screen.queryByText("Link to API")).toBeNull();
+    fireEvent.click(screen.getByText("Relink API"));
+    open();
+    fireEvent.click(screen.getByText("Unlink API"));
+    expect(cb.onLinkToApi).toHaveBeenCalledWith(4);
+    expect(cb.onUnlinkFromApi).toHaveBeenCalledWith(4);
+  });
+
   it("the progress edits send their fields", () => {
     const { container } = mount();
     fireEvent.click(screen.getByRole("button", { name: m(18000) }));

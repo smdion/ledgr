@@ -31,7 +31,7 @@ export function FundCardMenuItems({
 }) {
   return (
     <>
-      {onLinkToApi && !rawGoal.isApiSyncEnabled && (
+      {onLinkToApi && (
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -40,7 +40,7 @@ export function FundCardMenuItems({
           }}
           className="hover:bg-surface-elevated block w-full px-3 py-1 text-left text-xs text-blue-600 transition-colors"
         >
-          Link to API
+          {rawGoal.isApiSyncEnabled ? "Relink API" : "Link to API"}
         </button>
       )}
       {onUnlinkFromApi && rawGoal.isApiSyncEnabled && (
