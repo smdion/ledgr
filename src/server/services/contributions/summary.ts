@@ -21,7 +21,10 @@ import {
   monthsElapsedYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import {
+  jobChecksLeft,
+  jobLastMonth,
+} from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
@@ -357,15 +360,12 @@ export async function computeContributionSummary(
 
       const { categoryMap } = newCategoryMap();
 
-      // The year still to come, by each method's cadence; the job's monthly rows
-      // stop in its end month when it ends this year.
+      // The year still to come, by each method's cadence (a job's monthly rows: jobLastMonth).
       const elapsed = {
         checksLeft: checks.left,
         monthsElapsed: monthsElapsedYtd(asOfDate),
       };
-      const jobLastMonth = activeJob.endDate?.startsWith(`${currentYear}-`)
-        ? Number(activeJob.endDate.slice(5, 7))
-        : 12;
+      const lastMonth = jobLastMonth(activeJob, activeJob.payPeriod, asOfDate);
       for (let i = 0; i < accounts.length; i++) {
         const account = accounts[i]!;
         const rawContribution = rawContribs[i]!;
@@ -446,7 +446,7 @@ export async function computeContributionSummary(
           rawContribution.contributionMethod,
           {
             ...elapsed,
-            lastMonth: rawContribution.jobId === null ? 12 : jobLastMonth,
+            lastMonth: rawContribution.jobId === null ? 12 : lastMonth,
             monthsElapsed: monthsDoneYtd(
               asOfDate,
               rawContribution.performanceAccountId != null

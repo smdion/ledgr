@@ -272,6 +272,49 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
     expect(blended.employeeContrib).toBeCloseTo(3_000, 2);
   });
 
+  it("the Year-end estimate counts a job's end month by the checks it pays in it", async () => {
+    // Paid the 1st and 15th, last day Jun 10: June's check on the 1st, not the 15th's.
+    const p = await summaryFor(
+      { payPeriod: "semimonthly", endDate: "2026-06-10" },
+      [
+        {
+          fields: {
+            contributionMethod: "fixed_monthly",
+            contributionValue: "500",
+          },
+          actual: "1000",
+        },
+      ],
+    );
+    const { projected, blended } = p.accountTypes[0]!.views;
+    // 11 of 24 checks: $2,750. $1,000 in by March, then March through May and half of June.
+    expect(projected.employeeContrib).toBeCloseTo(2_750, 2);
+    expect(blended.employeeContrib).toBeCloseTo(2_750, 2);
+  });
+
+  it("biweekly, the Year-end estimate equals Projected's 12 of 26 checks", async () => {
+    // Paid every other Friday from Jan 2, last day Jun 10: the 12th check is Jun 5.
+    const p = await summaryFor(
+      {
+        payPeriod: "biweekly",
+        anchorPayDate: "2026-01-02",
+        endDate: "2026-06-10",
+      },
+      [
+        {
+          fields: {
+            contributionMethod: "fixed_monthly",
+            contributionValue: "500",
+          },
+          actual: "1000",
+        },
+      ],
+    );
+    const { projected, blended } = p.accountTypes[0]!.views;
+    expect(projected.employeeContrib).toBeCloseTo((6_000 * 12) / 26, 2);
+    expect(blended.employeeContrib).toBeCloseTo((6_000 * 12) / 26, 2);
+  });
+
   it("a household joint row stays a whole year's next to a part-year job", async () => {
     const p = await summaryFor({ endDate: "2026-06-30" }, [
       perCheck401k,

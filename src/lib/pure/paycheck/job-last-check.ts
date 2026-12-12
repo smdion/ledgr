@@ -97,6 +97,17 @@ export function jobChecksLeft(
   return { ...checks, paid, left: safeDivide(total - paid, periods, 0) };
 }
 
+/** The month a job's monthly rows stop in `asOfDate`'s year, in the cap pass's unit: 12 × its
+ *  last check over the schedule's year of checks (jobCheckShare); 12 when it doesn't end in it. */
+export function jobLastMonth(
+  job: Parameters<typeof jobCheckShare>[0],
+  payPeriod: PaycheckInput["payPeriod"],
+  asOfDate: Date,
+): number {
+  const { lastCheck, periods } = jobCheckShare(job, payPeriod, asOfDate);
+  return safeDivide(12 * lastCheck, periods, 12);
+}
+
 /** A row's share of a year's checks still to come: its job's (jobChecksLeft); with no job's
  *  schedule, the year's paydays left, estimated from the month. */
 export function rowChecksLeft(
