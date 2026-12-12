@@ -99,6 +99,12 @@ describe("chat eval: the tools send what the pages show", () => {
       expect(JSON.stringify(answers[tool]), tool).toContain("Settings");
   });
 
+  it("with no Simulation run, it doesn't call an unready Projection available", async () => {
+    const { answers } = await ask(named("not-set-up"));
+    expect(answers.project_retirement).toMatchObject({ ready: false });
+    expect(JSON.stringify(answers.retirement_verdict)).not.toMatch(/available/);
+  });
+
   it("the answer checks fail the known wrong answer", async () => {
     const evalCase = named(KNOWN_WRONG_ANSWER.caseId);
     const { answers } = await ask(evalCase);
