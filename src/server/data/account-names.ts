@@ -1,7 +1,8 @@
 /** Tracked (Ledgr) account names, built once for every server view that lists accounts. */
 import { and, asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { accountDisplayName, ownerFromParts } from "@/lib/utils/account-name";
+import { accountDisplayName } from "@/lib/utils/account-name";
+import { ownerFromParts } from "@/lib/utils/part-owners";
 import { getAllPeople } from "@/server/data/people";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import type { Reads } from "@/server/data/request-scope";

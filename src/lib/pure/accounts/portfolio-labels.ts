@@ -3,7 +3,8 @@
  * reader labels a jointly-tracked account's per-owner rows the same way
  * (RULES.md Single Computation Path).
  */
-import { accountDisplayName, ownerFromParts } from "@/lib/utils/account-name";
+import { accountDisplayName } from "@/lib/utils/account-name";
+import { ownerFromParts } from "@/lib/utils/part-owners";
 
 type PortfolioLabelAccount = {
   accountType: string;

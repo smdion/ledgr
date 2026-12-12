@@ -25,7 +25,7 @@ import { CONTRIBUTION_SCALING_VALUES } from "@/lib/config/enum-values";
 import { CONTRIBUTION_SCALING_LABELS } from "@/lib/config/contribution-scaling";
 import type { ContribRow, PortfolioSub } from "./contribution-accounts-types";
 import { partsAreJoint, penaltyAllowed } from "./parts-are-joint";
-import { partOwnerIds } from "@/lib/utils/account-name";
+import { partOwnerIds } from "@/lib/utils/part-owners";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import { AccountOwnerSelect } from "./contribution-account-owner-select";
 import { HelpTip } from "@/components/ui/help-tip";

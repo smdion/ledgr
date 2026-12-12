@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  accountDisplayName,
-  ownerFromParts,
-  partOwnerIds,
-} from "@/lib/utils/account-name";
+import { accountDisplayName } from "@/lib/utils/account-name";
+import { ownerFromParts, partOwnerIds } from "@/lib/utils/part-owners";
 
 /** Q-OWNER-FROM-PARTS: an account's owner is derived from its parts. */
 const names = new Map([

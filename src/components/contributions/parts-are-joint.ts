@@ -2,7 +2,7 @@ import { confirm } from "@/components/ui/confirm-dialog";
 import { nonMedicalPenaltyRate } from "@/lib/config/account-types";
 import { EARLY_WITHDRAWAL_PENALTY_RATE } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/format";
-import { partOwnerIds } from "@/lib/utils/account-name";
+import { partOwnerIds } from "@/lib/utils/part-owners";
 import type { PortfolioSub } from "./contribution-accounts-types";
 
 /** Whether an account is joint, read from its parts' owners (partOwnerIds): a joint account
