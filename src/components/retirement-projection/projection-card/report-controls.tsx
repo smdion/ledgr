@@ -1,4 +1,4 @@
-/** The print buttons, the report gate and the advisor report's root. */
+/** The print buttons, the report gate and the advisor report's root. The buttons show disabled while the engine loads, so the page below stays put. */
 import type { ProjectionState } from "../projection-table-types";
 import { ReportRoot } from "../report/report-root";
 import { reportCoastFire } from "../report/report-coast-fire";
@@ -34,11 +34,11 @@ export function ReportControls({
   } = report;
   return (
     <>
-      {/* The print buttons, hidden from the printout itself. */}
-      {result && (
+      {(result || state.engineQuery.isLoading) && (
         <div className="text-caption flex items-center gap-3 print:hidden">
           <button
             type="button"
+            disabled={!result}
             onClick={() => handlePrint("basic")}
             className="text-muted hover:text-secondary underline"
           >
@@ -46,6 +46,7 @@ export function ReportControls({
           </button>
           <button
             type="button"
+            disabled={!result}
             onClick={handlePrintAdvisor}
             className="text-muted hover:text-secondary underline"
           >
@@ -66,8 +67,7 @@ export function ReportControls({
         />
       )}
 
-      {/* Advisor-report-only root: hidden on screen, print-visible,
-          reached only once the gate passed. */}
+      {/* Advisor report only: hidden on screen, printed once the gate passed. */}
       {reportMode === "advisor" && result && mcQuery.data?.result && (
         <div className="hidden print:block">
           <ReportRoot

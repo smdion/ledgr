@@ -571,7 +571,7 @@ describe("McResultsSection", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("renders empty while MC is loading (spinner is in ProjectionLoader)", async () => {
+  it("holds the bar's height while the Simulation loads (spinner is in ProjectionLoader)", async () => {
     const { McResultsSection } =
       await import("@/components/retirement-projection/simulation/projection-mc-results");
     const s = baseMockState({
@@ -580,6 +580,7 @@ describe("McResultsSection", () => {
     });
     const { container } = render(<McResultsSection state={s} />);
     expect(container.querySelector(".space-y-3")).toBeInTheDocument();
+    expect(container.querySelector(".h-\\[150px\\]")).toBeInTheDocument();
     expect(screen.queryByText(/simulations/i)).not.toBeInTheDocument();
   });
 
@@ -603,5 +604,43 @@ describe("McResultsSection", () => {
     });
     render(<McResultsSection state={s} />);
     expect(screen.getByText(/No simulation data/)).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ReportControls
+// ---------------------------------------------------------------------------
+
+describe("ReportControls", () => {
+  const report = {
+    reportMode: "basic",
+    gateFailure: null,
+    setGateFailure: vi.fn(),
+    handlePrint: vi.fn(),
+    handlePrintAdvisor: vi.fn(),
+  };
+  async function renderControls(state: ReturnType<typeof baseMockState>) {
+    const { ReportControls } =
+      await import("@/components/retirement-projection/projection-card/report-controls");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    render(<ReportControls state={state} people={[]} report={report as any} />);
+  }
+
+  it("holds the print row, disabled, while the engine loads", async () => {
+    await renderControls(
+      baseMockState({ engineQuery: { isLoading: true, error: null } }),
+    );
+    expect(screen.getByText("Print Chart & Table")).toBeDisabled();
+    expect(screen.getByText("Print Full Report")).toBeDisabled();
+  });
+
+  it("enables the print row once there is a result", async () => {
+    await renderControls(baseMockState({ result: { projectionByYear: [] } }));
+    expect(screen.getByText("Print Chart & Table")).toBeEnabled();
+  });
+
+  it("shows no print row with no result and no engine load", async () => {
+    await renderControls(baseMockState());
+    expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
   });
 });

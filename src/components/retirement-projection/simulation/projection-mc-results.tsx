@@ -8,7 +8,7 @@ import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-con
 import type { ProjectionState } from "../projection-table-types";
 import { SimulationBar } from "./mc-simulation-bar";
 
-/** MC loading, errors, warnings, and compact summary bar. */
+/** Errors, warnings and the summary bar; while the Simulation loads, a blank holds the bar's height (150 px at 1280 px wide). */
 export function McResultsSection({ state }: { state: ProjectionState }) {
   const {
     result,
@@ -61,7 +61,7 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
 
   return (
     <div className="space-y-3">
-      {/* MC loading state is handled by the unified ProjectionLoader slim strip */}
+      {simulationLoading && <div className="h-[150px]" />}
       {mcQuery.error && (
         <div className="py-4 text-sm text-red-500">
           Simulation failed: {mcQuery.error.message}
