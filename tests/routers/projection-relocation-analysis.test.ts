@@ -1301,7 +1301,17 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
 
     const personId = await seedPerson(db, "Scenario Person", "1990-01-01");
     await markPrimary(db, personId);
-    await seedRetirementSettings(db, personId, { withdrawalRate: "0.04" });
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const retirementProfile = await (db as any)
+      .insert(schema.retirementProfiles)
+      .values({ name: "Scenario Plan", fiRate: "0.03" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get();
+    await seedRetirementSettings(db, personId, {
+      withdrawalRate: "0.04",
+      profileId: retirementProfile.id,
+    });
     await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "Scenario Budget");
@@ -1325,7 +1335,7 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
 
   afterAll(() => cleanup());
 
-  it("uses selected scenario withdrawal rate (lower FI target)", async () => {
+  it("reads the profile's FI rate, not the selected scenario's rate", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -1333,8 +1343,8 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    // With 0.05 withdrawal rate and 2000/mo (24000/yr) expenses, FI target = 24000/0.05 = 480000
-    expect(r.currentFiTarget).toBe(480000);
+    // The FI rate 3% (the scenario's 5% is not read): 24,000 / 0.03 = 800,000.
+    expect(r.currentFiTarget).toBe(800000);
   });
 });
 

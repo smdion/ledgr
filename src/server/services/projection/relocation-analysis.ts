@@ -78,7 +78,6 @@ export async function computeRelocationAnalysis(
   const [
     people,
     allJobs,
-    retScenarios,
     contributionAccounts,
     snapshotData,
     allBudgetProfiles,
@@ -88,7 +87,6 @@ export async function computeRelocationAnalysis(
   ] = await Promise.all([
     getAllPeople(ctx.db),
     ctx.db.select().from(schema.jobs),
-    ctx.db.select().from(schema.retirementScenarios),
     getActiveContributionAccountsByType(ctx.db),
     getLatestSnapshot(ctx.db),
     ctx.db
@@ -293,7 +291,6 @@ export async function computeRelocationAnalysis(
   if ("notConfigured" in growth)
     return { result: null, budgetInfo: null, ...growth };
 
-  const selectedScenario = retScenarios.find((s) => s.isSelected);
   const raise = raiseRateFor(primaryPerson, profileRows);
 
   const result = calculateRelocation({
@@ -313,9 +310,7 @@ export async function computeRelocationAnalysis(
     relocationCombinedSalary: relocContributionData.combinedSalary,
     currentSalaryGrowthRate: raise.rate,
     relocationSalaryGrowthRate: raise.rate,
-    withdrawalRate: selectedScenario
-      ? toNumber(selectedScenario.withdrawalRate)
-      : await loadProfileFiRate(ctx.db, settings.profileId),
+    withdrawalRate: await loadProfileFiRate(ctx.db, settings.profileId),
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: growth.rate,
     asOfDate: referenceDate,

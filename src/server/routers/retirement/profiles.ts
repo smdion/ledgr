@@ -15,8 +15,8 @@ import * as schema from "@/lib/db/schema";
 
 export const profileProcedures = {
   // retirement_scenarios has no write procedures: nothing in the app edits
-  // it, so it can't change a projection unseen. Its selected row is read by
-  // build-engine-payload and the relocation analysis.
+  // it, so it can't change a projection unseen. Its selected row is read only
+  // by build-engine-payload.
 
   /**
    * Retirement Profiles CRUD; each profile is a complete, independent world. New profiles
