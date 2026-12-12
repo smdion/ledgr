@@ -16,6 +16,7 @@ import {
   zBudgetActiveSummaryInput,
 } from "@/server/services/budget/active-summary";
 import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
+import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 
 /** Every budget profile's name, active mark and columns, in id order: one read. */
 async function listedProfiles(db: DbOrTx) {
@@ -98,9 +99,7 @@ export const summaryProcedures = {
 
     for (const p of profiles) {
       const items = allItems.filter((i) => i.profileId === p.id);
-      const labels = p.columnLabels;
-      const months = (p.columnMonths as number[] | null) ?? null;
-      const numColumns = labels.length;
+      const numColumns = p.columnLabels.length;
       // Resolved through the same chain computeActiveSummary uses (see
       // resolveLinkedBudgetItemAmounts) — raw `amounts` silently dropped
       // every contribution-linked item from this sidebar's totals.
@@ -110,31 +109,25 @@ export const summaryProcedures = {
         numColumns,
         activeProfiles,
       );
-      const colTotals = labels.map((_: string, ci: number) =>
-        budgetColumnSum(resolvedItems, ci, numColumns),
-      );
       const monthlySavings = monthlySavingsByProfile.get(p.id) ?? 0;
-      // Annual: weighted if months set, otherwise column 0 * 12, plus
+      // The Budget page's annual total (weighted, else here column 0 × 12), plus
       // savings (savings funding doesn't vary by mode — see
       // savings_goal_profile_allocations' table comment).
-      const budgetAnnual = months
-        ? colTotals.reduce((sum, t, i) => sum + t * (months[i] ?? 0), 0)
-        : (colTotals[0] ?? 0) * 12;
+      const budgetAnnual = computeBudgetAnnualTotal(resolvedItems, 0, p);
       const annualTotal = budgetAnnual + monthlySavings * 12;
-      const isWeighted = months !== null && months.length > 0;
-      const spending = isWeighted ? budgetAnnual / 12 : (colTotals[0] ?? 0);
+      const spending = budgetAnnual / 12;
 
       rows.push({
         ...p,
         annualTotal,
-        columnCount: labels.length,
+        columnCount: numColumns,
         // Column 0's raw monthly spending — meaningful on its own only for
         // non-weighted profiles (a single mode IS the year). For weighted
         // profiles, use weightedMonthlySpending instead.
-        monthlyTotal: colTotals[0] ?? 0,
+        monthlyTotal: budgetColumnSum(resolvedItems, 0, numColumns),
         // Weighted spending, blended to a "typical month" (budgetAnnual/12)
         // — what a weighted profile's own monthlyTotal should have meant.
-        weightedMonthlySpending: budgetAnnual / 12,
+        weightedMonthlySpending: spending,
         monthlySavings,
         /** Take-home pay under the active profiles. Null when nobody has
          *  an active job/paycheck to compute from. */

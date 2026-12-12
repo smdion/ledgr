@@ -90,6 +90,10 @@ describe("computeBudgetAnnualTotal", () => {
     expect(computeBudgetAnnualTotal(items, 0, profile(null))).toBe(1200);
   });
 
+  it("reads columnMonths [] as no weights: the picked column all year", () => {
+    expect(computeBudgetAnnualTotal(items, 1, profile([]))).toBe(2400);
+  });
+
   it("uses column total for col 1 when null", () => {
     // Tier mode col 1: 200 × 12 = 2400
     expect(computeBudgetAnnualTotal(items, 1, profile(null))).toBe(2400);

@@ -34,8 +34,8 @@ export function computeWeightedBudgetTotal(
 
 /**
  * Compute the correct annual total for a profile's items, handling both modes:
- * - Weighted profiles (columnMonths set): weighted combination of all columns
- * - Tier profiles (columnMonths null): single column × 12 (no profile: none)
+ * - Weighted profiles (columnMonths names months): weighted mix of all columns
+ * - Tier profiles (columnMonths null or []): single column × 12 (no profile: none)
  */
 export function computeBudgetAnnualTotal(
   items: { amounts: number[] }[],
@@ -43,7 +43,7 @@ export function computeBudgetAnnualTotal(
   profile: BudgetColumns | undefined,
 ): number {
   const columns = profile ? profile.columnLabels.length : 0;
-  if (profile?.columnMonths)
+  if (profile?.columnMonths?.length)
     return computeWeightedBudgetTotal(items, profile.columnMonths, columns);
   return computeBudgetColumnTotal(items, columnIndex, columns);
 }
