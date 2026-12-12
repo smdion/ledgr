@@ -174,7 +174,8 @@ export function matchDeferralRoom(
       !pay
     )
       continue;
-    // others: the person's money in the limit group less this row's own.
+    // others: the person's money in the limit group less this row's own. A sibling has this
+    // row's account type (matchGroupKey), so the cap pass gave it a cap too.
     const siblings = rows.filter((m) => m !== r && matchGroupKey(m) === key);
     const room =
       cap.maxEmployee - others + sumBy(siblings, (m) => m.cap!.annual);
