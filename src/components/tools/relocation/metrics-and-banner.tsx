@@ -217,9 +217,8 @@ function BlendedBanner({
   moveYear: number;
 }) {
   const blendedBalance = blended.balanceAtRetirement;
-  const isViable = blendedBalance > 0;
 
-  if (isViable) {
+  if (blended.succeeds) {
     return (
       <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
         <span className="font-semibold text-green-800">

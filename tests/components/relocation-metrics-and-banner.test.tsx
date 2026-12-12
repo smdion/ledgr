@@ -97,6 +97,23 @@ describe("RelocationMetricsAndBanner", () => {
     expect(screen.getByText("An engine note")).toBeInTheDocument();
   });
 
+  it("judges a move year by whether the plan holds, not by a balance left at retirement", () => {
+    const moved = (succeeds: boolean) => (
+      <RelocationMetricsAndBanner
+        result={result}
+        engineResult={{
+          ...engineResult,
+          blended: { rows: [], balanceAtRetirement: 400000, succeeds },
+        }}
+        moveYear={2030}
+      />
+    );
+    const { rerender } = render(moved(false));
+    expect(screen.getByText("Move in 2030 falls short:")).toBeInTheDocument();
+    rerender(moved(true));
+    expect(screen.getByText("Move in 2030 works:")).toBeInTheDocument();
+  });
+
   it("words each reason once, though the card and the engine both send it", () => {
     const gap = {
       kind: "year-adjustment-gap",

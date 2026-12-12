@@ -120,6 +120,8 @@ export type RelocationEngineResult = {
     rows: BlendedProjectionRow[];
     /** Portfolio balance at retirement age on this path. */
     balanceAtRetirement: number;
+    /** Whether the plan holds on this path (assessPlan). */
+    succeeds: boolean;
   } | null;
   /** Annual inflation rate from settings — used for real-dollar deflation. */
   inflationRate: number;

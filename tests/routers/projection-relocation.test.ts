@@ -16,6 +16,7 @@ import {
   seedBudgetItem,
   seedContributionProfile,
   seedFirstProfileWithRaise,
+  seedPerformanceAccount,
   adminSession,
 } from "./setup";
 import * as engine from "@/lib/pure/engine";
@@ -1275,6 +1276,106 @@ describe("projection.relocation — move-year handoff", () => {
     yearAdjustments: [],
     largePurchases: [],
   };
+
+  describe("a move in the projection's first year has one verdict", () => {
+    // The Retirement budget (today's Budget) holds a line linked to a Portfolio brokerage: the
+    // relocation's Contribution Profile saves $12,000 a year there, the current one $0, so each
+    // scenario retires on its own amount. The relocation fails now; a move in year 0 is that run.
+    async function query(
+      moveYear: (plain: {
+        baseYear: number;
+        earliestRelocateYear: number | null;
+      }) => number | null,
+    ) {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-08-14T12:00:00"));
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const { currentProfileId, relocProfileId } =
+          await seedRelocationDataset(db);
+        const [person] = db.select().from(schema.people).all();
+        const account = db
+          .insert(schema.contributionAccounts)
+          .values({
+            accountType: "brokerage",
+            taxTreatment: "after_tax",
+            employerMatchType: "none",
+            isActive: true,
+            personId: person!.id,
+            performanceAccountId: seedPerformanceAccount(db, {
+              institution: "Index Brokerage",
+              accountType: "brokerage",
+              parentCategory: "Portfolio",
+            }),
+            parentCategory: "Portfolio",
+          })
+          .returning()
+          .get();
+        const todaysBudget = db
+          .select()
+          .from(schema.budgetProfiles)
+          .all()
+          .find((p) => p.isActive)!;
+        seedBudgetItem(db, todaysBudget.id, {
+          category: "Savings",
+          subcategory: "Brokerage saving",
+          amounts: [0],
+          contributionAccountId: account.id,
+        });
+        const savingYearly = (value: string) =>
+          seedContributionProfile(db, {
+            name: `Saves ${value}`,
+            contributionActiveFields: {
+              contributionAccounts: {
+                [String(account.id)]: {
+                  contributionMethod: "fixed_annual",
+                  contributionValue: value,
+                },
+              },
+            },
+          });
+        const scenarios = {
+          ...baseInput,
+          currentProfileId,
+          currentContributionProfileId: savingYearly("0"),
+          relocationProfileId: relocProfileId,
+          relocationContributionProfileId: savingYearly("12000"),
+        };
+        const plain = await caller.projection.computeRelocationFiProjection({
+          ...scenarios,
+          moveYear: null,
+        });
+        assert(plain && !("notConfigured" in plain));
+        const year = moveYear(plain);
+        if (year === null) return { plain, moved: null };
+        const moved = await caller.projection.computeRelocationFiProjection({
+          ...scenarios,
+          moveYear: year,
+        });
+        assert(moved && !("notConfigured" in moved));
+        return { plain, moved };
+      } finally {
+        cleanup();
+        vi.useRealTimers();
+      }
+    }
+
+    it("not viable now: year 0 is not the earliest move, and a year-0 move falls short", async () => {
+      const { plain, moved } = await query((p) => p.baseYear);
+      expect(plain.isViableNow).toBe(false);
+      expect(plain.earliestRelocateYear).not.toBe(plain.baseYear);
+      // A balance is left at retirement, yet the plan fails: the verdict is the plan's.
+      expect(moved!.blended!.balanceAtRetirement).toBeGreaterThan(0);
+      expect(moved!.blended!.succeeds).toBe(false);
+    });
+
+    it("a move in the earliest move year, when there is one, holds", async () => {
+      const { plain, moved } = await query((p) => p.earliestRelocateYear);
+      expect(moved?.blended?.succeeds ?? null).toBe(
+        plain.earliestRelocateYear === null ? null : true,
+      );
+    });
+  });
 
   it("expense schedules stop before retirement (the retirement budget stays)", async () => {
     const spy = vi.spyOn(engine, "calculateProjection");

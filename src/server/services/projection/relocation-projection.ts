@@ -218,6 +218,10 @@ export async function computeRelocationFiProjection(
     decumulationOverrides: dbDecumulationOverrides,
   });
   settingNotes.push(...cash.leftOutNotes(engineBaseYear));
+  // The one run, and verdict, of a move in a year: by year 0, the relocation run.
+  const moveRun = (moveYear: number) =>
+    moveYear <= engineBaseYear ? relocResult : runMovingIn(moveYear);
+  const moveHolds = (y: number) => assessPlan(moveRun(y)).succeeded;
 
   // --- Summary scalars ---
   const currentAccRows = currentResult.projectionByYear.filter(
@@ -242,7 +246,7 @@ export async function computeRelocationFiProjection(
   // relocationFiTarget's formula and rate, so "Additional Nest Egg Needed" compares like figures.
   const currentFiTarget = safeDivide(currentAnnualExpenses, withdrawalRate, 0);
 
-  const isViableNow = assessPlan(relocResult).succeeded;
+  const isViableNow = moveHolds(engineBaseYear);
 
   // --- Build year-by-year comparison rows for the two-column table ---
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
@@ -270,7 +274,7 @@ export async function computeRelocationFiProjection(
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
   // The search never reads input.moveYear, so it is cached by every value it reads
-  // (runMovingIn's and the current run's inputs): a new move year reruns only the blend.
+  // (moveRun's and the current run's inputs): a new move year reruns only the blend.
   const {
     earliestRelocateYear,
     earliestRelocateAge,
@@ -296,10 +300,9 @@ export async function computeRelocationFiProjection(
     },
     () =>
       earliestSafeMove(
-        (moveYear) => assessPlan(runMovingIn(moveYear)).succeeded,
+        moveHolds,
         currentAccRows,
         relocationFiTarget,
-        isViableNow,
         engineBaseYear,
         currentAge,
         currentPayload,
@@ -307,15 +310,11 @@ export async function computeRelocationFiProjection(
   );
 
   // --- Blended projection (when moveYear is provided) ---
-  // Current scenario until moveYear, relocation from moveYear on, in one engine run
-  // (runMovingIn). A move by the engine's year 0 (the snapshot's year) is the relocation run.
   const blend = (moveYear: number) => {
-    const accRows =
-      moveYear <= engineBaseYear
-        ? relocAccRows
-        : runMovingIn(moveYear).projectionByYear.filter(
-            (r) => r.phase === "accumulation",
-          );
+    const run = moveRun(moveYear);
+    const accRows = run.projectionByYear.filter(
+      (r) => r.phase === "accumulation",
+    );
     const blendedRows = accRows.map((row) => {
       const moved = row.year >= moveYear;
       return {
@@ -332,7 +331,8 @@ export async function computeRelocationFiProjection(
       };
     });
     const balanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
-    return { rows: blendedRows, balanceAtRetirement };
+    const succeeds = assessPlan(run).succeeded;
+    return { rows: blendedRows, balanceAtRetirement, succeeds };
   };
 
   return {

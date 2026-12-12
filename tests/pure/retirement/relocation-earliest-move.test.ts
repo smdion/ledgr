@@ -9,8 +9,8 @@ const rows = Array.from({ length: 10 }, (_, i) => ({
   age: 40 + i + 0.5,
   retirementBalance: 100000 + 10000 * i,
 }));
-const search = (viable: (moveYear: number) => boolean, isViableNow = false) =>
-  earliestSafeMove(viable, rows, 900000, isViableNow, 2030, 40.5, {
+const search = (holds: (moveYear: number) => boolean) =>
+  earliestSafeMove(holds, rows, 900000, 2030, 40.5, {
     portfolioTotal: 95000,
   });
 
@@ -46,13 +46,22 @@ describe("earliestSafeMove", () => {
     const found = search((y) => {
       asked.push(y);
       return true;
-    }, true);
+    });
     expect(found).toEqual({
       earliestRelocateYear: 2030,
       earliestRelocateAge: 40,
       recommendedPortfolioToRelocate: 95000,
     });
-    expect(asked).toEqual([]);
+    expect(asked).toEqual([2030]);
+  });
+
+  it("asks once about year 0: the same verdict decides now and the search", () => {
+    const asked: number[] = [];
+    search((y) => {
+      asked.push(y);
+      return y === 2031;
+    });
+    expect(asked).toEqual([2030, 2031]);
   });
 
   it("stops at the first year that works", () => {

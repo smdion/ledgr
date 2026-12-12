@@ -4,28 +4,31 @@
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
 
 /** The earliest year the household can move and still have its plan hold,
- *  its age then, and the portfolio it needs going into that year. */
+ *  its age then, and the portfolio it needs going into that year. `holds` is
+ *  the one verdict on a move in a year, the move year's banner's too. */
 export function earliestSafeMove(
-  viable: (moveYear: number) => boolean,
+  holds: (moveYear: number) => boolean,
   currentAccRows: Pick<
     EngineYearProjection,
     "year" | "age" | "retirementBalance"
   >[],
   relocationFiTarget: number,
-  isViableNow: boolean,
   engineBaseYear: number,
   currentAge: number,
   currentPayload: { portfolioTotal: number },
 ) {
-  // "Now" is the projection's year 0 — the snapshot's year — like
+  // "Now" is the projection's year 0, the snapshot's year, like
   // every row the search below can return.
-  if (isViableNow)
+  if (holds(engineBaseYear))
     return {
       earliestRelocateYear: engineBaseYear,
       earliestRelocateAge: Math.floor(currentAge),
       recommendedPortfolioToRelocate: currentPayload.portfolioTotal,
     };
-  const found = currentAccRows.findIndex((row) => viable(row.year));
+  // Year 0 is judged above; each later row is the year after a row before it.
+  const found = currentAccRows.findIndex(
+    (row) => row.year > engineBaseYear && holds(row.year),
+  );
   if (found < 0)
     return {
       earliestRelocateYear: null,
@@ -36,11 +39,8 @@ export function earliestSafeMove(
   return {
     earliestRelocateYear: foundRow.year,
     earliestRelocateAge: Math.floor(foundRow.age),
-    // The move happens at the START of foundRow.year, so what's needed
-    // is the balance going into it: the prior year's end (or today's).
+    // The move starts foundRow.year: what's needed is the prior row's year-end balance.
     recommendedPortfolioToRelocate:
-      found > 0
-        ? currentAccRows[found - 1]!.retirementBalance
-        : currentPayload.portfolioTotal,
+      currentAccRows[found - 1]!.retirementBalance,
   };
 }
