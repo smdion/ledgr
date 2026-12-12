@@ -14,11 +14,14 @@ export function FinancialIndependenceCard({
   cash,
   fiRate,
   fiRateIsDefault,
+  hasSnapshot,
 }: {
-  fiTarget: number;
+  /** Null with fiProgress: Social Security covers the Retirement budget. */
+  fiTarget: number | null;
   /** The year whose dollars fiTarget is in. */
   fiTargetYear: number;
-  /** Null with no portfolio snapshot: the target shows, progress doesn't. */
+  /** False with no portfolio snapshot: the target shows, progress doesn't. */
+  hasSnapshot: boolean;
   fiProgress: number | null;
   portfolioTotal: number;
   cash: number;
@@ -26,6 +29,7 @@ export function FinancialIndependenceCard({
   fiRateIsDefault?: boolean;
 }) {
   const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
+  const reached = fiProgress !== null && fiProgress >= 1;
   return (
     <Card
       title={
@@ -40,7 +44,7 @@ export function FinancialIndependenceCard({
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">Annual Expenses</span>
           <span className="font-medium">
-            {formatCurrency(fiTarget * fiRate)}
+            {fiTarget === null ? "—" : formatCurrency(fiTarget * fiRate)}
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
@@ -60,14 +64,16 @@ export function FinancialIndependenceCard({
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">FI Target (expenses / FI rate)</span>
-          <span className="font-medium">{formatCurrency(fiTarget)}</span>
+          <span className="font-medium">
+            {fiTarget === null ? "—" : formatCurrency(fiTarget)}
+          </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">
             Investments + cash{" "}
             <HelpTip text="Liquid net worth: all your investments — retirement and other (Portfolio) — plus cash. FI is about everything you could live on; the Retirement page's projections count retirement accounts only." />
           </span>
-          {fiProgress === null ? (
+          {!hasSnapshot ? (
             <NoSnapshotNote />
           ) : (
             <span className="font-medium">
@@ -77,13 +83,11 @@ export function FinancialIndependenceCard({
         </div>
         <div className="flex justify-between py-2 font-semibold">
           <span>Progress</span>
-          {fiProgress === null ? (
+          {!hasSnapshot ? (
             <NoSnapshotNote />
           ) : (
-            <span
-              className={fiProgress >= 1 ? "text-green-700" : "text-blue-700"}
-            >
-              {formatPercent(fiProgress)}
+            <span className={reached ? "text-green-700" : "text-blue-700"}>
+              {fiProgress === null ? "—" : formatPercent(fiProgress)}
             </span>
           )}
         </div>
@@ -94,18 +98,20 @@ export function FinancialIndependenceCard({
               <HelpTip text="The year your liquid net worth — all your investments, retirement and other, plus cash — reaches the FI target in your projection. The target grows with inflation, since the projection is in future dollars." />
             </span>
             <span className="text-primary font-medium">
-              {fiProgress !== null && fiProgress >= 1
+              {reached
                 ? "Reached"
-                : projected.isLoading
-                  ? "…"
-                  : !projected.hasProjection
-                    ? "Set up retirement"
-                    : projected.fi === null
-                      ? "Not reached in the projection"
-                      : String(projected.fi.year)}
+                : fiTarget === null
+                  ? "—"
+                  : projected.isLoading
+                    ? "…"
+                    : !projected.hasProjection
+                      ? "Set up retirement"
+                      : projected.fi === null
+                        ? "Not reached in the projection"
+                        : String(projected.fi.year)}
             </span>
           </div>
-          {projected.fi !== null && (fiProgress === null || fiProgress < 1) && (
+          {projected.fi !== null && !reached && (
             <div className="text-caption text-faint mt-0.5 text-right">
               From your projection
             </div>

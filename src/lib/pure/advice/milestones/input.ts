@@ -78,7 +78,7 @@ export function milestoneYearFromHistory(row: {
   perfEmployerMatch: number | null;
   perfGainLoss: number | null;
   aawScoreMarket: number;
-  fiProgress: number;
+  fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;
 }): MilestoneYear {
@@ -453,7 +453,7 @@ export function buildMilestoneInput(raw: {
   inputs: {
     asOfYear: number;
     years: MilestoneYear[];
-    fiTarget: number;
+    fiTarget: number | null;
     customGoals: CustomGoal[];
     checklist: MilestoneChecklist;
     checkpointSource: CheckpointSource;

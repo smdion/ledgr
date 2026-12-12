@@ -1,5 +1,6 @@
 /** calculateNetWorth's input and result: net worth at market and at
  *  cost, wealth scores and FI progress. */
+import type { FiSpending } from "./fi-target";
 
 export type NetWorthInput = {
   portfolioTotal: number;
@@ -15,6 +16,8 @@ export type NetWorthInput = {
   annualExpenses: number;
   fiRate: number; // e.g. 0.04 for the 4% rule: the active Retirement Profile's FI rate
   asOfDate: Date;
+  /** The spending the FI target covers (annualExpenses in Today's Budget mode). */
+  fiSpending: FiSpending;
 };
 
 export type NetWorthResult = {
@@ -27,7 +30,8 @@ export type NetWorthResult = {
   wealthScoreCostBasis: number; // netWorthCostBasis / lifetimeEarnings
   aawScoreMarket: number; // Money Guy formula using market NW
   aawScoreCostBasis: number; // Money Guy formula using cost basis NW
-  fiProgress: number;
-  fiTarget: number;
+  /** Null with fiTarget: Social Security covers the Retirement budget. */
+  fiProgress: number | null;
+  fiTarget: number | null;
   warnings: string[];
 };

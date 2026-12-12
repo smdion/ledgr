@@ -2,6 +2,7 @@
  *  whose move still succeeds, each tried in order. A later move can be worse (it drops a sale's
  *  gain or a cheaper year dated before it), so no year is skipped. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
+import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 
 /** The earliest year the household can move and still have its plan hold,
  *  its age then, and the portfolio it needs going into that year. `holds` is
@@ -12,13 +13,12 @@ export function earliestSafeMove(
     EngineYearProjection,
     "year" | "age" | "retirementBalance"
   >[],
-  relocationFiTarget: number,
+  relocationFiTarget: number | null,
   engineBaseYear: number,
   currentAge: number,
   currentPayload: { portfolioTotal: number },
 ) {
-  // "Now" is the projection's year 0, the snapshot's year, like
-  // every row the search below can return.
+  // "Now" is year 0, the snapshot's year, like every row the search returns.
   if (holds(engineBaseYear))
     return {
       earliestRelocateYear: engineBaseYear,
@@ -33,7 +33,7 @@ export function earliestSafeMove(
     return {
       earliestRelocateYear: null,
       earliestRelocateAge: null,
-      recommendedPortfolioToRelocate: relocationFiTarget,
+      recommendedPortfolioToRelocate: fiTargetNeed(relocationFiTarget),
     };
   const foundRow = currentAccRows[found]!;
   return {

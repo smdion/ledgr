@@ -106,10 +106,10 @@ export type YearEndRow = {
   aawScoreMarket: number;
   /** Money Guy's enhanced Millionaire Next Door score — cost basis. */
   aawScoreCostBasis: number;
-  /** (portfolioTotal + cash) / fiTarget. */
-  fiProgress: number;
-  /** annualExpenses / fiRate. */
-  fiTarget: number;
+  /** (portfolioTotal + cash) / fiTarget; null with no target. */
+  fiProgress: number | null;
+  /** computeFiTarget's; null when Social Security covers the Retirement budget. */
+  fiTarget: number | null;
   /** Market-value net worth (home at estimated value). */
   netWorthMarket: number;
   /** Cost-basis net worth (home at purchase + improvements). */
@@ -501,8 +501,8 @@ export function storedYearEndRows({
       wealthScoreCostBasis: 0,
       aawScoreMarket: 0,
       aawScoreCostBasis: 0,
-      fiProgress: 0,
-      fiTarget: 0,
+      fiProgress: null,
+      fiTarget: null,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten by yearEndWealthMetrics
       houseValueCostBasis: 0, // overwritten by yearEndWealthMetrics

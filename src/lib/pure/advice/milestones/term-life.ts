@@ -11,7 +11,7 @@ export function termLifeNotNeeded(
   input: Pick<MilestoneInput, "checklist">,
   now: Pick<MilestoneYear, "fiProgress">,
 ): string | null {
-  if (now.fiProgress >= 1)
+  if (now.fiProgress !== null && now.fiProgress >= 1)
     return "investments have reached the FI target, so the household is self-insured";
   if (input.checklist.noDependants === true)
     return "no one depends on your income";

@@ -60,7 +60,7 @@ export type MilestoneYear = {
   gain: number | null;
   /** Wealth-formula score (net worth ÷ expected net worth). */
   wealthScore: number;
-  fiProgress: number;
+  fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;
 };
@@ -231,8 +231,8 @@ export type MilestoneInput = {
     years: MilestoneProjectionYear[];
     inflationRate: number;
   } | null;
-  /** FI number in today's dollars (yearly expenses ÷ withdrawal rate). */
-  fiTarget: number;
+  /** FI number in today's dollars (computeFiTarget's); null with no target. */
+  fiTarget: number | null;
   /** Money Guy savings rates (match counted below the high-income
    *  threshold) and this year's totals. */
   savings: {

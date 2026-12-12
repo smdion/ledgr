@@ -104,11 +104,10 @@ type BlendedProjectionRow = {
 export type RelocationEngineResult = {
   currentBalanceAtRetirement: number;
   relocationBalanceAtRetirement: number;
-  /** (Relocation annual expenses + steady-state purchase costs) ÷ withdrawal rate. */
-  relocationFiTarget: number;
-  /** Current-scenario annual expenses ÷ withdrawal rate — same formula/rate as
-   *  relocationFiTarget, so the two can be safely subtracted. */
-  currentFiTarget: number;
+  /** Both arms through relocationFiTargets, so the two can be compared;
+   *  null when Social Security covers that arm's spending. */
+  relocationFiTarget: number | null;
+  currentFiTarget: number | null;
   isViableNow: boolean;
   earliestRelocateAge: number | null;
   earliestRelocateYear: number | null;

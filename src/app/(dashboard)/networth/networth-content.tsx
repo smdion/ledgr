@@ -252,7 +252,6 @@ export function NetWorthContent() {
               )}
           </CardBoundary>
 
-          {/* Net Worth Comparison */}
           <CardBoundary title="Net Worth Comparison">
             <NetWorthCompare
               availableYears={availableYears}
@@ -282,6 +281,7 @@ export function NetWorthContent() {
               fiTarget={data.fiTarget}
               fiTargetYear={data.asOfYear}
               fiProgress={result?.fiProgress ?? null}
+              hasSnapshot={result !== null}
               portfolioTotal={portfolioTotal}
               cash={cash}
               fiRate={data.fiRate}

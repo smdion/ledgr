@@ -33,7 +33,7 @@ export function useDashboardProjection() {
  * false until a projection exists.
  */
 export function useProjectedFiYear(
-  fiTargetToday: number,
+  fiTargetToday: number | null,
   cashToday: number,
   fiTargetYear: number,
 ) {

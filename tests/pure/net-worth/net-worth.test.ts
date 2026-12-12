@@ -21,6 +21,7 @@ describe("calculateNetWorth", () => {
     annualExpenses: 84000, // ~$7,000/month
     fiRate: 0.04,
     asOfDate: AS_OF_DATE,
+    fiSpending: { mode: "todays_budget" },
   };
 
   it("computes net worth (market) using estimated home value", () => {

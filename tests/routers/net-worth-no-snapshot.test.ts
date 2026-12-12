@@ -6,6 +6,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { present } from "../fixtures/answer-key";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { milestonesRouter } from "@/server/routers/milestones";
@@ -53,7 +54,7 @@ describe("Net Worth with no portfolio snapshot yet", () => {
     // With no rows at all, Advice reads the same target from the basis.
     const inputs = await ctx.caller.milestones.computeInputs({});
     expect(inputs.years).toEqual([]);
-    expect(inputs.fiTarget).toBeCloseTo(summary.fiTarget, 2);
+    expect(inputs.fiTarget).toBeCloseTo(present(summary.fiTarget), 2);
   });
 
   it("Advice reads the same FI target from a finalized year, not $0", async () => {
@@ -74,7 +75,7 @@ describe("Net Worth with no portfolio snapshot yet", () => {
     const summary = await ctx.caller.netWorth.computeSummary();
     expect(summary.result).toBeNull();
     const inputs = await ctx.caller.milestones.computeInputs({});
-    expect(inputs.fiTarget).toBeCloseTo(summary.fiTarget, 2);
+    expect(inputs.fiTarget).toBeCloseTo(present(summary.fiTarget), 2);
   });
 
   it("has today's row once a snapshot exists", async () => {
@@ -93,6 +94,6 @@ describe("Net Worth with no portfolio snapshot yet", () => {
     // The row's target and the summary's are one figure.
     const detailed = await ctx.caller.netWorth.computeDetailedHistory({});
     const today = detailed.years.find((row) => row.isCurrent);
-    expect(today?.fiTarget).toBeCloseTo(summary.fiTarget, 2);
+    expect(today?.fiTarget).toBeCloseTo(present(summary.fiTarget), 2);
   });
 });

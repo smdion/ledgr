@@ -16,10 +16,8 @@ import { loadHoldingsOverview } from "@/server/services/investments/holdings-ove
 import { loadBuyingMonths } from "@/server/services/investments/buying-months";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
-import {
-  computeFiTarget,
-  wealthFormulaIncome,
-} from "@/lib/pure/net-worth/net-worth";
+import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
+import { todaysBudgetFiTarget } from "@/lib/pure/net-worth/fi-basis";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import {
   SK_MILESTONE_CHECKLIST,
@@ -223,13 +221,14 @@ export async function loadMilestoneInputs(
   const ownYears = finalizedYears(perfRows, asOfYear);
   // Every row carries the FI basis's target; with no rows, read the basis
   // itself (the target needs no snapshot) from all of app_settings.
-  const fiTarget: number =
-    history[0]?.fiTarget ??
-    (await db
-      .select()
-      .from(schema.appSettings)
-      .then((settings) => loadFiBasis(db, asOfDate, settings, input))
-      .then((basis) => computeFiTarget(basis.annualExpenses, basis.fiRate)));
+  const fiTarget =
+    history.length > 0
+      ? history[0]!.fiTarget
+      : await db
+          .select()
+          .from(schema.appSettings)
+          .then((settings) => loadFiBasis(db, asOfDate, settings, input))
+          .then(todaysBudgetFiTarget);
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).

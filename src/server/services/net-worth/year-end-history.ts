@@ -488,8 +488,8 @@ async function computeYearEndHistory(
       wealthScoreCostBasis: 0,
       aawScoreMarket: 0,
       aawScoreCostBasis: 0,
-      fiProgress: 0,
-      fiTarget: 0,
+      fiProgress: null,
+      fiTarget: null,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten in final pass
       houseValueCostBasis: 0, // overwritten in final pass

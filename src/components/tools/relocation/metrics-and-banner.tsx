@@ -12,6 +12,7 @@ import {
 } from "@/lib/utils/format";
 import { relocationReasonKey } from "@/lib/config/relocation-reasons";
 import { relocationReasonText } from "@/lib/config/display-labels/relocation";
+import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
 import type { RelocationEngineResult, RelocationResult } from "./types";
 
 type Props = {
@@ -50,11 +51,11 @@ export function RelocationMetricsAndBanner({
 }: Props) {
   // Use both FI targets from the engine or both from the calculator, never
   // one of each (that would subtract two different formulas).
-  const relocFiTarget =
-    engineResult?.relocationFiTarget ?? r.relocationFiTarget;
-  const currentFiTargetForDelta =
-    engineResult?.currentFiTarget ?? r.currentFiTarget;
-  const additionalNestEggNeeded = relocFiTarget - currentFiTargetForDelta;
+  const targets = engineResult ?? r;
+  const relocFiTarget = targets.relocationFiTarget;
+  const currentFiTargetForDelta = targets.currentFiTarget;
+  const additionalNestEggNeeded =
+    fiTargetNeed(relocFiTarget) - fiTargetNeed(currentFiTargetForDelta);
 
   const blended = moveYear === null ? null : engineResult?.blended;
   const warnings = bannerNotes(r, engineResult);
@@ -347,9 +348,10 @@ function EarliestViableHint({
 
 type NestEggCardProps = {
   additionalNestEggNeeded: number;
-  currentFiTargetForDelta: number;
-  relocFiTarget: number;
+  currentFiTargetForDelta: number | null;
+  relocFiTarget: number | null;
 };
+const targetText = (t: number | null) => (t === null ? "—" : formatCurrency(t));
 function NestEggCard({
   additionalNestEggNeeded,
   currentFiTargetForDelta,
@@ -368,8 +370,8 @@ function NestEggCard({
         {formatCurrency(additionalNestEggNeeded)}
       </div>
       <div className="text-faint text-xs">
-        Target: {formatCurrency(currentFiTargetForDelta)} →{" "}
-        {formatCurrency(relocFiTarget)}
+        Target: {targetText(currentFiTargetForDelta)} →{" "}
+        {targetText(relocFiTarget)}
       </div>
     </div>
   );

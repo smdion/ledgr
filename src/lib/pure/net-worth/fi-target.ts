@@ -1,0 +1,70 @@
+/**
+ * The one FI target (HH-26) every reader computes through: Net Worth's card
+ * and history, and Relocation's two arms (HH-47).
+ */
+import { safeDivide } from "../../utils/math";
+
+/** The yearly spending an FI target covers: the Retirement Profile's "FI
+ *  target spending" choice, with the figures Retirement budget mode reads. */
+export type FiSpending =
+  | { mode: "todays_budget" }
+  | {
+      mode: "retirement_budget";
+      /** The profile's Retirement budget, yearly, today's dollars. */
+      retirementBudget: number;
+      /** Each person's resolved yearly benefit, today's dollars, summed. */
+      socialSecurity: number;
+    };
+
+/** The default choice, which reads no Retirement Profile figure. */
+export const TODAYS_BUDGET_SPENDING: FiSpending = { mode: "todays_budget" };
+
+/**
+ * Today's Budget mode: the active Budget's yearly expenses ÷ the FI rate.
+ * Retirement budget mode: (Retirement budget − Social Security) ÷ the FI rate;
+ * null (no target, not a $0 one) when Social Security covers that budget.
+ */
+export function computeFiTarget(
+  todaysBudget: number,
+  spending: FiSpending,
+  rate: number,
+): number | null {
+  if (spending.mode === "todays_budget") return safeDivide(todaysBudget, rate);
+  const need = spending.retirementBudget - spending.socialSecurity;
+  if (need <= 0) return spending.socialSecurity > 0 ? null : 0;
+  return safeDivide(need, rate);
+}
+
+/** The portfolio a target asks for: none when Social Security covers the
+ *  spending (a null target), as Relocation counts a covered arm. */
+export function fiTargetNeed(target: number | null): number {
+  return target === null ? 0 : target;
+}
+
+/** Relocation's two FI targets from each arm's yearly spending, one formula on
+ *  both. In Retirement budget mode the relocation arm's budget is the Retirement
+ *  budget moved by the arms' spending difference. */
+export function relocationFiTargets(
+  spendingByArm: { current: number; relocation: number },
+  spending: FiSpending,
+  rate: number,
+) {
+  const relocationSpending: FiSpending =
+    spending.mode === "todays_budget"
+      ? spending
+      : {
+          ...spending,
+          retirementBudget:
+            spending.retirementBudget +
+            spendingByArm.relocation -
+            spendingByArm.current,
+        };
+  return {
+    current: computeFiTarget(spendingByArm.current, spending, rate),
+    relocation: computeFiTarget(
+      spendingByArm.relocation,
+      relocationSpending,
+      rate,
+    ),
+  };
+}

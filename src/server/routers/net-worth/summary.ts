@@ -15,7 +15,7 @@ import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
-import { computeFiTarget } from "@/lib/pure/net-worth/net-worth";
+import { todaysBudgetFiTarget } from "@/lib/pure/net-worth/fi-basis";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
@@ -216,7 +216,7 @@ export const summaryProcedures = {
         /** Its parts — the card edits only the typed figure. */
         otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
         // Needs no snapshot: today's Budget over the FI rate
-        fiTarget: computeFiTarget(fiBasis.annualExpenses, fiBasis.fiRate),
+        fiTarget: todaysBudgetFiTarget(fiBasis),
         fiRate: fiBasis.fiRate,
         fiRateIsDefault: fiBasis.fiRateIsDefault,
         warnings,

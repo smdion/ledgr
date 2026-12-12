@@ -17,6 +17,7 @@ import { asc } from "drizzle-orm";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import * as schema from "@/lib/db/schema";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
+import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
 import {
   contributionPay,
   getTotalCompensation,
@@ -74,6 +75,7 @@ export const zRelocationAnalysisInput = relocationQuerySchema.extend({
 export async function computeRelocationAnalysis(
   ctx: { db: Db; scope: RequestScope },
   input: z.output<typeof zRelocationAnalysisInput>,
+  fiSpending: FiSpending,
 ) {
   const [
     people,
@@ -117,9 +119,8 @@ export async function computeRelocationAnalysis(
     return { result: null, budgetInfo: null };
   const growthModel = await loadGrowthModel(ctx.db, settings.profileId);
 
-  // Each profile's column totals, its contribution-linked lines resolved under a scenario's
-  // Contribution Profile (none named: the active one) and the request's Salary Profile.
-  // Each scenario spends, and its picker lists, its own.
+  // Each profile's column totals, linked lines resolved under a scenario's Contribution Profile
+  // (none named: the active one) and the request's Salary Profile; each scenario reads its own.
   const summariesUnder = async (contributionProfileId: number | null) =>
     (
       await budgetSummaries(allBudgetProfiles, allBudgetItems, ctx.db, {
@@ -190,9 +191,8 @@ export async function computeRelocationAnalysis(
       (c.jobId === null && people.some((p) => p.id === c.personId)),
   );
 
-  // Yearly contributions and match for one arm via the one summary path
-  // (aggregateContributionsByCategory). `contribs` is resolveProfile's output;
-  // jobs are the arm's profile-patched ones, so its pay schedule counts.
+  // One arm's yearly contributions and match via the one summary path (aggregateContributionsByCategory);
+  // `contribs` is resolveProfile's output, and the arm's profile-patched jobs set its pay schedule.
   const computeContributionTotals = (
     contribs: (ContribRowWithActiveFields & CapPassed)[],
     salaries: typeof jobSalaries,
@@ -230,9 +230,8 @@ export async function computeRelocationAnalysis(
     };
   };
 
-  // Resolve contribution profiles per scenario (fetchContributionProfile: none
-  // named is the active one). A missing id resolves against an empty
-  // active-fields map: zero contributions, accounts carry no value of their own.
+  // Each scenario's Contribution Profile (none named: the active one). A missing id resolves
+  // against an empty active-fields map: zero contributions, no account value of its own.
   const capHousehold = await loadCapHousehold(
     ctx.db,
     people,
@@ -314,6 +313,7 @@ export async function computeRelocationAnalysis(
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: growth.rate,
     asOfDate: referenceDate,
+    fiSpending,
   });
   const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;
   result.reasons.push(...typed.reasons, ...adjusted.reasons);

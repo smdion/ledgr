@@ -348,7 +348,7 @@
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/parent-category-filter.ts": 165,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
-    "src/lib/pure/retirement/relocation.ts": 452,
+    "src/lib/pure/retirement/relocation.ts": 451,
     "src/lib/pure/simulation/inflation-risk.ts": 21,
     "src/lib/pure/simulation/monte-carlo.ts": 230,
     "src/lib/pure/simulation/stress-test-run.ts": 57,
@@ -970,7 +970,7 @@
       "calculatePaycheck": 200
     },
     "src/lib/pure/retirement/relocation.ts": {
-      "calculateRelocation": 311
+      "calculateRelocation": 309
     },
     "src/lib/pure/simulation/trial-run.ts": {
       "runTrials": 228
@@ -1030,10 +1030,10 @@
       "buildProfileSwitches": 276
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 272
+      "computeRelocationAnalysis": 271
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 315
+      "computeRelocationFiProjection": 314
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 308,

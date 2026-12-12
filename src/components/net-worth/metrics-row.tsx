@@ -15,8 +15,8 @@ export function MetricsRow({
 }: {
   wealthScore: number;
   aawScore: number;
-  fiProgress: number;
-  fiTarget: number;
+  fiProgress: number | null;
+  fiTarget: number | null;
   netWorthMarket: number;
   netWorthCostBasis: number;
 }) {
@@ -67,17 +67,23 @@ export function MetricsRow({
           </>
         }
       >
-        <Metric
-          value={formatPercent(fiProgress)}
-          label={`Target: ${formatCurrency(fiTarget)}`}
-        />
-        <div className="mt-2">
-          <ProgressBar
-            value={fiProgress}
-            variant={fiProgress >= 1 ? "success" : "info"}
-            ariaLabel="Financial independence progress"
-          />
-        </div>
+        {fiProgress === null || fiTarget === null ? (
+          <Metric value="—" />
+        ) : (
+          <>
+            <Metric
+              value={formatPercent(fiProgress)}
+              label={`Target: ${formatCurrency(fiTarget)}`}
+            />
+            <div className="mt-2">
+              <ProgressBar
+                value={fiProgress}
+                variant={fiProgress >= 1 ? "success" : "info"}
+                ariaLabel="Financial independence progress"
+              />
+            </div>
+          </>
+        )}
       </Card>
 
       <Card

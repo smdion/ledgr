@@ -1,5 +1,6 @@
 // Relocation decision tool types.
 import type { RelocationReason } from "@/lib/config/relocation-reasons";
+import type { FiSpending } from "../net-worth/fi-target";
 
 /** A year adjustment's Budget Profile and its column; column null when it names none. */
 export type YearAdjustmentBudget = { profileId: number; column: number | null };
@@ -82,6 +83,8 @@ export type RelocationInput = {
   /** Average nominal return rate from now to retirement, from the return-rate table. */
   nominalReturnRate: number;
   asOfDate: Date;
+  /** The spending the FI targets cover (each arm's spending in Today's Budget mode). */
+  fiSpending: FiSpending;
 };
 
 export type RelocationYearProjection = {
@@ -124,9 +127,10 @@ export type RelocationResult = {
   relocationSavingsRate: number;
   savingsRateDrop: number;
 
-  // FI targets (annual expenses / withdrawal rate)
-  currentFiTarget: number;
-  relocationFiTarget: number;
+  // FI targets (computeFiTarget's): null when Social Security covers the arm,
+  // which counts as needing no portfolio in additionalNestEggNeeded.
+  currentFiTarget: number | null;
+  relocationFiTarget: number | null;
   additionalNestEggNeeded: number;
 
   // FI age (when portfolio crosses FI target during accumulation)

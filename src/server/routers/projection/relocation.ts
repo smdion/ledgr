@@ -1,8 +1,5 @@
-/**
- * Engine-backed relocation projection (current vs relocation budget, earliest safe move
- * year, year-by-year rows, optional blended run switching at moveYear), plus CRUD for
- * the Tools page's saved relocation scenarios, and the Relocation tool's analysis.
- */
+/** The Relocation tool's engine projection and analysis, and CRUD for the
+ *  Tools page's saved relocation scenarios. */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
@@ -20,6 +17,7 @@ import { firstRow } from "@/lib/utils/first-row";
 import { listRelocationScenarios } from "@/server/data/relocation-scenarios";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRelocationFiProjection } from "@/server/services/projection/relocation-projection";
+import { TODAYS_BUDGET_SPENDING } from "@/lib/pure/net-worth/fi-target";
 import { relocationAnalysisProcedures } from "./relocation-analysis";
 
 export const relocationProjectionRouter = createTRPCRouter({
@@ -31,7 +29,9 @@ export const relocationProjectionRouter = createTRPCRouter({
    */
   computeRelocationFiProjection: protectedProcedure
     .input(relocationQuerySchema)
-    .query(({ ctx, input }) => computeRelocationFiProjection(ctx, input)),
+    .query(({ ctx, input }) =>
+      computeRelocationFiProjection(ctx, input, TODAYS_BUDGET_SPENDING),
+    ),
 
   relocationScenarios: createTRPCRouter({
     /** Saved comparisons, newest first; params null for one it can't read. */

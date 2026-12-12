@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { AS_OF_DATE } from "../fixtures";
+import { present } from "../../fixtures/answer-key";
 
 function makeInput(overrides: Partial<RelocationInput> = {}): RelocationInput {
   return {
@@ -25,9 +26,13 @@ function makeInput(overrides: Partial<RelocationInput> = {}): RelocationInput {
     inflationRate: 0.03,
     nominalReturnRate: 0.07,
     asOfDate: AS_OF_DATE,
+    fiSpending: { mode: "todays_budget" },
     ...overrides,
   };
 }
+
+/** Today's Budget mode always has a target. */
+const target = present;
 
 describe("calculateRelocation", () => {
   describe("expense comparison", () => {
@@ -107,8 +112,8 @@ describe("calculateRelocation", () => {
       );
       // Relocation FI target should be higher than without purchases
       const baseResult = calculateRelocation(makeInput());
-      expect(result.relocationFiTarget).toBeGreaterThan(
-        baseResult.relocationFiTarget,
+      expect(target(result.relocationFiTarget)).toBeGreaterThan(
+        target(baseResult.relocationFiTarget),
       );
     });
 
@@ -121,7 +126,7 @@ describe("calculateRelocation", () => {
     it("computes additional nest egg needed", () => {
       const result = calculateRelocation(makeInput());
       expect(result.additionalNestEggNeeded).toBe(
-        result.relocationFiTarget - result.currentFiTarget,
+        target(result.relocationFiTarget) - target(result.currentFiTarget),
       );
     });
   });
@@ -476,8 +481,8 @@ describe("calculateRelocation", () => {
       checkCents(result.relocationAnnualExpenses);
       checkCents(result.annualExpenseDelta);
       checkCents(result.monthlyExpenseDelta);
-      checkCents(result.currentFiTarget);
-      checkCents(result.relocationFiTarget);
+      checkCents(target(result.currentFiTarget));
+      checkCents(target(result.relocationFiTarget));
       checkCents(result.additionalNestEggNeeded);
 
       for (const yr of result.projectionByYear) {

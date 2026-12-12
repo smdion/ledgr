@@ -26,6 +26,7 @@ import {
 import { eq } from "drizzle-orm";
 import { salaryEntry } from "../helpers/salary-entry";
 import { noGrowthRateToday } from "../helpers/db-harness";
+import { present } from "../fixtures/answer-key";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { missingRaiseRateNote } from "@/lib/config/display-labels/retirement-projection";
@@ -777,7 +778,7 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     expect(r.currentAnnualExpenses).toBe(12000); // 1000/mo
     expect(r.relocationAnnualExpenses).toBe(42000); // 3500/mo
     expect(r.annualExpenseDelta).toBeGreaterThan(0);
-    expect(r.relocationFiTarget).toBeGreaterThan(r.currentFiTarget);
+    expect(r.relocationFiTarget).toBeGreaterThan(present(r.currentFiTarget));
   });
 
   it("relocation to a cheaper city decreases expenses", async () => {
@@ -1962,7 +1963,7 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
     expect(r.annualExpenseDelta).toBe(19200);
     // FI targets should be positive and relocation > current
     expect(r.currentFiTarget).toBeGreaterThan(0);
-    expect(r.relocationFiTarget).toBeGreaterThan(r.currentFiTarget);
+    expect(r.relocationFiTarget).toBeGreaterThan(present(r.currentFiTarget));
     expect(r.projectionByYear.length).toBeGreaterThan(0);
     expect(r.totalLargePurchasePortfolioHit).toBeGreaterThan(0);
     expect(r.warnings).toBeInstanceOf(Array);

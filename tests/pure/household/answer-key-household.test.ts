@@ -43,7 +43,7 @@
  * Inputs: invented households.
  */
 import { describe, expect, it } from "vitest";
-import { cents } from "../../fixtures/answer-key";
+import { cents, present } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
 import { calculateSavings } from "@/lib/pure/savings/savings";
@@ -85,6 +85,7 @@ const nothing: NetWorthInput = {
   annualExpenses: 80_000,
   fiRate: 0.04,
   asOfDate: AS_OF,
+  fiSpending: { mode: "todays_budget" },
 };
 const netWorth = (v: Partial<NetWorthInput>) =>
   calculateNetWorth({ ...nothing, ...v });
@@ -137,8 +138,8 @@ describe("household: net worth", () => {
     // (S69). Read as FI progress's numerator: at 52,000 of expenses and 4%
     // the FI number is 1,300,000, and 520,000 / 1,300,000 = 40%.
     const r = netWorth({ ...C64, annualExpenses: 52_000 });
-    cents(r.fiTarget, 1_300_000);
-    cents(r.fiProgress, 0.4, 0.00005);
+    cents(present(r.fiTarget), 1_300_000);
+    cents(present(r.fiProgress), 0.4, 0.00005);
   });
 });
 
@@ -248,22 +249,26 @@ describe("household: the emergency fund", () => {
 describe("household: the FI number and progress", () => {
   it("household/C97 [HH-26] expenses 80,000 at 4%: 2,000,000", () => {
     // 80,000 / 0.04 = 2,000,000 (25×).
-    cents(netWorth({}).fiTarget, 2_000_000);
+    cents(present(netWorth({}).fiTarget), 2_000_000);
   });
 
   it("household/C98 [HH-26] expenses 80,000 at 3.5%: 2,285,714.29", () => {
     // 80,000 / 0.035 = 2,285,714.2857.
-    cents(netWorth({ fiRate: 0.035 }).fiTarget, 2_285_714.29);
+    cents(present(netWorth({ fiRate: 0.035 }).fiTarget), 2_285_714.29);
   });
 
   it("household/C99 [HH-26] liquid 500,000 against 2,000,000: 25.00%", () => {
     // 500,000 / 2,000,000 = 25%.
-    cents(netWorth({ portfolioTotal: 500_000 }).fiProgress, 0.25, 0.00005);
+    cents(
+      present(netWorth({ portfolioTotal: 500_000 }).fiProgress),
+      0.25,
+      0.00005,
+    );
   });
 
   it("household/C100 [HH-26] C99's target in 10 years at 3% inflation: 2,687,832.76", () => {
     // 2,000,000 × 1.03^10 = 2,000,000 × 1.3439164 = 2,687,832.76 (S109).
-    const target = netWorth({}).fiTarget;
+    const target = present(netWorth({}).fiTarget);
     cents(inflateTarget(target, 2026, 2036, 0.03), 2_687_832.76);
   });
 

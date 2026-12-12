@@ -497,6 +497,7 @@ describe("net worth AAW formula age transition", () => {
     annualExpenses: 60000,
     fiRate: 0.04,
     asOfDate: AS_OF_DATE,
+    fiSpending: { mode: "todays_budget" },
   };
 
   it("ages under 40 use adjusted denominator for AAW", () => {

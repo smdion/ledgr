@@ -486,6 +486,7 @@ describe("net worth edge cases", () => {
     annualExpenses: 0,
     fiRate: 0.04,
     asOfDate: JAN_1,
+    fiSpending: { mode: "todays_budget" },
   };
 
   it("handles zero everything", () => {

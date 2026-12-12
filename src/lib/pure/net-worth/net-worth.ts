@@ -6,6 +6,7 @@
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
 import { safeDivide } from "../../utils/math";
 import { toNumber } from "../../utils/numbers";
+import { computeFiTarget } from "./fi-target";
 import {
   DEFAULT_WITHDRAWAL_RATE,
   WEALTH_FORMULA_AGE_CUTOFF,
@@ -33,17 +34,6 @@ export function wealthFormulaIncome(row: {
   return row.grossIncome > 0 ? row.grossIncome : Math.max(0, row.combinedAgi);
 }
 
-/**
- * FI Target = Annual Expenses ÷ FI rate — the accumulation-phase
- * "how big does my portfolio need to be" figure.
- */
-export function computeFiTarget(
-  annualExpenses: number,
-  fiRate: number,
-): number {
-  return Number(safeDivide(annualExpenses, fiRate));
-}
-
 export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   const warnings: string[] = [];
   const {
@@ -59,6 +49,7 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     lifetimeEarnings,
     annualExpenses,
     fiRate,
+    fiSpending,
   } = input;
 
   // Warn if mortgage exists but no home value — net worth appears artificially negative
@@ -110,8 +101,9 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   );
 
   // FI Progress uses portfolio (investable assets, not home equity)
-  const fiTarget = computeFiTarget(annualExpenses, fiRate);
-  const fiProgress = Number(safeDivide(portfolioTotal + cash, fiTarget));
+  const fiTarget = computeFiTarget(annualExpenses, fiSpending, fiRate);
+  const fiProgress =
+    fiTarget === null ? null : safeDivide(portfolioTotal + cash, fiTarget);
 
   return {
     netWorthMarket,

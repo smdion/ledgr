@@ -63,6 +63,12 @@ function expectFigures(
   }
 }
 
+/** A figure the case expects to exist: null (no figure) fails it. */
+export function present(actual: number | null): number {
+  if (actual === null) throw new Error("expected a figure, got null");
+  return actual;
+}
+
 /**
  * Money to the cent: one figure, or every named figure in `expected` (keys
  * in `actual` that `expected` doesn't name are ignored).

@@ -6,37 +6,25 @@
  * docs/CALCULATIONS.md row (HH-26; HH-47 for Relocation).
  *
  * Every figure is worked by hand from the two rules, never read from `src/`:
- * - Today's Budget mode: active Budget's yearly expenses ÷ FI rate, no Social
- *   Security subtracted. This is today's formula, so these cases pass now: no
- *   FI figure moves at upgrade (the default mode).
- * - Retirement budget mode: (Retirement budget − Social Security) ÷ FI rate.
- *   These are the red cases; the SP4 build lane flips them.
+ * - Today's Budget mode (the default): active Budget's yearly expenses ÷ FI
+ *   rate, no Social Security subtracted. This is the formula before SP4, so
+ *   no FI figure moves at upgrade.
+ * - Retirement budget mode: (Retirement budget − Social Security) ÷ FI rate,
+ *   and no target when Social Security covers the Retirement budget.
  * Progress = (portfolio + cash) ÷ FI target (HH-26).
- *
- * The input names below (`fiSpending`, `retirementBudget`,
- * `socialSecurityAnnual`) are this key's guess at SP4's shape. They are only
- * used inside `fiTargetInput` and `relocationInput`, so the build lane
- * renames them there. Today's code ignores them, which is why the red cases
- * pin today's figure beside the decided one.
- *
- * Open (owner questions in the hand-back, so no case here): Social Security
- * larger than the Retirement budget, Social Security's start age and dollars,
- * the Relocation arm's spending in Retirement budget mode, and what history
- * says about the mode a stored year used (B3).
  *
  * Inputs: invented households.
  */
-import { describe, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { describe, it, expect } from "vitest";
+import { cents, present } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
+import { computeFiTarget } from "@/lib/pure/net-worth/fi-target";
+import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 import { AS_OF_DATE } from "../fixtures";
 
-const TODO =
-  'v0.11.3 SP4 "One `fiTarget`; FI target spending selector" (Q-FI-SPENDING-SELECT)';
-
-type FiSpending = "todays_budget" | "retirement_budget";
+type FiSpendingMode = FiSpending["mode"];
 
 /** The household's four spending inputs, whichever mode reads them. */
 interface Spending {
@@ -49,13 +37,22 @@ interface Spending {
   rate: number;
 }
 
+const fiSpendingOf = (mode: FiSpendingMode, s: Spending): FiSpending =>
+  mode === "todays_budget"
+    ? { mode }
+    : {
+        mode,
+        retirementBudget: s.retirementBudget,
+        socialSecurity: s.socialSecurity,
+      };
+
 /** Nothing owned or owed beyond the liquid money in `liquid`. */
 function fiTargetInput(
-  mode: FiSpending,
+  mode: FiSpendingMode,
   s: Spending,
   liquid: { portfolioTotal?: number; cash?: number } = {},
-) {
-  const input = {
+): NetWorthInput {
+  return {
     portfolioTotal: liquid.portfolioTotal ?? 0,
     cash: liquid.cash ?? 0,
     homeValueEstimated: 0,
@@ -69,15 +66,12 @@ function fiTargetInput(
     annualExpenses: s.budget,
     fiRate: s.rate,
     asOfDate: new Date("2026-06-01T12:00:00Z"),
-    fiSpending: mode,
-    retirementBudget: s.retirementBudget,
-    socialSecurityAnnual: s.socialSecurity,
+    fiSpending: fiSpendingOf(mode, s),
   };
-  return input satisfies Record<string, unknown> as NetWorthInput;
 }
 
 const fiOf = (
-  mode: FiSpending,
+  mode: FiSpendingMode,
   s: Spending,
   liquid?: { portfolioTotal?: number; cash?: number },
 ) => calculateNetWorth(fiTargetInput(mode, s, liquid));
@@ -103,60 +97,76 @@ const HOUSEHOLD: Spending = {
 };
 const HOUSEHOLD_LIQUID = { portfolioTotal: 300_000, cash: 20_000 };
 
+const near = (actual: number | null, expected: number, tolerance?: number) =>
+  cents(present(actual), expected, tolerance);
+
 describe("household: the FI target by FI-spending mode", () => {
-  xfail({
-    id: "household/T1 [HH-26]",
-    todo: TODO,
-    // Retirement budget mode: (90,000 − 40,000) / 0.04 = 1,250,000.
-    // Today: Budget / rate = 120,000 / 0.04 = 3,000,000, whatever the mode.
-    run: () => fiOf("retirement_budget", T1).fiTarget,
-    expected: 1_250_000,
-    today: 3_000_000,
+  it("household/T1 [HH-26] T1's household in Retirement budget mode: 1,250,000", () => {
+    // (90,000 − 40,000) / 0.04 = 1,250,000.
+    near(fiOf("retirement_budget", T1).fiTarget, 1_250_000);
   });
 
   it("household/SP4-T1-BUDGET [HH-26] T1's household in Today's Budget mode: 3,000,000", () => {
     // 120,000 / 0.04 = 3,000,000. No Social Security subtracted, and the
     // Retirement budget is not read: the upgrade moves nothing.
-    cents(fiOf("todays_budget", T1).fiTarget, 3_000_000);
+    near(fiOf("todays_budget", T1).fiTarget, 3_000_000);
   });
 
-  xfail({
-    id: "household/SP4-HH-TARGET [HH-26]",
-    todo: TODO,
-    // Retirement budget mode, two people: Social Security adds up to 28,000 +
-    // 18,000 = 46,000; (96,000 − 46,000) / 0.035 = 50,000 / 0.035 =
-    // 1,428,571.4286.
-    // Today: 84,000 / 0.035 = 2,400,000.
-    run: () => fiOf("retirement_budget", HOUSEHOLD).fiTarget,
-    expected: 1_428_571.43,
-    today: 2_400_000,
+  it("household/SP4-HH-TARGET [HH-26] the household in Retirement budget mode: 1,428,571.43", () => {
+    // Social Security adds up to 28,000 + 18,000 = 46,000;
+    // (96,000 − 46,000) / 0.035 = 50,000 / 0.035 = 1,428,571.4286.
+    near(fiOf("retirement_budget", HOUSEHOLD).fiTarget, 1_428_571.43);
   });
 
-  xfail({
-    id: "household/SP4-HH-PROGRESS [HH-26]",
-    todo: TODO,
-    // Progress against that target: 320,000 / 1,428,571.4286 = 0.224 (320,000
-    // × 0.035 / 50,000 = 11,200 / 50,000).
-    // Today: 320,000 / 2,400,000 = 0.133333.
-    run: () =>
+  it("household/SP4-HH-PROGRESS [HH-26] progress in Retirement budget mode: 22.4%", () => {
+    // 320,000 / 1,428,571.4286 = 0.224 (320,000 × 0.035 / 50,000 =
+    // 11,200 / 50,000).
+    near(
       fiOf("retirement_budget", HOUSEHOLD, HOUSEHOLD_LIQUID).fiProgress,
-    expected: 0.224,
-    today: 0.133333,
-    tolerance: 0.00005,
+      0.224,
+      0.00005,
+    );
   });
 
   it("household/SP4-HH-BUDGET [HH-26] the household in Today's Budget mode: 2,400,000 and 13.33%", () => {
     // 84,000 / 0.035 = 2,400,000; 320,000 / 2,400,000 = 0.133333. The Retirement
     // budget (96,000) and Social Security (46,000) are not read.
     const r = fiOf("todays_budget", HOUSEHOLD, HOUSEHOLD_LIQUID);
-    cents(r.fiTarget, 2_400_000);
-    cents(r.fiProgress, 0.133333, 0.00005);
+    near(r.fiTarget, 2_400_000);
+    near(r.fiProgress, 0.133333, 0.00005);
+  });
+
+  it("household/SP4-SS-COVERS [HH-26] Social Security above the Retirement budget: no target", () => {
+    // Retirement budget 30,000 and Social Security 40,000: Social Security
+    // covers the budget, so there is no target (not $0 to save).
+    const spending: FiSpending = {
+      mode: "retirement_budget",
+      retirementBudget: 30_000,
+      socialSecurity: 40_000,
+    };
+    expect(computeFiTarget(120_000, spending, 0.04)).toBeNull();
+    const r = calculateNetWorth({
+      ...fiTargetInput("todays_budget", T1, { portfolioTotal: 50_000 }),
+      fiSpending: spending,
+    });
+    expect(r.fiTarget).toBeNull();
+    expect(r.fiProgress).toBeNull();
+  });
+
+  it("household/SP4-SS-EQUAL [HH-26] Social Security equal to the Retirement budget: no target", () => {
+    // 40,000 − 40,000 = 0 left to fund: Social Security covers it all.
+    const spending: FiSpending = {
+      mode: "retirement_budget",
+      retirementBudget: 40_000,
+      socialSecurity: 40_000,
+    };
+    expect(computeFiTarget(120_000, spending, 0.04)).toBeNull();
   });
 });
 
-describe("household: Relocation's current-arm FI target by FI-spending mode", () => {
+describe("household: Relocation's FI targets by FI-spending mode", () => {
   /** Current spending 10,000 a month (120,000 a year) = T1's Budget. */
-  const relocationInput = (mode: FiSpending, s: Spending) => ({
+  const relocationInput = (mode: FiSpendingMode, s: Spending) => ({
     currentMonthlyExpenses: s.budget / 12,
     relocationMonthlyExpenses: 12_000,
     yearAdjustments: [],
@@ -176,28 +186,61 @@ describe("household: Relocation's current-arm FI target by FI-spending mode", ()
     withdrawalRate: s.rate,
     inflationRate: 0.03,
     nominalReturnRate: 0.07,
-    socialSecurityAnnual: s.socialSecurity,
     asOfDate: AS_OF_DATE,
-    fiSpending: mode,
-    retirementBudget: s.retirementBudget,
+    fiSpending: fiSpendingOf(mode, s),
   });
 
-  xfail({
-    id: "household/SP4-RELOC [HH-47]",
-    todo: TODO,
+  it("household/SP4-RELOC [HH-47] Retirement budget mode: 1,250,000, the same as Net Worth", () => {
     // One fiTarget: the Relocation card's "current" target equals Net Worth's
-    // T1 figure in Retirement budget mode, (90,000 − 40,000) / 0.04 =
-    // 1,250,000. Today: 120,000 / 0.04 = 3,000,000.
-    run: () =>
+    // T1 figure, (90,000 − 40,000) / 0.04 = 1,250,000.
+    near(
       calculateRelocation(relocationInput("retirement_budget", T1))
         .currentFiTarget,
-    expected: 1_250_000,
-    today: 3_000_000,
+      1_250_000,
+    );
+  });
+
+  it("household/SP4-RELOC-COVERED [HH-47] Social Security covers the current arm: it counts as 0 in the added nest egg", () => {
+    // Retirement budget 30,000, Social Security 40,000: the current arm has no
+    // target. Relocation spends 24,000 more, so its Retirement budget is
+    // 54,000: (54,000 − 40,000) / 0.04 = 350,000, all of it added.
+    const covered = { ...T1, retirementBudget: 30_000 };
+    const r = calculateRelocation(
+      relocationInput("retirement_budget", covered),
+    );
+    expect(r.currentFiTarget).toBeNull();
+    near(r.relocationFiTarget, 350_000);
+    near(r.additionalNestEggNeeded, 350_000);
+  });
+
+  it("household/SP4-RELOC-BELOW-ZERO [HH-47] no Social Security and a move that spends the Retirement budget below $0: a 0 target", () => {
+    // Retirement budget 30,000, no Social Security: the current arm is
+    // 30,000 / 0.04 = 750,000. Relocation spends 6,000 a month (72,000), 48,000
+    // less than today's 120,000, so its Retirement budget is 30,000 − 48,000 =
+    // −18,000: nothing to fund, a 0 target. Added: 0 − 750,000 = −750,000.
+    const s = { ...T1, retirementBudget: 30_000, socialSecurity: 0 };
+    const r = calculateRelocation({
+      ...relocationInput("retirement_budget", s),
+      relocationMonthlyExpenses: 6_000,
+    });
+    near(r.currentFiTarget, 750_000);
+    near(r.relocationFiTarget, 0);
+    near(r.additionalNestEggNeeded, -750_000);
+  });
+
+  it("household/SP4-RELOC-ARM [HH-47] Retirement budget mode: the relocation arm's budget moves by the move's spending", () => {
+    // Relocation spends 144,000 a year, 24,000 more than today's 120,000, so
+    // its Retirement budget is 90,000 + 24,000 = 114,000:
+    // (114,000 − 40,000) / 0.04 = 1,850,000. The nest egg added is
+    // 1,850,000 − 1,250,000 = 600,000 = 24,000 / 0.04, as in Today's Budget mode.
+    const r = calculateRelocation(relocationInput("retirement_budget", T1));
+    near(r.relocationFiTarget, 1_850_000);
+    near(r.additionalNestEggNeeded, 600_000);
   });
 
   it("household/SP4-RELOC-BUDGET [HH-47] Today's Budget mode: 3,000,000, the same as Net Worth", () => {
     // 120,000 / 0.04 = 3,000,000 on both screens.
-    cents(
+    near(
       calculateRelocation(relocationInput("todays_budget", T1)).currentFiTarget,
       3_000_000,
     );

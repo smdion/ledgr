@@ -42,7 +42,6 @@ export function yearEndWealthMetrics(
       }
     }
 
-    // Cumulative lifetime earnings
     cumulativeEarnings += yearIncome;
 
     // Cost basis net worth
@@ -74,6 +73,7 @@ export function yearEndWealthMetrics(
       annualExpenses: basis.annualExpenses,
       fiRate: basis.fiRate,
       asOfDate: parseLocalDateOnly(row.yearEndDate),
+      fiSpending: { mode: "todays_budget" },
     };
     const result = calculateNetWorth(nwInput);
 

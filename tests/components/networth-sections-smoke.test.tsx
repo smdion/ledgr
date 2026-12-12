@@ -150,6 +150,7 @@ describe("FinancialIndependenceCard smoke", () => {
     fiTarget: 1000000,
     fiTargetYear: 2026,
     fiProgress: 0.5,
+    hasSnapshot: true,
     portfolioTotal: 480000,
     cash: 20000,
     fiRate: 0.04,

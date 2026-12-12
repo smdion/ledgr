@@ -11,7 +11,8 @@ import {
   resolveProjectionOverrides,
   setupNotes,
 } from "@/server/services/projection/projection-run";
-import { safeDivide } from "@/lib/utils/math";
+import { relocationFiTargets } from "@/lib/pure/net-worth/fi-target";
+import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
 import {
   precomputePurchases,
   steadyStateMonthly,
@@ -45,6 +46,7 @@ export async function computeRelocationFiProjection(
     largePurchases: RelocationInput["largePurchases"];
     moveYear: number | null;
   },
+  fiSpending: FiSpending,
 ) {
   // Each scenario runs on its own Contribution Profile (null: the active one) and
   // the shared Salary Profile; its payload reads the ids its data was read under.
@@ -117,7 +119,6 @@ export async function computeRelocationFiProjection(
     settingNotes,
   );
 
-  // --- Build relocation budget overrides ---
   // With no override the engine inflates last year's expenses: each year from the first adjusted to retirement gets one.
   const purchasePrecomp = precomputePurchases(typed.largePurchases);
   const relocBase = relocPayload.baseEngineInput;
@@ -227,16 +228,15 @@ export async function computeRelocationFiProjection(
   const relocationBalanceAtRetirement =
     relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
-  // lib/pure/retirement/relocation.ts's formula, on the purchasePrecomp built above.
-  const withdrawalRate = relocPayload.fiRate;
-  const ssMonthly = steadyStateMonthly(purchasePrecomp);
-  const relocationFiTarget = safeDivide(
-    relocationAnnualExpenses + ssMonthly * 12,
-    withdrawalRate,
-    0,
-  );
-  // relocationFiTarget's formula and rate, so "Additional Nest Egg Needed" compares like figures.
-  const currentFiTarget = safeDivide(currentAnnualExpenses, withdrawalRate, 0);
+  // Both arms from one function, so the banner's added nest egg compares like figures.
+  const relocationSpending =
+    relocationAnnualExpenses + steadyStateMonthly(purchasePrecomp) * 12;
+  const { relocation: relocationFiTarget, current: currentFiTarget } =
+    relocationFiTargets(
+      { current: currentAnnualExpenses, relocation: relocationSpending },
+      fiSpending,
+      relocPayload.fiRate,
+    );
 
   const isViableNow = moveHolds(engineBaseYear);
 

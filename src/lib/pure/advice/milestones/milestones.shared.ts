@@ -137,11 +137,11 @@ export function inflateTarget(
  */
 export function projectedFiYear(
   years: readonly MilestoneProjectionYear[],
-  fiTargetToday: number,
+  fiTargetToday: number | null,
   inflationRate: number,
   asOfYear: number,
 ): { year: number; age: number } | null {
-  if (fiTargetToday <= 0) return null;
+  if (fiTargetToday === null || fiTargetToday <= 0) return null;
   return firstProjectedYear(
     years,
     asOfYear,

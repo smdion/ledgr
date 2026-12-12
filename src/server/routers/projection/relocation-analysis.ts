@@ -3,6 +3,7 @@ import {
   computeRelocationAnalysis,
   zRelocationAnalysisInput,
 } from "@/server/services/projection/relocation-analysis";
+import { TODAYS_BUDGET_SPENDING } from "@/lib/pure/net-worth/fi-target";
 
 export const relocationAnalysisProcedures = {
   /**
@@ -11,5 +12,7 @@ export const relocationAnalysisProcedures = {
    */
   computeRelocationAnalysis: protectedProcedure
     .input(zRelocationAnalysisInput)
-    .query(({ ctx, input }) => computeRelocationAnalysis(ctx, input)),
+    .query(({ ctx, input }) =>
+      computeRelocationAnalysis(ctx, input, TODAYS_BUDGET_SPENDING),
+    ),
 };
