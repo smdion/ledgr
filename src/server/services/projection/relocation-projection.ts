@@ -2,7 +2,7 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -146,9 +146,9 @@ export async function computeRelocationFiProjection(
       ? relocExpensesFrom(Math.min(...affectedYears))
       : [];
 
-  // Moving partway through: ONE run from today on the current scenario switching to
-  // the relocation's expenses and contribution profile at moveYear (relocExpensesFrom),
-  // so salary growth, inflation and year-0 contributions keep counting from today.
+  // Moving partway: ONE run from today on the current scenario, switching at moveYear to the
+  // relocation's expenses and contribution profile, and (moving while working) its Retirement
+  // budget; so salary growth, inflation and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
   const movingCash = purchaseCash(typed.largePurchases, currentBase);
   // A ProfileSwitch doesn't carry routing/splits, so when the resolved relocation
@@ -197,6 +197,9 @@ export async function computeRelocationFiProjection(
         },
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
+      decumulationAnnualExpenses: isWorkingYear(currentBase, moveYear)
+        ? relocBase.decumulationAnnualExpenses
+        : currentBase.decumulationAnnualExpenses,
       decumulationDefaults: relocDecumulationDefaults,
       ...movingCash.from(moveYear, withRelocationRouting(moveYear)),
       decumulationOverrides: dbDecumulationOverrides,
@@ -223,7 +226,6 @@ export async function computeRelocationFiProjection(
     moveYear <= engineBaseYear ? relocResult : runMovingIn(moveYear);
   const moveHolds = (y: number) => assessPlan(moveRun(y)).succeeded;
 
-  // --- Summary scalars ---
   const currentAccRows = currentResult.projectionByYear.filter(
     (r) => r.phase === "accumulation",
   );
@@ -248,7 +250,6 @@ export async function computeRelocationFiProjection(
 
   const isViableNow = moveHolds(engineBaseYear);
 
-  // --- Build year-by-year comparison rows for the two-column table ---
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
@@ -309,7 +310,6 @@ export async function computeRelocationFiProjection(
       ),
   );
 
-  // --- Blended projection (when moveYear is provided) ---
   const blend = (moveYear: number) => {
     const run = moveRun(moveYear);
     const accRows = run.projectionByYear.filter(

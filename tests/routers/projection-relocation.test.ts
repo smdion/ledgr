@@ -1375,6 +1375,28 @@ describe("projection.relocation — move-year handoff", () => {
         plain.earliestRelocateYear === null ? null : true,
       );
     });
+
+    it("a move while working retires on the relocation's Retirement budget; a move year past retirement doesn't", async () => {
+      const spy = vi.spyOn(engine, "calculateProjection");
+      try {
+        // The moved query's runs: the two scenarios, then the move-year run (the search is cached).
+        const retiresOn = async (moveYear: number) => {
+          spy.mockClear();
+          await query(() => moveYear);
+          const runs = spy.mock.calls.slice(-3).map(([input]) => input);
+          return runs.map((input) => input.decumulationAnnualExpenses);
+        };
+        // $33,600 a year today, $45,600 with the relocation's $12,000 saving line.
+        const [current, relocation, moving] = await retiresOn(2030);
+        expect([current, relocation]).toEqual([33600, 45600]);
+        expect(moving).toBe(relocation);
+        // Born 1990, retiring at 65: a move in 2060 never happens while working.
+        const [today, , late] = await retiresOn(2060);
+        expect(late).toBe(today);
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   it("expense schedules stop before retirement (the retirement budget stays)", async () => {
