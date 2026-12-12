@@ -2041,7 +2041,7 @@ describe("recommendations use what Ledgr knows", () => {
         "foo6",
       ).nextStep;
     expect(step(3_500)).toBe(
-      "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — that's about $23,000.00 more a paycheck for the 1 left, more than the $3,500.00 each check has left after today's payroll contributions; raise it for next year",
+      "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — about $23,000.00 more a paycheck for the 1 left, but only $3,500.00 of each fits after today's payroll contributions; raise it for next year",
     );
     expect(step(25_000)).toBe(
       "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — about $23,000.00 more a paycheck for the 1 left this year",

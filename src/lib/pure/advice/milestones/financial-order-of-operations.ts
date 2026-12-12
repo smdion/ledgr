@@ -116,9 +116,8 @@ function limitStep(
   });
 }
 
-/** One IRS-limit gap: through payroll, over the owner's checks left, never more than a check's
- *  room (each limit is judged alone against it); outside payroll (an IRA, an HSA funded
- *  directly), any time until the filing deadline. */
+/** One IRS-limit gap: through payroll, over the owner's checks left, within a check's room (each
+ *  limit judged alone); outside payroll (an IRA, a direct HSA), until the filing deadline. */
 function limitGapStep(r: MilestoneLimit, year: number): string {
   const gap = r.limit - r.contributed;
   const base = `${r.owner} ${r.label}: ${formatCurrency(gap)} more reaches the ${year} IRS limit`;
@@ -130,9 +129,10 @@ function limitGapStep(r: MilestoneLimit, year: number): string {
   if (n <= 0)
     return `${base} — no paychecks left this year; raise it for next year`;
   const perCheck = gap / n;
+  const each = `${base} — about ${formatCurrency(perCheck)} more a paycheck for the ${n} left`;
   return r.checkRoom != null && perCheck > r.checkRoom
-    ? `${base} — that's about ${formatCurrency(perCheck)} more a paycheck for the ${n} left, more than the ${formatCurrency(r.checkRoom)} each check has left after today's payroll contributions; raise it for next year`
-    : `${base} — about ${formatCurrency(perCheck)} more a paycheck for the ${n} left this year`;
+    ? `${each}, but only ${formatCurrency(r.checkRoom)} of each fits after today's payroll contributions; raise it for next year`
+    : `${each} this year`;
 }
 
 /** "raise Ann 401k to 6% of pay (now 4%)" — the dollars are the step's. */
