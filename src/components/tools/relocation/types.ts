@@ -115,10 +115,12 @@ export type RelocationEngineResult = {
   recommendedPortfolioToRelocate: number;
   /** Year-by-year accumulation rows from the engine — used by the two-column comparison table. */
   projectionRows: EngineProjectionRow[];
-  /** Blended projection rows (current path → relocation path at moveYear). null when moveYear is not set. */
-  blendedRows: BlendedProjectionRow[] | null;
-  /** Portfolio balance at retirement age on the blended path. null when moveYear is not set. */
-  blendedBalanceAtRetirement: number | null;
+  /** The path that moves in moveYear (current path → relocation path). null when moveYear is not set. */
+  blended: {
+    rows: BlendedProjectionRow[];
+    /** Portfolio balance at retirement age on this path. */
+    balanceAtRetirement: number;
+  } | null;
   /** Annual inflation rate from settings — used for real-dollar deflation. */
   inflationRate: number;
   /** Calendar year of the projection start — deflation base year. */

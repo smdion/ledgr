@@ -331,13 +331,9 @@ export async function computeRelocationFiProjection(
           : 0,
       };
     });
-    const blendedBalanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
-    return { blendedRows, blendedBalanceAtRetirement };
+    const balanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
+    return { rows: blendedRows, balanceAtRetirement };
   };
-  const { blendedRows, blendedBalanceAtRetirement } =
-    input.moveYear === null
-      ? { blendedRows: null, blendedBalanceAtRetirement: null }
-      : blend(input.moveYear);
 
   return {
     currentBalanceAtRetirement,
@@ -349,8 +345,7 @@ export async function computeRelocationFiProjection(
     earliestRelocateYear,
     recommendedPortfolioToRelocate,
     projectionRows,
-    blendedRows,
-    blendedBalanceAtRetirement,
+    blended: input.moveYear === null ? null : blend(input.moveYear),
     inflationRate: toNumber(currentPayload.settings.annualInflation),
     // Today's $ deflates from the engine's year 0, as on the Retirement page.
     baseYear: engineBaseYear,

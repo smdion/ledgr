@@ -143,7 +143,7 @@ function ComparisonTable({
   // When moveYear is set, replace the "Move Path" column with blended data so
   // the gap is $0 until the move year (both paths are identical before then).
   const blendedByYear = new Map(
-    (engineResult?.blendedRows ?? []).map((r) => [r.year, r]),
+    (engineResult?.blended?.rows ?? []).map((r) => [r.year, r]),
   );
   if (rows.length === 0) {
     return (

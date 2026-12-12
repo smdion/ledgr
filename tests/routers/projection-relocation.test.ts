@@ -200,8 +200,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(result!.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
       expect(result!.relocationBalanceAtRetirement).toBeGreaterThan(0);
       expect(result!.projectionRows.length).toBeGreaterThan(0);
-      expect(result!.blendedRows).toBeNull();
-      expect(result!.blendedBalanceAtRetirement).toBeNull();
+      expect(result!.blended).toBeNull();
     } finally {
       cleanup();
     }
@@ -464,7 +463,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       });
       assert(result && !("notConfigured" in result));
 
-      const rows = result!.blendedRows!;
+      const rows = result!.blended!.rows;
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
         expect(row.phase).toBe(row.year < nextYear ? "current" : "relocation");
@@ -473,7 +472,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       // based contributions), so moving partway must land on the same nest
       // egg. Re-anchoring a second run at the move year used to drop that
       // year's contributions and restart salary growth, landing well short.
-      expect(result!.blendedBalanceAtRetirement).toBeCloseTo(
+      expect(result!.blended!.balanceAtRetirement).toBeCloseTo(
         result!.relocationBalanceAtRetirement,
         0,
       );
@@ -557,7 +556,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       const relocationRun = (year: number) =>
         result.projectionRows.find((r) => r.year === year)!.relocationExpenses;
       const movingRun = (year: number) =>
-        result.blendedRows!.find((r) => r.year === year)!.expenses;
+        result.blended!.rows.find((r) => r.year === year)!.expenses;
       // The relocation run and the run moving partway both spend each
       // schedule row as sent: the $1,500 budget and the $1,800 adjustment,
       // each grown once, from year 0 to its year.
@@ -884,8 +883,8 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         at: y[2]!,
         moveAt: y[3]!,
       }));
-      expect(before.withPurchase.blendedRows).toEqual(
-        before.without.blendedRows,
+      expect(before.withPurchase.blended!.rows).toEqual(
+        before.without.blended!.rows,
       );
       const after = await runs((y) => ({
         purchase: cash,
@@ -893,7 +892,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         moveAt: y[3]!,
       }));
       const blended = (r: typeof after.without) =>
-        r.blendedRows!.find((row) => row.year === after.at)!.balance;
+        r.blended!.rows.find((row) => row.year === after.at)!.balance;
       expect(
         blended(after.without) - blended(after.withPurchase),
       ).toBeGreaterThan(50000);
@@ -1487,7 +1486,7 @@ describe("projection.relocation — move-year handoff", () => {
       });
       assert(blended && !("notConfigured" in blended));
       const savedIn = (year: number) =>
-        blended.blendedRows!.find((r) => r.year === year)!.contribution;
+        blended.blended!.rows.find((r) => r.year === year)!.contribution;
       expect(savedIn(row.year)).toBeCloseTo(row.currentContribution, 0);
       expect(savedIn(moveYear)).toBeCloseTo(
         result.projectionRows[2]!.relocationContribution,

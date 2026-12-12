@@ -56,7 +56,7 @@ export function RelocationMetricsAndBanner({
     engineResult?.currentFiTarget ?? r.currentFiTarget;
   const additionalNestEggNeeded = relocFiTarget - currentFiTargetForDelta;
 
-  const hasBlended = moveYear !== null && engineResult?.blendedRows != null;
+  const blended = moveYear === null ? null : engineResult?.blended;
   const warnings = bannerNotes(r, engineResult);
 
   return (
@@ -108,8 +108,7 @@ export function RelocationMetricsAndBanner({
           </div>
         </div>
 
-        {/* Fourth card: blended balance impact when moveYear is set, otherwise portfolio at retirement */}
-        {hasBlended ? (
+        {blended && engineResult ? (
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="text-muted text-xs uppercase">
               Balance at Retirement (Move {moveYear})
@@ -117,24 +116,24 @@ export function RelocationMetricsAndBanner({
             </div>
             <div
               className={`text-lg font-bold ${
-                (engineResult.blendedBalanceAtRetirement ?? 0) <
+                blended.balanceAtRetirement <
                 engineResult.currentBalanceAtRetirement
                   ? "text-red-600"
                   : "text-green-600"
               }`}
             >
-              {(engineResult.blendedBalanceAtRetirement ?? 0) >=
+              {blended.balanceAtRetirement >=
               engineResult.currentBalanceAtRetirement
                 ? "+"
                 : ""}
               {formatCurrency(
-                (engineResult.blendedBalanceAtRetirement ?? 0) -
+                blended.balanceAtRetirement -
                   engineResult.currentBalanceAtRetirement,
               )}
             </div>
             <div className="text-faint text-xs">
               {formatCurrency(engineResult.currentBalanceAtRetirement)} →{" "}
-              {formatCurrency(engineResult.blendedBalanceAtRetirement ?? 0)}
+              {formatCurrency(blended.balanceAtRetirement)}
             </div>
           </div>
         ) : (
@@ -171,19 +170,20 @@ export function RelocationMetricsAndBanner({
         )}
       </div>
 
-      {/* Primary banner — shows blended path result when moveYear is set */}
-      {hasBlended ? (
+      {blended && engineResult ? (
         <BlendedBanner
           result={r}
-          engineResult={engineResult!}
+          engineResult={engineResult}
+          blended={blended}
           moveYear={moveYear!}
         />
       ) : (
         <RecommendationBanner result={r} engineResult={engineResult} />
       )}
 
-      {/* Secondary hint — earliest viable year when moveYear is set */}
-      {hasBlended && <EarliestViableHint engineResult={engineResult} />}
+      {blended && engineResult && (
+        <EarliestViableHint engineResult={engineResult} />
+      )}
 
       {warnings.length > 0 && (
         <div className="space-y-1">
@@ -208,13 +208,15 @@ export function RelocationMetricsAndBanner({
 function BlendedBanner({
   result: r,
   engineResult,
+  blended,
   moveYear,
 }: {
   result: RelocationResult;
   engineResult: RelocationEngineResult;
+  blended: NonNullable<RelocationEngineResult["blended"]>;
   moveYear: number;
 }) {
-  const blendedBalance = engineResult.blendedBalanceAtRetirement ?? 0;
+  const blendedBalance = blended.balanceAtRetirement;
   const isViable = blendedBalance > 0;
 
   if (isViable) {

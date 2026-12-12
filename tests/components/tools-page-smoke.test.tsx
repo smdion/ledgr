@@ -165,8 +165,7 @@ describe("ToolsPage smoke", () => {
       earliestRelocateYear: 2036,
       recommendedPortfolioToRelocate: 900000,
       projectionRows: [],
-      blendedRows: null,
-      blendedBalanceAtRetirement: null,
+      blended: null,
       inflationRate: 0.035,
       baseYear: 2026,
     });
