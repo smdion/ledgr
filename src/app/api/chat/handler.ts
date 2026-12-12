@@ -5,11 +5,15 @@ import { z } from "zod/v4";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Context } from "@/server/trpc";
-import { answerQuestion, type ChatModel } from "@/server/tools/chat";
+import {
+  answerQuestion,
+  type ChatModel,
+  type ReplyBlock,
+} from "@/server/tools/chat";
 
 /** The chat as the household set it up; absent with no key or chat off. */
-export type ChatSetup = {
-  model: ChatModel;
+export type ChatSetup<Block extends ReplyBlock = ReplyBlock> = {
+  model: ChatModel<Block>;
   modelId: string;
   toolCallCap: number;
   /** Counts one question for `userId` on the household `day` unless the
@@ -17,9 +21,9 @@ export type ChatSetup = {
   takeQuestion: (userId: string, day: string) => Promise<{ allowed: boolean }>;
 };
 
-export type ChatRouteDeps = {
+export type ChatRouteDeps<Block extends ReplyBlock = ReplyBlock> = {
   context: () => Promise<Context>;
-  loadSetup: (db: Context["db"]) => Promise<ChatSetup | null>;
+  loadSetup: (db: Context["db"]) => Promise<ChatSetup<Block> | null>;
 };
 
 const MAX_MESSAGES = 40;
@@ -50,12 +54,24 @@ function statusOf(error: unknown): number | null {
   return typeof error.status === "number" ? error.status : null;
 }
 
+/** What a failed model call tells the person: the setting to check when
+ *  Anthropic refused the key or the model, else to try again. */
+function failureMessage(status: number | null): string {
+  if (status === 401 || status === 403)
+    return "Anthropic refused the chat's key. Ask the admin to check it in Settings → Integrations.";
+  if (status === 404)
+    return "Anthropic didn't accept the chat's model setting. Ask the admin to check it in Settings → Integrations.";
+  return "The chat couldn't reach Claude. Try again.";
+}
+
 /**
  * The route over its dependencies, after route.ts's demo-server refusal.
  * Every refusal comes before the daily cap is counted, so a refused
  * request never spends a question.
  */
-export function createChatRoute(deps: ChatRouteDeps) {
+export function createChatRoute<Block extends ReplyBlock>(
+  deps: ChatRouteDeps<Block>,
+) {
   return async function answer(request: Request): Promise<Response> {
     const ctx = await deps.context();
     const userId = ctx.session?.user.id;
@@ -83,8 +99,9 @@ export function createChatRoute(deps: ChatRouteDeps) {
       }),
     ]);
     if (settled.status === "rejected") {
-      log("warn", "chat_model_failed", { status: statusOf(settled.reason) });
-      return refuse(502, "The chat couldn't reach Claude. Try again.");
+      const status = statusOf(settled.reason);
+      log("warn", "chat_model_failed", { status });
+      return refuse(502, failureMessage(status));
     }
     const reply = settled.value;
     if ("answer" in reply) return Response.json({ answer: reply.answer });

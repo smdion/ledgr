@@ -31,11 +31,12 @@ export const chatRouter = createTRPCRouter({
   /** On/off, model and caps as they apply (stored, else the default), for the settings card. */
   getSettings: adminProcedure.query(({ ctx }) => loadChatSettings(ctx.db)),
 
-  /** The saved key's status (none, unreadable or ok), and whether chat is available: a readable key, chat on, no demo profile. */
+  /** The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. */
   getStatus: protectedProcedure.query(async ({ ctx }) => {
     const saved = await readStoredCredentials(ctx.db, "anthropic");
     const { enabled } = await loadChatSettings(ctx.db);
-    const available = saved.status === "ok" && enabled && !ctx.demoSchema;
+    const demo = !!ctx.demoSchema || process.env.DEMO_ONLY === "true";
+    const available = saved.status === "ok" && enabled && !demo;
     return { credentials: saved.status, available };
   }),
 });

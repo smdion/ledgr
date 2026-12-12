@@ -5,6 +5,10 @@
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { eq } from "drizzle-orm";
+import * as schema from "@/lib/db/schema";
+import { saveAnthropicConnection } from "@/lib/anthropic/connection";
+import { upsertSetting } from "@/server/data/settings";
 import type { Context } from "@/server/trpc";
 import { createChatRoute, type ChatSetup } from "@/app/api/chat/handler";
 import { POST } from "@/app/api/chat/route";
@@ -22,6 +26,8 @@ vi.mock("@/server/trpc", async (original) => ({
   ...(await original<typeof import("@/server/trpc")>()),
   createContext,
 }));
+const claudeModel = vi.hoisted(() => vi.fn());
+vi.mock("@/server/tools/claude-model", () => ({ claudeModel }));
 
 const QUESTION = "What does our budget spend each month on Rent?";
 type Reply = Awaited<ReturnType<ChatModel["create"]>>;
@@ -32,6 +38,7 @@ beforeEach(() => {
   delete process.env.DEMO_ONLY;
   log.mockClear();
   createContext.mockReset();
+  claudeModel.mockReset();
 });
 afterEach(() => {
   for (const c of cleanups) c();
@@ -288,5 +295,78 @@ describe("POST /api/chat answers", () => {
 
     const { model } = scriptedModel({ stop_reason: "refusal", content: [] });
     expect((await (await route(model)).ask(question)).status).toBe(422);
+  });
+
+  it("naming the setting to check when Anthropic refuses the key or the model", async () => {
+    const failingWith = (status: number | null): ChatModel => ({
+      create: vi.fn(async () => {
+        throw Object.assign(new Error("refused"), { status });
+      }),
+    });
+    const errorFor = async (status: number | null) =>
+      JSON.stringify(
+        (await (await route(failingWith(status))).ask(question)).body,
+      );
+    expect(await errorFor(401)).toContain("key");
+    expect(await errorFor(404)).toContain("model setting");
+    expect(await errorFor(529)).toContain("Try again");
+    expect(await errorFor(null)).toContain("Try again");
+  });
+});
+
+describe("POST /api/chat with the household's stored setup", () => {
+  const KEY = "sk-invented-chat-key-0002";
+
+  /** route.ts itself over a fresh database, signed in as the viewer. */
+  async function stored() {
+    const { rawDb, cleanup } = await createTestCaller(viewerSession);
+    cleanups.push(cleanup);
+    createContext.mockResolvedValue({
+      db: rawDb,
+      session: viewerSession,
+      demoSchema: null,
+    });
+    const post = async () => {
+      const response = await POST(
+        new Request("http://localhost/api/chat", {
+          method: "POST",
+          body: JSON.stringify(question),
+        }),
+      );
+      const body: unknown = await response.json();
+      return { status: response.status, body };
+    };
+    const usage = async () =>
+      rawDb
+        .select()
+        .from(schema.appSettings)
+        .where(eq(schema.appSettings.key, "chat_usage"));
+    return { rawDb, post, usage };
+  }
+
+  it("asks Claude with the stored key and model, up to the daily cap", async () => {
+    const { rawDb, post } = await stored();
+    await saveAnthropicConnection(rawDb, KEY);
+    await upsertSetting(rawDb, "chat_model", "claude-test-model");
+    await upsertSetting(rawDb, "chat_daily_question_cap", 1);
+    const { model, requests } = scriptedModel(text("Rent is $2,000 a month."));
+    claudeModel.mockReturnValue(model);
+    expect(await post()).toEqual({
+      status: 200,
+      body: { answer: "Rent is $2,000 a month." },
+    });
+    expect(claudeModel).toHaveBeenCalledWith(KEY);
+    expect(requests[0]?.model).toBe("claude-test-model");
+    expect((await post()).status).toBe(429);
+    expect(model.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("isn't available with chat off, and counts no question", async () => {
+    const { rawDb, post, usage } = await stored();
+    await saveAnthropicConnection(rawDb, KEY);
+    await upsertSetting(rawDb, "chat_enabled", false);
+    expect((await post()).status).toBe(404);
+    expect(claudeModel).not.toHaveBeenCalled();
+    expect(await usage()).toEqual([]);
   });
 });

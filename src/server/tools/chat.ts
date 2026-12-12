@@ -16,7 +16,7 @@ type ToolUseBlock = {
   input: unknown;
 };
 /** A block of the model's reply; thinking blocks go back as they came. */
-type ReplyBlock =
+export type ReplyBlock =
   { type: "text"; text: string } | ToolUseBlock | { type: string };
 
 type ToolResultBlock = {
@@ -26,26 +26,27 @@ type ToolResultBlock = {
   is_error?: boolean;
 };
 
-type ModelMessage =
+type ModelMessage<Block> =
   | ChatMessage
-  | { role: "assistant"; content: ReplyBlock[] }
+  | { role: "assistant"; content: Block[] }
   | { role: "user"; content: ToolResultBlock[] };
 
-/** The Messages API request the chat sends. */
-export type ModelRequest = {
+/** The Messages API request the chat sends; a reply's blocks go back in
+ *  the model's own type. */
+export type ModelRequest<Block extends ReplyBlock = ReplyBlock> = {
   model: string;
   max_tokens: number;
   system: string;
   tools: typeof chatTools.definitions;
   tool_choice: { type: "auto" | "none" };
-  messages: ModelMessage[];
+  messages: ModelMessage<Block>[];
 };
 
-/** The part of the Anthropic client the chat calls: `client.messages`. */
-export type ChatModel = {
+/** The part of the Anthropic client the chat calls: `client.beta.messages`. */
+export type ChatModel<Block extends ReplyBlock = ReplyBlock> = {
   create: (
-    request: ModelRequest,
-  ) => Promise<{ stop_reason: string | null; content: ReplyBlock[] }>;
+    request: ModelRequest<Block>,
+  ) => Promise<{ stop_reason: string | null; content: Block[] }>;
 };
 
 const MAX_TOKENS = 16000;
@@ -63,7 +64,7 @@ const SYSTEM = [
 const CAP_REACHED =
   "This question's tool-call limit is reached. Answer with what you have.";
 
-function isToolUse(block: ReplyBlock): block is ToolUseBlock {
+function isToolUse<B extends ReplyBlock>(block: B): block is B & ToolUseBlock {
   return block.type === "tool_use";
 }
 
@@ -91,15 +92,15 @@ const capReached: ToolOutcome = {
  * The model's answer to the thread's last question, masked as a tool's
  * text is; `declined` when it refuses or ends with no text.
  */
-export async function answerQuestion(input: {
+export async function answerQuestion<Block extends ReplyBlock>(input: {
   ctx: Context;
-  model: ChatModel;
+  model: ChatModel<Block>;
   modelId: string;
   toolCallCap: number;
   thread: readonly ChatMessage[];
 }): Promise<{ answer: string } | { declined: true }> {
   const { ctx, model, modelId, toolCallCap } = input;
-  const messages: ModelMessage[] = [...input.thread];
+  const messages: ModelMessage<Block>[] = [...input.thread];
   let calls = 0;
   for (;;) {
     const open = calls < toolCallCap;

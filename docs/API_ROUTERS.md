@@ -75,12 +75,12 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `chat`
 
-| Procedure          | Kind     | Auth                 | Source    | Description                                                                                                               |
-| ------------------ | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `chat.getSettings` | query    | `adminProcedure`     | `chat.ts` | On/off, model and caps as they apply (stored, else the default), for the settings card.                                   |
-| `chat.getStatus`   | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether chat is available: a readable key, chat on, no demo profile. |
-| `chat.removeKey`   | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                          |
-| `chat.saveKey`     | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                              |
+| Procedure          | Kind     | Auth                 | Source    | Description                                                                                                                                 |
+| ------------------ | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat.getSettings` | query    | `adminProcedure`     | `chat.ts` | On/off, model and caps as they apply (stored, else the default), for the settings card.                                                     |
+| `chat.getStatus`   | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. |
+| `chat.removeKey`   | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                                            |
+| `chat.saveKey`     | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                                                |
 
 ## `contribution`
 

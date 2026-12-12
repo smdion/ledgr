@@ -101,6 +101,21 @@ describe("chat settings", () => {
     expect((await caller().chat.getStatus()).available).toBe(true);
   });
 
+  it("is hidden on a demo server, with the key kept", async () => {
+    const saved = process.env.DEMO_ONLY;
+    process.env.DEMO_ONLY = "true";
+    try {
+      expect(await caller().chat.getStatus()).toEqual({
+        credentials: "ok",
+        available: false,
+      });
+    } finally {
+      if (saved === undefined) delete process.env.DEMO_ONLY;
+      else process.env.DEMO_ONLY = saved;
+    }
+    expect((await caller().chat.getStatus()).available).toBe(true);
+  });
+
   it("checks each chat setting's shape on write and reads it back", async () => {
     const upsert = (key: string, value: unknown) =>
       caller().settings.appSettings.upsert({ key, value: value as never });
