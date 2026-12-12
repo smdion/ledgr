@@ -60,7 +60,7 @@ describe("LinkedBalanceCard load", () => {
       "simplefin.listBalanceHistory",
     ] as const) {
       resetTrpcMock();
-      setQuery("simplefin.getStatus", { connected: true });
+      setQuery("simplefin.getStatus", { credentials: "ok" });
       setQuery(path, undefined);
       setQueryState(path, { error: new Error("x") });
       const { unmount } = render(<LinkedBalanceCard />);

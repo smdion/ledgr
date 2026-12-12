@@ -69,6 +69,7 @@ const CAPS: ProjectionInput["irsLimitCaps"] = {
   earlierLimits: [
     { year: 2026, limits: { ira_limit: 7_000, ira_catchup_limit: 1_000 } },
   ],
+  held: [],
   people: [{ id: 1, birthYear: 1948 }],
   accounts: [{ personId: 1, accountType: "ira", hsaCoverageType: null }],
 };
