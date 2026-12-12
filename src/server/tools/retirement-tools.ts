@@ -10,6 +10,8 @@ import { defineTool } from "./registry";
 const NOMINAL =
   "Nominal dollars: each figure is in the dollars of the year it names, not today's dollars.";
 const TODAYS = "Today's dollars (deflated by the plan's own inflation).";
+const ASSUMPTIONS_NOTE =
+  'annualInflation is the plan\'s inflation in every year, before and after retirement. retirementSpendingRaise is not inflation: it is how fast retirement spending grows each year, in dollars, for strategies that raise spending (the Spending raise). "follows inflation" means spending grows with annualInflation.';
 
 /** A plan the page can't run yet, and what it needs (a code, or none known). */
 function notReady(why: string | undefined) {
@@ -19,7 +21,7 @@ function notReady(why: string | undefined) {
 export const projectRetirement = defineTool({
   name: "project_retirement",
   description:
-    "The household's retirement Projection at the plan's fixed return rates (not the Simulation): whether it holds to the plan's end and, if not, the year and reason (depleted, penaltyGap, shortfall); retirement money in the retirement year and the last year; the sustainable yearly withdrawal; the assumptions used; and the engine's warnings. Years, not ages. No year-by-year rows.",
+    "The household's retirement Projection at the plan's fixed return rates (not the Simulation): whether it holds to the plan's end and, if not, the year and reason (depleted, penaltyGap, shortfall); retirement money in the retirement year and the last year; the sustainable yearly withdrawal; the assumptions used (one inflation rate for every year, and the Spending raise, which is not inflation); and the engine's warnings. Years, not ages. No year-by-year rows.",
   input: z.strictObject({}),
   procedure: "projection.computeProjection",
   args: () => ({}),
@@ -57,11 +59,12 @@ export const projectRetirement = defineTool({
         subType: d.subType,
         year: d.depletionYear,
       })),
+      assumptionsNote: ASSUMPTIONS_NOTE,
       assumptionsUsed: {
         annualInflation: toNumber(settings.annualInflation),
-        postRetirementInflation: toNumberOrNull(
-          settings.postRetirementInflation,
-        ),
+        retirementSpendingRaise:
+          toNumberOrNull(settings.postRetirementInflation) ??
+          "follows inflation",
         salaryAnnualIncrease: settings.salaryAnnualIncrease,
         returnRateNow: returnRateSummary.currentRate,
         returnRateAfterRetirement: returnRateSummary.postRetirementRate,

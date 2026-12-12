@@ -68,6 +68,7 @@ describe("the chat's tools", () => {
         endAge: 92,
         returnAfterRetirement: "0.045",
         annualInflation: "0.025",
+        postRetirementInflation: "0.02",
       })
       .run();
     seedFirstProfileWithRaise(db, "0.03");
@@ -95,10 +96,21 @@ describe("the chat's tools", () => {
         units: expect.stringContaining("Nominal"),
         retirementYear: expect.any(Number),
         atRetirement: { year: expect.any(Number) },
-        assumptionsUsed: { annualInflation: 0.025, returnRateNow: 0.06 },
+        assumptionsUsed: {
+          annualInflation: 0.025,
+          retirementSpendingRaise: 0.02,
+          returnRateNow: 0.06,
+        },
+        assumptionsNote: expect.stringMatching(
+          /before and after retirement.*is not inflation/,
+        ),
         warnings: expect.any(Array),
       },
     });
+    // The Spending raise never reads as a second inflation rate.
+    expect(text).not.toMatch(
+      /postRetirementInflation|[Pp]ost-?retirement inflation/,
+    );
     expect(answers.coast_fire).toMatchObject({
       content: { ready: true, answer: expect.any(String) },
     });
