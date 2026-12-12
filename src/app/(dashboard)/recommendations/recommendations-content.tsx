@@ -27,6 +27,7 @@ import {
 } from "@/lib/pure/advice/recommendations";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { yearSaving } from "@/lib/pure/retirement/year-saving";
+import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 
 /** How many lead the page before the full list. */
 const TOP_COUNT = 3;
@@ -134,10 +135,7 @@ export function RecommendationsContent() {
     return (
       <div>
         {header}
-        <EmptyState
-          message="Nothing to do right now."
-          hint="Every milestone Ledgr can judge is reached or on track."
-        />
+        <NoRecommendations results={results} />
         {dismissedList}
         <Disclaimer className="mt-3" />
       </div>
@@ -214,5 +212,31 @@ export function RecommendationsContent() {
       />
       <Disclaimer />
     </div>
+  );
+}
+
+/** No item: nothing to do, unless milestones still wait for their data. */
+function NoRecommendations({
+  results,
+}: {
+  results: readonly Pick<MilestoneResult, "status">[];
+}) {
+  const unjudged = results.filter((m) => m.status === "unknown").length;
+  if (unjudged === 0)
+    return (
+      <EmptyState
+        message="Nothing to do right now."
+        hint="Every milestone Ledgr can judge is reached or on track."
+      />
+    );
+  return (
+    <EmptyState
+      message={`${unjudged} milestone${unjudged > 1 ? "s need" : " needs"} data first.`}
+      hint={
+        <Link href="/milestones" className="text-blue-600 hover:underline">
+          Add it on Milestones →
+        </Link>
+      }
+    />
   );
 }
