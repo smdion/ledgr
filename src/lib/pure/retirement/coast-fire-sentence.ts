@@ -19,8 +19,9 @@ export function coastFireSentence(
     case "already":
       return sentences.both(when("already"));
     case "age":
-    case "stopTodayFails":
       return sentences.both(when(headline.age));
+    case "stopTodayFails":
+      return sentences.stopTodayFails(when(headline.age));
     case "notReachable":
       if (headline.why === "retiredPlanFails") return RETIRED_PLAN_FAILS;
       return headline.why === "simulatedFails"

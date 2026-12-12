@@ -109,8 +109,8 @@ describe("coastFireReadingOf", () => {
       shortfallToday: 12_000,
     });
     expect(reading.when).toMatchObject({ year: 2028, person: "Alex", age: 48 });
-    expect(reading.sentence).toMatch(
-      /^Contributions could stop in 2028 \(Alex, 48\) /,
+    expect(reading.sentence).toBe(
+      "Stopping today fails in the Simulation; contributions could stop in 2028 (Alex, 48)",
     );
     expect(reading.stopTodayGap).toEqual({ rate: 0.3, shortfallToday: 12_000 });
   });

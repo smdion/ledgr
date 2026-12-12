@@ -32,12 +32,17 @@ describe("coastFireSentence", () => {
     expect(
       coastFireSentence({ kind: "age", age: 54, sustainable: null }, stopLabel),
     ).toBe(COAST_FIRE_SENTENCES.both("in 2031 (Alex, 54)"));
+  });
+
+  it("says stopping today fails in the Simulation before the year", () => {
     expect(
       coastFireSentence(
         { kind: "stopTodayFails", age: 55, shortfallToday: null },
         stopLabel,
       ),
-    ).toBe(COAST_FIRE_SENTENCES.both("in 2031 (Alex, 55)"));
+    ).toBe(
+      "Stopping today fails in the Simulation; contributions could stop in 2031 (Alex, 55)",
+    );
   });
 
   it("says why the answer isn't reachable", () => {

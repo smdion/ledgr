@@ -9,6 +9,8 @@ export const COAST_FIRE_SENTENCES = {
     `Baseline: contributions could stop ${when} and retirement would still work, on average returns (the Simulation can be stricter)`,
   both: (when: string) =>
     `Contributions could stop ${when} and retirement would still work, on average returns and in the Simulation`,
+  stopTodayFails: (when: string) =>
+    `Stopping today fails in the Simulation; contributions could stop ${when}`,
   simulatedFails:
     "Your projection works on average returns, but not in the Simulation",
   needsContributions:

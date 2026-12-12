@@ -1,9 +1,7 @@
 "use client";
 
-/**
- * Coast FIRE hero KPI card: it words the Coast FIRE reading, the one every surface reads. A
- * finished run refreshes the reading (use-projection-queries.ts), so the headline waits for it.
- */
+/** Coast FIRE hero KPI card: it words the Coast FIRE reading every surface reads; a finished
+ *  run refreshes it (use-projection-queries.ts), so the headline waits for the run. */
 
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
@@ -54,6 +52,7 @@ export function CoastFireCard({
       label="Coast FIRE"
       tooltip={[
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
+        "One year for the whole household: everyone stops contributing that year. Per-person stop years aren't modelled yet.",
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
         `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree. Before the Simulation runs, the headline is Baseline's alone, marked 'Baseline:'.`,
         `Baseline is a single expected-return path (same math as the Baseline scenario) — it can't see that real returns vary, so it can't detect a case that only breaks under variance. Simulated (${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} randomized sequences) is the one actually answering whether this works in practice.`,
