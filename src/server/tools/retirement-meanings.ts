@@ -9,10 +9,10 @@ const DOLLARS =
   "nominal is in the dollars of its year; today is in today's dollars, deflated by the plan's inflation as the Retirement page does.";
 
 export const RUN =
-  "The Projection: one path at the plan's fixed return rates, from the active profiles' saved settings. Not the Simulation, whose success rate is the Retirement page's headline.";
+  "The Projection: one path at the plan's fixed return rates, from the active profiles' saved settings. Not the Simulation, whose success rate is the Retirement page's headline (retirement_simulation reads it).";
 
 export const PROJECTION_LEFT_OUT = [
-  "The Simulation's success rate (Portfolio Survival), the Retirement page's headline.",
+  "The Simulation's success rate (Portfolio Survival), the Retirement page's headline: retirement_simulation reads it.",
   "Portfolio money (savings outside retirement accounts): retirement figures leave it out on purpose.",
   "Year-by-year rows: the Retirement page shows them.",
 ];
@@ -155,6 +155,34 @@ export function spendingRuleText(rule: SpendingRule): string {
       : "";
   return `${YEAR_ONE[rule.yearOne]} ${LATER_YEARS[rule.laterYears]}${until}`;
 }
+
+export const SIMULATION_MEANINGS = {
+  successRate: {
+    label: "Portfolio Survival",
+    means:
+      "The share of the Simulation's trials (random returns) in which retirement money lasts while it's needed and every year's spending is met. The Retirement page's headline, from the last run for today's saved settings at the default Simulation settings, as the dashboard's Retirement card reads it.",
+    glossary: "Success rate",
+    calculation: "SIM-09",
+  },
+  meetsBar: {
+    label: "On track",
+    means:
+      "Yes when Portfolio Survival is at or above Ledgr's bar. This is Ledgr's one Simulation verdict; the page's colours are notes, not verdicts.",
+    glossary: "Success rate",
+    calculation: "SIM-09",
+  },
+  bar: {
+    label: "Ledgr's bar",
+    means: "The success rate Ledgr counts as on track.",
+    glossary: "Success rate",
+    calculation: "SIM-09",
+  },
+  ranAt: {
+    label: "Simulation run at",
+    means:
+      "When this run was made (UTC). It is read only while today's saved settings still match it.",
+  },
+} satisfies Record<string, Meaning>;
 
 export const COAST_MEANINGS = {
   stopInYear: {

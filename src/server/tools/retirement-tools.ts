@@ -41,7 +41,7 @@ function notReady(why: string | undefined) {
 export const projectRetirement = defineTool({
   name: "project_retirement",
   description:
-    "Call this for any question about the retirement Projection: whether retirement money lasts to the plan's end, when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no Simulation success rate, no year-by-year rows. Each figure carries its meaning in `means`: use that, not the field name.",
+    "Call this for any question about the retirement Projection: whether retirement money lasts to the plan's end, when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no Simulation success rate (retirement_simulation has it), no year-by-year rows. Each figure carries its meaning in `means`: use that, not the field name.",
   input: z.strictObject({}),
   procedure: "projection.computeProjection",
   args: (_input, caller) => planInput(caller),

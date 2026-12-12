@@ -1,5 +1,5 @@
 /**
- * The chat's five tools (src/server/tools/): each runs its query as the
+ * The chat's six tools (src/server/tools/): each runs its query as the
  * signed-in person and sends the model a summary with its units, years
  * rather than ages, and no year-by-year rows.
  */
@@ -10,6 +10,7 @@ import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
 import { budget } from "@/server/tools/household-tools";
 import { coastFire, projectRetirement } from "@/server/tools/retirement-tools";
+import { retirementSimulation } from "@/server/tools/simulation-tool";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import {
   seedContributionAccount,
@@ -21,6 +22,7 @@ import { createTestCaller } from "../../routers/setup-app";
 import { unexplainedFigures } from "./figure-meanings";
 
 const TOOL_NAMES = [
+  "retirement_simulation",
   "project_retirement",
   "net_worth_history",
   "paycheck",
@@ -57,7 +59,7 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the five, each taking an empty input the model can fill", () => {
+  it("are the six, each taking an empty input the model can fill", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual(TOOL_NAMES);
     for (const d of chatTools.definitions)
       expect(d.input_schema).toMatchObject({
@@ -326,5 +328,50 @@ describe("the chat's tools", () => {
     });
     expect(answers.coast_fire).toMatchObject({ content: { ready: false } });
     expect(answers.budget).toMatchObject({ content: { ready: false } });
+    expect(answers.retirement_simulation).toMatchObject({
+      content: {
+        ready: false,
+        answer: expect.stringContaining("Retirement page"),
+      },
+    });
+  });
+
+  it("give the last Simulation's success rate and Ledgr's verdict, read from the page's input", async () => {
+    const asked: unknown[] = [];
+    const summary = (successRate: number) => ({
+      result: { successRate, todayBands: [] },
+      computedAt: "2031-04-02T10:00:00.000Z",
+    });
+    const run = (successRate: number) =>
+      retirementSimulation.run(
+        {
+          settings: savedSettings(),
+          projection: {
+            getSimulationSummary: async (input: unknown) => {
+              asked.push(input);
+              return summary(successRate);
+            },
+          },
+          // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the queries the tool calls
+        } as unknown as Parameters<typeof retirementSimulation.run>[0],
+        {},
+      );
+    const passing = await run(0.93);
+    expect(passing).toMatchObject({
+      ready: true,
+      successRate: { value: 0.93, label: "Portfolio Survival" },
+      meetsBar: { value: true },
+      bar: { value: 0.9 },
+      ranAt: { value: "2031-04-02T10:00:00.000Z" },
+    });
+    expect(await run(0.89)).toMatchObject({ meetsBar: { value: false } });
+    expect(unexplainedFigures(passing)).toEqual([]);
+    // The dashboard's peek input, so the page's cached run is the one read.
+    expect(asked[0]).toEqual({
+      decumulationDefaults: {
+        withdrawalTaxPreference:
+          defaultDecumulationConfig().withdrawalTaxPreference,
+      },
+    });
   });
 });
