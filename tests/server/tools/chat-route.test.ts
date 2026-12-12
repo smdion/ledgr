@@ -279,6 +279,52 @@ describe("POST /api/chat answers", () => {
     });
   });
 
+  it("with the same bytes up to the cache breakpoint for every question", async () => {
+    const { model, requests } = scriptedModel(
+      toolCalls("budget"),
+      text("Rent is $2,000 a month."),
+      text("Your take-home is $3,000."),
+    );
+    const { ask } = await route(model);
+    await ask(question);
+    await ask({
+      messages: [{ role: "user", content: "What do we take home a month?" }],
+    });
+    expect(requests).toHaveLength(3);
+    // Render order: tools, then system; the breakpoint ends system[1].
+    const prefix = (r: ModelRequest) =>
+      JSON.stringify([r.tools, r.system.slice(0, 2)]);
+    const first = requests[0];
+    if (!first) throw new Error("no request");
+    for (const request of requests) {
+      expect(prefix(request)).toBe(prefix(first));
+      expect(request.cache_control).toEqual({ type: "ephemeral" });
+      expect(request.system.map((b) => b.cache_control)).toEqual([
+        undefined,
+        { type: "ephemeral" },
+        undefined,
+      ]);
+    }
+  });
+
+  it("logging each request's token counts and cache reads, with no content", async () => {
+    const usage = {
+      input_tokens: 120,
+      output_tokens: 40,
+      cache_read_input_tokens: 9000,
+      cache_creation_input_tokens: 0,
+    };
+    const { model } = scriptedModel({ ...text("Rent is $2,000."), usage });
+    const { ask } = await route(model);
+    await ask(question);
+    expect(log).toHaveBeenCalledWith("info", "chat_model_usage", {
+      input: 120,
+      output: 40,
+      cacheRead: 9000,
+      cacheWrite: 0,
+    });
+  });
+
   it("with account-number-like runs masked", async () => {
     const { model } = scriptedModel(text("Card 4111 1111 1111 1111 is paid."));
     const { ask } = await route(model);

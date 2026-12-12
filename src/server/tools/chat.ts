@@ -1,6 +1,7 @@
 /** The chat's answer to one question: the thread goes to the model with the
  *  tools, each tool call it asks for runs as the signed-in person, and at
  *  the per-question tool-call cap it answers with what it has. */
+import { log } from "@/lib/logger";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
 import { chatTools } from "./index";
@@ -32,27 +33,76 @@ type ModelMessage<Block> =
   | { role: "assistant"; content: Block[] }
   | { role: "user"; content: ToolResultBlock[] };
 
+/** A prompt-cache breakpoint: the request up to it is cached. */
+const CACHED = { type: "ephemeral" } as const;
+
+type SystemBlock = {
+  type: "text";
+  text: string;
+  cache_control?: typeof CACHED;
+};
+
 /** The Messages API request the chat sends; a reply's blocks go back in
  *  the model's own type. */
 export type ModelRequest<Block extends ReplyBlock = ReplyBlock> = {
   model: string;
   max_tokens: number;
-  /** The glossary and the fixed instructions, then the household's day
-   *  and profiles. */
-  system: { type: "text"; text: string }[];
+  /** Request-level caching: each round reads the round before it. */
+  cache_control: typeof CACHED;
+  system: SystemBlock[];
   tools: typeof chatTools.definitions;
   tool_choice: { type: "auto" | "none" };
   messages: ModelMessage<Block>[];
 };
 
+/** A request's token counts, as the API reports them. */
+export type ModelUsage = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+};
+
 /** The part of the Anthropic client the chat calls: `client.beta.messages`. */
 export type ChatModel<Block extends ReplyBlock = ReplyBlock> = {
-  create: (
-    request: ModelRequest<Block>,
-  ) => Promise<{ stop_reason: string | null; content: Block[] }>;
+  create: (request: ModelRequest<Block>) => Promise<{
+    stop_reason: string | null;
+    content: Block[];
+    usage?: ModelUsage;
+  }>;
 };
 
 const MAX_TOKENS = 16000;
+
+/**
+ * The system prompt. Tools, the glossary and the instructions are the same
+ * bytes on every request, so the breakpoint after the instructions caches
+ * them together; the household's day and profiles come after it.
+ */
+function systemPrompt(household: {
+  day: string;
+  profiles: Record<string, string | null>;
+}): SystemBlock[] {
+  return [
+    { type: "text", text: GLOSSARY },
+    { type: "text", text: INSTRUCTIONS, cache_control: CACHED },
+    {
+      type: "text",
+      text: householdContext(household.day, household.profiles),
+    },
+  ];
+}
+
+/** A request's token counts in the log, with no content. */
+function logUsage(usage: ModelUsage | undefined): void {
+  if (!usage) return;
+  log("info", "chat_model_usage", {
+    input: usage.input_tokens,
+    output: usage.output_tokens,
+    cacheRead: usage.cache_read_input_tokens ?? null,
+    cacheWrite: usage.cache_creation_input_tokens ?? null,
+  });
+}
 
 const CAP_REACHED =
   "This question's tool-call limit is reached. Answer with what you have, and say which part of the question you couldn't check.";
@@ -96,25 +146,20 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
 }): Promise<{ answer: string } | { declined: true }> {
   const { ctx, model, modelId, toolCallCap, household } = input;
   const messages: ModelMessage<Block>[] = [...input.thread];
-  const system = [
-    { type: "text" as const, text: GLOSSARY },
-    { type: "text" as const, text: INSTRUCTIONS },
-    {
-      type: "text" as const,
-      text: householdContext(household.day, household.profiles),
-    },
-  ];
+  const system = systemPrompt(household);
   let calls = 0;
   for (;;) {
     const open = calls < toolCallCap;
     const reply = await model.create({
       model: modelId,
       max_tokens: MAX_TOKENS,
+      cache_control: CACHED,
       system,
       tools: chatTools.definitions,
       tool_choice: { type: open ? "auto" : "none" },
       messages,
     });
+    logUsage(reply.usage);
     const uses = reply.content.filter(isToolUse);
     // Each round runs at least one call, so the loop ends by the cap.
     const allowed = open ? uses.slice(0, toolCallCap - calls) : [];

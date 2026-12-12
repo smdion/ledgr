@@ -25,7 +25,14 @@ const KEY = "sk-invented-chat-key-0003";
 const request = {
   model: "claude-test-model",
   max_tokens: 16000,
-  system: [{ type: "text", text: "Answer from the tools." }],
+  cache_control: { type: "ephemeral" },
+  system: [
+    {
+      type: "text",
+      text: "Answer from the tools.",
+      cache_control: { type: "ephemeral" },
+    },
+  ],
   tools: chatTools.definitions,
   tool_choice: { type: "auto" },
   messages: [{ role: "user", content: "What is our budget?" }],
