@@ -43,7 +43,7 @@
  * Inputs: invented households.
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
 import { calculateSavings } from "@/lib/pure/savings/savings";
@@ -267,19 +267,7 @@ describe("household: the FI number and progress", () => {
     cents(inflateTarget(target, 2026, 2036, 0.03), 2_687_832.76);
   });
 
-  xfail({
-    id: "household/T1 [HH-26]",
-    todo: 'v0.11 Household math "One `fiTarget` in `lib/pure`" (decisions H1 and "FI target = (Retirement budget − Social Security) ÷ the FI rate")',
-    // Budget 120,000; Retirement budget 90,000; Social Security 40,000; FI
-    // rate 4% (its own setting): (90,000 − 40,000) / 0.04 = 1,250,000.
-    // Today the caller (`server/services/net-worth/year-end-history.ts`) passes the Budget and
-    // the Initial Withdrawal Rate: 120,000 / 0.04 = 3,000,000. The fix
-    // gives the FI target its own inputs; this run changes with it.
-    run: () => netWorth({ annualExpenses: 120_000, fiRate: 0.04 }).fiTarget,
-    expected: 1_250_000,
-    today: 3_000_000,
-  });
-
+  // household/T1 (the Retirement budget mode) lives in answer-key-fi-target.test.ts.
   it.todo(
     'household/FI-FINAL: blocked on v0.11 Household math "One `fiTarget` in `lib/pure`" (a stored FI target per finalized year)',
   );
