@@ -259,7 +259,7 @@ export type MilestoneInput = {
   efundMonths: number | null;
   /** Essential expenses a month (the emergency-fund goal's basis); null
    *  when unknown. */
-  efundEssentialMonthly?: number | null;
+  efundEssentialMonthly: number | null;
   mortgage: {
     active: boolean;
     monthlyHousingCost: number;
