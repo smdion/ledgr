@@ -26,11 +26,6 @@ export function encryptString(plaintext: string): EncryptedEnvelope {
   return encryptStringWithKey(getKey(), plaintext);
 }
 
-/** Decrypt an envelope. Throws on auth-tag mismatch or wrong key. */
-export function decryptString(envelope: EncryptedEnvelope): string {
-  return decryptStringWithKey(getKey(), envelope);
-}
-
 /**
  * Encrypt a JSON-serializable object. Returns an envelope.
  * Use this for api_connections.config and similar JSONB columns.

@@ -7,21 +7,21 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { z } from "zod/v4";
+import { encryptString, encryptJson, readEncryptedConfig } from "@/lib/crypto";
 import {
-  encryptString,
-  decryptString,
-  encryptJson,
-  readEncryptedConfig,
-} from "@/lib/crypto";
-import {
+  decryptStringWithKey,
   encryptStringWithKey,
   isEncryptedEnvelope,
+  parseEncryptionKey,
+  type EncryptedEnvelope,
 } from "@/lib/crypto-envelope";
 
 const anything = z.unknown();
 const tokenConfig = z.object({ accessToken: z.string(), budgetId: z.string() });
 
 const TEST_KEY = randomBytes(32).toString("base64");
+const decryptString = (envelope: EncryptedEnvelope) =>
+  decryptStringWithKey(parseEncryptionKey(TEST_KEY), envelope);
 let originalKey: string | undefined;
 
 beforeAll(() => {

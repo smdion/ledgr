@@ -18,8 +18,12 @@ import {
 import type { Session } from "next-auth";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { versionRouter } from "@/server/routers/version";
-import { decryptString, encryptJson } from "@/lib/crypto";
-import { isEncryptedEnvelope } from "@/lib/crypto-envelope";
+import { encryptJson } from "@/lib/crypto";
+import {
+  decryptStringWithKey,
+  isEncryptedEnvelope,
+  parseEncryptionKey,
+} from "@/lib/crypto-envelope";
 
 const createTestCaller = createTestCallerFor({
   version: versionRouter,
@@ -53,7 +57,10 @@ const serverUrls = (db: Ctx["db"]) =>
     .all()
     .map(({ config }) => {
       if (!isEncryptedEnvelope(config)) throw new Error("config not sealed");
-      const read = JSON.parse(decryptString(config)) as { serverUrl: string };
+      const key = parseEncryptionKey(process.env.ENCRYPTION_KEY);
+      const read = JSON.parse(decryptStringWithKey(key, config)) as {
+        serverUrl: string;
+      };
       return read.serverUrl;
     });
 

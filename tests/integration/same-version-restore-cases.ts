@@ -104,8 +104,10 @@ export function sameVersionRestoreCases(fresh: () => Promise<FenceDb>) {
     const { db, done } = await fresh();
     try {
       const schema = await import("@/lib/db/schema");
-      const { decryptString, encryptJson } = await import("@/lib/crypto");
-      const { isEncryptedEnvelope } = await import("@/lib/crypto-envelope");
+      const { encryptJson } = await import("@/lib/crypto");
+      const { decryptStringWithKey, isEncryptedEnvelope, parseEncryptionKey } =
+        await import("@/lib/crypto-envelope");
+      const key = parseEncryptionKey(process.env.ENCRYPTION_KEY);
       const { importBackup } = await app();
       const plain = { accessToken: "invented-token", budgetId: "b-1" };
       const sealed = encryptJson(plain);
@@ -122,7 +124,9 @@ export function sameVersionRestoreCases(fresh: () => Promise<FenceDb>) {
         rows.find((r) => r.service === service)!.config;
       const ynab = config("ynab");
       expect(isEncryptedEnvelope(ynab)).toBe(true);
-      expect(JSON.parse(decryptString(ynab as never))).toEqual(plain);
+      expect(JSON.parse(decryptStringWithKey(key, ynab as never))).toEqual(
+        plain,
+      );
       expect(config("actual")).toEqual(sealed);
     } finally {
       await done();
