@@ -1,4 +1,5 @@
 /** The statistics page-vitals.ts reports: web-vitals CLS windows and medians. */
+import { median as sharedMedian } from "./median";
 
 /** Web-vitals CLS: the largest window of shifts less than 1 s apart, at most 5 s long. */
 export function sessionCls(shifts: { at: number; value: number }[]): number {
@@ -19,10 +20,7 @@ export function sessionCls(shifts: { at: number; value: number }[]): number {
   return best;
 }
 
-/** The middle value (the mean of the middle two for an even count); null for none. */
+/** The shared median; null for none. */
 export function median(xs: number[]): number | null {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+  return xs.length ? sharedMedian(xs) : null;
 }
