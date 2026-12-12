@@ -1,5 +1,5 @@
 {
-  "shell cold sql": 43,
+  "shell cold sql": 45,
   "shell cold engine": 0,
   "/ cold sql": 411,
   "/ cold engine": 2,
@@ -69,7 +69,7 @@
   "/versions cold engine": 0,
   "/help cold sql": 0,
   "/help cold engine": 0,
-  "shell warm sql": 43,
+  "shell warm sql": 45,
   "shell warm engine": 0,
   "/ warm sql": 328,
   "/ warm engine": 1,
