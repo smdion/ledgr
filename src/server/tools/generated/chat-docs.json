@@ -2299,8 +2299,8 @@
         "computes": "FI target and progress",
         "authority": "Money Guy (25× at 4%); GLOSSARY: FI",
         "status": "Verified",
-        "tests": "4 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "The target is today's Budget ÷ the FI rate: the active Budget Profile's active column over the active Retirement Profile's FI rate. It is not the Retirement budget the Retirement page spends, and it ignores Social Security. The projected FI year grows the target from its own as-of year at the held inflation rate, never from the clock's or a selected snapshot's year"
+        "tests": "11 test cases worked out by hand pass.",
+        "gaps": "One function for Net Worth and both Relocation arms (HH-47). Today's Budget mode: the active Budget Profile's active column ÷ the active Retirement Profile's FI rate. Retirement budget mode: (Retirement budget − Social Security) ÷ the FI rate, with no target when Social Security covers the Retirement budget. The projected FI year grows the target from its own as-of year at the held inflation rate, never from the clock's or a selected snapshot's year."
       },
       {
         "id": "HH-27",
@@ -2488,8 +2488,8 @@
         "computes": "Relocation FI projection",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Its own FI target (its own annual expenses ÷ the same withdrawal rate). The FI target still counts the budget's loan lines, which the projection ends the year after each loan's payoff. A year adjustment, typed or naming a Budget Profile, is today's dollars and is inflated to its year. Each purchase year's net cash, as the analysis card nets it, moves retirement money in that year. A net outlay is a one-time expense, drawn with its tax in that working year (ENG-44). So the balance drops by more than the outlay where the draw comes from pre-tax money, while the card subtracts the bare outlay. A net gain (sale proceeds over the outlay) is a lump sum into retirement money's overflow-target account. The relocation run counts purchases from the projection's first year; the move-year run counts them from the move year. The balances, viable-now and the earliest move reflect a purchase's cash; the FI target doesn't move, since the cash is paid once. A purchase year that is a retirement year, or past the projection, is left out of the balances whatever its sign, with a note; the analysis card counts neither. The engine charges no one-time expense in a retirement year. Such a purchase's loan payments and ongoing cost aren't charged there either, because the schedule stops at the first retirement year. A move in a year is one run: by the projection's first year, the relocation run; later, the move-year run. Viable-now, the earliest move and the move year's banner each read whether the plan holds on that run, never a balance left at retirement. The earliest move is the first year whose move holds: the first year, then each later working year in order. A move-year run retires on the relocation's Retirement budget, its linked lines resolved under the relocation's Contribution Profile; a move year that isn't a working year keeps today's. After the move, a gap year still reads the current scenario's paychecks and its budget's linked contribution lines, and a Retirement-budget line's ended share is still the current scenario's: the engine switches neither by year. A later move can be worse, since it drops a net gain or a cheaper year dated before it, so no year is skipped. When no year works, every working year runs once."
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "Both arms' FI targets go through HH-26's function, each arm's annual expenses over the FI rate. In Retirement budget mode the relocation arm's Retirement budget moves by the arms' spending difference. An arm Social Security covers has no target and counts as needing no portfolio: the added nest egg, its FI age and the earliest move read 0 for it. The FI target still counts the budget's loan lines, which the projection ends the year after each loan's payoff. A year adjustment, typed or naming a Budget Profile, is today's dollars and is inflated to its year. Each purchase year's net cash, as the analysis card nets it, moves retirement money in that year. A net outlay is a one-time expense, drawn with its tax in that working year (ENG-44). So the balance drops by more than the outlay where the draw comes from pre-tax money, while the card subtracts the bare outlay. A net gain (sale proceeds over the outlay) is a lump sum into retirement money's overflow-target account. The relocation run counts purchases from the projection's first year; the move-year run counts them from the move year. The balances, viable-now and the earliest move reflect a purchase's cash; the FI target doesn't move, since the cash is paid once. A purchase year that is a retirement year, or past the projection, is left out of the balances whatever its sign, with a note; the analysis card counts neither. The engine charges no one-time expense in a retirement year. Such a purchase's loan payments and ongoing cost aren't charged there either, because the schedule stops at the first retirement year. A move in a year is one run: by the projection's first year, the relocation run; later, the move-year run. Viable-now, the earliest move and the move year's banner each read whether the plan holds on that run, never a balance left at retirement. The earliest move is the first year whose move holds: the first year, then each later working year in order. A move-year run retires on the relocation's Retirement budget, its linked lines resolved under the relocation's Contribution Profile; a move year that isn't a working year keeps today's. After the move, a gap year still reads the current scenario's paychecks and its budget's linked contribution lines, and a Retirement-budget line's ended share is still the current scenario's: the engine switches neither by year. A later move can be worse, since it drops a net gain or a cheaper year dated before it, so no year is skipped. When no year works, every working year runs once."
       },
       {
         "id": "HH-48",
@@ -3332,7 +3332,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 99 calculations follow a law or publication that was read and checked against the rule. 7 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 581 pass and 15 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 588 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3341,13 +3341,13 @@
       "text": [
         "- 157 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 384 pass and 12 are known to fail today."
+        "- 77 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 389 pass and 12 are known to fail today."
       ]
     },
     {
       "heading": "What is tested only against Ledgr itself",
       "text": [
-        "- 121 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- 120 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
         "- A mistake in the code can pass such a test."
       ]
     },
