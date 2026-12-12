@@ -83,6 +83,7 @@ export const SHELL: ManifestCall[] = [
   call("salaryProfile.list"),
   call("retirement.retirementProfiles.list"),
   call("budget.listProfileChoices"),
+  call("chat.getStatus"),
 ];
 
 /** The retirement-card, milestones and recommendations reads several pages share. */
@@ -523,7 +524,6 @@ export const PAGES: ManifestPage[] = [
         "sync.getConnection",
         "tiingo.getStatus",
         "budget.listContributionAccountsForLinking",
-        "chat.getStatus",
         "chat.getSettings",
       ].map((path) => [path, "another Settings tab"]),
     ),

@@ -43,6 +43,7 @@ function prefetchShellQueries(h: ServerHelpers): Promise<unknown>[] {
     h.sync.getSyncStatus.prefetch(),
     h.simplefin.getStatus.prefetch(),
     h.sec.getStatus.prefetch(),
+    h.chat.getStatus.prefetch(),
     h.contributionProfile.list.prefetch(),
     h.contributionProfile.getComparisonData.prefetch(),
     h.salaryProfile.list.prefetch(),
