@@ -226,8 +226,8 @@ export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
 export const COAST_FIRE_ALREADY = "Already Coast";
 export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
 
-/** Baseline's Coast FIRE answer before the Simulation runs, marked as Baseline's. */
+/** Baseline's Coast FIRE answer before the Simulation runs, marked as Baseline's; `when` is the
+ *  Coast FIRE reading's. */
 export const coastFireBaselineOnly = (
-  answer: number | "already",
-  ageLabel: (age: number) => string,
-) => `Baseline: ${answer === "already" ? "already there" : ageLabel(answer)}`;
+  when: { label: string } | "today" | null,
+) => `Baseline: ${when === "today" ? "already there" : (when?.label ?? "—")}`;

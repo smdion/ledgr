@@ -42,9 +42,9 @@ function RetirementCardImpl() {
   // The match switch shared with every savings rate and contribution total.
   const household = useHighIncomeHousehold();
   const { excludeMatch } = useSavingsRateOptions(household.highIncome === true);
-  const { data: coastFireData } = trpc.projection.computeCoastFire.useQuery(
+  const { data: coastFire } = trpc.projection.readings.getCoastFire.useQuery(
     engineInput,
-    { staleTime: 60_000, enabled: ready },
+    { staleTime: 0, enabled: ready },
   );
   // Peek-only reads of the projection cache: never start a simulation run (slow,
   // rate-limited); show the last run if inputs still match. Null = nothing cached.
@@ -53,11 +53,6 @@ function RetirementCardImpl() {
       engineInput,
       // Always re-read: a run made on the Retirement page should show here
       // as soon as the dashboard is opened again.
-      { staleTime: 0, enabled: ready },
-    );
-  const { data: coastFireSimulationSummary } =
-    trpc.projection.computeCoastFireSimulation.useQuery(
-      { ...engineInput, peekOnly: true },
       { staleTime: 0, enabled: ready },
     );
   const queries = [projection, gate, ...household.queries];
@@ -94,7 +89,6 @@ function RetirementCardImpl() {
     endAge,
     currentAge,
     yearOf,
-    ageLabel,
     portfolioTotal,
     annualContributions,
     employerContributions,
@@ -140,16 +134,18 @@ function RetirementCardImpl() {
             <RetirementBudgetRow retirementBudget={retirementBudget} />
             {sustainableWithdrawal > 0 &&
               renderWithdrawalRow(settings, sustainableWithdrawal)}
-            {coastFireData?.result &&
-              renderCoastFireRow(
-                coastFireSimulationSummary,
-                ageLabel,
-                coastFireData,
-              )}
+            {coastFire &&
+              coastFire.leads !== "none" &&
+              renderCoastFireRow(coastFire)}
             <SimulatedSuccessRow simulationSummary={simulationSummary} />
-            {renderLastRunRow(simulationSummary, coastFireSimulationSummary)}
+            {renderLastRunRow(
+              simulationSummary,
+              coastFire && "ranAt" in coastFire.simulated
+                ? coastFire.simulated.ranAt
+                : null,
+            )}
             <DurationRow endAge={endAge} outcome={outcome} />
-            <EngineWarnings warnings={coastFireData?.notes ?? []} />
+            <EngineWarnings warnings={coastFire?.notes ?? []} />
           </div>
         </div>
         <div className="md:border-subtle md:border-l md:pl-8">

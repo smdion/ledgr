@@ -93,7 +93,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     debouncedBaseInput,
     coastFireSimulationQuery,
     dollarMode,
-    ageLabel,
     yearOfAge,
   } = state;
 
@@ -340,21 +339,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         {/* Card 5: Coast FIRE */}
         <CoastFireCard
           input={debouncedBaseInput}
-          coastFireSimulationResult={
-            coastFireSimulationQuery.data?.result ?? undefined
-          }
           coastFireSimulationLoading={coastFireSimulationQuery.isFetching}
           onRunSimulation={state.startCoastFireRun}
-          coastFireSimulationComputedAt={
-            coastFireSimulationQuery.data?.computedAt
-          }
-          coastFireSimulationNotConfigured={
-            coastFireSimulationQuery.data &&
-            "notConfigured" in coastFireSimulationQuery.data
-              ? coastFireSimulationQuery.data.notConfigured
-              : null
-          }
-          ageLabel={ageLabel}
         />
       </div>
     );
@@ -413,12 +399,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       </KpiCard>
 
       {/* Coast FIRE — 4th card in deterministic mode */}
-      <CoastFireCard
-        input={debouncedBaseInput}
-        coastFireSimulationResult={undefined}
-        coastFireSimulationLoading={false}
-        ageLabel={ageLabel}
-      />
+      <CoastFireCard input={debouncedBaseInput} />
     </div>
   );
 }

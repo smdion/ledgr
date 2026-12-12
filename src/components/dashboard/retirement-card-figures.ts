@@ -1,7 +1,4 @@
-import {
-  planAgeLabel,
-  yearOfPlanAge,
-} from "@/lib/pure/household/household-timeline";
+import { yearOfPlanAge } from "@/lib/pure/household/household-timeline";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
   baselineNestEgg,
@@ -51,12 +48,6 @@ export function retirementCardFigures(
     age: currentAge,
   };
   const yearOf = (age: number) => yearOfPlanAge(firstRow, age);
-  const ageLabel = (age: number) =>
-    planAgeLabel(
-      firstRow,
-      projected.people.find((p) => p.id === projected.primaryPersonId)?.name,
-      age,
-    );
   const portfolioTotal = retPortfolio
     ? retPortfolio.preTax +
       retPortfolio.taxFree +
@@ -115,7 +106,6 @@ export function retirementCardFigures(
     endAge,
     currentAge,
     yearOf,
-    ageLabel,
     portfolioTotal,
     annualContributions,
     employerContributions,

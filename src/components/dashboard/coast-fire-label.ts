@@ -5,41 +5,42 @@ import {
   RETIRED_PLAN_FAILS,
 } from "@/lib/config/display-labels";
 import type { RouterOutputs } from "@/lib/trpc";
-import {
-  coastFireHeadline,
-  type BaselineAnswer,
-  type SimulatedAnswer,
-} from "@/lib/pure/retirement/coast-fire-headline";
 
-/** The Retirement card's Coast FIRE headline for these answers, as one line of text. */
-export function coastFireLabel(
-  baseline: BaselineAnswer | undefined,
-  simulated: SimulatedAnswer | undefined,
-  ageLabel: (age: number) => string,
-): string {
-  const headline = coastFireHeadline(baseline, simulated);
-  switch (headline.kind) {
+type CoastFireReading = RouterOutputs["projection"]["readings"]["getCoastFire"];
+
+/** The Coast FIRE reading's headline, as one line of text. */
+export function coastFireLabel({ verdict, when }: CoastFireReading): string {
+  switch (verdict.kind) {
     case "none":
       return "—";
     case "notReachable":
-      return headline.why === "retiredPlanFails"
+      return verdict.why === "retiredPlanFails"
         ? RETIRED_PLAN_FAILS
         : COAST_FIRE_NOT_REACHABLE;
     case "baseline":
-      return coastFireBaselineOnly(headline.answer, ageLabel);
+      return coastFireBaselineOnly(when);
     case "already":
       return COAST_FIRE_ALREADY;
     case "age":
     case "stopTodayFails":
-      return ageLabel(headline.age);
+      return when && when !== "today" ? when.label : "—";
   }
 }
 
 /** The Simulation's own answer, or that it hasn't run; nothing when it isn't set up. */
-export function coastFireSimulatedNote(
-  peek: RouterOutputs["projection"]["computeCoastFireSimulation"] | undefined,
-  ageLabel: (age: number) => string,
-): string {
-  if (peek && "notConfigured" in peek) return "";
-  return `(simulated: ${peek?.result ? coastFireLabel(undefined, peek.result, ageLabel) : "not run yet"})`;
+export function coastFireSimulatedNote({
+  simulated,
+  simulatedAnswer,
+}: CoastFireReading): string {
+  if ("absent" in simulated)
+    return simulated.absent === "notRun" ? "(simulated: not run yet)" : "";
+  const answer =
+    simulatedAnswer === "today"
+      ? COAST_FIRE_ALREADY
+      : simulatedAnswer === "unreachable"
+        ? COAST_FIRE_NOT_REACHABLE
+        : simulatedAnswer === "retiredPlanFails"
+          ? RETIRED_PLAN_FAILS
+          : (simulatedAnswer?.label ?? "—");
+  return `(simulated: ${answer})`;
 }

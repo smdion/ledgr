@@ -133,18 +133,21 @@ export function useProjectionQueries(
     ],
   );
 
-  // Coast FIRE query — always fires on baseline input so the age is available
-  // regardless of scenario view. Used by the hero KPI Coast FIRE card AND to
-  // derive the override age for the scenario toggle.
+  // The Coast FIRE reading on the baseline input, in every scenario view: the card and report
+  // word it, and Baseline's age is the scenario toggle's override age.
   const debouncedBaseInput = useDebouncedValue(
     baseSharedInput,
     PROJECTION_DEBOUNCE_MS,
   );
-  const coastFireQuery = trpc.projection.computeCoastFire.useQuery(
+  const coastFireQuery = trpc.projection.readings.getCoastFire.useQuery(
     debouncedBaseInput,
     { placeholderData: (prev) => prev, staleTime: PROJECTION_STALE_TIME_MS },
   );
-  const coastFireAge = coastFireQuery.data?.result?.coastFireAge ?? null;
+  const baselineCoastFire = coastFireQuery.data?.baseline;
+  const coastFireAge =
+    baselineCoastFire && !("absent" in baselineCoastFire)
+      ? baselineCoastFire.coastFireAge
+      : null;
 
   // Multi-year bracket-target optimizer (same query as the Taxes settings
   // section), feeding the tooltips and advisor report. Baseline input, and not
@@ -156,9 +159,8 @@ export function useProjectionQueries(
     );
   const bracketOptimizerResult = bracketOptimizerQuery.data?.result ?? null;
 
-  // sharedInput is baseSharedInput as-is: the Coast FIRE deterministic line
-  // comes from coastFireSimulationResult.deterministicProjection at the derived
-  // layer, switching with the Simulation bands instead of refetching the engine.
+  // baseSharedInput as-is: the Coast FIRE line comes from the run's deterministicProjection at
+  // the derived layer, switching with the Simulation bands instead of refetching the engine.
   const sharedInput = baseSharedInput;
   const debouncedInput = useDebouncedValue(sharedInput, PROJECTION_DEBOUNCE_MS);
 
@@ -382,16 +384,9 @@ export function useProjectionQueries(
       },
     );
 
-  // Operational escape hatch: wipe every cached projection row server-side
-  // without a deploy, then invalidate every projection query on this page so
-  // it refetches against the now-empty cache at once.
+  // Escape hatch: wipe the server's projection cache, then refetch every projection query.
   const clearProjectionCacheMutation = trpc.projection.clearCache.useMutation({
-    onSuccess: () => {
-      utils.projection.computeProjection.invalidate();
-      utils.projection.computeSimulation.invalidate();
-      utils.projection.computeCoastFire.invalidate();
-      utils.projection.computeCoastFireSimulation.invalidate();
-    },
+    onSuccess: () => utils.projection.invalidate(),
   });
 
   // --- Monte Carlo queries ---
@@ -503,6 +498,11 @@ export function useProjectionQueries(
         staleTime: 5 * PROJECTION_STALE_TIME_MS,
       },
     );
+  // A finished run is in the cache, so the Coast FIRE reading every surface words re-reads it.
+  const ranAt = coastFireSimulationQuery.data?.computedAt;
+  useEffect(() => {
+    if (ranAt) void utils.projection.readings.getCoastFire.invalidate();
+  }, [ranAt, utils]);
   // Live progress of the Coast FIRE binary search's current probe (resets to 0 per probe); also
   // polls during a manual re-run, which reuses coastFireSimulationRunId.
   const coastFireSimulationProgressEnabled =

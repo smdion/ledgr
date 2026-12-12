@@ -1,5 +1,5 @@
-/** The Coast FIRE headline as one sentence, for the Contributions note and the advisor report;
- *  apart from the headline so the pages that word it otherwise don't bundle the sentences. */
+/** The Coast FIRE headline as one sentence: the Coast FIRE reading's, which the Contributions
+ *  note and the advisor report show. */
 import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
 import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
 import type { CoastFireHeadline } from "./coast-fire-headline";

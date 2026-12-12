@@ -1,86 +1,58 @@
 import { describe, it, expect } from "vitest";
-import { coastFireLabel } from "@/components/dashboard/coast-fire-label";
-import { coastFireAnswerOf } from "../../fixtures/coast-fire-answer";
+import {
+  coastFireLabel,
+  coastFireSimulatedNote,
+} from "@/components/dashboard/coast-fire-label";
+import { coastFireReadingFor as readingFor } from "../../fixtures/coast-fire-reading";
 
-type Baseline = NonNullable<Parameters<typeof coastFireLabel>[0]>;
-type Simulated = NonNullable<Parameters<typeof coastFireLabel>[1]>;
-type Status = Baseline["status"];
+type Args = Parameters<typeof readingFor>;
+const label = (...args: Args) => coastFireLabel(readingFor(...args));
+const note = (...args: Args) => coastFireSimulatedNote(readingFor(...args));
 
-const age = (a: number) => `age ${a}`;
-const baseline = (
-  status: Status,
-  coastFireAge: number | null,
-  retired = false,
-): Baseline => ({
-  ...coastFireAnswerOf(status, coastFireAge),
-  retired,
-  sustainableWithdrawalToday: 40000,
-  projectedExpensesAtRetirementToday: 38000,
-});
-const simulated = (
-  status: Status,
-  coastFireAge: number | null,
-  retired = false,
-): Simulated => ({
-  ...coastFireAnswerOf(status, coastFireAge),
-  retired,
-  stopNowPenaltyAvoidedShortfallRate: 0,
-  stopNowMedianPenaltyAvoidedShortfallPV: 0,
-});
+const unreachable = { status: "unreachable" as const, age: null };
+const retiredFails = { ...unreachable, retired: true };
+const already = { status: "already_coast" as const, age: 46 };
+const found = (age: number) => ({ status: "found" as const, age });
 
 describe("coastFireLabel", () => {
   it("says a retiree's unreachable verdict is the plan failing", () => {
-    expect(
-      coastFireLabel(baseline("unreachable", null, true), undefined, age),
-    ).toBe("Already retired: the plan doesn't pass");
-    expect(
-      coastFireLabel(undefined, simulated("unreachable", null, true), age),
-    ).toBe("Already retired: the plan doesn't pass");
+    expect(label(retiredFails, undefined)).toBe(
+      "Already retired: the plan doesn't pass",
+    );
   });
 
   it("keeps 'Not reachable' for a household still working", () => {
-    expect(coastFireLabel(baseline("unreachable", null), undefined, age)).toBe(
-      "Not reachable",
-    );
-    expect(
-      coastFireLabel(
-        baseline("found", 45),
-        simulated("unreachable", null),
-        age,
-      ),
-    ).toBe("Not reachable");
+    expect(label(unreachable, undefined)).toBe("Not reachable");
+    expect(label(found(45), unreachable)).toBe("Not reachable");
   });
 
   it("marks Baseline's answer as Baseline's before the Simulation runs, as the card does", () => {
-    expect(coastFireLabel(baseline("found", 45), undefined, age)).toBe(
-      "Baseline: age 45",
-    );
-    expect(coastFireLabel(baseline("already_coast", 40), undefined, age)).toBe(
-      "Baseline: already there",
-    );
+    expect(label(found(52), undefined)).toBe("Baseline: 2032");
+    expect(label(already, undefined)).toBe("Baseline: already there");
   });
 
   it("words the combined answer once the Simulation has run", () => {
-    expect(
-      coastFireLabel(
-        baseline("already_coast", 40),
-        simulated("already_coast", 40),
-        age,
-      ),
-    ).toBe("Already Coast");
-    expect(
-      coastFireLabel(baseline("found", 45), simulated("found", 55), age),
-    ).toBe("age 55");
-    expect(
-      coastFireLabel(
-        baseline("already_coast", 40),
-        simulated("found", 48),
-        age,
-      ),
-    ).toBe("age 48");
+    expect(label(already, already)).toBe("Already Coast");
+    expect(label(found(52), found(55))).toBe("2035");
+    expect(label(already, found(48))).toBe("2028");
   });
 
   it("shows a dash when there is no answer", () => {
-    expect(coastFireLabel(undefined, undefined, age)).toBe("—");
+    expect(label(undefined, undefined)).toBe("—");
+  });
+});
+
+describe("coastFireSimulatedNote", () => {
+  it("says the Simulation hasn't run, or nothing when it isn't set up", () => {
+    expect(note(found(52), undefined)).toBe("(simulated: not run yet)");
+    expect(note(found(52), undefined, "no_presets")).toBe("");
+  });
+
+  it("gives the Simulation's own answer", () => {
+    expect(note(found(52), found(58))).toBe("(simulated: 2038)");
+    expect(note(found(52), unreachable)).toBe("(simulated: Not reachable)");
+    expect(note(retiredFails, retiredFails)).toBe(
+      "(simulated: Already retired: the plan doesn't pass)",
+    );
   });
 });

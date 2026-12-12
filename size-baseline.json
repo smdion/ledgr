@@ -53,11 +53,11 @@
     "src/components/dashboard/contributions-card.tsx": 574,
     "src/components/dashboard/linked-balance-card.tsx": 428,
     "src/components/dashboard/living-costs-card.tsx": 593,
-    "src/components/dashboard/retirement-card-figures.ts": 131,
+    "src/components/dashboard/retirement-card-figures.ts": 121,
     "src/components/dashboard/retirement-card-plan-rows.tsx": 52,
-    "src/components/dashboard/retirement-card-rows.tsx": 101,
+    "src/components/dashboard/retirement-card-rows.tsx": 90,
     "src/components/dashboard/retirement-card-stats.tsx": 197,
-    "src/components/dashboard/retirement-card.tsx": 174,
+    "src/components/dashboard/retirement-card.tsx": 170,
     "src/components/dashboard/savings-goals-card.tsx": 383,
     "src/components/debts/debts-card.tsx": 514,
     "src/components/debts/loan-form-fields.tsx": 262,
@@ -130,7 +130,7 @@
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
-    "src/components/retirement-projection/coast-fire-card.tsx": 285,
+    "src/components/retirement-projection/coast-fire-card.tsx": 229,
     "src/components/retirement-projection/decumulation-config.tsx": 426,
     "src/components/retirement-projection/index.tsx": 134,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
@@ -162,7 +162,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 984,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 424,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 405,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -748,7 +748,7 @@
       "ProjectionChart.content": 273
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 347
+      "ProjectionHeroKpis": 328
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 257

@@ -8,21 +8,10 @@ import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
-import {
-  coastFireHeadline,
-  type BaselineAnswer,
-  type SimulatedAnswer,
-} from "@/lib/pure/retirement/coast-fire-headline";
-import { coastFireSentence } from "@/lib/pure/retirement/coast-fire-sentence";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
-/** Coast FIRE's answers as the Retirement card has them: Baseline's, and the Simulation's once
- *  it has run; `ageLabel` words an age as its year and whose age it is. */
-export type ReportCoastFire = {
-  baseline: BaselineAnswer | null | undefined;
-  simulated: SimulatedAnswer | null | undefined;
-  ageLabel: (age: number) => string;
-};
+/** The Coast FIRE reading's sentence, as the Retirement card words it; empty with no answer. */
+export type ReportCoastFire = { sentence: string };
 
 /** Below the one Simulation bar the plan "needs attention" even when the deterministic run
  *  never depletes. */
@@ -92,17 +81,9 @@ export function buildExecutiveSummary(
       `end less favorably than the single deterministic path shown elsewhere in this report. Worth a closer look.`;
   }
 
-  const coastFire = opts.coastFire;
-  const coastFireLine =
-    coastFire && (coastFire.baseline || coastFire.simulated)
-      ? `${coastFireSentence(
-          coastFireHeadline(
-            coastFire.baseline ?? undefined,
-            coastFire.simulated ?? undefined,
-          ),
-          coastFire.ageLabel,
-        )}.`
-      : undefined;
+  const coastFireLine = opts.coastFire?.sentence
+    ? `${opts.coastFire.sentence}.`
+    : undefined;
 
   return {
     verdict,

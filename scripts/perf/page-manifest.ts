@@ -62,9 +62,6 @@ const targeting = ({ budgetProfile }: PageIds) =>
 
 const taxYear = ({ year }: PageIds) => ({ taxYear: year });
 
-/** A read of the stored Coast FIRE Simulation that never starts one. */
-const coastFirePeek = (ids: PageIds) => ({ ...selection(ids), peekOnly: true });
-
 const call = (path: string, input?: ManifestCall["input"]): ManifestCall =>
   input ? { path, input } : { path };
 
@@ -178,9 +175,8 @@ export const PAGES: ManifestPage[] = [
       ...RECOMMENDATION_READS,
       call("savings.listEfundReimbursements"),
       call("savings.extraPaycheckRouting.list"),
-      call("projection.computeCoastFire", selection),
+      call("projection.readings.getCoastFire", selection),
       call("projection.getSimulationSummary", selection),
-      call("projection.computeCoastFireSimulation", coastFirePeek),
       call("netWorth.computeSummary", targeting),
       call("investments.getLiveSinceSnapshot"),
       call("simplefin.listBalanceHistory", () => ({ days: 30 })),
@@ -226,7 +222,7 @@ export const PAGES: ManifestPage[] = [
       call("retirement.projectionOverrides.get", () => ({
         overrideType: "decumulation",
       })),
-      call("projection.computeCoastFire", selection),
+      call("projection.readings.getCoastFire", selection),
       call("projection.computeWithdrawalBracketOptimizer", selection),
       call("projection.computeProjection", selection),
       call("projection.computeSimulation", selection),
@@ -426,8 +422,7 @@ export const PAGES: ManifestPage[] = [
     file: "contributions/page.tsx",
     calls: [
       ...RECOMMENDATION_READS,
-      call("projection.computeCoastFire", selection),
-      call("projection.computeCoastFireSimulation", coastFirePeek),
+      call("projection.readings.getCoastFire", selection),
     ],
   },
   {

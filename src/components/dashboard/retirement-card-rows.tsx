@@ -46,15 +46,8 @@ export function renderWithdrawalRow(
 
 /** The Coast FIRE row: the Retirement card's headline, and the Simulation's own answer. */
 export function renderCoastFireRow(
-  coastFireSimulationPeek:
-    RouterOutputs["projection"]["computeCoastFireSimulation"] | undefined,
-  ageLabel: (age: number) => string,
-  coastFireData: Extract<
-    RouterOutputs["projection"]["computeCoastFire"],
-    { result: object }
-  >,
+  reading: RouterOutputs["projection"]["readings"]["getCoastFire"],
 ) {
-  const simResult = coastFireSimulationPeek?.result ?? undefined;
   return (
     <div className="flex justify-between">
       <span className="text-muted">
@@ -68,9 +61,9 @@ export function renderCoastFireRow(
         focus={{ topic: "planHealth" }}
         className="text-primary hover:underline"
       >
-        {coastFireLabel(coastFireData.result, simResult, ageLabel)}
+        {coastFireLabel(reading)}
         <span className="text-caption text-faint ml-1">
-          {coastFireSimulatedNote(coastFireSimulationPeek, ageLabel)}
+          {coastFireSimulatedNote(reading)}
         </span>
       </FocusLink>
     </div>
@@ -81,13 +74,9 @@ export function renderCoastFireRow(
 export function renderLastRunRow(
   simulationPeek:
     RouterOutputs["projection"]["getSimulationSummary"] | undefined,
-  coastFireSimulationPeek:
-    RouterOutputs["projection"]["computeCoastFireSimulation"] | undefined,
+  coastFireRanAt: string | null | undefined,
 ) {
-  const lastRunAt = [
-    simulationPeek?.computedAt,
-    coastFireSimulationPeek?.computedAt,
-  ]
+  const lastRunAt = [simulationPeek?.computedAt, coastFireRanAt]
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);

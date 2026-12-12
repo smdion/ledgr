@@ -46,7 +46,7 @@ export const coastFireRouter = createTRPCRouter({
       coastFireInputSchema.extend({
         /** Bypass the projection cache and force a fresh search — the explicit "Re-run" action, not the default query path. */
         forceRefresh: z.boolean().optional(),
-        /** Read-only cache peek — never runs the (expensive) binary search, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */
+        /** Read-only cache peek — never runs the (expensive) binary search, just returns a cache hit or a null result. */
         peekOnly: z.boolean().optional(),
         /** Progress-polling key (see `getSimulationProgress`). Probes run one at a time
          *  under the same id, so progress resets to 0 at each probe's start. */
