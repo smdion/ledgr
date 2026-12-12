@@ -38,7 +38,7 @@ const LAYERS = {
   data: "^src/server/data/",
   services: "^src/server/services/",
   routers: "^src/server/routers/",
-  // Chat tools: each calls one query through the person's caller.
+  // Chat tools: one query through the person's caller, or the generated docs.
   tools: "^src/server/tools/",
   serverCore:
     "^src/server/(trpc|auth|auth\\.config|trpc-server|mutation-events)\\.ts$",

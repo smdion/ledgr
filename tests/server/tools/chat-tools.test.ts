@@ -78,8 +78,11 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the six, each taking an empty input the model can fill", () => {
-    expect(chatTools.definitions.map((d) => d.name)).toEqual(TOOL_NAMES);
+  it("are the six data tools and explain_calculation, each a closed object", () => {
+    expect(chatTools.definitions.map((d) => d.name)).toEqual([
+      ...TOOL_NAMES,
+      "explain_calculation",
+    ]);
     for (const d of chatTools.definitions)
       expect(d.input_schema).toMatchObject({
         type: "object",

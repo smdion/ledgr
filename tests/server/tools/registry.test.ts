@@ -124,6 +124,19 @@ describe("tool definitions", () => {
       /"budget.createProfile" is not a query/,
     );
   });
+
+  it("takes a tool that calls no procedure", () => {
+    const { definitions } = createToolRegistry([
+      {
+        name: "read_docs",
+        description: "Reads the docs.",
+        input: z.strictObject({}),
+        procedure: null,
+        run: () => Promise.resolve("text"),
+      },
+    ]);
+    expect(definitions.map((d) => d.name)).toEqual(["read_docs"]);
+  });
 });
 
 describe("running a tool as the signed-in person", () => {

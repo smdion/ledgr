@@ -1,4 +1,5 @@
 /** The chat's tool registry: every tool the chat can call. */
+import { explainCalculationTool } from "./explain-calculation";
 import { budget, netWorthHistory, paycheck } from "./household-tools";
 import { coastFire } from "./coast-fire-tool";
 import { createToolRegistry } from "./registry";
@@ -12,4 +13,5 @@ export const chatTools = createToolRegistry([
   paycheck,
   budget,
   coastFire,
+  explainCalculationTool,
 ]);

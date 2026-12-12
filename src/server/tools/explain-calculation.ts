@@ -1,0 +1,179 @@
+/** explain_calculation: how Ledgr works a figure out, from its calculation
+ *  register and Methodology pages as scripts/gen-chat-docs.ts extracts them.
+ *  It reads that text only: no query, and none of the household's figures. */
+import { z } from "zod/v4";
+import { CALCULATION_ALIASES } from "./explain-aliases";
+import docs from "./generated/chat-docs.json";
+import type { ChatTool } from "./registry";
+
+const MAX_ROWS = 3;
+const MAX_EXCERPTS = 2;
+const MAX_EXCERPT_CHARS = 1500;
+const MAX_NOT_MODELLED = 5;
+
+type Row = (typeof docs.calculations.rows)[number];
+type Excerpt = (typeof docs.methodology)[number];
+
+const byId = new Map(docs.calculations.rows.map((row) => [row.id, row]));
+const notes: Record<string, string> = docs.calculations.notes;
+
+/** Words too common to tell one calculation from another. */
+const COMMON = new Set(
+  "the and for how does what our are why this that with from you your much many when each year years ledgr".split(
+    " ",
+  ),
+);
+
+/** The words a text is matched on: lower case, three letters or more. */
+function wordsOf(text: string): string[] {
+  const words = text.toLowerCase().match(/[a-z0-9%'-]{3,}/g) ?? [];
+  return words.filter((word) => !COMMON.has(word));
+}
+
+/** How many of `words` the text holds. */
+function score(words: readonly string[], text: string): number {
+  const held = new Set(wordsOf(text));
+  return words.filter((word) => held.has(word)).length;
+}
+
+/** The best `limit` of `items` by points, best first; none without a point. */
+function best<T>(
+  items: readonly T[],
+  points: (item: T) => number,
+  limit: number,
+): T[] {
+  return items
+    .map((item) => ({ item, points: points(item) }))
+    .filter((m) => m.points > 0)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, limit)
+    .map((m) => m.item);
+}
+
+/** The rows a query names: an alias's rows first, then word matches on
+ *  what each row computes. */
+function rowsFor(query: string): Row[] {
+  const lower = query.toLowerCase();
+  const aliased = Object.entries(CALCULATION_ALIASES)
+    .filter(([phrase]) => lower.includes(phrase))
+    .flatMap(([, ids]) => ids.flatMap((id) => byId.get(id) ?? []));
+  const words = wordsOf(query);
+  const matched = best(
+    docs.calculations.rows,
+    (row) => score(words, row.computes),
+    MAX_ROWS,
+  );
+  return [...new Set([...aliased, ...matched])].slice(0, MAX_ROWS);
+}
+
+/** An excerpt's text within the cap: the lines holding the most of
+ *  `words` are kept first, and shown in the page's order. */
+function excerptText(lines: readonly string[], words: readonly string[]) {
+  const whole = lines.join("\n");
+  if (whole.length <= MAX_EXCERPT_CHARS) return whole;
+  const ranked = lines
+    .map((line, i) => ({ i, points: score(words, line) }))
+    .sort((a, b) => b.points - a.points);
+  const kept = new Set<number>();
+  let size = 0;
+  for (const { i } of ranked) {
+    const length = (lines[i]?.length ?? 0) + 1;
+    if (size + length > MAX_EXCERPT_CHARS) continue;
+    kept.add(i);
+    size += length;
+  }
+  const text = lines.filter((_, i) => kept.has(i)).join("\n");
+  return text || whole.slice(0, MAX_EXCERPT_CHARS);
+}
+
+/** The Methodology excerpts on `words`, a heading's words counting most. */
+function excerptsFor(words: readonly string[]) {
+  const points = (e: Excerpt) =>
+    3 * score(words, `${e.section} ${e.heading ?? ""}`) +
+    score(words, e.text.join(" "));
+  return best(docs.methodology, points, MAX_EXCERPTS).map((e) => ({
+    page: e.page,
+    section: e.heading ? `${e.section}: ${e.heading}` : e.section,
+    text: excerptText(e.text, words),
+  }));
+}
+
+/** A row as the model is sent it, with its section's note. */
+function shown(row: Row) {
+  const note = notes[row.section];
+  return {
+    id: row.id,
+    computes: row.computes,
+    authority: row.authority,
+    status: row.status,
+    knownGaps: row.gaps,
+    ...(note ? { sectionNote: note } : {}),
+  };
+}
+
+const input = z
+  .strictObject({
+    id: z
+      .string()
+      .regex(/^[A-Z]+-\d+$/)
+      .optional()
+      .describe("A calculation id, such as SIM-09."),
+    query: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe('A figure\'s label or a term, such as "Spending raise".'),
+  })
+  .refine((given) => (given.id === undefined) !== (given.query === undefined), {
+    message: "Give exactly one of id or query.",
+  });
+
+/** The answer for one id or query; `found: false` names what was tried. */
+export function explainCalculation(given: z.output<typeof input>) {
+  const tried = given.id ?? given.query ?? "";
+  const rows = given.id
+    ? [byId.get(given.id)].flatMap((row) => row ?? [])
+    : rowsFor(tried);
+  const words = wordsOf(
+    given.query ?? rows.map((row) => row.computes).join(" "),
+  );
+  const notModelled = given.query
+    ? best(
+        docs.calculations.notModelled,
+        (r) => score(words, `${r.rule} ${r.affects}`),
+        MAX_NOT_MODELLED,
+      )
+    : [];
+  if (rows.length === 0 && notModelled.length === 0)
+    return {
+      found: false as const,
+      tried,
+      hint: "Try the figure's label, or a calculation id.",
+    };
+  return {
+    found: true as const,
+    about:
+      "How Ledgr computes this in general. The household's own figures come from the other tools; none are here. A row's status rates its source: Verified means the rule was checked against that source, not that Ledgr's code is right.",
+    rows: rows.map(shown),
+    methodology: excerptsFor(words),
+    ...(notModelled.length > 0
+      ? {
+          rulesLedgrDoesNotModel: {
+            means:
+              "Rules a law or publication sets that Ledgr doesn't apply. A household they affect gets figures that leave them out.",
+            rows: notModelled,
+          },
+        }
+      : {}),
+  };
+}
+
+export const explainCalculationTool: ChatTool = {
+  name: "explain_calculation",
+  description:
+    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three rows of Ledgr's calculation register (what each computes, its authority, its status and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Give exactly one of id or query.",
+  input,
+  procedure: null,
+  run: (_caller, raw) => Promise.resolve(explainCalculation(input.parse(raw))),
+};

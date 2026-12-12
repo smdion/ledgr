@@ -9,6 +9,7 @@ import {
 import { log } from "@/lib/logger";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
+import { explainCalculationTool } from "./explain-calculation";
 import { chatTools } from "./index";
 import { maskNumbers } from "./privacy";
 import type { ToolOutcome } from "./registry";
@@ -79,6 +80,8 @@ export type ChatModel<Block extends ReplyBlock = ReplyBlock> = {
 };
 
 const MAX_TOKENS = 16000;
+/** explain_calculation calls a question can make, outside the data cap. */
+const EXPLAIN_CAP = 2;
 
 /**
  * The system prompt. Tools, the glossary and the instructions are the same
@@ -136,6 +139,12 @@ const capReached: ToolOutcome = {
   code: "TOO_MANY_REQUESTS",
   error: CAP_REACHED,
 };
+const explainCapReached: ToolOutcome = {
+  ok: false,
+  code: "TOO_MANY_REQUESTS",
+  error:
+    "This question's explain_calculation limit is reached. Use what it returned; the other tools still work.",
+};
 
 /**
  * The model's answer to the thread's last question, masked as a tool's
@@ -154,8 +163,17 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   const messages: ModelMessage<Block>[] = [...input.thread];
   const system = systemPrompt(household);
   let calls = 0;
+  let explains = 0;
+  /** Whether a call fits its cap, counting it if so; explain calls have
+   *  their own, so a "why" question leaves the data calls for the data. */
+  const admit = (use: ToolUseBlock) => {
+    if (use.name !== explainCalculationTool.name) return calls++ < toolCallCap;
+    return calls < toolCallCap && explains++ < EXPLAIN_CAP;
+  };
+  /** Set once a round runs no call: the next request takes none. */
+  let stalled = false;
   for (;;) {
-    const open = calls < toolCallCap;
+    const open = !stalled && calls < toolCallCap;
     const reply = await model.create({
       model: modelId,
       max_tokens: MAX_TOKENS,
@@ -168,20 +186,29 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
     });
     logUsage(reply.usage);
     const uses = reply.content.filter(isToolUse);
-    // Each round runs at least one call, so the loop ends by the cap.
-    const allowed = open ? uses.slice(0, toolCallCap - calls) : [];
-    if (reply.stop_reason !== "tool_use" || allowed.length === 0) {
+    if (reply.stop_reason !== "tool_use" || !open || uses.length === 0) {
       const text = reply.stop_reason === "refusal" ? "" : textOf(reply.content);
       return text ? { answer: maskNumbers(text) } : { declined: true };
     }
-    calls += allowed.length;
+    // A round runs a call, which a cap counts, or ends the calls.
+    const admitted = uses.map(admit);
+    const allowed = uses.filter((_, i) => admitted[i]);
+    stalled = allowed.length === 0;
+    const refusal = (use: ToolUseBlock) =>
+      use.name === explainCalculationTool.name && calls < toolCallCap
+        ? explainCapReached
+        : capReached;
     const outcomes = await chatTools.run(ctx, allowed);
+    let next = 0;
     messages.push(
       { role: "assistant", content: reply.content },
       {
         role: "user",
         content: uses.map((use, i) =>
-          resultBlock(use.id, outcomes[i] ?? capReached),
+          resultBlock(
+            use.id,
+            admitted[i] ? (outcomes[next++] ?? capReached) : refusal(use),
+          ),
         ),
       },
     );

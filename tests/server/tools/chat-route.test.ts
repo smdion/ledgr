@@ -326,6 +326,51 @@ describe("POST /api/chat answers", () => {
     });
   });
 
+  it("counting explain calls apart from the data calls, two a question", async () => {
+    const { model, requests } = scriptedModel(
+      toolCalls(
+        "explain_calculation",
+        "explain_calculation",
+        "explain_calculation",
+        "budget",
+      ),
+      text("Here is what I found."),
+    );
+    const { ask } = await route(model, { toolCallCap: 1 });
+    expect((await ask(question)).body).toEqual({
+      answer: "Here is what I found.",
+    });
+    expect(requests.map((r) => r.tool_choice.type)).toEqual(["auto", "none"]);
+    expect(requests[1]?.messages.at(-1)).toMatchObject({
+      content: [
+        { tool_use_id: "call_0", content: expect.stringContaining("one of") },
+        { tool_use_id: "call_1", content: expect.stringContaining("one of") },
+        { tool_use_id: "call_2", content: expect.stringContaining("limit") },
+        { tool_use_id: "call_3", content: expect.stringContaining("columns") },
+      ],
+    });
+  });
+
+  it("telling the model when a round asks only past the explain cap", async () => {
+    const { model, requests } = scriptedModel(
+      toolCalls("explain_calculation", "explain_calculation"),
+      toolCalls("explain_calculation"),
+      text("Here is what I found."),
+    );
+    const { ask } = await route(model);
+    expect((await ask(question)).body).toEqual({
+      answer: "Here is what I found.",
+    });
+    expect(requests.map((r) => r.tool_choice.type)).toEqual([
+      "auto",
+      "auto",
+      "none",
+    ]);
+    expect(requests[2]?.messages.at(-1)).toMatchObject({
+      content: [{ content: expect.stringContaining("explain_calculation") }],
+    });
+  });
+
   it("with account-number-like runs masked", async () => {
     const { model } = scriptedModel(text("Card 4111 1111 1111 1111 is paid."));
     const { ask } = await route(model);

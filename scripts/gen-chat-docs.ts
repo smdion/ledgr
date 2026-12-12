@@ -1,6 +1,8 @@
 /**
  * The chat's copy of the household-facing docs, built from the docs so it
- * never drifts: GLOSSARY's household sections as "Term: meaning" lines.
+ * never drifts: GLOSSARY's household sections as "Term: meaning" lines,
+ * CALCULATIONS' rows (what, authority, status, gaps) with each section's
+ * note and "Rules Ledgr doesn't model", and the Methodology pages' text.
  * Code names, doc sections, plan, finding and release references are left
  * out: the household reads this text.
  *
@@ -10,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { methodologyExcerpts } from "./chat-docs-methodology";
 
 export const CHAT_DOCS_PATH = "src/server/tools/generated/chat-docs.json";
 
@@ -23,6 +26,12 @@ const GLOSSARY_SECTIONS = [
   "Health insurance",
   "Social Security",
 ];
+const NOT_MODELLED = "Rules Ledgr doesn't model";
+
+/** A gap, or an authority, the docs describe in code terms. */
+const GAP_FOR_CONTRIBUTORS =
+  "Ledgr lists a known limit here, described for its developers only.";
+const FOR_CONTRIBUTORS_ONLY = "Set out in Ledgr's developer docs.";
 
 type Section = { title: string; note: string; rows: string[][] };
 
@@ -57,7 +66,7 @@ export function sectionsOf(markdown: string): Section[] {
 /** A reference only a contributor can follow: a code name, a doc section,
  *  a plan or decision id, or a release. */
 export const CONTRIBUTOR_REFERENCE =
-  /`|\b(?:DESIGN|RULES|TESTING|CONTRIBUTING|FALLBACKS|DECISIONS|CALCULATIONS|ARCHITECTURE)\b|\bdecision [A-Z]+\d|\bowner decision\b|\broadmap\b|\bQ-[A-Z0-9]|\b[A-Z]{1,3}\d+[a-z]?\b|\bv\d+\.\d+|\bIn code\b|\b[\w-]+\/[\w-]+\/|\.(?:tsx?|md)\b/;
+  /`|\b(?:DESIGN|RULES|TESTING|CONTRIBUTING|FALLBACKS|DECISIONS|CALCULATIONS|ARCHITECTURE)\b|\bdecision [A-Z]+\d|\bowner decision\b|\broadmap\b|\bQ-[A-Z0-9]|\b[A-Z]{1,3}\d+[a-z]?\b|\bv\d+\.\d+|\bIn code\b|\b[\w-]+\/[\w-]+\/|\.(?:tsx?|md)\b|\b(?!cFIREsim\b)[a-z]+[A-Z]\w*/;
 
 /** `text` without its parentheses that hold a contributor reference,
  *  innermost first; the ones kept are marked while the loop runs. */
@@ -93,17 +102,23 @@ function clauses(text: string): string[] {
   return [...out, text.slice(start)];
 }
 
-/** A cell as household text: links, bold and footnote marks made plain,
- *  every aside or clause holding a contributor reference left out. */
-export function householdText(cell: string): string {
-  const plain = withoutReferencedAsides(
+/** A cell with links, bold and footnote marks made plain, and without the
+ *  asides holding a contributor reference. */
+function plainText(cell: string): string {
+  return withoutReferencedAsides(
     cell
       .replace(/\[\^[\w-]+\]/g, "")
+      .replace(/\s*\(\s*\)/g, "")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replaceAll("**", "")
       .replace(/<br\s*\/?>/g, " "),
   ).replace(/[,;]?\s*until (?:v\d[\w.]*|a later release)[^.;]*/g, "");
-  return clauses(plain)
+}
+
+/** A cell as household text: every clause holding a contributor reference
+ *  is left out too. */
+export function householdText(cell: string): string {
+  return clauses(plainText(cell))
     .filter((clause) => !CONTRIBUTOR_REFERENCE.test(clause))
     .join(" ")
     .replace(/\s+([,.;:])/g, "$1")
@@ -128,12 +143,70 @@ export function chatGlossary(glossary: string): string {
   return lines.join("\n");
 }
 
+/** An Authority cell's household text, keeping its kind ("Owner design",
+ *  "Arithmetic") when the clause naming it was a contributor's. */
+function authorityText(cell: string): string {
+  const text = householdText(cell);
+  const kind = /^(Owner design|Arithmetic)\b/.exec(cell)?.[1];
+  if (!kind) return text || (cell.trim() ? FOR_CONTRIBUTORS_ONLY : "");
+  if (text.startsWith(kind)) return text;
+  return text ? `${kind}: ${text}` : kind;
+}
+
+/** A Gaps cell's household text; it says so when a clause written in code
+ *  terms was left out, so no gap goes missing unnoticed. */
+function gapsText(cell: string): string {
+  const text = householdText(cell);
+  const dropped = clauses(plainText(cell)).some((clause) =>
+    CONTRIBUTOR_REFERENCE.test(clause),
+  );
+  if (!dropped && (text || !cell.trim())) return text;
+  return text ? `${text} ${GAP_FOR_CONTRIBUTORS}` : GAP_FOR_CONTRIBUTORS;
+}
+
+/** CALCULATIONS as explain_calculation reads it. */
+export function chatCalculations(calculations: string) {
+  const sections = sectionsOf(calculations);
+  const notes: Record<string, string> = {};
+  const rows = [];
+  for (const section of sections) {
+    if (!/^[A-Z]+-\d+$/.test(section.rows[0]?.[0] ?? "")) continue;
+    const note = householdText(section.note);
+    if (note) notes[section.title] = note;
+    // Id, Computes, Function, Authority, Status, …, Gaps.
+    for (const row of section.rows) {
+      const [id = "", computes = "", , authority = "", status = ""] = row;
+      rows.push({
+        id,
+        section: section.title,
+        computes: householdText(computes),
+        authority: authorityText(authority),
+        status,
+        gaps: gapsText(row.at(-1) ?? ""),
+      });
+    }
+  }
+  const notModelled = (
+    sections.find((s) => s.title === NOT_MODELLED)?.rows ?? []
+  ).map(([rule = "", authority = "", affects = ""]) => ({
+    rule: householdText(rule),
+    authority: householdText(authority),
+    affects: householdText(affects),
+  }));
+  return { notes, rows, notModelled };
+}
+
 /** The whole extract, from the docs under `root`. */
 export function chatDocs(root: string) {
   const read = (file: string) =>
     fs.readFileSync(path.join(root, "docs", file), "utf8");
   return {
     glossary: chatGlossary(read("GLOSSARY.md")),
+    calculations: chatCalculations(read("CALCULATIONS.md")),
+    methodology: methodologyExcerpts().map((excerpt) => ({
+      ...excerpt,
+      text: excerpt.text.flatMap((line) => householdText(line) || []),
+    })),
   };
 }
 

@@ -1,6 +1,6 @@
 /** The chat's tools: each one query of the app router, run through the person's
- *  own caller, so the session, demo, permission and rate-limit checks apply as
- *  on the page. Shaping only, no maths. */
+ *  own caller so the page's checks apply, or a read of the generated docs.
+ *  Shaping only, no maths. */
 import { z } from "zod/v4";
 import {
   TRPCError,
@@ -47,12 +47,12 @@ const createAppCaller = createCallerFactory(appRouter);
 type AppCaller = ReturnType<typeof createAppCaller>;
 
 /** One tool as the registry keeps it: what the model sees, the procedure it
- *  calls, and `run` (input checked, procedure called, result shaped). */
+ *  calls (null for one that reads only the generated docs), and `run`. */
 export type ChatTool = {
   name: string;
   description: string;
   input: z.ZodObject;
-  procedure: string;
+  procedure: string | null;
   run: (caller: AppCaller, input: unknown) => Promise<unknown>;
 };
 
@@ -149,7 +149,7 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
       throw new Error(`tool name "${tool.name}" must match ${TOOL_NAME}`);
     if (byName.has(tool.name))
       throw new Error(`duplicate tool name "${tool.name}"`);
-    if (!isQuery(tool.procedure))
+    if (tool.procedure !== null && !isQuery(tool.procedure))
       throw new Error(`"${tool.procedure}" is not a query`);
     byName.set(tool.name, tool);
   }

@@ -1,0 +1,86 @@
+/** explain_calculation (src/server/tools/explain-calculation.ts): the
+ *  register's rows, Methodology text and unmodelled rules for an id or a
+ *  term, read from the generated docs extract. */
+import { describe, it, expect } from "vitest";
+import docs from "@/server/tools/generated/chat-docs.json";
+import { CALCULATION_ALIASES } from "@/server/tools/explain-aliases";
+import {
+  explainCalculation,
+  explainCalculationTool,
+} from "@/server/tools/explain-calculation";
+
+const ids = new Set(docs.calculations.rows.map((row) => row.id));
+
+function found(given: { id?: string; query?: string }) {
+  const result = explainCalculation(given);
+  if (!result.found) throw new Error(`nothing found for ${result.tried}`);
+  return result;
+}
+
+describe("explain_calculation", () => {
+  it("maps every alias to rows the register holds", () => {
+    for (const [phrase, rows] of Object.entries(CALCULATION_ALIASES)) {
+      expect(phrase, phrase).toBe(phrase.toLowerCase());
+      for (const id of rows) expect(ids, `${phrase} → ${id}`).toContain(id);
+    }
+  });
+
+  it("gives an id's row with its authority, status and known gaps", () => {
+    const result = found({ id: "SIM-09" });
+    expect(result.rows).toEqual([
+      expect.objectContaining({
+        id: "SIM-09",
+        computes: expect.any(String),
+        authority: expect.any(String),
+        status: expect.any(String),
+        knownGaps: expect.any(String),
+      }),
+    ]);
+    expect(result.about).toMatch(/none are here/);
+  });
+
+  it("finds a term's rows through its alias first, three at most", () => {
+    const result = found({ query: "How is the Spending raise used?" });
+    expect(result.rows.map((row) => row.id).slice(0, 2)).toEqual([
+      "WDR-07",
+      "ENG-09",
+    ]);
+    expect(result.rows.length).toBeLessThanOrEqual(3);
+  });
+
+  it("names a rule Ledgr doesn't model", () => {
+    const result = found({ query: "state income tax" });
+    expect(result.rulesLedgrDoesNotModel?.rows).toContainEqual(
+      expect.objectContaining({ rule: "State and local tax" }),
+    );
+  });
+
+  it("sends at most two Methodology excerpts, each within the cap", () => {
+    const result = found({ query: "guardrails spending strategy" });
+    expect(result.methodology.length).toBeGreaterThan(0);
+    expect(result.methodology.length).toBeLessThanOrEqual(2);
+    for (const excerpt of result.methodology)
+      expect(excerpt.text.length).toBeLessThanOrEqual(1500);
+  });
+
+  it("says what it tried when nothing matches", () => {
+    expect(explainCalculation({ query: "zzqx" })).toEqual({
+      found: false,
+      tried: "zzqx",
+      hint: expect.any(String),
+    });
+    expect(explainCalculation({ id: "ENG-999" })).toMatchObject({
+      found: false,
+    });
+  });
+
+  it("takes exactly one of id or query", () => {
+    const { input } = explainCalculationTool;
+    expect(input.safeParse({}).success).toBe(false);
+    expect(input.safeParse({ id: "SIM-09", query: "rate" }).success).toBe(
+      false,
+    );
+    expect(input.safeParse({ id: "sim 9" }).success).toBe(false);
+    expect(input.safeParse({ query: "inflation" }).success).toBe(true);
+  });
+});
