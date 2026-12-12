@@ -6,6 +6,7 @@ import { DEFAULT_RETURN_RATE } from "@/lib/constants";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
+import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   getAllCategories,
@@ -223,12 +224,12 @@ function returnRateSummary(
     return { age: ageMatch ? Number(ageMatch[1]) : 0, rate: r.rate };
   });
   const accRates = schedule.filter((r) => r.age <= planRetirementAge);
+  // The rate the engine uses at an age: the last row at or before it.
+  const rows = schedule.map((r) => [r.age, r.rate] as const);
   return {
     currentRate: schedule[0]?.rate ?? null,
-    retirementRate:
-      schedule.find((r) => r.age === planRetirementAge)?.rate ?? null,
-    postRetirementRate:
-      schedule.find((r) => r.age === planRetirementAge + 1)?.rate ?? null,
+    retirementRate: returnRateAtAge(rows, planRetirementAge),
+    postRetirementRate: returnRateAtAge(rows, planRetirementAge + 1),
     avgAccumulation:
       accRates.length > 0
         ? sumBy(accRates, (r) => r.rate) / accRates.length

@@ -63,27 +63,22 @@ describe("chat eval: the tools send what the pages show", () => {
       },
     );
 
-  // The Projection carries the last row's rate forward; the summary the tool reads takes only
-  // a row at that exact age, so the tool sends null.
-  it(
-    "a return table with no row the year after withdrawals start still sends that rate",
-    { todo: true },
-    async () => {
-      const { ctx, db, cleanup } = await openCase(named("rates"));
-      cleanups.push(cleanup);
-      db.delete(schema.returnRateTable)
-        .where(eq(schema.returnRateTable.age, ALEX.retiresAt + 1))
-        .run();
-      const [outcome] = await chatTools.run(ctx, [
-        { name: "project_retirement", input: {} },
-      ]);
-      expect(outcome).toMatchObject({
-        content: {
-          settings: { returnRateInRetirement: { value: RETURN_LATER } },
-        },
-      });
-    },
-  );
+  // The Projection carries the last row's rate forward, and so does the rate sent.
+  it("a return table with no row the year after withdrawals start still sends that rate", async () => {
+    const { ctx, db, cleanup } = await openCase(named("rates"));
+    cleanups.push(cleanup);
+    db.delete(schema.returnRateTable)
+      .where(eq(schema.returnRateTable.age, ALEX.retiresAt + 1))
+      .run();
+    const [outcome] = await chatTools.run(ctx, [
+      { name: "project_retirement", input: {} },
+    ]);
+    expect(outcome).toMatchObject({
+      content: {
+        settings: { returnRateInRetirement: { value: RETURN_LATER } },
+      },
+    });
+  });
 
   // The engine records every account type at $0, ones the household never held included.
   it(

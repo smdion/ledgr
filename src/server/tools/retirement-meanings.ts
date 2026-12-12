@@ -106,7 +106,7 @@ export const RETIREMENT_MEANINGS = {
   returnAfterStart: {
     label: "Return rate in retirement",
     means:
-      "The Projection's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start. Null: the table has no row there.",
+      "The Projection's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start: its last row at or before that age. Null: the table has no row at or before it.",
     calculation: "ENG-06",
   },
   strategy: {
