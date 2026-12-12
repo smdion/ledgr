@@ -2,6 +2,7 @@
  *  `{ answer }` or `{ error }`, the tools running as the signed-in person.
  *  Nothing of the question, the thread or the answer is logged. */
 import { z } from "zod/v4";
+import type { ChatModelId } from "@/lib/config/chat-models";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Context } from "@/server/trpc";
@@ -14,7 +15,7 @@ import {
 /** The chat as the household set it up; absent with no key or chat off. */
 export type ChatSetup<Block extends ReplyBlock = ReplyBlock> = {
   model: ChatModel<Block>;
-  modelId: string;
+  modelId: ChatModelId;
   toolCallCap: number;
   /** Each kind's active profile name; null where none is active. */
   profiles: Record<string, string | null>;

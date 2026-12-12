@@ -1,6 +1,11 @@
 /** The chat's answer to one question: the thread goes to the model with the
  *  tools, each tool call it asks for runs as the signed-in person, and at
  *  the per-question tool-call cap it answers with what it has. */
+import {
+  CHAT_MODEL_EFFORT,
+  type ChatEffort,
+  type ChatModelId,
+} from "@/lib/config/chat-models";
 import { log } from "@/lib/logger";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
@@ -45,8 +50,9 @@ type SystemBlock = {
 /** The Messages API request the chat sends; a reply's blocks go back in
  *  the model's own type. */
 export type ModelRequest<Block extends ReplyBlock = ReplyBlock> = {
-  model: string;
+  model: ChatModelId;
   max_tokens: number;
+  output_config: { effort: ChatEffort };
   /** Request-level caching: each round reads the round before it. */
   cache_control: typeof CACHED;
   system: SystemBlock[];
@@ -138,7 +144,7 @@ const capReached: ToolOutcome = {
 export async function answerQuestion<Block extends ReplyBlock>(input: {
   ctx: Context;
   model: ChatModel<Block>;
-  modelId: string;
+  modelId: ChatModelId;
   toolCallCap: number;
   /** The household's calendar day and each kind's active profile name. */
   household: { day: string; profiles: Record<string, string | null> };
@@ -153,6 +159,7 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
     const reply = await model.create({
       model: modelId,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: CHAT_MODEL_EFFORT[modelId] },
       cache_control: CACHED,
       system,
       tools: chatTools.definitions,

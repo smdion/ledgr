@@ -7,6 +7,7 @@ import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { CHAT_MODEL_IDS, DEFAULT_CHAT_MODEL } from "@/lib/config/chat-models";
 import {
   SK_CHAT_DAILY_QUESTION_CAP,
   SK_CHAT_ENABLED,
@@ -26,8 +27,10 @@ const chatSettingFields = {
   },
   model: {
     key: SK_CHAT_MODEL,
-    shape: z.string().regex(/^[\w.:-]{1,100}$/, "Not a model id"),
-    fallback: "claude-sonnet-5-5",
+    shape: z.enum(CHAT_MODEL_IDS, {
+      error: `The chat runs on ${CHAT_MODEL_IDS.join(" or ")}`,
+    }),
+    fallback: DEFAULT_CHAT_MODEL,
   },
   dailyQuestionCap: {
     key: SK_CHAT_DAILY_QUESTION_CAP,

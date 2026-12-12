@@ -122,17 +122,21 @@ describe("chat settings", () => {
     await expect(upsert("chat_enabled", "yes")).rejects.toThrow(/Invalid/);
     await expect(upsert("chat_model", "")).rejects.toThrow(/Invalid/);
     await expect(upsert("chat_model", "a model")).rejects.toThrow(/Invalid/);
+    // A real model that isn't on the chat's list is refused too.
+    await expect(upsert("chat_model", "claude-opus-5-5")).rejects.toThrow(
+      /Invalid/,
+    );
     for (const cap of ["chat_daily_question_cap", "chat_tool_call_cap"]) {
       await expect(upsert(cap, 0)).rejects.toThrow(/Invalid/);
       await expect(upsert(cap, 2.5)).rejects.toThrow(/Invalid/);
       await expect(upsert(cap, "10")).rejects.toThrow(/Invalid/);
     }
-    await upsert("chat_model", "claude-opus-5-5");
+    await upsert("chat_model", "claude-sonnet-5-5");
     await upsert("chat_daily_question_cap", 20);
     await upsert("chat_tool_call_cap", 4);
     expect(await caller().chat.getSettings()).toEqual({
       enabled: true,
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
       dailyQuestionCap: 20,
       toolCallCap: 4,
     });
@@ -141,6 +145,9 @@ describe("chat settings", () => {
   it("reads a stored value that doesn't fit as its default", async () => {
     await upsertSetting(ctx.rawDb, "chat_tool_call_cap", "many");
     expect((await loadChatSettings(ctx.rawDb)).toolCallCap).toBe(8);
+    // A model saved before the list, or since taken off it.
+    await upsertSetting(ctx.rawDb, "chat_model", "claude-older-model");
+    expect((await loadChatSettings(ctx.rawDb)).model).toBe("claude-sonnet-5-5");
     await caller().settings.appSettings.upsert({
       key: "chat_tool_call_cap",
       value: 4,

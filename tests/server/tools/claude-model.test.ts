@@ -23,8 +23,9 @@ vi.mock("@anthropic-ai/sdk", () => ({
 const KEY = "sk-invented-chat-key-0003";
 
 const request = {
-  model: "claude-test-model",
+  model: "claude-sonnet-5-5",
   max_tokens: 16000,
+  output_config: { effort: "medium" },
   cache_control: { type: "ephemeral" },
   system: [
     {

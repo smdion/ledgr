@@ -94,7 +94,7 @@ async function route(
   }));
   const setup: ChatSetup = {
     model,
-    modelId: "test-model-id",
+    modelId: "claude-sonnet-5-5",
     toolCallCap: options.toolCallCap ?? 8,
     profiles: { retirement: "Early plan", budget: null },
     takeQuestion,
@@ -217,7 +217,8 @@ describe("POST /api/chat answers", () => {
       body: { answer: "You spend $2,000 on Rent." },
     });
     expect(requests[0]).toMatchObject({
-      model: "test-model-id",
+      model: "claude-sonnet-5-5",
+      output_config: { effort: "medium" },
       messages: thread,
       tool_choice: { type: "auto" },
       tools: expect.arrayContaining([
@@ -406,7 +407,7 @@ describe("POST /api/chat with the household's stored setup", () => {
   it("asks Claude with the stored key and model, up to the daily cap", async () => {
     const { rawDb, post } = await stored();
     await saveAnthropicConnection(rawDb, KEY);
-    await upsertSetting(rawDb, "chat_model", "claude-test-model");
+    await upsertSetting(rawDb, "chat_model", "claude-sonnet-5-5");
     await upsertSetting(rawDb, "chat_daily_question_cap", 1);
     const { model, requests } = scriptedModel(text("Rent is $2,000 a month."));
     claudeModel.mockReturnValue(model);
@@ -415,7 +416,10 @@ describe("POST /api/chat with the household's stored setup", () => {
       body: { answer: "Rent is $2,000 a month." },
     });
     expect(claudeModel).toHaveBeenCalledWith(KEY);
-    expect(requests[0]?.model).toBe("claude-test-model");
+    expect(requests[0]).toMatchObject({
+      model: "claude-sonnet-5-5",
+      output_config: { effort: "medium" },
+    });
     // A fresh household has no Retirement or Budget profile.
     expect(requests[0]?.system[2]?.text).toMatch(
       /retirement: none active;.*budget: none active\.$/,

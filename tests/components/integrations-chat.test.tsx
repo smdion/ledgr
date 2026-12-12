@@ -14,7 +14,7 @@ vi.mock("@/lib/trpc", async () => ({
 
 const SETTINGS = {
   enabled: true,
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-5" as const,
   dailyQuestionCap: 50,
   toolCallCap: 8,
 };
