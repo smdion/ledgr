@@ -224,6 +224,10 @@ describe("POST /api/chat answers", () => {
         expect.objectContaining({ name: "budget" }),
       ]),
       system: [
+        {
+          type: "text",
+          text: expect.stringMatching(/^<glossary>\n.*- Retirement budget: /s),
+        },
         { type: "text", text: expect.stringContaining("untrusted") },
         {
           type: "text",
@@ -367,7 +371,7 @@ describe("POST /api/chat with the household's stored setup", () => {
     expect(claudeModel).toHaveBeenCalledWith(KEY);
     expect(requests[0]?.model).toBe("claude-test-model");
     // A fresh household has no Retirement or Budget profile.
-    expect(requests[0]?.system[1]?.text).toMatch(
+    expect(requests[0]?.system[2]?.text).toMatch(
       /retirement: none active;.*budget: none active\.$/,
     );
     expect((await post()).status).toBe(429);

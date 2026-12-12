@@ -2,7 +2,7 @@
  *  tools, each tool call it asks for runs as the signed-in person, and at
  *  the per-question tool-call cap it answers with what it has. */
 import type { Context } from "@/server/trpc";
-import { householdContext, INSTRUCTIONS } from "./chat-prompt";
+import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
 import { chatTools } from "./index";
 import { maskNumbers } from "./privacy";
 import type { ToolOutcome } from "./registry";
@@ -37,7 +37,8 @@ type ModelMessage<Block> =
 export type ModelRequest<Block extends ReplyBlock = ReplyBlock> = {
   model: string;
   max_tokens: number;
-  /** The fixed instructions, then the household's day and profiles. */
+  /** The glossary and the fixed instructions, then the household's day
+   *  and profiles. */
   system: { type: "text"; text: string }[];
   tools: typeof chatTools.definitions;
   tool_choice: { type: "auto" | "none" };
@@ -96,6 +97,7 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   const { ctx, model, modelId, toolCallCap, household } = input;
   const messages: ModelMessage<Block>[] = [...input.thread];
   const system = [
+    { type: "text" as const, text: GLOSSARY },
     { type: "text" as const, text: INSTRUCTIONS },
     {
       type: "text" as const,

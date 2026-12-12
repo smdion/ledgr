@@ -1,6 +1,10 @@
-/** What the chat tells the model before the thread: the fixed instructions,
- *  then the household's day and active profiles. */
+/** What the chat tells the model before the thread: Ledgr's glossary and
+ *  the fixed instructions, then the household's day and active profiles. */
+import docs from "./generated/chat-docs.json";
 import { untrusted, LABEL_LIMIT } from "./privacy";
+
+/** docs/GLOSSARY.md's household sections (scripts/gen-chat-docs.ts). */
+export const GLOSSARY = `<glossary>\n${docs.glossary}\n</glossary>`;
 
 /** The sidebar's pages, so an answer names a page that exists
  *  (tests/server/tools/chat-prompt.test.ts holds it to the sidebar). */
@@ -42,6 +46,7 @@ Where facts come from
 - Every figure you give (an amount, a rate, a year, a count) comes from a tool result for this question. Call the tools you need, even when an earlier answer in this thread gave the figure: settings can change, and an earlier answer can be wrong.
 - What a figure means comes only from the tool result's own "means", "legend", "run", "dollars" and "notIncluded" text. Never work out a figure's meaning from its field name. If nothing says what a figure is, leave it out.
 - You can turn a rate into a percent, and add or subtract figures from one tool in the same dollars and scope; say that you did. Don't compute what Ledgr computes: growth, tax, inflation, returns, a projection, a yearly figure from a monthly one.
+- The <glossary> above is Ledgr's dictionary: a term means what it says there.
 - General rules of thumb (the 4% rule, typical returns) are not Ledgr's figures. Don't present them as this household's.
 
 Saying it right
