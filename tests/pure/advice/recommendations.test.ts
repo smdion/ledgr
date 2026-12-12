@@ -74,11 +74,26 @@ describe("recommendations from milestones", () => {
   it("nothing to do when everything is reached", () => {
     const list = recs({
       savings: makeSavings({ rate: 0.3, retirementRate: 0.3 }),
-      limits: [],
+      limits: makeInput().limits!.filter((l) => l.fooStep5),
       checklist: { will: true, termLife: true, healthDirective: true },
       mortgage: null,
     });
     expect(list.filter((r) => r.area === "paycheck")).toEqual([]);
+  });
+
+  it("an account still to set up is a soon item, with its step", () => {
+    const list = recs({ limits: [] });
+    expect(list.find((r) => r.id === "foo5")).toMatchObject({
+      urgency: "soon",
+      area: "paycheck",
+      context: "No IRA or HSA set up",
+      impact: null,
+    });
+    // An unknown with no step to take stays on the Milestones page.
+    expect(list.map((r) => r.id)).not.toContain("foo6");
+    expect(recs({ efundMonths: null }).map((r) => r.id)).not.toContain(
+      "emergencyFund",
+    );
   });
 });
 

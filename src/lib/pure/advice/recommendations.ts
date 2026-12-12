@@ -54,8 +54,8 @@ export function retirementValue(
   return yearlyRates.reduce((v, rate) => v * (1 + rate) + amount, 0);
 }
 
-/** Behind (or alerting) milestones with a next step, in their configured
- *  area. Urgency is the milestone's own: alert → now, behind → soon. */
+/** Behind (or alerting) milestones with a next step, in their configured area, and a
+ *  `setUp` one still unknown. Urgency is the milestone's own: alert → now, else soon. */
 export function recommendationsFromMilestones(
   results: readonly MilestoneResult[],
   /** Subjects (e.g. funds) another recommendation already covers more
@@ -64,10 +64,11 @@ export function recommendationsFromMilestones(
 ): Recommendation[] {
   const byId = new Map(results.map((r) => [r.id, r]));
   const out: Recommendation[] = [];
-  for (const { id, area } of MILESTONE_RECOMMENDATIONS) {
+  for (const { id, area, setUp } of MILESTONE_RECOMMENDATIONS) {
     const r = byId.get(id);
     if (!r || !r.nextStep) continue;
-    if (!r.alert && r.status !== "behind") continue;
+    const toSetUp = setUp && r.status === "unknown";
+    if (!r.alert && r.status !== "behind" && !toSetUp) continue;
     if (r.subjects?.length && r.subjects.every((x) => covered.has(x))) continue;
     out.push({
       id,

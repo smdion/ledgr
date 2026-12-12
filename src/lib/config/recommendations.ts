@@ -40,16 +40,17 @@ export const RECOMMENDATION_AREAS: {
   },
 ];
 
-/** Milestones that become recommendations when Behind (or alerting), by
- *  area, in priority order within the area. Journey, wealth and custom
- *  goals are outcomes, not actions — they stay on the Milestones page. */
+/** Milestones that become recommendations when Behind (or alerting), by area, in priority
+ *  order within the area. `setUp`: an unknown with a next step is a "soon" item, since the
+ *  step is what sets it up. Journey, wealth and custom goals stay on the Milestones page. */
 export const MILESTONE_RECOMMENDATIONS: readonly {
   id: BuiltInMilestoneId;
   area: RecommendationArea;
+  setUp?: true;
 }[] = [
   { id: "foo2", area: "paycheck" },
   { id: "foo6", area: "paycheck" },
-  { id: "foo5", area: "paycheck" },
+  { id: "foo5", area: "paycheck", setUp: true },
   { id: "savingsRate", area: "paycheck" },
   { id: "pfRetirementRate", area: "paycheck" },
   // FOO step 3 (high-interest debt): judged from the Liabilities debts
