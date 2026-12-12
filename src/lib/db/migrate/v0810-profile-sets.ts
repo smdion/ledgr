@@ -56,6 +56,48 @@ function entriesOf(salaries: V0810Row): [string, V0810Row][] {
   );
 }
 
+/** A Plan's stored per-person overrides: undefined when it holds none, null
+ *  when they are stored but can't be read. */
+function planPeople(plan: V0810Row): V0810Row | null | undefined {
+  const raw = plan["overrides"];
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  const overrides = v0810Object(raw);
+  if (!overrides) return null;
+  const people = overrides["people"];
+  if (people === null || people === undefined) return undefined;
+  return v0810Object(people);
+}
+
+/** One person's stored salary in a Plan: undefined when none is stored (no
+ *  key, or null), null when it is stored but isn't a number. */
+function planSalary(fields: unknown): number | null | undefined {
+  const row = v0810Object(fields);
+  if (!row) return null;
+  const value = row["salary"];
+  if (value === null || value === undefined) return undefined;
+  const numeric =
+    typeof value === "number" ||
+    (typeof value === "string" && value.trim() !== "");
+  return numeric && Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
+/** The salaries entry step 1 writes a person's stored salary into, or why
+ *  it can't. */
+function salaryEntry(
+  salary: number | null,
+  base: V0810Row | undefined,
+  job: V0810Row | undefined,
+  salaries: V0810Row,
+): V0810Row | string {
+  if (salary === null) return "an override that can't be read as a salary";
+  if (!base) return "no Salary Profile to hold it";
+  if (!job) return "no current job in its Salary Profile";
+  const entry = salaries[String(job["id"])];
+  return isRow(entry)
+    ? entry
+    : "no readable entry for their current job in its Salary Profile";
+}
+
 /**
  * Convert pre-v0.8.10 profile data to the v0.8.10 shapes in place, in the numbered steps
  * below. Each step skips a missing source, so a second run changes nothing; only non-default
@@ -93,48 +135,47 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
     salaryProfiles.find((p) => Number(p["id"]) === activeSalaryId) ??
     byId(salaryProfiles)[0];
   const jobById = new Map(jobs.map((j) => [Number(j["id"]), j]));
-  const currentJob = (personId: number) =>
-    byId(jobs).find(
+  const currentJobs = (personId: number) =>
+    byId(jobs).filter(
       (j) =>
         Number(j["person_id"]) === personId &&
         !j["end_date"] &&
         asBool(j["is_speculative"]) !== true,
     );
+  const currentJob = (personId: number) => currentJobs(personId)[0];
 
   // 1. Plan salaries → their own Salary Profile.
   const takenProfileNames = new Set(salaryProfiles.map((p) => p["name"]));
   let nextProfileId =
     Math.max(0, ...salaryProfiles.map((p) => Number(p["id"]) || 0)) + 1;
   for (const plan of byId(scenarios)) {
-    const people = v0810Object(v0810Object(plan["overrides"])?.["people"]);
+    const people = planPeople(plan);
+    if (people === null)
+      result.notes.push(
+        `Plan ${plan["id"]}: its stored overrides can't be read; any salaries in them were not kept`,
+      );
     if (!people) continue;
     const base =
       salaryProfiles.find(
         (p) => Number(p["id"]) === Number(plan["salary_profile_id"]),
       ) ?? activeSalary;
-    if (!base) continue;
     const salaries: V0810Row = JSON.parse(
-      JSON.stringify(salariesOf.get(base) ?? {}),
+      JSON.stringify((base && salariesOf.get(base)) ?? {}),
     );
     let changed = false;
     for (const [personId, fields] of Object.entries(people)) {
-      const salary = Number(v0810Object(fields)?.["salary"]);
-      if (!Number.isFinite(salary)) continue;
-      const job = currentJob(Number(personId));
-      const current = jobs.filter(
-        (j) =>
-          Number(j["person_id"]) === Number(personId) &&
-          !j["end_date"] &&
-          asBool(j["is_speculative"]) !== true,
-      );
-      if (current.length > 1)
+      const salary = planSalary(fields);
+      if (salary === undefined) continue;
+      const current = currentJobs(Number(personId));
+      const job = current[0];
+      if (base && salary !== null && current.length > 1)
         result.notes.push(
           `Plan ${plan["id"]}: person ${personId} has ${current.length} current jobs; their stored salary went to job ${job?.["id"]}`,
         );
-      const entry = job ? salaries[String(job["id"])] : undefined;
-      if (!isRow(entry)) {
+      const entry = salaryEntry(salary, base, job, salaries);
+      if (typeof entry === "string") {
         result.notes.push(
-          `Plan ${plan["id"]}: person ${personId} has ${job ? "no readable entry for their current job" : "no current job"} in its Salary Profile; their stored salary was not kept`,
+          `Plan ${plan["id"]}: person ${personId} has ${entry}; their stored salary was not kept`,
         );
         continue;
       }
@@ -143,7 +184,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
       entry["salary"] = salary;
       changed = true;
     }
-    if (!changed) continue;
+    if (!changed || !base) continue;
     let name = `${String(plan["name"])} salary`;
     for (let n = 2; takenProfileNames.has(name); n++)
       name = `${String(plan["name"])} salary (${n})`;

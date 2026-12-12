@@ -137,6 +137,41 @@ describe("convertV0810ProfileSets", () => {
     expect(salaries(t, 1)["20"]!["salary"]).toBe(70_000);
   });
 
+  it("notes a Plan's stored salaries when no Salary Profile can hold them", () => {
+    const t = oldTables();
+    t["salary_profiles"] = [];
+    const r = convertV0810ProfileSets(t);
+    expect(r.newSalaryProfiles).toEqual([]);
+    expect(r.notes).toContain(
+      "Plan 1: person 2 has no Salary Profile to hold it; their stored salary was not kept",
+    );
+    // A Plan with no stored salary has nothing to lose.
+    expect(
+      r.notes.filter((n) => n.startsWith("Plan 2") && n.includes("salary")),
+    ).toEqual([]);
+  });
+
+  it("notes a Plan's stored salary it can't read, and never writes it as $0", () => {
+    const t = oldTables();
+    const plan = t["scenarios"]![0]!;
+    plan["overrides"] = { people: { "1": { salary: "abc" }, "2": "x" } };
+    t["scenarios"]!.push(
+      {
+        id: 5,
+        name: "Cleared",
+        overrides: { people: { "2": { salary: null } } },
+      },
+      { id: 6, name: "Garbled", overrides: "{not json" },
+    );
+    const r = convertV0810ProfileSets(t);
+    expect(r.newSalaryProfiles).toEqual([]);
+    expect(r.notes.filter((n) => /^Plan [156]:/.test(n))).toEqual([
+      "Plan 1: person 1 has an override that can't be read as a salary; their stored salary was not kept",
+      "Plan 1: person 2 has an override that can't be read as a salary; their stored salary was not kept",
+      "Plan 6: its stored overrides can't be read; any salaries in them were not kept",
+    ]);
+  });
+
   it("bonus destinations move into the entries of that person's jobs", () => {
     const t = oldTables();
     const r = convertV0810ProfileSets(t);
