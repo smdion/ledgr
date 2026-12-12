@@ -43,10 +43,20 @@ export function recommendationsFromFunds(args: {
       urgency: "soon",
       title: `Cheaper equivalent for ${f.fund}`,
       action: `Swap ${f.fund} (${formatPercent(f.expenseRatio, 2)} a year) in ${f.accountLabel} for a low-cost index fund like ${f.proxyLabel}`,
-      context: `Saves about ${formatCurrency(f.yearlySaving, 0)} a year, counted down to a ${formatPercent(LOW_COST_EXPENSE_RATIO, 2)} expense ratio (the fund's yearly cost). In a taxable account, selling may realize gains.`,
+      context: `Saves about ${formatCurrency(f.yearlySaving, 0)} a year, counted down to a ${formatPercent(LOW_COST_EXPENSE_RATIO, 2)} expense ratio (the fund's yearly cost).${saleNote(f.sale)}`,
       impact: { kind: "perYear", amount: f.yearlySaving },
       focus: { topic: "holdings" },
       source: "ledgr",
     })),
   ];
+}
+
+/** The tax side of a swap: nothing outside a taxable account. */
+function saleNote(sale: CheaperFundFinding["sale"]): string {
+  if (!sale.taxable) return "";
+  if (sale.gain === null)
+    return " Ledgr has no cost for it, so the gain a sale realizes is unknown.";
+  return sale.gain > 0
+    ? ` Selling here realizes about ${formatCurrency(sale.gain, 0)} of gain; its tax can outweigh the saving, so new money can buy the cheaper fund instead.`
+    : " Selling here realizes a loss, not a gain.";
 }

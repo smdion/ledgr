@@ -84,6 +84,18 @@ describe("judgeCheaperFunds", () => {
       10_000 * (0.008 - LOW_COST_EXPENSE_RATIO),
       6,
     );
+    // No tax on a sale inside an IRA.
+    expect(f!.sale).toEqual({ taxable: false });
+  });
+  it("in a taxable account, the gain a sale realizes, or that the cost is unknown", () => {
+    const gain = (avgCostPerShare: number | null) =>
+      judgeCheaperFunds([
+        account("brokerage", [{ ...pricey, avgCostPerShare }]),
+      ])[0]!.sale;
+    // 100 shares bought at $40, worth $10,000 now.
+    expect(gain(40)).toEqual({ taxable: true, gain: 6_000 });
+    expect(gain(120)).toEqual({ taxable: true, gain: -2_000 });
+    expect(gain(null)).toEqual({ taxable: true, gain: null });
   });
   it("not in a 401(k) or HSA, not a balanced fund, not a cheap fund", () => {
     expect(judgeCheaperFunds([account("401k", [pricey])])).toEqual([]);
@@ -124,6 +136,7 @@ describe("recommendationsFromFunds", () => {
           expenseRatio: 0.008,
           proxyLabel: "Total US stock market (VTI)",
           yearlySaving: 60,
+          sale: { taxable: false },
         },
       ],
     });
@@ -132,5 +145,34 @@ describe("recommendationsFromFunds", () => {
       ["cheaperFund:2:7", { kind: "perYear", amount: 60 }],
     ]);
     expect(r[0]!.context).toMatch(/Wash-sale/);
+    expect(r[1]!.context).not.toMatch(/gain/);
+  });
+
+  it("a taxable swap names the gain the sale realizes, or that its cost is unknown", () => {
+    const context = (gain: number | null) =>
+      recommendationsFromFunds({
+        harvest: [],
+        cheaper: [
+          {
+            simplefinAccountId: 2,
+            accountLabel: "Taxable",
+            securityId: 7,
+            fund: "C",
+            expenseRatio: 0.008,
+            proxyLabel: "Total US stock market (VTI)",
+            yearlySaving: 60,
+            sale: { taxable: true, gain },
+          },
+        ],
+      })[0]!.context;
+    expect(context(6_000)).toContain(
+      "Selling here realizes about $6,000 of gain; its tax can outweigh the saving, so new money can buy the cheaper fund instead.",
+    );
+    expect(context(-2_000)).toContain(
+      "Selling here realizes a loss, not a gain.",
+    );
+    expect(context(null)).toContain(
+      "Ledgr has no cost for it, so the gain a sale realizes is unknown.",
+    );
   });
 });
