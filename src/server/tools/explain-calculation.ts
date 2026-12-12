@@ -145,7 +145,8 @@ export function explainCalculation(given: z.output<typeof input>) {
         MAX_NOT_MODELLED,
       )
     : [];
-  if (rows.length === 0 && notModelled.length === 0)
+  const methodology = excerptsFor(words);
+  if (!rows.length && !notModelled.length && !methodology.length)
     return {
       found: false as const,
       tried,
@@ -156,7 +157,7 @@ export function explainCalculation(given: z.output<typeof input>) {
     about:
       "How Ledgr computes this in general. The household's own figures come from the other tools; none are here. A row's status rates its source: Verified means the rule was checked against that source, not that Ledgr's code is right.",
     rows: rows.map(shown),
-    methodology: excerptsFor(words),
+    methodology,
     ...(notModelled.length > 0
       ? {
           rulesLedgrDoesNotModel: {

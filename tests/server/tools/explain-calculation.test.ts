@@ -63,6 +63,13 @@ describe("explain_calculation", () => {
       expect(excerpt.text.length).toBeLessThanOrEqual(1500);
   });
 
+  it("finds a term only the Methodology text covers", () => {
+    const result = found({ query: "interpolation" });
+    expect(result.rows).toEqual([]);
+    expect(result.rulesLedgrDoesNotModel).toBeUndefined();
+    expect(result.methodology.length).toBeGreaterThan(0);
+  });
+
   it("says what it tried when nothing matches", () => {
     expect(explainCalculation({ query: "zzqx" })).toEqual({
       found: false,
