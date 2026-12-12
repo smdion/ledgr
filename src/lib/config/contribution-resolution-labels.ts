@@ -1,6 +1,10 @@
-// The budget's linked-item badge text and tooltip, per how its contribution resolved.
+// The budget's linked-item badge text and tooltip, per how its contribution resolved,
+// and the no-pay clause the push and Relocation wording share.
 // Components import from here — never define local label maps.
-import { NO_PAY_THIS_YEAR } from "./display-labels/no-pay";
+
+/** Why an account has no pay to count this year (noPayThisYear), for every tooltip that flags it. */
+export const NO_PAY_THIS_YEAR =
+  "no pay to count this year (no current job or Salary Profile entry, jobs on different pay schedules, or a joint account with no job)";
 
 /**
  * Why a linked budget item's contribution account resolved to $0 for a column:

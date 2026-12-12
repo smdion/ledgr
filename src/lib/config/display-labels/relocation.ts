@@ -2,7 +2,7 @@
 // typed, the notes on a large purchase a query reads differently or leaves out of a figure, and
 // the contribution profile's "Incomplete" tooltip.
 import { formatCurrency } from "@/lib/utils/format";
-import { NO_PAY_THIS_YEAR } from "@/lib/config/display-labels/no-pay";
+import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
   RelocationReason,
   RelocationSide,

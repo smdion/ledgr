@@ -1,7 +1,9 @@
 // Why a push to the budget app left an item out, and its wording in the push
 // preview and the toast. Components import from here — never define local label maps.
-import { AMOUNT_UNKNOWN_STATUSES } from "./contribution-resolution-labels";
-import { NO_PAY_THIS_YEAR } from "./display-labels/no-pay";
+import {
+  AMOUNT_UNKNOWN_STATUSES,
+  NO_PAY_THIS_YEAR,
+} from "./contribution-resolution-labels";
 
 /** Why a push sends no amount for an item (never $0 in its place), in the order
  *  the notes list them: its saved amount isn't a number, it has none for the
