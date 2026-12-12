@@ -27,7 +27,13 @@ function categoryList(category: unknown, groupName = "Bills") {
   return jsonResponse({
     data: {
       category_groups: [
-        { id: "g1", name: groupName, hidden: false, categories: [category] },
+        {
+          id: "g1",
+          name: groupName,
+          hidden: false,
+          deleted: false,
+          categories: [category],
+        },
       ],
     },
   });
@@ -186,6 +192,7 @@ describe("YnabClient", () => {
                 id: "g1",
                 name: "Bills",
                 hidden: false,
+                deleted: false,
                 categories: [
                   {
                     id: "c1",
@@ -198,6 +205,7 @@ describe("YnabClient", () => {
                     goal_target: null,
                     goal_type: null,
                     note: null,
+                    deleted: false,
                   },
                 ],
               },
@@ -205,6 +213,7 @@ describe("YnabClient", () => {
                 id: "g-internal",
                 name: "Internal Master Category",
                 hidden: false,
+                deleted: false,
                 categories: [
                   ynabCategory({
                     id: "c-inflow",
@@ -217,6 +226,7 @@ describe("YnabClient", () => {
                 id: "g-legacy",
                 name: "Hidden Categories",
                 hidden: true,
+                deleted: false,
                 categories: [],
               },
             ],
@@ -550,6 +560,7 @@ describe("YnabClient", () => {
                   goal_target: null,
                   goal_type: null,
                   note: null,
+                  deleted: false,
                 },
                 {
                   id: "c-internal",
@@ -563,6 +574,7 @@ describe("YnabClient", () => {
                   goal_target: null,
                   goal_type: null,
                   note: null,
+                  deleted: false,
                 },
               ],
             },

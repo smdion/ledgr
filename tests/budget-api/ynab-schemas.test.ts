@@ -287,6 +287,7 @@ describe("YnabClient on broken responses", () => {
               id: "g1",
               name: "Bills",
               hidden: false,
+              deleted: false,
               categories: [ynabCategory({ budgeted: "0" })],
             },
           ],

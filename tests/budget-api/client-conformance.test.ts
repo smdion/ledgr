@@ -157,9 +157,14 @@ type World = {
   /** Stripped from each request URL to give the pair's path. */
   prefix: string;
   cases: { [M in keyof BudgetAPIClient]: Case[] };
-  /** A goal write's link to a category the app no longer has, and the
-   *  service name its refusal carries. */
-  orphanedLink: { answers: Pair[]; categoryId: string; name: string };
+  /** Goal writes linked to a category the app no longer has (each way the
+   *  app says so), and the service name the refusal carries. */
+  orphanedLinks: {
+    why: string;
+    answers: Pair[];
+    categoryId: string;
+    name: string;
+  }[];
 };
 
 const ok = (method: string, p: string, responseBody: unknown): Pair => ({
@@ -498,12 +503,16 @@ const actual: World = {
     ],
   },
   // The recorded link names a category Actual no longer has, and Actual
-  // answers a write to it with 200.
-  orphanedLink: {
-    answers: recording("budget-push-with-orphan-link"),
-    categoryId: ORPHANED,
-    name: "Actual",
-  },
+  // answers a write to it with 200. Actual's lists leave a deleted
+  // category out, so absent is its only way to say so.
+  orphanedLinks: [
+    {
+      why: "absent",
+      answers: recording("budget-push-with-orphan-link"),
+      categoryId: ORPHANED,
+      name: "Actual",
+    },
+  ],
 };
 
 // ── YNAB: built from the published spec ──
@@ -530,8 +539,30 @@ const yearly = ynabCategory({
   goal_cadence: 13,
   goal_cadence_frequency: 1,
 });
+/** YNAB keeps a deleted category or group in its lists, marked. */
+const deletedCategory = ynabCategory({
+  id: "cat-deleted",
+  category_group_id: "g-exp",
+  name: "Old Gym",
+  deleted: true,
+});
+const deletedGroup = {
+  id: "g-deleted",
+  name: "Old Group",
+  hidden: false,
+  deleted: true,
+  // Deleting a group in YNAB deletes its categories too.
+  categories: [
+    ynabCategory({
+      id: "cat-in-deleted-group",
+      category_group_id: "g-deleted",
+      name: "Old Club",
+      deleted: true,
+    }),
+  ],
+};
 /** YNAB's category list, holding `categories` in one group. */
-const ynabCategoryList = (categories: unknown[]) =>
+const ynabCategoryList = (categories: unknown[], moreGroups: unknown[] = []) =>
   ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
     data: {
       category_groups: [
@@ -542,6 +573,7 @@ const ynabCategoryList = (categories: unknown[]) =>
           deleted: false,
           categories,
         },
+        ...moreGroups,
       ],
     },
   });
@@ -664,6 +696,20 @@ const ynab: World = {
         },
       },
       {
+        // A deleted category or group is left out, as Actual's list does.
+        answers: [
+          ynabCategoryList([groceries, deletedCategory], [deletedGroup]),
+        ],
+        run: (c) => c.getCategories(new Date()),
+        check: (r) => {
+          const groups = r as Awaited<
+            ReturnType<BudgetAPIClient["getCategories"]>
+          >;
+          expect(groups.map((g) => g.id)).toEqual(["g-exp"]);
+          expect(groups[0]?.categories.map((x) => x.id)).toEqual(["cat-groc"]);
+        },
+      },
+      {
         // Income is read from YNAB's internal group, not its category's name.
         answers: [
           ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
@@ -729,7 +775,10 @@ const ynab: World = {
             data: {
               month: ynabMonth({
                 month: "2026-11-01",
-                categories: [{ ...groceries, category_group_name: "Expenses" }],
+                categories: [
+                  { ...groceries, category_group_name: "Expenses" },
+                  { ...deletedCategory, category_group_name: "Expenses" },
+                ],
               }),
             },
           }),
@@ -738,6 +787,8 @@ const ynab: World = {
         check: (r) => {
           const m = r as Awaited<ReturnType<BudgetAPIClient["getMonthDetail"]>>;
           expect(m.month).toBe("2026-11-01");
+          // A deleted category is left out, as Actual's month does.
+          expect(m.categories.map((x) => x.id)).toEqual(["cat-groc"]);
           expect(m.categories.map((x) => x.groupName)).toEqual(["Expenses"]);
         },
       },
@@ -976,12 +1027,27 @@ const ynab: World = {
       },
     ],
   },
-  // A category list without the linked one, as after a delete in YNAB.
-  orphanedLink: {
-    answers: [ynabCategoryList([groceries])],
-    categoryId: "cat-gone",
-    name: "YNAB",
-  },
+  // A category list without the linked one, or holding it marked deleted.
+  orphanedLinks: [
+    {
+      why: "absent",
+      answers: [ynabCategoryList([groceries])],
+      categoryId: "cat-gone",
+      name: "YNAB",
+    },
+    {
+      why: "marked deleted",
+      answers: [ynabCategoryList([groceries, deletedCategory])],
+      categoryId: "cat-deleted",
+      name: "YNAB",
+    },
+    {
+      why: "in a deleted group",
+      answers: [ynabCategoryList([groceries], [deletedGroup])],
+      categoryId: "cat-in-deleted-group",
+      name: "YNAB",
+    },
+  ],
 };
 
 const WORLDS: Record<BudgetApiService, World> = { ynab, actual };
@@ -1027,10 +1093,17 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
 
   // A goal write whose link names a category the app no longer has is
   // refused the same way by each app, in both shapes, before any write.
-  it.each(["monthly", "target-balance"] as const)(
-    "prepareGoalWrite refuses an orphaned link (%s)",
-    async (shape) => {
-      const { answers, categoryId, name } = world.orphanedLink;
+  it.each(
+    world.orphanedLinks.flatMap((link) =>
+      (["monthly", "target-balance"] as const).map((shape) => ({
+        link,
+        shape,
+      })),
+    ),
+  )(
+    "prepareGoalWrite refuses an orphaned link ($link.why, $shape)",
+    async ({ link, shape }) => {
+      const { answers, categoryId, name } = link;
       const { client, sent } = connect(answers);
       const r = await withRetries(
         client.prepareGoalWrite(categoryId, shape, 5),
