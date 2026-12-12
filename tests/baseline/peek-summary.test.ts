@@ -12,7 +12,7 @@ import path from "node:path";
 import { HOUSEHOLDS } from "./households";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import { simulatedOrBaseline } from "@/lib/pure/retirement/nest-egg-display";
-import { simulationRateTone } from "@/lib/config/simulation-tones";
+import { simulationRateTone } from "@/lib/config/simulation-bar";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 

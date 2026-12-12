@@ -18,7 +18,7 @@ import { CoastFireCard } from "@/components/retirement-projection/coast-fire-car
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { simulationToneClass } from "@/lib/config/simulation-tones";
+import { simulationToneClass } from "@/lib/config/simulation-bar";
 import { baselineRateNote } from "./simulation-line-view";
 
 // ---------------------------------------------------------------------------

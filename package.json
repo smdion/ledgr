@@ -37,6 +37,7 @@
     "check:dead-code": "knip --no-progress",
     "check:dead-code:production": "knip --production --no-progress",
     "check:layers": "tsx scripts/check-layers.ts",
+    "check:readings": "tsx scripts/check-readings.ts",
     "check:types-tests": "tsc -p tsconfig.tests.json",
     "check:types-scripts": "tsc -p tsconfig.scripts.json",
     "gate": "bash scripts/gate.sh",

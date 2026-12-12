@@ -1,6 +1,6 @@
 /** Advisor report risk / simulation section. Pure: percentile bands are shaped here for a
  *  static, print-safe SVG (no chart library at print time). */
-import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import {

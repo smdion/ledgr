@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   simulationRateTone,
   simulationToneClass,
-} from "@/lib/config/simulation-tones";
+} from "@/lib/config/simulation-bar";
 
 describe("simulationToneClass", () => {
   it("reads each place's classes from the rate's tone", () => {

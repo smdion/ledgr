@@ -1,0 +1,63 @@
+/**
+ * The contract each reading's chat tool meets. `tests/readings/<topic>.test.ts`
+ * builds the reading from a fixture plan whose answers disagree (Baseline
+ * against the Simulation), runs the tool over it, and expects no break: the
+ * tool may wrap a value (a figure, untrusted text), never drop or recompute
+ * which answer leads, the verdict, when, or the page's sentence.
+ */
+import { isDeepStrictEqual } from "node:util";
+import type { ChatTool } from "@/server/tools/registry";
+
+type Reading = {
+  leads: string;
+  verdict: string | { kind: string };
+  when?: "today" | { year: number; person: string | null; age: number } | null;
+  sentence: string;
+};
+
+/** What the tool sends when `procedure` answers `reading`. */
+export async function shapedBy(
+  tool: ChatTool,
+  reading: unknown,
+): Promise<unknown> {
+  let caller: unknown = async () => reading;
+  for (const key of String(tool.procedure).split(".").reverse())
+    caller = { [key]: caller };
+  return tool.run(caller as Parameters<ChatTool["run"]>[0], {});
+}
+
+/** A value without its `figure()` or `untrusted()` wrapping, at any depth. */
+function plain(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(plain);
+  if (typeof value !== "object" || value === null) return value;
+  if ("untrusted" in value) return plain(value.untrusted);
+  if ("means" in value && "value" in value) return plain(value.value);
+  return Object.fromEntries(
+    Object.entries(value).map(([key, v]) => [key, plain(v)]),
+  );
+}
+
+/** Each field of the reading the tool's answer doesn't carry as it stands. */
+export function contractBreaks(reading: Reading, shaped: unknown): string[] {
+  const sent = plain(shaped) as Record<string, unknown>;
+  const { when } = reading;
+  const wanted = {
+    leads: reading.leads,
+    verdict:
+      typeof reading.verdict === "string"
+        ? reading.verdict
+        : reading.verdict.kind,
+    when:
+      typeof when === "object" && when !== null
+        ? { year: when.year, person: when.person, age: when.age }
+        : (when ?? null),
+    pageSays: reading.sentence,
+  };
+  return Object.entries(wanted).flatMap(([field, value]) =>
+    isDeepStrictEqual(sent[field] ?? null, value)
+      ? []
+      : [
+          `${field}: the reading says ${JSON.stringify(value)}, the tool ${JSON.stringify(sent[field] ?? null)}`,
+        ],
+  );
+}

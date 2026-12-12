@@ -11,10 +11,7 @@ import {
   type SimulatedAnswer,
 } from "./coast-fire-headline";
 import { coastFireSentence } from "./coast-fire-sentence";
-import {
-  planAgeLabel,
-  yearOfPlanAge,
-} from "@/lib/pure/household/household-timeline";
+import { planAgeLabel, yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 
 /** A plan age as its year and whose age it is; `label` is "2035 (Alex, 48)". */

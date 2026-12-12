@@ -6,11 +6,8 @@ import {
   planEndAge as planEndAgeOf,
   planRetirementAge as planRetirementAgeOf,
 } from "@/lib/pure/household/household-timeline";
-import {
-  COMPARISON_SEED,
-  DEFAULT_SIMULATION,
-  SIMULATION_CONFIDENCE_THRESHOLD,
-} from "@/lib/constants";
+import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { rankStrategyLevers } from "@/lib/pure/retirement/strategy-levers";

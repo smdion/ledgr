@@ -153,9 +153,6 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 // Monte Carlo / Projection
 // ---------------------------------------------------------------------------
 
-/** Success rate at which a plan is "confident" (e.g. Coast FIRE reachability, strategy diagnosis). */
-export const SIMULATION_CONFIDENCE_THRESHOLD = 0.9;
-
 /** Default per-year return clamps for Monte Carlo trials (max 50% loss, max 100% gain), shared
  *  by the calculator's own default and the server fallback used when no preset is selected. */
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;

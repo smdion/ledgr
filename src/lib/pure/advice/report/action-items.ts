@@ -6,7 +6,7 @@ import type {
   EngineDecumulationYear,
 } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { formatPercent } from "@/lib/utils/format";
 
 interface ActionItem {

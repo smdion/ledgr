@@ -10,7 +10,7 @@ import { StrategyGuideButton } from "@/components/retirement/strategy-guide-pane
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
-import { simulationToneClass } from "@/lib/config/simulation-tones";
+import { simulationToneClass } from "@/lib/config/simulation-bar";
 import {
   strategyChartRows,
   type ChartMetric,

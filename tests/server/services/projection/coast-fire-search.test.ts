@@ -104,8 +104,9 @@ describe("Coast FIRE's Simulation search", () => {
   it("caps only the search's middle probes, at the failures a pass allows", async () => {
     const { simulatedCoastFireMaxFailures } =
       await import("@/lib/pure/retirement/coast-fire");
-    const { DEFAULT_SIMULATION, SIMULATION_CONFIDENCE_THRESHOLD } =
-      await import("@/lib/constants");
+    const { DEFAULT_SIMULATION } = await import("@/lib/constants");
+    const { SIMULATION_CONFIDENCE_THRESHOLD } =
+      await import("@/lib/config/simulation-bar");
     const result = await search();
     expect(result.coastFireAge).toBe(PASS_AGE);
     // Stopping today and the year before retiring run whole: their figures are shown.

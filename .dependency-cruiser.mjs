@@ -84,43 +84,84 @@ const OPTIONS = {
 const TYPE_LEVEL = ["type-only", "type-import"];
 
 /**
- * What a client module must not value-import: Zod itself, and every non-UI
- * src module whose value imports reach it. A `reachable` rule can't say
- * this: it follows type-only imports too, and every UI file reaches all of
- * Zod through lib/trpc.ts's `import type` of the router. So one cruise of
- * src with the same options finds the value-import reach first.
+ * The modules that judge a plan or turn a plan age into a year. A reading
+ * (server/services/readings/) calls them; a surface words what it returns.
  */
-async function zodReachers() {
-  const { output } = await cruise(
-    ["src"],
-    structuredClone(OPTIONS),
-    {},
-    {
-      tsConfig: extractTSConfig(OPTIONS.tsConfig.fileName),
-    },
-  );
+const VERDICT_MODULES = [
+  "src/lib/config/simulation-bar.ts",
+  "src/lib/pure/advice/report/executive-summary.ts",
+  "src/lib/pure/household/plan-age.ts",
+  "src/lib/pure/retirement/coast-fire-headline.ts",
+  "src/lib/pure/retirement/coast-fire-reading.ts",
+  "src/lib/pure/retirement/coast-fire-sentence.ts",
+  "src/lib/pure/retirement/nest-egg-display.ts",
+  "src/lib/pure/retirement/plan-outcome.ts",
+  "src/lib/pure/simulation/strategy-stability-gap.ts",
+  "src/lib/pure/simulation/success-rate.ts",
+];
+// A moved module must move here too, or the rule would stop covering it.
+for (const file of VERDICT_MODULES)
+  if (!fs.existsSync(file))
+    throw new Error(`VERDICT_MODULES names a missing file: ${file}`);
+
+// `reachable` rules follow type-only imports too, and every UI file reaches
+// the whole server through lib/trpc.ts's `import type` of the router. So one
+// cruise of src with the same options finds each value-import reach first.
+const { output: SRC_GRAPH } = await cruise(
+  ["src"],
+  structuredClone(OPTIONS),
+  {},
+  {
+    tsConfig: extractTSConfig(OPTIONS.tsConfig.fileName),
+  },
+);
+
+/** The src modules whose value imports reach a resolved path `isTarget` names. */
+function reachersOf(isTarget) {
   const isValue = (d) => !d.dependencyTypes.some((t) => TYPE_LEVEL.includes(t));
   const reaches = new Set();
   for (let grew = true; grew;) {
     grew = false;
-    for (const m of output.modules) {
+    for (const m of SRC_GRAPH.modules) {
       if (reaches.has(m.source)) continue;
       const hit = m.dependencies.some(
-        (d) =>
-          isValue(d) &&
-          (d.resolved.includes("node_modules/zod/") || reaches.has(d.resolved)),
+        (d) => isValue(d) && (isTarget(d.resolved) || reaches.has(d.resolved)),
       );
       if (hit) reaches.add(m.source);
       grew ||= hit;
     }
   }
-  const ui = new RegExp(LAYERS.ui);
-  const outside = [...reaches].filter((s) => !ui.test(s)).sort();
-  return ["node_modules/zod/", ...outside.map((s) => `^${escape(s)}$`)].join(
-    "|",
-  );
+  return [...reaches].sort();
 }
-const ZOD_REACHERS = await zodReachers();
+const exactly = (files) => files.map((s) => `^${escape(s)}$`);
+
+/**
+ * What a client module must not value-import: Zod itself, and every non-UI
+ * src module whose value imports reach it.
+ */
+const ZOD_REACHERS = [
+  "node_modules/zod/",
+  ...exactly(
+    reachersOf((p) => p.includes("node_modules/zod/")).filter(
+      (s) => !new RegExp(LAYERS.ui).test(s),
+    ),
+  ),
+].join("|");
+
+/**
+ * What a page or a chat tool must not value-import: a verdict module, and every
+ * lib module (not UI) whose value imports reach one, so a wrapper or re-export
+ * is the same break. UI files and tools are checked at their own imports.
+ */
+const VERDICT_REACHERS = exactly([
+  ...VERDICT_MODULES,
+  ...reachersOf((p) => VERDICT_MODULES.includes(p)).filter(
+    (s) =>
+      s.startsWith("src/lib/") &&
+      !new RegExp(LAYERS.ui).test(s) &&
+      !VERDICT_MODULES.includes(s),
+  ),
+]).join("|");
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 const config = {
@@ -206,6 +247,14 @@ const config = {
         path: `${L.routers}|${L.data}|${L.services}|^src/lib/db/(?!${SHAPE_FILES})`,
         pathNot: "^src/server/routers/index\\.ts$",
       },
+    },
+    {
+      name: "headlines-come-from-readings",
+      severity: "error",
+      comment:
+        "A page or chat tool words a reading (server/services/readings/); it never picks an answer, judges a plan or dates an age itself. Type-only imports pass.",
+      from: { path: `${L.ui}|${L.tools}` },
+      to: { path: VERDICT_REACHERS, dependencyTypesNot: TYPE_LEVEL },
     },
     {
       name: "nothing-below-imports-tools",

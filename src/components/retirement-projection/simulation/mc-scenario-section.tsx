@@ -4,7 +4,7 @@ import { AssumptionRow } from "./assumption-row";
 import { InflationRiskRow, withdrawalRateRows } from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
 import { SpendingRaiseRow } from "./simulation-raise";
-import { yearOfPlanAge } from "@/lib/pure/household/household-timeline";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 
 export type ScenarioInputsProps = {
   draftInflationStdDev: string;

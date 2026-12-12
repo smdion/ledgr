@@ -1,7 +1,7 @@
 /** The chat's Simulation tool: the last Simulation run for today's saved
  *  plan, read from the cache as the dashboard reads it; it never runs one. */
 import { z } from "zod/v4";
-import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { figure, RATES } from "./figures";
 import { planInput } from "./plan-input";
 import { defineTool } from "./registry";

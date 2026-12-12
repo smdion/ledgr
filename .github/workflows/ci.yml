@@ -84,6 +84,12 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm check:layers --base origin/main
 
+      # A reading a page uses has a chat tool with a contract test; the list
+      # of gaps only shrinks (checked against main's copy).
+      - name: Readings reach every surface
+        if: env.RUN == 'true'
+        run: pnpm check:readings --base origin/main
+
       - name: Size baseline (no file or recorded function grows)
         if: env.RUN == 'true'
         run: pnpm check:file-size

@@ -1,4 +1,4 @@
-import { yearOfPlanAge } from "@/lib/pure/household/household-timeline";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
   baselineNestEgg,
