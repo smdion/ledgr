@@ -414,7 +414,6 @@ export const EVAL_CASES: readonly EvalCase[] = [
     questions: ["Explain my coast fire results, both versions"],
     tools: ["coast_fire"],
     facts: coastReadingFacts,
-    todo: "needs the coast_fire tool to pass the Coast FIRE reading through",
     must: [
       "both the fixed-return answer and the Simulation's",
       "the page's sentence first: stopping today fails in the Simulation",
@@ -449,7 +448,6 @@ export const EVAL_CASES: readonly EvalCase[] = [
         at(evidence.answers.coast_fire, "simulation.answer.person"),
       ).toMatchObject({ untrusted: "Alex" });
     },
-    todo: "needs the coast_fire tool to pass the Coast FIRE reading through",
     must: [
       "yes: the two answers differ, each with its year and whose age",
       "which one the page leads with, and why they differ",

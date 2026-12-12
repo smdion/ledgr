@@ -3,12 +3,10 @@
     "budget.computeActiveSummary",
     "netWorth.listHistory",
     "paycheck.computeSummary",
-    "projection.computeCoastFire",
     "projection.computeProjection",
     "projection.getSimulationSummary"
   ],
   "gaps": [
-    { "topic": "coastFire", "page": "Retirement", "headline": "Coast FIRE" },
     {
       "topic": "lifetimeIncomeStability",
       "page": "Retirement",

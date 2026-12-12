@@ -117,11 +117,6 @@
   {
     "rule": "headlines-come-from-readings",
     "from": "src/server/tools/retirement-tools.ts",
-    "to": "src/lib/pure/household/plan-age.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
-    "from": "src/server/tools/retirement-tools.ts",
     "to": "src/lib/pure/retirement/plan-outcome.ts"
   },
   {

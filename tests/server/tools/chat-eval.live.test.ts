@@ -12,13 +12,17 @@ import {
   type ChatModel,
 } from "@/server/tools/chat";
 import { claudeModel } from "@/server/tools/claude-model";
+import { z } from "zod/v4";
+import { CHAT_MODEL_IDS, DEFAULT_CHAT_MODEL } from "@/lib/config/chat-models";
 import { EVAL_CASES } from "./chat-eval/cases";
 import { answerProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 
 const apiKey = process.env.CHAT_EVAL_API_KEY;
 const live = process.env.CHAT_EVAL_LIVE === "1" && Boolean(apiKey);
-const modelId = process.env.CHAT_EVAL_MODEL ?? "claude-sonnet-5-5";
+const modelId = z
+  .enum(CHAT_MODEL_IDS)
+  .parse(process.env.CHAT_EVAL_MODEL ?? DEFAULT_CHAT_MODEL);
 const TOOL_CALL_CAP = 8;
 
 /** The model, keeping every tool result it is sent. */
