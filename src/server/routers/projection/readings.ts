@@ -8,9 +8,10 @@ import { coastFireInputSchema } from "./coast-fire";
 
 export const readingsRouter = createTRPCRouter({
   readings: createTRPCRouter({
-    /** The Coast FIRE reading; reads a cached Simulation run, never starts one. */
+    /** The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input,
+     *  the server builds the saved plan's. */
     getCoastFire: protectedProcedure
-      .input(coastFireInputSchema)
+      .input(coastFireInputSchema.optional())
       .query(({ ctx, input }) => coastFireReading(ctx, input)),
   }),
 });

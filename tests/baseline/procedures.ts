@@ -6,6 +6,7 @@
  * seeder writes through them, and part d pins the rows sync writes.
  */
 import type { Caller, Household, SeededIds } from "./seed";
+import { defaultDecumulationConfig } from "@/lib/config/account-types";
 
 /** What a procedure's input is built from. */
 export interface ProcedureContext {
@@ -187,6 +188,20 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.computeCoastFireSimulation", input: activeSelection },
   // After the run above, so the reading weighs its cached answer.
   { path: "projection.readings.getCoastFire", input: activeSelection },
+  // What the Retirement page sends with no edits (usePlanEngineInput), and no input: the
+  // saved plan built on the server. saved-plan-input.test.ts holds the two equal.
+  {
+    path: "projection.readings.getCoastFire",
+    variant: "page",
+    input: (ctx) => ({
+      ...activeSelection(ctx),
+      decumulationDefaults: {
+        withdrawalTaxPreference:
+          defaultDecumulationConfig().withdrawalTaxPreference,
+      },
+    }),
+  },
+  { path: "projection.readings.getCoastFire", variant: "saved" },
   {
     path: "projection.computeCoastFireProbe",
     // Five years from now, or the last working year if sooner; a

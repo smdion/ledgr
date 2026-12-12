@@ -12,6 +12,7 @@ import {
   prepareProjectionRun,
   setupNotes,
 } from "@/server/services/projection/projection-run";
+import { savedPlanInput } from "./saved-plan-input";
 import { peekCoastFireRun } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekCoastFireRun>[0];
@@ -62,7 +63,9 @@ export async function baselineCoastFire(
   return asOf ? { ...answer, firstYear: asOf } : answer;
 }
 
-export async function coastFireReading(ctx: Ctx, input: CoastFireInput) {
+/** The reading for `input`, or for the saved plan when none is sent. */
+export async function coastFireReading(ctx: Ctx, sent?: CoastFireInput) {
+  const input = sent ?? (await savedPlanInput(ctx.db));
   const [baseline, peek] = await Promise.all([
     runBaseline(ctx, input),
     peekCoastFireRun(ctx, input),
