@@ -4817,11 +4817,6 @@
       "count": 2
     }
   },
-  "src/server/routers/projection/scenarios.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/server/routers/projection/stress-test.ts": {
     "ratchet/no-history-comment": {
       "count": 1
@@ -5212,6 +5207,11 @@
     },
     "ratchet/no-abbreviation": {
       "count": 4
+    }
+  },
+  "src/server/services/projection/compute-projection.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 2
     }
   },
   "src/server/services/projection/engine-payload/accounts.ts": {

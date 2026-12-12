@@ -239,11 +239,6 @@
       "count": 1
     }
   },
-  "src/server/routers/projection/scenarios.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/server/routers/version.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -255,6 +250,11 @@
     }
   },
   "src/server/services/performance/performance-edit.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
+  "src/server/services/projection/compute-projection.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     }

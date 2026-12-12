@@ -384,7 +384,7 @@
     "src/server/routers/projection/coast-fire.ts": 57,
     "src/server/routers/projection/monte-carlo.ts": 164,
     "src/server/routers/projection/relocation.ts": 77,
-    "src/server/routers/projection/scenarios.ts": 116,
+    "src/server/routers/projection/scenarios.ts": 19,
     "src/server/routers/projection/strategy.ts": 79,
     "src/server/routers/projection/tax-optimization.ts": 433,
     "src/server/routers/retirement/index.ts": 15,
