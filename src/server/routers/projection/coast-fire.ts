@@ -6,12 +6,6 @@ import {
   protectedProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
-import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
-import {
-  prepareEngineInput,
-  prepareProjectionRun,
-  setupNotes,
-} from "@/server/services/projection/projection-run";
 import {
   accumulationOverrideSchema,
   decumulationOverrideSchema,
@@ -20,6 +14,16 @@ import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { zId } from "@/lib/utils/zod-fields";
 import { computeCoastFireSimulation } from "@/server/services/projection/coast-fire";
+import { baselineCoastFire } from "@/server/services/readings/coast-fire";
+
+/** The computeProjection input subset that affects the engine. */
+export const coastFireInputSchema = z.strictObject({
+  decumulationDefaults: decumulationDefaultsInputSchema,
+  accumulationOverrides: accumulationOverrideSchema,
+  decumulationOverrides: decumulationOverrideSchema,
+  selection: profileSelectionSchema.optional(),
+  snapshotId: zId.optional(),
+});
 
 export const coastFireRouter = createTRPCRouter({
   /**
@@ -28,34 +32,8 @@ export const coastFireRouter = createTRPCRouter({
    * first-year spending covers the need (see `findCoastFireAge`).
    */
   computeCoastFire: protectedProcedure
-    .input(
-      z.strictObject({
-        // Mirrors the computeProjection input subset that affects the engine.
-        decumulationDefaults: decumulationDefaultsInputSchema,
-        accumulationOverrides: accumulationOverrideSchema,
-        decumulationOverrides: decumulationOverrideSchema,
-        selection: profileSelectionSchema.optional(),
-        snapshotId: zId.optional(),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
-      const { payload } = await prepareProjectionRun(ctx, {
-        selection: input.selection,
-        snapshotId: input.snapshotId,
-      });
-      const none = { result: null, notes: [] };
-      if (!payload) return none;
-      if (payload.notConfigured)
-        return { ...none, notConfigured: payload.notConfigured };
-
-      const engineInput = await prepareEngineInput(ctx.db, payload, input);
-      const notes = setupNotes([engineInput], []);
-
-      // Today's dollars at the run's own price level; firstYear dates its ages.
-      const { asOfDate, currentAge } = engineInput;
-      const firstYear = { year: asOfDate.getFullYear(), age: currentAge };
-      return { result: findCoastFireAge(engineInput), notes, firstYear };
-    }),
+    .input(coastFireInputSchema)
+    .query(({ ctx, input }) => baselineCoastFire(ctx, input)),
 
   /**
    * Earliest age stopping contributions keeps ≥90% Simulation success: binary search with
@@ -65,12 +43,7 @@ export const coastFireRouter = createTRPCRouter({
   computeCoastFireSimulation: protectedProcedure
     .use(expensiveRateLimitMiddleware)
     .input(
-      z.strictObject({
-        decumulationDefaults: decumulationDefaultsInputSchema,
-        accumulationOverrides: accumulationOverrideSchema,
-        decumulationOverrides: decumulationOverrideSchema,
-        selection: profileSelectionSchema.optional(),
-        snapshotId: zId.optional(),
+      coastFireInputSchema.extend({
         /** Bypass the projection cache and force a fresh search — the explicit "Re-run" action, not the default query path. */
         forceRefresh: z.boolean().optional(),
         /** Read-only cache peek — never runs the (expensive) binary search, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */

@@ -185,6 +185,8 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "projection.computeProjection", input: activeSelection },
   { path: "projection.computeCoastFire", input: activeSelection },
   { path: "projection.computeCoastFireSimulation", input: activeSelection },
+  // After the run above, so the reading weighs its cached answer.
+  { path: "projection.readings.getCoastFire", input: activeSelection },
   {
     path: "projection.computeCoastFireProbe",
     // Five years from now, or the last working year if sooner; a

@@ -183,8 +183,8 @@ export const coastFire = defineTool({
   args: (_input, caller) => planInput(caller),
   shape: (out) => {
     const notes = untrustedAll(out.notes);
-    if (!out.result) {
-      const why = "notConfigured" in out ? out.notConfigured : undefined;
+    if (!out.result || !out.firstYear) {
+      const why = out.notConfigured;
       return { ...notReady(why), notes };
     }
     const r = out.result;
