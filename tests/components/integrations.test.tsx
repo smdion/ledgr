@@ -28,6 +28,7 @@ function defaults(m: TrpcMock) {
     credentials: "none",
     lastSyncedAt: null,
   });
+  m.setQuery("chat.getStatus", { credentials: "none", available: false });
   for (const path of [
     "settings.taxDataSync.setEnabled",
     "settings.taxDataSync.checkNow",

@@ -2,8 +2,8 @@
 
 /**
  * Presentational pieces the integration cards share: the connected-status
- * line, a result message, the unreadable-credentials note, and the SimpleFIN
- * and Tiingo cards' single-secret form and last-synced line.
+ * line, a result message, the unreadable-credentials note, the single-secret
+ * form of the cards that connect with one key, and the last-synced line.
  */
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { Button } from "@/components/ui/button";

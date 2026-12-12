@@ -8,6 +8,7 @@ import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { TiingoCard } from "@/components/settings/integrations-tiingo";
 import { SecCard } from "@/components/settings/integrations-sec";
 import { SimplefinCard } from "@/components/settings/integrations-simplefin";
+import { ChatCard } from "@/components/settings/integrations-chat";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -17,6 +18,7 @@ const CARDS = [
   ["tiingo", TiingoCard, "tiingo.getStatus", "Tiingo key"],
   ["sec", SecCard, "sec.getStatus", "SEC contact"],
   ["simplefin", SimplefinCard, "simplefin.getStatus", "SimpleFIN access URL"],
+  ["anthropic", ChatCard, "chat.getStatus", "Anthropic key"],
 ] as const;
 
 function renderAs(role: "admin" | "viewer", Card: React.ComponentType) {

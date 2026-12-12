@@ -523,6 +523,8 @@ export const PAGES: ManifestPage[] = [
         "sync.getConnection",
         "tiingo.getStatus",
         "budget.listContributionAccountsForLinking",
+        "chat.getStatus",
+        "chat.getSettings",
       ].map((path) => [path, "another Settings tab"]),
     ),
   },

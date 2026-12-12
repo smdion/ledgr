@@ -7,10 +7,10 @@
 import { z } from "zod/v4";
 import { adminProcedure, createTRPCRouter, protectedProcedure } from "../trpc";
 import {
-  getAnthropicApiKey,
   saveAnthropicConnection,
   removeAnthropicConnection,
 } from "@/lib/anthropic/connection";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import { loadChatSettings } from "@/server/data/chat-settings";
 
 export const chatRouter = createTRPCRouter({
@@ -31,10 +31,11 @@ export const chatRouter = createTRPCRouter({
   /** On/off, model and caps as they apply (stored, else the default), for the settings card. */
   getSettings: adminProcedure.query(({ ctx }) => loadChatSettings(ctx.db)),
 
-  /** Whether a readable key is saved, and whether chat is available: a key, chat on, no demo profile. */
+  /** The saved key's status (none, unreadable or ok), and whether chat is available: a readable key, chat on, no demo profile. */
   getStatus: protectedProcedure.query(async ({ ctx }) => {
-    const keySet = (await getAnthropicApiKey(ctx.db)) !== null;
+    const saved = await readStoredCredentials(ctx.db, "anthropic");
     const { enabled } = await loadChatSettings(ctx.db);
-    return { keySet, available: keySet && enabled && !ctx.demoSchema };
+    const available = saved.status === "ok" && enabled && !ctx.demoSchema;
+    return { credentials: saved.status, available };
   }),
 });

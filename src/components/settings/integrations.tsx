@@ -28,6 +28,7 @@ import { SimplefinCard } from "./integrations-simplefin";
 import { TiingoCard } from "./integrations-tiingo";
 import { SecCard } from "./integrations-sec";
 import { TaxDataSyncCard } from "./integrations-tax-data";
+import { ChatCard } from "./integrations-chat";
 import {
   ConnectionStatusLine,
   ConnectionResultMessage,
@@ -503,6 +504,13 @@ function ServiceCard({
 }
 
 const SECTION_KEYS = INTEGRATIONS_SECTIONS.map((s) => s.key);
+const SECTION_CARDS = [
+  ["simplefin", SimplefinCard],
+  ["tiingo", TiingoCard],
+  ["sec", SecCard],
+  ["taxData", TaxDataSyncCard],
+  ["chat", ChatCard],
+] as const;
 
 function NavStatusDot({ connected }: { connected: boolean }) {
   return (
@@ -520,6 +528,7 @@ export function IntegrationsSettings() {
   const { data: tiingoStatus } = trpc.tiingo.getStatus.useQuery();
   const { data: secStatus } = trpc.sec.getStatus.useQuery();
   const { data: taxDataSync } = trpc.settings.taxDataSync.getStatus.useQuery();
+  const { data: chatStatus } = trpc.chat.getStatus.useQuery();
   const [section, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
@@ -538,6 +547,13 @@ export function IntegrationsSettings() {
   }
 
   const activeApi = connection?.activeApi ?? "none";
+  const connectedBySection: Partial<Record<IntegrationsSectionKey, boolean>> = {
+    simplefin: simplefin?.credentials === "ok",
+    tiingo: tiingoStatus?.credentials === "ok",
+    sec: secStatus?.credentials === "ok",
+    taxData: taxDataSync?.enabled,
+    chat: chatStatus?.credentials === "ok",
+  };
 
   return (
     <div className="space-y-6">
@@ -627,17 +643,8 @@ export function IntegrationsSettings() {
                   connected={connection?.[s.key].credentials === "ok"}
                 />
               )}
-              {s.key === "simplefin" && (
-                <NavStatusDot connected={simplefin?.credentials === "ok"} />
-              )}
-              {s.key === "tiingo" && (
-                <NavStatusDot connected={tiingoStatus?.credentials === "ok"} />
-              )}
-              {s.key === "sec" && (
-                <NavStatusDot connected={secStatus?.credentials === "ok"} />
-              )}
-              {s.key === "taxData" && (
-                <NavStatusDot connected={taxDataSync?.enabled ?? false} />
+              {s.key in connectedBySection && (
+                <NavStatusDot connected={connectedBySection[s.key] ?? false} />
               )}
               {s.label}
             </button>
@@ -668,18 +675,11 @@ export function IntegrationsSettings() {
               </div>
             );
           })}
-          <div className={section === "simplefin" ? "space-y-4" : "hidden"}>
-            <SimplefinCard />
-          </div>
-          <div className={section === "tiingo" ? "" : "hidden"}>
-            <TiingoCard />
-          </div>
-          <div className={section === "sec" ? "" : "hidden"}>
-            <SecCard />
-          </div>
-          <div className={section === "taxData" ? "" : "hidden"}>
-            <TaxDataSyncCard />
-          </div>
+          {SECTION_CARDS.map(([key, SectionCard]) => (
+            <div key={key} className={section === key ? "space-y-4" : "hidden"}>
+              <SectionCard />
+            </div>
+          ))}
           {section === "syncBehavior" && <SyncBehaviorSettings />}
         </div>
       </div>

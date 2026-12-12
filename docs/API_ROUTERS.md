@@ -75,12 +75,12 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `chat`
 
-| Procedure          | Kind     | Auth                 | Source    | Description                                                                                      |
-| ------------------ | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------ |
-| `chat.getSettings` | query    | `adminProcedure`     | `chat.ts` | On/off, model and caps as they apply (stored, else the default), for the settings card.          |
-| `chat.getStatus`   | query    | `protectedProcedure` | `chat.ts` | Whether a readable key is saved, and whether chat is available: a key, chat on, no demo profile. |
-| `chat.removeKey`   | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                 |
-| `chat.saveKey`     | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                     |
+| Procedure          | Kind     | Auth                 | Source    | Description                                                                                                               |
+| ------------------ | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `chat.getSettings` | query    | `adminProcedure`     | `chat.ts` | On/off, model and caps as they apply (stored, else the default), for the settings card.                                   |
+| `chat.getStatus`   | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether chat is available: a readable key, chat on, no demo profile. |
+| `chat.removeKey`   | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                          |
+| `chat.saveKey`     | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                              |
 
 ## `contribution`
 
@@ -406,7 +406,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `settings.apiConnections.delete`             | mutation | `adminProcedure`     | `settings/admin.ts`         |                                                                                                                                                             |
 | `settings.apiConnections.list`               | query    | `adminProcedure`     | `settings/admin.ts`         | Admin-only, and never returns `config` (credentials). Connections are written only through each integration's own save, which encrypts and validates.       |
 | `settings.appSettings.delete`                | mutation | `adminProcedure`     | `settings/admin.ts`         |                                                                                                                                                             |
-| `settings.appSettings.list`                  | query    | `protectedProcedure` | `settings/admin.ts`         | Every app setting, by key; the RBAC group keys only for an admin.                                                                                           |
+| `settings.appSettings.list`                  | query    | `protectedProcedure` | `settings/admin.ts`         | Every app setting by key, but chat_usage (each person's chat count); the RBAC keys only for an admin.                                                       |
 | `settings.appSettings.setDismissal`          | mutation | `adminProcedure`     | `settings/admin.ts`         | Dismiss, snooze or restore one recommendation (merged on the server, so two admins changing different items both stick).                                    |
 | `settings.appSettings.upsert`                | mutation | `adminProcedure`     | `settings/admin.ts`         | Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default.                                       |
 | `settings.completeOnboarding`                | mutation | `adminProcedure`     | `settings/onboarding.ts`    | Mark onboarding done; retirement settings saved during it become the first Retirement profile, "Current Retirement", made active.                           |

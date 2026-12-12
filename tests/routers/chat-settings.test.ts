@@ -47,7 +47,7 @@ describe("chat settings", () => {
 
   it("is unavailable with no key, with the defaults in place", async () => {
     expect(await caller().chat.getStatus()).toEqual({
-      keySet: false,
+      credentials: "none",
       available: false,
     });
     expect(await loadChatSettings(ctx.rawDb)).toEqual({
@@ -70,7 +70,7 @@ describe("chat settings", () => {
     expect(JSON.stringify(row)).not.toContain(KEY);
     expect(await getAnthropicApiKey(ctx.rawDb)).toBe(KEY);
     const status = await caller().chat.getStatus();
-    expect(status).toEqual({ keySet: true, available: true });
+    expect(status).toEqual({ credentials: "ok", available: true });
     expect(JSON.stringify(status)).not.toContain(KEY);
   });
 
@@ -91,7 +91,7 @@ describe("chat settings", () => {
       value: false,
     });
     expect(await caller().chat.getStatus()).toEqual({
-      keySet: true,
+      credentials: "ok",
       available: false,
     });
     await caller().settings.appSettings.upsert({
@@ -148,7 +148,7 @@ describe("chat settings", () => {
         (e: { code?: string }) => expect(e.code).toBe("FORBIDDEN"),
       );
       const status = await viewer.caller.chat.getStatus();
-      expect(Object.keys(status).sort()).toEqual(["available", "keySet"]);
+      expect(Object.keys(status).sort()).toEqual(["available", "credentials"]);
       expect(JSON.stringify(status)).not.toContain(KEY);
     } finally {
       viewer.cleanup();
@@ -185,7 +185,7 @@ describe("chat settings", () => {
         .where(eq(schema.apiConnections.service, "anthropic"));
       expect(await getAnthropicApiKey(ctx.rawDb)).toBeNull();
       expect(await caller().chat.getStatus()).toEqual({
-        keySet: false,
+        credentials: "unreadable",
         available: false,
       });
     }
@@ -198,7 +198,7 @@ describe("chat settings", () => {
     expect(await keyRow()).toBeUndefined();
     expect(await getAnthropicApiKey(ctx.rawDb)).toBeNull();
     expect(await caller().chat.getStatus()).toEqual({
-      keySet: false,
+      credentials: "none",
       available: false,
     });
   });
