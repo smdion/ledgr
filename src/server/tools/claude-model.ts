@@ -1,5 +1,5 @@
 /** The chat's model on the Anthropic API: chat.ts's ChatModel over
- *  `client.beta.messages`, with the server-side refusal fallback on. */
+ *  `client.beta.messages`. */
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
@@ -24,9 +24,9 @@ function toolOf(definition: ToolDefinition): Anthropic.Beta.BetaTool {
 }
 
 /**
- * Claude, asked with the household's stored key. A question the model
- * declines is re-run on the model Anthropic names for its refusal
- * category ("default" fallbacks); a decline by every model stays a refusal.
+ * Claude, asked with the household's stored key. The request names no
+ * fallback model, so only a listed model answers and a decline stays a
+ * refusal.
  */
 export function claudeModel(apiKey: string): ChatModel<Block> {
   // Only the stored key signs a request, never a token from the environment.
@@ -42,8 +42,6 @@ export function claudeModel(apiKey: string): ChatModel<Block> {
       client.beta.messages.create({
         ...request,
         tools: request.tools.map(toolOf),
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
       }),
   };
 }

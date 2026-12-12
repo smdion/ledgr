@@ -1,8 +1,8 @@
 /**
  * The chat's Claude model (src/server/tools/claude-model.ts): chat.ts's
- * request goes to `client.beta.messages.create` with the refusal fallback
- * on, and the reply comes back as the SDK gave it. A mocked SDK client
- * only: no network and no real key.
+ * request goes to `client.beta.messages.create` with no refusal fallback,
+ * and the reply comes back as the SDK gave it. A mocked SDK client only:
+ * no network and no real key.
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, vi } from "vitest";
@@ -40,7 +40,7 @@ const request = {
 } satisfies ModelRequest;
 
 describe("claudeModel", () => {
-  it("sends the request with the stored key and the default refusal fallback", async () => {
+  it("sends the request with the stored key and no fallback to another model", async () => {
     const reply = {
       stop_reason: "end_turn",
       content: [
@@ -58,8 +58,6 @@ describe("claudeModel", () => {
         ...tool,
         input_schema: expect.objectContaining({ type: "object" }),
       })),
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
     });
   });
 
