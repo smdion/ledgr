@@ -1,0 +1,186 @@
+/** What each figure of the chat's Projection and Coast FIRE tools means,
+ *  in the Retirement page's words. */
+import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
+import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
+import { RAISE_WORDS } from "@/lib/config/display-labels";
+import type { Meaning } from "./figures";
+
+const DOLLARS =
+  "nominal is in the dollars of its year; today is in today's dollars, deflated by the plan's inflation as the Retirement page does.";
+
+export const RUN =
+  "The Projection: one path at the plan's fixed return rates, from the active profiles' saved settings. Not the Simulation, whose success rate is the Retirement page's headline.";
+
+export const PROJECTION_LEFT_OUT = [
+  "The Simulation's success rate (Portfolio Survival), the Retirement page's headline.",
+  "Portfolio money (savings outside retirement accounts): retirement figures leave it out on purpose.",
+  "Year-by-year rows: the Retirement page shows them.",
+];
+
+export const RETIREMENT_MEANINGS = {
+  holds: {
+    label: "Projection holds",
+    means:
+      "Yes when retirement money lasts to the plan's end and every year's spending is met, at fixed returns. A plan that holds here can still fail in many Simulation trials.",
+    glossary: "Baseline vs Simulation",
+    calculation: "SIM-10",
+  },
+  failureYear: {
+    label: "Fails in",
+    means: "The first year the Projection can't fund spending.",
+    calculation: "SIM-10",
+  },
+  failureReason: {
+    label: "Why it fails",
+    means: "Why that year's spending can't be funded.",
+    calculation: "SIM-10",
+  },
+  withdrawalsStart: {
+    label: "Withdrawals start",
+    means:
+      "The first year of withdrawals: the year the last person with a job retires. Not each person's own retirement year.",
+    calculation: "ENG-04",
+  },
+  retirementYear: {
+    label: "Retires in",
+    means: "This person's own retirement year, from their retirement age.",
+    calculation: "ENG-04",
+  },
+  salaryRaise: {
+    label: RAISE_WORDS.salary,
+    means:
+      "This person's yearly salary raise. Each person has their own. Not set: their salary doesn't grow.",
+    calculation: "ENG-08",
+  },
+  retirementBalanceAtStart: {
+    label: "Retirement money when withdrawals start",
+    means: `Retirement accounts' balance in the year withdrawals start; Portfolio money left out. ${DOLLARS}`,
+    glossary: "Retirement vs Portfolio money",
+    calculation: "ENG-22",
+  },
+  retirementBalanceAtEnd: {
+    label: "Retirement money at the plan's end",
+    means: `Retirement accounts' balance in the plan's last year; Portfolio money left out. ${DOLLARS}`,
+    glossary: "Retirement vs Portfolio money",
+    calculation: "ENG-22",
+  },
+  sustainableWithdrawal: {
+    label: "Sustainable withdrawal (before tax)",
+    means: `Year 1's withdrawal from retirement accounts, before tax: the first retirement year's spending less Social Security, plus the tax on the withdrawal, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. ${DOLLARS}`,
+    calculation: "ENG-26",
+  },
+  retirementBudgetYear1: {
+    label: "Retirement budget, first retirement year",
+    means: `The Retirement budget in the first year of withdrawals, after tax, Social Security included, as a whole year's amount even when that year is part retired. ${DOLLARS}`,
+    glossary: "Retirement budget",
+    calculation: "ENG-23",
+  },
+  runsOutYear: {
+    label: "Retirement money runs out",
+    means:
+      "The year retirement money runs out in the Projection; null when it never does. Running out with no later need unmet still holds (Social Security covers the rest, or the last year spends it down).",
+    calculation: "SIM-10",
+  },
+  accountEmptied: {
+    label: "Account emptied",
+    means: "The year this kind of retirement account is drawn to $0.",
+  },
+  inflation: {
+    label: "Inflation",
+    means:
+      "The plan's inflation rate, one rate for every year, before and after retirement. It grows prices, tax brackets and Social Security.",
+    calculation: "ENG-09",
+  },
+  spendingRaise: {
+    label: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
+    means:
+      'How fast retirement spending grows each year, in dollars, in place of inflation, under this strategy. Not an inflation rate. "follows inflation": spending grows with the plan\'s inflation.',
+    calculation: "ENG-09",
+  },
+  returnNow: {
+    label: "Return rate now",
+    means:
+      "The Projection's yearly return, nominal, from the return table at the primary person's age: the plan's first year. Null: the table has no row there.",
+    calculation: "ENG-06",
+  },
+  returnAfterStart: {
+    label: "Return rate in retirement",
+    means:
+      "The Projection's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start. Null: the table has no row there.",
+    calculation: "ENG-06",
+  },
+  strategy: {
+    label: "Withdrawal strategy",
+    means: "How the Projection sets each retirement year's spending.",
+  },
+  filingStatus: {
+    label: "Filing status",
+    means: "The tax filing status the Projection's years file under.",
+  },
+  filingStatusQss: {
+    label: "Filing status",
+    means:
+      "Qualifying surviving spouse on the household's return; the Projection's years file as Single.",
+    glossary: "QSS",
+  },
+} satisfies Record<string, Meaning>;
+
+export const FAILURE_REASONS: Record<PlanFailureReason, string> = {
+  depleted: "Retirement money runs out while spending is still needed.",
+  penaltyGap:
+    "The money left is locked behind early-withdrawal penalties, so spending falls short.",
+  shortfall: "A year's spending can't be fully funded.",
+};
+
+const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
+  budget: "Year 1 spends the Retirement budget.",
+  budget_anchor:
+    "Year 1 spends the Retirement budget; its withdrawal rate sets the guardrails.",
+  own_percent:
+    "Year 1 withdraws the strategy's own Withdrawal % of the retirement balance.",
+  formula:
+    "Year 1 is set by a formula on the retirement balance (an IRS factor or an age table).",
+};
+const LATER_YEARS: Record<SpendingRule["laterYears"], string> = {
+  raise: "Later years raise last year's spending by the Spending raise.",
+  inflation: "Later years grow spending with inflation, less any decline.",
+  balance: "Later years are sized again from the retirement balance.",
+};
+
+/** A strategy's spending rule in words. */
+export function spendingRuleText(rule: SpendingRule): string {
+  const until =
+    rule.budgetUntil === "rmd_age"
+      ? " Until each owner's RMD age, it spends the Retirement budget grown by inflation."
+      : "";
+  return `${YEAR_ONE[rule.yearOne]} ${LATER_YEARS[rule.laterYears]}${until}`;
+}
+
+export const COAST_MEANINGS = {
+  stopInYear: {
+    label: "Everyone stops contributing in",
+    means:
+      "The first year everyone's contributions and employer match can stop with the Projection still holding to the plan's end.",
+    glossary: "Coast FIRE",
+    calculation: "ENG-30",
+  },
+  sustainableWithdrawal: {
+    label: "Sustainable withdrawal (before tax)",
+    means:
+      "Year 1's withdrawal from retirement accounts, before tax, in this scenario: spending less Social Security, plus tax. Today's dollars.",
+    calculation: "ENG-30",
+  },
+  spending: {
+    label: "Spending in the first retirement year",
+    means:
+      "The strategy's spending in the first year of withdrawals, after tax, in this scenario. Today's dollars.",
+    calculation: "ENG-30",
+  },
+  balanceAtEnd: {
+    label: "Retirement money at the plan's end",
+    means:
+      "Retirement accounts' balance in the plan's last year, in this scenario; Portfolio money left out. Today's dollars.",
+    glossary: "Retirement vs Portfolio money",
+    calculation: "ENG-30",
+  },
+} satisfies Record<string, Meaning>;

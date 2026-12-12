@@ -16,6 +16,7 @@ import {
   viewerSession,
 } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
+import { unexplainedFigures } from "./figure-meanings";
 
 const TOOL_NAMES = [
   "project_retirement",
@@ -24,6 +25,8 @@ const TOOL_NAMES = [
   "budget",
   "coast_fire",
 ];
+/** The tools whose every figure carries its meaning (figure-meanings.ts). */
+const EXPLAINED = ["project_retirement", "coast_fire"];
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -93,17 +96,32 @@ describe("the chat's tools", () => {
     expect(answers.project_retirement).toMatchObject({
       content: {
         ready: true,
-        units: expect.stringContaining("Nominal"),
-        retirementYear: expect.any(Number),
-        atRetirement: { year: expect.any(Number) },
-        assumptionsUsed: {
-          annualInflation: 0.025,
-          retirementSpendingRaise: 0.02,
-          returnRateNow: 0.06,
+        run: expect.stringContaining("Not the Simulation"),
+        withdrawalsStart: { value: expect.any(Number) },
+        people: {
+          rows: [
+            {
+              name: { untrusted: "Test Person" },
+              retirementYear: expect.any(Number),
+              salaryRaise: 0.03,
+            },
+          ],
         },
-        assumptionsNote: expect.stringMatching(
-          /before and after retirement.*is not inflation/,
-        ),
+        retirementBalanceAtStart: {
+          value: { nominal: expect.any(Number), today: expect.any(Number) },
+        },
+        settings: {
+          inflation: {
+            value: 0.025,
+            means: expect.stringMatching(/before and after retirement/),
+          },
+          spendingRaise: {
+            value: 0.02,
+            means: expect.stringContaining("Not an inflation rate"),
+          },
+          returnRateNow: { value: 0.06 },
+          withdrawalStrategy: { value: "Fixed Real" },
+        },
         warnings: expect.any(Array),
       },
     });
@@ -111,6 +129,10 @@ describe("the chat's tools", () => {
     expect(text).not.toMatch(
       /postRetirementInflation|[Pp]ost-?retirement inflation/,
     );
+    // The plan's withdrawal rate drives no budget strategy: not sent.
+    expect(text).not.toContain("withdrawalRate");
+    for (const name of EXPLAINED)
+      expect(unexplainedFigures(answers[name]), name).toEqual([]);
     expect(answers.coast_fire).toMatchObject({
       content: { ready: true, answer: expect.any(String) },
     });
@@ -154,8 +176,37 @@ describe("the chat's tools", () => {
       // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
     } as unknown as Parameters<typeof coastFire.run>[0];
     const content = await coastFire.run(caller, {});
-    expect(content).toMatchObject({ answer: "found", stopInYear: 2035 });
+    expect(content).toMatchObject({
+      answer: expect.stringContaining("later year"),
+      stopInYear: { value: 2035, label: "Everyone stops contributing in" },
+      sustainableWithdrawal: { value: 40000 },
+    });
     expect(JSON.stringify(content)).not.toMatch(/Age|"age"/);
+    expect(unexplainedFigures(content)).toEqual([]);
+  });
+
+  it("answer a retired household's coast_fire with whether the plan holds, not a stop", async () => {
+    const retired = {
+      result: {
+        status: "already_coast",
+        coastFireAge: 70,
+        retired: true,
+        sustainableWithdrawalToday: 40000,
+        projectedExpensesAtRetirementToday: 38000,
+        endRetirementBalanceToday: 250000,
+      },
+      notes: [],
+      firstYear: { year: 2026, age: 70 },
+    };
+    const caller = {
+      projection: { computeCoastFire: async () => retired },
+      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
+    } as unknown as Parameters<typeof coastFire.run>[0];
+    const content = await coastFire.run(caller, {});
+    expect(content).toMatchObject({
+      answer: expect.stringContaining("Projection holds"),
+    });
+    expect(content).not.toHaveProperty("stopInYear");
   });
 
   it("answer an empty household as not set up, never failing", async () => {

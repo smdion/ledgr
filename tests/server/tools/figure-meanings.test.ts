@@ -1,0 +1,55 @@
+/**
+ * The check the chat tools' tests run on each answer (figure-meanings.ts):
+ * a number or yes/no with no meaning fails, as does a meaning naming a
+ * glossary term or CALCULATIONS row the docs don't have.
+ */
+import { describe, it, expect } from "vitest";
+import { figure, table } from "@/server/tools/figures";
+import { unexplainedFigures } from "./figure-meanings";
+
+const meaning = { label: "Net worth", means: "Owned less owed." };
+
+describe("unexplainedFigures", () => {
+  it("fails a bare number or yes/no, wherever it sits", () => {
+    expect(
+      unexplainedFigures({ ready: true, a: 1, b: { c: [false] } }),
+    ).toEqual(["$.a", "$.b.c[0]"]);
+  });
+
+  it("passes a figure, and a table's columns its legend explains", () => {
+    expect(
+      unexplainedFigures({
+        total: figure(5, meaning),
+        years: table({ netWorth: meaning }, [{ name: "x", netWorth: 3 }]),
+      }),
+    ).toEqual([]);
+  });
+
+  it("fails a table column the legend leaves out", () => {
+    expect(
+      unexplainedFigures(
+        table({ netWorth: meaning }, [{ netWorth: 3, cash: 1 }]),
+      ),
+    ).toEqual(["$.rows[0].cash"]);
+  });
+
+  it("fails a glossary term or row the docs don't have", () => {
+    expect(
+      unexplainedFigures({
+        a: figure(1, {
+          ...meaning,
+          glossary: "Coast FIRE",
+          calculation: "ENG-26",
+        }),
+        b: figure(1, {
+          ...meaning,
+          glossary: "No such term",
+          calculation: "XX-1",
+        }),
+      }),
+    ).toEqual([
+      '$.b: glossary term "No such term" is not in GLOSSARY.md',
+      '$.b: row "XX-1" is not in CALCULATIONS.md',
+    ]);
+  });
+});
