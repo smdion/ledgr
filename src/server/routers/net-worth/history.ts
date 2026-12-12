@@ -64,9 +64,11 @@ export const historyProcedures = {
           effectiveIncome: row.effectiveIncome,
           averageAge: row.averageAge,
           combinedAgi: row.combinedAgi,
-          effectiveTaxRate: row.effectiveTaxRate ?? 0,
-          taxesPaid: row.taxesPaid ?? 0,
+          // Null: not recorded (the current year never is until finalized).
+          effectiveTaxRate: row.effectiveTaxRate,
+          taxesPaid: row.taxesPaid,
           isCurrent: row.isCurrent,
+          snapshotDate: row.snapshotDate,
         };
       });
 

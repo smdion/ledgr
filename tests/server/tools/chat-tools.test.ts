@@ -26,8 +26,6 @@ const TOOL_NAMES = [
   "budget",
   "coast_fire",
 ];
-/** The tools whose every figure carries its meaning (figure-meanings.ts). */
-const EXPLAINED = ["project_retirement", "coast_fire", "paycheck", "budget"];
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -132,14 +130,27 @@ describe("the chat's tools", () => {
     );
     // The plan's withdrawal rate drives no budget strategy: not sent.
     expect(text).not.toContain("withdrawalRate");
-    for (const name of EXPLAINED)
+    // Every figure each tool sends carries its meaning (figure-meanings.ts).
+    for (const name of TOOL_NAMES)
       expect(unexplainedFigures(answers[name]), name).toEqual([]);
     expect(answers.coast_fire).toMatchObject({
       content: { ready: true, answer: expect.any(String) },
     });
+    // Unrecorded taxes stay absent, never $0; all accounts aren't "portfolio".
     expect(answers.net_worth_history).toMatchObject({
-      content: { years: expect.arrayContaining([expect.any(Object)]) },
+      content: {
+        years: {
+          rows: expect.arrayContaining([
+            expect.objectContaining({
+              isCurrentYear: true,
+              taxesPaid: null,
+              allAccounts: expect.any(Number),
+            }),
+          ]),
+        },
+      },
     });
+    expect(text).not.toContain('"portfolio":');
     expect(answers.paycheck).toMatchObject({
       content: {
         people: {

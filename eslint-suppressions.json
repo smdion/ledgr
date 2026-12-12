@@ -4793,11 +4793,6 @@
       "count": 4
     }
   },
-  "src/server/routers/net-worth/history.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
   "src/server/routers/net-worth/snapshots.ts": {
     "max-lines-per-function": {
       "count": 1

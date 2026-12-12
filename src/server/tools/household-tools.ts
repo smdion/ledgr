@@ -12,6 +12,7 @@ import {
   PAYCHECK_LEFT_OUT,
   PAYCHECK_MEANINGS as P,
   PERSON_LEGEND,
+  YEAR_LEGEND,
 } from "./household-meanings";
 import {
   LABEL_LIMIT,
@@ -38,28 +39,32 @@ function labelAt(labels: readonly string[], index: number) {
 export const netWorthHistory = defineTool({
   name: "net_worth_history",
   description:
-    "The household's net worth at each year end, the current year as of today: assets, liabilities, portfolio, cash, home value and mortgage, income and taxes paid.",
+    "Call this for net worth and how it changed: each year end's net worth, assets, liabilities, all accounts, cash, home and mortgage, gross income and taxes paid; the current year as of its latest snapshot. Each figure carries its meaning in the table's `legend`.",
   input: z.strictObject({}),
   procedure: "netWorth.listHistory",
   args: () => ({}),
   shape: (out) => ({
-    units:
-      "Dollars as recorded at each year end, not adjusted for inflation. The home is at market value.",
-    years: out.years.map((y) => ({
-      year: y.year,
-      isCurrentYear: y.isCurrent,
-      netWorth: y.netWorth,
-      totalAssets: y.totalAssets,
-      totalLiabilities: y.totalLiabilities,
-      portfolio: y.portfolioTotal,
-      cash: y.cash,
-      homeValue: y.houseValue,
-      mortgageBalance: y.mortgageBalance,
-      otherAssets: y.otherAssets,
-      otherLiabilities: y.otherLiabilities,
-      grossIncome: y.grossIncome,
-      taxesPaid: y.taxesPaid,
-    })),
+    dollars:
+      "Nominal: each year in its own dollars, not adjusted for inflation.",
+    years: table(
+      YEAR_LEGEND,
+      out.years.map((y) => ({
+        year: y.year,
+        isCurrentYear: y.isCurrent,
+        ...(y.isCurrent ? { snapshotDate: y.snapshotDate } : {}),
+        netWorth: y.netWorth,
+        totalAssets: y.totalAssets,
+        totalLiabilities: y.totalLiabilities,
+        allAccounts: y.portfolioTotal,
+        cash: y.cash,
+        homeValue: y.houseValue,
+        mortgageBalance: y.mortgageBalance,
+        otherAssets: y.otherAssets,
+        otherLiabilities: y.otherLiabilities,
+        grossIncome: y.grossIncome,
+        taxesPaid: y.taxesPaid,
+      })),
+    ),
   }),
 });
 
