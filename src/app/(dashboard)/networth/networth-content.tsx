@@ -277,10 +277,10 @@ export function NetWorthContent() {
             )}
           </CardBoundary>
 
-          {/* FI target explanation */}
           <CardBoundary title="Financial Independence">
             <FinancialIndependenceCard
               fiTarget={data.fiTarget}
+              fiTargetYear={data.asOfYear}
               fiProgress={result?.fiProgress ?? null}
               portfolioTotal={portfolioTotal}
               cash={cash}

@@ -8,6 +8,7 @@ import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 
 export function FinancialIndependenceCard({
   fiTarget,
+  fiTargetYear,
   fiProgress,
   portfolioTotal,
   cash,
@@ -15,6 +16,8 @@ export function FinancialIndependenceCard({
   withdrawalRateIsDefault,
 }: {
   fiTarget: number;
+  /** The year whose dollars fiTarget is in. */
+  fiTargetYear: number;
   /** Null with no portfolio snapshot: the target shows, progress doesn't. */
   fiProgress: number | null;
   portfolioTotal: number;
@@ -22,7 +25,7 @@ export function FinancialIndependenceCard({
   withdrawalRate: number;
   withdrawalRateIsDefault?: boolean;
 }) {
-  const projected = useProjectedFiYear(fiTarget, cash);
+  const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
   return (
     <Card
       title={

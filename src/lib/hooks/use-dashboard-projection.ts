@@ -28,10 +28,15 @@ export function useDashboardProjection() {
 }
 
 /**
- * When the live plan reaches the FI number, with today's cash held flat. `fi`
- * is null when it never does; `hasProjection` is false until a projection exists.
+ * When the live plan reaches the FI number (in `fiTargetYear`'s dollars), with
+ * today's cash held flat. `fi` is null when it never does; `hasProjection` is
+ * false until a projection exists.
  */
-export function useProjectedFiYear(fiTargetToday: number, cashToday: number) {
+export function useProjectedFiYear(
+  fiTargetToday: number,
+  cashToday: number,
+  fiTargetYear: number,
+) {
   const { data, isLoading } = useDashboardProjection();
   if (!data?.result)
     return {
@@ -50,7 +55,7 @@ export function useProjectedFiYear(fiTargetToday: number, cashToday: number) {
       years,
       fiTargetToday,
       Number(data.settings.annualInflation),
-      new Date().getFullYear(),
+      fiTargetYear,
     ),
   } as const;
 }

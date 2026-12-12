@@ -148,6 +148,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
 describe("FinancialIndependenceCard smoke", () => {
   const baseProps = {
     fiTarget: 1000000,
+    fiTargetYear: 2026,
     fiProgress: 0.5,
     portfolioTotal: 480000,
     cash: 20000,

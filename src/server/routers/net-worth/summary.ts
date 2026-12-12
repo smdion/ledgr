@@ -59,8 +59,6 @@ export const summaryProcedures = {
 
       if (snapshotData) {
         portfolioTotal = snapshotData.total;
-
-        // Fetch performance accounts for category lookup
         const perfAccounts = await ctx.db
           .select()
           .from(schema.performanceAccounts);
@@ -205,6 +203,8 @@ export const summaryProcedures = {
           ? { year: finalized.year, balance: Number(finalized.balance) }
           : null,
         snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
+        // The year whose dollars fiTarget is in.
+        asOfYear: asOfDate.getFullYear(),
         performanceLastUpdated,
         latestPerformanceYear,
         portfolioTotal,

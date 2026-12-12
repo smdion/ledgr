@@ -187,6 +187,13 @@ describe("netWorth router", () => {
       expect(typeof result.snapshotDate).toBe("string");
     });
 
+    it("dates fiTarget by the current year-end row's year", async () => {
+      const result = await caller.netWorth.computeSummary();
+      const history = await caller.netWorth.listHistory();
+      const current = history.years.find((y) => y.isCurrent);
+      expect(result.asOfYear).toBe(current?.year);
+    });
+
     it("withdrawalRate matches seeded retirement settings", async () => {
       const result = await caller.netWorth.computeSummary();
       expect(typeof result.withdrawalRate).toBe("number");
