@@ -162,6 +162,11 @@ const KEY_AND_LOGS = (
         answer or lookup results.
       </li>
       <li>
+        It also logs whether each answer&rsquo;s figures passed Ledgr&rsquo;s
+        check, and which kind failed: an amount, a percent or a year. It never
+        logs the figures.
+      </li>
+      <li>
         If a lookup fails unexpectedly, Ledgr&rsquo;s error log records the
         error message, which can include stored data.
       </li>

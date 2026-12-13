@@ -3234,6 +3234,7 @@
         "- Ledgr does not save conversations. Closing the panel or reloading the page clears it.",
         "- It keeps each person’s count of questions for the day, for the daily limit.",
         "- The chat logs token counts and error codes, not your question, the answer or lookup results.",
+        "- It also logs whether each answer’s figures passed Ledgr’s check, and which kind failed: an amount, a percent or a year. It never logs the figures.",
         "- If a lookup fails unexpectedly, Ledgr’s error log records the error message, which can include stored data."
       ]
     },
