@@ -68,6 +68,15 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(unsourced).toEqual(["$750"]);
   });
 
+  it("a difference the chat works out itself is unsourced", () => {
+    const { unsourced } = answerProblems(
+      "Net worth rose from $300,000 to $367,070, up $67,070.",
+      [{ netWorth: [300_000, 367_070] }],
+      named("net-worth"),
+    );
+    expect(unsourced).toEqual(["$67,070"]);
+  });
+
   it("one inflation rate stated for before and after retirement isn't a second rate", () => {
     const answer =
       "The Projection uses one inflation rate for every year, before and after retirement: 2.5%.";

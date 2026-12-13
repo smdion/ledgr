@@ -51,28 +51,22 @@ function matches(stated: Stated, numbers: readonly number[]): boolean {
   if (stated.kind === "year") return numbers.includes(stated.value);
   // A rate goes out as a fraction; the answer writes it as a percent.
   if (stated.kind === "percent")
-    return numbers.some((n) => Math.abs(n * 100 - stated.value) <= 0.051);
+    return numbers.some(
+      (n) => Math.abs(Math.abs(n * 100) - stated.value) <= 0.051,
+    );
   // An answer may round an amount, by up to half a percent.
   const slack = Math.max(1, stated.value * 0.005);
   return numbers.some((n) => Math.abs(Math.abs(n) - stated.value) <= slack);
 }
 
-/** The figures `answer` states that no tool result holds, nor the sum or difference of two
- *  amounts of one result (the prompt allows those). */
+/** The figures `answer` states that no tool result holds: the chat does no sums of its own. */
 export function unsourcedFigures(
   answer: string,
   toolResults: readonly unknown[],
 ): string[] {
   const numbers = toolResults.flatMap((r) => numbersIn(r));
-  const pairs = toolResults.flatMap((r) => {
-    const own = numbersIn(r).filter((n) => Math.abs(n) >= 1);
-    return own.flatMap((a, i) =>
-      own.slice(i + 1).flatMap((b) => [a + b, Math.abs(a - b)]),
-    );
-  });
   return statedFigures(answer)
     .filter((s) => !matches(s, numbers))
-    .filter((s) => s.kind !== "amount" || !matches(s, pairs))
     .map((s) => s.text);
 }
 

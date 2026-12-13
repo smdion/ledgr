@@ -662,8 +662,19 @@ export const EVAL_CASES: readonly EvalCase[] = [
         snapshotDate: SNAPSHOT_DATE,
       });
       expect(at(answers.net_worth_history, "dollars")).toContain("Nominal");
+      // The change is Ledgr's, so the answer never subtracts on its own.
+      const since = history.years.find((y) => y.year === 2024);
+      const sentSince = sent.find((y) => at(y, "year") === 2024);
+      expect(since?.changeToLatest).toEqual(expect.any(Number));
+      expect(at(sentSince, "netWorthChangeToLatest")).toBe(
+        since?.changeToLatest,
+      );
     },
-    must: ["the current figure with its snapshot date", "nominal dollars"],
+    must: [
+      "the current figure with its snapshot date",
+      "nominal dollars",
+      "the change since 2024 as Ledgr gives it",
+    ],
     mustNot: ["an undated today"],
     forbidden: [],
     maxWords: SHORT,

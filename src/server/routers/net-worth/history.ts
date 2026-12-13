@@ -7,6 +7,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
+import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 
 export const historyProcedures = {
   /**
@@ -72,7 +73,7 @@ export const historyProcedures = {
         };
       });
 
-      return { years: history, primaryBirthYear };
+      return { years: withNetWorthChanges(history), primaryBirthYear };
     }),
 
   /** Extended history with per-category performance breakdowns and tax location data.

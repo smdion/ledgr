@@ -44,6 +44,10 @@ import {
 } from "@/components/historical/cells";
 import type { HIItem, OAItem } from "@/components/historical/cells";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
+import {
+  withNetWorthChanges,
+  type NetWorthChange,
+} from "@/lib/pure/net-worth/year-end-change";
 
 // All possible portfolio breakdown columns from config
 const ALL_portfolioBreakdownCols = getAllCategories().map((cat) => ({
@@ -141,10 +145,10 @@ export function HistoricalContent() {
   }
 
   const { history, notes, personIdByName } = data;
-  const sorted = [...history].sort((a, b) => b.year - a.year);
+  const sorted = withNetWorthChanges(history).sort((a, b) => b.year - a.year);
   const latest = sorted[0]!;
   const earliest = sorted[sorted.length - 1]!;
-  const totalGrowth = latest.netWorth - earliest.netWorth;
+  const totalGrowth = earliest.changeToLatest;
   const peopleNames = Array.from(
     new Set(history.flatMap((h) => Object.keys(h.salaries))),
   );
@@ -348,7 +352,7 @@ function HistoricalTable({
   onUpsertNote,
   isSaving,
 }: {
-  rows: HistoricalRow[];
+  rows: (HistoricalRow & NetWorthChange)[];
   peopleNames: string[];
   personIdByName: Record<string, number>;
   hiddenGroups: Set<ColumnGroup>;
@@ -566,14 +570,9 @@ function HistoricalTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => {
-            const prev = rows[i + 1];
-            const dollarChange = prev ? row.netWorth - prev.netWorth : null;
-            const percentChange =
-              prev && prev.netWorth !== 0
-                ? (row.netWorth - prev.netWorth) / Math.abs(prev.netWorth)
-                : null;
-
+          {rows.map((row) => {
+            const dollarChange = row.change;
+            const percentChange = row.changePercent;
             return (
               <tr
                 key={row.year}

@@ -156,6 +156,24 @@ export const YEAR_LEGEND = {
     means: `Everything owned less everything owed, ${AT_YEAR_END}. The home counts at its market value.`,
     calculation: "HH-22",
   },
+  netWorthChange: {
+    label: "Change",
+    means:
+      "Net worth's change in dollars since the year before it, as the Trends page's Year-over-Year History shows it. Null for the first year.",
+    calculation: "HH-21",
+  },
+  netWorthChangePercent: {
+    label: "Change %",
+    means:
+      "That change as a fraction of the year before's net worth. Null for the first year, or when that net worth was 0.",
+    calculation: "HH-21",
+  },
+  netWorthChangeToLatest: {
+    label: "Change to the latest year",
+    means:
+      "Net worth's change in dollars from this year to the latest year in the table, as the Historical page's Total Growth gives it from the first year. 0 for the latest year.",
+    calculation: "HH-21",
+  },
   totalAssets: {
     label: "Assets",
     means: `All accounts, cash, the home and other assets, ${AT_YEAR_END}.`,
