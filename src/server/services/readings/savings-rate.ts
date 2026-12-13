@@ -5,19 +5,17 @@
 import { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import {
-  SK_HIGH_INCOME_THRESHOLD,
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
   SK_SAVINGS_RATE_THRESHOLDS,
 } from "@/lib/constants/settings-keys";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
-import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
 import { zId } from "@/lib/utils/zod-fields";
 import type { RequestScope } from "@/server/data/request-scope";
 import { zContributionSummaryInput } from "@/server/services/contributions/summary";
 import { sharedContributionSummary } from "@/server/services/contributions/shared-summary";
 import {
-  householdHighIncomeLine,
+  highIncomeLineInEffect,
   requestAppSettings,
 } from "@/server/services/paycheck/high-income-line";
 
@@ -47,10 +45,10 @@ export async function savingsRateReading(
     includePortfolio,
     ...summaryInput
   } = sent ?? {};
-  const [summary, rows, line] = await Promise.all([
+  const [summary, rows, highIncomeLine] = await Promise.all([
     sharedContributionSummary(ctx, summaryInput),
     requestAppSettings(ctx),
-    householdHighIncomeLine(ctx),
+    highIncomeLineInEffect(ctx),
   ]);
   const saved = (key: string) => rows.find((r) => r.key === key)?.value ?? null;
   return {
@@ -61,10 +59,7 @@ export async function savingsRateReading(
       {
         match: saved(SK_SAVINGS_RATE_MATCH),
         includePortfolio: saved(SK_SAVINGS_RATE_INCLUDE_PORTFOLIO),
-        highIncomeLine: effectiveHighIncomeLine(
-          saved(SK_HIGH_INCOME_THRESHOLD),
-          line.threshold,
-        ),
+        highIncomeLine,
         bars: saved(SK_SAVINGS_RATE_THRESHOLDS),
       },
       { viewMode, people, match, includePortfolio },

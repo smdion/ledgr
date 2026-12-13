@@ -1,10 +1,14 @@
 /**
  * The default high-income line for this household (lib/pure/paycheck/high-income-line.ts)
  * — from this year's filing status, the same resolver the paycheck and caps
- * use. The saved setting is applied by the client hook and the savings rate reading.
+ * use. The saved setting is applied by the client hook and highIncomeLineInEffect.
  */
 import * as schema from "@/lib/db/schema";
-import { defaultHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
+import { SK_HIGH_INCOME_THRESHOLD } from "@/lib/constants/settings-keys";
+import {
+  defaultHighIncomeLine,
+  effectiveHighIncomeLine,
+} from "@/lib/pure/paycheck/high-income-line";
 import { getAllPeople } from "@/server/data/people";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
@@ -43,4 +47,15 @@ export function householdHighIncomeLine(ctx: Ctx) {
   };
   if (!shared) return build();
   return scope.share(`high-income-line:${JSON.stringify(scope.today)}`, build);
+}
+
+/** The line in effect on the server: the saved setting when set, else the household's
+ *  default. The savings rate reading and the milestones read it. */
+export async function highIncomeLineInEffect(ctx: Ctx) {
+  const [rows, line] = await Promise.all([
+    requestAppSettings(ctx),
+    householdHighIncomeLine(ctx),
+  ]);
+  const saved = rows.find((r) => r.key === SK_HIGH_INCOME_THRESHOLD);
+  return effectiveHighIncomeLine(saved?.value ?? null, line.threshold);
 }

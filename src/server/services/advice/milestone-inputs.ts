@@ -4,8 +4,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { log } from "@/lib/logger";
-import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
-import { householdHighIncomeLine } from "@/server/services/paycheck/high-income-line";
+import { highIncomeLineInEffect } from "@/server/services/paycheck/high-income-line";
 import {
   resolveProfileSelection,
   summaryProfileIdsInput,
@@ -19,7 +18,6 @@ import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
 import {
-  SK_HIGH_INCOME_THRESHOLD,
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CHECKPOINT_SOURCE,
   SK_MILESTONE_CUSTOM_GOALS,
@@ -302,12 +300,6 @@ export async function activeMilestoneInput(ctx: {
   db: Db;
   scope: RequestScope;
 }) {
-  const settingRows = await ctx.db
-    .select()
-    .from(schema.appSettings)
-    .where(inArray(schema.appSettings.key, [SK_HIGH_INCOME_THRESHOLD]));
-  const setting = (key: string) =>
-    settingRows.find((r) => r.key === key)?.value ?? null;
   const may = (read: keyof typeof MILESTONE_INPUT_PERMISSION) =>
     ctx.scope.can(MILESTONE_INPUT_PERMISSION[read]);
   // The page's profile ids, else the active ones.
@@ -320,7 +312,7 @@ export async function activeMilestoneInput(ctx: {
     holdings,
     buyingMonths,
     goals,
-    line,
+    highIncomeThreshold,
   ] = await Promise.all([
     loadMilestoneInputs(ctx, undefined),
     sharedContributionSummary(ctx, profileIds),
@@ -335,15 +327,12 @@ export async function activeMilestoneInput(ctx: {
     may("brokerageGoals")
       ? orNull("brokerageGoals", listBrokerageGoals(ctx))
       : null,
-    householdHighIncomeLine(ctx),
+    highIncomeLineInEffect(ctx),
   ]);
   return buildMilestoneInput({
     inputs,
     contributions,
-    highIncomeThreshold: effectiveHighIncomeLine(
-      setting(SK_HIGH_INCOME_THRESHOLD),
-      line.threshold,
-    ),
+    highIncomeThreshold,
     efund: savings.efund,
     mortgage,
     projection: null,
