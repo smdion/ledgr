@@ -1,4 +1,5 @@
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
   baselineNestEgg,
@@ -64,14 +65,9 @@ export function retirementCardFigures(
   );
   // The household's limits, each shared limit counted once.
   const retLimits = sumBy(Object.values(irsGroupLimits), (v) => v);
-  // Sustainable withdrawal in today's dollars, indexed by age from today's.
   const yearsToRet = Math.max(0, retirementAge - currentAge);
   const inflationRate = Number(settings.annualInflation);
-  const sustainableWithdrawal = toTodaysDollars(
-    retirementResult.sustainableWithdrawal,
-    retirementAge,
-    flatDeflator(currentAge, inflationRate),
-  );
+  const sustainableWithdrawal = yearOneWithdrawal(retirementResult)?.today;
   // Already retired: the figure is today's, so the label says today's age.
   const nestEggAge = Math.max(retirementAge, currentAge);
   // Simulated when the Retirement page has run one for these inputs, else

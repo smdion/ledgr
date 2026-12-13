@@ -194,6 +194,35 @@ describe("RetirementCard dashboard cache-peek features", () => {
     expect(screen.getByText("Last simulation run")).toBeInTheDocument();
   });
 
+  it("puts year 1's withdrawal in today's dollars from the first year that spends", () => {
+    // The household's withdrawals start in 2030, two years after the primary
+    // person's retirement age (42): four years of inflation, as the chat and
+    // the Retirement page count it.
+    const [first] = engineData.result.projectionByYear as object[];
+    setQuery("projection.computeProjection", {
+      ...engineData,
+      settings: { ...engineData.settings, retirementAge: 42 },
+      result: {
+        ...engineData.result,
+        projectionByYear: [
+          { ...first, phase: "accumulation" },
+          {
+            ...first,
+            phase: "decumulation",
+            year: 2030,
+            age: 44,
+            proRateFraction: 1,
+            priceLevel: 1.03 ** 4,
+          },
+        ],
+      },
+    } as MockOutput<"projection.computeProjection">);
+    render(<RetirementCard />);
+    expect(
+      screen.getByText(formatCurrency(20000 / 1.03 ** 4) + "/yr"),
+    ).toBeInTheDocument();
+  });
+
   it("words Duration from the plan verdict reading, and none before it is in", () => {
     const { unmount } = render(<RetirementCard />);
     expect(screen.queryByText("Duration")).toBeNull();
@@ -257,8 +286,13 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
 });
 
 describe("RetirementCard today's dollars", () => {
-  it("deflates at the engine's inflation rate: a falling price level counts, and a rate past 20% is held at 20%", () => {
-    // $20,000 at 65, 25 years from 40: deflated by (1 + rate)^25.
+  it("deflates the nest egg at the engine's inflation rate: a falling price level counts, and a rate past 20% is held at 20%", () => {
+    // $500,000 at 65, 25 years from 40: deflated by (1 + rate)^25.
+    const saved = engineData.result.projectionByYear;
+    engineData.result.projectionByYear = [
+      ...saved,
+      { ...(saved[0] as object), year: 2051, age: 65 },
+    ];
     try {
       for (const [stored, rate] of [
         ["-0.02", -0.02],
@@ -266,12 +300,13 @@ describe("RetirementCard today's dollars", () => {
       ] as const) {
         engineData.settings.annualInflation = stored;
         const { unmount } = render(<RetirementCard />);
-        const today = formatCurrency(20_000 / (1 + rate) ** 25);
-        expect(screen.getByText(`${today}/yr`)).toBeInTheDocument();
+        const today = formatCurrency(500_000 / (1 + rate) ** 25);
+        expect(screen.getByText(today)).toBeInTheDocument();
         unmount();
       }
     } finally {
       engineData.settings.annualInflation = "0.03";
+      engineData.result.projectionByYear = saved;
     }
   });
 });

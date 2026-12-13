@@ -53,7 +53,7 @@
     "src/components/dashboard/contributions-card.tsx": 574,
     "src/components/dashboard/linked-balance-card.tsx": 428,
     "src/components/dashboard/living-costs-card.tsx": 593,
-    "src/components/dashboard/retirement-card-figures.ts": 117,
+    "src/components/dashboard/retirement-card-figures.ts": 113,
     "src/components/dashboard/retirement-card-plan-rows.tsx": 52,
     "src/components/dashboard/retirement-card-rows.tsx": 90,
     "src/components/dashboard/retirement-card-stats.tsx": 197,

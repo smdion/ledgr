@@ -8,6 +8,7 @@ import {
 } from "@/lib/config/stored-withdrawal-strategy";
 import { firstSpendingYear, yearlyRate } from "@/lib/pure/engine";
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
+import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
   clampInflationRate,
@@ -52,6 +53,7 @@ export const projectRetirement = defineTool({
       nominal: amount,
       today: roundToCents(toTodaysDollars(amount, year, deflator)),
     });
+    const yearOne = yearOneWithdrawal(result);
     const strategyKey = runningStrategyKey(settings.withdrawalStrategy);
     const strategy = runningStrategyConfig(strategyKey);
     const params = buildStrategyParams(settings)[strategyKey] ?? {};
@@ -79,9 +81,9 @@ export const projectRetirement = defineTool({
           M.retirementBalanceAtStart,
         ),
       sustainableWithdrawal:
-        spends &&
+        yearOne &&
         figure(
-          dollars(result.sustainableWithdrawal, spends.year),
+          { ...yearOne, today: roundToCents(yearOne.today) },
           M.sustainableWithdrawal,
         ),
       retirementBudgetYear1:

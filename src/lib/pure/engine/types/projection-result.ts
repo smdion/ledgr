@@ -548,8 +548,8 @@ export type ProjectionResult = RunAccountFacts & {
    *  remains is a shortfall, not depletion. */
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
-  /** Sustainable annual withdrawal at retirement (portfolio × withdrawal rate).
-   *  Not what any strategy actually spends — a reference "4%-rule-style" figure. */
+  /** The first spending year's withdrawal before tax, as a yearly rate, in that year's
+   *  dollars. With no spending year, the balance × withdrawal rate reference. */
   sustainableWithdrawal: number;
   /** Stated retirement need (decumulationAnnualExpenses) inflated to the first decumulation year,
    *  before any strategy adjusts it; null when the plan never retires. Checks spending against real need. */

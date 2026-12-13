@@ -129,7 +129,7 @@ function RetirementCardImpl() {
             <TaxRoomRow taxAdvSpace={taxAdvSpace} />
             <div className="border-subtle my-1 border-t" />
             <RetirementBudgetRow retirementBudget={retirementBudget} />
-            {sustainableWithdrawal > 0 &&
+            {!!sustainableWithdrawal &&
               renderWithdrawalRow(settings, sustainableWithdrawal)}
             {coastFire &&
               coastFire.leads !== "none" &&
