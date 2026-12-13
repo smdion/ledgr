@@ -321,6 +321,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           <>
             <div
               className={`text-xl font-bold tabular-nums ${depl ? "text-red-500" : "text-green-500"}`}
+              title={depl ? state.yearText(depl.year) : undefined}
             >
               {depl ? String(depl.year) : "Lasts ✓"}
             </div>
@@ -333,7 +334,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         )}
       </KpiCard>
 
-      {/* Coast FIRE — 4th card in deterministic mode */}
       <CoastFireCard input={debouncedBaseInput} />
     </div>
   );

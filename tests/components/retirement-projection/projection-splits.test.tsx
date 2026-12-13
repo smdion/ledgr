@@ -281,8 +281,13 @@ describe("ProjectionHeroKpis", () => {
     const { ProjectionHeroKpis } =
       await import("@/components/retirement-projection/projection-hero-kpis");
     verdict(undefined, { year: 2061, age: 71, reason: "depleted" });
-    render(<ProjectionHeroKpis state={baseMockState({ result: minResult })} />);
-    expect(screen.getByText("2061")).toBeInTheDocument();
+    const yearText = (year: number) => `${year} (Alex ${year - 1990})`;
+    render(
+      <ProjectionHeroKpis
+        state={baseMockState({ result: minResult, yearText })}
+      />,
+    );
+    expect(screen.getByText("2061")).toHaveAttribute("title", "2061 (Alex 71)");
     expect(screen.getByText("Runs out then")).toBeInTheDocument();
   });
 

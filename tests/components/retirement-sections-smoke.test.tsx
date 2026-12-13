@@ -38,6 +38,7 @@ import { SocialSecuritySection } from "@/components/retirement/sections/social-s
 import { ClaimingAgeExplorer } from "@/components/retirement/sections/claiming-age-explorer";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
 import { IncomeSection } from "@/components/retirement/sections/income";
+import { TimelineSection } from "@/components/retirement/sections/timeline";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   makePersonSettings,
@@ -610,5 +611,28 @@ describe("isEditable={false} gating (Group B)", () => {
     // renders a bare <span>, no input, no button role).
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+});
+
+describe("TimelineSection", () => {
+  it("names every person's age in the year withdrawals start, on hover", () => {
+    render(
+      <TimelineSection
+        settings={baseSettings}
+        currentYear={2026}
+        perPersonSettings={[
+          makePersonSettings({ personId: 1, name: "Alex", birthYear: 1980 }),
+          makePersonSettings({ personId: 2, name: "Sam", birthYear: 1984 }),
+        ]}
+        handlePerPersonRetirementAge={vi.fn()}
+        handlePerPersonRuleOf55Override={vi.fn()}
+        handleRetirementSettingUpdate={vi.fn()}
+        handleGapYearSetting={vi.fn()}
+        isEditable={true}
+      />,
+    );
+    expect(screen.getByTitle("2040 (Alex 60, Sam 56)")).toHaveTextContent(
+      "2040",
+    );
   });
 });

@@ -156,7 +156,7 @@
     "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 87,
     "src/components/retirement-projection/projection-card/report-controls.tsx": 85,
     "src/components/retirement-projection/projection-card/simulation-settings.tsx": 116,
-    "src/components/retirement-projection/projection-card/slide-panels.tsx": 124,
+    "src/components/retirement-projection/projection-card/slide-panels.tsx": 123,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
@@ -177,7 +177,7 @@
     "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 135,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 84,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 157,
-    "src/components/retirement-projection/simulation/mc-simulation-types.ts": 30,
+    "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 133,
     "src/components/retirement-projection/spending-stability-chart.tsx": 503,
@@ -777,7 +777,7 @@
       "useProjectionQueries": 728
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 243
+      "WithdrawalComparisonCard": 241
     },
     "src/components/retirement/assumptions-band.tsx": {
       "AssumptionsBand": 313

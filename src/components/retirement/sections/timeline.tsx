@@ -8,6 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Toggle } from "@/components/ui/toggle";
+import { planYear } from "@/lib/utils/plan-year";
 import type { Settings, PerPersonSettings, IsEditable } from "./types";
 
 type Props = {
@@ -82,7 +83,13 @@ export function TimelineSection({
             <div>
               <span className="text-muted">Withdrawals start</span>
               <div className="font-medium text-blue-600">
-                {settings.retirementYear}
+                <span
+                  title={
+                    planYear(settings.retirementYear, perPersonSettings).label
+                  }
+                >
+                  {settings.retirementYear}
+                </span>
                 <span className="text-caption text-faint ml-1 font-normal">
                   when the last person with a job retires
                 </span>

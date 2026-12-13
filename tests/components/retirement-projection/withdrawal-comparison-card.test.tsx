@@ -127,6 +127,10 @@ function baseProps({
       asOfYear: 2045,
     },
     dollarMode: "nominal" as const,
+    people: [
+      { name: "Alex", birthYear: 1980 },
+      { name: "Sam", birthYear: 1984 },
+    ],
     onDollarModeChange: vi.fn(),
     inflationRate: 0.03,
     ...overrides,
@@ -158,7 +162,10 @@ describe("WithdrawalComparisonCard", () => {
   it("shows 'Never' for a strategy with no depletion age and the age for one that has it", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
     expect(screen.getByText("Never")).toBeInTheDocument();
-    expect(screen.getByText("2068")).toBeInTheDocument();
+    expect(screen.getByText("2068")).toHaveAttribute(
+      "title",
+      "2068 (Alex 88, Sam 84): Retirement money runs out",
+    );
   });
 
   it("shows what the runs left out in an amber box, as the Simulation shows its warnings", () => {

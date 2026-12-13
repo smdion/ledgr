@@ -4,7 +4,9 @@ import { AssumptionRow } from "./assumption-row";
 import { InflationRiskRow, withdrawalRateRows } from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
 import { SpendingRaiseRow } from "./simulation-raise";
+import { ScenarioYears } from "./scenario-years";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { YOUR_INFLATION_ROW } from "@/lib/config/display-labels/simulation";
 
 export type ScenarioInputsProps = {
@@ -14,6 +16,7 @@ export type ScenarioInputsProps = {
   firstBand: { year: number; age: number } | undefined;
   inputs: SimulationInputs;
   numTrials: number;
+  people: readonly PlanPerson[];
   onInflationRiskChange: ((stdDev: number) => void) | undefined;
   setDraftInflationStdDev: Dispatch<SetStateAction<string>>;
   setEditingInflation: Dispatch<SetStateAction<boolean>>;
@@ -23,21 +26,18 @@ export function ScenarioInputs({
   firstBand,
   inputs,
   numTrials,
+  people,
   ...inflationRiskEdit
 }: ScenarioInputsProps) {
   const year = (age: number) =>
-    firstBand ? String(yearOfPlanAge(firstBand, age)) : "—";
+    firstBand && planYear(yearOfPlanAge(firstBand, age), people);
   return (
     <div>
       <div className="text-label text-muted mb-1 font-medium">
         Scenario Inputs
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs md:grid-cols-4">
-        <AssumptionRow
-          label="Withdrawals Start"
-          value={year(inputs.retirementAge)}
-        />
-        <AssumptionRow label="Projection Through" value={year(inputs.endAge)} />
+        <ScenarioYears year={year} inputs={inputs} />
         <AssumptionRow
           label="Trials"
           value={numTrials.toLocaleString()}

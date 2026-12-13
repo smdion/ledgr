@@ -180,7 +180,6 @@ export function RetirementContent() {
         />
       </div>
 
-      {/* Page-level tabs */}
       <RetirementPageTabs
         pageTab={pageTab}
         setPageTab={setPageTab}
@@ -258,6 +257,7 @@ export function RetirementContent() {
           <WithdrawalComparisonCard
             comparison={comparisonData}
             dollarMode={dollarMode}
+            people={peopleLookup}
             onDollarModeChange={setDollarMode}
             inflationRate={parseFloat(settings.annualInflation)}
             analyzerInput={comparisonInput}

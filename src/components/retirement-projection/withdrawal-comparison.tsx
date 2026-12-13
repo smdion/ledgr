@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
 import { simulationToneClass } from "@/lib/config/simulation-bar";
 import {
@@ -37,6 +38,7 @@ type AnalyzerInput = {
 type Props = {
   comparison: StrategyComparison;
   dollarMode: DollarBasis;
+  people: readonly PlanPerson[];
   onDollarModeChange: (mode: DollarBasis) => void;
   inflationRate: number;
   analyzerInput?: AnalyzerInput;
@@ -45,6 +47,7 @@ type Props = {
 export function WithdrawalComparisonCard({
   comparison,
   dollarMode,
+  people,
   onDollarModeChange,
   inflationRate,
   analyzerInput,
@@ -54,7 +57,6 @@ export function WithdrawalComparisonCard({
   const [chartMetric, setChartMetric] =
     useState<ChartMetric>("retirementBalance");
   const [analyzerEnabled, setAnalyzerEnabled] = useState(false);
-
   const analyzerQuery = trpc.projection.computeStrategyAnalysis.useQuery(
     analyzerInput ?? {},
     { enabled: analyzerEnabled && !!analyzerInput },
@@ -171,13 +173,13 @@ export function WithdrawalComparisonCard({
                     <td className="text-faint px-2 py-1.5 text-right tabular-nums">
                       {s.failureYear != null ? (
                         <span
-                          title={
+                          title={`${planYear(s.failureYear, people).label}: ${
                             s.failureReason === "depleted"
                               ? "Retirement money runs out"
                               : s.failureReason === "penaltyGap"
                                 ? "Money locked by early-withdrawal penalties"
                                 : "Spending can't be fully funded"
-                          }
+                          }`}
                         >
                           {s.failureYear}
                         </span>
@@ -268,7 +270,6 @@ export function WithdrawalComparisonCard({
         </div>
       }
 
-      {/* Chart */}
       <StrategyComparisonChart
         chartMetric={chartMetric}
         setChartMetric={setChartMetric}
@@ -276,7 +277,6 @@ export function WithdrawalComparisonCard({
         strategies={strategies}
         activeStrategy={activeStrategy}
       />
-      {/* Strategy Analyzer — opt-in */}
       <StrategyAnalyzer
         analyzerEnabled={analyzerEnabled}
         setAnalyzerEnabled={setAnalyzerEnabled}

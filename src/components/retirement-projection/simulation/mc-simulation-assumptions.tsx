@@ -15,11 +15,13 @@ import { CorrelationSection } from "./mc-correlation-section";
 import { AssumptionsToggle } from "./mc-assumptions-toggle";
 import { PresetMultipliers } from "./mc-preset-multipliers";
 import { useSimulationAssumptionDrafts } from "./use-simulation-assumption-drafts";
+import type { PlanPerson } from "@/lib/utils/plan-year";
 
 export function SimulationAssumptions({
   firstBand,
   inputs,
   numTrials,
+  people,
   onAssetClassOverridesChange,
   assetClassOverrides,
   fanBandRange = "p25-p75",
@@ -31,6 +33,7 @@ export function SimulationAssumptions({
   firstBand: { year: number; age: number } | undefined;
   inputs: SimulationInputs;
   numTrials: number;
+  people: readonly PlanPerson[];
   onAssetClassOverridesChange?: (overrides: AssetClassOverride[]) => void;
   assetClassOverrides?: AssetClassOverride[];
   fanBandRange?: "off" | "p25-p75" | "p10-p90" | "p5-p95";
@@ -94,13 +97,13 @@ export function SimulationAssumptions({
             presetColors={presetColors}
           />
 
-          {/* Key scenario inputs — 2 columns on mobile, 4 on desktop */}
           <ScenarioInputs
             draftInflationStdDev={draftInflationStdDev}
             editingInflation={editingInflation}
             firstBand={firstBand}
             inputs={inputs}
             numTrials={numTrials}
+            people={people}
             onInflationRiskChange={onInflationRiskChange}
             setDraftInflationStdDev={setDraftInflationStdDev}
             setEditingInflation={setEditingInflation}
@@ -133,7 +136,6 @@ export function SimulationAssumptions({
 
           <PresetMultipliers inputs={inputs} />
 
-          {/* Return clamp bounds */}
           <ReturnClampSection
             draftClampMax={draftClampMax}
             draftClampMin={draftClampMin}
@@ -145,12 +147,10 @@ export function SimulationAssumptions({
             setEditingClamps={setEditingClamps}
           />
 
-          {/* Correlation matrix */}
           <CorrelationSection inputs={inputs} />
         </div>
       )}
 
-      {/* Outcome Distribution — detail metrics moved here from inline KPIs */}
       <OutcomeDistributionPanel outcomeDistribution={outcomeDistribution} />
     </div>
   );

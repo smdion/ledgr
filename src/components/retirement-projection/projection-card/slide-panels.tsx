@@ -90,6 +90,7 @@ export function ProjectionSlidePanels({
             firstBand={mcQuery.data.result.percentileBands[0]}
             inputs={mcQuery.data.simulationInputs}
             numTrials={mcQuery.data.result.numTrials}
+            people={state.planPeople}
             onAssetClassOverridesChange={(overrides) => {
               setSimulationAssetClassOverrides(overrides);
               updateAssetClassOverrides.mutate(overrides);
@@ -112,8 +113,6 @@ export function ProjectionSlidePanels({
               ...simulationDollars(mcQuery.data.result, dollarMode),
               sustainableWithdrawalPV:
                 mcQuery.data.result.distributions.sustainableWithdrawalPV,
-              failureAge:
-                mcQuery.data.result.distributions.failureAge ?? undefined,
               computeTimeMs: mcQuery.data.result.computeTimeMs,
             }}
           />

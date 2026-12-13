@@ -30,6 +30,10 @@ vi.mock("@/components/ui/help-tip", () => ({
 
 // A run whose first year is 2020, at age 45 (baseInputs' current age).
 const FIRST_BAND = { year: 2020, age: 45 };
+const PEOPLE = [
+  { name: "Alex", birthYear: 1975 },
+  { name: "Sam", birthYear: 1979 },
+];
 
 function baseInputs(
   overrides: Partial<SimulationInputs> = {},
@@ -79,6 +83,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "guyton_klinger" })}
         numTrials={200}
+        people={PEOPLE}
       />,
     );
     const trigger = screen.getByTitle(
@@ -100,6 +105,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "constant_percentage" })}
         numTrials={200}
+        people={PEOPLE}
       />,
     );
     expect(
@@ -115,6 +121,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "rmd_spending" })}
         numTrials={200}
+        people={PEOPLE}
       />,
     );
     expect(
@@ -128,6 +135,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         firstBand={FIRST_BAND}
         inputs={baseInputs()}
         numTrials={200}
+        people={PEOPLE}
       />,
     );
     expect(
@@ -143,6 +151,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "retired_strategy" })}
         numTrials={200}
+        people={PEOPLE}
       />,
     );
     expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
@@ -156,6 +165,7 @@ describe("SimulationAssumptions — Scenario Inputs years", () => {
       <SimulationAssumptions
         inputs={baseInputs()}
         numTrials={200}
+        people={PEOPLE}
         firstBand={FIRST_BAND}
       />,
     );
@@ -163,11 +173,25 @@ describe("SimulationAssumptions — Scenario Inputs years", () => {
     expect(screen.getByText("2070")).toBeInTheDocument();
   });
 
+  it("each year names every person's age on hover", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs()}
+        numTrials={200}
+        people={PEOPLE}
+        firstBand={FIRST_BAND}
+      />,
+    );
+    expect(screen.getByTitle("2040 (Alex 65, Sam 61)")).toBeInTheDocument();
+    expect(screen.getByTitle("2070 (Alex 95, Sam 91)")).toBeInTheDocument();
+  });
+
   it("a run with no years shows both as missing", () => {
     render(
       <SimulationAssumptions
         inputs={baseInputs()}
         numTrials={200}
+        people={PEOPLE}
         firstBand={undefined}
       />,
     );
