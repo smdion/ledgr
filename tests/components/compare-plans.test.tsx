@@ -112,6 +112,26 @@ describe("ComparePlans", () => {
     expect(screen.getByText("$12,000")).toBeInTheDocument(); // left over
     expect(screen.getByText("through the projection")).toBeInTheDocument();
   });
+  it("shows year 1's withdrawal in today's dollars, by that year's price level", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
+    setQuery(PROJECTION, {
+      result: {
+        sustainableWithdrawal: 80000,
+        projectionByYear: [
+          { year: 2040, phase: "decumulation", priceLevel: 1.25 },
+        ],
+      },
+    });
+    render(<ComparePlans />);
+    expect(screen.getByText("$64,000")).toBeInTheDocument();
+    expect(screen.queryByText("$80,000")).not.toBeInTheDocument();
+  });
   it("the Plan in use runs exactly the dashboard's projection (same cached run)", () => {
     // The earlier test's answers stay registered, as they did before.
     figures();

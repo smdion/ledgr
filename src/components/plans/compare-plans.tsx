@@ -5,6 +5,7 @@
  * procedures run with that Plan's profiles (an empty slot uses the active profile of that kind).
  */
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
@@ -81,6 +82,8 @@ function PlanColumn({
     summary?.netMonthlyIncome != null ? summary.netMonthlyIncome * 12 : null;
   const spending = summary?.weightedAnnualTotal ?? null;
   const result = projection.data?.result ?? null;
+  // Null when no year spends: the figure is then missing, not $0.
+  const yearOne = result && yearOneWithdrawal(result);
   const money = (v: number | null) =>
     v == null ? (budget.isLoading ? "…" : "—") : formatCurrency(v, 0);
 
@@ -130,13 +133,13 @@ function PlanColumn({
           label={
             <>
               Sustainable withdrawal
-              <HelpTip text="Year 1's withdrawal before tax, in the dollars of the year withdrawals start (from the Retirement projection)." />
+              <HelpTip text="Year 1's withdrawal before tax, in today's dollars (from the Retirement projection)." />
             </>
           }
         >
           <span>
-            {result
-              ? formatCurrency(result.sustainableWithdrawal, 0)
+            {yearOne
+              ? formatCurrency(yearOne.today, 0)
               : projection.isLoading
                 ? "…"
                 : "—"}
