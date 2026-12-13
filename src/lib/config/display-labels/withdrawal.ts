@@ -1,8 +1,9 @@
 // The withdrawal reading's words.
 
-/** The name of the median of the Simulation's year 1 withdrawals. */
+/** The name of the median of the Simulation's year 1 withdrawals: the report and the chat
+ *  both read it. */
 export const SIMULATED_SPENDING_LABEL =
-  "Simulated sustainable spending (median)";
+  "Simulated sustainable withdrawal (median, before tax)";
 
 /** Why a withdrawal figure is missing. */
 export const WITHDRAWAL_ABSENT = {

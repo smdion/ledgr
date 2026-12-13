@@ -64,7 +64,9 @@ describe("retirement_withdrawal meets the reading contract", () => {
     expect(shaped).toMatchObject({
       sustainableWithdrawal: { label: "Sustainable withdrawal (before tax)" },
       simulated: {
-        median: { label: "Simulated sustainable spending (median)" },
+        median: {
+          label: "Simulated sustainable withdrawal (median, before tax)",
+        },
       },
     });
     expect(unexplainedFigures(shaped)).toEqual([]);

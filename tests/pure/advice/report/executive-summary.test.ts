@@ -219,7 +219,8 @@ describe("buildExecutiveSummary", () => {
     expect(labels).toContain("Simulation success rate");
     expect(
       summary.keyNumbers.find(
-        (k) => k.label === "Simulated sustainable spending (median)",
+        (k) =>
+          k.label === "Simulated sustainable withdrawal (median, before tax)",
       )?.value,
     ).toMatch(/^\$[\d,.]+ \(today's dollars\)$/);
     expect(summary.narrative).not.toMatch(/holds up|spending level/);
