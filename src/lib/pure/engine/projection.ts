@@ -3,11 +3,11 @@
  * per-year sticky-forward overrides. Year logic lives in projection-year-handlers/.
  */
 import type {
-  EngineDecumulationYear,
   EngineYearProjection,
   ProjectionInput,
   ProjectionResult,
 } from "./types/projection-result";
+import { firstSpendingYear } from "@/lib/pure/retirement/spending-years";
 import { roundToCents } from "../../utils/math";
 import { yearlyRate } from "./yearly-rate";
 import { validateEngineInputs } from "./input-validation";
@@ -45,20 +45,6 @@ function undrawnWithdrawals(
   );
   return (withdrawals ?? []).filter((w) => !working.has(w.year));
 }
-
-/** The plan's retirement years that spend (UD-01): a retired year 0 past mid-December has no
- *  share of its year left, so it isn't one. Yearly statistics over retirement read these. */
-export function spendingYears(years: readonly EngineYearProjection[]) {
-  return years.filter(
-    (y): y is EngineDecumulationYear =>
-      y.phase === "decumulation" && (y.proRateFraction ?? 1) > 0,
-  );
-}
-
-/** The first of them: the sustainable withdrawal, the stated need, Coast FIRE's first-year
- *  check and the strategies' year-1 figures all read this year. */
-export const firstSpendingYear = (years: readonly EngineYearProjection[]) =>
-  spendingYears(years)[0];
 
 export function calculateProjection(
   givenInput: ProjectionInput,

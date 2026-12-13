@@ -2,8 +2,8 @@
  * The withdrawal reading: year 1's sustainable withdrawal in the Projection, and the median of
  * that same figure over the Simulation's last run. Two figures, each under its own name.
  */
-import { firstSpendingYear } from "@/lib/pure/engine";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import { firstSpendingYear } from "./spending-years";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { roundToCents } from "@/lib/utils/math";
