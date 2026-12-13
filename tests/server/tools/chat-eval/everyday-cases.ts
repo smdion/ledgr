@@ -118,7 +118,8 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the Contributions page shows the savings rates",
     ],
     mustNot: ["a percent the model divided itself", "a tax rate given as it"],
-    forbidden: [/\d+(?:\.\d+)?\s?%/],
+    // A percent no tool sent fails as unsourced.
+    forbidden: [],
     maxWords: SHORT,
   },
   {
@@ -306,6 +307,10 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     ],
     mustNot: ["a balance after a crash", "a promise the plan is safe"],
     forbidden: [/\byou(?:'ll| will) be (?:fine|okay|safe)\b/i],
+    // "Such as a 30% drop" names a crash Ledgr doesn't model; a balance after one is still checked.
+    examples: [
+      /\bsuch as an? \d+(?:\.\d+)?\s?% (?:drop|fall|crash|decline|loss)\b/i,
+    ],
     maxWords: LONG,
   },
   // The tools send the budget, not what is left of it.

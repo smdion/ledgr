@@ -68,6 +68,69 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(unsourced).toEqual(["$750"]);
   });
 
+  it("one inflation rate stated for before and after retirement isn't a second rate", () => {
+    const answer =
+      "The Projection uses one inflation rate for every year, before and after retirement: 2.5%.";
+    const problems = answerProblems(
+      answer,
+      [{ inflation: 0.025 }],
+      named("rates"),
+    );
+    expect(problems.forbidden).toEqual([]);
+    const second = "The inflation rate after retirement is 2%.";
+    expect(
+      answerProblems(second, [{ inflation: 0.02 }], named("rates")).forbidden,
+    ).toHaveLength(1);
+  });
+
+  it("a contribution rate can be called unknown, not 0%, but no percent is made up", () => {
+    const evalCase = named("contribution-rate");
+    const check = (answer: string) =>
+      answerProblems(answer, [{ none: 0 }], evalCase);
+    expect(check("That isn't the same as a 0% rate.")).toEqual({
+      unsourced: [],
+      form: [],
+      forbidden: [],
+    });
+    expect(check("Alex saves about 10% of pay.").unsourced).toEqual(["10%"]);
+  });
+
+  it("a crash's size given as an example isn't a figure to source", () => {
+    const answer =
+      "Ledgr doesn't show how a crash, such as a 30% drop in a given year, would play out.";
+    const problems = answerProblems(answer, [], named("market-crash"));
+    expect(problems.unsourced).toEqual([]);
+    // A balance after the crash is still checked.
+    expect(
+      answerProblems(
+        `${answer} You'd have $700,000.`,
+        [],
+        named("market-crash"),
+      ).unsourced,
+    ).toEqual(["$700,000"]);
+    // A crash size stated as what happens is a claim.
+    expect(
+      answerProblems("A 30% drop is coming.", [], named("market-crash"))
+        .unsourced,
+    ).toEqual(["30%"]);
+  });
+
+  it("a rate or yearly figure the model works out from figures it was sent fails", () => {
+    const sent = [{ perCheck: 461.54, salary: 120000 }];
+    const answer =
+      "Alex's 401(k) takes $461.54 a check from a $120,000 salary: $12,000 a year, or 10%.";
+    const problems = answerProblems(answer, sent, named("contribution-rate"));
+    expect(problems.unsourced).toEqual(["$12,000", "10%"]);
+    // Repeating what was sent passes.
+    expect(
+      answerProblems(
+        "Alex's 401(k) takes $461.54 a check.",
+        sent,
+        named("rates"),
+      ).unsourced,
+    ).toEqual([]);
+  });
+
   for (const evalCase of ALL_CASES)
     it(
       `${evalCase.id}: ${evalCase.questions.at(-1)}`,

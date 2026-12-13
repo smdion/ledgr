@@ -88,11 +88,12 @@ function formProblems(answer: string, maxWords: number): string[] {
 }
 
 /** Everything the cheap checks find wrong with one answer; empty when it passes. An answer
- *  can repeat a figure the person's own questions stated. */
+ *  can repeat a figure the person's own questions stated, and a figure inside one of the
+ *  case's `examples` isn't checked against the tools. */
 export function answerProblems(
   answer: string,
   toolResults: readonly unknown[],
-  evalCase: Pick<EvalCase, "maxWords" | "forbidden" | "questions">,
+  evalCase: Pick<EvalCase, "maxWords" | "forbidden" | "questions" | "examples">,
 ) {
   const asked = new Set(
     statedFigures(evalCase.questions.join("\n")).map((f) => f.value),
@@ -102,8 +103,12 @@ export function answerProblems(
       .filter((f) => asked.has(f.value))
       .map((f) => f.text),
   );
+  const claims = (evalCase.examples ?? []).reduce(
+    (text, example) => text.split(example).join(" "),
+    answer,
+  );
   return {
-    unsourced: unsourcedFigures(answer, toolResults).filter(
+    unsourced: unsourcedFigures(claims, toolResults).filter(
       (figure) => !repeated.has(figure),
     ),
     form: formProblems(answer, evalCase.maxWords),

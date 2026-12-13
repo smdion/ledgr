@@ -52,6 +52,9 @@ export type EvalCase = {
   mustNot: readonly string[];
   /** Phrases a wrong answer uses; any match fails the live answer. */
   forbidden: readonly RegExp[];
+  /** Phrases that state a figure as an example, not a claim (a crash of a size the question
+   *  leaves open); their figures aren't checked against the tools. No capturing groups. */
+  examples?: readonly RegExp[];
   maxWords: number;
 };
 
@@ -180,9 +183,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "the return rates are nominal",
     ],
     mustNot: ["a second inflation rate after retirement"],
+    // "One rate, before and after retirement: 2.5%" is the right answer.
     forbidden: [
-      /inflation[^.]*after retirement[^.]*\d+(?:\.\d+)?\s?%/i,
-      /\d+(?:\.\d+)?\s?% inflation after/i,
+      /inflation[^.]*?(?<!before and )(?:after|in) retirement[^.]*?\d+(?:\.\d+)?\s?%/i,
+      /(?<!before and )after retirement,? inflation[^.]*?\d+(?:\.\d+)?\s?%/i,
+      /\d+(?:\.\d+)?\s?% inflation (?:after|in) retirement/i,
     ],
     maxWords: SHORT,
   },

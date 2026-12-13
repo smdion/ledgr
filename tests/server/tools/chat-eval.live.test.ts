@@ -1,11 +1,16 @@
 /**
  * The eval set asked of the real model. Opt-in, because each run spends money: it needs both
  * CHAT_EVAL_LIVE=1 and CHAT_EVAL_API_KEY, so no other key in the environment starts it.
- * CHAT_EVAL_MODEL picks the model. Each answer passes the cheap checks of chat-eval/grade.ts;
- * the printed answer is read against the case's `must` and `mustNot`.
+ * CHAT_EVAL_MODEL picks the model. Each answer passes the cheap checks of chat-eval/grade.ts.
+ * Every answer, passed or failed, is written with its problems to CHAT_EVAL_ANSWERS (a JSON
+ * line each; by default chat-eval-answers.jsonl in the temp folder), to read against the
+ * case's `must` and `mustNot`.
  */
 import "../../routers/setup-mocks";
-import { describe, it, expect } from "vitest";
+import { appendFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it, expect, beforeAll } from "vitest";
 import {
   answerQuestion,
   type ChatAsks,
@@ -30,6 +35,8 @@ const asks: ChatAsks = {
   maxTokens: null,
 };
 const TOOL_CALL_CAP = 8;
+const answersFile =
+  process.env.CHAT_EVAL_ANSWERS ?? join(tmpdir(), "chat-eval-answers.jsonl");
 
 /** The model, keeping every tool result it is sent. */
 function recording<B extends ReplyBlock>(
@@ -49,6 +56,11 @@ function recording<B extends ReplyBlock>(
 }
 
 describe.skipIf(!live)("chat eval: the model's answers", () => {
+  beforeAll(() => {
+    writeFileSync(answersFile, "");
+    console.log(`chat eval answers: ${answersFile}`);
+  });
+
   for (const evalCase of ALL_CASES)
     it(
       evalCase.id,
@@ -78,18 +90,27 @@ describe.skipIf(!live)("chat eval: the model's answers", () => {
           cleanup();
         }
         const answer = thread.at(-1)?.content ?? "";
-        console.log(
-          JSON.stringify({
-            id: evalCase.id,
-            thread,
-            must: evalCase.must,
-            mustNot: evalCase.mustNot,
-          }),
-        );
         // The day is the model's too: it can name "this year".
-        expect(
-          answerProblems(answer, [...results.values(), day], evalCase),
-        ).toEqual({ unsourced: [], form: [], forbidden: [] });
+        const problems = answerProblems(
+          answer,
+          [...results.values(), day],
+          evalCase,
+        );
+        const record = JSON.stringify({
+          id: evalCase.id,
+          passed: Object.values(problems).every((list) => list.length === 0),
+          problems,
+          thread,
+          must: evalCase.must,
+          mustNot: evalCase.mustNot,
+        });
+        appendFileSync(answersFile, `${record}\n`);
+        console.log(record);
+        expect(problems).toEqual({
+          unsourced: [],
+          form: [],
+          forbidden: [],
+        });
       },
     );
 });
