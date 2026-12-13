@@ -96,7 +96,7 @@ import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bu
 import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { earlyAccessSlices } from "@/lib/pure/accounts/early-access";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
-import { buildBuckets } from "@/app/(dashboard)/tax-buckets/tax-buckets-grouping";
+import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { accountDisplayName } from "@/lib/utils/format";
 import {

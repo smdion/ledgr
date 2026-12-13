@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import type { TaxBucketSnapshotAccount } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
-import { buildBuckets } from "@/app/(dashboard)/tax-buckets/tax-buckets-grouping";
+import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 
 const people = [
   { id: 1, name: "Alex", birthYear: 1987 },

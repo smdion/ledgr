@@ -1,7 +1,7 @@
 import type { UseTRPCQueryResult } from "@trpc/react-query/shared";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { DollarBasis } from "@/lib/config/enum-values";
-import type { buildBuckets } from "./tax-buckets-grouping";
+import type { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { BUCKET_KEYS, BUCKET_META } from "./tax-buckets-grouping";
 import type { trpc, RouterOutputs, RouterError } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";

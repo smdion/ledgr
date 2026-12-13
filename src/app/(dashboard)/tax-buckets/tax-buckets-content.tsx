@@ -17,7 +17,7 @@ import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
 import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
 import { TaxBucketsHeader } from "./tax-buckets-sections";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { buildBuckets } from "./tax-buckets-grouping";
+import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
 export function TaxBucketsContent() {
