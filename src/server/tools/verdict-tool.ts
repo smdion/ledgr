@@ -3,14 +3,14 @@
 import { z } from "zod/v4";
 import { PLAN_VERDICT_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import type { PlanVerdictReading } from "@/lib/pure/retirement/plan-verdict-reading";
-import { figure, planYearFigure, RATES } from "./figures";
-import { defineTool } from "./registry";
 import {
   FAILURE_REASONS,
   notReady,
   RETIREMENT_MEANINGS as M,
-  SIMULATION_MEANINGS as S,
-} from "./retirement-meanings";
+} from "@/server/readings/meanings/retirement-projection";
+import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
+import { figure, planYearFigure, RATES } from "./figures";
+import { defineTool } from "./registry";
 
 /** The Projection's half: whether it holds at fixed returns, and the year it fails. */
 function projectionOf({ baseline }: PlanVerdictReading) {

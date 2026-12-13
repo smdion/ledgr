@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { paycheck } from "@/server/tools/household-tools";
-import { NO_ACTIVE_JOB } from "@/server/tools/household-meanings";
+import { paycheck } from "@/server/tools/paycheck-tool";
+import { NO_ACTIVE_JOB } from "@/server/readings/meanings/contributions";
 import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
 import {
   seedContributionAccount,

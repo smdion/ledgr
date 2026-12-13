@@ -6,14 +6,12 @@ import type {
   CoastFireReading,
   CoastFireWhen,
 } from "@/lib/pure/retirement/coast-fire-reading";
+import { COAST_MEANINGS as C } from "@/server/readings/meanings/coast-fire";
+import { notReady } from "@/server/readings/meanings/retirement-projection";
+import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
 import { figure, planYearFigure, RATES } from "./figures";
 import { NOTE_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
-import {
-  COAST_MEANINGS as C,
-  notReady,
-  SIMULATION_MEANINGS as S,
-} from "./retirement-meanings";
 
 type Today = CoastFireReading["today"];
 

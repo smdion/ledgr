@@ -3,13 +3,13 @@
 import { z } from "zod/v4";
 import { WITHDRAWAL_ABSENT } from "@/lib/config/display-labels/withdrawal";
 import type { WithdrawalReading } from "@/lib/pure/retirement/withdrawal-reading";
-import { figure, planYearFigure } from "./figures";
-import { defineTool } from "./registry";
 import {
   notReady,
   RETIREMENT_MEANINGS as M,
-  SIMULATION_MEANINGS as S,
-} from "./retirement-meanings";
+} from "@/server/readings/meanings/retirement-projection";
+import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
+import { figure, planYearFigure } from "./figures";
+import { defineTool } from "./registry";
 
 /** Year 1's withdrawal at fixed returns, or why there's none. */
 function yearOneOf({ yearOne }: WithdrawalReading) {

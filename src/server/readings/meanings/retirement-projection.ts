@@ -1,15 +1,11 @@
-/** What each figure of the chat's Projection and Coast FIRE tools means,
- *  in the Retirement page's words. */
+/** What each figure of the chat's Projection tool means, in the Retirement
+ *  page's words. */
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
-import {
-  RAISE_WORDS,
-  THE_FIXED_RETURN_PLAN,
-} from "@/lib/config/display-labels";
-import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
+import { RAISE_WORDS } from "@/lib/config/display-labels";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
-import type { Meaning } from "./figures";
+import type { Meaning } from "@/server/tools/figures";
 
 const DOLLARS =
   "nominal is in the dollars of its year; today is in today's dollars, deflated by the plan's inflation as the Retirement page does.";
@@ -182,105 +178,3 @@ export function spendingRuleText(rule: SpendingRule): string {
       : "";
   return `${YEAR_ONE[rule.yearOne]} ${LATER_YEARS[rule.laterYears]}${until}`;
 }
-
-export const SIMULATION_MEANINGS = {
-  successRate: {
-    label: "Portfolio Survival",
-    means:
-      "The share of the Simulation's trials (random returns) in which retirement money lasts while it's needed and every year's spending is met. The Retirement page's headline, from the last run for today's saved settings at the default Simulation settings, as the dashboard's Retirement card reads it.",
-    glossary: "Success rate",
-    calculation: "SIM-09",
-  },
-  meetsBar: {
-    label: "Clears Ledgr's bar",
-    means:
-      "Yes when Portfolio Survival is at or above Ledgr's bar. It is the Simulation's half of the verdict only; the page's colours are notes, not verdicts.",
-    glossary: "Success rate",
-    calculation: "SIM-09",
-  },
-  failureYear: {
-    label: "Failing trials fail around",
-    means:
-      "The median year the Simulation's failing trials first can't fund spending; absent when fewer than 5% of trials fail.",
-    calculation: "SIM-09",
-  },
-  failureReason: {
-    label: "Why trials fail",
-    means: "The most common reason among the failing trials.",
-    calculation: "SIM-09",
-  },
-  bar: {
-    label: "Ledgr's bar",
-    means: "The success rate a Simulation run must reach to pass.",
-    glossary: "Success rate",
-    calculation: "SIM-09",
-  },
-  sustainableSpending: {
-    label: SIMULATED_SPENDING_LABEL,
-    means:
-      "The median, over the trials of the last run for today's saved settings, of year 1's withdrawal from retirement accounts before tax (spending less Social Security, plus the tax on the withdrawal, as a whole year's amount), each in its trial's today's dollars. It is not a tested amount: it says nothing about whether that spending lasts, and failing trials count too. With a fixed budget it stays close to year 1's figure.",
-    calculation: "ENG-26",
-  },
-  ranAt: {
-    label: "Simulation run at",
-    means:
-      "When this run was made (UTC). It is read only while today's saved settings still match it.",
-  },
-} satisfies Record<string, Meaning>;
-
-export const COAST_MEANINGS = {
-  stopYear: {
-    label: "Contributions could stop in",
-    means:
-      "The year everyone's contributions and employer match could stop with retirement still working to the plan's end. One year for the whole household.",
-    glossary: "Coast FIRE",
-    calculation: "ENG-31",
-  },
-  todayYear: {
-    label: "Contributions could stop",
-    means:
-      "Today: contributions could stop now. This is the plan's first year.",
-    calculation: "ENG-31",
-  },
-  successRate: {
-    label: "Success rate stopping in that year",
-    means:
-      "The share of the Simulation's trials in which the plan holds to its end when contributions stop in the Simulation's year (today, if that passes).",
-    glossary: "Success rate",
-    calculation: "ENG-31",
-  },
-  stopNowSuccessRate: {
-    label: "Success rate stopping today",
-    means:
-      "The share of the Simulation's trials in which the plan holds to its end when contributions stop today.",
-    glossary: "Success rate",
-    calculation: "ENG-31",
-  },
-  stopTodayShortRate: {
-    label: "Trials short before 59½",
-    means:
-      "Of the trials that stop contributions today, the share short of money before 59½ because savings with an early-withdrawal penalty stay untouched.",
-    calculation: "ENG-31",
-  },
-  stopTodayShortfall: {
-    label: "Median shortfall before 59½",
-    means: "The median shortfall among those trials. Today's dollars.",
-    calculation: "ENG-31",
-  },
-  sustainableWithdrawal: {
-    label: "Sustainable withdrawal (before tax), Coast FIRE run",
-    means: `Year 1's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. With no year of withdrawals, the balance × withdrawal rate instead. Today's dollars.`,
-    calculation: "ENG-30",
-  },
-  spending: {
-    label: "Spending in the first retirement year",
-    means: `The strategy's spending in the first year of withdrawals, after tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run. Today's dollars.`,
-    calculation: "ENG-30",
-  },
-  balanceAtEnd: {
-    label: "Retirement money at the plan's end",
-    means: `Retirement accounts' balance in the plan's last year, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run; Portfolio money left out. Today's dollars.`,
-    glossary: "Retirement vs Portfolio money",
-    calculation: "ENG-30",
-  },
-} satisfies Record<string, Meaning>;

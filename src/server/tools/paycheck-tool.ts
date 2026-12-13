@@ -1,23 +1,17 @@
-/** The chat's tools for today's money: net worth by year end, each person's
- *  paycheck and the household's tax, and the active budget. */
+/** The chat's paycheck tool: each person's paycheck and the household's tax. */
 import { z } from "zod/v4";
 import { filingStatusLabel } from "@/lib/config/display-labels";
-import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
-import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { ContributionsReading } from "@/lib/pure/contributions/contributions-reading";
-import { storedInteger } from "@/lib/utils/stored-integer";
-import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
 import {
-  BUDGET_MEANINGS as B,
-  BUDGET_NOT_SET_UP,
-  COLUMN_LEGEND,
   CONTRIBUTION_LEGEND,
   NO_ACTIVE_JOB,
+} from "@/server/readings/meanings/contributions";
+import {
   PAYCHECK_LEFT_OUT,
   PAYCHECK_MEANINGS as P,
   PERSON_LEGEND,
-  YEAR_LEGEND,
-} from "./household-meanings";
+} from "@/server/readings/meanings/paycheck";
+import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
 import {
   LABEL_LIMIT,
   untrusted,
@@ -33,47 +27,6 @@ function lines(deductions: readonly { name: string; amount: number }[]) {
     amount,
   }));
 }
-
-/** A budget column's label, or null where the profile names none. */
-function labelAt(labels: readonly string[], index: number) {
-  const label = labels[index];
-  return label === undefined ? null : untrusted(label, LABEL_LIMIT);
-}
-
-export const netWorthHistory = defineTool({
-  name: "net_worth_history",
-  description:
-    "Call this for net worth and how it changed: each year end's net worth, assets, liabilities, all accounts, cash, home and mortgage, gross income and taxes paid; the current year as of its latest snapshot. Each figure carries its meaning in the table's `legend`.",
-  input: z.strictObject({}),
-  procedure: "netWorth.listHistory",
-  args: () => ({}),
-  shape: (out) => ({
-    dollars:
-      "Nominal: each year in its own dollars, not adjusted for inflation.",
-    years: table(
-      YEAR_LEGEND,
-      out.years.map((y) => ({
-        year: y.year,
-        isCurrentYear: y.isCurrent,
-        ...(y.isCurrent ? { snapshotDate: y.snapshotDate } : {}),
-        netWorth: y.netWorth,
-        netWorthChange: y.change,
-        netWorthChangePercent: y.changePercent,
-        netWorthChangeToLatest: y.changeToLatest,
-        totalAssets: y.totalAssets,
-        totalLiabilities: y.totalLiabilities,
-        allAccounts: y.portfolioTotal,
-        cash: y.cash,
-        homeValue: y.houseValue,
-        mortgageBalance: y.mortgageBalance,
-        otherAssets: y.otherAssets,
-        otherLiabilities: y.otherLiabilities,
-        grossIncome: y.grossIncome,
-        taxesPaid: y.taxesPaid,
-      })),
-    ),
-  }),
-});
 
 export const paycheck = defineTool({
   name: "paycheck",
@@ -204,53 +157,3 @@ function payNotes(person: {
     });
   return notes;
 }
-
-export const budget = defineTool({
-  name: "budget",
-  description:
-    "Call this for today's budget: the active Budget profile's columns (spending levels), which one is the household's budget, each column's monthly totals and categories with their items, the budget for the year, and the monthly take-home the budget counts. Each figure carries its meaning in `means` or its table's `legend`.",
-  input: z.strictObject({}),
-  procedure: "budget.computeActiveSummary",
-  // The Budget page's column: the saved active column, else the first.
-  args: async (_input, caller) => {
-    const settings = await caller.settings.appSettings.list();
-    const saved = settings.find((s) => s.key === SK_BUDGET_ACTIVE_COLUMN);
-    return { selectedColumn: storedInteger(saved?.value, 0) };
-  },
-  shape: (out, query) => {
-    if (out.profile === null)
-      return { ready: false as const, answer: BUDGET_NOT_SET_UP };
-    const active = clampBudgetColumn(out.profile, query?.selectedColumn ?? 0);
-    return {
-      ready: true as const,
-      profile: untrusted(out.profile.name, LABEL_LIMIT),
-      activeColumn: figure(labelAt(out.columnLabels, active), B.activeColumn),
-      annualTotal: figure(
-        out.weightedAnnualTotal,
-        out.columnMonths ? B.annualTotalByMonths : B.annualTotal,
-      ),
-      netMonthlyIncome: figure(out.netMonthlyIncome, B.netMonthlyIncome),
-      columns: table(
-        COLUMN_LEGEND,
-        out.allColumnResults.map((column, index) => ({
-          label: labelAt(out.columnLabels, index),
-          active: index === active,
-          months: out.columnMonths?.[index] ?? null,
-          totalMonthly: column.totalMonthly,
-          essentialTotal: column.essentialTotal,
-          discretionaryTotal: column.discretionaryTotal,
-          categories: column.categories.map((c) => ({
-            name: untrusted(c.name, LABEL_LIMIT),
-            total: c.total,
-            items: c.items.map((i) => ({
-              label: untrusted(i.label, LABEL_LIMIT),
-              amount: i.amount,
-              essential: i.isEssential,
-            })),
-          })),
-        })),
-      ),
-      warnings: untrustedAll(out.result.warnings),
-    };
-  },
-});

@@ -8,9 +8,9 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
-import { budget } from "@/server/tools/household-tools";
+import { budget } from "@/server/tools/budget-tool";
 import { coastFire } from "@/server/tools/coast-fire-tool";
-import { projectRetirement } from "@/server/tools/retirement-tools";
+import { projectRetirement } from "@/server/tools/project-retirement-tool";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
 import {

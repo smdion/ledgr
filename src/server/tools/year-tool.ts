@@ -6,14 +6,14 @@ import { YEAR_READING_LABELS as L } from "@/lib/config/display-labels";
 import type { YearReading } from "@/lib/pure/retirement/year-reading";
 import type { YearDetailReading } from "@/lib/pure/retirement/year-detail-reading";
 import { roundToCents } from "@/lib/utils/math";
-import { figure, planYearFigure, RATES, type Meaning } from "./figures";
-import { LABEL_LIMIT, untrusted } from "./privacy";
-import { defineTool } from "./registry";
 import {
   notReady,
   RETIREMENT_MEANINGS as M,
-  SIMULATION_MEANINGS as S,
-} from "./retirement-meanings";
+} from "@/server/readings/meanings/retirement-projection";
+import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
+import { figure, planYearFigure, RATES, type Meaning } from "./figures";
+import { LABEL_LIMIT, untrusted } from "./privacy";
+import { defineTool } from "./registry";
 
 const SCOPE =
   "Retirement money only (Portfolio money left out), the same scope as the Retirement page's fixed-return plan and its Simulation.";

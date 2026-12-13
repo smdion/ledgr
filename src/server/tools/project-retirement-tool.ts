@@ -17,6 +17,13 @@ import { roundToCents } from "@/lib/utils/math";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { planYear } from "@/lib/utils/plan-year";
 import {
+  notReady,
+  PROJECTION_LEFT_OUT,
+  RETIREMENT_MEANINGS as M,
+  RUN,
+  spendingRuleText,
+} from "@/server/readings/meanings/retirement-projection";
+import {
   figure,
   planYearFigure,
   RATES,
@@ -26,13 +33,6 @@ import {
 import { planInput } from "./plan-input";
 import { LABEL_LIMIT, NOTE_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
-import {
-  notReady,
-  PROJECTION_LEFT_OUT,
-  RETIREMENT_MEANINGS as M,
-  RUN,
-  spendingRuleText,
-} from "./retirement-meanings";
 
 export const projectRetirement = defineTool({
   name: "project_retirement",
