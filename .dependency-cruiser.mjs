@@ -39,7 +39,8 @@ const LAYERS = {
   services: "^src/server/services/",
   routers: "^src/server/routers/",
   // Chat tools: one query through the person's caller, or the generated docs.
-  tools: "^src/server/tools/",
+  // chat/ is the chat's answer path, held to the tools' rules.
+  tools: "^src/server/(tools|chat)/",
   serverCore:
     "^src/server/(trpc|auth|auth\\.config|trpc-server|mutation-events)\\.ts$",
   // Sign-in helpers below the server core: the environment and local admins.
