@@ -17,10 +17,10 @@ import { NetWorthComposition } from "@/components/net-worth/net-worth-compositio
 import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilities-cards";
 import { MetricsRow } from "@/components/net-worth/metrics-row";
 import { YoYTable } from "@/components/net-worth/yoy-table";
+import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
 
-// Code-split the Recharts charts (~250KB each) into chunks loaded on mount.
-// ssr:false because Recharts isn't SSR-friendly.
+// Recharts (~250KB each) is code-split; ssr:false as it isn't SSR-friendly.
 const NetWorthLineChart = dynamic(
   () =>
     import("@/components/net-worth/net-worth-line-chart").then((m) => ({
@@ -59,8 +59,7 @@ export function NetWorthContent() {
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
   const { data: historyData } = trpc.netWorth.listHistory.useQuery(targeting);
-  // Today's estimate from live balances — hidden (no error) without the
-  // portfolio permission it needs.
+  // Today's estimate: hidden (no error) without the portfolio permission.
   const { data: liveSinceSnapshot } =
     trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
       retry: false,
@@ -79,15 +78,16 @@ export function NetWorthContent() {
     },
   });
 
-  // useMemo must be called before any early returns to preserve hook order
   const displayHistory = useMemo(() => {
     const h = historyData?.years;
     if (!h || useMarketValue) return h;
-    return h.map((row) => ({
-      ...row,
-      houseValue: row.houseValueCostBasis,
-      netWorth: row.netWorthCostBasis,
-    }));
+    return withNetWorthChanges(
+      h.map((row) => ({
+        ...row,
+        houseValue: row.houseValueCostBasis,
+        netWorth: row.netWorthCostBasis,
+      })),
+    );
   }, [historyData, useMarketValue]);
 
   const handleSettingUpdate = useCallback(
