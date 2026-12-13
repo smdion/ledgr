@@ -60,6 +60,29 @@ describe("untrusted", () => {
     expect(untrusted(text, 200).untrusted).toBe(text);
   });
 
+  it("keeps a date with its time, as an answer writes a run time", () => {
+    for (const text of [
+      "Run at 2026-12-12 14:05 UTC",
+      "Run at 2026-12-12 9:05",
+      "Run on Dec 12 2026 14:05",
+      "Run on 12 December, 2026 14:05",
+      "Run in 2026 14:05",
+    ])
+      expect(maskNumbers(text), text).toBe(text);
+  });
+
+  it("still masks an account number shaped near a date", () => {
+    for (const run of [
+      "2026-12-12 1405",
+      "2026-13-12 14",
+      "1234 5678",
+      "2014 15",
+      "12 2026 14",
+      "2012-05-12 07",
+    ])
+      expect(maskNumbers(`acct ${run}`), run).toBe(`acct ${HIDDEN}`);
+  });
+
   it("keeps a number after '$', so an engine warning keeps its amounts", () => {
     // The trade-off: a name typed with "$" before an account number passes.
     expect(maskNumbers("MAGI $87000 over the cliff")).toBe(
@@ -78,7 +101,7 @@ describe("untrusted", () => {
 });
 
 describe("maskedPieces", () => {
-  const whole = `Card ${CARD}, $125000 due 2026-12-11, id 00012 - 3456 ok`;
+  const whole = `Card ${CARD}, $125000 due 2026-12-11 14:05, id 00012 - 3456 ok`;
 
   it("sends only what the whole text's mask starts with, wherever it is cut", () => {
     for (let i = 0; i <= whole.length; i++)
