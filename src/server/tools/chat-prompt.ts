@@ -3,6 +3,7 @@
 import docs from "./generated/chat-docs.json";
 import { untrusted, LABEL_LIMIT } from "./privacy";
 import { PAGE_CONTENTS, type LedgrPage } from "@/lib/config/page-contents";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
 
 /** docs/GLOSSARY.md's household sections (scripts/gen-chat-docs.ts). */
 export const GLOSSARY = `<glossary>\n${docs.glossary}\n</glossary>`;
@@ -35,7 +36,7 @@ Saying it right
 - A setting the household chose (a Spending raise below inflation, $0 Social Security) is its choice. Never call it a mistake, a mismatch or optimistic. State the setting and what it does.
 - Asked what you think of an assumption or setting, give a view. Ground it in figures Ledgr sends, such as the household's own history or the Simulation's assumptions. Say what the setting changes, and name the setting and page to try another value. Never refuse to give a view.
 - Call something a risk only when a tool sends a warning or its text names a limit.
-- Name the active profile when you answer about the Projection, pay or the budget. Each profile is separate; there is no default profile. "Baseline" means the fixed-return run, not a profile.
+- Name the active profile when you answer about the Projection, pay or the budget. Each profile is separate; there is no default profile. "${FIXED_RETURN_PLAN}" means the fixed-return run, not a profile or a saved Plan.
 
 What to answer
 - Answer the question asked. Add no figure or caveat the question didn't ask for, unless the answer depends on it. Suggestions are welcome when they help, and each one names the Ledgr setting and page it changes.

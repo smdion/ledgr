@@ -5,6 +5,7 @@ import { InflationRiskRow, withdrawalRateRows } from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
 import { SpendingRaiseRow } from "./simulation-raise";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { YOUR_INFLATION_ROW } from "@/lib/config/display-labels/simulation";
 
 export type ScenarioInputsProps = {
   draftInflationStdDev: string;
@@ -61,9 +62,8 @@ export function ScenarioInputs({
           highlight={inputs.accumulationExpenseOverride != null}
         />
         <AssumptionRow
-          label="Your Inflation (Baseline, and the Simulation's centre)"
+          {...YOUR_INFLATION_ROW}
           value={formatPercent(inputs.inflationRate, 1)}
-          tip="Your yearly inflation rate: the Baseline grows by it every year, and each Simulation trial varies around it. Typical: the Fed targets 2%; the US average has been about 3%."
         />
         <InflationRiskRow inputs={inputs} {...inflationRiskEdit} />
         <SpendingRaiseRow inputs={inputs} />

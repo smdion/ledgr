@@ -36,19 +36,19 @@ const coastRowFor = (...args: Parameters<typeof readingFor>) =>
 describe("the Coast FIRE row's answer, worded as the Retirement card words it", () => {
   it("marks Baseline's answer as Baseline's before the Simulation runs", () => {
     coastRowFor(found55, undefined);
-    expect(screen.getByText("Baseline: 2035")).toBeTruthy();
+    expect(screen.getByText("Fixed-return plan: 2035")).toBeTruthy();
     expect(screen.getByText("(simulated: not run yet)")).toBeTruthy();
   });
 
   it("names no run state when the Simulation isn't set up", () => {
     coastRowFor(found55, undefined, "no_presets");
-    expect(screen.getByText("Baseline: 2035")).toBeTruthy();
+    expect(screen.getByText("Fixed-return plan: 2035")).toBeTruthy();
     expect(screen.queryByText(/simulated:/)).toBeNull();
   });
 
   it("says Baseline's 'already' plainly, not as a final answer", () => {
     coastRowFor({ status: "already_coast", age: 46 }, undefined);
-    expect(screen.getByText("Baseline: already there")).toBeTruthy();
+    expect(screen.getByText("Fixed-return plan: already there")).toBeTruthy();
     expect(screen.queryByText(/Already Coast/)).toBeNull();
   });
 

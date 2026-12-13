@@ -19,7 +19,7 @@ import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { baselineRateNote } from "./simulation-line-view";
+import { fixedReturnLabel } from "./simulation-line-view";
 
 export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   // The plan verdict: the main view's Portfolio Survival and Funding Duration word it.
@@ -100,7 +100,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
       ? ` · ${simInputs.presetLabel} preset`
       : "";
-  const rateNote = baselineRateNote(viewSimulation);
+  const fixedName = fixedReturnLabel(viewSimulation);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const endDisplay = simulatedOrBaseline({
@@ -227,12 +227,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(nestEggDisplay.baseline)} ({rateNote})
+                {fixedName}: {formatCurrency(nestEggDisplay.baseline)}
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline ({rateNote})
+              {fixedName}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -254,12 +254,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(endDisplay.baseline)} ({rateNote})
+                {fixedName}: {formatCurrency(endDisplay.baseline)}
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline ({rateNote}) in {lastYear?.year ?? "?"}
+              {fixedName} in {lastYear?.year ?? "?"}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}

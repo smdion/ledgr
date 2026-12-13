@@ -7,7 +7,7 @@
 
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { HOUSEHOLD_SIZE_MAX } from "@/lib/config/aca-tables";
@@ -30,7 +30,7 @@ export function HealthcareSection({
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           Healthcare
         </h4>
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-3">

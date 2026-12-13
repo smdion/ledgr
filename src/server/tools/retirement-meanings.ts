@@ -2,7 +2,10 @@
  *  in the Retirement page's words. */
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
-import { RAISE_WORDS } from "@/lib/config/display-labels";
+import {
+  RAISE_WORDS,
+  THE_FIXED_RETURN_PLAN,
+} from "@/lib/config/display-labels";
 import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
@@ -39,7 +42,7 @@ export const RETIREMENT_MEANINGS = {
     label: "Projection holds",
     means:
       "Yes when retirement money lasts to the plan's end and every year's spending is met, at fixed returns. A plan that holds here can still fail in many Simulation trials.",
-    glossary: "Baseline vs Simulation",
+    glossary: "Fixed returns vs Simulation",
     calculation: "SIM-10",
   },
   failureYear: {
@@ -260,20 +263,17 @@ export const COAST_MEANINGS = {
   },
   sustainableWithdrawal: {
     label: "Sustainable withdrawal (before tax), Coast FIRE run",
-    means:
-      "Year 1's withdrawal from retirement accounts, before tax, in Baseline's Coast FIRE run: spending less Social Security, plus tax. With no year of withdrawals, the balance × withdrawal rate instead. Today's dollars.",
+    means: `Year 1's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. With no year of withdrawals, the balance × withdrawal rate instead. Today's dollars.`,
     calculation: "ENG-30",
   },
   spending: {
     label: "Spending in the first retirement year",
-    means:
-      "The strategy's spending in the first year of withdrawals, after tax, in Baseline's Coast FIRE run. Today's dollars.",
+    means: `The strategy's spending in the first year of withdrawals, after tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run. Today's dollars.`,
     calculation: "ENG-30",
   },
   balanceAtEnd: {
     label: "Retirement money at the plan's end",
-    means:
-      "Retirement accounts' balance in the plan's last year, in Baseline's Coast FIRE run; Portfolio money left out. Today's dollars.",
+    means: `Retirement accounts' balance in the plan's last year, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run; Portfolio money left out. Today's dollars.`,
     glossary: "Retirement vs Portfolio money",
     calculation: "ENG-30",
   },

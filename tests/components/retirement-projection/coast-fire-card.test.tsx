@@ -98,7 +98,7 @@ describe("CoastFireCard", () => {
       when: "today",
     });
     render(<CoastFireCard input={baseInput} />);
-    const headline = screen.getByText("Baseline: already there");
+    const headline = screen.getByText("Fixed-return plan: already there");
     expect(headline.className).toContain("text-secondary");
     expect(screen.queryByText(/✓/)).toBeNull();
   });
@@ -106,7 +106,9 @@ describe("CoastFireCard", () => {
   it("before the run, Baseline's year is marked as Baseline's", () => {
     readingIs();
     render(<CoastFireCard input={baseInput} />);
-    expect(screen.getByText("Baseline: 2032 (Alex, 52)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Fixed-return plan: 2032 (Alex, 52)"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/^\$40,000.*\/yr sustainable$/),
     ).toBeInTheDocument();
@@ -188,7 +190,9 @@ describe("CoastFireCard", () => {
     });
     render(<CoastFireCard input={baseInput} />);
     expect(
-      screen.getByText("Baseline says reachable but simulated outcomes fail."),
+      screen.getByText(
+        "Fixed-return plan says reachable but simulated outcomes fail.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText(/Retired, success rate:/)).toBeInTheDocument();
     expect(screen.getByText("— plan doesn't pass")).toBeInTheDocument();

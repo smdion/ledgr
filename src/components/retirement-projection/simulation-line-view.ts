@@ -1,6 +1,9 @@
 /** Whether the page's fixed-return line is the Simulation's own, and the note
  *  that names its rate. */
-import { BASELINE_RATE_NOTE } from "@/lib/config/display-labels";
+import {
+  FIXED_RETURN_PLAN,
+  FIXED_RETURN_RATE_NOTE,
+} from "@/lib/config/display-labels";
 
 /** The Retirement page's projection views. */
 export type ProjectionView =
@@ -79,11 +82,14 @@ export function coastFireRunPending(
   );
 }
 
-/** The hero's note on what rate its baseline compounds at. */
-export function baselineRateNote(
+/** The hero's name for its fixed-return figure, with the rate it compounds at when that
+ *  isn't the stored one. */
+export function fixedReturnLabel(
   shown: Pick<ViewSimulation<unknown, unknown>, "run" | "readsOwn">,
 ): string {
-  return simulationLineRun(shown)
-    ? BASELINE_RATE_NOTE.simulationLine
-    : BASELINE_RATE_NOTE.storedRates;
+  return `${FIXED_RETURN_PLAN}${
+    simulationLineRun(shown)
+      ? FIXED_RETURN_RATE_NOTE.simulationLine
+      : FIXED_RETURN_RATE_NOTE.storedRates
+  }`;
 }

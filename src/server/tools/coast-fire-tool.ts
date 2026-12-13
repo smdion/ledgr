@@ -85,7 +85,7 @@ function simulationOf({ simulated, simulatedAnswer }: CoastFireReading) {
 export const coastFire = defineTool({
   name: "coast_fire",
   description:
-    "Call this for Coast FIRE: the Retirement page's Coast FIRE answer for today's saved plan. Lead with `pageSays`, the page's own words, and never state a verdict it doesn't. `leads` says which answer the page puts first; `when` is the year everyone's contributions could stop, with whose age it is (or today). `baseline` (fixed returns) and `simulation` (the last Simulation run; never started here) each give their own answer. Each figure carries its meaning in `means`.",
+    "Call this for Coast FIRE: the Retirement page's Coast FIRE answer for today's saved plan. Lead with `pageSays`, the page's own words, and never state a verdict it doesn't. `leads` says which answer the page puts first; `when` is the year everyone's contributions could stop, with whose age it is (or today). `baseline` (the fixed-return plan) and `simulation` (the last Simulation run; never started here) each give their own answer. Each figure carries its meaning in `means`.",
   input: z.strictObject({}),
   procedure: "projection.readings.getCoastFire",
   // No input: the server builds the saved plan's.

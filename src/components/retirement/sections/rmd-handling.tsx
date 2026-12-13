@@ -14,7 +14,7 @@ import {
   tracksCostBasis,
 } from "@/lib/config/account-types";
 import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-labels";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 
@@ -57,7 +57,7 @@ export function RmdHandlingSection({
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           RMD Handling
         </h4>
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">

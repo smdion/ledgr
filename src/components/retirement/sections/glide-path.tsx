@@ -5,7 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { formatPercent } from "@/lib/utils/format";
 import { glidePathHsl } from "@/lib/utils/colors";
 import type { ReturnRateSummary } from "./types";
@@ -23,7 +23,7 @@ export function GlidePathSection({ returnRateSummary }: Props) {
         </h4>
         <span className="text-caption text-faint">age-based glide path</span>
         <HelpTip text="Your portfolio return rate shifts with age based on the glide path configured in Settings. Deterministic mode uses these rates directly as fixed annual returns. Simulation (Simple + Advanced) uses them as the mean of a probability distribution — each trial samples random returns around these rates, capturing real-world volatility and sequence-of-returns risk. Darker segments in the bar below indicate higher return rates (younger, more aggressive allocation)." />
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">

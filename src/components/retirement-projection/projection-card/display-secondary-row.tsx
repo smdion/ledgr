@@ -1,6 +1,6 @@
-/** The toolbar's lenses: compare basis, baseline, income and confidence band. */
+/** The toolbar's lenses: compare basis, fixed-return bars, income and confidence band. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { EXAMPLE_RUNS_HELP } from "@/lib/config/display-labels";
+import { CHART_LENSES } from "@/lib/config/display-labels";
 import {
   PillBtn,
   OnOffPills,
@@ -67,7 +67,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
           />
         </LabeledPillGroup>
       )}
-      <LabeledPillGroup label="Baseline">
+      <LabeledPillGroup label={CHART_LENSES.fixedReturn}>
         <OnOffPills
           on={balance ? showBars : showStabilityBars}
           set={balance ? setShowBars : setShowStabilityBars}
@@ -137,7 +137,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
       {balance && hasRuns && (
         <LabeledPillGroup
           label="Example runs"
-          helpTip={<HelpTip maxWidth={320} text={EXAMPLE_RUNS_HELP} />}
+          helpTip={<HelpTip maxWidth={320} text={CHART_LENSES.runsHelp} />}
         >
           <OnOffPills on={showExampleRuns} set={setShowExampleRuns} />
         </LabeledPillGroup>

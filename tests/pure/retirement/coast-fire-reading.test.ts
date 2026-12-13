@@ -71,7 +71,7 @@ describe("coastFireReadingOf", () => {
       label: "2032 (Alex, 52)",
     });
     expect(reading.sentence).toBe(
-      "Baseline: contributions could stop in 2032 (Alex, 52) and retirement would still work, on average returns (the Simulation can be stricter)",
+      "Fixed-return plan: contributions could stop in 2032 (Alex, 52) and retirement would still work, on average returns (the Simulation can be stricter)",
     );
     expect(reading.notes).toEqual(["a setup note"]);
   });
@@ -80,7 +80,7 @@ describe("coastFireReadingOf", () => {
     const reading = coastFireReadingOf(baseline("already_coast", 46), notRun);
     expect(reading.when).toBe("today");
     expect(reading.sentence).toMatch(
-      /^Baseline: contributions could stop today /,
+      /^Fixed-return plan: contributions could stop today /,
     );
   });
 
@@ -144,7 +144,7 @@ describe("coastFireReadingOf", () => {
     expect(before.when).toBeNull();
     expect(before.baselineAnswer).toBe("retiredPlanHolds");
     expect(before.sentence).toBe(
-      "Baseline: already retired, and the plan passes on average returns (the Simulation can be stricter)",
+      "Fixed-return plan: already retired, and the plan passes on average returns (the Simulation can be stricter)",
     );
 
     const after = coastFireReadingOf(

@@ -19,11 +19,11 @@ vs budget
 Current Portfolio
 $2,505,120.16
 Range $2,462,580.29 – $2,535,851.19
-Baseline: $2,290,416.67 (fixed returns)
+Fixed-return plan: $2,290,416.67
 End Balance
 $4,810,434.63
 Range $3,711,387.28 – $10,783,077.79 in 2073
-Baseline: $0.00 (fixed returns)
+Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
@@ -57,7 +57,7 @@ Clear Cache
 View Assumptions →
 Compute— what gets run
 Scenario?
-Baseline
+Fixed-return plan
 Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
@@ -82,7 +82,7 @@ Yearly Income Stability
 Dollars?
 Today's $
 Future $
-Baseline
+Fixed-return plan
 On
 Off
 Income?

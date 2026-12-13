@@ -24,7 +24,7 @@ describe("coastFireLabel", () => {
   it("says a retiree's plan passes, not that they are already Coast or there", () => {
     const retiredHolds = { ...already, retired: true };
     expect(label(retiredHolds, undefined)).toBe(
-      "Baseline: retired, plan passes",
+      "Fixed-return plan: retired, plan passes",
     );
     expect(label(retiredHolds, retiredHolds)).toBe(
       "Already retired: the plan passes",
@@ -40,8 +40,8 @@ describe("coastFireLabel", () => {
   });
 
   it("marks Baseline's answer as Baseline's before the Simulation runs, as the card does", () => {
-    expect(label(found(52), undefined)).toBe("Baseline: 2032");
-    expect(label(already, undefined)).toBe("Baseline: already there");
+    expect(label(found(52), undefined)).toBe("Fixed-return plan: 2032");
+    expect(label(already, undefined)).toBe("Fixed-return plan: already there");
   });
 
   it("words the combined answer once the Simulation has run", () => {

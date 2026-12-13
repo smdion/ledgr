@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A SQLite install quotes its stored JSON text on start, once.** A PostgreSQL backup imported on SQLite before v0.11.0 stored each text value in a JSON column without quotes. The JSON-quote migration stores each such value as JSON text, and restoring an older backup does the same. Nothing else changes, and PostgreSQL has nothing to convert.
 - **A restore or import of a backup at this version runs every data step, as an older backup's does.** Before, it skipped them, so a backup labelled past its data kept the old shapes. On a backup this version wrote, the steps change nothing. No figure changes.
 
+### Changed
+
+- **The retirement forecast at fixed returns is now called "Fixed-return plan".** Screens, help and chat called it "Baseline". No figure changes.
+
 ### Fixed
 
 - **The Budget page with no active profile now lets you create or activate one.** It said to create one in Settings, which has no such control. The page shows the profile list, and an install's first Budget profile is now active as soon as it is created.

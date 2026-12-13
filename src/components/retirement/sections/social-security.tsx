@@ -5,7 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import { parseAnnualPia } from "@/lib/config/social-security";
@@ -74,7 +74,7 @@ export function SocialSecuritySection({
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           Social Security
         </h4>
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">

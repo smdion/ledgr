@@ -1,5 +1,6 @@
-/** The retirement card's rows: baseline withdrawal, Coast FIRE, the last simulation run. */
+/** The retirement card's rows: fixed-return withdrawal, Coast FIRE, the last simulation run. */
 import { coastFireLabel, coastFireSimulatedNote } from "./coast-fire-label";
+import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { focusHref } from "@/lib/config/focus-topics";
 import { FocusLink } from "@/components/ui/focus-link";
@@ -8,7 +9,7 @@ import { formatCurrency, formatRelativeTime } from "@/lib/utils/format";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 
-/** The baseline withdrawal row, with the active strategy's name. */
+/** The fixed-return withdrawal row, with the active strategy's name. */
 export function renderWithdrawalRow(
   settings: Extract<
     NonNullable<ReturnType<typeof useDashboardProjection>["data"]>,
@@ -23,13 +24,9 @@ export function renderWithdrawalRow(
   return (
     <div className="flex justify-between">
       <span className="text-muted">
-        Est. Withdrawal (baseline)
+        {RETIREMENT_CARD_TEXT.withdrawal}
         <HelpTip
-          text={
-            isDynamic
-              ? `${strategyLabel} strategy — withdrawal varies year to year. This is your first retirement year's withdrawal in today's dollars: spending less Social Security, plus the tax on the withdrawal.`
-              : "Your first retirement year's withdrawal in today's dollars: spending less Social Security, plus the tax on the withdrawal. Does not account for volatility — see Simulation on the Retirement page for a realistic range."
-          }
+          text={RETIREMENT_CARD_TEXT.withdrawalHelp(strategyLabel, isDynamic)}
           learnMoreHref="/retirement/decumulation-methodology"
         />
       </span>
@@ -53,7 +50,7 @@ export function renderCoastFireRow(
       <span className="text-muted">
         Coast FIRE
         <HelpTip
-          text="The earliest age at which you can stop contributing and still fund every retirement year of the projection. The first retirement year's spending must also cover your Retirement budget. 'Already Coast' means you could stop today. Until the Simulation runs (Retirement page, Projection Health), this is Baseline's answer alone, at expected returns. Once it runs, this is the later of the two answers, as on the Retirement card."
+          text={RETIREMENT_CARD_TEXT.coastFireHelp}
           learnMoreHref={focusHref({ topic: "planHealth" })}
         />
       </span>

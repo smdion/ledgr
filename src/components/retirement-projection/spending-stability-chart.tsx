@@ -58,7 +58,7 @@ export function SpendingStabilityChart({
     agesInYear,
   } = state;
   // Smart default: bars hidden for strategies that don't react to volatility,
-  // applied ONCE via the shared showStabilityBars toggle (the BASELINE pill)
+  // applied ONCE via the shared showStabilityBars toggle (fixed-return bars)
   // and never after the user's first interaction, so it can't fight them.
   const reactsToVolatility = runningStrategyConfig(
     engineSettings?.withdrawalStrategy ?? "",
@@ -109,7 +109,7 @@ export function SpendingStabilityChart({
     : simulationStabilityBands?.budgetRatio;
   const showSimulation =
     hasSimulationData && !!simulationBandMap && fanBandRange !== "off";
-  // Bars read the shared showStabilityBars toggle directly, so the BASELINE
+  // Bars read the shared showStabilityBars toggle directly, so the fixed-return
   // pill is the one real control (see use-projection-form-state.ts).
   const showBars = showStabilityBars;
 

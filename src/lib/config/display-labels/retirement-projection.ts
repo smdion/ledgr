@@ -140,11 +140,16 @@ export function spendingRaiseText(
     : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;
 }
 
+/** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat
+ *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
+export const FIXED_RETURN_PLAN = "Fixed-return plan";
+export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
+
 /** A Projection year's figures and rate table, as the chart's year box names them.
  *  "Your rate" is the plan's rate; "Sim. median" is the Simulation's median draw that year. */
 export const YEAR_READING_LABELS = {
   simMedian: "Sim. median",
-  fixedReturnPlan: "Fixed-return plan",
+  fixedReturnPlan: FIXED_RETURN_PLAN,
   yourRate: "Your rate",
   rates: {
     return: "Return",
@@ -164,9 +169,13 @@ export const YEAR_READING_LABELS = {
 export const YEAR_READING_NOT_RUN =
   "The Simulation hasn't run for today's saved settings, so this year has only the fixed-return plan; the Retirement page's Run button runs it";
 
-/** What the Balance chart's Example runs switch draws. */
-export const EXAMPLE_RUNS_HELP =
-  "Draws three real Simulation runs: one ending near the bottom 10% of runs, the middle one and one near the top 10%. Each is one possible path, not a forecast. Point at a legend entry to pick one out.";
+/** The chart toolbar's lenses: the fixed-return bars' switch, and what the Balance chart's
+ *  Example runs switch draws. */
+export const CHART_LENSES = {
+  fixedReturn: FIXED_RETURN_PLAN,
+  runsHelp:
+    "Draws three real Simulation runs: one ending near the bottom 10% of runs, the middle one and one near the top 10%. Each is one possible path, not a forecast. Point at a legend entry to pick one out.",
+} as const;
 
 /** The year's share of Simulation runs whose return was below zero. */
 export const lostMoneyText = (year: number, share: number) =>
@@ -203,12 +212,12 @@ export const BRIDGE_SOURCE_LABELS: Record<
   other: "Other",
 };
 
-/** What the hero's baseline is: the main projection at the stored return rates,
- *  or, in the Coast FIRE and Rate-Seeded views, the Simulation's own line at the
- *  mix's median rate. */
-export const BASELINE_RATE_NOTE = {
-  storedRates: "fixed returns",
-  simulationLine: "median rate",
+/** What follows the hero's fixed-return figure: nothing for the main projection at the stored
+ *  return rates; in the Coast FIRE and Rate-Seeded views, that the line is the Simulation's own
+ *  at the mix's median rate. */
+export const FIXED_RETURN_RATE_NOTE = {
+  storedRates: "",
+  simulationLine: " (median rate)",
 } as const;
 
 /** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
@@ -236,12 +245,12 @@ export const RETIRED_PLAN_HOLDS = "Already retired: the plan passes";
 export const COAST_FIRE_ALREADY = "Already Coast";
 export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
 
-/** Baseline's Coast FIRE answer before the Simulation runs, marked as Baseline's; `when` is the
- *  Coast FIRE reading's. */
+/** The fixed-return plan's Coast FIRE answer before the Simulation runs, marked as its own;
+ *  `when` is the Coast FIRE reading's. */
 export const coastFireBaselineOnly = (
   when: { label: string } | "today" | null,
   answer?: number | "already" | "retiredPlanHolds",
 ) =>
   answer === "retiredPlanHolds"
-    ? "Baseline: retired, plan passes"
-    : `Baseline: ${when === "today" ? "already there" : (when?.label ?? "—")}`;
+    ? `${FIXED_RETURN_PLAN}: retired, plan passes`
+    : `${FIXED_RETURN_PLAN}: ${when === "today" ? "already there" : (when?.label ?? "—")}`;

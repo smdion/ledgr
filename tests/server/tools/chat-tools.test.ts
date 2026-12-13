@@ -318,7 +318,9 @@ describe("the chat's tools", () => {
     const content = await coastFire.run(readingCaller(reading), {});
     expect(content).toMatchObject({
       leads: "baseline",
-      pageSays: { untrusted: expect.stringMatching(/^Baseline: .*2035/) },
+      pageSays: {
+        untrusted: expect.stringMatching(/^Fixed-return plan: .*2035/),
+      },
       simulation: {
         absent: "notRun",
         says: expect.stringContaining("Run button"),

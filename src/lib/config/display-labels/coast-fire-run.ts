@@ -1,6 +1,11 @@
 // The Coast FIRE card's and Scenario group's labels and help, apart from the display-labels
 // index so the pages that read other retirement labels don't bundle them.
-import { RETIRED_PLAN_FAILS } from "./retirement-projection";
+import { DEFAULT_SIMULATION } from "@/lib/constants";
+import {
+  FIXED_RETURN_PLAN,
+  RETIRED_PLAN_FAILS,
+  THE_FIXED_RETURN_PLAN,
+} from "./retirement-projection";
 
 /** The Coast FIRE scenario the Simulation's own answer draws: its age, today, not reachable,
  *  a retired plan passing or failing, or null before the run. The card's headline can differ. */
@@ -16,7 +21,7 @@ export type CoastFireScenarioRun =
 export const COAST_FIRE_UNREACHABLE_WHY = {
   retiredPlanFails: `${RETIRED_PLAN_FAILS}.`,
   needsContributions: "Needs contributions through retirement.",
-  simulatedFails: "Baseline says reachable but simulated outcomes fail.",
+  simulatedFails: `${FIXED_RETURN_PLAN} says reachable but simulated outcomes fail.`,
 } as const;
 
 export type CoastFireUnreachableWhy = keyof typeof COAST_FIRE_UNREACHABLE_WHY;
@@ -24,6 +29,18 @@ export type CoastFireUnreachableWhy = keyof typeof COAST_FIRE_UNREACHABLE_WHY;
 /** The Coast FIRE Simulation run's words: the card before and after the run, the first Scenario
  *  button's label, and why Coast FIRE (Today) is off (today, or retired). */
 export const COAST_FIRE_RUN_LABELS = {
+  /** The Scenario group's first button: the Projection as configured. */
+  fixedReturnScenario: FIXED_RETURN_PLAN,
+  /** The card's headline while stopping today fails and no shortfall figure is shown. */
+  stopTodayOnVariance: `Stopping today fails on real variance, not ${THE_FIXED_RETURN_PLAN}'s math`,
+  /** The card's help on the two answers it weighs. */
+  answersHelp: (): string[] => {
+    const trials = DEFAULT_SIMULATION.coastFireTrials.toLocaleString();
+    return [
+      `Headline combines ${THE_FIXED_RETURN_PLAN}'s answer and the Simulation's (90% confidence across ${trials} random market outcomes), and shows 'Already ✓' only when both agree. Before the Simulation runs, it is ${THE_FIXED_RETURN_PLAN}'s alone, and says so.`,
+      `${FIXED_RETURN_PLAN} uses expected returns every year, so it can't catch a case that breaks only when returns vary. The Simulation can.`,
+    ];
+  },
   notRun: "Simulated: not run yet",
   run: "Run",
   lastRun: (ago: string) => `Simulated, last run ${ago}`,
@@ -50,9 +67,9 @@ export const COAST_FIRE_RUN_LABELS = {
 
 /** The Scenario group's help, one line per button; Coast FIRE's says whether it is available. */
 export const scenarioHelpLines = (coastFireAvailable: boolean): string[] => [
-  "Baseline: your projection as configured, with contributions continuing through retirement.",
+  `${FIXED_RETURN_PLAN}: your projection as configured, with contributions continuing through retirement.`,
   coastFireAvailable
-    ? "Coast FIRE: contributions zeroed from the earliest year that still passes. Once the simulation has run, this button names the simulation's own answer. The Coast FIRE card can show a later year, since it also weighs Baseline's answer."
+    ? `Coast FIRE: contributions zeroed from the earliest year that still passes. Once the simulation has run, this button names the simulation's own answer. The Coast FIRE card can show a later year, since it also weighs ${THE_FIXED_RETURN_PLAN}'s answer.`
     : "Coast FIRE: contributions zeroed from your Coast FIRE year on — the earliest year that still passes. Not yet available.",
   "Coast FIRE (Today): the SAME idea, but stopping right now instead of at the earliest passing age. Use this to see exactly what breaks (and when) if you stopped contributing today — often a shortfall in the years before 59½, which the passing-age view won't show since it's built to avoid it. When the simulation says you can stop today, or you're retired, it is the same scenario as Coast FIRE, so this button is off.",
   'Coast FIRE (Custom): check any age you pick, not just the earliest passing one or today — pick an age and press "Check this age" to see whether it passes.',

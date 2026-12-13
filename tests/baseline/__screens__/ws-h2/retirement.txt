@@ -19,13 +19,13 @@ vs budget
 Nest Egg at Retirement
 $508,618.94
 Range $446,640.57 – $735,886.20
-Baseline: $385,441.27 (fixed returns)
+Fixed-return plan: $385,441.27
 End Balance
 $720,459.72
 Range $450,845.58 – $1,141,305.84 in 2080
-Baseline: $413,050.66 (fixed returns)
+Fixed-return plan: $413,050.66
 Coast FIRE?
-Baseline: 2030 (Taylor, 42)
+Fixed-return plan: 2030 (Taylor, 42)
 $45,792.15/yr sustainable
 vs $43,800.00 expenses
 Simulated: not run yet
@@ -58,7 +58,7 @@ Clear Cache
 View Assumptions →
 Compute— what gets run
 Scenario?
-Baseline
+Fixed-return plan
 Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
@@ -79,7 +79,7 @@ Yearly Income Stability
 Dollars?
 Today's $
 Future $
-Baseline
+Fixed-return plan
 On
 Off
 Income?

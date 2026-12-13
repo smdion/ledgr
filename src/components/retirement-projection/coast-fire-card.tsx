@@ -2,7 +2,6 @@
 
 /** Coast FIRE hero KPI card: words the shared reading, which a finished run refreshes. */
 
-import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
   formatCurrency,
@@ -51,8 +50,7 @@ export function CoastFireCard({
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
         "One year for the whole household: everyone stops contributing that year. Per-person stop years aren't modelled yet.",
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
-        `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree. Before the Simulation runs, the headline is Baseline's alone, marked 'Baseline:'.`,
-        `Baseline is a single expected-return path (same math as the Baseline scenario) — it can't see that real returns vary, so it can't detect a case that only breaks under variance. Simulated (${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} randomized sequences) is the one actually answering whether this works in practice.`,
+        ...COAST_FIRE_RUN_LABELS.answersHelp(),
         ...(stopTodayGap
           ? [
               `Why stopping today fails: in ${formatPercent(stopTodayGap.rate, 0)} of simulated outcomes, retiring today leaves about ${formatCurrency(stopTodayGap.shortfallToday)} (today's $) short in the years before 59½ — money you'd have, but can't reach without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
@@ -90,8 +88,8 @@ export function CoastFireCard({
   );
 }
 
-/** The headline worded: one big line, then Baseline's sustainable lines or a short reason.
- *  Before the run, Baseline's answer is marked as Baseline's, in a neutral color. */
+/** The headline worded: one big line, then the sustainable lines or a short reason. Before the
+ *  run, the fixed-return plan's answer is marked as its own, in a neutral color. */
 function Headline({ reading }: { reading: CoastFireReading }) {
   const { verdict: headline, when } = reading;
   const whenLabel = when && when !== "today" ? when.label : "—";
@@ -138,7 +136,7 @@ function Headline({ reading }: { reading: CoastFireReading }) {
           </div>
           <div className="text-caption text-faint mt-1 leading-tight">
             {headline.shortfallToday === null
-              ? "Stopping today fails on real variance, not baseline's math"
+              ? COAST_FIRE_RUN_LABELS.stopTodayOnVariance
               : `Stopping today: ~${formatCurrency(headline.shortfallToday)} short before 59½ (locked, not broke)`}
           </div>
         </>

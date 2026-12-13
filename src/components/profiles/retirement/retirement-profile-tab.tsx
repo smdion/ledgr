@@ -15,7 +15,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "@/components/retirement/run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
 import { RetirementSetup } from "@/components/retirement/retirement-setup";
@@ -322,7 +322,7 @@ export function RetirementProfileTab({
                 <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
                   Retirement budget and strategy
                 </h4>
-                <Badge color="indigo">Baseline + Simulation</Badge>
+                <RunBadge both />
                 <div className="flex-1 border-t" />
                 <StrategyGuideButton />
               </div>
@@ -366,7 +366,7 @@ export function RetirementProfileTab({
               <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
                 Plan Assumptions
               </h4>
-              <Badge color="indigo">Baseline</Badge>
+              <RunBadge />
               <div className="flex-1 border-t" />
             </div>
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">

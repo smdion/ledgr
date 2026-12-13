@@ -39,12 +39,12 @@ const Y = {
   fixedReturnPlan: money(
     L.fixedReturnPlan,
     `The year-end balance at the plan's fixed return rates (the Projection). ${SCOPE}`,
-    "Baseline vs Simulation",
+    "Fixed returns vs Simulation",
   ),
   median: money(
     L.simMedian,
     `The median year-end balance across the Simulation's runs. ${SCOPE}`,
-    "Baseline vs Simulation",
+    "Fixed returns vs Simulation",
   ),
   band: money(
     L.bands["p25-p75"],

@@ -5,7 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Toggle } from "@/components/ui/toggle";
 import type { Settings, PerPersonSettings, IsEditable } from "./types";
@@ -40,7 +40,7 @@ export function TimelineSection({
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           Timeline
         </h4>
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">

@@ -403,13 +403,13 @@ describe("ProjectionHeroKpis", () => {
     deterministicProjection: minResult,
   };
   it.each([
-    ["baseline", "no run", null, "fixed returns"],
-    ["coastFireCustom", "its run", altRun, "median rate"],
-    ["coastFire", "its run", altRun, "median rate"],
-    ["coastFireToday", "its run", altRun, "median rate"],
-    ["rateSeeded", "its run", altRun, "median rate"],
+    ["baseline", "no run", null, ""],
+    ["coastFireCustom", "its run", altRun, " (median rate)"],
+    ["coastFire", "its run", altRun, " (median rate)"],
+    ["coastFireToday", "its run", altRun, " (median rate)"],
+    ["rateSeeded", "its run", altRun, " (median rate)"],
   ])(
-    "the %s view with %s names its baseline's rate",
+    "the %s view with %s names its fixed-return figure's rate",
     async (view, _run, alt, note) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
@@ -421,12 +421,15 @@ describe("ProjectionHeroKpis", () => {
       });
       render(<ProjectionHeroKpis state={s} />);
       // Both cards, Nest Egg and End Balance, name the same rate.
+      const rate = note.replace(/[()]/g, "\\$&");
       expect(
-        screen.getAllByText(new RegExp(`^Baseline.*\\(${note}\\)`)),
+        screen.getAllByText(
+          new RegExp(`^Fixed-return plan${rate}(: \\$| in |$)`),
+        ),
       ).toHaveLength(2);
-      expect(
-        screen.queryAllByText(/\((fixed returns|median rate)\)/),
-      ).toHaveLength(2);
+      expect(screen.queryAllByText(/\(median rate\)/)).toHaveLength(
+        note ? 2 : 0,
+      );
     },
   );
 

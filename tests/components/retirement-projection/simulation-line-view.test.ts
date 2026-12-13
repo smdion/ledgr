@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  baselineRateNote,
+  fixedReturnLabel,
   coastFireRunPending,
   simulationLineRun,
   viewSimulation,
@@ -27,8 +27,8 @@ describe("simulationLineRun", () => {
   ])("the %s view with its run: %s", (view, expected) => {
     const shown = viewSimulation(view, { run, inputs: undefined }, main);
     expect(simulationLineRun(shown)).toBe(expected ? run : null);
-    expect(baselineRateNote(shown)).toBe(
-      expected ? "median rate" : "fixed returns",
+    expect(fixedReturnLabel(shown)).toBe(
+      expected ? "Fixed-return plan (median rate)" : "Fixed-return plan",
     );
   });
 
@@ -46,7 +46,7 @@ describe("simulationLineRun", () => {
         main,
       );
       expect(simulationLineRun(shown)).toBeNull();
-      expect(baselineRateNote(shown)).toBe("fixed returns");
+      expect(fixedReturnLabel(shown)).toBe("Fixed-return plan");
     }
   });
 });

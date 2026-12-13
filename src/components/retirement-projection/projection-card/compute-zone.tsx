@@ -34,7 +34,7 @@ export function ScenarioPills({
         tone="compute"
         active={projectionView === "baseline"}
         onClick={() => setProjectionView("baseline")}
-        label="Baseline"
+        label={COAST_FIRE_RUN_LABELS.fixedReturnScenario}
       />
       <PillBtn
         size="lg"

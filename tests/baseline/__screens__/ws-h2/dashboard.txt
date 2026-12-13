@@ -67,7 +67,7 @@ Total
 $3,600.00
 Retirement
 $385,441.27
-Nest egg in 2053 (today's $, baseline — fixed returns)
+Nest egg in 2053 (today's $, fixed-return plan)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement27 yrs (2026 → 2053)
 Retirement accounts$85,000.00
@@ -75,8 +75,8 @@ Pre-tax$85,000.00
 Contributions$3,600.00/yr
 Tax-advantaged room$20,900.00/yr
 Retirement budget$43,800.00/yr
-Est. Withdrawal (baseline)?$45,792.15/yr(Spending Decline, varies)
-Coast FIRE?Baseline: 2030 (Taylor, 42)(simulated: not run yet)
+Est. Withdrawal (fixed-return plan)?$45,792.15/yr(Spending Decline, varies)
+Coast FIRE?Fixed-return plan: 2030 (Taylor, 42)(simulated: not run yet)
 DurationLasts to 92+
 Readiness?
 [Now — 2026]

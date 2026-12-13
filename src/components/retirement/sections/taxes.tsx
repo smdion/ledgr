@@ -16,7 +16,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
 import { taxTypeTextColor } from "@/lib/utils/colors";
@@ -128,7 +128,7 @@ export function TaxesSection({
         </select>
         <span className="text-caption text-faint">brackets</span>
         <HelpTip text="Tax filing status used for retirement tax estimates — affects federal brackets, LTCG rates, IRMAA thresholds, and Social Security taxation. Change it here if your filing status will change in retirement. This year's return has its own filing status on the Taxes page; a qualifying surviving spouse's lasts two years, so retirement years file as Single. Ledgr doesn't model married filing separately." />
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       {/* Tax rates by account type — compact row */}

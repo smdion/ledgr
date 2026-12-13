@@ -1,14 +1,15 @@
 // The Coast FIRE answer as a sentence, apart from the card's labels (coast-fire-run.ts) so the
 // pages that word it in a sentence don't bundle the card's help, nor the card these sentences.
 
+import { FIXED_RETURN_PLAN } from "./retirement-projection";
+
 /** The card's Coast FIRE answer as one sentence: `when` is "today" or "in <year>". */
 export const COAST_FIRE_SENTENCES = {
   today: "today",
   inYear: (year: string) => `in ${year}`,
   baseline: (when: string) =>
-    `Baseline: contributions could stop ${when} and retirement would still work, on average returns (the Simulation can be stricter)`,
-  baselineRetiredPlanHolds:
-    "Baseline: already retired, and the plan passes on average returns (the Simulation can be stricter)",
+    `${FIXED_RETURN_PLAN}: contributions could stop ${when} and retirement would still work, on average returns (the Simulation can be stricter)`,
+  baselineRetiredPlanHolds: `${FIXED_RETURN_PLAN}: already retired, and the plan passes on average returns (the Simulation can be stricter)`,
   both: (when: string) =>
     `Contributions could stop ${when} and retirement would still work, on average returns and in the Simulation`,
   stopTodayFails: (when: string) =>

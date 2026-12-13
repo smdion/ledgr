@@ -6,6 +6,7 @@ import { FocusLink } from "@/components/ui/focus-link";
 import { focusHref } from "@/lib/config/focus-topics";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { SIMULATION_TONE_CLASS } from "@/lib/config/simulation-tones";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
 
 type PlanVerdict = RouterOutputs["projection"]["readings"]["getPlanVerdict"];
 
@@ -28,15 +29,15 @@ export function NestEggFigure({
           />
           <div className="text-caption text-faint mt-1 leading-tight">
             Range {formatCurrency(nestEggDisplay.low)} –{" "}
-            {formatCurrency(nestEggDisplay.high)} · Baseline:{" "}
-            {formatCurrency(nestEggDisplay.baseline)} (fixed returns)
+            {formatCurrency(nestEggDisplay.high)} · {FIXED_RETURN_PLAN}:{" "}
+            {formatCurrency(nestEggDisplay.baseline)}
           </div>
         </>
       ) : (
         <>
           <Metric
             value={formatCurrency(nestEggDisplay.baseline)}
-            label={`Nest egg in ${yearOf(nestEggAge)} (today's $, baseline — fixed returns)`}
+            label={`Nest egg in ${yearOf(nestEggAge)} (today's $, ${FIXED_RETURN_PLAN.toLowerCase()})`}
           />
           {/* The whole card links to /retirement — no nested link. */}
           <div className="text-caption text-faint mt-1 leading-tight">
@@ -182,7 +183,6 @@ export function DurationRow({
       {!failure ? (
         <span className="font-medium text-green-600">Lasts to {endAge}+</span>
       ) : (
-        // The year it fails, in the projection.
         <FocusLink
           focus={{ topic: "projectionYear", year: failure.year }}
           className="font-medium text-red-600 hover:underline"

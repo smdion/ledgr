@@ -266,7 +266,7 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
     expect(screen.getByText("$620,000.00")).toBeInTheDocument();
     expect(screen.getByText(/simulated median/)).toBeInTheDocument();
     expect(screen.getByText(/Range \$400,000\.00/)).toBeInTheDocument();
-    expect(screen.getByText(/\(fixed returns\)/)).toBeInTheDocument();
+    expect(screen.getByText(/· Fixed-return plan:/)).toBeInTheDocument();
     engineData.settings.annualInflation = "0.03";
   });
 
@@ -274,7 +274,9 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
     mcPeekIs({ result: null });
     coastFireReadingIs();
     render(<RetirementCard />);
-    expect(screen.getByText(/baseline — fixed returns/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/\(today's \$, fixed-return plan\)/),
+    ).toBeInTheDocument();
     const prompt = screen.getByText(/Run a simulation on the Retirement page/);
     // Plain text: the card's title is its link, and a click on the card
     // surface follows it.
