@@ -1,7 +1,7 @@
 /**
- * The chat's six tools (src/server/tools/): each runs its query as the
- * signed-in person and sends the model a summary with its units, years
- * rather than ages, and no year-by-year rows.
+ * The chat's seven data tools (src/server/tools/): each runs its query as
+ * the signed-in person and sends the model a summary with its units, years
+ * rather than ages, and at most one year's figures.
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
@@ -35,7 +35,10 @@ const TOOL_NAMES = [
   "paycheck",
   "budget",
   "coast_fire",
+  "year_detail",
 ];
+/** The year year_detail is asked for: a working year in every seeded plan. */
+const ASKED_YEAR = 2030;
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -71,13 +74,16 @@ function readingCaller(reading: CoastFireReading, asked: unknown[] = []) {
 async function callAll(ctx: Context) {
   const outcomes = await chatTools.run(
     ctx,
-    TOOL_NAMES.map((name) => ({ name, input: {} })),
+    TOOL_NAMES.map((name) => ({
+      name,
+      input: name === "year_detail" ? { year: ASKED_YEAR } : {},
+    })),
   );
   return Object.fromEntries(TOOL_NAMES.map((n, i) => [n, outcomes[i]]));
 }
 
 describe("the chat's tools", () => {
-  it("are the six data tools and explain_calculation, each a closed object", () => {
+  it("are the seven data tools and explain_calculation, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
       "explain_calculation",
@@ -168,6 +174,20 @@ describe("the chat's tools", () => {
         ready: true,
         leads: "baseline",
         pageSays: { untrusted: expect.any(String) },
+        simulation: { absent: "notRun" },
+      },
+    });
+    // The asked year, retirement money only, in both dollars, with the not-run sentence.
+    expect(answers.year_detail).toMatchObject({
+      content: {
+        ready: true,
+        leads: "baseline",
+        pageSays: expect.stringContaining("Run button"),
+        year: { value: ASKED_YEAR },
+        fixedReturnPlan: {
+          value: { today: expect.any(Number), nominal: expect.any(Number) },
+          means: expect.stringContaining("Portfolio money left out"),
+        },
         simulation: { absent: "notRun" },
       },
     });
@@ -433,5 +453,6 @@ describe("the chat's tools", () => {
     expect(answers.retirement_verdict).toMatchObject({
       content: { ready: false },
     });
+    expect(answers.year_detail).toMatchObject({ content: { ready: false } });
   });
 });

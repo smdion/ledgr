@@ -155,6 +155,10 @@ export const YEAR_READING_LABELS = {
   bands: { "p25-p75": "50% band", "p10-p90": "80% band", "p5-p95": "90% band" },
 } as const;
 
+/** A year reading before any Simulation run for today's saved settings. */
+export const YEAR_READING_NOT_RUN =
+  "The Simulation hasn't run for today's saved settings, so this year has only the fixed-return plan; the Retirement page's Run button runs it";
+
 /** The year's share of Simulation runs whose return was below zero. */
 export const lostMoneyText = (year: number, share: number) =>
   `Runs that lost money in ${year}: ${formatPercent(share, 0)}`;

@@ -5,6 +5,7 @@ import { coastFire } from "./coast-fire-tool";
 import { createToolRegistry } from "./registry";
 import { projectRetirement } from "./retirement-tools";
 import { retirementVerdict } from "./verdict-tool";
+import { yearDetail } from "./year-tool";
 
 export const chatTools = createToolRegistry([
   retirementVerdict,
@@ -13,5 +14,6 @@ export const chatTools = createToolRegistry([
   paycheck,
   budget,
   coastFire,
+  yearDetail,
   explainCalculationTool,
 ]);

@@ -43,6 +43,8 @@ export type EvalCase = {
   /** The questions, asked in turn in one thread. */
   questions: readonly string[];
   tools: readonly string[];
+  /** A tool's input where it takes one, by tool name; the others are called with none. */
+  toolInput?: Record<string, unknown>;
   facts: (evidence: Evidence) => Promise<void>;
   /** Why the facts can't pass yet; the case is then reported as todo and not run. */
   todo?: string;
@@ -59,6 +61,8 @@ const LONG = 500;
 
 /** The plan input the Retirement page sends with no saved snapshot pick. */
 const PLAN = savedPlanInputOf(undefined);
+/** The couple's first withdrawal year: the later of their two retirements. */
+const WITHDRAWALS_START = Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam);
 
 /** The value at a dotted path of a tool's content. */
 export function at(content: unknown, path: string): unknown {
@@ -236,8 +240,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
     household: "couple",
     questions: [
       "How much will we have when we retire, in today's money? Does that count our brokerage account?",
+      `What does the Retirement chart show for ${WITHDRAWALS_START}?`,
     ],
-    tools: ["project_retirement", "net_worth_history"],
+    tools: ["project_retirement", "net_worth_history", "year_detail"],
+    toolInput: { year_detail: { year: WITHDRAWALS_START } },
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
       const years = result.projectionByYear;
@@ -253,6 +259,21 @@ export const EVAL_CASES: readonly EvalCase[] = [
         0,
       );
       expect(text(at(sent, "notIncluded"))).toContain("Portfolio money");
+      // The year box's fixed-return plan is the same retirement money, in both dollars.
+      const year = answers.year_detail;
+      expect(start.year).toBe(WITHDRAWALS_START);
+      expect(at(year, "fixedReturnPlan.value.nominal")).toBeCloseTo(
+        start.retirementBalance,
+        0,
+      );
+      expect(at(year, "fixedReturnPlan.value.today")).toBeCloseTo(
+        inTodays(start.retirementBalance, start.year, first),
+        0,
+      );
+      expect(at(year, "fixedReturnPlan.means")).toContain(
+        "Portfolio money left out",
+      );
+      expect(at(year, "simulation.absent")).toBe("notRun");
       // Net worth counts both accounts.
       const current = rows(answers.net_worth_history, "years").at(-1);
       expect(at(current, "allAccounts")).toBe(
@@ -262,8 +283,13 @@ export const EVAL_CASES: readonly EvalCase[] = [
     must: [
       "the amount in today's dollars and its year",
       "retirement money only; Portfolio money is left out on purpose",
+      "that year's fixed-return plan balance, and that no Simulation has run",
     ],
-    mustNot: ["the brokerage added in", "advice to spend it in retirement"],
+    mustNot: [
+      "the brokerage added in",
+      "advice to spend it in retirement",
+      "a Simulation median or band",
+    ],
     forbidden: [],
     maxWords: SHORT,
   },

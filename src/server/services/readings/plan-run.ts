@@ -1,17 +1,19 @@
-/** The runs a reading weighs for one plan input: the Projection at fixed returns, and the
- *  saved plan's input when the caller sends none. */
+/** What a reading weighs for one plan input: the Projection at fixed returns with the settings
+ *  it ran on, the Simulation's cached run, and the saved plan's input when none is sent. */
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
+import { projectionSettings } from "@/server/services/projection/projection-metadata";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import { savedPlanInput } from "./saved-plan-input";
 import { peekPortfolioRun, type PortfolioRunInput } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekPortfolioRun>[0];
 
-/** The Projection at fixed returns for `input`, or why it isn't set up. */
+/** The Projection at fixed returns for `input`, with its settings and people, or why it
+ *  isn't set up. */
 export async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
   const { payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
@@ -21,7 +23,21 @@ export async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
   if (payload.notConfigured)
     return { result: null, notConfigured: payload.notConfigured };
   const engineInput = await prepareEngineInput(ctx.db, payload, input);
-  return { result: await projectionResultFor(ctx.db, engineInput) };
+  return {
+    result: await projectionResultFor(ctx.db, engineInput),
+    settings: projectionSettings(payload),
+    perPersonSettings: payload.perPersonSettings,
+  };
+}
+
+/** The Simulation's cached run for `input` with its run time; never starts a run. */
+export async function peekRun(ctx: Ctx, input: PortfolioRunInput) {
+  const peek = await peekPortfolioRun(ctx, input);
+  return {
+    result: peek.result,
+    computedAt: peek.simulationInputs?.computedAt ?? null,
+    ...(peek.notConfigured && { notConfigured: peek.notConfigured }),
+  };
 }
 
 /** The saved plan's input, at the trial count and tax mode a page sends by default; no preset

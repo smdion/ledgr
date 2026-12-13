@@ -30,7 +30,7 @@ export function notReady(why: keyof typeof NOT_READY | null | undefined) {
 export const PROJECTION_LEFT_OUT = [
   "Whether the plan is on track, whether the Projection holds and the year it fails, and the Simulation's success rate (Portfolio Survival): retirement_verdict reads them.",
   "Portfolio money (savings outside retirement accounts): retirement figures leave it out on purpose.",
-  "Year-by-year rows: the Retirement page shows them.",
+  "Any one year's balances, rates and flows: year_detail reads one year, as the Retirement page's chart shows it.",
 ];
 
 export const RETIREMENT_MEANINGS = {

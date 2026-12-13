@@ -33,7 +33,10 @@ async function ask(evalCase: (typeof EVAL_CASES)[number]) {
   cleanups.push(cleanup);
   const outcomes = await chatTools.run(
     ctx,
-    evalCase.tools.map((name) => ({ name, input: {} })),
+    evalCase.tools.map((name) => ({
+      name,
+      input: evalCase.toolInput?.[name] ?? {},
+    })),
   );
   const answers: Record<string, unknown> = {};
   for (const [i, name] of evalCase.tools.entries()) {

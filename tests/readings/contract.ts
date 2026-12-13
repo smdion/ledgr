@@ -8,22 +8,25 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ChatTool } from "@/server/tools/registry";
 
+/** A reading's lead, and its verdict, when and sentence where it has them (a year reading has
+ *  no verdict, and a sentence only before a Simulation run). */
 type Reading = {
   leads: string;
-  verdict: string | { kind: string };
+  verdict?: string | { kind: string };
   when?: "today" | { year: number; person: string | null; age: number } | null;
-  sentence: string;
+  sentence: string | null;
 };
 
-/** What the tool sends when `procedure` answers `reading`. */
+/** What the tool sends when `procedure` answers `reading`, asked with `input`. */
 export async function shapedBy(
   tool: ChatTool,
   reading: unknown,
+  input: unknown = {},
 ): Promise<unknown> {
   let caller: unknown = async () => reading;
   for (const key of String(tool.procedure).split(".").reverse())
     caller = { [key]: caller };
-  return tool.run(caller as Parameters<ChatTool["run"]>[0], {});
+  return tool.run(caller as Parameters<ChatTool["run"]>[0], input);
 }
 
 /** A value without its `figure()` or `untrusted()` wrapping, at any depth. */
@@ -41,12 +44,12 @@ function plain(value: unknown): unknown {
 export function contractBreaks(reading: Reading, shaped: unknown): string[] {
   const sent = plain(shaped) as Record<string, unknown>;
   const { when } = reading;
+  const { verdict } = reading;
   const wanted = {
     leads: reading.leads,
-    verdict:
-      typeof reading.verdict === "string"
-        ? reading.verdict
-        : reading.verdict.kind,
+    ...(verdict !== undefined && {
+      verdict: typeof verdict === "string" ? verdict : verdict.kind,
+    }),
     when:
       typeof when === "object" && when !== null
         ? { year: when.year, person: when.person, age: when.age }

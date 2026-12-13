@@ -239,6 +239,19 @@ export const PROCEDURES: BaselineProcedure[] = [
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
   { path: "projection.readings.getPlanVerdict", variant: "saved" },
+  // One year of the same plan, with that run; and the saved plan's.
+  {
+    path: "projection.readings.getYear",
+    input: (ctx) => ({
+      year: 2040,
+      plan: { ...activeSelection(ctx), numTrials: 100, seed: 31 },
+    }),
+  },
+  {
+    path: "projection.readings.getYear",
+    variant: "saved",
+    input: () => ({ year: 2040 }),
+  },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },

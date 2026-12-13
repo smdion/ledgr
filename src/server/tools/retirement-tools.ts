@@ -30,7 +30,7 @@ import {
 export const projectRetirement = defineTool({
   name: "project_retirement",
   description:
-    "Call this for any question about the retirement Projection: when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no verdict, whether it holds or Simulation success rate (retirement_verdict has them), no year-by-year rows. Each figure carries its meaning in `means`: use that, not the field name.",
+    "Call this for any question about the retirement Projection: when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no verdict, whether it holds or Simulation success rate (retirement_verdict has them), no single year's figures (year_detail has them). Each figure carries its meaning in `means`: use that, not the field name.",
   input: z.strictObject({}),
   procedure: "projection.computeProjection",
   args: (_input, caller) => planInput(caller),
