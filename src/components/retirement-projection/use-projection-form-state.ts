@@ -25,6 +25,7 @@ import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
 import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
+import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 
 export function useProjectionFormState() {
   // --- Withdrawal config --- (seeded from defaultDecumulationConfig())
@@ -171,7 +172,7 @@ export function useProjectionFormState() {
   const [showIncome, setShowIncome] = useState(true);
   const [fanBandRange, setFanBandRange] = useState<
     "off" | "p25-p75" | "p10-p90" | "p5-p95"
-  >("p25-p75");
+  >(RETIREMENT_PAGE_BAND);
   const [diagMode] = usePersistedToggle(SK_DIAG_MODE, false);
   const [showMethodology, setShowMethodology] = useState(false);
   const [showAccumMethodology, setShowAccumMethodology] = useState(false);

@@ -14,7 +14,7 @@ import { roundToCents, safeDivide } from "@/lib/utils/math";
 import { ownSaving } from "./own-saving";
 
 // ---------------------------------------------------------------------------
-// Year-level parentCategory filter (reused by both standalone and MC det memos)
+// Year-level parentCategory filter
 // ---------------------------------------------------------------------------
 
 type SliceTotal = EngineYearProjection["sliceTotals"][number];

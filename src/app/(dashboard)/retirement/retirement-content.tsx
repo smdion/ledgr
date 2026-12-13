@@ -26,6 +26,7 @@ import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { ProjectionCard } from "@/components/retirement-projection";
 import { AssumptionsBand } from "@/components/retirement/assumptions-band";
+import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { RetirementPageTabs } from "./retirement-page-tabs";
 
 // Code-split the recharts-heavy withdrawal comparison card. Loads on
@@ -285,7 +286,7 @@ export function RetirementContent() {
             <ProjectionCard
               people={peopleLookup}
               withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
-              parentCategoryFilter="Retirement"
+              parentCategoryFilter={RETIREMENT_PAGE_PARENT}
               contributionProfileId={
                 effectiveContributionProfileId ?? undefined
               }
