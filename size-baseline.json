@@ -39,7 +39,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 29,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 321,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
-    "src/app/(dashboard)/tools/tools-content.tsx": 513,
+    "src/app/(dashboard)/tools/tools-content.tsx": 509,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 517,
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
@@ -514,7 +514,7 @@
       "SavingsContent": 761
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
-      "ToolsContent": 469
+      "ToolsContent": 464
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
       "UtilityCard": 344,

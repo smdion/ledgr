@@ -9,6 +9,7 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { calendarYear } from "@/lib/utils/date";
+import { planYear } from "@/lib/utils/plan-year";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -171,12 +172,7 @@ export function ToolsContent() {
   const ageTooltip = useCallback(
     (year: number) =>
       peopleLookup && peopleLookup.length > 1
-        ? peopleLookup
-            .map(
-              (p: { name: string; birthYear: number }) =>
-                `${p.name}: ${year - p.birthYear}`,
-            )
-            .join(",")
+        ? planYear(year, peopleLookup).label
         : undefined,
     [peopleLookup],
   );
