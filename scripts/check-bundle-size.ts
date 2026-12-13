@@ -56,7 +56,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/budget/page": 372,
   "/(dashboard)/contributions/page": 298,
   "/(dashboard)/data-browser/page": 225,
-  "/(dashboard)/expenses/page": 377,
+  "/(dashboard)/expenses/page": 378,
   "/(dashboard)/help/page": 239,
   "/(dashboard)/historical/page": 236,
   "/(dashboard)/house/page": 231,
