@@ -1,5 +1,5 @@
-/** The contribution summary (contribution.computeSummary). Its input: the
- *  profile pair and the What-If tab's contribution and salary edits. */
+/** The contribution summary's build; callers read it through shared-summary.ts. Its
+ *  input: the profile pair and the What-If tab's contribution and salary edits. */
 import { z } from "zod/v4";
 import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
 import {

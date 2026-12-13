@@ -10,7 +10,7 @@ import {
   resolveProfileSelection,
   summaryProfileIdsInput,
 } from "@/server/services/profile-selection";
-import { computeContributionSummary } from "@/server/services/contributions/summary";
+import { sharedContributionSummary } from "@/server/services/contributions/shared-summary";
 import { computeSavingsSummary } from "@/server/services/savings/summary";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
 import { loadHoldingsOverview } from "@/server/services/investments/holdings-overview";
@@ -323,7 +323,7 @@ export async function activeMilestoneInput(ctx: {
     line,
   ] = await Promise.all([
     loadMilestoneInputs(ctx, undefined),
-    computeContributionSummary(ctx, profileIds),
+    sharedContributionSummary(ctx, profileIds),
     // The e-fund's own column, as the Savings page reads it
     // (resolveEfundTierIndex).
     computeSavingsSummary(ctx, undefined),
@@ -335,7 +335,7 @@ export async function activeMilestoneInput(ctx: {
     may("brokerageGoals")
       ? orNull("brokerageGoals", listBrokerageGoals(ctx))
       : null,
-    householdHighIncomeLine(ctx.db, ctx.scope.asOf),
+    householdHighIncomeLine(ctx),
   ]);
   return buildMilestoneInput({
     inputs,

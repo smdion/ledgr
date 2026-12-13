@@ -2,9 +2,7 @@
  * The savings rate reading's inputs: the contribution summary, the saved match and Portfolio
  * switches, and the high-income line. `savingsRateReadingOf` builds the reading.
  */
-import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import {
   SK_HIGH_INCOME_THRESHOLD,
@@ -15,11 +13,12 @@ import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-read
 import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
 import { zId } from "@/lib/utils/zod-fields";
 import type { RequestScope } from "@/server/data/request-scope";
+import { zContributionSummaryInput } from "@/server/services/contributions/summary";
+import { sharedContributionSummary } from "@/server/services/contributions/shared-summary";
 import {
-  computeContributionSummary,
-  zContributionSummaryInput,
-} from "@/server/services/contributions/summary";
-import { householdHighIncomeLine } from "@/server/services/paycheck/high-income-line";
+  householdHighIncomeLine,
+  requestAppSettings,
+} from "@/server/services/paycheck/high-income-line";
 
 /** The contribution summary's input and the reading's choices (`SavingsRateChoices`). */
 export const zSavingsRateInput = zContributionSummaryInput
@@ -37,7 +36,8 @@ export const zSavingsRateInput = zContributionSummaryInput
   })
   .optional();
 
-/** The reading for `sent`; with none, the saved switches over the projected year. */
+/** The reading for `sent`; with none, the saved switches over the projected year. Its
+ *  reads are the request's shared ones, so a page's summary and line pay for them. */
 export async function savingsRateReading(
   ctx: { db: Db; scope: RequestScope },
   sent?: z.output<typeof zSavingsRateInput>,
@@ -50,18 +50,9 @@ export async function savingsRateReading(
     ...summaryInput
   } = sent ?? {};
   const [summary, rows, line] = await Promise.all([
-    computeContributionSummary(ctx, summaryInput),
-    ctx.db
-      .select()
-      .from(schema.appSettings)
-      .where(
-        inArray(schema.appSettings.key, [
-          SK_HIGH_INCOME_THRESHOLD,
-          SK_SAVINGS_RATE_MATCH,
-          SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
-        ]),
-      ),
-    householdHighIncomeLine(ctx.db, ctx.scope.asOf),
+    sharedContributionSummary(ctx, summaryInput),
+    requestAppSettings(ctx),
+    householdHighIncomeLine(ctx),
   ]);
   const saved = (key: string) => rows.find((r) => r.key === key)?.value ?? null;
   return {

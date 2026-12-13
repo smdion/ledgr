@@ -1,10 +1,8 @@
 /** Contribution router for computing per-account contribution allocations, IRS limits, employer matches, and accumulation order across retirement and brokerage accounts. */
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { householdHighIncomeLine } from "@/server/services/paycheck/high-income-line";
-import {
-  zContributionSummaryInput,
-  computeContributionSummary,
-} from "@/server/services/contributions/summary";
+import { zContributionSummaryInput } from "@/server/services/contributions/summary";
+import { sharedContributionSummary } from "@/server/services/contributions/shared-summary";
 import { contributionAccountsProcedures } from "./contribution/accounts";
 
 export const contributionRouter = createTRPCRouter({
@@ -13,7 +11,7 @@ export const contributionRouter = createTRPCRouter({
    *  saved setting, when set, wins on the client). Here so a filing-status
    *  save, which reloads `contribution`, reloads it too. */
   computeHighIncomeLine: protectedProcedure.query(({ ctx }) =>
-    householdHighIncomeLine(ctx.db, ctx.scope.asOf),
+    householdHighIncomeLine(ctx),
   ),
   /**
    * Each person's contributions by account against this year's IRS limits, joint totals, and
@@ -21,5 +19,5 @@ export const contributionRouter = createTRPCRouter({
    */
   computeSummary: protectedProcedure
     .input(zContributionSummaryInput)
-    .query(({ ctx, input }) => computeContributionSummary(ctx, input)),
+    .query(({ ctx, input }) => sharedContributionSummary(ctx, input)),
 });
