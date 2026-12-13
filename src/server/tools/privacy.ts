@@ -25,6 +25,27 @@ export function maskNumbers(text: string): string {
   );
 }
 
+/** `maskNumbers` over text that arrives in pieces: the digits, spaces and
+ *  dashes at the end are held until a later character shows where the number
+ *  ends, so no part of a masked one is ever sent. */
+export function maskedPieces(
+  send: (masked: string) => void,
+): (piece: string) => void {
+  let held = "";
+  /** The last character sent: the "$" rule reads it. */
+  let before = "";
+  return (piece) => {
+    held += piece;
+    let end = held.length;
+    while (end > 0 && /[\d -]/.test(held.charAt(end - 1))) end--;
+    if (end === 0) return;
+    const ready = held.slice(0, end);
+    held = held.slice(end);
+    send(maskNumbers(before + ready).slice(before.length));
+    before = ready.slice(-1);
+  };
+}
+
 /** Household-entered `text`, numbers masked, then capped at `limit`
  *  characters (masking first, so a cap never leaves part of a number). */
 export function untrusted(text: string, limit: number): Untrusted {

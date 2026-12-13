@@ -1,7 +1,8 @@
 /**
  * POST /api/chat (src/app/api/chat/handler.ts and src/server/tools/chat.ts):
- * the drawer's `{ messages }` in, `{ answer }` or `{ error }` out. A mocked
- * model only: no test calls Anthropic or holds a real key.
+ * the drawer's `{ messages }` in; a `{ error }` refusal or a stream of events
+ * ending in an answer or an error out. A mocked model only: no test calls
+ * Anthropic or holds a real key.
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
@@ -10,8 +11,16 @@ import * as schema from "@/lib/db/schema";
 import { saveAnthropicConnection } from "@/lib/anthropic/connection";
 import { upsertSetting } from "@/server/data/settings";
 import type { Context } from "@/server/trpc";
-import { createChatRoute, type ChatSetup } from "@/app/api/chat/handler";
+import {
+  createChatRoute,
+  PING_MS,
+  type ChatSetup,
+} from "@/app/api/chat/handler";
 import { POST } from "@/app/api/chat/route";
+import {
+  CHAT_STREAM_TYPE,
+  type ChatStreamEvent,
+} from "@/lib/config/chat-stream";
 import type { ChatModel, ModelRequest } from "@/server/tools/chat";
 import { seedStandardDataset, viewerSession } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
@@ -47,18 +56,55 @@ afterEach(() => {
   else process.env.DEMO_ONLY = savedDemoOnly;
 });
 
-/** A model that gives `replies` in turn and records each request. */
+/** A model that gives `replies` in turn, streaming each one's text three
+ *  characters at a time, and records each request. */
 function scriptedModel(...replies: Reply[]) {
   const requests: ModelRequest[] = [];
   const model: ChatModel = {
-    create: vi.fn(async (request: ModelRequest) => {
+    create: vi.fn<ChatModel["create"]>(async (request, { onText }) => {
       requests.push(structuredClone(request));
       const next = replies.shift();
       if (!next) throw new Error("no scripted reply left");
+      for (const block of next.content)
+        if ("text" in block)
+          for (const piece of block.text.match(/[^]{1,3}/g) ?? [])
+            onText(piece);
       return next;
     }),
   };
   return { model, requests };
+}
+
+/** A streamed reply's events, one per line. */
+async function eventsOf(response: Response): Promise<ChatStreamEvent[]> {
+  const lines = (await response.text()).split("\n").filter(Boolean);
+  return lines.map((line) => JSON.parse(line) as ChatStreamEvent);
+}
+
+/** A response as `{ status, body }`: a refusal's JSON, or the stream's last
+ *  event as the answer or the error it ends with. */
+async function settle(response: Response) {
+  const { status } = response;
+  if (response.headers.get("Content-Type") !== CHAT_STREAM_TYPE) {
+    const body: unknown = await response.json();
+    return { status, body };
+  }
+  const last = (await eventsOf(response)).at(-1);
+  if (last?.type === "answer") return { status, body: { answer: last.answer } };
+  return {
+    status,
+    body: last?.type === "error" ? { error: last.error } : last,
+  };
+}
+
+/** The text a drawer shows after each event of a stream. */
+function shownAfter(events: ChatStreamEvent[]): string[] {
+  let shown = "";
+  return events.map((event) => {
+    if (event.type === "text") shown += event.text;
+    if (event.type === "discard") shown = "";
+    return shown;
+  });
 }
 
 const text = (t: string): Reply => ({
@@ -84,6 +130,7 @@ async function route(
     setUp?: boolean;
     allowed?: boolean;
     toolCallCap?: number;
+    maxTokens?: number | null;
   } = {},
 ) {
   const { db, rawDb, cleanup } = await createTestCaller(viewerSession);
@@ -94,7 +141,11 @@ async function route(
   }));
   const setup: ChatSetup = {
     model,
-    asks: { id: "claude-sonnet-5-5", effort: "medium", maxTokens: null },
+    asks: {
+      id: "claude-sonnet-5-5",
+      effort: "medium",
+      maxTokens: options.maxTokens ?? null,
+    },
     toolCallCap: options.toolCallCap ?? 8,
     profiles: { retirement: "Early plan", budget: null },
     takeQuestion,
@@ -107,18 +158,16 @@ async function route(
     }),
     loadSetup: async () => (options.setUp === false ? null : setup),
   });
-  const ask = async (body: unknown) => {
-    const response = await answerRoute(
+  const send = (body: unknown) =>
+    answerRoute(
       new Request("http://localhost/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
     );
-    const answer: unknown = await response.json();
-    return { status: response.status, body: answer };
-  };
-  return { ask, takeQuestion };
+  const ask = async (body: unknown) => settle(await send(body));
+  return { ask, send, takeQuestion };
 }
 
 const question = { messages: [{ role: "user", content: QUESTION }] };
@@ -389,7 +438,7 @@ describe("POST /api/chat answers", () => {
     };
     const failed = await (await route(failing)).ask(question);
     expect(failed).toEqual({
-      status: 502,
+      status: 200,
       body: { error: expect.any(String) },
     });
     expect(JSON.stringify(failed)).not.toContain("Rent");
@@ -399,7 +448,9 @@ describe("POST /api/chat answers", () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain("Rent");
 
     const { model } = scriptedModel({ stop_reason: "refusal", content: [] });
-    expect((await (await route(model)).ask(question)).status).toBe(422);
+    expect((await (await route(model)).ask(question)).body).toEqual({
+      error: "The chat couldn't answer that question.",
+    });
   });
 
   it("naming the setting to check when Anthropic refuses the key or the model", async () => {
@@ -416,6 +467,134 @@ describe("POST /api/chat answers", () => {
     expect(await errorFor(404)).toContain("model setting");
     expect(await errorFor(529)).toContain("Try again");
     expect(await errorFor(null)).toContain("Try again");
+  });
+});
+
+describe("POST /api/chat streams the reply as it is written", () => {
+  it("in pieces, before the answer that replaces them", async () => {
+    const reply = "You spend $2,000 a month on Rent.";
+    const { model } = scriptedModel(text(reply));
+    const { send } = await route(model);
+    const response = await send(question);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe(CHAT_STREAM_TYPE);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "no-cache, no-transform",
+    );
+    expect(response.headers.get("X-Accel-Buffering")).toBe("no");
+    const events = await eventsOf(response);
+    expect(events.filter((e) => e.type === "text").length).toBeGreaterThan(5);
+    expect(events.at(-1)).toEqual({ type: "answer", answer: reply });
+    expect(reply.startsWith(shownAfter(events).at(-2) ?? "?")).toBe(true);
+  });
+
+  it("never showing part of an account number", async () => {
+    const { model } = scriptedModel(
+      text("Card 4111 1111 1111 1111 is paid off."),
+    );
+    const { send } = await route(model);
+    const events = await eventsOf(await send(question));
+    for (const shown of shownAfter(events))
+      expect("Card [number hidden] is paid off.".startsWith(shown)).toBe(true);
+    expect(JSON.stringify(events)).not.toMatch(/\d/);
+  });
+
+  it("taking back what a round wrote before asking for a tool", async () => {
+    const preamble: Reply = {
+      stop_reason: "tool_use",
+      content: [
+        { type: "text", text: "Checking the budget." },
+        { type: "tool_use", id: "call_0", name: "budget", input: {} },
+      ],
+    };
+    const { model, requests } = scriptedModel(
+      preamble,
+      text("Rent is $2,000."),
+    );
+    const { send } = await route(model);
+    const events = await eventsOf(await send(question));
+    const types = events.map((e) => e.type);
+    expect(types.filter((t) => t === "discard")).toHaveLength(1);
+    const after = events.slice(types.indexOf("discard") + 1);
+    expect(shownAfter(after).at(-2)).toBe("Rent is $2,000.");
+    // The model gets its own blocks back, unmasked and whole.
+    expect(requests[1]?.messages.at(-2)).toEqual({
+      role: "assistant",
+      content: preamble.content,
+    });
+  });
+
+  it("ending in an error when the model declines part way", async () => {
+    const { model } = scriptedModel({
+      stop_reason: "refusal",
+      content: [{ type: "text", text: "Here is how you would" }],
+    });
+    const { send } = await route(model);
+    expect((await eventsOf(await send(question))).at(-1)).toEqual({
+      type: "error",
+      error: "The chat couldn't answer that question.",
+    });
+    expect(model.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("with room for a long reply, within the model's own cap", async () => {
+    for (const [maxTokens, sent] of [
+      [null, 64_000],
+      [128_000, 64_000],
+      [32_000, 32_000],
+    ] as const) {
+      const { model, requests } = scriptedModel(text("Done."));
+      const { ask } = await route(model, { maxTokens });
+      await ask(question);
+      expect(requests[0]?.max_tokens, String(maxTokens)).toBe(sent);
+    }
+  });
+
+  it("pinging while the model is quiet", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    cleanups.push(() => vi.useRealTimers());
+    let finish: (reply: Reply) => void = () => {};
+    const model: ChatModel = {
+      create: vi.fn<ChatModel["create"]>(
+        () => new Promise((resolve) => (finish = resolve)),
+      ),
+    };
+    const { send } = await route(model);
+    const response = await send(question);
+    await vi.waitFor(() => expect(model.create).toHaveBeenCalled());
+    vi.advanceTimersByTime(PING_MS * 2);
+    finish(text("Done."));
+    expect((await eventsOf(response)).map((e) => e.type)).toEqual([
+      "ping",
+      "ping",
+      "answer",
+    ]);
+  });
+
+  it("stopping the model, and asking no more, once the person leaves", async () => {
+    let signal: AbortSignal | undefined;
+    const model: ChatModel = {
+      create: vi.fn<ChatModel["create"]>((_, stream) => {
+        signal = stream.signal;
+        return new Promise((_resolve, reject) => {
+          stream.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          );
+        });
+      }),
+    };
+    const { send } = await route(model);
+    const response = await send(question);
+    await vi.waitFor(() => expect(model.create).toHaveBeenCalled());
+    await response.body?.cancel();
+    expect(signal?.aborted).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(model.create).toHaveBeenCalledTimes(1);
+    expect(log).not.toHaveBeenCalledWith(
+      "warn",
+      "chat_model_failed",
+      expect.anything(),
+    );
   });
 });
 
@@ -438,8 +617,7 @@ describe("POST /api/chat with the household's stored setup", () => {
           body: JSON.stringify(question),
         }),
       );
-      const body: unknown = await response.json();
-      return { status: response.status, body };
+      return settle(response);
     };
     const usage = async () =>
       rawDb

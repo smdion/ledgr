@@ -1,7 +1,11 @@
-/** POST /api/chat: one question with the thread the browser keeps, answered
- *  `{ answer }` or `{ error }`, the tools running as the signed-in person.
+/** POST /api/chat: one question and its thread, the tools running as the
+ *  signed-in person: an `{ error }` refusal, or the reply's event stream.
  *  Nothing of the question, the thread or the answer is logged. */
 import { z } from "zod/v4";
+import {
+  CHAT_STREAM_TYPE,
+  type ChatStreamEvent,
+} from "@/lib/config/chat-stream";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Context } from "@/server/trpc";
@@ -29,6 +33,8 @@ export type ChatRouteDeps<Block extends ReplyBlock = ReplyBlock> = {
   loadSetup: (db: Context["db"]) => Promise<ChatSetup<Block> | null>;
 };
 
+/** How often a quiet stream says it is alive: under a proxy's idle limit. */
+export const PING_MS = 15_000;
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 8000;
 
@@ -67,6 +73,44 @@ function failureMessage(status: number | null): string {
   return "The chat couldn't reach Claude. Try again.";
 }
 
+/** A response that sends `run`'s events as they happen, pinging while it is
+ *  quiet. A reader that leaves aborts `run`'s signal. */
+function eventStream(
+  run: (
+    send: (event: ChatStreamEvent) => void,
+    signal: AbortSignal,
+  ) => Promise<void>,
+): Response {
+  const left = new AbortController();
+  const encoder = new TextEncoder();
+  let ping: ReturnType<typeof setInterval> | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const send = (event: ChatStreamEvent) => {
+        if (!left.signal.aborted)
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      };
+      ping = setInterval(() => send({ type: "ping" }), PING_MS);
+      void run(send, left.signal).finally(() => {
+        clearInterval(ping);
+        if (!left.signal.aborted) controller.close();
+      });
+    },
+    cancel() {
+      clearInterval(ping);
+      left.abort();
+    },
+  });
+  return new Response(body, {
+    headers: {
+      "Content-Type": CHAT_STREAM_TYPE,
+      // Neither a compressor nor a proxy may hold the events back.
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+
 /**
  * The route over its dependencies, after route.ts's demo-server refusal.
  * Every refusal comes before the daily cap is counted, so a refused
@@ -92,23 +136,33 @@ export function createChatRoute<Block extends ReplyBlock>(
     const day = calendarDateOf(new Date());
     if (!(await setup.takeQuestion(userId, day)).allowed)
       return refuse(429, "You've asked today's questions. Ask again tomorrow.");
-    const [settled] = await Promise.allSettled([
-      answerQuestion({
-        ctx,
-        model: setup.model,
-        asks: setup.asks,
-        toolCallCap: setup.toolCallCap,
-        household: { day, profiles: setup.profiles },
-        thread: parsed.data.messages,
-      }),
-    ]);
-    if (settled.status === "rejected") {
-      const status = statusOf(settled.reason);
-      log("warn", "chat_model_failed", { status });
-      return refuse(502, failureMessage(status));
-    }
-    const reply = settled.value;
-    if ("answer" in reply) return Response.json({ answer: reply.answer });
-    return refuse(422, "The chat couldn't answer that question.");
+    return eventStream(async (send, signal) => {
+      const [settled] = await Promise.allSettled([
+        answerQuestion({
+          ctx,
+          model: setup.model,
+          asks: setup.asks,
+          toolCallCap: setup.toolCallCap,
+          household: { day, profiles: setup.profiles },
+          thread: parsed.data.messages,
+          onText: (text) => send({ type: "text", text }),
+          onDiscard: () => send({ type: "discard" }),
+          signal,
+        }),
+      ]);
+      if (settled.status === "rejected") {
+        // Stopped because the person left: nothing failed.
+        if (signal.aborted) return;
+        const status = statusOf(settled.reason);
+        log("warn", "chat_model_failed", { status });
+        send({ type: "error", error: failureMessage(status) });
+      } else if ("answer" in settled.value)
+        send({ type: "answer", answer: settled.value.answer });
+      else
+        send({
+          type: "error",
+          error: "The chat couldn't answer that question.",
+        });
+    });
   };
 }

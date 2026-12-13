@@ -1,5 +1,5 @@
 /** The chat's model on the Anthropic API: chat.ts's ChatModel over
- *  `client.beta.messages`. */
+ *  `client.beta.messages`, streamed. */
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
@@ -30,13 +30,26 @@ function toolOf(definition: ToolDefinition): Anthropic.Beta.BetaTool {
  * refusal.
  */
 export function claudeModel(apiKey: string): ChatModel<Block> {
-  // A few minutes a call: an answer can take that long.
+  // The wait for a reply to start; a streamed reply takes as long as it takes.
   const client = anthropicClient(apiKey, 180_000);
   return {
-    create: (request) =>
-      client.beta.messages.create({
-        ...request,
-        tools: request.tools.map(toolOf),
-      }),
+    create: async (request, { onText, signal }) => {
+      const stream = client.beta.messages.stream(
+        { ...request, tools: request.tools.map(toolOf) },
+        { signal },
+      );
+      stream.on("text", (piece) => onText(piece));
+      // The answer joins a reply's text blocks with a newline: so does this.
+      let textBlocks = 0;
+      stream.on("streamEvent", (event) => {
+        if (
+          event.type === "content_block_start" &&
+          event.content_block.type === "text" &&
+          textBlocks++ > 0
+        )
+          onText("\n");
+      });
+      return stream.finalMessage();
+    },
   };
 }

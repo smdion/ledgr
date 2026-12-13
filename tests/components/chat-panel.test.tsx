@@ -28,6 +28,38 @@ beforeEach(() => {
   fetchMock.mockReset();
 });
 
+/** A streamed reply the test writes to, an event at a time. */
+function streamed() {
+  const encoder = new TextEncoder();
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c;
+    },
+  });
+  const response = new Response(body, {
+    headers: { "Content-Type": "application/x-ndjson" },
+  });
+  const write = (text: string) => controller.enqueue(encoder.encode(text));
+  const send = (event: object) => write(`${JSON.stringify(event)}\n`);
+  return { response, write, send, end: () => controller.close() };
+}
+
+/** A whole stream that ends in `answer`. */
+function answered(answer: string) {
+  const stream = streamed();
+  stream.send({ type: "answer", answer });
+  stream.end();
+  return Promise.resolve(stream.response);
+}
+
+async function open() {
+  trpcMock.setQuery("chat.getStatus", { credentials: "ok", available: true });
+  await renderButton();
+  fireEvent.click(screen.getByRole("button", { name: "Ask Ledgr" }));
+  await screen.findByRole("dialog");
+}
+
 async function renderButton() {
   const { ChatButton } = await import("@/components/chat/chat-button");
   return render(<ChatButton />);
@@ -61,11 +93,11 @@ describe("ChatButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask Ledgr" }));
     await screen.findByRole("dialog");
 
-    fetchMock.mockReturnValueOnce(reply(200, { answer: "First answer" }));
+    fetchMock.mockReturnValueOnce(answered("First answer"));
     await ask("First question");
     expect(await screen.findByText("First answer")).toBeVisible();
 
-    fetchMock.mockReturnValueOnce(reply(200, { answer: "Second answer" }));
+    fetchMock.mockReturnValueOnce(answered("Second answer"));
     await ask("And then?");
     expect(await screen.findByText("Second answer")).toBeVisible();
     const [url, init] = fetchMock.mock.calls[1]!;
@@ -84,7 +116,7 @@ describe("ChatButton", () => {
     await renderButton();
     fireEvent.click(screen.getByRole("button", { name: "Ask Ledgr" }));
     await screen.findByRole("dialog");
-    fetchMock.mockReturnValueOnce(reply(200, { answer: "An answer" }));
+    fetchMock.mockReturnValueOnce(answered("An answer"));
     await ask("A question");
     await screen.findByText("An answer");
 
@@ -120,5 +152,55 @@ describe("ChatButton", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You've asked 50 questions today.",
     );
+  });
+
+  it("shows the answer as it is written, then the answer itself", async () => {
+    await open();
+    const stream = streamed();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    await ask("What is Rent?");
+    stream.send({ type: "text", text: "Looking it up." });
+    expect(await screen.findByText("Looking it up.")).toBeVisible();
+    stream.send({ type: "discard" });
+    stream.send({ type: "ping" });
+    // An event cut across two reads.
+    stream.write('{"type":"text","te');
+    stream.write('xt":"Rent is"}\n');
+    expect(await screen.findByText("Rent is")).toBeVisible();
+    expect(screen.queryByText("Looking it up.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    stream.send({ type: "answer", answer: "Rent is $2,000." });
+    stream.end();
+    expect(await screen.findByText("Rent is $2,000.")).toBeVisible();
+    expect(screen.queryByText("Rent is")).toBeNull();
+  });
+
+  it("drops a half-written answer that ends in an error or breaks off", async () => {
+    await open();
+    for (const [finish, shown] of [
+      [{ type: "error", error: "The chat couldn't answer." }, "couldn't"],
+      [null, "couldn't be reached"],
+    ] as const) {
+      const stream = streamed();
+      fetchMock.mockResolvedValueOnce(stream.response);
+      await ask("Tell me more");
+      stream.send({ type: "text", text: "Half an" });
+      expect(await screen.findByText("Half an")).toBeVisible();
+      if (finish) stream.send(finish);
+      stream.end();
+      expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+      expect(screen.queryByText("Half an")).toBeNull();
+      expect(screen.getByLabelText("Question")).toHaveValue("Tell me more");
+    }
+  });
+
+  it("stops the request when the drawer closes", async () => {
+    await open();
+    fetchMock.mockResolvedValueOnce(streamed().response);
+    await ask("A long one");
+    const signal = (fetchMock.mock.calls[0]![1] as RequestInit).signal;
+    expect(signal?.aborted).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(signal?.aborted).toBe(true);
   });
 });

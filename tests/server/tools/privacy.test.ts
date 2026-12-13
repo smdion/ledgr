@@ -14,6 +14,7 @@ import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
 import {
   LABEL_LIMIT,
+  maskedPieces,
   maskNumbers,
   shareable,
   untrusted,
@@ -73,6 +74,37 @@ describe("untrusted", () => {
     expect(capped.endsWith("…")).toBe(true);
     expect(capped).not.toMatch(/\d/);
     expect(untrusted("short", 75).untrusted).toBe("short");
+  });
+});
+
+describe("maskedPieces", () => {
+  const whole = `Card ${CARD}, $125000 due 2026-12-11, id 00012 - 3456 ok`;
+
+  it("sends only what the whole text's mask starts with, wherever it is cut", () => {
+    for (let i = 0; i <= whole.length; i++)
+      for (let j = i; j <= whole.length; j++) {
+        let sent = "";
+        const push = maskedPieces((piece) => {
+          sent += piece;
+        });
+        push(whole.slice(0, i));
+        push(whole.slice(i, j));
+        push(whole.slice(j));
+        expect(maskNumbers(whole).startsWith(sent), `${i},${j}: ${sent}`).toBe(
+          true,
+        );
+        expect(sent).toBe(maskNumbers(whole));
+      }
+  });
+
+  it("holds back digits a later piece could join into a number", () => {
+    const sent: string[] = [];
+    const push = maskedPieces((piece) => sent.push(piece));
+    push("Card 41");
+    push("11 1111 11");
+    expect(sent.join("")).toBe("Card");
+    push("11 1111 is paid");
+    expect(sent.join("")).toBe(`Card ${HIDDEN} is paid`);
   });
 });
 

@@ -10,10 +10,10 @@ import { chatTools } from "@/server/tools/index";
 import { claudeModel } from "@/server/tools/claude-model";
 import type { ModelRequest } from "@/server/tools/chat";
 
-const sdk = vi.hoisted(() => ({ options: [] as unknown[], create: vi.fn() }));
+const sdk = vi.hoisted(() => ({ options: [] as unknown[], stream: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
-    beta = { messages: { create: sdk.create } };
+    beta = { messages: { stream: sdk.stream } };
     constructor(options: unknown) {
       sdk.options.push(options);
     }
@@ -40,36 +40,75 @@ const request = {
 } satisfies ModelRequest;
 
 describe("claudeModel", () => {
-  it("sends the request with the stored key and no fallback to another model", async () => {
+  it("streams the request with the stored key and no fallback to another model", async () => {
     const reply = {
       stop_reason: "end_turn",
       content: [
         { type: "text", text: "Your budget is $5,000.", citations: null },
       ],
     };
-    sdk.create.mockResolvedValueOnce(reply);
-    expect(await claudeModel(KEY).create(request)).toBe(reply);
+    sdk.stream.mockReturnValueOnce({
+      on: (event: string, listener: (piece: string) => void) => {
+        if (event === "text") listener("Your budget is $5,000.");
+      },
+      finalMessage: async () => reply,
+    });
+    const pieces: string[] = [];
+    const { signal } = new AbortController();
+    const onText = (piece: string) => pieces.push(piece);
+    expect(await claudeModel(KEY).create(request, { onText, signal })).toBe(
+      reply,
+    );
+    expect(pieces).toEqual(["Your budget is $5,000."]);
     expect(sdk.options).toEqual([
       { apiKey: KEY, authToken: null, timeout: 180_000, maxRetries: 1 },
     ]);
-    expect(sdk.create).toHaveBeenCalledWith({
-      ...request,
-      tools: chatTools.definitions.map((tool) => ({
-        ...tool,
-        input_schema: expect.objectContaining({ type: "object" }),
-      })),
+    expect(sdk.stream).toHaveBeenCalledWith(
+      {
+        ...request,
+        tools: chatTools.definitions.map((tool) => ({
+          ...tool,
+          input_schema: expect.objectContaining({ type: "object" }),
+        })),
+      },
+      { signal },
+    );
+  });
+
+  it("puts a newline between a reply's text blocks, as the answer does", async () => {
+    const listeners = new Map<string, (value: unknown) => void>();
+    sdk.stream.mockReturnValueOnce({
+      on: (event: string, listener: (value: unknown) => void) =>
+        listeners.set(event, listener),
+      finalMessage: async () => {
+        for (const piece of ["Pay $", "12345 now"]) {
+          listeners.get("streamEvent")?.({
+            type: "content_block_start",
+            content_block: { type: "text" },
+          });
+          listeners.get("text")?.(piece);
+        }
+        return { stop_reason: "end_turn", content: [] };
+      },
     });
+    let written = "";
+    await claudeModel(KEY).create(request, {
+      onText: (piece) => (written += piece),
+    });
+    expect(written).toBe("Pay $\n12345 now");
   });
 
   it("refuses a tool whose input schema isn't an object, before calling the API", async () => {
-    sdk.create.mockClear();
+    sdk.stream.mockClear();
     const bad = {
       ...request,
       tools: [
         { name: "x", description: "x", input_schema: { type: "string" } },
       ],
     };
-    expect(() => claudeModel(KEY).create(bad)).toThrow();
-    expect(sdk.create).not.toHaveBeenCalled();
+    await expect(
+      claudeModel(KEY).create(bad, { onText: vi.fn() }),
+    ).rejects.toThrow();
+    expect(sdk.stream).not.toHaveBeenCalled();
   });
 });

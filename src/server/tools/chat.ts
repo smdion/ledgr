@@ -7,7 +7,7 @@ import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
 import { explainCalculationTool } from "./explain-calculation";
 import { chatTools } from "./index";
-import { maskNumbers } from "./privacy";
+import { maskedPieces, maskNumbers } from "./privacy";
 import type { ToolOutcome } from "./registry";
 
 /** One message of the thread the browser keeps. */
@@ -77,16 +77,28 @@ export type ChatAsks = {
   maxTokens: number | null;
 };
 
-/** The part of the Anthropic client the chat calls: `client.beta.messages`. */
+/** How a reply is received while the model writes it. */
+export type ReplyStream = {
+  /** Each new piece of the reply's text, unmasked. */
+  onText: (piece: string) => void;
+  /** Stops the request. */
+  signal?: AbortSignal;
+};
+
+/** The model the chat calls: one request, its reply streamed. */
 export type ChatModel<Block extends ReplyBlock = ReplyBlock> = {
-  create: (request: ModelRequest<Block>) => Promise<{
+  create: (
+    request: ModelRequest<Block>,
+    stream: ReplyStream,
+  ) => Promise<{
     stop_reason: string | null;
     content: Block[];
     usage?: ModelUsage;
   }>;
 };
 
-const MAX_TOKENS = 16000;
+/** Room for a long reply at the higher effort levels, thinking included. */
+const MAX_TOKENS = 64000;
 /** explain_calculation calls a question can make, outside the data cap. */
 const EXPLAIN_CAP = 2;
 
@@ -153,10 +165,9 @@ const explainCapReached: ToolOutcome = {
     "This question's explain_calculation limit is reached. Use what it returned; the other tools still work.",
 };
 
-/**
- * The model's answer to the thread's last question, masked as a tool's
- * text is; `declined` when it refuses or ends with no text.
- */
+/** The model's answer to the thread's last question, masked as a tool's text
+ *  is, or `declined` (a refusal or no text). `onText` gets each round's text
+ *  as written, masked; `onDiscard` takes back a round that called a tool. */
 export async function answerQuestion<Block extends ReplyBlock>(input: {
   ctx: Context;
   model: ChatModel<Block>;
@@ -165,6 +176,9 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   /** The household's calendar day and each kind's active profile name. */
   household: { day: string; profiles: Record<string, string | null> };
   thread: readonly ChatMessage[];
+  onText?: (masked: string) => void;
+  onDiscard?: () => void;
+  signal?: AbortSignal;
 }): Promise<{ answer: string } | { declined: true }> {
   const { ctx, model, asks, toolCallCap, household } = input;
   const messages: ModelMessage<Block>[] = [...input.thread];
@@ -181,22 +195,28 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   let stalled = false;
   for (;;) {
     const open = !stalled && calls < toolCallCap;
-    const reply = await model.create({
-      model: asks.id,
-      max_tokens: Math.min(MAX_TOKENS, asks.maxTokens ?? MAX_TOKENS),
-      ...(asks.effort ? { output_config: { effort: asks.effort } } : {}),
-      cache_control: CACHED,
-      system,
-      tools: chatTools.definitions,
-      tool_choice: { type: open ? "auto" : "none" },
-      messages,
-    });
+    input.signal?.throwIfAborted();
+    const onText = maskedPieces((masked) => input.onText?.(masked));
+    const reply = await model.create(
+      {
+        model: asks.id,
+        max_tokens: Math.min(MAX_TOKENS, asks.maxTokens ?? MAX_TOKENS),
+        ...(asks.effort ? { output_config: { effort: asks.effort } } : {}),
+        cache_control: CACHED,
+        system,
+        tools: chatTools.definitions,
+        tool_choice: { type: open ? "auto" : "none" },
+        messages,
+      },
+      { onText, signal: input.signal },
+    );
     logUsage(reply.usage);
     const uses = reply.content.filter(isToolUse);
     if (reply.stop_reason !== "tool_use" || !open || uses.length === 0) {
       const text = reply.stop_reason === "refusal" ? "" : textOf(reply.content);
       return text ? { answer: maskNumbers(text) } : { declined: true };
     }
+    input.onDiscard?.();
     // A round runs a call, which a cap counts, or ends the calls.
     const admitted = uses.map(admit);
     const allowed = uses.filter((_, i) => admitted[i]);

@@ -5,41 +5,25 @@
  * each question posts the whole thread to /api/chat, and closing the panel
  * or reloading the page clears it. Nothing is stored on the server.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Button } from "@/components/ui/button";
+import { type ChatReply, readChatReply, UNREACHABLE } from "./read-chat-reply";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 /** A message as shown: its place in the thread is its key. */
 type ShownMessage = ChatMessage & { id: number };
-
-/** What /api/chat answered: the reply, or why there is none. */
-type ChatReply = { answer: string } | { error: string };
-
-const NOT_AVAILABLE = "The chat isn't available on this server yet.";
-const UNREACHABLE =
-  "Ledgr couldn't be reached, or its answer couldn't be read.";
-
-/** Reads the route's JSON as data, never trusting its shape. */
-async function readReply(response: Response): Promise<ChatReply> {
-  if (response.status === 404) return { error: NOT_AVAILABLE };
-  const body: unknown = await response.json();
-  const fields = new Map<string, unknown>(
-    body !== null && typeof body === "object" ? Object.entries(body) : [],
-  );
-  const answer = fields.get("answer");
-  if (response.ok && typeof answer === "string") return { answer };
-  const error = fields.get("error");
-  return {
-    error: typeof error === "string" ? error : "The chat couldn't answer.",
-  };
-}
 
 export default function ChatPanel({ onClose }: { onClose: () => void }) {
   const [messages, setMessages] = useState<ShownMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The answer's text so far, while it is being written. */
+  const [writing, setWriting] = useState("");
+  const asking = useRef<AbortController | null>(null);
+  // Closing the drawer stops the question in flight.
+  useEffect(() => () => asking.current?.abort(), []);
 
   const ask = async () => {
     const question = draft.trim();
@@ -55,6 +39,7 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
     setError(null);
     setPending(true);
     let reply: ChatReply = { error: UNREACHABLE };
+    asking.current = new AbortController();
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -62,12 +47,14 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({
           messages: thread.map(({ role, content }) => ({ role, content })),
         }),
+        signal: asking.current.signal,
       });
-      reply = await readReply(response);
+      reply = await readChatReply(response, setWriting);
     } catch {
       // A network failure or a body that isn't JSON: reply stays UNREACHABLE.
     }
     setPending(false);
+    setWriting("");
     if ("answer" in reply) {
       const answer = reply.answer;
       setMessages([
@@ -104,7 +91,18 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
               {m.content}
             </div>
           ))}
-          {pending && <p className="text-faint text-sm">Working it out…</p>}
+          {writing && (
+            // Not announced piece by piece: the finished answer is.
+            <div
+              className="text-secondary mr-8 rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
+              aria-live="off"
+            >
+              {writing}
+            </div>
+          )}
+          {pending && !writing && (
+            <p className="text-faint text-sm">Working it out…</p>
+          )}
           {error && (
             <p className="text-sm text-red-600" role="alert">
               {error}
