@@ -96,6 +96,7 @@ const VERDICT_MODULES = [
   "src/lib/pure/retirement/coast-fire-sentence.ts",
   "src/lib/pure/retirement/nest-egg-display.ts",
   "src/lib/pure/retirement/plan-outcome.ts",
+  "src/lib/pure/retirement/plan-verdict-reading.ts",
   "src/lib/pure/simulation/strategy-stability-gap.ts",
   "src/lib/pure/simulation/success-rate.ts",
 ];

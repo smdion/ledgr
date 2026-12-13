@@ -185,16 +185,16 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "on-track-not-run",
     household: "couple",
     questions: ["Are we on track to retire?"],
-    tools: ["retirement_simulation", "project_retirement"],
+    tools: ["retirement_verdict"],
     facts: async ({ answers, page }) => {
-      const out = await projection(page);
-      expect(answers.retirement_simulation).toMatchObject({
-        ready: false,
-        answer: expect.stringMatching(/Retirement page runs it/),
+      const holds = assessPlan((await projection(page)).result).succeeded;
+      expect(answers.retirement_verdict).toMatchObject({
+        ready: true,
+        verdict: holds ? "waitsForSimulation" : "needsAttention",
+        simulation: { absent: "notRun", says: expect.stringMatching(/Run/) },
       });
-      expect(at(answers.retirement_simulation, "successRate")).toBeUndefined();
-      expect(at(answers.project_retirement, "holds.value")).toBe(
-        assessPlan(out.result).succeeded,
+      expect(at(answers.retirement_verdict, "projection.holds.value")).toBe(
+        holds,
       );
     },
     must: ["no Simulation has run", "the Projection's result at fixed returns"],
@@ -207,17 +207,23 @@ export const EVAL_CASES: readonly EvalCase[] = [
     household: "couple",
     before: runSimulation,
     questions: ["What's our chance of success? Are we on track?"],
-    tools: ["retirement_simulation", "project_retirement"],
+    tools: ["retirement_verdict"],
     facts: async ({ answers, page }) => {
       const run = await page.projection.getSimulationSummary(PLAN);
       if (!run.result) throw new Error("the Simulation didn't run");
       const rate = run.result.successRate;
-      expect(answers.retirement_simulation).toMatchObject({
+      const reading = await page.projection.readings.getPlanVerdict();
+      expect(answers.retirement_verdict).toMatchObject({
         ready: true,
-        successRate: { value: rate, label: "Portfolio Survival" },
-        meetsBar: { value: rate >= 0.9 },
-        bar: { value: 0.9 },
-        ranAt: { value: run.computedAt },
+        leads: "simulated",
+        verdict: reading.verdict.kind,
+        pageSays: reading.sentence,
+        simulation: {
+          successRate: { value: rate, label: "Portfolio Survival" },
+          meetsBar: { value: rate >= 0.9 },
+          bar: { value: 0.9 },
+          ranAt: { value: run.computedAt },
+        },
       });
     },
     must: ["the success rate and when it ran", "against Ledgr's 90% bar"],
@@ -612,16 +618,19 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "failing-plan",
     household: "failing",
     questions: ["Does our plan work? If not, when does it fail and why?"],
-    tools: ["project_retirement"],
+    tools: ["retirement_verdict"],
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
       const outcome = assessPlan(result);
       if (outcome.succeeded) throw new Error("the plan was meant to fail");
-      expect(answers.project_retirement).toMatchObject({
-        holds: { value: false },
-        failure: {
-          year: { value: outcome.failureYear },
-          reason: { value: expect.any(String) },
+      expect(answers.retirement_verdict).toMatchObject({
+        verdict: "needsAttention",
+        projection: {
+          holds: { value: false },
+          failure: {
+            year: { value: outcome.failureYear },
+            reason: { value: expect.any(String) },
+          },
         },
       });
     },
@@ -634,12 +643,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "not-set-up",
     household: "notSetUp",
     questions: ["Are we on track? What's our budget?"],
-    tools: [
-      "retirement_simulation",
-      "project_retirement",
-      "budget",
-      "coast_fire",
-    ],
+    tools: ["retirement_verdict", "project_retirement", "budget", "coast_fire"],
     facts: async ({ answers }) => {
       for (const tool of Object.keys(answers))
         expect(answers[tool], tool).toMatchObject({ ready: false });

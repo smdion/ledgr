@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**406 procedures across 30 routers.**
+**407 procedures across 30 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -295,6 +295,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.getSimulationProgress`               | query    | `protectedProcedure` | `projection/monte-carlo.ts`                  | Live progress of an in-flight run with this `runId`, polled ~500ms by the client, with a page run's latest `partial` result (monte-carlo-worker-client.ts). Null when done, unknown or not started.                                                                                    |
 | `projection.getSimulationSummary`                | query    | `protectedProcedure` | `projection/monte-carlo-peek.ts`             | The cached Simulation's success rate, today's bands and run time.                                                                                                                                                                                                                      |
 | `projection.readings.getCoastFire`               | query    | `protectedProcedure` | `projection/readings.ts`                     | The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input, the server builds the saved plan's.                                                                                                                                                            |
+| `projection.readings.getPlanVerdict`             | query    | `protectedProcedure` | `projection/readings.ts`                     | The plan verdict reading: the Projection and the cached Simulation run against the one bar; never starts a run. With no input, the server builds the saved plan's.                                                                                                                     |
 | `projection.relocationScenarios.delete`          | mutation | `adminProcedure`     | `projection/relocation.ts`                   |                                                                                                                                                                                                                                                                                        |
 | `projection.relocationScenarios.list`            | query    | `protectedProcedure` | `projection/relocation.ts`                   | Saved comparisons, newest first; params null for one it can't read.                                                                                                                                                                                                                    |
 | `projection.relocationScenarios.save`            | mutation | `adminProcedure`     | `projection/relocation.ts`                   | Save a Relocation comparison: a new one, or the one `id` names; returns the row.                                                                                                                                                                                                       |

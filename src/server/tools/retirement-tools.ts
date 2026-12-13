@@ -7,7 +7,6 @@ import {
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
 import { firstSpendingYear, yearlyRate } from "@/lib/pure/engine";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
@@ -21,7 +20,6 @@ import { planInput } from "./plan-input";
 import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 import {
-  FAILURE_REASONS,
   PROJECTION_LEFT_OUT,
   RETIREMENT_MEANINGS as M,
   RUN,
@@ -31,7 +29,7 @@ import {
 export const projectRetirement = defineTool({
   name: "project_retirement",
   description:
-    "Call this for any question about the retirement Projection: whether retirement money lasts to the plan's end, when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no Simulation success rate (retirement_simulation has it), no year-by-year rows. Each figure carries its meaning in `means`: use that, not the field name.",
+    "Call this for any question about the retirement Projection: when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no verdict, whether it holds or Simulation success rate (retirement_verdict has them), no year-by-year rows. Each figure carries its meaning in `means`: use that, not the field name.",
   input: z.strictObject({}),
   procedure: "projection.computeProjection",
   args: (_input, caller) => planInput(caller),
@@ -42,7 +40,6 @@ export const projectRetirement = defineTool({
     const spends = firstSpendingYear(years);
     const atStart = years.find((y) => y.phase === "decumulation");
     const last = years.at(-1);
-    const outcome = assessPlan(result);
     const inflation = clampInflationRate(toNumber(settings.annualInflation));
     // The Retirement page's today's dollars: the plan's rate from its first year.
     const deflator = flatDeflator(
@@ -64,18 +61,6 @@ export const projectRetirement = defineTool({
       run: RUN,
       rates: RATES,
       notIncluded: [...PROJECTION_LEFT_OUT, STATE_TAX_LEFT_OUT],
-      holds: figure(outcome.succeeded, M.holds),
-      ...(outcome.succeeded
-        ? {}
-        : {
-            failure: {
-              year: figure(outcome.failureYear, M.failureYear),
-              reason: figure(
-                FAILURE_REASONS[outcome.failureReason],
-                M.failureReason,
-              ),
-            },
-          }),
       withdrawalsStart: figure(settings.retirementYear, M.withdrawalsStart),
       people: table(
         { retirementYear: M.retirementYear, salaryRaise: M.salaryRaise },

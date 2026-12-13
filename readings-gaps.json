@@ -3,8 +3,7 @@
     "budget.computeActiveSummary",
     "netWorth.listHistory",
     "paycheck.computeSummary",
-    "projection.computeProjection",
-    "projection.getSimulationSummary"
+    "projection.computeProjection"
   ],
   "gaps": [
     {

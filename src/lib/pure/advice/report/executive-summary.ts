@@ -6,29 +6,24 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
+import { planVerdictReadingOf } from "@/lib/pure/retirement/plan-verdict-reading";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
 /** The Coast FIRE reading's sentence, as the Retirement card words it; empty with no answer. */
 export type ReportCoastFire = { sentence: string };
 
-/** Below the one Simulation bar the plan "needs attention" even when the deterministic run
- *  never depletes. */
+/** The plan verdict reading of the runs the report prints; its gate requires a current
+ *  Simulation, so the verdict never waits for one. */
 export function buildVerdict(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
 ): ReportVerdict {
-  const deterministicOnTrack = assessPlan(projectionResult).succeeded;
-  const simulationOnTrack =
-    mcResult.successRate >= SIMULATION_CONFIDENCE_THRESHOLD;
-  const onTrack = deterministicOnTrack && simulationOnTrack;
-  return {
-    onTrack,
-    headline: onTrack
-      ? "Your projection is on track"
-      : "Your projection needs attention",
-  };
+  const { verdict, sentence } = planVerdictReadingOf(
+    { result: projectionResult },
+    { result: mcResult, computedAt: null },
+  );
+  return { onTrack: verdict.kind === "onTrack", headline: sentence };
 }
 
 export function buildExecutiveSummary(

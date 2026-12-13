@@ -9,10 +9,10 @@ const DOLLARS =
   "nominal is in the dollars of its year; today is in today's dollars, deflated by the plan's inflation as the Retirement page does.";
 
 export const RUN =
-  "The Projection: one path at the plan's fixed return rates, from the active profiles' saved settings. Not the Simulation, whose success rate is the Retirement page's headline (retirement_simulation reads it).";
+  "The Projection: one path at the plan's fixed return rates, from the active profiles' saved settings. Not the Simulation, whose success rate is the Retirement page's headline (retirement_verdict reads it).";
 
 export const PROJECTION_LEFT_OUT = [
-  "The Simulation's success rate (Portfolio Survival), the Retirement page's headline: retirement_simulation reads it.",
+  "Whether the plan is on track, whether the Projection holds and the year it fails, and the Simulation's success rate (Portfolio Survival): retirement_verdict reads them.",
   "Portfolio money (savings outside retirement accounts): retirement figures leave it out on purpose.",
   "Year-by-year rows: the Retirement page shows them.",
 ];
@@ -165,15 +165,26 @@ export const SIMULATION_MEANINGS = {
     calculation: "SIM-09",
   },
   meetsBar: {
-    label: "On track",
+    label: "Clears Ledgr's bar",
     means:
-      "Yes when Portfolio Survival is at or above Ledgr's bar. This is Ledgr's one Simulation verdict; the page's colours are notes, not verdicts.",
+      "Yes when Portfolio Survival is at or above Ledgr's bar. It is the Simulation's half of the verdict only; the page's colours are notes, not verdicts.",
     glossary: "Success rate",
+    calculation: "SIM-09",
+  },
+  failureYear: {
+    label: "Failing trials fail around",
+    means:
+      "The median year the Simulation's failing trials first can't fund spending; absent when fewer than 5% of trials fail.",
+    calculation: "SIM-09",
+  },
+  failureReason: {
+    label: "Why trials fail",
+    means: "The most common reason among the failing trials.",
     calculation: "SIM-09",
   },
   bar: {
     label: "Ledgr's bar",
-    means: "The success rate Ledgr counts as on track.",
+    means: "The success rate a Simulation run must reach to pass.",
     glossary: "Success rate",
     calculation: "SIM-09",
   },

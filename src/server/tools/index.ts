@@ -4,10 +4,10 @@ import { budget, netWorthHistory, paycheck } from "./household-tools";
 import { coastFire } from "./coast-fire-tool";
 import { createToolRegistry } from "./registry";
 import { projectRetirement } from "./retirement-tools";
-import { retirementSimulation } from "./simulation-tool";
+import { retirementVerdict } from "./verdict-tool";
 
 export const chatTools = createToolRegistry([
-  retirementSimulation,
+  retirementVerdict,
   projectRetirement,
   netWorthHistory,
   paycheck,

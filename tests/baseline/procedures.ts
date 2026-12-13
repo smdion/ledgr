@@ -233,6 +233,12 @@ export const PROCEDURES: BaselineProcedure[] = [
     path: "projection.getSimulationSummary",
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
+  // The same cache read, weighed with the Projection; and the saved plan's, built on the server.
+  {
+    path: "projection.readings.getPlanVerdict",
+    input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
+  },
+  { path: "projection.readings.getPlanVerdict", variant: "saved" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },

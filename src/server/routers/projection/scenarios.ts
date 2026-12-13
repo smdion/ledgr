@@ -5,12 +5,7 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
-import { calculateProjection } from "@/lib/pure/engine";
-import {
-  hashEngineInput,
-  readProjectionCache,
-  writeProjectionCache,
-} from "@/server/services/projection/projection-cache";
+import { projectionResultFor } from "@/server/services/projection/projection-result";
 import {
   brokerageWithdrawalsSchema,
   prepareEngineInput,
@@ -101,21 +96,11 @@ export const scenariosRouter = createTRPCRouter({
         ...(await prepareEngineInput(ctx.db, payload, input)),
         profileSwitches: profileSwitchesForEngine,
       };
-      const inputHash = hashEngineInput("deterministic", engineInput);
-
-      const cached = input.forceRefresh
-        ? null
-        : await readProjectionCache<ReturnType<typeof calculateProjection>>(
-            ctx.db,
-            inputHash,
-          );
-      let result: ReturnType<typeof calculateProjection>;
-      if (cached) {
-        result = cached.result;
-      } else {
-        result = calculateProjection(engineInput);
-        await writeProjectionCache(ctx.db, inputHash, result, null);
-      }
+      const result = await projectionResultFor(
+        ctx.db,
+        engineInput,
+        input.forceRefresh,
+      );
 
       if (routerWarnings.length > 0) {
         result.warnings.unshift(...routerWarnings);

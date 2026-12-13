@@ -115,16 +115,6 @@
     "to": "src/lib/config/simulation-bar.ts"
   },
   {
-    "rule": "headlines-come-from-readings",
-    "from": "src/server/tools/retirement-tools.ts",
-    "to": "src/lib/pure/retirement/plan-outcome.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
-    "from": "src/server/tools/simulation-tool.ts",
-    "to": "src/lib/config/simulation-bar.ts"
-  },
-  {
     "rule": "no-circular",
     "from": "src/lib/db/pg/contribution-profiles.ts",
     "to": "src/lib/db/pg/scenarios.ts"

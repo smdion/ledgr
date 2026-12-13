@@ -1714,7 +1714,7 @@
       {
         "id": "SIM-21",
         "section": "Simulation",
-        "computes": "Report verdict and risk narrative",
+        "computes": "Plan verdict, report verdict and risk narrative",
         "authority": "Owner design. The worst-5% sentence names the whole age by which 5% of all trials fail, and no age while fewer fail. A success rate prints rounded down, so a rate below the bar never reads as the bar",
         "status": "Owner design",
         "gaps": "—"

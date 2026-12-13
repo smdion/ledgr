@@ -5,11 +5,11 @@ import { z } from "zod/v4";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
+import { peekPortfolioRun } from "@/server/services/readings/simulation-cache";
 import { simulationInputSchema } from "./monte-carlo";
 
 /** The full query's input, less what a peek decides for itself; no preset reads the saved one. */
-const peekInputSchema = simulationInputSchema
+export const peekInputSchema = simulationInputSchema
   .omit({ peekOnly: true, forceRefresh: true, runId: true })
   .extend({ preset: z.enum(SIMULATION_PRESET_KEYS).optional() });
 
@@ -18,10 +18,7 @@ export const monteCarloPeekRouter = createTRPCRouter({
   getSimulationSummary: protectedProcedure
     .input(peekInputSchema)
     .query(async ({ ctx, input }) => {
-      const full = await computeMonteCarloProjection(ctx, {
-        ...input,
-        peekOnly: true,
-      });
+      const full = await peekPortfolioRun(ctx, input);
       return {
         result: full.result
           ? {
