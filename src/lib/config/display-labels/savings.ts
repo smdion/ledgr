@@ -29,6 +29,14 @@ export function efundNeededLabel(
   return `${formatCurrency(needed)}${remaining ? " remaining" : ""}`;
 }
 
+/** The Total Saved card's fund line: it shows the fund with its self-loans
+ *  repaid, so it says so while a loan is out. */
+export function totalSavedEfundLabel(outstandingSelfLoans: number): string {
+  return outstandingSelfLoans > 0
+    ? "Emergency Fund (with repay)"
+    : "Emergency Fund";
+}
+
 /** HelpTip for a brokerage goal's Withdrawal: the sale is its target plus
  *  the sale's capital-gains tax (`saleForNet`). */
 export const BROKERAGE_GOAL_WITHDRAWAL_HELP =

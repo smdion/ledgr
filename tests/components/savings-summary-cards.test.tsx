@@ -39,7 +39,7 @@ describe("SummaryCards: Total Saved split", () => {
         efund={efund}
       />,
     );
-    expect(valueBeside("Emergency Fund")).toBe("$10,000.00");
+    expect(valueBeside("Emergency Fund (with repay)")).toBe("$10,000.00");
     expect(valueBeside("Sinking Funds")).toBe("$3,000.00");
   });
 
@@ -58,6 +58,7 @@ describe("SummaryCards: Total Saved split", () => {
       />,
     );
     expect(valueBeside("Emergency Fund")).toBe("$8,000.00");
+    expect(screen.queryByText("Emergency Fund (with repay)")).toBeNull();
     expect(valueBeside("Sinking Funds")).toBe("$3,000.00");
   });
 });

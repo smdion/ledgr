@@ -5,6 +5,7 @@ import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import { HelpTip } from "@/components/ui/help-tip";
+import { totalSavedEfundLabel } from "@/lib/config/display-labels/savings";
 import type { GoalProjection } from "./types";
 
 interface SavingsGoalSummary {
@@ -18,6 +19,7 @@ interface SavingsGoalSummary {
 
 interface EfundData {
   balanceWithRepay: number;
+  outstandingSelfLoans: number;
   monthsCovered: number | null;
   targetMonths: number;
   progress: number;
@@ -53,7 +55,9 @@ export function SummaryCards({
         {efund && (
           <div className="mt-2 space-y-1 text-xs">
             <div className="flex justify-between">
-              <span className="text-muted">Emergency Fund</span>
+              <span className="text-muted">
+                {totalSavedEfundLabel(efund.outstandingSelfLoans)}
+              </span>
               <span className="text-secondary tabular-nums">
                 {formatCurrency(efund.balanceWithRepay)}
               </span>
