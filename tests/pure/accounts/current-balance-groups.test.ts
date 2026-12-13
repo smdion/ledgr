@@ -19,7 +19,7 @@ import {
 const SESSIONS = ["2026-11-05", "2026-11-04"];
 /** Each feed's balance on each close. */
 const BALANCES: Record<number, Record<string, number>> = {
-  13: { "2026-11-03": 1000, "2026-11-04": 1200, "2026-11-05": 1048.92 },
+  13: { "2026-11-03": 1000, "2026-11-04": 1200, "2026-11-05": 1050 },
   14: { "2026-11-03": 500, "2026-11-04": 500, "2026-11-05": 500 },
 };
 const balanceAt = (id: number, day: string, exact: boolean) => {
@@ -55,7 +55,7 @@ describe("unpricedMoves", () => {
         account: "Voya HSA",
         institution: "Voya Financial",
         closes: [
-          { day: "2026-11-05", balance: -151.08 },
+          { day: "2026-11-05", balance: -150 },
           { day: "2026-11-04", balance: 200 },
         ],
       },
@@ -114,15 +114,15 @@ describe("groupCurrentBalances with no holdings", () => {
 
   it("the row's move is unknown, its balance change on hover", () => {
     const [g] = groupCurrentBalances(
-      [balance("hsa", 1048.92, null), balance("ira", 100, -5)],
+      [balance("hsa", 1050, null), balance("ira", 100, -5)],
       () => ({ key: "hsa", label: "HSA" }),
     );
     expect(g).toMatchObject({
       move: null,
-      noHoldings: { institutions: ["Voya Financial"], balance: -151.08 },
+      noHoldings: { institutions: ["Voya Financial"], balance: -150 },
     });
     expect(noHoldingsTitle(g!.noHoldings!)).toBe(
-      "Balance −$151.08; Voya sends no holdings, so market and deposits can't be split",
+      "Balance −$150.00; Voya sends no holdings, so market and deposits can't be split",
     );
     expect(
       noHoldingsTitle({ institutions: ["Voya Financial", "Ally"], balance: 5 }),
@@ -173,7 +173,7 @@ describe("the accounts that send no holdings", () => {
     expect(noHoldingsLine(unpriced)).toEqual({
       text: "Not in daily changes (no holdings): Voya HSA",
       detail:
-        "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Voya HSA Nov 5 −$151.08, Nov 4 +$200.00.",
+        "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Voya HSA Nov 5 −$150.00, Nov 4 +$200.00.",
     });
   });
 

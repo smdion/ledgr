@@ -176,12 +176,12 @@ describe("bonus destinations", () => {
   it("only bonuses set to extra spending count", () => {
     expect(
       bonusSpendingNet([
-        { netBonus: 6900.2, bonusDestination: "budget" },
-        { netBonus: 11857.22, bonusDestination: "spending" },
+        { netBonus: 7000, bonusDestination: "budget" },
+        { netBonus: 12000, bonusDestination: "spending" },
       ]),
-    ).toBe(11857.22);
+    ).toBe(12000);
     expect(
-      bonusSpendingNet([{ netBonus: 6900.2, bonusDestination: "budget" }]),
+      bonusSpendingNet([{ netBonus: 7000, bonusDestination: "budget" }]),
     ).toBe(0);
   });
 });

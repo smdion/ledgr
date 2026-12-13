@@ -992,11 +992,11 @@ describe("sync core — getPreview", () => {
   // showing $0 — a second, differently-computed number for the same thing.
   it("uses mapped Cash accounts for the preview total when mappings exist, ignoring type", async () => {
     const mockAccounts = [
-      // No recognizable "type" at all — matches Actual's real account
-      // shape (no account-type field exists there), which is exactly why
-      // type-based detection alone can't work for this household.
-      { id: "acct-checking", name: "BCU Checking", balance: 21112.06 },
-      { id: "acct-hysa", name: "Vanguard HYSA", balance: 33623.99 },
+      // No recognizable "type" at all — matches Actual's account shape
+      // (no account-type field exists there), which is exactly why
+      // type-based detection alone can't work.
+      { id: "acct-checking", name: "Northwind Checking", balance: 20000 },
+      { id: "acct-hysa", name: "Northwind HYSA", balance: 30000 },
       // Present but NOT mapped to cash — must be excluded from the total.
       { id: "acct-other", name: "Unrelated", balance: 999999 },
     ];
@@ -1042,11 +1042,11 @@ describe("sync core — getPreview", () => {
     expect(result.synced).toBe(true);
     if (!result.synced) throw new Error("Expected synced:true");
 
-    expect(result.cash.api).toBeCloseTo(21112.06 + 33623.99, 2);
+    expect(result.cash.api).toBeCloseTo(20000 + 30000, 2);
     expect(result.cash.apiAccounts).toHaveLength(2);
     expect(result.cash.apiAccounts.map((a) => a.name).sort()).toEqual([
-      "BCU Checking",
-      "Vanguard HYSA",
+      "Northwind Checking",
+      "Northwind HYSA",
     ]);
   });
 

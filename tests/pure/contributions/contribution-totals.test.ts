@@ -66,10 +66,10 @@ describe("calculateContributions", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Spreadsheet verification — locked to representative test values
+  // Household totals, locked to invented test values
   // Uses synthetic salaries: Person A $120,000, Person B $110,000
   // ---------------------------------------------------------------------------
-  describe("household totals — spreadsheet verification", () => {
+  describe("household totals", () => {
     const PERSON_A_SALARY = 120000;
     const PERSON_B_SALARY = 110000;
 
@@ -229,7 +229,7 @@ describe("calculateContributions", () => {
 
     it("ESPP discount is modeled as employer match", () => {
       expect(esppDiscount).toBeCloseTo(1650, 0);
-      // Total minus ESPP discount gives contribution total comparable to spreadsheet format
+      // Total minus the ESPP discount: what the household itself puts in, plus true match
       const withoutEsppDiscount = householdWithMatch - esppDiscount;
       expect(withoutEsppDiscount).toBeCloseTo(87546, 0);
     });

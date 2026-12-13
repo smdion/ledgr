@@ -2,7 +2,7 @@
  * Withdrawal Rate Sensitivity Tests
  *
  * Validates that success rates respond correctly to changes in withdrawal rate
- * and time horizon, and documents your real-scenario sensitivity curve.
+ * and time horizon, and documents the sensitivity curve.
  */
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";

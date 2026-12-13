@@ -107,7 +107,7 @@ describe("LinkedBalanceCard daily change notes", () => {
               before: "2026-10-30",
               after: "2026-11-05",
               missing: GONE,
-              move: -5821.75,
+              move: -5800,
             },
           ],
         },
@@ -126,7 +126,7 @@ describe("LinkedBalanceCard daily change notes", () => {
     expect(screen.queryByText(/excludes/)).toBeNull();
     expect(
       screen.getByText(
-        "Voya: −$5,821.75 Oct 30 → Nov 5 (no daily reports Nov 2–4)",
+        "Voya: −$5,800.00 Oct 30 → Nov 5 (no daily reports Nov 2–4)",
       ),
     ).toBeInTheDocument();
     expect(
@@ -174,7 +174,7 @@ describe("LinkedBalanceCard daily change notes", () => {
           feedIds: [13],
           performanceAccountId: 4,
           current: 1048.92,
-          noHoldings: { institution: "Voya Financial", balance: -151.08 },
+          noHoldings: { institution: "Voya Financial", balance: -150 },
         },
         // Cash whose balance didn't move keeps its zero.
         {
@@ -195,7 +195,7 @@ describe("LinkedBalanceCard daily change notes", () => {
           label: "Voya HSA",
           account: "Voya HSA",
           institution: "Voya Financial",
-          closes: [{ day: "2026-11-05", balance: -151.08 }],
+          closes: [{ day: "2026-11-05", balance: -150 }],
         },
       ],
     });
@@ -208,7 +208,7 @@ describe("LinkedBalanceCard daily change notes", () => {
     expect(screen.queryByText(/market and deposits not split/)).toBeNull();
     expect(
       screen.getByTitle(
-        "Balance −$151.08; Voya sends no holdings, so market and deposits can't be split",
+        "Balance −$150.00; Voya sends no holdings, so market and deposits can't be split",
       ),
     ).toHaveTextContent("—");
     expect(screen.getByText("+$0.00")).toBeInTheDocument();
@@ -246,7 +246,7 @@ describe("LinkedBalanceCard daily change notes", () => {
           account: "Sam HSA (Voya)",
           institution: "Voya Financial",
           closes: [
-            { day: "2026-11-11", balance: -137.25 },
+            { day: "2026-11-11", balance: -140 },
             { day: "2026-11-09", balance: null },
             { day: "2026-11-06", balance: 25 },
             { day: "2026-11-05", balance: 700 },
@@ -285,7 +285,7 @@ describe("LinkedBalanceCard daily change notes", () => {
       "Not in daily changes (no holdings): Sam HSA (Voya) and Joint IRA (Vanguard)",
     );
     expect(line.getAttribute("title")).toBe(
-      "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Sam HSA (Voya) Nov 11 −$137.25, Nov 9 not known, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 11 not known, Nov 6 +$1,520.00.",
+      "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Sam HSA (Voya) Nov 11 −$140.00, Nov 9 not known, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 11 not known, Nov 6 +$1,520.00.",
     );
     // Only that line names one, by name or by "holdings".
     expect(screen.getAllByText(/holdings/)).toHaveLength(1);

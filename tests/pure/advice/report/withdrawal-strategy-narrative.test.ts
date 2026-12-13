@@ -310,7 +310,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
     expect(section.narrative).not.toMatch(/bracket's ceiling sits at/);
   });
 
-  it("folds the discretionary-capacity math into the first discretionary-year highlight, reproducing the live crowd-out scenario", () => {
+  it("folds the discretionary-capacity math into the first discretionary-year highlight, in a crowd-out year", () => {
     const years = [
       decumYear({
         year: 2041,
@@ -319,8 +319,8 @@ describe("buildWithdrawalStrategyNarrative", () => {
         brokerageZeroLtcgCapacity: 0,
         rmdOverrodeRouting: false,
         discretionaryTierBreakdown: [
-          { source: "roth", costRate: 0, amount: 10854.07 },
-          { source: "roth", costRate: 0.12, amount: 17678.07 },
+          { source: "roth", costRate: 0, amount: 10000 },
+          { source: "roth", costRate: 0.12, amount: 18000 },
         ],
       }),
     ];
@@ -330,7 +330,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
       /\$0\.00 you could have drawn from brokerage at 0% federal tax/,
     );
     expect(highlight.detail).toMatch(
-      /\$10,854\.07 came from tax-free Roth and \$0\.00 from brokerage/,
+      /\$10,000\.00 came from tax-free Roth and \$0\.00 from brokerage/,
     );
   });
 

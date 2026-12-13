@@ -143,7 +143,7 @@ export function noHoldingsInto(
   );
 }
 
-/** Hover on a row whose move can't be shown: "Balance −$137.25; Voya
+/** Hover on a row whose move can't be shown: "Balance −$140.00; Voya
  *  sends no holdings, so market and deposits can't be split". */
 export function noHoldingsTitle(n: {
   institutions: readonly string[];

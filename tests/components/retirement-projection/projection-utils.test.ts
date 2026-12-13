@@ -640,57 +640,57 @@ describe("filterYearByParentCategory", () => {
       phase: "decumulation",
       individualAccountBalances: [
         {
-          name: "Retirement Brokerage (Vanguard)",
+          name: "Retirement Brokerage (Bluepeak)",
           category: "brokerage",
           taxType: "afterTax",
           parentCategory: "Retirement",
-          balance: 141113.51,
-          draw: { withdrawal: 14466.75 },
+          balance: 140000,
+          draw: { withdrawal: 14000 },
           contribution: 0,
           employerMatch: 0,
-          growth: 7356.63,
+          growth: 7000,
         },
         {
-          name: "Long Term Brokerage (Vanguard)",
+          name: "Long Term Brokerage (Bluepeak)",
           category: "brokerage",
           taxType: "afterTax",
           parentCategory: "Portfolio",
-          balance: 1540684.43,
-          draw: { withdrawal: 157948.73 },
-          contribution: 31297.79,
+          balance: 1540000,
+          draw: { withdrawal: 158000 },
+          contribution: 30000,
           employerMatch: 0,
-          growth: 80320.04,
+          growth: 80000,
         },
       ],
       balanceByTaxType: {
         preTax: 0,
         taxFree: 0,
         hsa: 0,
-        afterTax: 1681797.94,
-        afterTaxBasis: 117901.77,
+        afterTax: 1680000,
+        afterTaxBasis: 118000,
       },
       balanceByAccount: accountBalancesFromTaxBuckets({
         preTax: 0,
         taxFree: 0,
         hsa: 0,
-        afterTax: 1681797.94,
-        afterTaxBasis: 117901.77,
+        afterTax: 1680000,
+        afterTaxBasis: 118000,
       }),
-      allAccountsBalance: 1681797.94,
+      allAccountsBalance: 1680000,
       slots: [
         {
           category: "brokerage",
-          withdrawal: 177209.74,
+          withdrawal: 172000,
           rothWithdrawal: 0,
           traditionalWithdrawal: 0,
           cappedByAccount: false,
           cappedByTaxType: false,
           remainingNeed: 0,
-          basisPortion: 12751.91,
-          gainsPortion: 164457.83,
+          basisPortion: 12000,
+          gainsPortion: 160000,
         },
       ],
-      totalWithdrawal: 177209.74,
+      totalWithdrawal: 172000,
       totalTraditionalWithdrawal: 0,
       totalRothWithdrawal: 0,
       // Household-wide figures the withdrawal total is compared against
@@ -708,10 +708,10 @@ describe("filterYearByParentCategory", () => {
     if (result.phase !== "decumulation")
       throw new Error("expected decumulation");
     const brokSlot = result.slots.find((s) => s.category === "brokerage")!;
-    // Only the Retirement-parented account's $14,466.75 — not the
-    // Portfolio-parented account's $157,948.73 — should remain.
-    expect(brokSlot.withdrawal).toBeCloseTo(14466.75, 2);
-    expect(result.totalWithdrawal).toBeCloseTo(14466.75, 2);
+    // Only the Retirement-parented account's $14,000 — not the
+    // Portfolio-parented account's $158,000 — should remain.
+    expect(brokSlot.withdrawal).toBeCloseTo(14000, 2);
+    expect(result.totalWithdrawal).toBeCloseTo(14000, 2);
   });
 
   it("keeps the filtered withdrawal consistent with the filtered balance", () => {
@@ -719,9 +719,9 @@ describe("filterYearByParentCategory", () => {
     if (result.phase !== "decumulation")
       throw new Error("expected decumulation");
     const brokSlot = result.slots.find((s) => s.category === "brokerage")!;
-    // The filtered balance ($141,113.51) must exceed what the filtered
+    // The filtered balance ($140,000) must exceed what the filtered
     // withdrawal took out of it this year — the original bug had the
-    // withdrawal (unfiltered, $177,209.74) exceed the filtered balance.
+    // withdrawal (unfiltered, $172,000) exceed the filtered balance.
     expect(brokSlot.withdrawal).toBeLessThan(result.balanceByTaxType.afterTax);
   });
 
@@ -730,9 +730,9 @@ describe("filterYearByParentCategory", () => {
     if (result.phase !== "decumulation")
       throw new Error("expected decumulation");
     const brokSlot = result.slots.find((s) => s.category === "brokerage")!;
-    const ratio = 14466.75 / 177209.74;
-    expect(brokSlot.basisPortion).toBeCloseTo(12751.91 * ratio, 1);
-    expect(brokSlot.gainsPortion).toBeCloseTo(164457.83 * ratio, 1);
+    const ratio = 14000 / 172000;
+    expect(brokSlot.basisPortion).toBeCloseTo(12000 * ratio, 1);
+    expect(brokSlot.gainsPortion).toBeCloseTo(160000 * ratio, 1);
   });
 
   // targetWithdrawal/taxCost were previously
@@ -742,7 +742,7 @@ describe("filterYearByParentCategory", () => {
   // never shrank to match. Both must scale by the SAME ratio as the
   // withdrawal itself.
   it("tax on Social Security stays whole: only the withdrawal's tax is rescoped", () => {
-    const ratio = 14466.75 / 177209.74;
+    const ratio = 14000 / 172000;
     const base = makeDecumYear();
     if (base.phase !== "decumulation") throw new Error("expected decumulation");
     const result = filterYearByParentCategory(
@@ -758,7 +758,7 @@ describe("filterYearByParentCategory", () => {
     const result = filterYearByParentCategory(makeDecumYear(), "Retirement");
     if (result.phase !== "decumulation")
       throw new Error("expected decumulation");
-    const ratio = 14466.75 / 177209.74;
+    const ratio = 14000 / 172000;
     expect(result.targetWithdrawal).toBeCloseTo(200000 * ratio, 1);
     expect(result.taxCost).toBeCloseTo(20000 * ratio, 1);
     // The whole point: filtered totalWithdrawal no longer reads as

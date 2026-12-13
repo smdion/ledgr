@@ -22,7 +22,7 @@ function account(
   nextRowId += 1;
   return {
     portfolioAccountId: nextRowId,
-    institution: "Fidelity",
+    institution: "Northwind",
     taxType: "preTax",
     accountType: "401k",
     subType: null,
@@ -32,7 +32,7 @@ function account(
     ownerPersonId: 1,
     performanceAccountId: 1,
     displayName: null,
-    accountLabel: "Alex 401k (Fidelity)",
+    accountLabel: "Alex 401k (Northwind)",
     ...overrides,
   };
 }
@@ -41,22 +41,22 @@ describe("computeTaxBucketAnalysis", () => {
   it("splits a joint Roth IRA into two independently-computed per-person entries", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "ira",
         taxType: "taxFree",
         performanceAccountId: 5,
         ownerPersonId: 1,
-        amount: 188268.24,
-        accountLabel: "IRA (Vanguard)",
+        amount: 150000,
+        accountLabel: "IRA (Bluepeak)",
       }),
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "ira",
         taxType: "taxFree",
         performanceAccountId: 5,
         ownerPersonId: 2,
-        amount: 101817.45,
-        accountLabel: "IRA (Vanguard)",
+        amount: 90000,
+        accountLabel: "IRA (Bluepeak)",
       }),
     ];
     const breakdown = computeTaxBucketBreakdown({ accounts }, people, []);
@@ -70,9 +70,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: null, // joint at the performanceAccounts level
           isActive: true,
           separationDate: null,
-          accountLabel: "IRA (Vanguard)",
+          accountLabel: "IRA (Bluepeak)",
           displayName: null,
-          institution: "Vanguard",
+          institution: "Bluepeak",
         },
       ],
       jobLinks: [],
@@ -106,11 +106,11 @@ describe("computeTaxBucketAnalysis", () => {
 
     const alex = result.find((r) => r.ownerPersonId === 1)!;
     const sam = result.find((r) => r.ownerPersonId === 2)!;
-    expect(alex.balance).toBeCloseTo(188268.24, 2);
+    expect(alex.balance).toBeCloseTo(150000, 2);
     expect(
       alex.slices.find((s) => s.label === "Contribution basis")?.amount,
     ).toBe(40000);
-    expect(sam.balance).toBeCloseTo(101817.45, 2);
+    expect(sam.balance).toBeCloseTo(90000, 2);
     expect(
       sam.slices.find((s) => s.label === "Contribution basis")?.amount,
     ).toBe(20000);
@@ -119,17 +119,17 @@ describe("computeTaxBucketAnalysis", () => {
   it("computes Brokerage's age-independent cost-basis split for a jointly-owned (null ownerPersonId) account, but never Rule of 55 (no owner/age to resolve)", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "brokerage",
         taxType: "afterTax",
         performanceAccountId: 6,
         ownerPersonId: null,
-        amount: 7708.6,
-        accountLabel: "Long Term Brokerage (Vanguard)",
+        amount: 8000,
+        accountLabel: "Long Term Brokerage (Bluepeak)",
       }),
     ];
     const breakdown = computeTaxBucketBreakdown({ accounts }, people, [
-      { id: 6, isActive: true, accountType: "brokerage", costBasis: "4942.56" },
+      { id: 6, isActive: true, accountType: "brokerage", costBasis: "4950" },
     ]);
 
     const result = computeTaxBucketAnalysis({
@@ -141,9 +141,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: null,
           isActive: true,
           separationDate: null,
-          accountLabel: "Long Term Brokerage (Vanguard)",
+          accountLabel: "Long Term Brokerage (Bluepeak)",
           displayName: null,
-          institution: "Vanguard",
+          institution: "Bluepeak",
         },
       ],
       jobLinks: [],
@@ -154,13 +154,13 @@ describe("computeTaxBucketAnalysis", () => {
 
     expect(result).toHaveLength(1);
     expect(result[0]!.ownerPersonId).toBeNull();
-    expect(result[0]!.costBasis).toBe(4942.56);
+    expect(result[0]!.costBasis).toBe(4950);
     expect(
       result[0]!.slices.find((s) => s.label === "Cost basis")?.amount,
-    ).toBe(4942.56);
+    ).toBe(4950);
     expect(
       result[0]!.slices.find((s) => s.label === "Growth")?.amount,
-    ).toBeCloseTo(7708.6 - 4942.56, 5);
+    ).toBeCloseTo(8000 - 4950, 5);
     expect(result[0]!.ruleOf55).toBeNull();
     expect(result[0]!.ageThresholdStatus).toBeNull();
   });
@@ -168,14 +168,14 @@ describe("computeTaxBucketAnalysis", () => {
   it("computes brokerage access from the per-account costBasis for an individually-owned account", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
       account({
-        institution: "UBS",
+        institution: "Ridgeway",
         accountType: "brokerage",
         taxType: "afterTax",
         subType: "ESPP",
         performanceAccountId: 8,
         ownerPersonId: 2,
-        amount: 3979.81,
-        accountLabel: "Sam ESPP (UBS)",
+        amount: 4000,
+        accountLabel: "Sam ESPP (Ridgeway)",
       }),
     ];
     const breakdown = computeTaxBucketBreakdown({ accounts }, people, [
@@ -191,9 +191,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 2,
           isActive: true,
           separationDate: null,
-          accountLabel: "Sam ESPP (UBS)",
+          accountLabel: "Sam ESPP (Ridgeway)",
           displayName: null,
-          institution: "UBS",
+          institution: "Ridgeway",
         },
       ],
       jobLinks: [],
@@ -208,7 +208,7 @@ describe("computeTaxBucketAnalysis", () => {
       1500,
     );
     expect(entry.slices.find((s) => s.label === "Growth")?.amount).toBeCloseTo(
-      3979.81 - 1500,
+      4000 - 1500,
       2,
     );
   });
@@ -241,7 +241,7 @@ describe("computeTaxBucketAnalysis", () => {
           separationDate: null,
           accountLabel: "Shared brokerage",
           displayName: null,
-          institution: "UBS",
+          institution: "Ridgeway",
         },
       ],
       jobLinks: [],
@@ -281,9 +281,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 1,
           isActive: true,
           separationDate: null, // no explicit date — derive from job link
-          accountLabel: "Alex 401k (Fidelity)",
+          accountLabel: "Alex 401k (Northwind)",
           displayName: null,
-          institution: "Fidelity",
+          institution: "Northwind",
         },
       ],
       // Dormant former employer: ended long ago, well past 55.
@@ -341,9 +341,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 1,
           isActive: true,
           separationDate: null,
-          accountLabel: "Alex 401k (Fidelity)",
+          accountLabel: "Alex 401k (Northwind)",
           displayName: null,
-          institution: "Fidelity",
+          institution: "Northwind",
         },
       ],
       jobLinks: [], // no linked job at all
@@ -372,9 +372,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 99,
           isActive: true,
           separationDate: null,
-          accountLabel: "Old 401k (Fidelity)",
+          accountLabel: "Old 401k (Northwind)",
           displayName: null,
-          institution: "Fidelity",
+          institution: "Northwind",
         },
       ],
       jobLinks: [],
@@ -416,9 +416,9 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 99,
           isActive: true,
           separationDate: null,
-          accountLabel: "Old Brokerage (Fidelity)",
+          accountLabel: "Old Brokerage (Northwind)",
           displayName: null,
-          institution: "Fidelity",
+          institution: "Northwind",
         },
       ],
       jobLinks: [],

@@ -18,17 +18,17 @@ const people = [
 /** Each row its own `portfolio_accounts.id`, as the loader gives it. */
 let nextRowId = 0;
 
-// Shaped after real household data verified live this session: a 401k with
-// preTax rows split across Rollover/Employer Match sub-types plus a Roth
-// (taxFree) sub-election in the same account, a joint Roth IRA split into
-// two owner-scoped rows, and a jointly-owned (null ownerPersonId) brokerage.
+// Invented household: a 401k with preTax rows split across Rollover/Employer
+// Match sub-types plus a Roth (taxFree) sub-election in the same account, a
+// joint Roth IRA split into two owner-scoped rows, and a jointly-owned (null
+// ownerPersonId) brokerage.
 function account(
   overrides: Partial<TaxBucketSnapshotAccount>,
 ): TaxBucketSnapshotAccount {
   nextRowId += 1;
   return {
     portfolioAccountId: nextRowId,
-    institution: "Fidelity",
+    institution: "Northwind",
     taxType: "preTax",
     accountType: "401k",
     subType: null,
@@ -38,7 +38,7 @@ function account(
     ownerPersonId: 1,
     performanceAccountId: 1,
     displayName: null,
-    accountLabel: "Alex 401k (Fidelity)",
+    accountLabel: "Alex 401k (Northwind)",
     ...overrides,
   };
 }
@@ -46,18 +46,18 @@ function account(
 describe("computeTaxBucketBreakdown", () => {
   it("sums preTax sub-type rows and the Roth sub-election into the right buckets", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
-      account({ amount: 595.46 }),
-      account({ subType: "Rollover", amount: 92769.74 }),
-      account({ subType: "Employer Match", amount: 24327.08 }),
-      account({ taxType: "taxFree", amount: 92992.68 }),
+      account({ amount: 600 }),
+      account({ subType: "Rollover", amount: 85000 }),
+      account({ subType: "Employer Match", amount: 20000 }),
+      account({ taxType: "taxFree", amount: 75000 }),
     ];
     const result = computeTaxBucketBreakdown({ accounts }, people, []);
 
     expect(result.portfolioByTaxType.preTax).toBeCloseTo(
-      595.46 + 92769.74 + 24327.08,
+      600 + 85000 + 20000,
       2,
     );
-    expect(result.portfolioByTaxType.taxFree).toBeCloseTo(92992.68, 2);
+    expect(result.portfolioByTaxType.taxFree).toBeCloseTo(75000, 2);
     // Sub-type rows merge under the parent's category in the breakdown, same
     // display-name-based merge as before extraction.
     expect(result.accountBreakdownByCategory["401k"]).toHaveLength(2); // one preTax entry (3 rows merged), one taxFree entry
@@ -175,38 +175,38 @@ describe("computeTaxBucketBreakdown", () => {
   it("splits a joint Roth IRA into two owner-scoped rollup entries", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "ira",
         taxType: "taxFree",
         performanceAccountId: 5,
         ownerPersonId: 1,
-        amount: 188268.24,
-        accountLabel: "IRA (Vanguard)",
+        amount: 150000,
+        accountLabel: "IRA (Bluepeak)",
       }),
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "ira",
         taxType: "taxFree",
         performanceAccountId: 5,
         ownerPersonId: 2,
-        amount: 101817.45,
-        accountLabel: "IRA (Vanguard)",
+        amount: 90000,
+        accountLabel: "IRA (Bluepeak)",
       }),
     ];
     const result = computeTaxBucketBreakdown({ accounts }, people, []);
 
-    expect(result.portfolioByTaxType.taxFree).toBeCloseTo(290085.69, 2);
+    expect(result.portfolioByTaxType.taxFree).toBeCloseTo(240000, 2);
     const rollup = result.accountRollup;
     expect(rollup).toHaveLength(2);
     const alex = rollup.find((r) => r.ownerPersonId === 1)!;
     const sam = rollup.find((r) => r.ownerPersonId === 2)!;
-    expect(alex.amount).toBeCloseTo(188268.24, 2);
+    expect(alex.amount).toBeCloseTo(150000, 2);
     expect(alex.performanceAccountId).toBe(5);
-    expect(sam.amount).toBeCloseTo(101817.45, 2);
+    expect(sam.amount).toBeCloseTo(90000, 2);
 
     // accountBreakdownByCategory used to merge on (name, taxType) only, so
     // these two identically-labeled
-    // "IRA (Vanguard)" rows from different owners collapsed into ONE entry,
+    // "IRA (Bluepeak)" rows from different owners collapsed into ONE entry,
     // silently keeping only Alex's ownerPersonId — this feeds
     // build-engine-payload.ts's individualAccounts directly (the engine's
     // per-owner eligibility data), so a wrong owner here means Rule of 55 /
@@ -216,29 +216,29 @@ describe("computeTaxBucketBreakdown", () => {
     expect(breakdown).toHaveLength(2);
     const alexEntry = breakdown!.find((e) => e.ownerPersonId === 1)!;
     const samEntry = breakdown!.find((e) => e.ownerPersonId === 2)!;
-    expect(alexEntry.amount).toBeCloseTo(188268.24, 2);
-    expect(samEntry.amount).toBeCloseTo(101817.45, 2);
+    expect(alexEntry.amount).toBeCloseTo(150000, 2);
+    expect(samEntry.amount).toBeCloseTo(90000, 2);
   });
 
   it("keeps a jointly-owned (null ownerPersonId) account in the rollup without a person attribution", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "brokerage",
         taxType: "afterTax",
         performanceAccountId: 6,
         ownerPersonId: null,
-        amount: 7708.6,
-        accountLabel: "Long Term Brokerage (Vanguard)",
+        amount: 8000,
+        accountLabel: "Long Term Brokerage (Bluepeak)",
       }),
     ];
     const result = computeTaxBucketBreakdown({ accounts }, people, []);
 
-    expect(result.portfolioByTaxType.afterTax).toBeCloseTo(7708.6, 2);
+    expect(result.portfolioByTaxType.afterTax).toBeCloseTo(8000, 2);
     expect(result.accountRollup).toHaveLength(1);
     expect(result.accountRollup[0]!.ownerPersonId).toBeNull();
     // Shared by both people, the joint balance still counts once in the total.
-    expect(result.portfolioTotal).toBeCloseTo(7708.6, 2);
+    expect(result.portfolioTotal).toBeCloseTo(8000, 2);
   });
 
   it("keeps two people with the same name apart, by person id", () => {
@@ -248,13 +248,13 @@ describe("computeTaxBucketBreakdown", () => {
     ];
     const brokerage = (ownerPersonId: number, amount: number) =>
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "brokerage",
         taxType: "afterTax",
         performanceAccountId: 6 + ownerPersonId,
         ownerPersonId,
         amount,
-        accountLabel: "Brokerage (Vanguard)",
+        accountLabel: "Brokerage (Bluepeak)",
       });
     const accounts = [brokerage(1, 3000), brokerage(2, 1000)];
     const result = computeTaxBucketBreakdown({ accounts }, twins, []);
@@ -271,13 +271,13 @@ describe("computeTaxBucketBreakdown", () => {
   it("keeps a joint balance in the total before any people exist", () => {
     const accounts: TaxBucketSnapshotAccount[] = [
       account({
-        institution: "Vanguard",
+        institution: "Bluepeak",
         accountType: "brokerage",
         taxType: "afterTax",
         performanceAccountId: 6,
         ownerPersonId: null,
         amount: 5000,
-        accountLabel: "Long Term Brokerage (Vanguard)",
+        accountLabel: "Long Term Brokerage (Bluepeak)",
       }),
     ];
     const result = computeTaxBucketBreakdown({ accounts }, [], []);
@@ -313,33 +313,33 @@ describe("computeTaxBucketBreakdown", () => {
       const result = computeTaxBucketBreakdown(
         {
           accounts: [
-            brokerage(7, 18174.42, "Retirement"),
-            brokerage(6, 8931.21, "Portfolio"),
+            brokerage(7, 20000, "Retirement"),
+            brokerage(6, 9000, "Portfolio"),
           ],
         },
         people,
         [
-          perf(7, "5177.68"),
-          perf(6, "4942.56"),
+          perf(7, "5600"),
+          perf(6, "4950"),
           // Inactive and non-basis-tracking accounts don't count.
           perf(8, "999", false),
           { id: 9, isActive: true, accountType: "401k", costBasis: "111" },
         ],
       );
-      expect(result.portfolioByTaxType.afterTaxBasis).toBeCloseTo(10120.24, 2);
+      expect(result.portfolioByTaxType.afterTaxBasis).toBeCloseTo(10550, 2);
       expect(
         result.portfolioByTaxTypeByParentCat.Retirement!.afterTaxBasis,
-      ).toBeCloseTo(5177.68, 2);
+      ).toBeCloseTo(5600, 2);
       expect(
         result.portfolioByTaxTypeByParentCat.Portfolio!.afterTaxBasis,
-      ).toBeCloseTo(4942.56, 2);
+      ).toBeCloseTo(4950, 2);
       expect(
         result.accountBreakdownByCategory.brokerage!.map((e) => e.costBasis),
-      ).toEqual([5177.68, 4942.56]);
+      ).toEqual([5600, 4950]);
       const brok = result.portfolioByAccount.brokerage;
       expect(brok.structure).toBe("basis_tracking");
       expect(brok.structure === "basis_tracking" && brok.basis).toBeCloseTo(
-        10120.24,
+        10550,
         2,
       );
     });
@@ -348,16 +348,16 @@ describe("computeTaxBucketBreakdown", () => {
       const result = computeTaxBucketBreakdown(
         {
           accounts: [
-            brokerage(7, 18174.42, "Retirement"),
+            brokerage(7, 20000, "Retirement"),
             brokerage(8, 0, "Retirement", { accountLabel: "ESPP" }),
           ],
         },
         people,
-        [perf(7, "5177.68"), perf(8, "0")],
+        [perf(7, "5600"), perf(8, "0")],
       );
       expect(
         result.accountBreakdownByCategory.brokerage!.map((e) => e.costBasis),
-      ).toEqual([5177.68, 0]);
+      ).toEqual([5600, 0]);
     });
 
     it("an account's sub-type rows are one part, holding its whole basis", () => {

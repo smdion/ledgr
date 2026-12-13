@@ -378,7 +378,7 @@ describe("buildYearEndHistory", () => {
     const perfAcct = ctx.db
       .insert(ctx.schema.performanceAccounts)
       .values({
-        institution: "UBS",
+        institution: "Ridgeway",
         accountType: "brokerage",
         accountLabel: "ESPP",
         ownershipType: "individual",
@@ -392,7 +392,7 @@ describe("buildYearEndHistory", () => {
       .values({
         year: 2021,
         performanceAccountId: perfAcct.id,
-        institution: "UBS",
+        institution: "Ridgeway",
         accountLabel: "ESPP",
         parentCategory: "Portfolio",
         beginningBalance: "10000",

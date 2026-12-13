@@ -49,27 +49,27 @@ describe("calculateEFund", () => {
     );
   });
 
-  it("matches spreadsheet Income Replacement Snapshot", () => {
-    // Real data: $14,961.07 balance, $559.15 self-loan, $3,896.49/mo tight expenses, 4 mo target
-    const real: EFundInput = {
-      emergencyFundBalance: 14961.07,
-      outstandingSelfLoans: 559.15,
-      essentialMonthlyExpenses: 3896.49,
+  it("a fund just short of target once self-loans are repaid", () => {
+    // Invented: $12,000 balance, $1,500 self-loan, $3,500/mo essential expenses, 4 mo target
+    const nearTarget: EFundInput = {
+      emergencyFundBalance: 12000,
+      outstandingSelfLoans: 1500,
+      essentialMonthlyExpenses: 3500,
       targetMonths: 4,
-      asOfDate: new Date("2026-03-21"),
+      asOfDate: new Date("2026-03-01"),
     };
-    const result = calculateEFund(real);
-    expect(result.rawBalance).toBe(14961.07);
-    // With Repay = 14961.07 + 559.15 = 15520.22
-    expect(result.balanceWithRepay).toBeCloseTo(15520.22, 2);
-    // Current Months = 14961.07 / 3896.49 = 3.84
-    expect(result.monthsCovered).toBeCloseTo(3.84, 1);
-    // Repaid Months = 15520.22 / 3896.49 = 3.98
-    expect(result.monthsCoveredWithRepay).toBeCloseTo(3.98, 1);
-    // Target = 4 * 3896.49 = 15585.96
-    expect(result.targetAmount).toBeCloseTo(15585.96, 2);
-    // Needed = 15585.96 - 15520.22 = 65.74
-    expect(result.neededAfterRepay).toBeCloseTo(65.74, 0);
+    const result = calculateEFund(nearTarget);
+    expect(result.rawBalance).toBe(12000);
+    // With Repay = 12000 + 1500 = 13500
+    expect(result.balanceWithRepay).toBeCloseTo(13500, 2);
+    // Current Months = 12000 / 3500 = 3.43
+    expect(result.monthsCovered).toBeCloseTo(3.43, 1);
+    // Repaid Months = 13500 / 3500 = 3.86
+    expect(result.monthsCoveredWithRepay).toBeCloseTo(3.86, 1);
+    // Target = 4 * 3500 = 14000
+    expect(result.targetAmount).toBeCloseTo(14000, 2);
+    // Needed = 14000 - 13500 = 500
+    expect(result.neededAfterRepay).toBeCloseTo(500, 0);
   });
 
   it("caps progress at 100%", () => {

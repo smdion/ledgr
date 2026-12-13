@@ -334,21 +334,21 @@ describe("describeDiscretionaryCapacityMath", () => {
     expect(text).toBeUndefined();
   });
 
-  it("reproduces the live crowd-out scenario: brokerage capacity is $0 (Traditional/SS filled the LTCG ceiling), Roth basis absorbed the need — states the numbers, no claim about why", () => {
+  it("crowd-out: brokerage capacity is $0 (Traditional/SS filled the LTCG ceiling), Roth basis absorbed the need — states the numbers, no claim about why", () => {
     const text = describeDiscretionaryCapacityMath(
       { rothBasisCapacity: 30000, brokerageZeroLtcgCapacity: 0 },
       tierBreakdown([
-        { source: "roth", costRate: 0, amount: 10854.07 },
-        { source: "roth", costRate: 0.12, amount: 17678.07 },
+        { source: "roth", costRate: 0, amount: 10000 },
+        { source: "roth", costRate: 0.12, amount: 18000 },
       ]),
       "brokerage_first",
       false,
     )!;
     expect(text).toMatch(/\$0\.00 you could have drawn from brokerage/);
     expect(text).toMatch(
-      /\$10,854\.07 came from tax-free Roth and \$0\.00 from brokerage/,
+      /\$10,000\.00 came from tax-free Roth and \$0\.00 from brokerage/,
     );
-    expect(text).toMatch(/\$19,145\.93 of tax-free Roth went unused this year/);
+    expect(text).toMatch(/\$20,000\.00 of tax-free Roth went unused this year/);
     expect(text).toMatch(
       /Discretionary Withdrawal Order setting \(currently "Brokerage 0% room first"\)/,
     );

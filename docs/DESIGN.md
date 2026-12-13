@@ -220,7 +220,7 @@ Portfolio snapshots are more granular than performance accounts — multiple sna
 - Bob + HSA + Voya → `"Bob HSA (Voya)"`
 - Joint + IRA + Vanguard → `"IRA (Vanguard)"`
 - Joint + brokerage + "Long Term" label + Vanguard → `"Long Term Brokerage (Vanguard)"`
-- Bob + brokerage + ESPP subType + UBS → `"Bob ESPP (UBS)"`
+- Bob + brokerage + ESPP subType + Ridgeway → `"Bob ESPP (Ridgeway)"`
 
 `displayName` is an optional user override. All display uses `accountDisplayName()` from `lib/utils/account-name.ts`, which returns `displayName` (if set) → the label built from its parts when the owner is known → the stored `accountLabel` → construction with no owner. Every router and component must use this helper — no inline `displayName ?? accountLabel` ternaries.
 

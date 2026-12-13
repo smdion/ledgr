@@ -1561,7 +1561,7 @@ describe("performanceAccounts.update", () => {
         parentCategory: "Portfolio",
         isActive: true,
         displayOrder: 0,
-        costBasis: "5177.68",
+        costBasis: "5600",
       });
       const result = await ctx.caller.performance.performanceAccounts.update({
         id: account!.id,
@@ -1572,7 +1572,7 @@ describe("performanceAccounts.update", () => {
         isActive: false, // closing it, as the card does
         displayOrder: 0,
       });
-      expect(Number(result?.costBasis)).toBe(5177.68);
+      expect(Number(result?.costBasis)).toBe(5600);
     } finally {
       ctx.cleanup();
     }
