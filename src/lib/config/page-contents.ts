@@ -50,12 +50,13 @@ export const PAGE_CONTENTS = [
   {
     page: "Expenses",
     shows:
-      "Actual spending against the budget by category, and a year-over-year comparison.",
+      "Actual spending against the budget by category, a year-over-year comparison, and spending at one merchant.",
     cards: [
       "Expense Summary",
       "Budget vs Actual Charts",
       "Category Detail",
       "Year-over-Year Comparison",
+      "Spending at a Merchant",
     ],
   },
   {

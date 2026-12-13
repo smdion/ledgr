@@ -128,6 +128,15 @@ describe("merchant_spending meets the reading contract", () => {
   });
 });
 
+describe("merchant_spending's input", () => {
+  it("refuses a name with under two letters or digits, before any search", () => {
+    expect(merchantSpending.input.safeParse(ASKED).success).toBe(true);
+    expect(merchantSpending.input.safeParse({ merchant: "--" }).success).toBe(
+      false,
+    );
+  });
+});
+
 describe("merchant_spending's privacy", () => {
   it("sends no transaction row, payee name, memo, account or id, as the registry shares it", async () => {
     const olders: Older[] = [

@@ -18,8 +18,8 @@ import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
 import type { Db } from "@/lib/db";
 import { log } from "@/lib/logger";
 import {
-  MERCHANT_LOOKBACK_YEARS,
   merchantSpendingReadingOf,
+  oldestSearchYear,
 } from "@/lib/pure/budget/merchant-spend";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { RequestScope } from "@/server/data/request-scope";
@@ -64,8 +64,7 @@ export async function merchantSpendingReading(
   if (!cache)
     return merchantSpendingReadingOf({ service: active, cached: null });
   const from = transactionsCachedFrom(cache.fetchedAt);
-  const earliest =
-    Number(ctx.scope.today.slice(0, 4)) - MERCHANT_LOOKBACK_YEARS + 1;
+  const earliest = oldestSearchYear(Number(ctx.scope.today.slice(0, 4)));
   const fromYear = input.fromYear && Math.max(input.fromYear, earliest);
   const older =
     fromYear && `${fromYear}-01-01` < from

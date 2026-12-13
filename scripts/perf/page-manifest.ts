@@ -460,6 +460,7 @@ export const PAGES: ManifestPage[] = [
         priorEnd: lastOfMonth(today, 1),
       })),
     ],
+    notOnLoad: { "projection.readings.getMerchantSpending": ON_DEMAND },
   },
   {
     route: "/tools",

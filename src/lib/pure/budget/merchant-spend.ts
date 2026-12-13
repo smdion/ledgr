@@ -1,13 +1,16 @@
 /**
- * Spending at one merchant per calendar year, as one reading; the chat's spending tool reads
- * it. A transaction's lines count as the Expenses comparison counts them (spendingPlace), so
- * transfers and income stay out and refunds net.
+ * Spending at one merchant per calendar year, as one reading; the Expenses page's search and
+ * the chat's spending tool read it. A transaction's lines count as the Expenses comparison
+ * counts them (spendingPlace), so transfers and income stay out and refunds net.
  */
 import {
   MERCHANT_SPENDING_SENTENCES as SAYS,
   type OlderFailure,
 } from "@/lib/config/display-labels/merchant-spending";
-import type { BudgetApiService } from "@/lib/config/budget-apps";
+import {
+  SYNCED_TRANSACTION_YEARS,
+  type BudgetApiService,
+} from "@/lib/config/budget-apps";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { spendingPlace, type SpendCategoryGroup } from "./category-spend";
 import { transactionLines, type SyncedTransaction } from "./transaction-lines";
@@ -15,11 +18,30 @@ import { transactionLines, type SyncedTransaction } from "./transaction-lines";
 /** The most calendar years a search looks back, this year included. */
 export const MERCHANT_LOOKBACK_YEARS = 10;
 
+/** The longest merchant name a search takes. */
+export const MERCHANT_SEARCH_MAX = 80;
+
+/** The first calendar year a search made in `thisYear` can reach. */
+export function oldestSearchYear(thisYear: number): number {
+  return thisYear - MERCHANT_LOOKBACK_YEARS + 1;
+}
+
+/** The years a search can ask for beyond the synced ones, newest first. */
+export function earlierSearchYears(thisYear: number): number[] {
+  const newest = thisYear - SYNCED_TRANSACTION_YEARS;
+  return yearsFrom(oldestSearchYear(thisYear), newest).reverse();
+}
+
 export type PayeeTransaction = SyncedTransaction & { payeeName: string | null };
 
 /** Letters and digits only, lower case: "chick fil a" finds "Chick-fil-A #12". */
 export function merchantKey(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+/** A search needs two letters or digits; fewer would match nearly every payee. */
+export function merchantSearchable(text: string): boolean {
+  return merchantKey(text).length >= 2;
 }
 
 type Totals = { spent: number; count: number };

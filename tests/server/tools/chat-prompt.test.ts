@@ -1,5 +1,5 @@
-/** The chat's directions: spending at a merchant goes to its tool, and no page is offered as
- *  a merchant search it doesn't have (Expenses has category totals, Raw Data the database). */
+/** The chat's directions: spending at a merchant goes to its tool, and the only page offered
+ *  for a merchant search is Expenses, which has one (Raw Data is the database). */
 import "../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { INSTRUCTIONS } from "@/server/tools/chat-prompt";
@@ -34,6 +34,9 @@ describe("the chat's directions", () => {
 
   it("say what Expenses shows, and never send anyone to Raw Data for spending", () => {
     expect(INSTRUCTIONS).toMatch(/Expenses page shows [^.]*by category\./);
+    expect(INSTRUCTIONS).toContain(
+      "Expenses page has the same merchant search",
+    );
     expect(INSTRUCTIONS).toMatch(
       /Raw Data is [^:]*: never send anyone there to look up spending/,
     );

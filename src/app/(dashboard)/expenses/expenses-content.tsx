@@ -15,6 +15,7 @@ import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { CardBoundary } from "@/components/dashboard/utils";
+import { MerchantSearch } from "@/components/expenses/merchant-search";
 // From config, never @/lib/budget-api: the barrel and the YNAB client are
 // server-only (DB, node:crypto) and once shipped ~430 KB to this page.
 import { YNAB_EXPENSE_EXCLUDED_GROUPS } from "@/lib/config/ynab";
@@ -92,9 +93,8 @@ export function ExpensesContent() {
   // Independent Salary Profile axis (the active profile).
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
 
-  // The active profile for both budget and contribution — this page has no
-  // local picker of its own, so localSelection is always null (single
-  // computation path — see useEffectiveProfileId).
+  // The active profile for both budget and contribution: this page has no
+  // picker, so localSelection is always null (see useEffectiveProfileId).
   const activeBudgetProfileId =
     budgetProfilesList?.find((p) => p.isActive)?.id ?? null;
   const { profileId: effectiveBudgetProfileId } = useEffectiveProfileId(
@@ -215,9 +215,8 @@ export function ExpensesContent() {
   // Build budget-vs-actual by matching API categories to budget items
   const budgetVsActual = useMemo(() => {
     const groups = (apiCategories?.groups ?? []) as ApiCategoryGroup[];
-    // budgetData.result is null on the router's "no active profile" branch
-    // (the only branch without rawItems) and the real result otherwise —
-    // narrowing on it gives properly-typed rawItems access with no cast.
+    // budgetData.result is null only on the router's "no active profile"
+    // branch, the one without rawItems, so narrowing on it needs no cast.
     const items = budgetData?.result ? budgetData.rawItems : [];
     const itemMap = new Map(
       items.filter((i) => i.apiCategoryId).map((i) => [i.apiCategoryId!, i]),
@@ -635,6 +634,7 @@ export function ExpensesContent() {
           )}
         </div>
       </CardBoundary>
+      <MerchantSearch thisYear={currentYear} />
     </div>
   );
 }

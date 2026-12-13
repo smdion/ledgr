@@ -4,7 +4,10 @@
  */
 import { describe, it, expect } from "vitest";
 import {
+  earlierSearchYears,
+  oldestSearchYear,
   merchantKey,
+  merchantSearchable,
   merchantSpend,
   merchantSpendingReadingOf,
 } from "@/lib/pure/budget/merchant-spend";
@@ -42,6 +45,24 @@ const none = new Set<string>();
 describe("merchantKey", () => {
   it("keeps letters and digits only, in lower case", () => {
     expect(merchantKey("Corner-Café #12")).toBe("cornercafé12");
+  });
+});
+
+describe("merchantSearchable", () => {
+  it("needs two letters or digits, spaces and punctuation aside", () => {
+    expect(merchantSearchable("a1")).toBe(true);
+    expect(merchantSearchable(" a- ")).toBe(false);
+    expect(merchantSearchable("--")).toBe(false);
+  });
+});
+
+describe("earlierSearchYears", () => {
+  it("lists the years before the synced ones, down to the lookback cap", () => {
+    const years = earlierSearchYears(2026);
+    expect(years[0]).toBe(2024);
+    expect(years.at(-1)).toBe(oldestSearchYear(2026));
+    expect(oldestSearchYear(2026)).toBe(2017);
+    expect(years).toHaveLength(8);
   });
 });
 

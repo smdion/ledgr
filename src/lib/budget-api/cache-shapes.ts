@@ -1,6 +1,7 @@
 /** The budget apps' cached data (budget_api_cache.data) by key, as the
  *  clients write it; `cacheGet` checks a read against its key's shape. */
 import { z } from "zod/v4";
+import { SYNCED_TRANSACTION_YEARS } from "@/lib/config/budget-apps";
 import type {
   BudgetAccount,
   BudgetCategory,
@@ -91,10 +92,10 @@ const cachedTransactionsShape: z.ZodType<BudgetTransaction[]> = z.array(
   }),
 );
 
-/** The first day the cached transactions cover: a sync fetches them from
- *  1 January of the year before it ran (server zone, the household's). */
+/** The first day the cached transactions cover: a sync fetches SYNCED_TRANSACTION_YEARS
+ *  calendar years, its own included, from 1 January (server zone, the household's). */
 export function transactionsCachedFrom(syncedAt: Date): string {
-  return `${syncedAt.getFullYear() - 1}-01-01`;
+  return `${syncedAt.getFullYear() - SYNCED_TRANSACTION_YEARS + 1}-01-01`;
 }
 
 /** A cache key the app reads: one per kind of data, a month by its first day. */

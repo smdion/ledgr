@@ -5,6 +5,9 @@
  *  `lib/budget-api/providers.ts` adds each one's client. */
 export const BUDGET_API_SERVICE_VALUES = ["ynab", "actual"] as const;
 export type BudgetApiService = (typeof BUDGET_API_SERVICE_VALUES)[number];
+/** The calendar years of transactions a sync fetches, this year included. */
+export const SYNCED_TRANSACTION_YEARS = 2;
+
 /** Each service's display name. */
 export const BUDGET_SERVICES = {
   ynab: { label: "YNAB" },

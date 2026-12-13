@@ -2,7 +2,11 @@
  *  totals and counts only: no transaction, payee name, memo or account leaves Ledgr. */
 import { z } from "zod/v4";
 import { BUDGET_SERVICES } from "@/lib/config/budget-apps";
-import { MERCHANT_LOOKBACK_YEARS } from "@/lib/pure/budget/merchant-spend";
+import {
+  MERCHANT_LOOKBACK_YEARS,
+  MERCHANT_SEARCH_MAX,
+  merchantSearchable,
+} from "@/lib/pure/budget/merchant-spend";
 import { figure, table, type Meaning } from "./figures";
 import { defineTool } from "./registry";
 
@@ -46,12 +50,15 @@ const M = {
 export const merchantSpending = defineTool({
   name: "merchant_spending",
   description:
-    "Call this for how much the household spent at one merchant (a store, restaurant or other payee) and in how many transactions, per calendar year, from its budget app (YNAB or Actual Budget). Lead with `pageSays`, and say how far back it looked (`from` to `through`). It sends totals and counts only, never a transaction, payee name, memo or account.",
+    "Call this for how much the household spent at one merchant (a store, restaurant or other payee) and in how many transactions, per calendar year, from its budget app (YNAB or Actual Budget). Lead with `pageSays`, and say how far back it looked (`from` to `through`). It sends totals and counts only, never a transaction, payee name, memo or account. The Expenses page has the same search.",
   input: z.strictObject({
     merchant: z
       .string()
       .min(2)
-      .max(80)
+      .max(MERCHANT_SEARCH_MAX)
+      .refine(merchantSearchable, {
+        message: "Give at least two letters or digits of the merchant's name.",
+      })
       .describe(
         "The merchant as the person named it. Ledgr finds it inside payee names, ignoring case, spaces and punctuation.",
       ),

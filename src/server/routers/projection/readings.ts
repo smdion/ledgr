@@ -11,7 +11,10 @@ import {
 } from "../../trpc";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
-import { merchantKey } from "@/lib/pure/budget/merchant-spend";
+import {
+  MERCHANT_SEARCH_MAX,
+  merchantSearchable,
+} from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
@@ -48,8 +51,8 @@ export const readingsRouter = createTRPCRouter({
         z.object({
           search: z
             .string()
-            .max(80)
-            .refine((s) => merchantKey(s).length >= 2, {
+            .max(MERCHANT_SEARCH_MAX)
+            .refine(merchantSearchable, {
               message: "Search for at least two letters or digits.",
             }),
           fromYear: z.int().min(1900).max(9999).optional(),
