@@ -58,6 +58,11 @@ export function isHighIncomeHousehold(
   );
 }
 
+/** Whose pay and saving the household rate counts: everyone with a current job (a `result`). */
+export const withCurrentJob = <P extends { result: unknown }>(
+  people: readonly P[],
+) => people.filter((p) => p.result != null);
+
 export type SavingsGroup = "retirement" | "portfolio";
 
 const TREATMENTS = [
@@ -129,12 +134,7 @@ export function householdSavings(
     (g) => g.total !== 0 && (includePortfolio || g.group !== "portfolio"),
   );
   const total = counted.reduce((s, g) => s + g.total, 0);
-  return {
-    compensation,
-    total,
-    rate: share(total),
-    groups: counted,
-  };
+  return { compensation, total, rate: share(total), groups: counted };
 }
 
 export type HouseholdSavings = ReturnType<typeof householdSavings>;

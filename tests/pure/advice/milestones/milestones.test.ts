@@ -1399,6 +1399,7 @@ describe("input builders", () => {
         people: [
           {
             person: { name: "Pat" },
+            result: {},
             totalCompensation: 100_000,
             salary: 100_000,
             accountTypes: [account],
@@ -1511,6 +1512,40 @@ describe("input builders", () => {
     expect(above).toMatchObject({
       efundMonths: 5,
       efundEssentialMonthly: 4_000,
+    });
+    // The rate counts everyone with a current job, as the savings rate reading does: a
+    // second earner who saves nothing halves it. Without a job (no `result`), no one counts.
+    const none = {
+      retirementWithoutMatch: 0,
+      retirementWithMatch: 0,
+      portfolioWithoutMatch: 0,
+      portfolioWithMatch: 0,
+      compensation: 100_000,
+    };
+    const earner = (name: string, result: object | null) => ({
+      person: { name },
+      result,
+      totalCompensation: result ? 100_000 : 0,
+      salary: result ? 100_000 : 0,
+      accountTypes: [],
+      totals: { views: { projected: none, blended: none, ytd: none } },
+    });
+    const twoEarners = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: {
+        ...base.contributions,
+        people: [
+          ...base.contributions.people,
+          earner("Sam", {}),
+          earner("Lee", null),
+        ],
+      },
+    });
+    expect(twoEarners.savings).toMatchObject({
+      rate: 0.15,
+      saved: 30_000,
+      compensation: 200_000,
     });
     // A goal with $0 essentials asks for them, whatever its target months.
     const headline = (

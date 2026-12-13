@@ -30,6 +30,7 @@ import {
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
+  withCurrentJob,
   type SavingsRatePerson,
 } from "@/lib/pure/contributions/savings-rate";
 import type {
@@ -412,8 +413,7 @@ type MilestoneAccount = LimitAccount &
     employerMatchAvailable: number;
     /** Percent of pay elected (whole number); null for a fixed amount. */
     currentPctOfSalary?: number | null;
-    /** Percent of pay that gets the full match; null when the match
-     *  doesn't depend on the rate. */
+    /** Percent of pay that gets the full match; null when the match doesn't depend on it. */
     fullMatchPctOfSalary?: number | null;
   };
 
@@ -466,6 +466,7 @@ export function buildMilestoneInput(raw: {
   contributions: {
     people: (Omit<SavingsRatePerson, "accountTypes"> & {
       person: { name: string };
+      result: unknown;
       accountTypes: MilestoneAccount[];
       /** The active job's paychecks left this year and pay periods a year. */
       checksLeft?: number;
@@ -506,8 +507,7 @@ export function buildMilestoneInput(raw: {
   holdings: Parameters<typeof milestoneHoldings>[0] | null;
 }): MilestoneInput {
   const { inputs, efund } = raw;
-  const now = inputs.years[inputs.years.length - 1];
-  const cashToday = now?.cash ?? 0;
+  const cashToday = inputs.years.at(-1)?.cash ?? 0;
 
   let savings: MilestoneInput["savings"] = null;
   let match: MilestoneInput["match"] = null;
@@ -517,15 +517,15 @@ export function buildMilestoneInput(raw: {
   const c = raw.contributions;
   const people = c?.people.filter((p) => p.accountTypes.length > 0) ?? [];
   if (c && people.length > 0) {
-    // Money Guy's fixed definitions (not display switches), on the full year's plan,
-    // match counted below the high-income line. Step 7's 25% counts Retirement and
-    // Portfolio; step 6's counts Retirement only.
+    // Money Guy's fixed definitions (not display switches): the full year's plan, the reading's
+    // people, match below the high-income line. Step 6 counts Retirement; step 7 adds Portfolio.
     const highIncome = isHighIncomeHousehold(
       householdTotalCompensation(c.people),
       raw.highIncomeThreshold,
     );
+    const savers = withCurrentJob(c.people);
     const saved = (excludeMatch: boolean, includePortfolio: boolean) =>
-      householdSavings(people, c.jointAccountTypes, "projected", {
+      householdSavings(savers, c.jointAccountTypes, "projected", {
         excludeMatch,
         includePortfolio,
       });

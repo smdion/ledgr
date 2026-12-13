@@ -9,6 +9,7 @@ import {
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
+  withCurrentJob,
   type SavingsRatePerson,
 } from "./savings-rate";
 import { excludesSavingsMatch } from "./savings-match-switch";
@@ -59,9 +60,9 @@ export function savingsRateReadingOf(
     choices.includePortfolio ?? saved.includePortfolio ?? true,
   );
   const one = typeof who === "object";
-  const people = summary.people.filter((p) =>
-    one ? p.person.id === who.personId : p.result != null,
-  );
+  const people = one
+    ? summary.people.filter((p) => p.person.id === who.personId)
+    : withCurrentJob(summary.people);
   const joint = one ? [] : summary.jointAccountTypes;
   // `all` keeps the Portfolio group whatever the switch says; `counted` is the rate.
   const side = (withoutMatch: boolean) => ({
