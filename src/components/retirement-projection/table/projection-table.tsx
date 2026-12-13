@@ -22,7 +22,7 @@ import {
   taxTypeLabel,
 } from "@/lib/config/display-labels";
 import { catDisplayLabel } from "../projection-display";
-import { isAccumYear } from "../parent-category-filter";
+import { isAccumYear } from "@/lib/pure/retirement/parent-category-filter";
 import { noRowsNote } from "../no-rows-note";
 import { _singleBucketCategories } from "./bucket-slots";
 import type { ProjectionTableProps } from "../projection-table-types";

@@ -35,9 +35,9 @@ import {
   isDepleted,
   ROTH_CONVERSION_BRACKET_PRESETS,
 } from "./projection-display";
-import { filterYearByParentCategory } from "./parent-category-filter";
+import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
 import { simulationLineRun } from "./simulation-line-view";
-import { ownSaving } from "./own-saving";
+import { ownSaving } from "@/lib/pure/retirement/own-saving";
 import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
 

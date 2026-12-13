@@ -13,7 +13,7 @@ import {
   getTotalBalance,
 } from "@/lib/pure/accounts/account-balance";
 import { safeDivide } from "@/lib/utils/math";
-import { partMoneyIn } from "../own-saving";
+import { partMoneyIn } from "@/lib/pure/retirement/own-saving";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { AccountSplit, SpecFracInput, MatchFracInput } from "../types";
 

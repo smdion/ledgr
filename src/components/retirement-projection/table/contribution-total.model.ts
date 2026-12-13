@@ -16,7 +16,7 @@ import {
 import { safeDivide } from "@/lib/utils/math";
 import { ownContributionLabel } from "@/lib/config/display-labels";
 import { getAccountTypeConfig } from "@/lib/config/account-types";
-import { ownSaving } from "../own-saving";
+import { ownSaving } from "@/lib/pure/retirement/own-saving";
 
 /** What a row's contribution total shows: own saving (ownSaving, the ramp
  *  apart) and match of every part the row shows (moneyInShown). */

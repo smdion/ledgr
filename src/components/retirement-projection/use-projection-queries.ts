@@ -22,7 +22,7 @@ import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-con
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionFormState } from "./use-projection-form-state";
 import type { UseProjectionStateProps } from "./use-projection-state.types";
-import { filterYearByParentCategory } from "./parent-category-filter";
+import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
 import { coastFireRunPending, viewSimulation } from "./simulation-line-view";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 

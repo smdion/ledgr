@@ -4,7 +4,7 @@ import type { ProjectionState } from "../projection-table-types";
 import { colKeyParts } from "./projection-columns";
 import { categorySide } from "@/lib/pure/accounts/category-side";
 import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
-import { ownSaving } from "../own-saving";
+import { ownSaving } from "@/lib/pure/retirement/own-saving";
 
 /** One part of the money a row shows, in slice shape. */
 export type ShownPart = Pick<
