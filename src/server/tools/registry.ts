@@ -14,7 +14,12 @@ import { userMessageFor } from "@/lib/budget-api/errors";
 import { log } from "@/lib/logger";
 import { createCallerFactory, type Context } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
-import { maskNumbers, shareable } from "./privacy";
+import {
+  gated,
+  questionFigures,
+  type QuestionFigures,
+} from "@/server/chat/gate";
+import { maskNumbers } from "./privacy";
 
 type AppRecord = (typeof appRouter)["_def"]["record"];
 
@@ -132,9 +137,9 @@ function failure(tool: string, error: unknown): ToolOutcome {
   return refused("INTERNAL_SERVER_ERROR", "INTERNAL_SERVER_ERROR");
 }
 
-/** An outcome as it may leave: its content or its error text `shareable`. */
-function shared(outcome: ToolOutcome): ToolOutcome {
-  if (outcome.ok) return { ok: true, content: shareable(outcome.content) };
+/** An outcome as it may leave: its content through the gate, its error text masked. */
+function shared(outcome: ToolOutcome, table: QuestionFigures): ToolOutcome {
+  if (outcome.ok) return { ok: true, content: gated(outcome.content, table) };
   return { ...outcome, error: maskNumbers(outcome.error) };
 }
 
@@ -165,24 +170,24 @@ export function createToolRegistry(tools: readonly ChatTool[]) {
     };
   });
 
-  /** One model turn's calls as the request's person, one `shared` outcome
-   *  each, in order. `internal` is off, so each call spends the person's
-   *  rate limit; a failed call never stops the others. */
+  /** One turn's calls as the request's person (`internal` off: each spends their rate limit),
+   *  each outcome gated into the question's `table` in call order; a failed call never stops
+   *  the others. A call outside a question numbers from f1. */
   async function run(
     ctx: Context,
     calls: readonly ToolCall[],
+    table: QuestionFigures = questionFigures(),
   ): Promise<ToolOutcome[]> {
     const caller = createAppCaller({ ...ctx, internal: false });
-    return Promise.all(
+    const outcomes = await Promise.all(
       calls.map(async (call) => {
         const [result] = await Promise.allSettled([runCall(caller, call)]);
-        return shared(
-          result.status === "fulfilled"
-            ? result.value
-            : failure(call.name, result.reason),
-        );
+        return result.status === "fulfilled"
+          ? result.value
+          : failure(call.name, result.reason);
       }),
     );
+    return outcomes.map((outcome) => shared(outcome, table));
   }
 
   async function runCall(

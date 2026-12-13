@@ -183,11 +183,14 @@ export function formatDate(
 /**
  * Format a timestamp as a short relative-time label (e.g., "just now",
  * "12m ago", "3h ago"), falling back to `formatDate`'s "medium" preset once
- * it's more than a day old. Accepts an ISO string or Date.
+ * it's more than a day old. Accepts an ISO string or Date; the server passes its request's `now`.
  */
-export function formatRelativeTime(value: string | Date): string {
+export function formatRelativeTime(
+  value: string | Date,
+  now: Date = new Date(),
+): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+  const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
   if (seconds < 60) return "just now";
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;

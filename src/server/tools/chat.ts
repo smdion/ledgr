@@ -4,6 +4,7 @@
 import type { ChatEffort } from "@/lib/config/chat-models";
 import { log } from "@/lib/logger";
 import { checkAnswer, logAnswerCheck } from "@/server/chat/answer-check";
+import { questionFigures } from "@/server/chat/gate";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
 import { explainCalculationTool } from "./explain-calculation";
@@ -186,6 +187,8 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   const system = systemPrompt(household);
   /** What the model is sent that an answer's figures can come from. */
   const sent: unknown[] = [household.day];
+  /** The question's figures: ids restart at f1 for each question. */
+  const figures = questionFigures();
   let calls = 0;
   let explains = 0;
   /** Whether a call fits its cap, counting it if so; explain calls have
@@ -234,7 +237,7 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
       use.name === explainCalculationTool.name && calls < toolCallCap
         ? explainCapReached
         : capReached;
-    const outcomes = await chatTools.run(ctx, allowed);
+    const outcomes = await chatTools.run(ctx, allowed, figures);
     for (const outcome of outcomes) if (outcome.ok) sent.push(outcome.content);
     let next = 0;
     messages.push(

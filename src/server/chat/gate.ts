@@ -1,0 +1,77 @@
+/**
+ * The one door from a tool's result to the model. An envelope's Ledgr text passes as written;
+ * only the text a person typed is masked. Figures are numbered across the question (f1, f2, …)
+ * into its figure table. A tool not yet on an envelope goes out `shareable`.
+ */
+import {
+  FIGURE_TOKEN,
+  isEnvelope,
+  ledgr,
+  type Envelope,
+  type Figure,
+  type FigureId,
+  type PersonAge,
+} from "@/server/readings/envelope";
+import { maskNumbers, shareable, type Untrusted } from "@/server/tools/privacy";
+
+/** Every figure one question has sent, by its id. */
+export type QuestionFigures = { byId: Map<FigureId, Figure> };
+
+/** An empty figure table for one question. */
+export const questionFigures = (): QuestionFigures => ({ byId: new Map() });
+
+const masked = ({ untrusted }: Untrusted): Untrusted => ({
+  untrusted: maskNumbers(untrusted),
+});
+const maskedAges = (ages: PersonAge[]) =>
+  ages.map(({ person, age }) => ({ person: masked(person), age }));
+
+/** `envelope` numbered on from the question's last figure, its typed text masked again. */
+function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
+  const start = table.byId.size;
+  const count = envelope.figures.length;
+  const shift = (id: string): FigureId => {
+    const n = Number(id.slice(1));
+    if (!(n >= 1 && n <= count)) throw new Error(`no figure ${id} to number`);
+    return `f${start + n}`;
+  };
+  const figures = envelope.figures.map((figure) => ({
+    ...figure,
+    id: shift(figure.id),
+    ...(figure.ages && { ages: maskedAges(figure.ages) }),
+  }));
+  for (const figure of figures) table.byId.set(figure.id, figure);
+  const { pageSays } = envelope;
+  return {
+    ...envelope,
+    asOf: envelope.asOf && {
+      year: envelope.asOf.year,
+      ages: maskedAges(envelope.asOf.ages),
+    },
+    ...(pageSays && {
+      pageSays: {
+        text: pageSays.text,
+        template: ledgr(
+          pageSays.template.replace(
+            FIGURE_TOKEN,
+            (_, id: string) => `{${shift(id)}}`,
+          ),
+        ),
+        figures: pageSays.figures.map(shift),
+      },
+    }),
+    answers: envelope.answers.map((a) => ({
+      ...a,
+      figures: a.figures.map(shift),
+    })),
+    figures,
+    notes: envelope.notes.map(masked),
+  };
+}
+
+/** A tool result as it may leave for the model; call it in the question's call order. */
+export function gated(content: unknown, table: QuestionFigures): unknown {
+  return isEnvelope(content)
+    ? gatedEnvelope(content, table)
+    : shareable(content);
+}

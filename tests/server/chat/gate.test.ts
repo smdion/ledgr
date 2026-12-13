@@ -1,0 +1,121 @@
+/**
+ * The envelope builder (src/server/readings/envelope.ts) and the gate (src/server/chat/gate.ts):
+ * figures written as the pages write them, a run's time in the household's words, ids numbered
+ * across one question in call order, and masking by where the text came from.
+ */
+import { describe, it, expect } from "vitest";
+import type { RunState } from "@/lib/pure/readings/reading-state";
+import { planYear } from "@/lib/utils/plan-year";
+import { envelopeOf, ledgr, type Envelope } from "@/server/readings/envelope";
+import { gated, questionFigures } from "@/server/chat/gate";
+
+const meaning = (label: string) => ({ label, means: `${label}, explained.` });
+const SPECS = {
+  stop: { meaning: meaning("Stop year"), basis: "simulation" },
+  rate: { meaning: meaning("Success"), basis: "simulation" },
+  balance: {
+    meaning: meaning("Balance"),
+    basis: "fixedReturns",
+    dollars: { today: true },
+  },
+} as const;
+const people = [
+  { name: "Alex", birthYear: 1987 },
+  { name: "Sam 1234567", birthYear: 1991 },
+];
+const run: RunState = {
+  status: "ran",
+  ranAt: "2026-12-13T14:05:00.000Z",
+  preset: "default",
+};
+const where = { page: "Retirement", card: "Sample" };
+
+function sample(note = "Account 9876543210 is short") {
+  const now = new Date("2026-12-13T14:17:00.000Z");
+  return envelopeOf("sample", SPECS, { shownOn: where, now, run }, (f) => {
+    const stop = f.year("stop", planYear(2033, people));
+    const rate = f.success("rate", 0.919);
+    const balance = f.money("balance", 1240000);
+    return {
+      asOf: planYear(2026, people),
+      pageSays: {
+        template: ledgr(`Contributions could stop in {${stop}}`),
+        figures: [stop],
+      },
+      answers: [
+        { basis: "simulation", leads: true, figures: [stop, rate] },
+        { basis: "fixedReturns", leads: false, figures: [balance] },
+      ],
+      notes: [note],
+    };
+  });
+}
+
+describe("envelopeOf", () => {
+  it("writes each figure as the pages do, with its run and every person's age", () => {
+    const envelope = sample();
+    const [stop, rate, balance] = envelope.figures;
+    expect(stop).toMatchObject({
+      id: "f1",
+      key: "sample.stop",
+      display: "2033",
+      ran: { ago: "12m ago" },
+    });
+    expect(stop?.ages?.map((a) => a.age)).toEqual([46, 42]);
+    expect(rate?.display).toBe("91%");
+    expect(balance).toMatchObject({
+      display: "$1,240,000.00",
+      dollars: { today: true },
+    });
+    expect(balance?.ran).toBeUndefined();
+    expect(envelope.pageSays?.text).toBe("Contributions could stop in 2033");
+  });
+
+  it("refuses a page sentence that cites a figure it doesn't list", () => {
+    const context = { shownOn: where, now: new Date(0) };
+    expect(() =>
+      envelopeOf("bad", SPECS, context, (f) => {
+        f.money("balance", 1);
+        return {
+          asOf: null,
+          pageSays: { template: ledgr("{f1} and {f2}"), figures: ["f1"] },
+          answers: [],
+        };
+      }),
+    ).toThrow(/cites/);
+  });
+});
+
+describe("the gate", () => {
+  it("numbers figures across one question in call order", () => {
+    const table = questionFigures();
+    gated(sample(), table);
+    const second = gated(sample(), table) as Envelope;
+    expect(second.figures.map((f) => f.id)).toEqual(["f4", "f5", "f6"]);
+    expect(second.answers[0]?.figures).toEqual(["f4", "f5"]);
+    expect(second.pageSays).toMatchObject({
+      template: "Contributions could stop in {f4}",
+      figures: ["f4"],
+    });
+    expect(table.byId.size).toBe(6);
+  });
+
+  it("masks only typed text: a run's date-time passes, a typed number never", () => {
+    const envelope = gated(sample(), questionFigures()) as Envelope;
+    const sent = JSON.stringify(envelope);
+    expect(sent).not.toContain("9876543210");
+    expect(sent).not.toContain("1234567");
+    expect(sent).toContain("[number hidden]");
+    const at = envelope.figures[0]?.ran?.at;
+    expect(at).toMatch(/2026, \d\d:\d\d/);
+    expect(at).not.toContain("[number hidden]");
+  });
+
+  it("sends a tool that isn't on an envelope yet shareable", () => {
+    const sent = gated(
+      { memo: "x", name: "Card 1234 5678 9012" },
+      questionFigures(),
+    );
+    expect(sent).toEqual({ name: "Card [number hidden]" });
+  });
+});
