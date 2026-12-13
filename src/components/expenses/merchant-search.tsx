@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { FormInput, FormSelect } from "@/components/forms";
 import { Button } from "@/components/ui/button";
+import { SYNCED_YEARS_ENTRY } from "@/lib/config/display-labels/merchant-spending";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
   earlierSearchYears,
@@ -60,7 +61,7 @@ function Search({ thisYear }: { thisYear: number }) {
         <label className="text-secondary text-sm">
           Look back
           <FormSelect value={since} onChange={(e) => setSince(e.target.value)}>
-            <option value="">This year and last</option>
+            <option value="">{SYNCED_YEARS_ENTRY}</option>
             {earlierSearchYears(thisYear).map((year) => (
               <option key={year} value={year}>
                 Since {year}

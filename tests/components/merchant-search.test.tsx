@@ -72,6 +72,10 @@ describe("MerchantSearch", () => {
   it("asks for earlier years from the year chosen, up to the lookback cap", () => {
     render(<MerchantSearch thisYear={2026} />);
     const lookBack = screen.getByLabelText("Look back");
+    // The synced years' entry is worded from SYNCED_TRANSACTION_YEARS (2).
+    expect(within(lookBack).getAllByRole("option")[0]).toHaveTextContent(
+      "This year and last",
+    );
     expect(
       within(lookBack)
         .getAllByRole("option")

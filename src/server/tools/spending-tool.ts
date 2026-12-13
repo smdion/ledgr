@@ -2,6 +2,7 @@
  *  totals and counts only: no transaction, payee name, memo or account leaves Ledgr. */
 import { z } from "zod/v4";
 import { BUDGET_SERVICES } from "@/lib/config/budget-apps";
+import { SYNCED_YEARS } from "@/lib/config/display-labels/merchant-spending";
 import {
   MERCHANT_LOOKBACK_YEARS,
   MERCHANT_SEARCH_MAX,
@@ -66,7 +67,7 @@ export const merchantSpending = defineTool({
       .int()
       .optional()
       .describe(
-        `Leave out to search this year and last, which Ledgr has synced. Give the earliest calendar year only when the question asks about earlier years: Ledgr then reads them from the budget app for this answer, at most ${MERCHANT_LOOKBACK_YEARS} years back.`,
+        `Leave out to search ${SYNCED_YEARS}, which Ledgr has synced. Give the earliest calendar year only when the question asks about earlier years: Ledgr then reads them from the budget app for this answer, at most ${MERCHANT_LOOKBACK_YEARS} years back.`,
       ),
   }),
   procedure: "projection.readings.getMerchantSpending",

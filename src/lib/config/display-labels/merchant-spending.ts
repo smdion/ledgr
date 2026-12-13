@@ -1,7 +1,24 @@
 // The merchant spending reading's sentence: every surface that shows the reading says it.
 // It quotes no search, payee name or amount, so the chat sends it as it stands.
 
-import { BUDGET_SERVICES, type BudgetApiService } from "../budget-apps";
+import {
+  BUDGET_SERVICES,
+  SYNCED_TRANSACTION_YEARS,
+  type BudgetApiService,
+} from "../budget-apps";
+
+const syncedSpan = (years: number) =>
+  years === 1
+    ? "this year"
+    : years === 2
+      ? "this year and last"
+      : `this year and the ${years - 1} before it`;
+
+/** The calendar years a sync covers, as the search's default look-back and the chat say it. */
+export const SYNCED_YEARS = syncedSpan(SYNCED_TRANSACTION_YEARS);
+/** The same words opening an entry ("This year and last"). */
+export const SYNCED_YEARS_ENTRY =
+  SYNCED_YEARS.charAt(0).toUpperCase() + SYNCED_YEARS.slice(1);
 
 /** Why earlier years asked for weren't searched: a step the household can take, or neither
  *  (`failed`, worded without the app's own error text, which can name a host or account). */
