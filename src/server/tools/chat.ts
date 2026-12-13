@@ -3,6 +3,7 @@
  *  the per-question tool-call cap it answers with what it has. */
 import type { ChatEffort } from "@/lib/config/chat-models";
 import { log } from "@/lib/logger";
+import { checkAnswer, logAnswerCheck } from "@/server/chat/answer-check";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
 import { explainCalculationTool } from "./explain-calculation";
@@ -165,9 +166,9 @@ const explainCapReached: ToolOutcome = {
     "This question's explain_calculation limit is reached. Use what it returned; the other tools still work.",
 };
 
-/** The model's answer to the thread's last question, masked as a tool's text
- *  is, or `declined` (a refusal or no text). `onText` gets each round's text
- *  as written, masked; `onDiscard` takes back a round that called a tool. */
+/** The thread's last answer, masked and checked (verdict logged, answer kept),
+ *  or `declined` (a refusal or no text). `onText` gets each round's text as
+ *  written, masked; `onDiscard` takes back a round that called a tool. */
 export async function answerQuestion<Block extends ReplyBlock>(input: {
   ctx: Context;
   model: ChatModel<Block>;
@@ -183,6 +184,8 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   const { ctx, model, asks, toolCallCap, household } = input;
   const messages: ModelMessage<Block>[] = [...input.thread];
   const system = systemPrompt(household);
+  /** What the model is sent that an answer's figures can come from. */
+  const sent: unknown[] = [household.day];
   let calls = 0;
   let explains = 0;
   /** Whether a call fits its cap, counting it if so; explain calls have
@@ -214,7 +217,13 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
     const uses = reply.content.filter(isToolUse);
     if (reply.stop_reason !== "tool_use" || !open || uses.length === 0) {
       const text = reply.stop_reason === "refusal" ? "" : textOf(reply.content);
-      return text ? { answer: maskNumbers(text) } : { declined: true };
+      if (!text) return { declined: true };
+      const answer = maskNumbers(text);
+      const asked = input.thread.flatMap((m) =>
+        m.role === "user" ? [m.content] : [],
+      );
+      logAnswerCheck(checkAnswer({ answer, sent, asked }));
+      return { answer };
     }
     input.onDiscard?.();
     // A round runs a call, which a cap counts, or ends the calls.
@@ -226,6 +235,7 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
         ? explainCapReached
         : capReached;
     const outcomes = await chatTools.run(ctx, allowed);
+    for (const outcome of outcomes) if (outcome.ok) sent.push(outcome.content);
     let next = 0;
     messages.push(
       { role: "assistant", content: reply.content },

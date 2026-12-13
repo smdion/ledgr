@@ -375,6 +375,33 @@ describe("POST /api/chat answers", () => {
     });
   });
 
+  it("checking each answer's figures in shadow: the verdict is logged, the answer unchanged", async () => {
+    const answer = "Rent is $2,000, about 12% of pay.";
+    const { model } = scriptedModel(text(answer));
+    const { ask } = await route(model);
+    expect((await ask(question)).body).toEqual({ answer });
+    expect(log).toHaveBeenCalledWith("info", "chat_answer_check", {
+      enforced: false,
+      passed: false,
+      rules: ["unsourcedAmount", "unsourcedPercent"],
+      failures: 2,
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/Rent|2,000|12%/);
+  });
+
+  it("counting the household's day, which the model is sent, as a source", async () => {
+    const year = new Date().getFullYear();
+    const { model } = scriptedModel(text(`This is Ledgr's view in ${year}.`));
+    const { ask } = await route(model);
+    await ask(question);
+    expect(log).toHaveBeenCalledWith("info", "chat_answer_check", {
+      enforced: false,
+      passed: true,
+      rules: [],
+      failures: 0,
+    });
+  });
+
   it("counting explain calls apart from the data calls, two a question", async () => {
     const { model, requests } = scriptedModel(
       toolCalls(

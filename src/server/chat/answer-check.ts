@@ -1,6 +1,7 @@
 /** The chat's one check on an answer's figures: each dollar amount, percent
  *  and calendar year it states comes from what the model was sent. The chat
  *  eval grades with it too. */
+import { log } from "@/lib/logger";
 
 /** A figure as an answer states it. */
 type Stated = {
@@ -15,7 +16,7 @@ const YEAR = /\b(?:19|20)\d{2}\b/g;
 const SCALE: Record<string, number> = { k: 1e3, K: 1e3, M: 1e6, million: 1e6 };
 
 /** Every dollar amount, percent and calendar year in `answer`. */
-export function statedFigures(answer: string): Stated[] {
+function statedFigures(answer: string): Stated[] {
   const amounts = [...answer.matchAll(AMOUNT)].map((m) => ({
     text: m[0].trim(),
     kind: "amount" as const,
@@ -59,12 +60,53 @@ function matches(stated: Stated, numbers: readonly number[]): boolean {
 }
 
 /** The figures `answer` states that no tool result holds: the chat does no sums of its own. */
-export function unsourcedFigures(
+function unsourcedFigures(
   answer: string,
   toolResults: readonly unknown[],
-): string[] {
+): Stated[] {
   const numbers = toolResults.flatMap((r) => numbersIn(r));
-  return statedFigures(answer)
-    .filter((s) => !matches(s, numbers))
-    .map((s) => s.text);
+  return statedFigures(answer).filter((s) => !matches(s, numbers));
+}
+
+/** A rule an answer can fail: one per kind of stated figure. */
+export type AnswerCheckRule =
+  "unsourcedAmount" | "unsourcedPercent" | "unsourcedYear";
+
+const RULE_OF_KIND: Record<Stated["kind"], AnswerCheckRule> = {
+  amount: "unsourcedAmount",
+  percent: "unsourcedPercent",
+  year: "unsourcedYear",
+};
+
+/** The verdict on one answer: each failure names its rule and the figure as written. */
+export type AnswerCheck = {
+  passed: boolean;
+  failures: { rule: AnswerCheckRule; figure: string }[];
+};
+
+/** The verdict on `answer`, given what the model was `sent` and the household's own
+ *  questions: a figure a question stated can be repeated. */
+export function checkAnswer(input: {
+  answer: string;
+  sent: readonly unknown[];
+  asked: readonly string[];
+}): AnswerCheck {
+  const asked = new Set(
+    statedFigures(input.asked.join("\n")).map((f) => f.value),
+  );
+  const failures = unsourcedFigures(input.answer, input.sent)
+    .filter((s) => !asked.has(s.value))
+    .map((s) => ({ rule: RULE_OF_KIND[s.kind], figure: s.text }));
+  return { passed: failures.length === 0, failures };
+}
+
+/** The verdict in the log: pass or fail, the rules failed and how many figures failed;
+ *  never the answer or a figure. `enforced: false` while the answer goes out unchanged. */
+export function logAnswerCheck(check: AnswerCheck): void {
+  log("info", "chat_answer_check", {
+    enforced: false,
+    passed: check.passed,
+    rules: [...new Set(check.failures.map((f) => f.rule))].sort(),
+    failures: check.failures.length,
+  });
 }
