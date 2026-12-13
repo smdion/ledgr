@@ -3,17 +3,25 @@
  * never drifts: GLOSSARY's household sections as "Term: meaning" lines,
  * CALCULATIONS' rows (what, authority, status, gaps) with each section's
  * note and "Rules Ledgr doesn't model", the Methodology pages' text and
- * Help's section on the chat's security.
+ * Help's sections on the chat's security and on how figures are checked.
  * Code names, doc sections, plan, finding and release references are left
  * out: the household reads this text.
  *
- *   pnpm docs:update  writes src/server/tools/generated/chat-docs.json
- *   pnpm docs:verify  fails when the committed file is stale
+ *   pnpm docs:update  writes src/server/tools/generated/chat-docs.json and
+ *                     the figure-check counts Help shows
+ *   pnpm docs:verify  fails when either committed file is stale
  */
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { methodologyExcerpts, securityExcerpts } from "./chat-docs-methodology";
+import {
+  figureCheckExcerpts,
+  methodologyExcerpts,
+  securityExcerpts,
+  type MethodologyExcerpt,
+} from "./chat-docs-methodology";
+import { NOT_MODELLED, sectionsOf } from "./calculations-tested";
+import { FIGURE_CHECKS_PATH, figureChecks } from "./figure-checks";
 
 export const CHAT_DOCS_PATH = "src/server/tools/generated/chat-docs.json";
 
@@ -27,42 +35,11 @@ const GLOSSARY_SECTIONS = [
   "Health insurance",
   "Social Security",
 ];
-const NOT_MODELLED = "Rules Ledgr doesn't model";
 
 /** A gap, or an authority, the docs describe in code terms. */
 const GAP_FOR_CONTRIBUTORS =
   "Ledgr lists a known limit here, described for its developers only.";
 const FOR_CONTRIBUTORS_ONLY = "Set out in Ledgr's developer docs.";
-
-type Section = { title: string; note: string; rows: string[][] };
-
-/** A document's `## ` sections: the prose before its table, and the
- *  table's rows (header and divider left out). */
-export function sectionsOf(markdown: string): Section[] {
-  const sections: Section[] = [];
-  let current: Section | null = null;
-  let inTable = false;
-  for (const line of markdown.split("\n")) {
-    if (line.startsWith("## ")) {
-      current = { title: line.slice(3).trim(), note: "", rows: [] };
-      sections.push(current);
-      inTable = false;
-    } else if (!current) continue;
-    else if (line.startsWith("|")) {
-      const cells = line
-        .trimEnd()
-        .slice(1, -1)
-        .split(/(?<!\\)\|/)
-        .map((c) => c.trim().replaceAll("\\|", "|"));
-      // The first row is the header, the second the divider.
-      if (inTable && !cells.every((c) => /^:?-+:?$/.test(c)))
-        current.rows.push(cells);
-      inTable = true;
-    } else if (!inTable && line.trim())
-      current.note = `${current.note} ${line.trim()}`.trim();
-  }
-  return sections;
-}
 
 /** A reference only a contributor can follow: a code name, a doc section,
  *  a plan or decision id, or a release. */
@@ -197,6 +174,21 @@ export function chatCalculations(calculations: string) {
   return { notes, rows, notModelled };
 }
 
+/** A Help page's excerpts as household text. */
+function helpText(excerpts: MethodologyExcerpt[]) {
+  return excerpts.map(({ heading, text }) => ({
+    heading,
+    text: text.flatMap((line) => householdText(line) || []),
+  }));
+}
+
+/** Help's figure-check counts, from the docs under `root`. */
+export function figureCheckCounts(root: string) {
+  return figureChecks(
+    fs.readFileSync(path.join(root, "docs", "CALCULATIONS.md"), "utf8"),
+  );
+}
+
 /** The whole extract, from the docs under `root`. */
 export function chatDocs(root: string) {
   const read = (file: string) =>
@@ -208,32 +200,35 @@ export function chatDocs(root: string) {
       ...excerpt,
       text: excerpt.text.flatMap((line) => householdText(line) || []),
     })),
-    security: securityExcerpts().map(({ heading, text }) => ({
-      heading,
-      text: text.flatMap((line) => householdText(line) || []),
-    })),
+    security: helpText(securityExcerpts()),
+    figureChecks: helpText(figureCheckExcerpts(figureCheckCounts(root))),
   };
 }
 
-function main() {
-  const root = process.cwd();
-  const target = path.join(root, CHAT_DOCS_PATH);
-  const built = chatDocs(root);
+/** Writes `built` to `file` with --update; else whether it is current. */
+function current(root: string, file: string, built: unknown): boolean {
+  const target = path.join(root, file);
   if (process.argv.includes("--update")) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, `${JSON.stringify(built, null, 2)}\n`);
-    return;
+    return true;
   }
   // Parsed, not bytes: the commit hook's prettier may re-wrap the file.
   const committed: unknown = fs.existsSync(target)
     ? JSON.parse(fs.readFileSync(target, "utf8"))
     : null;
-  if (!isDeepStrictEqual(committed, built)) {
-    console.error(
-      `${CHAT_DOCS_PATH} is stale: the docs changed. Run pnpm docs:update and commit it.`,
-    );
+  if (isDeepStrictEqual(committed, built)) return true;
+  console.error(
+    `${file} is stale: the docs changed. Run pnpm docs:update and commit it.`,
+  );
+  return false;
+}
+
+function main() {
+  const root = process.cwd();
+  const counts = current(root, FIGURE_CHECKS_PATH, figureCheckCounts(root));
+  if (!current(root, CHAT_DOCS_PATH, chatDocs(root)) || !counts)
     process.exit(1);
-  }
 }
 
 if (process.argv[1]?.endsWith("gen-chat-docs.ts")) main();

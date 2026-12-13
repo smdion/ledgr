@@ -5,9 +5,9 @@ import { ProseSection } from "@/components/ui/prose-section";
 
 const LINK = "text-blue-600 underline hover:text-blue-700";
 /** Headings stay literal h4 elements: the extract splits the page at them. */
-const HEADING = "text-secondary font-semibold";
+export const HEADING = "text-secondary font-semibold";
 
-function List({ children }: { children: React.ReactNode }) {
+export function List({ children }: { children: React.ReactNode }) {
   return <ul className="ml-2 list-inside list-disc space-y-1">{children}</ul>;
 }
 

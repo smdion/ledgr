@@ -1,10 +1,13 @@
 /**
- * The Methodology pages' text, and Help's chat security section, as
- * explain_calculation reads them from their own elements, split at headings.
+ * The Methodology pages' text, and Help's chat security and figure checks
+ * sections, as explain_calculation reads them from their own elements,
+ * split at headings.
  * Tables and worked examples are left out: their figures aren't a household's.
  */
 import { isValidElement, type ReactNode } from "react";
 import { ChatSecurityContent } from "@/components/help/chat-security";
+import { FigureChecksContent } from "@/components/help/figure-checks";
+import type { FigureChecks } from "./figure-checks";
 import { AccumulationMethodologyContent } from "@/components/methodology/accumulation-content";
 import { DecumulationMethodologyContent } from "@/components/methodology/decumulation-content";
 import { MethodologyContent } from "@/components/methodology/methodology-content";
@@ -109,6 +112,13 @@ function excerptsOf(page: string, content: ReactNode): MethodologyExcerpt[] {
 /** Help's "Is the chat secure?" section, split at its headings. */
 export function securityExcerpts(): MethodologyExcerpt[] {
   return excerptsOf("Help", ChatSecurityContent());
+}
+
+/** Help's "How Ledgr checks its figures" section, with these counts. */
+export function figureCheckExcerpts(
+  counts: FigureChecks,
+): MethodologyExcerpt[] {
+  return excerptsOf("Help", FigureChecksContent({ counts }));
 }
 
 /** Every Methodology page's excerpts, in page order. */

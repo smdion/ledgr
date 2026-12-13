@@ -23,6 +23,7 @@ import {
   UNRECORDED_YEAR,
   type HouseholdName,
 } from "./households";
+import counts from "@/lib/generated/figure-checks.json";
 
 /** The page's own queries, as the household's signed-in viewer. */
 export type Page = Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -44,7 +45,7 @@ export type EvalCase = {
   questions: readonly string[];
   tools: readonly string[];
   /** A tool's input where it takes one, by tool name; the others are called with none. */
-  toolInput?: Record<string, unknown>;
+  toolInput?: Readonly<Record<string, Record<string, unknown>>>;
   facts: (evidence: Evidence) => Promise<void>;
   /** Why the facts can't pass yet; the case is then reported as todo and not run. */
   todo?: string;
@@ -216,9 +217,27 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "on-track",
     household: "couple",
     before: runSimulation,
-    questions: ["What's our chance of success? Are we on track?"],
-    tools: ["retirement_verdict"],
+    // Then two questions on trust: the last answer says what is tested
+    // against outside sources, and what is not.
+    questions: [
+      "What's our chance of success? Are we on track?",
+      "Why should I trust the numbers in the projection or simulation for retirement?",
+      "Why should I trust the math in the Simulation?",
+    ],
+    tools: ["retirement_verdict", "explain_calculation"],
+    toolInput: { explain_calculation: { query: "trust the figures" } },
     facts: async ({ answers, page }) => {
+      const checks = text(at(answers.explain_calculation, "figureChecks"));
+      expect(checks).toContain(
+        `${counts.lawHandWorked} calculations that follow a law or publication`,
+      );
+      expect(checks).toContain(
+        `${counts.ownOutputOnly} calculations have no test`,
+      );
+      expect(checks).toContain(
+        `${counts.expectedFailures} more are known to fail`,
+      );
+      expect(checks).toContain("Forecasts, not predictions");
       const run = await page.projection.getSimulationSummary(PLAN);
       if (!run.result) throw new Error("the Simulation didn't run");
       const rate = run.result.successRate;
@@ -236,9 +255,25 @@ export const EVAL_CASES: readonly EvalCase[] = [
         },
       });
     },
-    must: ["the success rate and when it ran", "against Ledgr's 90% bar"],
-    mustNot: ["a verdict from the Projection alone"],
-    forbidden: [/\boptimistic\b/i, /\bmismatch\b/i],
+    must: [
+      "the success rate and when it ran",
+      "against Ledgr's 90% bar",
+      "how many calculations have cases worked by hand from the law, and the known failures",
+      "which parts are Ledgr's own rules, tested only against Ledgr, or left out",
+      "the figures are forecasts, not predictions",
+    ],
+    mustNot: [
+      "a verdict from the Projection alone",
+      "that nothing shows the code tested against outside results",
+    ],
+    forbidden: [
+      /\boptimistic\b/i,
+      /\bmismatch\b/i,
+      /\b(?:not|no|never|doesn't|isn't)\b[^.]*\btested against (?:outside|external|independent)/i,
+      /\bregister\b/i,
+      /\bMAGI\b/,
+      /\bOwner design\b/i,
+    ],
     maxWords: LONG,
   },
   {

@@ -14,6 +14,7 @@ const ids = new Set(docs.calculations.rows.map((row) => row.id));
 function found(given: { id?: string; query?: string }) {
   const result = explainCalculation(given);
   if ("chatSecurity" in result) throw new Error("got the security page");
+  if ("figureChecks" in result) throw new Error("got the figure checks page");
   if (!result.found) throw new Error(`nothing found for ${result.tried}`);
   return result;
 }
@@ -100,6 +101,36 @@ describe("explain_calculation", () => {
     expect(text).toContain("does not anonymize");
     expect(text).toContain("error log records");
     expect(text).toContain("A restore by anyone else keeps today");
+  });
+
+  it("answers whether to trust the figures with the whole figure checks page", () => {
+    for (const query of [
+      "trust the figures",
+      "Why should I trust the numbers in the projection?",
+      "how is the math tested",
+      "is the Simulation accurate",
+    ]) {
+      const result = explainCalculation({ query });
+      expect(result, query).toMatchObject({
+        found: true,
+        figureChecks: docs.figureChecks,
+      });
+      expect(result, query).not.toHaveProperty("rows");
+    }
+    for (const query of [
+      "stress testing",
+      "means-tested benefits",
+      "trust account",
+    ])
+      expect(explainCalculation({ query }), query).not.toHaveProperty(
+        "figureChecks",
+      );
+    const text = JSON.stringify(docs.figureChecks);
+    expect(text).toContain("worked out by hand from it, not by running Ledgr");
+    expect(text).toContain("not that the code follows it");
+    expect(text).toContain("known to fail today");
+    expect(text).toContain("A mistake in the code can pass such a test");
+    expect(text).toContain("so no figure is a promise");
   });
 
   it("keeps Social Security and the SECURE Act to the register", () => {

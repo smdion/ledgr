@@ -8,12 +8,15 @@ import {
   CONTRIBUTOR_REFERENCE,
   chatDocs,
   chatGlossary,
+  figureCheckCounts,
   householdText,
 } from "../../scripts/gen-chat-docs";
 import {
+  figureCheckExcerpts,
   methodologyExcerpts,
   securityExcerpts,
 } from "../../scripts/chat-docs-methodology";
+import { FIGURE_CHECKS_PATH, figureChecks } from "../../scripts/figure-checks";
 
 const root = path.join(__dirname, "../..");
 
@@ -129,6 +132,71 @@ describe("the extract", () => {
       "What Ledgr keeps and logs",
       "What is not protected",
     ]);
+  });
+
+  it("carries Help's figure checks page whole, its counts current with the docs", () => {
+    const counts = figureCheckCounts(root);
+    const committed: unknown = JSON.parse(
+      fs.readFileSync(path.join(root, FIGURE_CHECKS_PATH), "utf8"),
+    );
+    expect(committed).toEqual(counts);
+    const { figureChecks } = chatDocs(root);
+    expect(figureChecks).toEqual(
+      figureCheckExcerpts(counts).map(({ heading, text }) => ({
+        heading,
+        text,
+      })),
+    );
+    expect(figureChecks.map((part) => part.heading)).toEqual([
+      null,
+      "Tested against outside sources",
+      "Ledgr’s own rules",
+      "What is tested only against Ledgr itself",
+      "What is left out",
+      "Forecasts, not predictions",
+    ]);
+    const text = JSON.stringify(figureChecks);
+    expect(text).toContain(
+      `${counts.lawHandWorked} calculations that follow a law or publication have test cases`,
+    );
+    expect(text).toContain(`${counts.expectedFailures} more are known to fail`);
+    expect(text).not.toMatch(/\bregister\b|\bMAGI\b|Owner design/i);
+  });
+
+  it("counts the register's rows by status, test and answer-key cases", () => {
+    const header =
+      "| Id | Computes | Function | Authority | Status | Checked for | Test | Tested | Gaps |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |";
+    const doc = [
+      "## Tax",
+      header,
+      "| TAX-01 | a | f | IRC | Verified | 2027 | `a.test.ts`: independent | `a.test.ts`: 2 passing, 1 expected failure | none |",
+      "| TAX-02 | b | f | IRC | Unverified | 2027 | `b.test.ts`: self-derived | None | none |",
+      "| TAX-03 | c | f | IRC | Verified | 2027 | `c.test.ts`: independent | `c.test.ts`: table check | none |",
+      "## Engine",
+      header,
+      "| ENG-01 | d | f | Owner design | Owner design | — | `d.test.ts`: self-derived | `d.test.ts`: 3 passing | — |",
+      "| ENG-02 | e | f | Arithmetic | Arithmetic | — | None | None | — |",
+      // A table check alone, on a test that says it isn't independent.
+      "| ENG-03 | f | f | Arithmetic | Arithmetic | — | `e.test.ts`: not independent | `e.test.ts`: table check | — |",
+      // Only a case that fails today: its answer is still from outside.
+      "| ENG-04 | g | f | Owner design | Owner design | — | `g.test.ts`: self-derived | `g.test.ts`: 1 expected failure | — |",
+      "## Rules Ledgr doesn't model",
+      "",
+      "| Rule | Authority | Who it affects |\n| --- | --- | --- |\n| State tax | State law | Most |",
+    ].join("\n");
+    expect(figureChecks(doc)).toEqual({
+      calculations: 7,
+      verified: 2,
+      unverified: 1,
+      lawHandWorked: 1,
+      ruleHandWorked: 2,
+      passingCases: 5,
+      expectedFailures: 2,
+      ownRules: 2,
+      arithmetic: 2,
+      ownOutputOnly: 3,
+      notModelled: 1,
+    });
   });
 
   it("reads every register row, and the Methodology pages without their examples", () => {

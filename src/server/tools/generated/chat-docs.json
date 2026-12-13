@@ -2945,5 +2945,52 @@
         "- HTTPS between your browser and Ledgr depends on how your server is set up."
       ]
     }
+  ],
+  "figureChecks": [
+    {
+      "heading": null,
+      "text": [
+        "Ledgr lists 291 calculations, with what decides the right answer and which tests there are. This sums up that list."
+      ]
+    },
+    {
+      "heading": "Tested against outside sources",
+      "text": [
+        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr.",
+        "- Of all the hand-worked cases, Ledgr’s own rules included, 946 pass. 33 more are known to fail today, and each names the change that fixes it.",
+        "- A rule checked against its source tells you the rule is right, not that the code follows it."
+      ]
+    },
+    {
+      "heading": "Ledgr’s own rules",
+      "text": [
+        "- 151 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 34 more are plain arithmetic on the other figures, such as a total.",
+        "- 75 of these have test cases worked out by hand from the written rule, not by running Ledgr."
+      ]
+    },
+    {
+      "heading": "What is tested only against Ledgr itself",
+      "text": [
+        "- 118 calculations have no test against an answer worked out apart from Ledgr. Their tests hold Ledgr’s own results in place or check a range, and a few have none.",
+        "- A mistake in the code can pass such a test."
+      ]
+    },
+    {
+      "heading": "What is left out",
+      "text": [
+        "- Ledgr does not apply 19 rules that a law or publication sets, such as state income tax. A household they touch gets figures that leave them out.",
+        "- Each calculation lists its known gaps. When the chat is on, ask it how a figure is worked out to see them."
+      ]
+    },
+    {
+      "heading": "Forecasts, not predictions",
+      "text": [
+        "- The Projection and the Simulation are forecasts. They work from your data and settings, and from assumptions such as return and inflation rates.",
+        "- They show what follows if those assumptions hold. Markets, laws and your life will differ, so no figure is a promise.",
+        "- The Simulation’s success rate is the share of its random-return trials that last. It holds only as far as those trials resemble the years ahead."
+      ]
+    }
   ]
 }

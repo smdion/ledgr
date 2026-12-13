@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Keys whose yes/no is the answer's own frame, not a figure: the
- *  outcome's `ok` and a tool's `ready`. */
-const FRAME_KEYS = new Set(["ok", "ready"]);
+ *  outcome's `ok`, a tool's `ready` and explain_calculation's `found`. */
+const FRAME_KEYS = new Set(["ok", "ready", "found"]);
 
 const docsDir = join(__dirname, "../../../docs");
 const glossaryTerms = new Set(

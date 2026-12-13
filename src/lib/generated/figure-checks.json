@@ -1,0 +1,13 @@
+{
+  "calculations": 291,
+  "verified": 98,
+  "unverified": 8,
+  "lawHandWorked": 88,
+  "ruleHandWorked": 75,
+  "passingCases": 946,
+  "expectedFailures": 33,
+  "ownRules": 151,
+  "arithmetic": 34,
+  "ownOutputOnly": 118,
+  "notModelled": 19
+}

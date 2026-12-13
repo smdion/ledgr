@@ -1,6 +1,6 @@
 /** explain_calculation: how Ledgr works a figure out (calculation register,
- *  Methodology pages) and Help's chat security page, as gen-chat-docs.ts
- *  extracts them. It reads that text only: no query, no household figures. */
+ *  Methodology) and Help's chat security and figure checks pages, all from
+ *  gen-chat-docs.ts's extract. No query and no household figures. */
 import { z } from "zod/v4";
 import { CALCULATION_ALIASES } from "./explain-aliases";
 import docs from "./generated/chat-docs.json";
@@ -143,9 +143,25 @@ function securityPage() {
   };
 }
 
+/** A query on whether Ledgr's figures can be trusted, or how they're tested.
+ *  Not stress testing, a means test or a trust account: those are rows. */
+const FIGURE_TRUST =
+  /\b(?:trust(?!s? (?:account|fund))|reliable|accurate|accuracy)\b|\bhow (?:is|are) [\w ]{1,40} tested\b|\bchecks? (?:its|the|your) (?:figures|math|numbers)\b/i;
+
+/** Help's page on how Ledgr checks its figures, whole. */
+function figureChecksPage() {
+  return {
+    found: true as const,
+    about:
+      "Ledgr's Help page on how its figures are checked: what is tested against outside sources, what is Ledgr's own rule, what is left out, and that its figures are forecasts. Say only what it says; for one figure, call again with its label.",
+    figureChecks: docs.figureChecks,
+  };
+}
+
 /** The answer for one id or query; `found: false` names what was tried. */
 export function explainCalculation(given: z.output<typeof input>) {
   if (given.query && CHAT_PRIVACY.test(given.query)) return securityPage();
+  if (given.query && FIGURE_TRUST.test(given.query)) return figureChecksPage();
   const tried = given.id ?? given.query ?? "";
   const rows = given.id
     ? [byId.get(given.id)].flatMap((row) => row ?? [])
@@ -188,7 +204,7 @@ export function explainCalculation(given: z.output<typeof input>) {
 export const explainCalculationTool: ChatTool = {
   name: "explain_calculation",
   description:
-    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three rows of Ledgr's calculation register (what each computes, its authority, its status and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Also call it, with the query \"chat privacy\", when the person asks whether the chat is private or secure, or what is sent, stored or logged: it returns Ledgr's page on that. Give exactly one of id or query.",
+    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three rows of Ledgr's calculation register (what each computes, its authority, its status and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Also call it, with the query \"chat privacy\", when the person asks whether the chat is private or secure, or what is sent, stored or logged: it returns Ledgr's page on that. Call it with the query \"trust the figures\" when the person asks why to trust Ledgr's figures or math, or how they are tested: it returns Ledgr's page on how it checks them. Give exactly one of id or query.",
   input,
   procedure: null,
   run: (_caller, raw) => Promise.resolve(explainCalculation(input.parse(raw))),

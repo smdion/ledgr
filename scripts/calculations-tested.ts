@@ -190,6 +190,50 @@ export function registerRows(doc: string): RegisterRow[] {
   return rows;
 }
 
+/** A Test cell that calls its expected values independent. */
+const INDEPENDENT = /(?<!not )\bindependent\b/i;
+/** A passing answer-key case in the Tested column (`6 passing`). */
+const PASSING_ANSWER_KEY = /\b[1-9]\d* passing\b/;
+
+/** The Test column says independent, or an answer-key case passes. */
+export function independentlyTested(cells: RegisterRow["cells"]): boolean {
+  return (
+    INDEPENDENT.test(cells.Test ?? "") ||
+    PASSING_ANSWER_KEY.test(cells.Tested ?? "")
+  );
+}
+
+// ── The docs' sections ──────────────────────────────────────────────────
+
+/** CALCULATIONS' section listing what Ledgr leaves out. */
+export const NOT_MODELLED = "Rules Ledgr doesn't model";
+
+export type Section = { title: string; note: string; rows: string[][] };
+
+/** A document's `## ` sections: the prose before its table, and the
+ *  table's rows (header and divider left out). */
+export function sectionsOf(markdown: string): Section[] {
+  const sections: Section[] = [];
+  let current: Section | null = null;
+  let inTable = false;
+  for (const line of markdown.split("\n")) {
+    if (line.startsWith("## ")) {
+      current = { title: line.slice(3).trim(), note: "", rows: [] };
+      sections.push(current);
+      inTable = false;
+    } else if (!current) continue;
+    else if (line.startsWith("|")) {
+      const cells = tableCells(line).map((c) => c.replaceAll("\\|", "|"));
+      // The first row is the header, the second the divider.
+      if (inTable && !cells.every((c) => /^:?-+:?$/.test(c)))
+        current.rows.push(cells);
+      inTable = true;
+    } else if (!inTable && line.trim())
+      current.note = `${current.note} ${line.trim()}`.trim();
+  }
+  return sections;
+}
+
 /** The doc with each Tested cell set from `cells` ("None" for no case). */
 export function withTestedColumn(
   doc: string,
