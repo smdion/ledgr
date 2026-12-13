@@ -8,36 +8,42 @@ import "../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import {
   answerQuestion,
+  type ChatAsks,
   type ChatMessage,
   type ChatModel,
+  type ReplyBlock,
 } from "@/server/tools/chat";
 import { claudeModel } from "@/server/tools/claude-model";
-import { z } from "zod/v4";
-import { CHAT_MODEL_IDS, DEFAULT_CHAT_MODEL } from "@/lib/config/chat-models";
+import {
+  DEFAULT_CHAT_EFFORT,
+  DEFAULT_CHAT_MODEL,
+} from "@/lib/config/chat-models";
 import { EVAL_CASES } from "./chat-eval/cases";
 import { answerProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 
 const apiKey = process.env.CHAT_EVAL_API_KEY;
 const live = process.env.CHAT_EVAL_LIVE === "1" && Boolean(apiKey);
-const modelId = z
-  .enum(CHAT_MODEL_IDS)
-  .parse(process.env.CHAT_EVAL_MODEL ?? DEFAULT_CHAT_MODEL);
+const asks: ChatAsks = {
+  id: process.env.CHAT_EVAL_MODEL ?? DEFAULT_CHAT_MODEL.id,
+  effort: DEFAULT_CHAT_EFFORT,
+  maxTokens: null,
+};
 const TOOL_CALL_CAP = 8;
 
 /** The model, keeping every tool result it is sent. */
-function recording<B extends { type: string }>(
+function recording<B extends ReplyBlock>(
   model: ChatModel<B>,
   results: Map<string, unknown>,
 ): ChatModel<B> {
   return {
-    create: (request) => {
+    create: (request, stream) => {
       for (const message of request.messages)
         if (Array.isArray(message.content))
           for (const block of message.content)
             if ("tool_use_id" in block && !block.is_error)
               results.set(block.tool_use_id, JSON.parse(block.content));
-      return model.create(request);
+      return model.create(request, stream);
     },
   };
 }
@@ -58,7 +64,7 @@ describe.skipIf(!live)("chat eval: the model's answers", () => {
             const reply = await answerQuestion({
               ctx,
               model,
-              modelId,
+              asks,
               toolCallCap: TOOL_CALL_CAP,
               household: {
                 day: new Date().toISOString().slice(0, 10),
