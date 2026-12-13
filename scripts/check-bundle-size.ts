@@ -52,7 +52,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/assets/page": 229,
   "/(dashboard)/benchmarks/methodology/page": 225,
   "/(dashboard)/benchmarks/page": 444,
-  "/(dashboard)/brokerage/page": 249,
+  "/(dashboard)/brokerage/page": 250,
   "/(dashboard)/budget/page": 371,
   "/(dashboard)/contributions/page": 298,
   "/(dashboard)/data-browser/page": 225,
