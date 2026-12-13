@@ -201,11 +201,16 @@ describe("buildExecutiveSummary", () => {
     });
   });
 
-  it("key numbers include the simulation success rate and sustainable spending", () => {
+  it("key numbers include the success rate and the median under its own name, in today's dollars", () => {
     const summary = buildExecutiveSummary(projectionResult(), mcResult(), {});
     const labels = summary.keyNumbers.map((k) => k.label);
     expect(labels).toContain("Simulation success rate");
-    expect(labels.some((l) => /sustainable/i.test(l))).toBe(true);
+    expect(
+      summary.keyNumbers.find(
+        (k) => k.label === "Simulated sustainable spending (median)",
+      )?.value,
+    ).toMatch(/^\$[\d,.]+ \(today's dollars\)$/);
+    expect(summary.narrative).not.toMatch(/holds up|spending level/);
   });
 
   it("omits the depletion-age key number when the portfolio never depletes", () => {

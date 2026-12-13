@@ -130,7 +130,7 @@ function PlanColumn({
           label={
             <>
               Sustainable withdrawal
-              <HelpTip text="At retirement: the portfolio × your withdrawal rate (a reference figure, from the Retirement projection)." />
+              <HelpTip text="Year 1's withdrawal before tax, in the dollars of the year withdrawals start (from the Retirement projection)." />
             </>
           }
         >

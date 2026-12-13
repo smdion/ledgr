@@ -7,6 +7,8 @@ import {
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { planVerdictReadingOf } from "@/lib/pure/retirement/plan-verdict-reading";
+import { simulatedSpendingOf } from "@/lib/pure/retirement/withdrawal-reading";
+import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
@@ -35,15 +37,13 @@ export function buildExecutiveSummary(
   const outcome = assessPlan(projectionResult);
 
   const successPercent = formatSuccessPercent(mcResult.successRate);
-  const sustainablePV = formatCurrency(
-    mcResult.distributions.sustainableWithdrawalPV.median,
-  );
+  const sustainablePV = formatCurrency(simulatedSpendingOf(mcResult));
 
   const keyNumbers: { label: string; value: string }[] = [
     { label: "Simulation success rate", value: successPercent },
     {
-      label: "Sustainable annual spending (today's dollars)",
-      value: sustainablePV,
+      label: SIMULATED_SPENDING_LABEL,
+      value: `${sustainablePV} (today's dollars)`,
     },
   ];
 
@@ -61,9 +61,9 @@ export function buildExecutiveSummary(
   if (verdict.onTrack) {
     narrative =
       `Based on your current savings and Retirement budget, your simulation succeeds ${successPercent} of the time — ` +
-      `your retirement money is not projected to run out in the deterministic projection, and a sustainable annual ` +
-      `spending level of about ${sustainablePV} (in today's dollars) holds up across most of the market ` +
-      `conditions this report tested.`;
+      `your retirement money is not projected to run out in the deterministic projection, and across the ` +
+      `simulations this report ran, the median first-year withdrawal before tax is about ${sustainablePV} ` +
+      `(in today's dollars).`;
   } else if (!outcome.succeeded) {
     narrative =
       `Your simulation succeeds ${successPercent} of the time. In the deterministic projection — a single, ` +
