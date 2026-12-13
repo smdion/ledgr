@@ -91,7 +91,7 @@ Off
 80%
 90%
 $Balance Projection
-Traditional After-tax Withdrawal SS Income Sim. median 50% bandSS StartRMD Start
+Traditional After-tax Sim. median 50% bandSS StartRMD Start
 Contributions
 Account
 Tax Type

@@ -168,8 +168,8 @@ export function useProjectionFormState() {
   // The one BASELINE pill reads/writes whichever applies to the active chart.
   const [showStabilityBars, setShowStabilityBars] = useState(true);
   // Balance chart's decumulation income overlay (withdrawal + SS, secondary
-  // axis; see projection-chart.tsx). On by default: "what am I living on".
-  const [showIncome, setShowIncome] = useState(true);
+  // axis; see projection-chart.tsx). Off by default: the balances lead.
+  const [showIncome, setShowIncome] = useState(false);
   const [fanBandRange, setFanBandRange] = useState<
     "off" | "p25-p75" | "p10-p90" | "p5-p95"
   >(RETIREMENT_PAGE_BAND);

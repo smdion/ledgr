@@ -95,7 +95,7 @@ Off
 80%
 90%
 $Balance Projection
-Traditional Roth HSA Withdrawal SS Income Sim. median 50% bandSS StartRMD Start
+Traditional Roth HSA Sim. median 50% bandSS StartRMD Start
 Contributions
 Account
 Tax Type
