@@ -97,10 +97,11 @@ const inTodays = (nominal: number, year: number, firstYear: number) =>
 
 const text = (content: unknown) => JSON.stringify(content);
 
-const runSimulation = (page: Page) => page.projection.computeSimulation(PLAN);
+export const runSimulation = (page: Page) =>
+  page.projection.computeSimulation(PLAN);
 
 /** Both Coast FIRE runs, as the Retirement page's Run button leaves them. */
-const runCoastFire = async (page: Page) => {
+export const runCoastFire = async (page: Page) => {
   await page.projection.computeCoastFireSimulation(PLAN);
   await runSimulation(page);
 };

@@ -1,7 +1,7 @@
 /**
- * The chat's early eval set (chat-eval/cases.ts): for each question, the tools that answer it
- * send the facts the household's pages show, each figure with its meaning. No model is called;
- * chat-eval.live.test.ts asks the real one, opt-in.
+ * The chat's eval set (chat-eval/cases.ts and everyday-cases.ts): for each question, the tools
+ * that answer it send the facts the household's pages show, each figure with its meaning. No
+ * model is called; chat-eval.live.test.ts asks the real one, opt-in.
  */
 import "../../routers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { chatTools } from "@/server/tools";
 import { at, EVAL_CASES, KNOWN_WRONG_ANSWER, rows } from "./chat-eval/cases";
+import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
 import { answerProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 import { ALEX, RETURN_LATER } from "./chat-eval/households";
@@ -22,7 +23,7 @@ afterEach(() => {
 
 /** The case with this id. */
 function named(id: string) {
-  const found = EVAL_CASES.find((c) => c.id === id);
+  const found = ALL_CASES.find((c) => c.id === id);
   if (!found) throw new Error(`no eval case "${id}"`);
   return found;
 }
@@ -48,14 +49,26 @@ async function ask(evalCase: (typeof EVAL_CASES)[number]) {
 }
 
 describe("chat eval: the tools send what the pages show", () => {
-  it("is 15 to 20 questions, each named once", () => {
-    const ids = EVAL_CASES.map((c) => c.id);
+  it("names each question once", () => {
+    const ids = ALL_CASES.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBeGreaterThanOrEqual(15);
-    expect(ids.length).toBeLessThanOrEqual(20);
+    // The early set on the plan's settings stays 15 to 20.
+    expect(EVAL_CASES.length).toBeGreaterThanOrEqual(15);
+    expect(EVAL_CASES.length).toBeLessThanOrEqual(20);
+    // The 17 everyday questions and the two-balances follow-up.
+    expect(EVERYDAY_CASES).toHaveLength(18);
   });
 
-  for (const evalCase of EVAL_CASES)
+  it("an answer can repeat the question's figure, not make one up", () => {
+    const { unsourced } = answerProblems(
+      "I can't say whether a $5,000 trip fits; $750 is left.",
+      [],
+      named("vacation"),
+    );
+    expect(unsourced).toEqual(["$750"]);
+  });
+
+  for (const evalCase of ALL_CASES)
     it(
       `${evalCase.id}: ${evalCase.questions.at(-1)}`,
       { todo: evalCase.todo !== undefined, timeout: 120_000 },

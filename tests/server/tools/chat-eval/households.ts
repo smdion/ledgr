@@ -37,6 +37,9 @@ export const RETIREMENT_MONEY = 300_000;
 export const PORTFOLIO_MONEY = 50_000;
 /** The year end with no taxes recorded. */
 export const UNRECORDED_YEAR = 2024;
+/** The year before the test clock's, and the tax recorded for it. */
+export const LAST_YEAR = 2025;
+export const LAST_YEAR_TAXES = 31_000;
 
 export const BUDGET_COLUMNS = ["Lean", "Usual", "Generous"];
 const BUDGET_ITEMS = [
@@ -151,8 +154,8 @@ function plan(db: Db, personId: number, settings: Partial<Settings>) {
   return seedFirstProfileWithRaise(db, "0.03");
 }
 
-/** A year end with nothing recorded for tax. */
-function yearEnd(db: Db, year: number) {
+/** A year end, with nothing recorded for tax unless given. */
+function yearEnd(db: Db, year: number, taxesPaid?: number) {
   db.insert(schema.netWorthAnnual)
     .values({
       yearEndDate: `${year}-12-31`,
@@ -172,6 +175,7 @@ function yearEnd(db: Db, year: number) {
       taxDeferredTotal: "260000",
       portfolioTotal: "300000",
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      ...(taxesPaid === undefined ? {} : { taxesPaid: String(taxesPaid) }),
     })
     .run();
 }
@@ -197,6 +201,24 @@ export async function couple(
     salaryAnnualIncrease: "0.03",
   });
   yearEnd(db, UNRECORDED_YEAR);
+}
+
+/** The couple with last year's taxes recorded and a mortgage on their home. */
+export async function coupleWithRecords(db: Db) {
+  await couple(db);
+  yearEnd(db, LAST_YEAR, LAST_YEAR_TAXES);
+  db.insert(schema.mortgageLoans)
+    .values({
+      name: "Home",
+      isActive: true,
+      principalAndInterest: "1896.20",
+      interestRate: "0.065",
+      termYears: 30,
+      originalLoanAmount: "300000",
+      firstPaymentDate: "2022-01-01",
+      propertyValuePurchase: "400000",
+    })
+    .run();
 }
 
 /** One earner on Vanguard Dynamic: the stored Spending raise drives nothing. */
@@ -231,5 +253,12 @@ export async function notSetUp(db: Db) {
   seedJob(db, alex, { annualSalary: "90000" });
 }
 
-export const HOUSEHOLDS = { couple, single, retired, failing, notSetUp };
+export const HOUSEHOLDS = {
+  couple,
+  coupleWithRecords,
+  single,
+  retired,
+  failing,
+  notSetUp,
+};
 export type HouseholdName = keyof typeof HOUSEHOLDS;

@@ -18,7 +18,7 @@ import {
   DEFAULT_CHAT_EFFORT,
   DEFAULT_CHAT_MODEL,
 } from "@/lib/config/chat-models";
-import { EVAL_CASES } from "./chat-eval/cases";
+import { ALL_CASES } from "./chat-eval/everyday-cases";
 import { answerProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 
@@ -49,7 +49,7 @@ function recording<B extends ReplyBlock>(
 }
 
 describe.skipIf(!live)("chat eval: the model's answers", () => {
-  for (const evalCase of EVAL_CASES)
+  for (const evalCase of ALL_CASES)
     it(
       evalCase.id,
       { todo: evalCase.todo !== undefined, timeout: 600_000 },
@@ -58,6 +58,8 @@ describe.skipIf(!live)("chat eval: the model's answers", () => {
         const results = new Map<string, unknown>();
         const model = recording(claudeModel(apiKey ?? ""), results);
         const thread: ChatMessage[] = [];
+        // Read while the case holds the test clock.
+        const day = new Date().toISOString().slice(0, 10);
         try {
           for (const question of evalCase.questions) {
             thread.push({ role: "user", content: question });
@@ -66,10 +68,7 @@ describe.skipIf(!live)("chat eval: the model's answers", () => {
               model,
               asks,
               toolCallCap: TOOL_CALL_CAP,
-              household: {
-                day: new Date().toISOString().slice(0, 10),
-                profiles: {},
-              },
+              household: { day, profiles: {} },
               thread,
             });
             if (!("answer" in reply)) throw new Error("the model declined");
@@ -87,9 +86,10 @@ describe.skipIf(!live)("chat eval: the model's answers", () => {
             mustNot: evalCase.mustNot,
           }),
         );
-        expect(answerProblems(answer, [...results.values()], evalCase)).toEqual(
-          { unsourced: [], form: [], forbidden: [] },
-        );
+        // The day is the model's too: it can name "this year".
+        expect(
+          answerProblems(answer, [...results.values(), day], evalCase),
+        ).toEqual({ unsourced: [], form: [], forbidden: [] });
       },
     );
 });

@@ -87,14 +87,25 @@ function formProblems(answer: string, maxWords: number): string[] {
   return problems;
 }
 
-/** Everything the cheap checks find wrong with one answer; empty when it passes. */
+/** Everything the cheap checks find wrong with one answer; empty when it passes. An answer
+ *  can repeat a figure the person's own questions stated. */
 export function answerProblems(
   answer: string,
   toolResults: readonly unknown[],
-  evalCase: Pick<EvalCase, "maxWords" | "forbidden">,
+  evalCase: Pick<EvalCase, "maxWords" | "forbidden" | "questions">,
 ) {
+  const asked = new Set(
+    statedFigures(evalCase.questions.join("\n")).map((f) => f.value),
+  );
+  const repeated = new Set(
+    statedFigures(answer)
+      .filter((f) => asked.has(f.value))
+      .map((f) => f.text),
+  );
   return {
-    unsourced: unsourcedFigures(answer, toolResults),
+    unsourced: unsourcedFigures(answer, toolResults).filter(
+      (figure) => !repeated.has(figure),
+    ),
     form: formProblems(answer, evalCase.maxWords),
     forbidden: evalCase.forbidden
       .filter((pattern) => pattern.test(answer))
