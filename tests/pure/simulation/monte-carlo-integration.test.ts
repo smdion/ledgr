@@ -753,6 +753,32 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     }
   });
 
+  it("the example runs are the same three runs in both dollars, ordered by today's end balance", () => {
+    const r = calculateMonteCarlo(mc(makeInput({})));
+    const runs = (bands: typeof r.percentileBands) =>
+      bands.map((b) => b.exampleRuns!);
+    const nominal = runs(r.percentileBands);
+    const today = runs(r.today.percentileBands);
+    expect(nominal).toHaveLength(r.percentileBands.length);
+    // No inflation risk: every trial shares a year's deflator, so each run's nominal balance is
+    // its today's balance times the ratio of the two medians.
+    r.percentileBands.forEach((band, year) => {
+      const ratio = band.p50 / r.today.percentileBands[year]!.p50;
+      if (!Number.isFinite(ratio)) return;
+      for (const run of ["low", "middle", "high"] as const)
+        expect(nominal[year]![run]).toBeCloseTo(today[year]![run] * ratio, -1);
+    });
+    const end = today.at(-1)!;
+    expect(end.low).toBeLessThanOrEqual(end.middle);
+    expect(end.middle).toBeLessThanOrEqual(end.high);
+    const endBand = r.today.percentileBands.at(-1)!;
+    expect(end.middle).toBeGreaterThanOrEqual(endBand.p25);
+    expect(end.middle).toBeLessThanOrEqual(endBand.p75);
+    expect(
+      r.spendingStabilityBands?.stratRatio[0]?.exampleRuns,
+    ).toBeUndefined();
+  });
+
   it("Guyton-Klinger: retirement bands carry the range of anchors the trials set", () => {
     const base = makeInput({});
     const r = calculateMonteCarlo({

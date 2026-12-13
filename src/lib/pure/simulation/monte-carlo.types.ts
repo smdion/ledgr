@@ -2,6 +2,7 @@
 
 import type { PlanFailureReason } from "../retirement/plan-outcome";
 import type { ProjectionInput, ProjectionResult } from "../engine/types/index";
+import type { ExampleRuns } from "./example-runs";
 
 /** A year's values across the trials: the median and the middle half. */
 export type MiddleHalf = { p25: number; p50: number; p75: number };
@@ -42,6 +43,9 @@ export type MonteCarloPercentileBand = {
      *  (it's held from then on, so it's the same every year). */
     gkAnchorRange?: { p25: number; p75: number };
   };
+  /** The example runs' balances this year (example-runs.ts), only on balance bands. Absent on a
+   *  cached older result or a run of under 10 trials. */
+  exampleRuns?: ExampleRuns;
   /** % of trials whose ratio fell below SIMULATION_SPENDING_STABILITY_THRESHOLD in THIS year,
    *  only on `spendingStabilityBands` entries: says which years breach when the percentile
    *  bands stay flat. */

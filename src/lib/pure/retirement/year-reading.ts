@@ -13,6 +13,7 @@ import {
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { rowTotal } from "./row-total";
 import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo.types";
+import type { ExampleRuns } from "@/lib/pure/simulation/example-runs";
 
 /** The Simulation band the page shows: the middle 50%, 80% or 90% of the runs. */
 export type BandRange = "p25-p75" | "p10-p90" | "p5-p95";
@@ -40,6 +41,9 @@ export type YearReading = {
     band: { range: BandRange; low: number; high: number };
     /** Share of runs whose return that year was below zero; null on a cached older run. */
     lostMoneyShare: number | null;
+    /** Three real runs' balances (example-runs.ts); null on a cached older run or one of
+     *  under 10 trials. */
+    exampleRuns: ExampleRuns | null;
   } | null;
   rates: YearRate[];
   /** A paycheck is gone and accounts paid or spending was cut: what came in and went out. */
@@ -172,6 +176,7 @@ export function yearReadingsOf(plan: {
             median: band.p50,
             band: { range, ...bandEdges(band, range) },
             lostMoneyShare: drawn?.lostMoneyShare ?? null,
+            exampleRuns: band.exampleRuns ?? null,
           }
         : null,
       rates: [

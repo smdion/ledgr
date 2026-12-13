@@ -9,6 +9,7 @@ import type {
 import type { TrialRecords } from "./trial-run";
 import { sumBy, safeDivide } from "../../utils/math";
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "../../constants";
+import { exampleRunBalances, exampleRunTrials } from "./example-runs";
 
 /** Extract the percentile value from a sorted array. */
 export function percentile(sorted: number[], p: number): number {
@@ -92,10 +93,11 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
       },
     };
   };
-  // Built once per year: the nominal and today's bands share them.
+  // Built once per year: the nominal and today's bands share them, and the example runs.
   const assumptionsByYear = Array.from({ length: numYears }, (_, yearIndex) =>
     assumptionsFor(yearIndex),
   );
+  const examples = exampleRunTrials(records.terminalBalancesToday);
 
   // Each year's percentile band of balances (today's: each trial deflated before sorting).
   const bandsOf = (byYear: number[][]) =>
@@ -116,6 +118,9 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
           p95: at(95),
           mean: sumBy(balances, (v) => v) / balances.length,
           ...assumptionsByYear[yearIndex],
+          ...(examples && {
+            exampleRuns: exampleRunBalances(examples, balances),
+          }),
         },
       ];
     });
@@ -177,6 +182,8 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
     failureAges,
     failureReasonCounts,
     terminalBalancesToday,
+    spendingStableCount,
+    budgetStableCount,
   } = records;
   // Median total shortfall (today's dollars) among only the trials that hit one: how much
   // more penalty-free money would close the gap.
@@ -189,18 +196,9 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
       : 0;
 
   // Spending stability: % of trials where withdrawals met ≥75% of initial (inflation-adjusted)
-  const spendingStabilityRate = safeDivide(
-    records.spendingStableCount,
-    numTrials,
-    0,
-  );
-
+  const spendingStabilityRate = safeDivide(spendingStableCount, numTrials, 0);
   // Budget stability: same metric but against user's retirement budget
-  const budgetStabilityRate = safeDivide(
-    records.budgetStableCount,
-    numTrials,
-    0,
-  );
+  const budgetStabilityRate = safeDivide(budgetStableCount, numTrials, 0);
 
   // Terminal balance stats
   const sortedTerminal = [...terminalBalances].sort((a, b) => a - b);

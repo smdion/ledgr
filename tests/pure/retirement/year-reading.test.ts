@@ -25,6 +25,7 @@ const band = {
   p90: 160,
   p95: 190,
   mean: 105,
+  exampleRuns: { low: 58, middle: 97, high: 171 },
   assumptions: {
     expectedReturn: 0.06,
     volatility: 0.12,
@@ -84,7 +85,7 @@ const view = (b?: MonteCarloPercentileBand) => ({
 });
 
 describe("yearReadingsOf", () => {
-  it("a working year: plan rates beside the Simulation's medians, the selected band, the share that lost money", () => {
+  it("a working year: plan rates beside the Simulation's medians, the selected band, the share that lost money, the example runs", () => {
     const r = readingsOf([working])(working, view(band));
     expect(r.ages).toEqual([{ name: "Alex", age: 60 }]);
     expect(r.fixedReturnPlan).toBe(1_000);
@@ -92,6 +93,7 @@ describe("yearReadingsOf", () => {
       median: 100,
       band: { range: "p10-p90", low: 60, high: 160 },
       lostMoneyShare: 0.23,
+      exampleRuns: { low: 58, middle: 97, high: 171 },
     });
     expect(r.rates).toEqual([
       { key: "return", yourRate: 0.06, simMedian: 0.065 },

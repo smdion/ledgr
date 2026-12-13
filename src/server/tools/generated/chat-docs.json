@@ -1768,6 +1768,14 @@
         "gaps": "none known"
       },
       {
+        "id": "SIM-27",
+        "section": "Simulation",
+        "computes": "Example runs: three real runs and their yearly balances",
+        "authority": "Owner design (the runs ranked at 10%, 50% and 90% by end balance in today's dollars, ties by trial order; none under 10 trials)",
+        "status": "Owner design",
+        "gaps": "A run ranks by its end balance only, so among runs that ran out the pick follows trial order, not the year money ran out"
+      },
+      {
         "id": "HH-01",
         "section": "Household math",
         "computes": "Amortization schedule",
