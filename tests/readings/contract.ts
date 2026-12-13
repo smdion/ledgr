@@ -40,9 +40,24 @@ function plain(value: unknown): unknown {
   );
 }
 
+/** Each wanted field the tool's answer doesn't carry as it stands. For a reading of several
+ *  figures with no lead, this is the whole contract. */
+export function carriedBreaks(
+  wanted: Record<string, unknown>,
+  shaped: unknown,
+): string[] {
+  const sent = plain(shaped) as Record<string, unknown>;
+  return Object.entries(wanted).flatMap(([field, value]) =>
+    isDeepStrictEqual(sent[field] ?? null, value)
+      ? []
+      : [
+          `${field}: the reading says ${JSON.stringify(value)}, the tool ${JSON.stringify(sent[field] ?? null)}`,
+        ],
+  );
+}
+
 /** Each field of the reading the tool's answer doesn't carry as it stands. */
 export function contractBreaks(reading: Reading, shaped: unknown): string[] {
-  const sent = plain(shaped) as Record<string, unknown>;
   const { when } = reading;
   const { verdict } = reading;
   const wanted = {
@@ -56,11 +71,5 @@ export function contractBreaks(reading: Reading, shaped: unknown): string[] {
         : (when ?? null),
     pageSays: reading.sentence,
   };
-  return Object.entries(wanted).flatMap(([field, value]) =>
-    isDeepStrictEqual(sent[field] ?? null, value)
-      ? []
-      : [
-          `${field}: the reading says ${JSON.stringify(value)}, the tool ${JSON.stringify(sent[field] ?? null)}`,
-        ],
-  );
+  return carriedBreaks(wanted, shaped);
 }

@@ -3,17 +3,13 @@
  * cached run for one plan input. `planVerdictReadingOf` builds the reading the chat words.
  */
 import { planVerdictReadingOf } from "@/lib/pure/retirement/plan-verdict-reading";
-import { peekRun, runBaseline, savedRunInput } from "./plan-run";
+import { planRuns } from "./plan-run";
 import type { peekPortfolioRun, PortfolioRunInput } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekPortfolioRun>[0];
 
 /** The reading for `input`, or for the saved plan when none is sent. */
 export async function planVerdictReading(ctx: Ctx, sent?: PortfolioRunInput) {
-  const input = sent ?? (await savedRunInput(ctx));
-  const [baseline, peek] = await Promise.all([
-    runBaseline(ctx, input),
-    peekRun(ctx, input),
-  ]);
+  const { baseline, peek } = await planRuns(ctx, sent);
   return planVerdictReadingOf(baseline, peek);
 }

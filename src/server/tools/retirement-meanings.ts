@@ -3,6 +3,7 @@
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
+import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { Meaning } from "./figures";
@@ -204,6 +205,12 @@ export const SIMULATION_MEANINGS = {
     glossary: "Success rate",
     calculation: "SIM-09",
   },
+  sustainableSpending: {
+    label: SIMULATED_SPENDING_LABEL,
+    means:
+      "The median, over the trials of the last run for today's saved settings, of year 1's withdrawal from retirement accounts before tax (spending less Social Security, plus the tax on the withdrawal, as a whole year's amount), each in its trial's today's dollars. It is not a tested amount: it says nothing about whether that spending lasts, and failing trials count too. With a fixed budget it stays close to year 1's figure.",
+    calculation: "ENG-26",
+  },
   ranAt: {
     label: "Simulation run at",
     means:
@@ -251,9 +258,9 @@ export const COAST_MEANINGS = {
     calculation: "ENG-31",
   },
   sustainableWithdrawal: {
-    label: "Sustainable withdrawal (before tax)",
+    label: "Sustainable withdrawal (before tax), Coast FIRE run",
     means:
-      "Year 1's withdrawal from retirement accounts, before tax, in Baseline's Coast FIRE run: spending less Social Security, plus tax. Today's dollars.",
+      "Year 1's withdrawal from retirement accounts, before tax, in Baseline's Coast FIRE run: spending less Social Security, plus tax. With no year of withdrawals, the balance × withdrawal rate instead. Today's dollars.",
     calculation: "ENG-30",
   },
   spending: {

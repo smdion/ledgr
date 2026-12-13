@@ -8,7 +8,6 @@ import {
 } from "@/lib/config/stored-withdrawal-strategy";
 import { firstSpendingYear, yearlyRate } from "@/lib/pure/engine";
 import { buildStrategyParams } from "@/lib/pure/retirement/projection-settings";
-import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
   clampInflationRate,
@@ -31,7 +30,7 @@ import {
 export const projectRetirement = defineTool({
   name: "project_retirement",
   description:
-    "Call this for any question about the retirement Projection: when withdrawals start and each person retires, balances then and at the end, year 1's withdrawal and Retirement budget, and the settings behind them. Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no verdict, whether it holds or Simulation success rate (retirement_verdict has them), no single year's figures (year_detail has them). Each figure carries its meaning in `means`: use that, not the field name.",
+    "Call this for any question about the retirement Projection: when withdrawals start and each person retires, balances then and at the end, year 1's Retirement budget, and the settings behind them (retirement_withdrawal has the withdrawal). Call it again even when an earlier answer gave a figure. It is the fixed-return Projection only: no verdict, whether it holds or Simulation success rate (retirement_verdict has them), no single year's figures (year_detail has them). Each figure carries its meaning in `means`: use that, not the field name.",
   input: z.strictObject({}),
   procedure: "projection.computeProjection",
   args: (_input, caller) => planInput(caller),
@@ -53,7 +52,6 @@ export const projectRetirement = defineTool({
       nominal: amount,
       today: roundToCents(toTodaysDollars(amount, year, deflator)),
     });
-    const yearOne = yearOneWithdrawal(result);
     const strategyKey = runningStrategyKey(settings.withdrawalStrategy);
     const strategy = runningStrategyConfig(strategyKey);
     const params = buildStrategyParams(settings)[strategyKey] ?? {};
@@ -79,12 +77,6 @@ export const projectRetirement = defineTool({
         figure(
           dollars(atStart.retirementBalance, atStart.year),
           M.retirementBalanceAtStart,
-        ),
-      sustainableWithdrawal:
-        yearOne &&
-        figure(
-          { ...yearOne, today: roundToCents(yearOne.today) },
-          M.sustainableWithdrawal,
         ),
       retirementBudgetYear1:
         spends && need !== null

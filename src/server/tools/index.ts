@@ -6,11 +6,13 @@ import { createToolRegistry } from "./registry";
 import { projectRetirement } from "./retirement-tools";
 import { merchantSpending } from "./spending-tool";
 import { retirementVerdict } from "./verdict-tool";
+import { retirementWithdrawal } from "./withdrawal-tool";
 import { yearDetail } from "./year-tool";
 
 export const chatTools = createToolRegistry([
   retirementVerdict,
   projectRetirement,
+  retirementWithdrawal,
   netWorthHistory,
   paycheck,
   budget,

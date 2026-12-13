@@ -9,6 +9,7 @@ import { coastFireReading } from "@/server/services/readings/coast-fire";
 import { merchantKey } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
+import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
 import { coastFireInputSchema } from "./coast-fire";
 import { peekInputSchema } from "./monte-carlo-peek";
@@ -50,5 +51,10 @@ export const readingsRouter = createTRPCRouter({
         }),
       )
       .query(({ ctx, input }) => merchantSpendingReading(ctx, input)),
+    /** The withdrawal reading for the saved plan: year 1's withdrawal and the cached
+     *  Simulation's median of it; never starts a run. */
+    getWithdrawal: protectedProcedure.query(({ ctx }) =>
+      withdrawalReading(ctx),
+    ),
   }),
 });

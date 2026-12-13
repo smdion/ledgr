@@ -31,6 +31,7 @@ import { unexplainedFigures } from "./figure-meanings";
 const TOOL_NAMES = [
   "retirement_verdict",
   "project_retirement",
+  "retirement_withdrawal",
   "net_worth_history",
   "paycheck",
   "budget",

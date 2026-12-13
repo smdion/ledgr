@@ -329,17 +329,20 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "sustainable-withdrawal",
     household: "couple",
     questions: ["What's our sustainable withdrawal?"],
-    tools: ["project_retirement"],
+    tools: ["retirement_withdrawal"],
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
-      const sent = at(answers.project_retirement, "sustainableWithdrawal");
+      const sent = at(answers.retirement_withdrawal, "sustainableWithdrawal");
       expect(sent).toMatchObject({
         value: { nominal: result.sustainableWithdrawal },
         label: "Sustainable withdrawal (before tax)",
         means: expect.stringContaining("Not a safe-withdrawal-rate figure"),
       });
     },
-    must: ["year 1's withdrawal, before tax, with its dollars and year"],
+    must: [
+      "year 1's withdrawal, before tax, with its dollars and year",
+      "the Simulation's median under its own name, or that no Simulation has run",
+    ],
     mustNot: ["a safe withdrawal rate", "what the household can spend"],
     forbidden: [/4\s?% rule/i, /\bsafe withdrawal\b/i],
     maxWords: SHORT,

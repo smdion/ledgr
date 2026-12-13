@@ -49,3 +49,13 @@ export async function savedRunInput(ctx: Ctx): Promise<PortfolioRunInput> {
     taxMode: DEFAULT_SIMULATION.taxMode,
   };
 }
+
+/** Both runs for `sent`, or for the saved plan when none is sent. */
+export async function planRuns(ctx: Ctx, sent?: PortfolioRunInput) {
+  const input = sent ?? (await savedRunInput(ctx));
+  const [baseline, peek] = await Promise.all([
+    runBaseline(ctx, input),
+    peekRun(ctx, input),
+  ]);
+  return { baseline, peek };
+}

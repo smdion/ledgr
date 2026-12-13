@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**413 procedures across 30 routers.**
+**414 procedures across 30 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -301,6 +301,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.readings.getCoastFire`               | query    | `protectedProcedure` | `projection/readings.ts`                     | The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input, the server builds the saved plan's.                                                                                                                                                            |
 | `projection.readings.getMerchantSpending`        | query    | `protectedProcedure` | `projection/readings.ts`                     | Spending at one merchant: the synced years, and older years fetched from the budget app from `fromYear` for this search alone, never stored.                                                                                                                                           |
 | `projection.readings.getPlanVerdict`             | query    | `protectedProcedure` | `projection/readings.ts`                     | The plan verdict reading: the Projection and the cached Simulation run against the one bar; never starts a run. With no input, the server builds the saved plan's.                                                                                                                     |
+| `projection.readings.getWithdrawal`              | query    | `protectedProcedure` | `projection/readings.ts`                     | The withdrawal reading for the saved plan: year 1's withdrawal and the cached Simulation's median of it; never starts a run.                                                                                                                                                           |
 | `projection.readings.getYear`                    | query    | `protectedProcedure` | `projection/readings.ts`                     | One year as the Retirement page's chart reads it, in today's and nominal dollars; never starts a run. With no plan, the server builds the saved plan's.                                                                                                                                |
 | `projection.relocationScenarios.delete`          | mutation | `adminProcedure`     | `projection/relocation.ts`                   |                                                                                                                                                                                                                                                                                        |
 | `projection.relocationScenarios.list`            | query    | `protectedProcedure` | `projection/relocation.ts`                   | Saved comparisons, newest first; params null for one it can't read.                                                                                                                                                                                                                    |

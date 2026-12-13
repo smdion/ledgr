@@ -1,16 +1,100 @@
-/** The withdrawal figures every surface words: year 1's is one engine row's figure. */
+/**
+ * The withdrawal reading: year 1's sustainable withdrawal in the Projection, and the median of
+ * that same figure over the Simulation's last run. Two figures, each under its own name.
+ */
 import { firstSpendingYear } from "@/lib/pure/engine";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
+import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import { roundToCents } from "@/lib/utils/math";
+
+type Projected = Pick<
+  ProjectionResult,
+  "projectionByYear" | "sustainableWithdrawal"
+>;
+
+/** What the reading takes from a Simulation run. */
+export type WithdrawalRun = {
+  distributions: Pick<
+    MonteCarloResult["distributions"],
+    "sustainableWithdrawalPV"
+  >;
+};
+
+/** The Simulation's cached run for the plan's input, or why there is none. */
+export type WithdrawalPeek = {
+  result: WithdrawalRun | null;
+  computedAt: string | null;
+  notConfigured?: SimulationNotConfigured;
+};
+
+/** The Projection at fixed returns, or why it isn't set up. */
+export type WithdrawalBaseline = {
+  result: Projected | null;
+  notConfigured?: "no_return_rate";
+};
 
 /**
  * The sustainable withdrawal in the first year that spends, in that year's dollars and in
  * today's by that row's own price level. Null when no year spends.
  */
-export function yearOneWithdrawal(
-  result: Pick<ProjectionResult, "projectionByYear" | "sustainableWithdrawal">,
-) {
+export function yearOneWithdrawal(result: Projected) {
   const spends = firstSpendingYear(result.projectionByYear);
   if (!spends) return null;
   const nominal = result.sustainableWithdrawal;
   return { year: spends.year, nominal, today: nominal / spends.priceLevel };
 }
+
+/** The median trial's year 1 withdrawal, each trial's in its own today's dollars. */
+export const simulatedSpendingOf = (run: WithdrawalRun) =>
+  run.distributions.sustainableWithdrawalPV.median;
+
+/** Why year 1 has no figure; the median of it is then missing for the same reason. */
+type NoYearOne =
+  | { absent: "notConfigured"; why: "no_return_rate" | null }
+  | { absent: "noSpendingYear" };
+
+type ProjectionFigure =
+  NoYearOne | { year: number; nominal: number; today: number };
+
+type SimulationFigure =
+  | NoYearOne
+  | { today: number; ranAt: string | null }
+  | { absent: "notConfigured"; why: SimulationNotConfigured }
+  | { absent: "notRun" };
+
+function projectionFigure(baseline: WithdrawalBaseline): ProjectionFigure {
+  if (!baseline.result)
+    return { absent: "notConfigured", why: baseline.notConfigured ?? null };
+  const yearOne = yearOneWithdrawal(baseline.result);
+  if (!yearOne) return { absent: "noSpendingYear" };
+  return { ...yearOne, today: roundToCents(yearOne.today) };
+}
+
+function simulationFigure(peek: WithdrawalPeek): SimulationFigure {
+  if (peek.result)
+    return {
+      today: roundToCents(simulatedSpendingOf(peek.result)),
+      ranAt: peek.computedAt,
+    };
+  if (peek.notConfigured)
+    return { absent: "notConfigured", why: peek.notConfigured };
+  return { absent: "notRun" };
+}
+
+export function withdrawalReadingOf(
+  baseline: WithdrawalBaseline,
+  peek: WithdrawalPeek,
+) {
+  const first = baseline.result?.projectionByYear[0];
+  const yearOne = projectionFigure(baseline);
+  return {
+    topic: "withdrawal" as const,
+    asOf: first ? { year: first.year, age: first.age } : null,
+    yearOne,
+    // With no year 1 figure there is no median of it either.
+    simulated: "absent" in yearOne ? yearOne : simulationFigure(peek),
+  };
+}
+
+export type WithdrawalReading = ReturnType<typeof withdrawalReadingOf>;
