@@ -1,5 +1,6 @@
 /** The contribution summary (contribution.computeSummary), built once per request for each
- *  input and day: a page's summary, its savings rate reading and the milestones share it. */
+ *  input and day: a page's summary, the savings rate and contributions readings and the
+ *  milestones share it. */
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";

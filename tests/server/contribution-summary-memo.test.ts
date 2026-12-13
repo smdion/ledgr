@@ -1,7 +1,7 @@
 /**
  * The contribution summary and the high-income line through `scope.share`: a page's summary,
  * line and savings rate reading fired as one batch build each once and get what each gets
- * alone; calls without a memo build their own.
+ * alone, and the paycheck reading shares the same summary; calls without a memo build their own.
  */
 import "../routers/setup-mocks";
 import "../baseline/mocks";
@@ -82,5 +82,25 @@ describe("one summary and one high-income line per request", () => {
     expect(await page(batch)).toEqual(alone);
     expect(builds().summary - unshared.summary).toBe(1);
     expect(builds().line - unshared.line).toBe(1);
+  }, 120_000);
+
+  it("the paycheck and savings rate readings share one summary", async () => {
+    const batch: Caller = createCallerFactory(appRouter)({
+      db: harness.rawDb,
+      session: adminSession,
+      demoSchema: null,
+      reads: createReadMemo({ freeze: true }),
+    });
+    const before = builds();
+    const [paycheck] = await Promise.all([
+      batch.projection.readings.getPaycheck(),
+      batch.projection.readings.getSavingsRate({}),
+    ]);
+    expect(builds().summary - before.summary).toBe(1);
+    expect(JSON.parse(JSON.stringify(paycheck))).toEqual(
+      JSON.parse(
+        JSON.stringify(await harness.caller.projection.readings.getPaycheck()),
+      ),
+    );
   }, 120_000);
 });
