@@ -98,7 +98,7 @@ describe("explain_calculation", () => {
     }
     const text = JSON.stringify(docs.security);
     expect(text).toContain("does not anonymize");
-    expect(text).toContain("ANTHROPIC_LOG");
+    expect(text).toContain("error log records");
   });
 
   it("keeps Social Security and the SECURE Act to the register", () => {

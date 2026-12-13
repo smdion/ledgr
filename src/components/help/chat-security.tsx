@@ -165,11 +165,6 @@ const KEY_AND_LOGS = (
         If a lookup fails unexpectedly, Ledgr&rsquo;s error log records the
         error message, which can include stored data.
       </li>
-      <li>
-        Server settings can change this. ANTHROPIC_LOG set to debug writes whole
-        requests to the log. ANTHROPIC_BASE_URL sends requests and the key to
-        another address.
-      </li>
     </List>
   </>
 );

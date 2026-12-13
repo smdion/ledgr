@@ -61,7 +61,15 @@ describe("claudeModel", () => {
     );
     expect(pieces).toEqual(["Your budget is $5,000."]);
     expect(sdk.options).toEqual([
-      { apiKey: KEY, authToken: null, timeout: 180_000, maxRetries: 1 },
+      {
+        apiKey: KEY,
+        authToken: null,
+        timeout: 180_000,
+        maxRetries: 1,
+        baseURL: "https://api.anthropic.com",
+        logLevel: "warn",
+        openTelemetry: { traces: false, propagation: false },
+      },
     ]);
     expect(sdk.stream).toHaveBeenCalledWith(
       {
