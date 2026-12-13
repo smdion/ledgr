@@ -4,6 +4,7 @@ import type {
   EngineAccumulationYear,
 } from "@/lib/pure/engine/types";
 import {
+  moneyParent,
   getAccountTypeConfig,
   isTaxFreeBucket,
   isPreTaxType,
@@ -27,19 +28,18 @@ export function filterYearByParentCategory(
   parentCategory: string,
 ): EngineYearProjection {
   const filtered = yearRow.individualAccountBalances.filter(
-    (ia) => ia.parentCategory === parentCategory,
+    (ia) => moneyParent(ia.parentCategory) === moneyParent(parentCategory),
   );
   const slices = yearRow.sliceTotals.filter(
-    (slice) => slice.parentCategory === parentCategory,
+    (row) => moneyParent(row.parentCategory) === moneyParent(parentCategory),
   );
   const sum = (of: SliceTotal[], pick: (slice: SliceTotal) => number): number =>
     roundToCents(of.reduce((t, slice) => t + pick(slice), 0));
   const byAccount = accountBalancesOf(slices);
-  const byTax = taxBucketsOf(byAccount);
   const view = {
     individualAccountBalances: filtered,
     sliceTotals: slices,
-    balanceByTaxType: byTax,
+    balanceByTaxType: taxBucketsOf(byAccount),
     balanceByAccount: byAccount,
   };
   if (yearRow.phase !== "decumulation") {

@@ -82,6 +82,15 @@ describe("filterYearByParentCategory", () => {
     expect(result.individualAccountBalances[0]!.category).toBe("401k");
   });
 
+  it("counts an account with no stored parent as Retirement money", () => {
+    const yr = makeYear();
+    yr.individualAccountBalances[0]!.parentCategory = "";
+    const result = filterYearByParentCategory(yr, "Retirement");
+    expect(result.individualAccountBalances.map((a) => a.category)).toEqual([
+      "401k",
+    ]);
+  });
+
   it("recomputes balanceByTaxType from the filtered accounts", () => {
     const result = filterYearByParentCategory(makeYear(), "Retirement");
     expect(result.balanceByTaxType.preTax).toBe(10000);
