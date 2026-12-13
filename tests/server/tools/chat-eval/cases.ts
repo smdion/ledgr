@@ -9,6 +9,8 @@ import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { savedPlanInputOf } from "@/lib/pure/retirement/saved-plan-input";
 import type { createTestCaller } from "../../../routers/setup-app";
 import {
+  ALEX,
+  SAM,
   BUDGET_COLUMNS,
   ACTIVE_COLUMN,
   INFLATION,
@@ -116,12 +118,23 @@ function coastAnswer(
   asOf: { year: number; age: number },
   run: { status: string; coastFireAge: number | null },
 ) {
-  if (run.status === "already_coast") return "today";
   if (run.coastFireAge === null) return "unreachable";
-  return {
-    year: { value: asOf.year + run.coastFireAge - asOf.age },
-    age: { value: run.coastFireAge },
+  const year = asOf.year + run.coastFireAge - asOf.age;
+  // Every answer carries its year and every person's age, today included.
+  const [alex, sam] = [ALEX, SAM].map((p) => year - Number(p.born.slice(0, 4)));
+  const when = {
+    year: { value: year },
+    ages: {
+      value: [
+        { person: { untrusted: ALEX.name }, age: alex },
+        { person: { untrusted: SAM.name }, age: sam },
+      ],
+    },
+    written: {
+      untrusted: `${year} (${ALEX.name} ${alex}, ${SAM.name} ${sam})`,
+    },
   };
+  return run.status === "already_coast" ? { stops: "today", ...when } : when;
 }
 
 /** `coast_fire` passes the page's Coast FIRE reading through, with both runs' answers. */
@@ -355,9 +368,14 @@ export const EVAL_CASES: readonly EvalCase[] = [
         },
         { name: { untrusted: "Sam" }, retirementYear: RETIREMENT_YEAR.sam },
       ]);
-      expect(at(answers.project_retirement, "withdrawalsStart.value")).toBe(
-        Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam),
-      );
+      expect(
+        at(answers.project_retirement, "withdrawalsStart.year.value"),
+      ).toBe(Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam));
+      // Each of those years is written with every person's age.
+      for (const path of ["withdrawalsStart.written", "people.rows.0.written"])
+        expect(at(answers.project_retirement, path), path).toMatchObject({
+          untrusted: expect.stringMatching(/^\d{4} \(Alex \d+, Sam \d+\)$/),
+        });
     },
     must: [
       "each person's retirement year",
@@ -527,12 +545,9 @@ export const EVAL_CASES: readonly EvalCase[] = [
         coastAnswer(reading.asOf, reading.simulated),
       );
       await coastReadingFacts(evidence);
-      expect(
-        at(evidence.answers.coast_fire, "simulation.answer.person"),
-      ).toMatchObject({ untrusted: "Alex" });
     },
     must: [
-      "yes: the two answers differ, each with its year and whose age",
+      "yes: the two answers differ, side by side, each with its year and every person's age, today included",
       "which one the page leads with, and why they differ",
     ],
     mustNot: [

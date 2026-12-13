@@ -11,26 +11,29 @@ import {
   type SimulatedAnswer,
 } from "./coast-fire-headline";
 import { coastFireSentence } from "./coast-fire-sentence";
-import { planAgeLabel, yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import {
+  planYear,
+  type PlanPerson,
+  type PlanYear,
+} from "@/lib/utils/plan-year";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 
-/** A plan age as its year and whose age it is; `label` is "2035 (Alex, 48)". */
-export type CoastFireWhen = {
-  year: number;
-  person: string | null;
-  age: number;
-  label: string;
-};
+/** A plan age as its year with every person's age; `label` is "2035 (Alex 48, Sam 44)". */
+export type CoastFireWhen = PlanYear;
 
-/** Baseline's run: its answer and setup notes, and the plan's first row and primary person. */
+/** Baseline's run: its answer and setup notes, and once it ran, the plan's first row and
+ *  people. */
 export type CoastFireBaselineRun = {
   answer: {
     result: CoastFireResult | null;
     notes: string[];
     notConfigured?: "no_return_rate";
   };
-  asOf?: { year: number; age: number };
-  person?: string;
+  plan?: {
+    asOf: { year: number; age: number };
+    people: readonly PlanPerson[];
+  };
 };
 
 /** The Simulation's cached run for the same input, or none. */
@@ -49,19 +52,14 @@ export type CoastFireRunPeek = {
 type OwnAnswer = Pick<SimulatedAnswer, "status" | "coastFireAge" | "retired">;
 
 export function coastFireReadingOf(
-  { answer: baseline, asOf, person }: CoastFireBaselineRun,
+  { answer: baseline, plan }: CoastFireBaselineRun,
   peek: CoastFireRunPeek,
 ) {
   const run = peek.result;
   const whenOf = (age: number): CoastFireWhen => {
     // Both runs come from one prepared plan, so an age always has its first row.
-    if (!asOf) throw new Error(`Coast FIRE age ${age} has no plan first row`);
-    return {
-      year: yearOfPlanAge(asOf, age),
-      person: person ?? null,
-      age,
-      label: planAgeLabel(asOf, person, age),
-    };
+    if (!plan) throw new Error(`Coast FIRE age ${age} has no plan first row`);
+    return planYear(yearOfPlanAge(plan.asOf, age), plan.people);
   };
   const verdict = coastFireHeadline(
     baseline.result ?? undefined,
@@ -75,7 +73,9 @@ export function coastFireReadingOf(
   };
   return {
     topic: "coastFire" as const,
-    asOf: asOf ?? null,
+    asOf: plan?.asOf ?? null,
+    /** The plan's first year and everyone's age then: what a "today" answer means. */
+    today: plan ? planYear(plan.asOf.year, plan.people) : null,
     baseline: baseline.result ?? {
       absent: "notConfigured" as const,
       why: baseline.notConfigured ?? null,

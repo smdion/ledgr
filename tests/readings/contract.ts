@@ -7,15 +7,25 @@
  */
 import { isDeepStrictEqual } from "node:util";
 import type { ChatTool } from "@/server/tools/registry";
+import type { PlanYear } from "@/lib/utils/plan-year";
 
 /** A reading's lead, and its verdict, when and sentence where it has them (a year reading has
  *  no verdict, and a sentence only before a Simulation run). */
 type Reading = {
   leads: string;
   verdict?: string | { kind: string };
-  when?: "today" | { year: number; person: string | null; age: number } | null;
+  when?: "today" | PlanYear | null;
+  /** The plan's first year: what a "today" answer is stated with. */
+  today?: PlanYear | null;
   sentence: string | null;
 };
+
+/** A plan year as a tool sends it: the year, every person's age, and as the pages write it. */
+const written = ({ year, ages, label }: PlanYear) => ({
+  year,
+  ages,
+  written: label,
+});
 
 /** What the tool sends when `procedure` answers `reading`, asked with `input`. */
 export async function shapedBy(
@@ -66,9 +76,11 @@ export function contractBreaks(reading: Reading, shaped: unknown): string[] {
       verdict: typeof verdict === "string" ? verdict : verdict.kind,
     }),
     when:
-      typeof when === "object" && when !== null
-        ? { year: when.year, person: when.person, age: when.age }
-        : (when ?? null),
+      when === "today"
+        ? { stops: "today", ...(reading.today && written(reading.today)) }
+        : when
+          ? written(when)
+          : null,
     pageSays: reading.sentence,
   };
   return carriedBreaks(wanted, shaped);

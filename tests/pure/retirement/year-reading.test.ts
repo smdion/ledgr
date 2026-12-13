@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { yearReadingsOf } from "@/lib/pure/retirement/year-reading";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
+import { planYear } from "@/lib/utils/plan-year";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo.types";
 
@@ -75,7 +76,7 @@ const readingsOf = (
   yearReadingsOf({
     settings: { ...settings, ...changes },
     perPersonSettings,
-    agesInYear: (year) => [{ name: "Alex", age: year - 1980 }],
+    planYearOf: (year) => planYear(year, [{ name: "Alex", birthYear: 1980 }]),
     years,
   });
 const view = (b?: MonteCarloPercentileBand) => ({
@@ -87,7 +88,7 @@ const view = (b?: MonteCarloPercentileBand) => ({
 describe("yearReadingsOf", () => {
   it("a working year: plan rates beside the Simulation's medians, the selected band, the share that lost money, the example runs", () => {
     const r = readingsOf([working])(working, view(band));
-    expect(r.ages).toEqual([{ name: "Alex", age: 60 }]);
+    expect(r.ages).toEqual([{ person: "Alex", age: 60 }]);
     expect(r.fixedReturnPlan).toBe(1_000);
     expect(r.simulated).toEqual({
       median: 100,

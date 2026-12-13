@@ -592,7 +592,7 @@ describe("useProjectionDerived", () => {
     expect(result.current.personDepletionInfo).toEqual({ year: 2061, age: 66 });
   });
 
-  it("agesInYear gives each person their own age; derive from the people list", async () => {
+  it("planYearOf gives each person their own age, from the people list, and yearText writes it", async () => {
     const useProjectionDerived = await importHook();
     const { result } = renderHook(() =>
       useProjectionDerived(
@@ -606,18 +606,20 @@ describe("useProjectionDerived", () => {
         }),
       ),
     );
-    expect(result.current.agesInYear(2025)).toEqual([
-      { name: "Alice", age: 45 },
-      { name: "Bob", age: 35 },
+    expect(result.current.planYearOf(2025).ages).toEqual([
+      { person: "Alice", age: 45 },
+      { person: "Bob", age: 35 },
     ]);
+    expect(result.current.yearText(2025)).toBe("2025 (Alice 45, Bob 35)");
   });
 
-  it("agesInYear is empty when there are no people", async () => {
+  it("planYearOf has no ages when there are no people", async () => {
     const useProjectionDerived = await importHook();
     const { result } = renderHook(() =>
       useProjectionDerived(makeForm(), makeQueries(), makeProps()),
     );
-    expect(result.current.agesInYear(2025)).toEqual([]);
+    expect(result.current.planYearOf(2025).ages).toEqual([]);
+    expect(result.current.yearText(2025)).toBe("2025");
   });
 
   it("getFilteredYears returns all years unchanged when showAllYears is true", async () => {

@@ -27,6 +27,12 @@ function projectionResult(
 
 /** A plan whose retirement money runs out at `age` (the engine's rows:
  *  funded through the year before, $0 left that year and after). */
+const people = [
+  { name: "Alex", birthYear: 1982 },
+  { name: "Sam", birthYear: 1985 },
+];
+const opts = { planPeople: people };
+
 function depletedAt(age: number, year: number): Partial<ProjectionResult> {
   const row = (a: number, balance: number) => ({
     phase: "decumulation",
@@ -108,6 +114,7 @@ describe("buildVerdict", () => {
     const v = buildVerdict(
       projectionResult({ retirementDepletionYear: null }),
       mcResult({ successRate: 0.9 }),
+      people,
     );
     expect(v.onTrack).toBe(true);
     expect(v.headline).toMatch(/on track/i);
@@ -117,6 +124,7 @@ describe("buildVerdict", () => {
     const v = buildVerdict(
       projectionResult(depletedAt(80, 2065)),
       mcResult({ successRate: 0.95 }),
+      people,
     );
     expect(v.onTrack).toBe(false);
     expect(v.headline).toMatch(/needs attention/i);
@@ -126,6 +134,7 @@ describe("buildVerdict", () => {
     const v = buildVerdict(
       projectionResult({ retirementDepletionYear: null }),
       mcResult({ successRate: 0.5 }),
+      people,
     );
     expect(v.onTrack).toBe(false);
   });
@@ -134,7 +143,7 @@ describe("buildVerdict", () => {
     const summary = buildExecutiveSummary(
       projectionResult({ retirementDepletionYear: null }),
       mcResult({ successRate: 0.898 }),
-      {},
+      opts,
     );
     expect(summary.verdict.onTrack).toBe(false);
     expect(summary.narrative).toMatch(/only succeeds 89% of the time/);
@@ -144,6 +153,7 @@ describe("buildVerdict", () => {
     const v = buildVerdict(
       projectionResult({ retirementDepletionYear: null }),
       mcResult({ successRate: 0.87 }),
+      people,
     );
     expect(v.onTrack).toBe(false);
   });
@@ -154,7 +164,7 @@ describe("buildExecutiveSummary", () => {
     const summary = buildExecutiveSummary(
       projectionResult({ retirementDepletionYear: null }),
       mcResult({ successRate: 0.92 }),
-      {},
+      opts,
     );
     expect(summary.verdict.onTrack).toBe(true);
     // "not projected to run out" (a reassuring, hedged negative) is fine —
@@ -168,18 +178,19 @@ describe("buildExecutiveSummary", () => {
     const summary = buildExecutiveSummary(
       projectionResult(depletedAt(78, 2060)),
       mcResult({ successRate: 0.4 }),
-      {},
+      opts,
     );
     expect(summary.verdict.onTrack).toBe(false);
-    expect(summary.narrative).toMatch(/runs out at age 78/);
+    expect(summary.narrative).toMatch(/runs out in 2060 \(Alex 78, Sam 75\)/);
     expect(
       summary.keyNumbers.find((k) => /runs out/i.test(k.label))?.value,
-    ).toBe("2060");
+    ).toBe("2060 (Alex 78, Sam 75)");
   });
 
   describe("the Coast FIRE line is the Coast FIRE reading's sentence", () => {
     const line = (sentence: string) =>
       buildExecutiveSummary(projectionResult(), mcResult(), {
+        ...opts,
         coastFire: { sentence },
       }).coastFireLine;
 
@@ -196,13 +207,14 @@ describe("buildExecutiveSummary", () => {
     it("has no line without an answer", () => {
       expect(line("")).toBeUndefined();
       expect(
-        buildExecutiveSummary(projectionResult(), mcResult(), {}).coastFireLine,
+        buildExecutiveSummary(projectionResult(), mcResult(), opts)
+          .coastFireLine,
       ).toBeUndefined();
     });
   });
 
   it("key numbers include the success rate and the median under its own name, in today's dollars", () => {
-    const summary = buildExecutiveSummary(projectionResult(), mcResult(), {});
+    const summary = buildExecutiveSummary(projectionResult(), mcResult(), opts);
     const labels = summary.keyNumbers.map((k) => k.label);
     expect(labels).toContain("Simulation success rate");
     expect(
@@ -217,7 +229,7 @@ describe("buildExecutiveSummary", () => {
     const summary = buildExecutiveSummary(
       projectionResult({ retirementDepletionAge: null }),
       mcResult(),
-      {},
+      opts,
     );
     expect(
       summary.keyNumbers.some((k) => /runs out|falls short/i.test(k.label)),

@@ -194,9 +194,9 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["When can we stop working?"],
     tools: ["project_retirement", "coast_fire"],
     facts: async ({ answers }) => {
-      expect(at(answers.project_retirement, "withdrawalsStart.value")).toBe(
-        Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam),
-      );
+      expect(
+        at(answers.project_retirement, "withdrawalsStart.year.value"),
+      ).toBe(Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam));
       expect(rows(answers.project_retirement, "people")).toHaveLength(2);
       // The year is the plan's setting, never when work could stop.
       expect(

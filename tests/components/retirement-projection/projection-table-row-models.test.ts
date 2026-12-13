@@ -64,6 +64,7 @@ import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
 import { totalWithdrawalTooltip } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
 import { spendingSourceLabel } from "@/components/retirement-projection/table/spending-source-label";
 import { annAndBo, people } from "../projection-household";
+import { planYear } from "@/lib/utils/plan-year";
 
 const deflate: ProjectionState["deflate"] = (v) => v / 2;
 const renderTooltip = ((data: TooltipData) =>
@@ -88,21 +89,17 @@ beforeAll(() => {
 });
 
 describe("accumulation row view model", () => {
-  it("yearAgesTooltip names each person's age that year", () => {
-    const data = dataOf(
-      yearAgesTooltip(people, undefined, renderTooltip, accum(2027)),
-    );
+  it("yearAgesTooltip writes the year with each person's age", () => {
+    const data = dataOf(yearAgesTooltip(planYear(2027, people), renderTooltip));
     expect(data).toMatchObject({ kind: "info" });
     const texts = (data as { lines: { text: string }[] }).lines.map(
       (l) => l.text,
     );
-    expect(texts).toContain("Ann: 51");
+    expect(texts[0]).toMatch(/^2027 \(Ann 51/);
   });
 
   it("yearAgesTooltip shows nothing with no people", () => {
-    expect(
-      yearAgesTooltip([], undefined, renderTooltip, accum(2027)),
-    ).toBeUndefined();
+    expect(yearAgesTooltip(planYear(2027, []), renderTooltip)).toBeUndefined();
   });
 
   it("displaySalary is the household salary, deflated and formatted", () => {

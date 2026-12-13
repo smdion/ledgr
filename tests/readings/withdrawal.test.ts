@@ -22,6 +22,10 @@ const baseline = (phase: "accumulation" | "decumulation") =>
       ],
       sustainableWithdrawal: 40_000,
     },
+    perPersonSettings: [
+      { name: "Alex", birthYear: 1966 },
+      { name: "Sam", birthYear: 1969 },
+    ],
   }) as unknown as WithdrawalBaseline;
 
 const run = {
@@ -41,6 +45,14 @@ describe("retirement_withdrawal meets the reading contract", () => {
             year: 2026,
             nominal: 40_000,
             today: 40_000,
+          },
+          firstSpendingYear: {
+            year: 2026,
+            ages: [
+              { person: "Alex", age: 60 },
+              { person: "Sam", age: 57 },
+            ],
+            written: "2026 (Alex 60, Sam 57)",
           },
           simulated: {
             median: { today: 36_500 },

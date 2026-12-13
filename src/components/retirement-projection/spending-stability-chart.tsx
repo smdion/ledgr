@@ -55,7 +55,7 @@ export function SpendingStabilityChart({
     deflate,
     showStabilityBars,
     setShowStabilityBars,
-    agesInYear,
+    yearText,
   } = state;
   // Smart default: bars hidden for strategies that don't react to volatility,
   // applied ONCE via the shared showStabilityBars toggle (fixed-return bars)
@@ -288,15 +288,7 @@ export function SpendingStabilityChart({
               return (
                 <div className="bg-surface-primary rounded-lg border p-2 text-xs shadow-lg">
                   <div className="mb-1 font-medium">
-                    {d.year}
-                    {agesInYear(Number(d.year)).map((p) => (
-                      <span
-                        key={p.name}
-                        className="text-muted ml-2 font-normal"
-                      >
-                        {p.name}: {p.age}
-                      </span>
-                    ))}
+                    {yearText(Number(d.year))}
                   </div>
                   <div className="flex justify-between gap-4">
                     <span className="text-muted">vs {baselineLabel}:</span>

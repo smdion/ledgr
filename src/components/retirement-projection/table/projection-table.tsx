@@ -393,7 +393,6 @@ export function ProjectionTable({
                       decumOverrideNotes={decumOverrideNotes}
                       salaryOverrideNotes={salaryOverrideNotes}
                       budgetOverrideNotes={budgetOverrideNotes}
-                      people={people}
                       simulationCellOpts={simulationCellOpts}
                     />
                   );

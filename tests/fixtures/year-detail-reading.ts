@@ -77,7 +77,10 @@ export const BASELINE = {
     salaryAnnualIncrease: "0.03",
     withdrawalStrategy: "fixed",
   },
-  perPersonSettings: [],
+  perPersonSettings: [
+    { name: "Alex", birthYear: 1985 },
+    { name: "Sam", birthYear: 1989 },
+  ],
 };
 
 /** The reading for `year`, with the run cached or not. */

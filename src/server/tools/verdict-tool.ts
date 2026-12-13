@@ -3,7 +3,7 @@
 import { z } from "zod/v4";
 import { PLAN_VERDICT_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import type { PlanVerdictReading } from "@/lib/pure/retirement/plan-verdict-reading";
-import { figure, RATES } from "./figures";
+import { figure, planYearFigure, RATES } from "./figures";
 import { defineTool } from "./registry";
 import {
   FAILURE_REASONS,
@@ -20,7 +20,7 @@ function projectionOf({ baseline }: PlanVerdictReading) {
     holds: figure(baseline.holds, M.holds),
     ...(failure && {
       failure: {
-        year: figure(failure.year, M.failureYear),
+        ...planYearFigure(failure, M.failureYear),
         reason: figure(FAILURE_REASONS[failure.reason], M.failureReason),
       },
     }),
@@ -40,7 +40,7 @@ function simulationOf({ simulated }: PlanVerdictReading) {
     bar: figure(simulated.bar, S.bar),
     ...(failure && {
       failure: {
-        year: figure(failure.year, S.failureYear),
+        ...planYearFigure(failure, S.failureYear),
         reason:
           failure.reason &&
           figure(FAILURE_REASONS[failure.reason], S.failureReason),

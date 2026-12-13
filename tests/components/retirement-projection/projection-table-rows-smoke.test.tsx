@@ -138,7 +138,6 @@ function renderDecum(year: number) {
             state={state}
             isPhaseTransition={false}
             hasOverride={false}
-            people={people}
             simulationCellOpts={mcCellOpts(state)}
           />
         </tbody>
@@ -170,8 +169,8 @@ describe("AccumulationRow smoke", () => {
     expect(cells[1]).toHaveTextContent("SAVE");
     expect(row).not.toHaveTextContent("DRAW");
     expect(cells[2]).toHaveTextContent(formatCurrency(yr.projectedSalary));
-    // The year cell's tooltip names each person's age that year.
-    expect(tooltipOf(cells[0]!)).toContain("Ann: 51");
+    // The year cell's tooltip writes the year with each person's age.
+    expect(tooltipOf(cells[0]!)).toContain("2027 (Ann 51, Bo 51)");
   });
 
   it("a gap year: Bo's pay only, and the accounts pay in (SAVE + DRAW)", () => {

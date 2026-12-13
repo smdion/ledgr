@@ -144,26 +144,23 @@ export function TaxRoomRow({ taxAdvSpace }: { taxAdvSpace: number }) {
 export function SimulatedSuccessRow({ reading }: { reading?: PlanVerdict }) {
   const run =
     reading && "successRate" in reading.simulated ? reading.simulated : null;
+  if (!run) return null;
   return (
-    <>
-      {run && (
-        <div className="flex justify-between">
-          <span className="text-muted">
-            Simulated success
-            <HelpTip
-              text="The share of simulated market outcomes in which your projection doesn't run out of money, from the last Simulation you ran on the Retirement page. Not re-run automatically from the dashboard — visit the Retirement page's Projection Health tab to refresh it."
-              learnMoreHref={focusHref({ topic: "planHealth" })}
-            />
-          </span>
-          <FocusLink
-            focus={{ topic: "planHealth" }}
-            className={`font-medium hover:underline ${SIMULATION_TONE_CLASS[run.tone].cardText}`}
-          >
-            {formatSuccessPercent(run.successRate)}
-          </FocusLink>
-        </div>
-      )}
-    </>
+    <div className="flex justify-between">
+      <span className="text-muted">
+        Simulated success
+        <HelpTip
+          text="The share of simulated market outcomes in which your projection doesn't run out of money, from the last Simulation you ran on the Retirement page. Not re-run automatically from the dashboard — visit the Retirement page's Projection Health tab to refresh it."
+          learnMoreHref={focusHref({ topic: "planHealth" })}
+        />
+      </span>
+      <FocusLink
+        focus={{ topic: "planHealth" }}
+        className={`font-medium hover:underline ${SIMULATION_TONE_CLASS[run.tone].cardText}`}
+      >
+        {formatSuccessPercent(run.successRate)}
+      </FocusLink>
+    </div>
   );
 }
 
@@ -186,6 +183,7 @@ export function DurationRow({
         <FocusLink
           focus={{ topic: "projectionYear", year: failure.year }}
           className="font-medium text-red-600 hover:underline"
+          title={failure.label}
         >
           {failure.reason === "depleted"
             ? `Runs out ${failure.year}`

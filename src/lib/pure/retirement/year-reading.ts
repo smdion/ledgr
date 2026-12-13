@@ -6,6 +6,7 @@ import {
   type SalaryRaises,
 } from "@/lib/pure/household/raise-rates";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import type { PlanYear } from "@/lib/utils/plan-year";
 import {
   clampInflationRate,
   clampPostRetirementRaise,
@@ -29,9 +30,7 @@ export type YearRate = {
   simMedian: number | null;
 };
 
-export type YearReading = {
-  year: number;
-  ages: { name: string; age: number }[];
+export type YearReading = PlanYear & {
   retired: boolean;
   /** The fixed-return plan's balance at the year's end. */
   fixedReturnPlan: number;
@@ -107,8 +106,8 @@ export function yearReadingsOf(plan: {
     withdrawalStrategy: string;
   };
   perPersonSettings: Parameters<typeof salaryRaises>[1];
-  /** Each person's age in a year, by name. */
-  agesInYear: (year: number) => { name: string; age: number }[];
+  /** A year with every person's age, by `planYear`. */
+  planYearOf: (year: number) => PlanYear;
   years: readonly EngineYearProjection[];
 }) {
   const { settings, years } = plan;
@@ -167,8 +166,7 @@ export function yearReadingsOf(plan: {
           ]
         : [];
     return {
-      year,
-      ages: plan.agesInYear(year),
+      ...plan.planYearOf(year),
       retired,
       fixedReturnPlan: shown(view.personBalance ?? rowTotal(yearRow)),
       simulated: band

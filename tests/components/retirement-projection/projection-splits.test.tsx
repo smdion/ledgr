@@ -153,7 +153,9 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     deflate: (v: number) => v,
     ageLabel: (age: number) => `Age ${age}`,
     yearOfAge: (age: number) => 1960 + age,
-    agesInYear: () => [],
+    planPeople: [],
+    planYearOf: (year: number) => ({ year, ages: [], label: String(year) }),
+    yearText: (year: number) => String(year),
     primaryName: undefined,
 
     // View state
@@ -707,7 +709,7 @@ describe("ReportControls", () => {
     const { ReportControls } =
       await import("@/components/retirement-projection/projection-card/report-controls");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    render(<ReportControls state={state} people={[]} report={report as any} />);
+    render(<ReportControls state={state} report={report as any} />);
   }
 
   it("holds the print row, disabled, while the engine loads", async () => {

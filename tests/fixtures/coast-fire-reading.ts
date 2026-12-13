@@ -35,7 +35,7 @@ export function coastFireReadingFor(
           : null,
         notes: [],
       },
-      asOf: { year: 2026, age: 46 },
+      plan: { asOf: { year: 2026, age: 46 }, people: [] },
     },
     {
       result: simulated

@@ -46,7 +46,13 @@ export function planVerdictReadingFor(
   successRate: number | undefined,
 ) {
   return planVerdictReadingOf(
-    { result: projectionRows(runsOutAt) },
+    {
+      result: projectionRows(runsOutAt),
+      perPersonSettings: [
+        { name: "Alex", birthYear: 1966 },
+        { name: "Sam", birthYear: 1969 },
+      ],
+    },
     {
       result: successRate === undefined ? null : simulationRun(successRate),
       computedAt: successRate === undefined ? null : "2026-01-01T00:00:00Z",

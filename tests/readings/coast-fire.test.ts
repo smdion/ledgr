@@ -24,8 +24,13 @@ const reading = coastFireReadingOf(
       },
       notes: [],
     },
-    asOf: { year: 2026, age: 39 },
-    person: "Alex",
+    plan: {
+      asOf: { year: 2026, age: 39 },
+      people: [
+        { name: "Alex", birthYear: 1987 },
+        { name: "Sam", birthYear: 1991 },
+      ],
+    },
   },
   {
     result: {

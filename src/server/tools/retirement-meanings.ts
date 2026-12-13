@@ -61,6 +61,12 @@ export const RETIREMENT_MEANINGS = {
       "The first year of withdrawals: the year the last person with a job retires. Not each person's own retirement year.",
     calculation: "ENG-04",
   },
+  firstSpendingYear: {
+    label: "Year 1 of the sustainable withdrawal",
+    means:
+      "The first year that spends from retirement money: the year the sustainable withdrawal is for.",
+    calculation: "ENG-26",
+  },
   retirementYear: {
     label: "Planned retirement year",
     means:
@@ -230,10 +236,10 @@ export const COAST_MEANINGS = {
     glossary: "Coast FIRE",
     calculation: "ENG-31",
   },
-  age: {
-    label: "Age that year",
+  todayYear: {
+    label: "Contributions could stop",
     means:
-      "The named person's age in that year: the primary person, whose ages the plan runs on.",
+      "Today: contributions could stop now. This is the plan's first year.",
     calculation: "ENG-31",
   },
   successRate: {

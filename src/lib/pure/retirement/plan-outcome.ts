@@ -109,17 +109,20 @@ export function dominantFailureReason(
   return rates[best] > 0 ? best : null;
 }
 
-/** How a failed plan reads in text, by reason ("runs out at 79", "falls
- *  short at 56 — money locked by early-withdrawal penalties"). Null when
- *  the plan holds. */
-export function describePlanFailure(outcome: PlanOutcome): string | null {
+/** How a failed plan reads in text, by reason, its year written by `yearText` ("runs out in
+ *  2052 (Alex 79, Sam 75)"). Null when the plan holds. */
+export function describePlanFailure(
+  outcome: PlanOutcome,
+  yearText: (year: number) => string,
+): string | null {
   if (outcome.succeeded) return null;
+  const when = yearText(outcome.failureYear);
   switch (outcome.failureReason) {
     case "depleted":
-      return `runs out at age ${outcome.failureAge}`;
+      return `runs out in ${when}`;
     case "penaltyGap":
-      return `falls short at age ${outcome.failureAge} — money locked by early-withdrawal penalties`;
+      return `falls short in ${when} — money locked by early-withdrawal penalties`;
     case "shortfall":
-      return `can't fully fund spending at age ${outcome.failureAge}`;
+      return `can't fully fund spending in ${when}`;
   }
 }

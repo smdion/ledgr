@@ -26,9 +26,11 @@ const baseInput: Parameters<typeof CoastFireCard>[0]["input"] = {
 const sustainable = { withdrawalToday: 40000, expensesToday: 45000 };
 const when = (age: number) => ({
   year: 1980 + age,
-  person: "Alex",
-  age,
-  label: `${1980 + age} (Alex, ${age})`,
+  ages: [
+    { person: "Alex", age },
+    { person: "Sam", age: age - 3 },
+  ],
+  label: `${1980 + age} (Alex ${age}, Sam ${age - 3})`,
 });
 const ranAt = "2026-01-01T00:00:00.000Z";
 const simulated = (
@@ -107,7 +109,7 @@ describe("CoastFireCard", () => {
     readingIs();
     render(<CoastFireCard input={baseInput} />);
     expect(
-      screen.getByText("Fixed-return plan: 2032 (Alex, 52)"),
+      screen.getByText("Fixed-return plan: 2032 (Alex 52, Sam 49)"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/^\$40,000.*\/yr sustainable$/),
@@ -123,9 +125,9 @@ describe("CoastFireCard", () => {
       simulatedAnswer: when(55),
     });
     render(<CoastFireCard input={baseInput} onRunSimulation={() => {}} />);
-    expect(screen.getByText("2035 (Alex, 55)")).toBeInTheDocument();
+    expect(screen.getByText("2035 (Alex 55, Sam 52)")).toBeInTheDocument();
     expect(
-      screen.getByText(/needs 2035 \(Alex, 55\) for 90%/),
+      screen.getByText(/needs 2035 \(Alex 55, Sam 52\) for 90%/),
     ).toBeInTheDocument();
     expect(screen.getByText(/Simulated, last run/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
@@ -156,7 +158,7 @@ describe("CoastFireCard", () => {
       stopTodayGap: { rate: 0.3, shortfallToday: 12000 },
     });
     render(<CoastFireCard input={baseInput} />);
-    expect(screen.getByText("2028 (Alex, 48)").className).toContain(
+    expect(screen.getByText("2028 (Alex 48, Sam 45)").className).toContain(
       "text-yellow-500",
     );
     expect(
@@ -208,7 +210,9 @@ describe("CoastFireCard", () => {
     });
     render(<CoastFireCard input={baseInput} />);
     expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-500");
-    expect(screen.getByText(/— needs 2035 \(Alex, 55\)$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/— needs 2035 \(Alex 55, Sam 52\)$/),
+    ).toBeInTheDocument();
     expect(screen.queryByText("✓")).toBeNull();
   });
 

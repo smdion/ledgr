@@ -16,6 +16,7 @@ import {
 } from "@/lib/pure/simulation/dollars";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { filterYearByParentCategory } from "./parent-category-filter";
 import { yearReadingsOf } from "./year-reading";
 
@@ -27,7 +28,8 @@ export type YearDetailBaseline =
   | {
       result: Pick<ProjectionResult, "projectionByYear">;
       settings: Plan["settings"];
-      perPersonSettings: Plan["perPersonSettings"];
+      perPersonSettings: NonNullable<Plan["perPersonSettings"]> &
+        readonly PlanPerson[];
     }
   | { result: null; notConfigured?: "no_return_rate" };
 
@@ -80,8 +82,7 @@ export function yearDetailReadingOf(
   const readingOf = yearReadingsOf({
     settings: baseline.settings,
     perPersonSettings: baseline.perPersonSettings,
-    // Surfaces that show ages add them; the reading names the year only.
-    agesInYear: () => [],
+    planYearOf: (at) => planYear(at, baseline.perPersonSettings),
     years,
   });
   const deflator = runDeflator(

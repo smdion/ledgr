@@ -5,6 +5,7 @@ import { successPercentPoints } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { SIMULATION_TONE_CLASS } from "@/lib/config/simulation-tones";
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
+import type { PlanYear } from "@/lib/utils/plan-year";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard } from "./kpi-card";
 
@@ -67,7 +68,7 @@ export function CompactRing({
 export type Survival = {
   successRate: number;
   tone: keyof typeof SIMULATION_TONE_CLASS;
-  failure: { reason: PlanFailureReason | null; year: number } | null;
+  failure: (PlanYear & { reason: PlanFailureReason | null }) | null;
 } | null;
 
 export function PortfolioSurvivalCard({
@@ -121,7 +122,10 @@ export function PortfolioSurvivalCard({
               tone={survival.tone}
               size={68}
             />
-            <div className="text-micro text-faint">
+            <div
+              className="text-micro text-faint"
+              title={survival.failure?.label}
+            >
               {survival.failure
                 ? `${survival.failure.reason === "depleted" ? "runs out" : "falls short"} ~${survival.failure.year}`
                 : `through ${lastYear ?? "?"}`}

@@ -3,7 +3,7 @@
 import { z } from "zod/v4";
 import { WITHDRAWAL_ABSENT } from "@/lib/config/display-labels/withdrawal";
 import type { WithdrawalReading } from "@/lib/pure/retirement/withdrawal-reading";
-import { figure } from "./figures";
+import { figure, planYearFigure } from "./figures";
 import { defineTool } from "./registry";
 import {
   notReady,
@@ -13,7 +13,10 @@ import {
 
 /** Year 1's withdrawal at fixed returns, or why there's none. */
 function yearOneOf({ yearOne }: WithdrawalReading) {
-  if (!("absent" in yearOne)) return figure(yearOne, M.sustainableWithdrawal);
+  if (!("absent" in yearOne)) {
+    const { year, nominal, today } = yearOne;
+    return figure({ year, nominal, today }, M.sustainableWithdrawal);
+  }
   return yearOne.absent === "noSpendingYear"
     ? { ...yearOne, says: WITHDRAWAL_ABSENT.noSpendingYear }
     : yearOne;
@@ -46,6 +49,9 @@ export const retirementWithdrawal = defineTool({
     return {
       ready: true as const,
       sustainableWithdrawal: yearOneOf(reading),
+      ...(!("absent" in yearOne) && {
+        firstSpendingYear: planYearFigure(yearOne, M.firstSpendingYear),
+      }),
       simulated: simulatedOf(reading),
     };
   },

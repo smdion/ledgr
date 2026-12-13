@@ -5,7 +5,11 @@ import type { YearReading } from "@/lib/pure/retirement/year-reading";
 
 const reading: YearReading = {
   year: 2040,
-  ages: [{ name: "Alex", age: 60 }],
+  ages: [
+    { person: "Alex", age: 60 },
+    { person: "Sam", age: 57 },
+  ],
+  label: "2040 (Alex 60, Sam 57)",
   retired: false,
   fixedReturnPlan: 900_000,
   simulated: {
@@ -28,6 +32,13 @@ const tooltip = (showRuns: boolean) =>
       strategyEvent={undefined}
     />,
   );
+
+describe("ProjectionYearTooltip", () => {
+  it("heads the box with the year and every person's age", () => {
+    tooltip(false);
+    expect(screen.getByText("2040 (Alex 60, Sam 57)")).toBeInTheDocument();
+  });
+});
 
 describe("ProjectionYearTooltip example runs", () => {
   it("with the switch on, the year box adds the three runs' balances", () => {

@@ -11,9 +11,16 @@ import { contractBreaks, shapedBy } from "./contract";
 const reading = {
   leads: "simulated",
   verdict: { kind: "stopTodayFails" },
-  when: { year: 2035, person: "Alex", age: 55, label: "2035 (Alex, 55)" },
+  when: {
+    year: 2035,
+    ages: [
+      { person: "Alex", age: 55 },
+      { person: "Sam", age: 51 },
+    ],
+    label: "2035 (Alex 55, Sam 51)",
+  },
   sentence:
-    "Stopping today fails in the Simulation; contributions could stop in 2035 (Alex, 55)",
+    "Stopping today fails in the Simulation; contributions could stop in 2035 (Alex 55, Sam 51)",
   baselineAnswer: "today",
 };
 
@@ -37,8 +44,14 @@ const passedThrough = (out: Read) => ({
   verdict: out.verdict.kind,
   when: {
     year: { value: out.when.year, means: "the year" },
-    person: { untrusted: out.when.person },
-    age: { value: out.when.age, means: "their age" },
+    ages: {
+      value: out.when.ages.map((p) => ({
+        ...p,
+        person: { untrusted: p.person },
+      })),
+      means: "everyone's age",
+    },
+    written: { untrusted: out.when.label },
   },
   pageSays: { untrusted: out.sentence },
 });

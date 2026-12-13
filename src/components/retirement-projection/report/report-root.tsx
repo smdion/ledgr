@@ -7,6 +7,7 @@ import type { PerPersonSettings } from "@/components/retirement/sections/types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { buildReportNarrative } from "@/lib/pure/advice/report";
 import type { ReportCoastFire } from "@/lib/pure/advice/report/executive-summary";
+import type { PlanPerson } from "@/lib/utils/plan-year";
 import { ReportCover } from "./report-cover";
 import { ReportExecutiveSummarySection } from "./report-executive-summary";
 import { ReportStrategyNarrativeSection } from "./report-strategy-narrative";
@@ -25,7 +26,7 @@ export function ReportRoot({
   mcResult,
   deflate,
   coastFire,
-  peopleNames,
+  planPeople,
   generatedAt,
   engineSettings,
   perPersonSettings,
@@ -35,7 +36,7 @@ export function ReportRoot({
   mcResult: MonteCarloResult;
   deflate: (value: number, year: number) => number;
   coastFire: ReportCoastFire;
-  peopleNames: string[];
+  planPeople: readonly PlanPerson[];
   generatedAt: Date;
   engineSettings: ReportEngineSettings;
   perPersonSettings?: NonNullable<PerPersonSettings>;
@@ -44,13 +45,14 @@ export function ReportRoot({
   const narrative = buildReportNarrative(projectionResult, mcResult, {
     deflate,
     coastFire,
+    planPeople,
     bracketOptimizerResult,
   });
 
   return (
     <div>
       <ReportCover
-        peopleNames={peopleNames}
+        peopleNames={planPeople.map((p) => p.name)}
         generatedAt={generatedAt}
         verdict={narrative.executiveSummary.verdict}
       />

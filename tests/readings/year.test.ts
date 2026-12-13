@@ -29,7 +29,16 @@ describe("year_detail meets the reading contract", () => {
       simulation: { absent: "notRun" },
     });
     expect(unexplainedFigures(shaped)).toEqual([]);
-    expect(JSON.stringify(shaped)).not.toMatch(/"(age|ages)":/);
+    // A plan-wide year carries every person's age.
+    expect(shaped).toMatchObject({
+      ages: {
+        value: [
+          { person: { untrusted: "Alex" }, age: 46 },
+          { person: { untrusted: "Sam" }, age: 42 },
+        ],
+      },
+      written: { untrusted: `${ASKED_YEAR} (Alex 46, Sam 42)` },
+    });
   });
 
   it("with a run, the Simulation leads with its median, band and example runs in both dollars", async () => {

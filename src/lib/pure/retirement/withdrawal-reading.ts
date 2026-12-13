@@ -7,6 +7,11 @@ import { firstSpendingYear } from "./spending-years";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { roundToCents } from "@/lib/utils/math";
+import {
+  planYear,
+  type PlanPerson,
+  type PlanYear,
+} from "@/lib/utils/plan-year";
 
 type Projected = Pick<
   ProjectionResult,
@@ -28,11 +33,10 @@ export type WithdrawalPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
-/** The Projection at fixed returns, or why it isn't set up. */
-export type WithdrawalBaseline = {
-  result: Projected | null;
-  notConfigured?: "no_return_rate";
-};
+/** The Projection at fixed returns with the people it ran on, or why it isn't set up. */
+export type WithdrawalBaseline =
+  | { result: Projected; perPersonSettings: readonly PlanPerson[] }
+  | { result: null; notConfigured?: "no_return_rate" };
 
 /**
  * The sustainable withdrawal in the first year that spends, in that year's dollars and in
@@ -55,7 +59,7 @@ type NoYearOne =
   | { absent: "noSpendingYear" };
 
 type ProjectionFigure =
-  NoYearOne | { year: number; nominal: number; today: number };
+  NoYearOne | (PlanYear & { nominal: number; today: number });
 
 type SimulationFigure =
   | NoYearOne
@@ -68,7 +72,11 @@ function projectionFigure(baseline: WithdrawalBaseline): ProjectionFigure {
     return { absent: "notConfigured", why: baseline.notConfigured ?? null };
   const yearOne = yearOneWithdrawal(baseline.result);
   if (!yearOne) return { absent: "noSpendingYear" };
-  return { ...yearOne, today: roundToCents(yearOne.today) };
+  return {
+    ...yearOne,
+    ...planYear(yearOne.year, baseline.perPersonSettings),
+    today: roundToCents(yearOne.today),
+  };
 }
 
 function simulationFigure(peek: WithdrawalPeek): SimulationFigure {

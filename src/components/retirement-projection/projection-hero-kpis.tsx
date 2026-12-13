@@ -54,8 +54,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         (yearRow) => yearRow.age === engineSettings.retirementAge,
       );
   const retPt = retYear ? getPersonYearTotals(retYear) : null;
-  // The household's figure is the engine's retirement money — the same one
-  // the dashboard shows (baselineNestEgg); a person filter shows theirs.
+  // The engine's retirement money (baselineNestEgg, as the dashboard); a person filter shows theirs.
   const household = baselineNestEgg(
     result.projectionByYear,
     alreadyRetired ? currentAge : engineSettings.retirementAge,
@@ -85,9 +84,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
     : null;
-  // One rule for simulated vs baseline (nest-egg-display.ts, shared with
-  // the dashboard): a person filter shows the baseline — the simulation is
-  // the whole household's.
+  // One rule for simulated vs baseline (nest-egg-display.ts, shared with the dashboard): a
+  // person filter shows the baseline, since the Simulation is the whole household's.
   const nestEggDisplay = simulatedOrBaseline({
     bands: simulationBands,
     baseline: nestEgg,
@@ -108,8 +106,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     baseline: lastYear
       ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
       : 0,
-    // The last projected year, the plan's end age: the same row the
-    // baseline came from.
+    // The last projected year, the plan's end age: the baseline's own row.
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
   });
@@ -151,7 +148,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           tone: simulationRateTone(simulation.successRate),
           failure: failureAge && {
             reason: dominantFailureReason(simulation.failureReasonRates),
-            year: yearOfAge(Math.round(failureAge.median)),
+            ...state.planYearOf(yearOfAge(Math.round(failureAge.median))),
           },
         }
       : verdict && "successRate" in verdict.simulated
@@ -290,7 +287,10 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         <div className="text-primary text-xl font-bold tabular-nums">
           {formatCurrency(nestEgg)}
         </div>
-        <div className="text-caption text-faint mt-1">
+        <div
+          className="text-caption text-faint mt-1"
+          title={retYear && state.yearText(retYear.year)}
+        >
           {alreadyRetired
             ? `${result.projectionByYear[0]?.year} (today's $)`
             : `In ${yearOfAge(engineSettings.retirementAge)}`}

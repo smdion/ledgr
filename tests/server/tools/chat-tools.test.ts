@@ -101,7 +101,7 @@ describe("the chat's tools", () => {
       });
   });
 
-  it("answer a set-up household with summaries, years and no ages", async () => {
+  it("answer a set-up household with summaries and years", async () => {
     const { db, ctx } = await household();
     const { personId, perfAcctId } = seedStandardDataset(db);
     db.insert(schema.retirementSettings)
@@ -130,19 +130,28 @@ describe("the chat's tools", () => {
     for (const name of TOOL_NAMES)
       expect(answers[name], name).toMatchObject({ ok: true });
     const text = JSON.stringify(answers);
-    expect(text).not.toMatch(/"(age|averageAge|primaryBirthYear)":/);
+    // Ages go out only as a reading's year gives them, each person's by name.
+    expect(text).not.toMatch(/"(averageAge|primaryBirthYear)":/);
     expect(text).not.toContain("projectionByYear");
 
     expect(answers.project_retirement).toMatchObject({
       content: {
         ready: true,
         run: expect.stringContaining("Not the Simulation"),
-        withdrawalsStart: { value: expect.any(Number) },
+        withdrawalsStart: {
+          year: { value: expect.any(Number) },
+          written: {
+            untrusted: expect.stringMatching(/^\d{4} \(Test Person \d+\)$/),
+          },
+        },
         people: {
           rows: [
             {
               name: { untrusted: "Test Person" },
               retirementYear: expect.any(Number),
+              written: {
+                untrusted: expect.stringMatching(/^\d{4} \(Test Person \d+\)$/),
+              },
               salaryRaise: 0.03,
             },
           ],
@@ -271,8 +280,13 @@ describe("the chat's tools", () => {
           },
           notes: [],
         },
-        asOf: { year: 2026, age: 39 },
-        person: "Alex",
+        plan: {
+          asOf: { year: 2026, age: 39 },
+          people: [
+            { name: "Alex", birthYear: 1987 },
+            { name: "Sam", birthYear: 1991 },
+          ],
+        },
       },
       {
         result: {
@@ -292,18 +306,39 @@ describe("the chat's tools", () => {
       ready: true,
       pageSays: {
         untrusted:
-          "Stopping today fails in the Simulation; contributions could stop in 2033 (Alex, 46)",
+          "Stopping today fails in the Simulation; contributions could stop in 2033 (Alex 46, Sam 42)",
       },
       leads: "simulated",
       verdict: "stopTodayFails",
       when: {
         year: { value: 2033, label: "Contributions could stop in" },
-        person: { untrusted: "Alex" },
-        age: { value: 46 },
+        written: { untrusted: "2033 (Alex 46, Sam 42)" },
       },
-      baseline: { answer: "today", sustainableWithdrawal: { value: 40000 } },
+      // Each answer, today included, carries its year and everyone's age.
+      baseline: {
+        answer: {
+          stops: "today",
+          year: { value: 2026 },
+          ages: {
+            value: [
+              { person: { untrusted: "Alex" }, age: 39 },
+              { person: { untrusted: "Sam" }, age: 35 },
+            ],
+          },
+          written: { untrusted: "2026 (Alex 39, Sam 35)" },
+        },
+        sustainableWithdrawal: { value: 40000 },
+      },
       simulation: {
-        answer: { year: { value: 2033 } },
+        answer: {
+          year: { value: 2033 },
+          ages: {
+            value: [
+              { person: { untrusted: "Alex" }, age: 46 },
+              { person: { untrusted: "Sam" }, age: 42 },
+            ],
+          },
+        },
         stopNowSuccessRate: { value: 0.65 },
       },
     });

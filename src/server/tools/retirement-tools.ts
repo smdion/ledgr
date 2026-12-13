@@ -15,9 +15,16 @@ import {
 } from "@/lib/pure/simulation/inflation-rate";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
+import { planYear } from "@/lib/utils/plan-year";
+import {
+  figure,
+  planYearFigure,
+  RATES,
+  STATE_TAX_LEFT_OUT,
+  table,
+} from "./figures";
 import { planInput } from "./plan-input";
-import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
+import { LABEL_LIMIT, NOTE_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 import {
   notReady,
@@ -62,15 +69,25 @@ export const projectRetirement = defineTool({
       run: RUN,
       rates: RATES,
       notIncluded: [...PROJECTION_LEFT_OUT, STATE_TAX_LEFT_OUT],
-      withdrawalsStart: figure(settings.retirementYear, M.withdrawalsStart),
+      withdrawalsStart: planYearFigure(
+        planYear(settings.retirementYear, perPersonSettings),
+        M.withdrawalsStart,
+      ),
       people: table(
         { retirementYear: M.retirementYear, salaryRaise: M.salaryRaise },
-        perPersonSettings.map((p) => ({
-          name: untrusted(p.name, LABEL_LIMIT),
+        perPersonSettings.map((p) => {
           // As householdTimeline's retirementYearByPerson.
-          retirementYear: p.birthYear + p.retirementAge,
-          salaryRaise: toNumberOrNull(p.salaryAnnualIncrease) ?? "not set",
-        })),
+          const retires = planYear(
+            p.birthYear + p.retirementAge,
+            perPersonSettings,
+          );
+          return {
+            name: untrusted(p.name, LABEL_LIMIT),
+            retirementYear: retires.year,
+            written: untrusted(retires.label, NOTE_LIMIT),
+            salaryRaise: toNumberOrNull(p.salaryAnnualIncrease) ?? "not set",
+          };
+        }),
       ),
       retirementBalanceAtStart:
         atStart &&

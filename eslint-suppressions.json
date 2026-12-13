@@ -2166,7 +2166,7 @@
   },
   "src/components/retirement-projection/table/projection-table-decum-row.model.ts": {
     "ratchet/no-abbreviation": {
-      "count": 10
+      "count": 9
     },
     "ratchet/no-config-reach-through": {
       "count": 1

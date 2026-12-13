@@ -87,6 +87,7 @@ function narrativeFor(projectionByYear: unknown[]) {
   } as unknown as ProjectionResult;
   return buildReportNarrative(projectionResult, mcResult, {
     deflate: noopDeflate,
+    planPeople: [],
   });
 }
 

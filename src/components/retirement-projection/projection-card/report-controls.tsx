@@ -7,11 +7,9 @@ import type { useProjectionReport } from "./use-projection-report";
 
 export function ReportControls({
   state,
-  people,
   report,
 }: {
   state: ProjectionState;
-  people: { id: number; name: string }[] | undefined;
   report: ReturnType<typeof useProjectionReport>;
 }) {
   const {
@@ -20,7 +18,6 @@ export function ReportControls({
     runMonteCarlo,
     mcQuery,
     deflate,
-    enginePeople,
     engineSettings,
     enginePerPersonSettings,
     bracketOptimizerResult,
@@ -75,7 +72,7 @@ export function ReportControls({
             mcResult={mcQuery.data.result}
             deflate={deflate}
             coastFire={reportCoastFire(state)}
-            peopleNames={(people ?? enginePeople ?? []).map((p) => p.name)}
+            planPeople={state.planPeople}
             generatedAt={new Date()}
             engineSettings={engineSettings}
             perPersonSettings={enginePerPersonSettings}

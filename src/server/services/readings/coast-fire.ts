@@ -19,7 +19,7 @@ import { peekCoastFireRun } from "./simulation-cache";
 type Ctx = Parameters<typeof peekCoastFireRun>[0];
 type CoastFireInput = Parameters<typeof peekCoastFireRun>[1];
 /** Baseline's answer at fixed returns, with its setup notes, the plan's first row and its
- *  primary person. */
+ *  people. */
 async function runBaseline(
   ctx: Ctx,
   input: CoastFireInput,
@@ -44,11 +44,13 @@ async function runBaseline(
       result: findCoastFireAge(engineInput),
       notes: setupNotes([engineInput], snapshotPickRunNotes(data)),
     },
-    asOf: {
-      year: engineInput.asOfDate.getFullYear(),
-      age: engineInput.currentAge,
+    plan: {
+      asOf: {
+        year: engineInput.asOfDate.getFullYear(),
+        age: engineInput.currentAge,
+      },
+      people: payload.perPersonSettings,
     },
-    person: payload.primaryPerson.name,
   };
 }
 

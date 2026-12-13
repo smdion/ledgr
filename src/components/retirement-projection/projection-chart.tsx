@@ -69,7 +69,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     isPersonFiltered,
     personFilterName,
     getPersonYearTotals,
-    agesInYear,
+    planYearOf,
     deflate,
     simulationBandsByYear,
     mcPrefetchQuery,
@@ -91,7 +91,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   const readingOf = yearReadingsOf({
     settings: engineSettings,
     perPersonSettings: state.enginePerPersonSettings,
-    agesInYear,
+    planYearOf,
     years,
   });
   const retirementIndex = years.findIndex((y) => y.phase === "decumulation");

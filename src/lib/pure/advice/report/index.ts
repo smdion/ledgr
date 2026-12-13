@@ -14,6 +14,7 @@ import { buildWatchlist } from "./aca-irmaa-narrative";
 import { buildActionItems } from "./action-items";
 import { buildYearTableRows } from "./year-table";
 import type { ReportNarrative } from "./types";
+import type { PlanPerson } from "@/lib/utils/plan-year";
 /**
  * The full advisor-report narrative. Call only after `checkReportGate` passes: it guarantees
  * the fresh `mcResult` this requires.
@@ -24,11 +25,13 @@ export function buildReportNarrative(
   opts: {
     deflate: (value: number, year: number) => number;
     coastFire?: ReportCoastFire;
+    planPeople: readonly PlanPerson[];
     bracketOptimizerResult?: BracketOptimizerResult | null;
   },
 ): ReportNarrative {
   const executiveSummary = buildExecutiveSummary(projectionResult, mcResult, {
     coastFire: opts.coastFire,
+    planPeople: opts.planPeople,
   });
 
   const decumulationYears = projectionResult.projectionByYear.filter(

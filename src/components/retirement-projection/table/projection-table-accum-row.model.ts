@@ -3,6 +3,7 @@
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { TipColor, TooltipLineItem } from "../types";
 import type { ProjectionState } from "../projection-table-types";
+import type { PlanYear } from "@/lib/utils/plan-year";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -105,21 +106,15 @@ export function gapDrawnItems(
   return items;
 }
 
-/** Each person's age in this year. */
+/** A row's year with every person's age, as every surface writes it; none with no people. */
 export function yearAgesTooltip(
-  people: { id: number; name: string; birthYear: number }[] | undefined,
-  enginePeople: ProjectionState["enginePeople"],
+  year: PlanYear,
   renderTooltip: ProjectionState["renderTooltip"],
-  yearRow: EngineAccumulationYear,
 ) {
-  const pp = people ?? enginePeople;
-  if (!pp || pp.length === 0) return undefined;
+  if (year.ages.length === 0) return undefined;
   return renderTooltip({
     kind: "info",
-    lines: pp.map((p) => ({
-      text: `${p.name}: ${yearRow.year - p.birthYear}`,
-      style: "header" as const,
-    })),
+    lines: [{ text: year.label, style: "header" }],
   });
 }
 

@@ -213,24 +213,6 @@ export function totalWithdrawalItems(
   return items;
 }
 
-/** Each person's age in this year. */
-export function decumYearAgesTooltip(
-  people: { id: number; name: string; birthYear: number }[] | undefined,
-  enginePeople: ProjectionState["enginePeople"],
-  renderTooltip: ProjectionState["renderTooltip"],
-  yearRow: EngineDecumulationYear,
-) {
-  const pp = people ?? enginePeople;
-  if (!pp || pp.length === 0) return undefined;
-  return renderTooltip({
-    kind: "info",
-    lines: pp.map((p) => ({
-      text: `${p.name}: ${yearRow.year - p.birthYear}`,
-      style: "header" as const,
-    })),
-  });
-}
-
 /** A category cell's color: green when lump sums outweigh the draw. */
 export function categoryCellColor(
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],

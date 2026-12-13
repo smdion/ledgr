@@ -206,7 +206,7 @@ export function ContributionMethodologySection({
                 >
                   Full methodology &rarr;
                 </button>
-                {renderPlanFailure(result)}
+                {renderPlanFailure(result, state.yearText)}
               </div>
               <div className="rounded-lg border border-green-100 bg-green-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
@@ -282,11 +282,14 @@ function renderMatchNote(
 }
 
 /** The plan's failure line, when the plan runs out. */
-function renderPlanFailure(result: NonNullable<ProjectionState["result"]>) {
+function renderPlanFailure(
+  result: NonNullable<ProjectionState["result"]>,
+  yearText: ProjectionState["yearText"],
+) {
   const outcome = assessPlan(result);
   return outcome.succeeded ? null : (
     <div className="mt-2 border-t border-amber-100 pt-1.5 font-medium text-red-600">
-      The projection {describePlanFailure(outcome)} ({outcome.failureYear})
+      The projection {describePlanFailure(outcome, yearText)}
     </div>
   );
 }

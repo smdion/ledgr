@@ -24,7 +24,14 @@ describe("planVerdictReadingOf", () => {
     expect(reading.simulated).toMatchObject({
       meetsBar: false,
       tone: "amber",
-      failure: { age: 82, year: 2048, reason: "depleted" },
+      failure: {
+        year: 2048,
+        ages: [
+          { person: "Alex", age: 82 },
+          { person: "Sam", age: 79 },
+        ],
+        reason: "depleted",
+      },
     });
   });
 
@@ -33,7 +40,14 @@ describe("planVerdictReadingOf", () => {
     expect(reading.verdict.kind).toBe("needsAttention");
     expect(reading.baseline).toMatchObject({
       holds: false,
-      failure: { year: 2046, age: 80, reason: "depleted" },
+      failure: {
+        year: 2046,
+        ages: [
+          { person: "Alex", age: 80 },
+          { person: "Sam", age: 77 },
+        ],
+        reason: "depleted",
+      },
     });
   });
 
@@ -54,7 +68,7 @@ describe("planVerdictReadingOf", () => {
 
   it("names a Simulation that isn't set up, never pointing at a run", () => {
     const reading = planVerdictReadingOf(
-      { result: projectionRows() },
+      { result: projectionRows(), perPersonSettings: [] },
       { result: null, computedAt: null, notConfigured: "no_asset_classes" },
     );
     expect(reading).toMatchObject({

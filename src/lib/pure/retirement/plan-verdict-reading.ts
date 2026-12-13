@@ -11,6 +11,7 @@ import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { assessPlan, dominantFailureReason } from "./plan-outcome";
 
 /** What the reading takes from a Simulation run. */
@@ -29,11 +30,13 @@ export type PlanVerdictPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
-/** The Projection at fixed returns, or why it isn't set up. */
-export type PlanVerdictBaseline = {
-  result: Pick<ProjectionResult, "projectionByYear"> | null;
-  notConfigured?: "no_return_rate";
-};
+/** The Projection at fixed returns with the people it ran on, or why it isn't set up. */
+export type PlanVerdictBaseline =
+  | {
+      result: Pick<ProjectionResult, "projectionByYear">;
+      perPersonSettings: readonly PlanPerson[];
+    }
+  | { result: null; notConfigured?: "no_return_rate" };
 
 type VerdictKind = keyof typeof PLAN_VERDICT_SENTENCES;
 
@@ -59,6 +62,7 @@ export function planVerdictReadingOf(
 ) {
   const years = baseline.result?.projectionByYear ?? [];
   const first = years[0];
+  const people = baseline.result ? baseline.perPersonSettings : [];
   const outcome = baseline.result ? assessPlan(baseline.result) : null;
   const run = peek.result;
   const meetsBar = run
@@ -81,15 +85,14 @@ export function planVerdictReadingOf(
           failure: outcome.succeeded
             ? null
             : {
-                year: outcome.failureYear,
-                age: outcome.failureAge,
+                ...planYear(outcome.failureYear, people),
                 reason: outcome.failureReason,
               },
           endYear: years.at(-1)?.year ?? null,
         }
       : {
           absent: "notConfigured" as const,
-          why: baseline.notConfigured ?? null,
+          why: baseline.result ? null : (baseline.notConfigured ?? null),
         },
     simulated: run
       ? {
@@ -103,8 +106,7 @@ export function planVerdictReadingOf(
             failureAge === null || !first
               ? null
               : {
-                  age: failureAge,
-                  year: yearOfPlanAge(first, failureAge),
+                  ...planYear(yearOfPlanAge(first, failureAge), people),
                   reason: dominantFailureReason(run.failureReasonRates),
                 },
           ranAt: peek.computedAt,

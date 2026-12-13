@@ -202,14 +202,7 @@ export function ProjectionYearTooltip(props: {
   const purple = tipColorClass.purple;
   return (
     <div className={`${TOOLTIP_SURFACE_CLASSES} max-w-xs text-xs`}>
-      <div className="mb-1 font-medium">
-        {reading.year}
-        {reading.ages.map((p) => (
-          <span key={p.name} className="text-muted ml-2 font-normal">
-            {p.name}: {p.age}
-          </span>
-        ))}
-      </div>
+      <div className="mb-1 font-medium">{reading.label}</div>
       {reading.gap && <GapLines gap={reading.gap} />}
       {sim && (
         <>

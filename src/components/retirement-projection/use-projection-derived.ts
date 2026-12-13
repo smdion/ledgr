@@ -1,5 +1,5 @@
 /** Memoized derived data from engine query results — person filtering, visible column detection, deflation, contribution rate schedules, tooltip rendering, and milestone-based year filtering. */
-import { planAgeLabel, yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { useFocusMatch } from "@/lib/hooks/use-focus";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { useMemo, useCallback, useEffect } from "react";
@@ -38,6 +38,7 @@ import {
 import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
 import { simulationLineRun } from "./simulation-line-view";
 import { ownSaving } from "@/lib/pure/retirement/own-saving";
+import { planYear } from "@/lib/utils/plan-year";
 import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
 
@@ -436,24 +437,18 @@ export function useProjectionDerived(
     onContributionRates(rates);
   }, [result, onContributionRates]);
 
-  // Each person's age in a year: the plan runs on years, and an age means
-  // something different for each person.
-  const agesInYear = (year: number) =>
-    (people ?? enginePeople ?? []).map((p) => ({
-      name: p.name,
-      age: year - p.birthYear,
-    }));
-
+  /** A year with every person's age, as the readings write it. */
+  const planPeople = people ?? enginePeople ?? [];
+  const planYearOf = (year: number) => planYear(year, planPeople);
+  const yearText = (year: number) => planYearOf(year).label;
+  const primaryName = planPeople.find((p) => p.id === primaryPersonId)?.name;
   const planAges = result?.projectionByYear[0];
-  const primaryName = (people ?? enginePeople)?.find(
-    (p) => p.id === primaryPersonId,
-  )?.name;
-  /** A plan age as its year and whose age it is. */
-  const ageLabel = (age: number) =>
-    planAges ? planAgeLabel(planAges, primaryName, age) : `Age ${age}`;
   /** A plan age's calendar year. */
   const yearOfAge = (age: number) =>
     planAges ? yearOfPlanAge(planAges, age) : age;
+  /** A plan age as its year with every person's age. */
+  const ageLabel = (age: number) =>
+    planAges ? yearText(yearOfAge(age)) : `Age ${age}`;
 
   const focusedYear = useFocusMatch("projectionYear")?.year ?? null;
 
@@ -524,7 +519,9 @@ export function useProjectionDerived(
     balanceHeaderTooltip,
     deflate,
     renderTooltip,
-    agesInYear,
+    planPeople,
+    planYearOf,
+    yearText,
     ageLabel,
     primaryName,
     yearOfAge,

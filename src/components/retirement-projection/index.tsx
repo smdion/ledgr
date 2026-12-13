@@ -87,7 +87,7 @@ export function ProjectionCard(props: ProjectionCardProps) {
       <div className="mb-6 space-y-6">
         <div className="space-y-6">
           <EngineNotices engineQuery={engineQuery} />
-          <ReportControls state={state} people={people} report={report} />
+          <ReportControls state={state} report={report} />
 
           {/* Each section renders its skeleton or content at the same DOM
               position, so the layout never shifts while loading. */}

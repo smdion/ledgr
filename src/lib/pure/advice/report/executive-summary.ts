@@ -10,6 +10,7 @@ import { planVerdictReadingOf } from "@/lib/pure/retirement/plan-verdict-reading
 import { simulatedSpendingOf } from "@/lib/pure/retirement/withdrawal-reading";
 import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
 /** The Coast FIRE reading's sentence, as the Retirement card words it; empty with no answer. */
@@ -20,9 +21,10 @@ export type ReportCoastFire = { sentence: string };
 export function buildVerdict(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
+  people: readonly PlanPerson[],
 ): ReportVerdict {
   const { verdict, sentence } = planVerdictReadingOf(
-    { result: projectionResult },
+    { result: projectionResult, perPersonSettings: people },
     { result: mcResult, computedAt: null },
   );
   return { onTrack: verdict.kind === "onTrack", headline: sentence };
@@ -31,10 +33,11 @@ export function buildVerdict(
 export function buildExecutiveSummary(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
-  opts: { coastFire?: ReportCoastFire },
+  opts: { coastFire?: ReportCoastFire; planPeople: readonly PlanPerson[] },
 ): ReportExecutiveSummary {
-  const verdict = buildVerdict(projectionResult, mcResult);
+  const verdict = buildVerdict(projectionResult, mcResult, opts.planPeople);
   const outcome = assessPlan(projectionResult);
+  const yearText = (year: number) => planYear(year, opts.planPeople).label;
 
   const successPercent = formatSuccessPercent(mcResult.successRate);
   const sustainablePV = formatCurrency(simulatedSpendingOf(mcResult));
@@ -53,7 +56,7 @@ export function buildExecutiveSummary(
         outcome.failureReason === "depleted"
           ? "Year retirement money runs out"
           : "Year the projection first falls short",
-      value: String(outcome.failureYear),
+      value: yearText(outcome.failureYear),
     });
   }
 
@@ -67,7 +70,7 @@ export function buildExecutiveSummary(
   } else if (!outcome.succeeded) {
     narrative =
       `Your simulation succeeds ${successPercent} of the time. In the deterministic projection — a single, ` +
-      `middle-of-the-road path — your projection ${describePlanFailure(outcome)}. ` +
+      `middle-of-the-road path — your projection ${describePlanFailure(outcome, yearText)}. ` +
       `This is worth addressing before you rely on this projection.`;
   } else {
     narrative =

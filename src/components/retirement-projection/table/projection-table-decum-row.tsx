@@ -42,9 +42,9 @@ import { buildFullAccountNote } from "./account-notes";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
 import { RetirementSalaryCell } from "./retirement-salary-cell";
+import { yearAgesTooltip } from "./projection-table-accum-row.model";
 import {
   CATEGORY_ORDER,
-  decumYearAgesTooltip,
   categoryCellColor,
   categoryCellText,
   taxTypeCellColor,
@@ -86,7 +86,6 @@ type DecumulationRowProps = {
   decumOverrideNotes?: string;
   salaryOverrideNotes?: string | null;
   budgetOverrideNotes?: string | null;
-  people?: { id: number; name: string; birthYear: number }[];
   simulationCellOpts: RenderSimulationCellOptions;
 };
 
@@ -144,7 +143,6 @@ export function DecumulationRow({
   decumOverrideNotes,
   salaryOverrideNotes: _salaryOverrideNotes,
   budgetOverrideNotes,
-  people,
   simulationCellOpts,
 }: DecumulationRowProps) {
   const rowRef = useRef<HTMLTableRowElement>(null);
@@ -159,7 +157,6 @@ export function DecumulationRow({
     deflate,
     getPersonYearTotals,
     renderTooltip,
-    enginePeople,
     engineSettings,
     withdrawalRoutingMode: _withdrawalRoutingMode,
     engineData,
@@ -228,12 +225,7 @@ export function DecumulationRow({
       }`}
     >
       <Tooltip
-        content={decumYearAgesTooltip(
-          people,
-          enginePeople,
-          renderTooltip,
-          yearRow,
-        )}
+        content={yearAgesTooltip(state.planYearOf(yearRow.year), renderTooltip)}
         side="top"
       >
         <td className="py-1.5 pr-2">{yearRow.year}</td>

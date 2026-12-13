@@ -25,7 +25,7 @@ $735,875.33
 Range $535,028.15 – $966,330.69 in 2081
 Fixed-return plan: $612,570.12
 Coast FIRE?
-Fixed-return plan: 2032 (Jordan, 48)
+Fixed-return plan: 2032 (Jordan 48, Riley 46)
 $67,830.19/yr sustainable
 vs $64,055.61 expenses
 Simulated: not run yet

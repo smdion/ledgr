@@ -6,7 +6,7 @@ import { YEAR_READING_LABELS as L } from "@/lib/config/display-labels";
 import type { YearReading } from "@/lib/pure/retirement/year-reading";
 import type { YearDetailReading } from "@/lib/pure/retirement/year-detail-reading";
 import { roundToCents } from "@/lib/utils/math";
-import { figure, RATES, type Meaning } from "./figures";
+import { figure, planYearFigure, RATES, type Meaning } from "./figures";
 import { LABEL_LIMIT, untrusted } from "./privacy";
 import { defineTool } from "./registry";
 import {
@@ -188,7 +188,7 @@ export const yearDetail = defineTool({
       rates: RATES,
       ...(reading.sentence && { pageSays: reading.sentence }),
       leads: reading.leads,
-      year: figure(reading.year, Y.year),
+      ...planYearFigure(today, Y.year),
       retired: figure(today.retired, Y.retired),
       fixedReturnPlan: figure(
         both(today.fixedReturnPlan, nominal.fixedReturnPlan),

@@ -102,7 +102,7 @@ const coastFireReadingIs = (
       answer: 50,
       sustainable: { withdrawalToday: 0, expensesToday: 0 },
     },
-    when: { year: 2036, person: null, age: 50, label: "2036" },
+    when: { year: 2036, ages: [], label: "2036" },
     simulated: { absent: "notRun" },
     simulatedAnswer: null,
     stopTodayGap: null,
@@ -177,7 +177,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
     coastFireReadingIs({
       leads: "simulated",
       verdict: { kind: "age", age: 55, sustainable: null },
-      when: { year: 2041, person: null, age: 55, label: "2041" },
+      when: { year: 2041, ages: [], label: "2041" },
       simulated: {
         status: "found",
         coastFireAge: 55,
@@ -187,7 +187,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
         confidenceThreshold: 0.9,
         ranAt: new Date().toISOString(),
       },
-      simulatedAnswer: { year: 2041, person: null, age: 55, label: "2041" },
+      simulatedAnswer: { year: 2041, ages: [], label: "2041" },
     });
     render(<RetirementCard />);
     expect(screen.getByText("(simulated: 2041)")).toBeInTheDocument();
@@ -230,13 +230,21 @@ describe("RetirementCard dashboard cache-peek features", () => {
     setQuery("projection.readings.getPlanVerdict", {
       baseline: {
         holds: false,
-        failure: { year: 2071, age: 81, reason: "shortfall" },
+        failure: {
+          year: 2071,
+          ages: [{ person: "Alex", age: 81 }],
+          label: "2071 (Alex 81)",
+          reason: "shortfall",
+        },
         endYear: 2080,
       },
       simulated: { absent: "notRun" },
     });
     render(<RetirementCard />);
-    expect(screen.getByText("Falls short 2071")).toBeInTheDocument();
+    expect(screen.getByText("Falls short 2071")).toHaveAttribute(
+      "title",
+      "2071 (Alex 81)",
+    );
   });
 
   it("shows what Coast FIRE's projection left out, once", () => {

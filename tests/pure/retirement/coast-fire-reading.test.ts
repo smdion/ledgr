@@ -32,8 +32,13 @@ function baseline(
       },
       notes: ["a setup note"],
     },
-    asOf,
-    person: "Alex",
+    plan: {
+      asOf,
+      people: [
+        { name: "Alex", birthYear: asOf.year - asOf.age },
+        { name: "Sam", birthYear: asOf.year - asOf.age + 3 },
+      ],
+    },
   };
 }
 
@@ -66,12 +71,22 @@ describe("coastFireReadingOf", () => {
     expect(reading.simulated).toEqual({ absent: "notRun" });
     expect(reading.when).toEqual({
       year: 2032,
-      person: "Alex",
-      age: 52,
-      label: "2032 (Alex, 52)",
+      ages: [
+        { person: "Alex", age: 52 },
+        { person: "Sam", age: 49 },
+      ],
+      label: "2032 (Alex 52, Sam 49)",
+    });
+    expect(reading.today).toEqual({
+      year: 2026,
+      ages: [
+        { person: "Alex", age: 46 },
+        { person: "Sam", age: 43 },
+      ],
+      label: "2026 (Alex 46, Sam 43)",
     });
     expect(reading.sentence).toBe(
-      "Fixed-return plan: contributions could stop in 2032 (Alex, 52) and retirement would still work, on average returns (the Simulation can be stricter)",
+      "Fixed-return plan: contributions could stop in 2032 (Alex 52, Sam 49) and retirement would still work, on average returns (the Simulation can be stricter)",
     );
     expect(reading.notes).toEqual(["a setup note"]);
   });
@@ -88,14 +103,16 @@ describe("coastFireReadingOf", () => {
     const reading = coastFireReadingOf(baseline("found", 52), ran("found", 55));
     expect(reading.leads).toBe("simulated");
     expect(reading.sentence).toBe(
-      "Contributions could stop in 2035 (Alex, 55) and retirement would still work, on average returns and in the Simulation",
+      "Contributions could stop in 2035 (Alex 55, Sam 52) and retirement would still work, on average returns and in the Simulation",
     );
     expect(reading.simulated).toMatchObject({
       status: "found",
       coastFireAge: 55,
       ranAt: "2026-03-01T00:00:00.000Z",
     });
-    expect(reading.simulatedAnswer).toMatchObject({ label: "2035 (Alex, 55)" });
+    expect(reading.simulatedAnswer).toMatchObject({
+      label: "2035 (Alex 55, Sam 52)",
+    });
   });
 
   it("when the answers disagree, leads with stopping today failing and the Simulation's year", () => {
@@ -108,14 +125,17 @@ describe("coastFireReadingOf", () => {
       age: 48,
       shortfallToday: 12_000,
     });
-    expect(reading.when).toMatchObject({ year: 2028, person: "Alex", age: 48 });
+    expect(reading.when).toMatchObject({ year: 2028 });
     expect(reading.sentence).toBe(
-      "Stopping today fails in the Simulation; contributions could stop in 2028 (Alex, 48)",
+      "Stopping today fails in the Simulation; contributions could stop in 2028 (Alex 48, Sam 45)",
     );
     expect(reading.stopTodayGap).toEqual({ rate: 0.3, shortfallToday: 12_000 });
     // Each run's own answer stays readable beside the headline.
     expect(reading.baselineAnswer).toBe("today");
-    expect(reading.simulatedAnswer).toMatchObject({ year: 2028, age: 48 });
+    expect(reading.simulatedAnswer).toMatchObject({
+      year: 2028,
+      label: "2028 (Alex 48, Sam 45)",
+    });
   });
 
   it("says why it isn't reachable", () => {

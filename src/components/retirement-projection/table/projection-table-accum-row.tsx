@@ -194,7 +194,7 @@ export function AccumulationRow({
       }`}
     >
       <Tooltip
-        content={yearAgesTooltip(people, enginePeople, renderTooltip, yr)}
+        content={yearAgesTooltip(state.planYearOf(yr.year), renderTooltip)}
         side="top"
       >
         <td className="py-1.5 pr-2 whitespace-nowrap">
