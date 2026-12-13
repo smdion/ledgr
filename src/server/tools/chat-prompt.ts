@@ -2,43 +2,15 @@
  *  the fixed instructions, then the household's day and active profiles. */
 import docs from "./generated/chat-docs.json";
 import { untrusted, LABEL_LIMIT } from "./privacy";
+import { PAGE_CONTENTS, type LedgrPage } from "@/lib/config/page-contents";
 
 /** docs/GLOSSARY.md's household sections (scripts/gen-chat-docs.ts). */
 export const GLOSSARY = `<glossary>\n${docs.glossary}\n</glossary>`;
 
-/** The sidebar's pages, so an answer names a page that exists
- *  (tests/server/tools/chat-prompt.test.ts holds it to the sidebar). */
-export const LEDGR_PAGES = [
-  "Dashboard",
-  "Paycheck",
-  "Contributions",
-  "Budget",
-  "Savings",
-  "Expenses",
-  "Portfolio",
-  "Performance",
-  "Brokerage",
-  "House",
-  "Assets",
-  "Liabilities",
-  "Trends",
-  "Historical",
-  "Utilities",
-  "Profiles",
-  "Retirement",
-  "Taxes this year",
-  "Tax buckets & basis",
-  "Roth & conversions",
-  "Relocation",
-  "What-If",
-  "Recommendations",
-  "Milestones",
-  "Benchmarks",
-  "Versions",
-  "Settings",
-  "Raw Data",
-  "Help",
-] as const;
+/** The pages an answer can name (lib/config/page-contents.ts). */
+export const LEDGR_PAGES: readonly LedgrPage[] = PAGE_CONTENTS.map(
+  ({ page }) => page,
+);
 
 export const INSTRUCTIONS = `You answer a household's questions about its own finances, using Ledgr, the app it runs for itself. You report what Ledgr's figures say.
 

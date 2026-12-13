@@ -1,0 +1,261 @@
+/** What each page shows and its main cards, in the sidebar's order, Help last. The
+ *  chat names pages and cards from this list, and Help lists it
+ *  (tests/components/chat-pages.test.ts holds it to the sidebar and the cards). */
+export const PAGE_CONTENTS = [
+  {
+    page: "Dashboard",
+    shows:
+      "A summary of net worth, balances, income, savings goals, spending, contributions and retirement.",
+    cards: [
+      "Net Worth",
+      "Current Balances",
+      "Household Income",
+      "Financial Checkup",
+      "Savings Goals",
+      "Budget & Spending",
+      "Retirement",
+    ],
+  },
+  {
+    page: "Paycheck",
+    shows:
+      "Each person's paycheck from gross pay to take-home, with withholding and bonus.",
+    cards: ["Pay stub (one check)", "Withholding (W-4)", "Bonus"],
+  },
+  {
+    page: "Contributions",
+    shows:
+      "What the household puts into each account, the employer match and savings rates.",
+    cards: ["Employer Match", "Profile Comparison"],
+  },
+  {
+    page: "Budget",
+    shows:
+      "Today's monthly budget by category and line item, for the active Budget Profile and its column.",
+    cards: [],
+  },
+  {
+    page: "Savings",
+    shows:
+      "The emergency fund in months of spending, savings goals, their monthly amounts and transactions.",
+    cards: [
+      "Total Saved",
+      "Emergency Fund",
+      "Emergency Fund Detail",
+      "Goals",
+      "Allocations",
+      "Transactions",
+    ],
+  },
+  {
+    page: "Expenses",
+    shows:
+      "Actual spending against the budget by category, and a year-over-year comparison.",
+    cards: [
+      "Expense Summary",
+      "Budget vs Actual Charts",
+      "Category Detail",
+      "Year-over-Year Comparison",
+    ],
+  },
+  {
+    page: "Portfolio",
+    shows:
+      "Every account's balance at each snapshot, by account type and by tax bucket.",
+    cards: [
+      "Portfolio Snapshots",
+      "Account Balances",
+      "By Account Type",
+      "Tax Bucket",
+    ],
+  },
+  {
+    page: "Performance",
+    shows:
+      "Each year's returns, contributions and gains by account and category.",
+    cards: ["Annual Performance", "Lifetime Contributions"],
+  },
+  {
+    page: "Brokerage",
+    shows:
+      "The Portfolio accounts' projection, with long-term goals, planned events and cost basis.",
+    cards: [
+      "Brokerage Projection",
+      "Goal Funding Status",
+      "Long-Term Goals",
+      "Planned Events",
+      "Cost Basis",
+    ],
+  },
+  {
+    page: "House",
+    shows:
+      "The home's value, mortgage balance, equity, property taxes and improvements.",
+    cards: [
+      "Mortgage Balance",
+      "Equity",
+      "Property Taxes",
+      "Home Improvements",
+    ],
+  },
+  {
+    page: "Assets",
+    shows: "Other assets the household owns and their values.",
+    cards: [],
+  },
+  {
+    page: "Liabilities",
+    shows: "The mortgage, its payoff and refinance options, and other debts.",
+    cards: ["Mortgage Balance", "Refinance Calculator", "Other Liabilities"],
+  },
+  {
+    page: "Trends",
+    shows:
+      "Net worth over the years: its parts, key metrics, each year's change and progress to financial independence.",
+    cards: [
+      "Net Worth Charts",
+      "Net Worth Composition",
+      "Key Metrics",
+      "Year-over-Year History",
+      "Financial Independence",
+    ],
+  },
+  {
+    page: "Historical",
+    shows:
+      "Each finalized year's figures, and each person's jobs and salaries.",
+    cards: ["Year-End History", "Job History"],
+  },
+  {
+    page: "Utilities",
+    shows: "Gas, water and electric bills and usage over time.",
+    cards: [],
+  },
+  {
+    page: "Profiles",
+    shows:
+      "The Budget, Salary, Contribution, Savings and Retirement Profiles, which are active, and saved Plans.",
+    cards: [
+      "Budget Profiles",
+      "Salary Profiles",
+      "Contribution Profiles",
+      "Savings Profiles",
+      "Projection Assumptions",
+      "Plans",
+    ],
+  },
+  {
+    page: "Retirement",
+    shows:
+      "The Projection at fixed returns, the Simulation's success rate, Coast FIRE and withdrawal strategies.",
+    cards: [
+      "Retirement Projection",
+      "Portfolio Survival",
+      "Coast FIRE",
+      "Nest Egg at Retirement",
+      "Lifetime Income Stability",
+      "Simulation Assumptions",
+      "Withdrawal Strategy Comparison",
+      "Projection health",
+    ],
+  },
+  {
+    page: "Taxes this year",
+    shows:
+      "This year's federal tax on pay and bonus, the filing status, and whether a Roth IRA can be funded directly.",
+    cards: ["Filing status", "Roth IRA"],
+  },
+  {
+    page: "Tax buckets & basis",
+    shows:
+      "Each tax bucket's balance now and at retirement, with Roth basis and locked amounts.",
+    cards: ["Total across these buckets", "Locked"],
+  },
+  {
+    page: "Roth & conversions",
+    shows:
+      "When Roth conversions pay off, and which withdrawal order costs the least tax over a lifetime.",
+    cards: [
+      "Roth conversion explorer",
+      "Withdrawal-strategy comparison",
+      "Medicare (IRMAA) surcharge exposure",
+    ],
+  },
+  {
+    page: "Relocation",
+    shows:
+      "How a move would change spending, what is left over and the retirement projection.",
+    cards: [],
+  },
+  {
+    page: "What-If",
+    shows:
+      "Temporary changes to contributions, deductions and savings, and their effect, before any is kept.",
+    cards: ["Contribution accounts", "Deductions"],
+  },
+  {
+    page: "Recommendations",
+    shows: "Next steps in order, drawn from milestones and the other pages.",
+    cards: ["What to do"],
+  },
+  {
+    page: "Milestones",
+    shows:
+      "Milestones reached, where the household stands, and the Financial Order of Operations.",
+    cards: ["Where you stand", "Financial Order of Operations"],
+  },
+  {
+    page: "Benchmarks",
+    shows:
+      "Returns against the market, what the household holds, its mix against its target, and fund costs.",
+    cards: [
+      "How you did vs the market",
+      "How you're doing",
+      "What you hold now",
+      "Your mix vs your target",
+      "What it costs",
+    ],
+  },
+  {
+    page: "Versions",
+    shows:
+      "Saved copies of the whole database: schedule, retention, backup and restore.",
+    cards: ["Auto Schedule", "Retention", "Backup / Restore", "All Versions"],
+  },
+  {
+    page: "Settings",
+    shows:
+      "The household, people and retirement settings, reference data such as tax brackets and return rates, and integrations.",
+    cards: [
+      "General",
+      "Reference Data",
+      "Integrations",
+      "Return Rate Table",
+      "Tax Brackets",
+      "Contribution & Tax Limits",
+    ],
+  },
+  {
+    page: "Raw Data",
+    shows: "An admin's read-only view of Ledgr's own database tables.",
+    cards: [],
+  },
+  {
+    page: "Help",
+    shows:
+      "How to use Ledgr, what each page shows, how Ledgr checks its figures, and how the chat keeps data private.",
+    cards: [],
+  },
+] as const satisfies readonly {
+  page: string;
+  shows: string;
+  cards: readonly string[];
+}[];
+
+/** A page's name as the sidebar and Help show it. */
+export type LedgrPage = (typeof PAGE_CONTENTS)[number]["page"];
+
+/** A page's cards as the sentence after what it shows; empty with none. */
+export function cardsSentence(cards: readonly string[]): string {
+  return cards.length > 0 ? ` Cards: ${cards.join(", ")}.` : "";
+}
