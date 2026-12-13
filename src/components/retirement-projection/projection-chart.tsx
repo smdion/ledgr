@@ -39,6 +39,8 @@ import type { ProjectionState } from "./projection-table-types";
 import { renderRetirementLine } from "./retirement-year-line";
 import { reinvestedItems } from "./table/projection-table-decum-row.model";
 import { ProjectionYearTooltip } from "./projection-year-tooltip";
+import { useState } from "react";
+import * as Example from "./example-run-lines";
 
 // The sporadic per-strategy spending adjustments worth marking, read by both
 // the chart-data pinning pass and the marker/tooltip build. RMD-Based and
@@ -56,6 +58,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     ...CHART_COLORS,
     ...chartLinePalette(useTheme().resolvedTheme === "dark"),
   };
+  const [focus, setFocus] = useState<Example.Run | null>(null);
   // Check `state.result` before destructuring: TS only narrows
   // engineSettings (defined whenever result is) through the object.
   if (!state.result) return null;
@@ -77,8 +80,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     fanBandRange,
   } = state;
 
-  // Bars always show standalone deterministic projection.
-  // MC fan bands + median line overlay on top via simulationBandsByYear.
+  // Bars show the deterministic projection; the Simulation's band and median overlay it.
   const years = result.projectionByYear;
   // Each retirement year's reinvested-money lines, built once.
   const reinvestedByYear = new Map(
@@ -94,14 +96,12 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   });
   const retirementIndex = years.findIndex((y) => y.phase === "decumulation");
   const retYear = years[retirementIndex]?.year ?? null;
-  // Also pin the SS and RMD start years so milestone reference lines always
-  // appear, even when those years fall on an odd-indexed (normally skipped) one.
+  // Pin the SS and RMD start years so their lines appear on an odd (skipped) year too.
   const { socialSecurity: socialSecurityIndex, rmd: rmdIndex } =
     milestoneIndices(years);
   const ssStartYear = years[socialSecurityIndex]?.year ?? null;
   const rmdStartYear = years[rmdIndex]?.year ?? null;
-  // Guyton-Klinger guardrail event years: pinned like SS/RMD start ages so
-  // an odd-indexed event year doesn't vanish from the downsampled chart data.
+  // Guyton-Klinger guardrail event years, pinned like the SS and RMD start years.
   const guardrailIndices = new Set(
     years
       .map((y, i) => ({ y, i }))
@@ -171,13 +171,9 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       }),
     );
     if (band) {
-      const dp5 = band.p5;
-      const dp10 = band.p10;
-      const dp25 = band.p25;
-      const dp50 = band.p50;
-      const dp75 = band.p75;
-      const dp90 = band.p90;
-      const dp95 = band.p95;
+      const { p5: dp5, p10: dp10, p25: dp25, p50: dp50 } = band;
+      const { p75: dp75, p90: dp90, p95: dp95 } = band;
+      Object.assign(datum, Example.points(band.exampleRuns));
       datum.mc_dp25 = dp25;
       datum.mc_dp75 = dp75;
       datum.mc_p50 = dp50;
@@ -236,17 +232,20 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   const hasSimulationData = simulationBandsByYear != null;
   const showSimulation = hasSimulationData && fanBandRange !== "off";
   const { showBars, showIncome } = state;
+  // Example runs fade the bars and band and take the median's and Income's place.
+  const runs = state.showExampleRuns && Example.hasPoints(chartData);
+  const faint = runs ? 0.35 : 1;
+  const runColors = Example.colorsOf(c);
 
   // Income overlay (withdrawal + SS, secondary axis) only when there is
   // nonzero decumulation data; accumulation-only projections have none.
   const hasIncomeData = chartData.some(
     (d) => Number(d._totalWithdrawal) > 0 || Number(d._ssIncome) > 0,
   );
-  const showIncomeOverlay = showIncome && hasIncomeData;
+  const showIncomeOverlay = showIncome && hasIncomeData && !runs;
 
-  // Markers for sporadic strategy adjustments (Guyton-Klinger guardrails;
-  // Vanguard Dynamic / Constant % / Endowment clamps). Every-year actions are
-  // excluded as noise. Styling is shared with the table tooltip via projection-display.ts.
+  // Markers for sporadic strategy adjustments (guardrails, clamps), not every-year actions.
+  // Styling is shared with the table tooltip via projection-display.ts.
   const STRATEGY_EVENT_STYLE = buildStrategyEventStyle(engineSettings);
   const strategyEventStyleKeys = Object.keys(STRATEGY_EVENT_STYLE);
   const guardrailEvents = years
@@ -261,9 +260,8 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       style: STRATEGY_EVENT_STYLE[y.strategyAction as string]!,
     }));
 
-  // Years where the plan couldn't deliver the money it called for. Separate
-  // from guardrailEvents since a cut year can also be a shortfall year.
-  // unmetNeedMaterial is the engine's canonical verdict (raw unmetNeed isn't).
+  // Years the plan couldn't fund (the engine's unmetNeedMaterial), apart from guardrailEvents:
+  // a cut year can also be a shortfall year.
   const shortfallEvents = years
     .filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
@@ -296,9 +294,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
           )}
         </h5>
       </div>
-      {/* Deterministic shortfall alert, its own callout: the Lifetime Income
-          Stability ring is a 1000-trial aggregate, while this is the single
-          deterministic path shown in this chart. */}
+      {/* Its own callout: this chart's one deterministic path, not the Simulation's ring. */}
       {shortfallEvents.length > 0 && (
         <div className="text-micro mb-2 rounded bg-red-50 px-2 py-1 text-red-600">
           ⚠ {shortfallEvents.length} year
@@ -352,6 +348,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 return (
                   <ProjectionYearTooltip
                     reading={reading}
+                    showRuns={runs}
                     reinvested={reinvestedByYear.get(year) ?? []}
                     routingNote={routingNoteByYear.get(year) ?? null}
                     strategyEvent={
@@ -381,7 +378,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     dataKey="mc_5_10"
                     stackId="mc"
                     fill={CHART_COLORS.simulationBandOuter}
-                    fillOpacity={0.4}
+                    fillOpacity={0.4 * faint}
                     stroke="none"
                     isAnimationActive={false}
                   />
@@ -393,7 +390,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     dataKey="mc_10_25"
                     stackId="mc"
                     fill={CHART_COLORS.simulationBandInner}
-                    fillOpacity={0.35}
+                    fillOpacity={0.35 * faint}
                     stroke="none"
                     isAnimationActive={false}
                   />
@@ -404,7 +401,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   dataKey="mc_25_75"
                   stackId="mc"
                   fill={CHART_COLORS.simulationBandMiddle}
-                  fillOpacity={0.2}
+                  fillOpacity={0.2 * faint}
                   stroke="none"
                   isAnimationActive={false}
                 />
@@ -415,7 +412,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     dataKey="mc_75_90"
                     stackId="mc"
                     fill={CHART_COLORS.simulationBandInner}
-                    fillOpacity={0.35}
+                    fillOpacity={0.35 * faint}
                     stroke="none"
                     isAnimationActive={false}
                   />
@@ -427,7 +424,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     dataKey="mc_90_95"
                     stackId="mc"
                     fill={CHART_COLORS.simulationBandOuter}
-                    fillOpacity={0.4}
+                    fillOpacity={0.4 * faint}
                     stroke="none"
                     isAnimationActive={false}
                   />
@@ -444,7 +441,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   yAxisId="balance"
                   stackId="det"
                   fill={seg.hex}
-                  fillOpacity={0.85}
+                  fillOpacity={0.85 * faint}
                   isAnimationActive={false}
                   radius={
                     i === segmentKeys.length - 1 ? [2, 2, 0, 0] : undefined
@@ -482,8 +479,8 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               </>
             )}
 
-            {/* MC median line */}
-            {showSimulation && (
+            {runs && Example.lines({ colors: runColors, focus })}
+            {showSimulation && !runs && (
               <Line
                 type="monotone"
                 yAxisId="balance"
@@ -534,8 +531,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 />
               )}
 
-            {/* Guyton-Klinger guardrail event markers: the years a raise or
-                cut triggered. */}
+            {/* Guardrail event markers: the years a raise or cut triggered. */}
             {guardrailEvents.map(
               (ev) =>
                 chartData.some((d) => Number(d.year) === ev.year) && (
@@ -556,9 +552,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 ),
             )}
 
-            {/* Material unmet-need shortfall markers, separate from the
-                guardrail markers (see shortfallEvents); darker red so they
-                read as a "couldn't fund it" alarm. */}
+            {/* Unmet-need markers (shortfallEvents), darker red: a "couldn't fund it" alarm. */}
             {shortfallEvents.map(
               (ev) =>
                 chartData.some((d) => Number(d.year) === ev.year) && (
@@ -610,18 +604,21 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
             </span>
           </>
         )}
+        {runs && <Example.Legend colors={runColors} onFocus={setFocus} />}
         {hasSimulationData && (
           <>
-            <span className="flex items-center gap-1">
-              <span
-                className="h-0.5 w-3 rounded"
-                style={{ backgroundColor: c.simulationMedian }}
-              />{" "}
-              {YEAR_READING_LABELS.simMedian}
-              {chartRunIsPreview && (
-                <span className="text-faint ml-0.5">(preview)</span>
-              )}
-            </span>
+            {!runs && (
+              <span className="flex items-center gap-1">
+                <span
+                  className="h-0.5 w-3 rounded"
+                  style={{ backgroundColor: c.simulationMedian }}
+                />{" "}
+                {YEAR_READING_LABELS.simMedian}
+                {chartRunIsPreview && (
+                  <span className="text-faint ml-0.5">(preview)</span>
+                )}
+              </span>
+            )}
             <span className="flex items-center gap-1">
               <span
                 className="h-1.5 w-3 rounded"

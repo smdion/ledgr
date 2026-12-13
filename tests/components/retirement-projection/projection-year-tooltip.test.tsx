@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { ProjectionYearTooltip } from "@/components/retirement-projection/projection-year-tooltip";
+import type { YearReading } from "@/lib/pure/retirement/year-reading";
+
+const reading: YearReading = {
+  year: 2040,
+  ages: [{ name: "Alex", age: 60 }],
+  retired: false,
+  fixedReturnPlan: 900_000,
+  simulated: {
+    median: 1_000_000,
+    band: { range: "p25-p75", low: 800_000, high: 1_200_000 },
+    lostMoneyShare: null,
+    exampleRuns: { low: 610_000, middle: 990_000, high: 1_480_000 },
+  },
+  rates: [],
+  gap: null,
+  flows: null,
+};
+const tooltip = (showRuns: boolean) =>
+  render(
+    <ProjectionYearTooltip
+      reading={reading}
+      showRuns={showRuns}
+      reinvested={[]}
+      routingNote={null}
+      strategyEvent={undefined}
+    />,
+  );
+
+describe("ProjectionYearTooltip example runs", () => {
+  it("with the switch on, the year box adds the three runs' balances", () => {
+    tooltip(true);
+    expect(screen.getByText("Run near the bottom 10%")).toBeInTheDocument();
+    expect(screen.getByText("$610,000.00")).toBeInTheDocument();
+    expect(screen.getByText("$990,000.00")).toBeInTheDocument();
+    expect(screen.getByText("$1,480,000.00")).toBeInTheDocument();
+  });
+
+  it("with the switch off, it leaves them out", () => {
+    tooltip(false);
+    expect(screen.queryByText("Middle run")).not.toBeInTheDocument();
+    expect(screen.queryByText("$990,000.00")).not.toBeInTheDocument();
+  });
+});

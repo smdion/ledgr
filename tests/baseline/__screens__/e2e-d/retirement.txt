@@ -93,6 +93,9 @@ Off
 50%
 80%
 90%
+Example runs?
+On
+Off
 $Balance Projection
 ⚠ 26 years in this deterministic projection couldn't fund the actual spending need — see the marked ages below.
 Traditional Roth HSA After-tax Sim. median 50% bandSS StartUnmet Need

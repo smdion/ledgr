@@ -70,6 +70,23 @@ function PillGroup({
   );
 }
 
+/** A switch as an On and an Off pill. */
+export function OnOffPills({
+  on,
+  set,
+  ...rest
+}: { on: boolean; set: (on: boolean) => void } & Pick<
+  Parameters<typeof PillBtn>[0],
+  "disabled" | "title"
+>) {
+  return (
+    <>
+      <PillBtn active={on} onClick={() => set(true)} label="On" {...rest} />
+      <PillBtn active={!on} onClick={() => set(false)} label="Off" {...rest} />
+    </>
+  );
+}
+
 /** Labeled pill group with optional divider before it. */
 export function LabeledPillGroup({
   label,

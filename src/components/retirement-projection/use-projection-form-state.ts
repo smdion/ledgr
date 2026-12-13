@@ -130,9 +130,8 @@ export function useProjectionFormState() {
   );
   // Shared with the strategy comparison.
   const [simulationPreset, setSimulationPreset] = useSimulationPreset();
-  // Default Advanced (real per-account tax tracking): Simple's single-bucket
-  // collapse misleads when read as an account breakdown. Simple stays
-  // available for a cFIREsim-comparable view.
+  // Default Advanced (real per-account tax tracking): Simple's one bucket misleads as an
+  // account breakdown. Simple stays available for a cFIREsim-comparable view.
   const [simulationTaxMode, setSimulationTaxMode] = useState<
     "simple" | "advanced"
   >(DEFAULT_SIMULATION.taxMode);
@@ -163,13 +162,12 @@ export function useProjectionFormState() {
   >(null);
   const [showAllYears, setShowAllYears] = useState(false);
   const [showBars, setShowBars] = useState(true);
-  // Separate from `showBars` so the Yearly Income Stability chart can default
-  // off for reactive strategies without hiding the Balance chart's baseline.
-  // The one BASELINE pill reads/writes whichever applies to the active chart.
+  // The Yearly Income Stability chart's own baseline, apart from the Balance chart's: the one
+  // BASELINE pill reads/writes whichever applies to the active chart.
   const [showStabilityBars, setShowStabilityBars] = useState(true);
-  // Balance chart's decumulation income overlay (withdrawal + SS, secondary
-  // axis; see projection-chart.tsx). Off by default: the balances lead.
+  // The Balance chart's income overlay (withdrawal + SS, secondary axis), off by default.
   const [showIncome, setShowIncome] = useState(false);
+  const [showExampleRuns, setShowExampleRuns] = useState(false);
   const [fanBandRange, setFanBandRange] = useState<
     "off" | "p25-p75" | "p10-p90" | "p5-p95"
   >(RETIREMENT_PAGE_BAND);
@@ -260,6 +258,8 @@ export function useProjectionFormState() {
     setShowStabilityBars,
     showIncome,
     setShowIncome,
+    showExampleRuns,
+    setShowExampleRuns,
     fanBandRange,
     setFanBandRange,
     diagMode,

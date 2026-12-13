@@ -1,6 +1,12 @@
 /** The toolbar's lenses: compare basis, baseline, income and confidence band. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { PillBtn, LabeledPillGroup, ZoneSecondaryRow } from "../pill-btn";
+import { EXAMPLE_RUNS_HELP } from "@/lib/config/display-labels";
+import {
+  PillBtn,
+  OnOffPills,
+  LabeledPillGroup,
+  ZoneSecondaryRow,
+} from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 import { noRowsNote } from "../no-rows-note";
 
@@ -14,22 +20,28 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
     setShowStabilityBars,
     showIncome,
     setShowIncome,
+    showExampleRuns,
+    setShowExampleRuns,
     fanBandRange,
     setFanBandRange,
     simulationBandsByYear,
     hasIndividualAccountData,
   } = state;
   const hasSimulation = simulationBandsByYear != null;
+  const balance = chartView === "balance";
+  // A cached older run carries no example runs, so the switch would draw nothing.
+  const hasRuns = [...(simulationBandsByYear?.values() ?? [])].some(
+    (band) => band.exampleRuns,
+  );
   // The Balance chart's bars come from per-account data, which a run with no
   // account rows doesn't have, so the toggle has nothing to show.
-  const baselineUnavailable =
-    chartView === "balance" && !hasIndividualAccountData;
+  const baselineUnavailable = balance && !hasIndividualAccountData;
   const baselineDisabledTitle = baselineUnavailable
     ? noRowsNote(state, "balanceBars")
     : undefined;
   return (
     <ZoneSecondaryRow>
-      {chartView !== "balance" && (
+      {!balance && (
         <LabeledPillGroup
           label="Compare vs"
           helpTip={
@@ -56,30 +68,14 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
         </LabeledPillGroup>
       )}
       <LabeledPillGroup label="Baseline">
-        <PillBtn
-          active={chartView === "balance" ? showBars : showStabilityBars}
-          onClick={() =>
-            chartView === "balance"
-              ? setShowBars(true)
-              : setShowStabilityBars(true)
-          }
-          label="On"
-          disabled={baselineUnavailable}
-          title={baselineDisabledTitle}
-        />
-        <PillBtn
-          active={chartView === "balance" ? !showBars : !showStabilityBars}
-          onClick={() =>
-            chartView === "balance"
-              ? setShowBars(false)
-              : setShowStabilityBars(false)
-          }
-          label="Off"
+        <OnOffPills
+          on={balance ? showBars : showStabilityBars}
+          set={balance ? setShowBars : setShowStabilityBars}
           disabled={baselineUnavailable}
           title={baselineDisabledTitle}
         />
       </LabeledPillGroup>
-      {chartView === "balance" && (
+      {balance && (
         <LabeledPillGroup
           label="Income"
           helpTip={
@@ -89,16 +85,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
             />
           }
         >
-          <PillBtn
-            active={showIncome}
-            onClick={() => setShowIncome(true)}
-            label="On"
-          />
-          <PillBtn
-            active={!showIncome}
-            onClick={() => setShowIncome(false)}
-            label="Off"
-          />
+          <OnOffPills on={showIncome} set={setShowIncome} />
         </LabeledPillGroup>
       )}
       {hasSimulation && (
@@ -145,6 +132,14 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
             onClick={() => setFanBandRange("p5-p95")}
             label="90%"
           />
+        </LabeledPillGroup>
+      )}
+      {balance && hasRuns && (
+        <LabeledPillGroup
+          label="Example runs"
+          helpTip={<HelpTip maxWidth={320} text={EXAMPLE_RUNS_HELP} />}
+        >
+          <OnOffPills on={showExampleRuns} set={setShowExampleRuns} />
         </LabeledPillGroup>
       )}
     </ZoneSecondaryRow>

@@ -153,11 +153,20 @@ export const YEAR_READING_LABELS = {
     spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
   },
   bands: { "p25-p75": "50% band", "p10-p90": "80% band", "p5-p95": "90% band" },
+  exampleRuns: {
+    low: "Run near the bottom 10%",
+    middle: "Middle run",
+    high: "Run near the top 10%",
+  },
 } as const;
 
 /** A year reading before any Simulation run for today's saved settings. */
 export const YEAR_READING_NOT_RUN =
   "The Simulation hasn't run for today's saved settings, so this year has only the fixed-return plan; the Retirement page's Run button runs it";
+
+/** What the Balance chart's Example runs switch draws. */
+export const EXAMPLE_RUNS_HELP =
+  "Draws three real Simulation runs: one ending near the bottom 10% of runs, the middle one and one near the top 10%. Each is one possible path, not a forecast. Point at a legend entry to pick one out.";
 
 /** The year's share of Simulation runs whose return was below zero. */
 export const lostMoneyText = (year: number, share: number) =>

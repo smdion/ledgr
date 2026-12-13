@@ -14,6 +14,7 @@ import { TOOLTIP_SURFACE_CLASSES } from "@/components/ui/tooltip";
 import type { TooltipLineItem } from "./types";
 import { tipColorClass } from "./projection-display";
 import { ReinvestedLines } from "./reinvested-lines";
+import { RUNS } from "./example-run-lines";
 
 const SECTION = "mt-1 border-t border-white/10 pt-1";
 
@@ -189,12 +190,15 @@ function FlowLines(props: {
 
 export function ProjectionYearTooltip(props: {
   reading: YearReading;
+  /** The Example runs switch is on: the year box adds the three runs' balances. */
+  showRuns: boolean;
   reinvested: TooltipLineItem[];
   routingNote: string | null;
   strategyEvent: { color: string; tooltipText: string } | undefined;
 }) {
   const { reading, strategyEvent } = props;
   const { simulated: sim } = reading;
+  const runs = props.showRuns ? sim?.exampleRuns : null;
   const purple = tipColorClass.purple;
   return (
     <div className={`${TOOLTIP_SURFACE_CLASSES} max-w-xs text-xs`}>
@@ -219,6 +223,14 @@ export function ProjectionYearTooltip(props: {
             label={L.bands[sim.band.range]}
             value={`${formatCurrency(sim.band.low)} – ${formatCurrency(sim.band.high)}`}
           />
+          {runs &&
+            RUNS.map((run) => (
+              <Row
+                key={run}
+                label={L.exampleRuns[run]}
+                value={formatCurrency(runs[run])}
+              />
+            ))}
         </>
       )}
       <Row

@@ -584,6 +584,56 @@ describe("ProjectionChart", () => {
     render(<ProjectionChart state={s} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
   });
+
+  describe("Example runs", () => {
+    const bands = new Map(
+      chartResult.projectionByYear.map(({ year }, i) => {
+        const p = (base: number) => base + i * 10_000;
+        return [
+          year,
+          {
+            year,
+            age: 36 + i,
+            ...{ p5: p(1), p10: p(2), p25: p(3), p50: p(4) },
+            ...{ p75: p(5), p90: p(6), p95: p(7), mean: p(4) },
+            exampleRuns: { low: p(2), middle: p(4), high: p(6) },
+          },
+        ];
+      }),
+    );
+    const runLabels = [
+      "Run near the bottom 10%",
+      "Middle run",
+      "Run near the top 10%",
+    ];
+    const renderChart = async (showExampleRuns: boolean) => {
+      const { ProjectionChart } =
+        await import("@/components/retirement-projection/projection-chart");
+      render(
+        <ProjectionChart
+          state={baseMockState({
+            result: chartResult,
+            simulationBandsByYear: bands,
+            showExampleRuns,
+          })}
+        />,
+      );
+    };
+
+    it("on: the legend names the three runs in place of the Simulation median", async () => {
+      await renderChart(true);
+      for (const label of runLabels)
+        expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+      expect(screen.queryByText("Sim. median")).not.toBeInTheDocument();
+    });
+
+    it("off: the median leads and no run is drawn", async () => {
+      await renderChart(false);
+      for (const label of runLabels)
+        expect(screen.queryByText(label)).not.toBeInTheDocument();
+      expect(screen.getByText("Sim. median")).toBeInTheDocument();
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
