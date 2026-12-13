@@ -26,8 +26,8 @@ const backupDataSchema = z.object({
   // Optional (older backups lack it); declared so validation keeps it and
   // importBackupPg can tell PG jsonb strings from SQLite-serialized ones.
   sourceDialect: z.enum(["postgres", "sqlite"]).optional(),
-  // An export by someone who isn't an admin: today's logins, access settings
-  // and credentials stay, whoever imports it (installation-rows.ts).
+  // An export by someone who isn't an admin: today's logins, access and chat
+  // settings and credentials stay, whoever imports it (installation-rows.ts).
   householdOnly: z.literal(true).optional(),
 });
 
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Anyone but an admin leaves logins, access settings and credentials as they are.
+    // Anyone but an admin leaves logins, access and chat settings and credentials as they are.
     const importResult = await importBackup(
       db as Parameters<typeof importBackup>[0],
       backup,

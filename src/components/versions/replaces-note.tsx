@@ -20,7 +20,7 @@ export function ReplacesNote({
       This will replace <strong>all current data</strong>
       {admin
         ? ""
-        : " (sign-ins, access settings and each integration's credentials stay as they are, and so do its account links where they still name the same accounts)"}{" "}
+        : " (sign-ins, access and chat settings and each integration's credentials stay as they are, and so do its account links where they still name the same accounts)"}{" "}
       {children}
     </p>
   );

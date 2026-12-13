@@ -168,6 +168,36 @@ async function accessNow(db: Db) {
   };
 }
 
+/** The chat's settings, which only an admin changes, and its usage count. */
+async function chat(db: Db, on: boolean, cap: number) {
+  const { schema } = await app();
+  for (const [key, value] of [
+    ["chat_enabled", on],
+    ["chat_daily_question_cap", cap],
+    ["chat_usage", { day: "2026-03-01", counts: { "1": cap } }],
+  ] as const) {
+    await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
+    await db.insert(schema.appSettings).values({ key, value });
+  }
+}
+
+async function chatNow(db: Db) {
+  const { schema } = await app();
+  const settings = await db.select().from(schema.appSettings);
+  const value = (key: string) => settings.find((s) => s.key === key)?.value;
+  return {
+    on: value("chat_enabled"),
+    cap: value("chat_daily_question_cap"),
+    usage: value("chat_usage"),
+  };
+}
+
+const chatAs = (on: boolean, cap: number) => ({
+  on,
+  cap,
+  usage: { day: "2026-03-01", counts: { "1": cap } },
+});
+
 async function auditedBy(db: Db, fieldName: string) {
   const { schema } = await app();
   const rows = await db
@@ -515,6 +545,78 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         householdNote: "theirs",
       });
       expect(await auditedBy(db, "import")).toEqual(["Admin"]);
+    } finally {
+      await done();
+    }
+  });
+
+  it("a non-admin restore keeps today's chat settings and usage, so it can't turn the chat back on", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { createVersion, restoreVersion } = await app();
+      await chat(db, true, 50);
+      const version = await createVersion(db, {
+        name: "before",
+        type: "manual",
+        createdBy: "someone else",
+      });
+      await chat(db, false, 5);
+
+      await restoreVersion(db, version.id, notAdmin);
+      expect(await chatNow(db)).toEqual(chatAs(false, 5));
+    } finally {
+      await done();
+    }
+  });
+
+  it("a non-admin import keeps today's chat settings and usage", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { exportBackup, importBackup } = await app();
+      await chat(db, true, 50);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      );
+      await chat(db, false, 5);
+
+      await importBackup(db, backup, notAdmin);
+      expect(await chatNow(db)).toEqual(chatAs(false, 5));
+    } finally {
+      await done();
+    }
+  });
+
+  it("an admin's restore takes the version's chat settings and usage", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { createVersion, restoreVersion } = await app();
+      await chat(db, true, 50);
+      const version = await createVersion(db, {
+        name: "before",
+        type: "manual",
+        createdBy: "someone else",
+      });
+      await chat(db, false, 5);
+
+      await restoreVersion(db, version.id, admin);
+      expect(await chatNow(db)).toEqual(chatAs(true, 50));
+    } finally {
+      await done();
+    }
+  });
+
+  it("a non-admin's export carries no chat setting", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { exportBackup } = await app();
+      await chat(db, true, 50);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: false })),
+      );
+      const keys = backup.tables.app_settings.map(
+        (r: { key: string }) => r.key,
+      );
+      expect(keys.filter((k: string) => k.startsWith("chat_"))).toEqual([]);
     } finally {
       await done();
     }

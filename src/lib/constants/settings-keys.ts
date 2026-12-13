@@ -112,6 +112,10 @@ export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
 export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
 
 // ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
+/** Every chat key's start. Only an admin writes them, but for the usage count, so a
+ *  non-admin's restore keeps today's (installation-rows.ts). A key anyone can set
+ *  takes another prefix. */
+export const CHAT_SETTINGS_PREFIX = "chat_";
 export const SK_CHAT_ENABLED = "chat_enabled";
 /** The model in use, the models allowed and the effort: written only by
  *  the chat router, which checks them against each other. */

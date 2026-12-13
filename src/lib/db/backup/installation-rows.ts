@@ -6,7 +6,10 @@ import { queryRaw } from "../compat";
 import { VERSION_TABLES } from "./version-tables";
 import type { BackupDialect } from "./backup-dialect";
 import { rowsInSourceForm } from "./restored-values";
-import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
+import {
+  CHAT_SETTINGS_PREFIX,
+  SK_ONBOARDING_COMPLETED,
+} from "@/lib/constants/settings-keys";
 import { onboardingClosesGate } from "../onboarding-gate";
 import {
   MATCHED_LINK_COLUMNS,
@@ -58,6 +61,13 @@ export function isAccessSettingKey(key: unknown): boolean {
   );
 }
 
+/** A setting only an admin changes: access, or the chat's (usage included).
+ *  A restore keeps today's for a non-admin; their export leaves it out. */
+function isAdminSettingKey(key: unknown): boolean {
+  const chat = typeof key === "string" && key.startsWith(CHAT_SETTINGS_PREFIX);
+  return chat || isAccessSettingKey(key);
+}
+
 const rowsOf = (rows: unknown): Row[] =>
   Array.isArray(rows)
     ? rows.filter((r): r is Row => typeof r === "object" && r !== null)
@@ -83,7 +93,7 @@ function withBackupColumns(
 }
 
 /** Who restores; whether the backup is a household-only export (no logins,
- *  access settings or credentials); the dialect its rows' form is (a backup that
+ *  access or chat settings, credentials); the dialect its rows' form is (a backup that
  *  names none: this install's, installBackupDialect). */
 export type RestoreScope = {
   asAdmin: boolean;
@@ -141,7 +151,7 @@ async function todayRows(
 }
 
 /** The backup's tables as a restore or import writes them: whole for an admin's
- *  full backup, else with today's access and credentials; either way today's local
+ *  full backup, else with today's access, chat and credentials; either way today's local
  *  admins when it has none and a finished onboarding (the first-admin gate holds). */
 export async function withInstallationRows(
   database: Parameters<typeof queryRaw>[0],
@@ -171,7 +181,7 @@ export async function withInstallationRows(
   }
   const settings = await today("app_settings");
   const kept = keepAccess
-    ? settings.filter((r) => isAccessSettingKey(r.key))
+    ? settings.filter((r) => isAdminSettingKey(r.key))
     : [];
   // A gate onboarding closes today stays closed for every caller, the CLI
   // included, which settles no gate: it never reopens through a backup.
@@ -184,14 +194,14 @@ export async function withInstallationRows(
   if (finished) kept.push(finished);
   out["app_settings"] = withTodaySettings(
     rowsOf(tables["app_settings"]).filter(
-      (r) => !(keepAccess && isAccessSettingKey(r.key)),
+      (r) => !(keepAccess && isAdminSettingKey(r.key)),
     ),
     kept,
   );
   return out;
 }
 
-/** An export for someone who isn't an admin: no logins or access settings,
+/** An export for someone who isn't an admin: no logins, access or chat settings,
  *  and each installation table only its `key`, matched and `fromBackup` columns. */
 export function householdOnlyTables(
   tables: Record<string, unknown[]>,
@@ -214,14 +224,14 @@ export function householdOnlyTables(
   return out;
 }
 
-/** The settings rows without access settings: what a non-admin's export
- *  holds and their version preview shows. */
+/** The settings rows without access or chat settings: what a non-admin's
+ *  export holds and their version preview shows. */
 function householdSettings(rows: unknown): Row[] {
-  return rowsOf(rows).filter((r) => !isAccessSettingKey(r.key));
+  return rowsOf(rows).filter((r) => !isAdminSettingKey(r.key));
 }
 
 /** A version preview's rows of one table: someone who isn't an admin sees no
- *  access setting, as their export holds none. */
+ *  access or chat setting, as their export holds none. */
 export function previewedRows(
   name: string,
   rows: unknown,

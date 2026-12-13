@@ -16,7 +16,7 @@ export async function GET() {
     if (caller instanceof Response) return caller;
 
     // Anyone but an admin gets the household's data only (no logins,
-    // access settings or credentials).
+    // access or chat settings, or credentials).
     const backup = await exportBackup(
       db as Parameters<typeof exportBackup>[0],
       {

@@ -15,7 +15,7 @@ Settled product and architecture choices, most with their reason. Check here bef
 - **IRMAA is charged on top of the budget by default;** a household may count it inside its budget instead. A new household starts with it on top; a stored setting keeps its value. This replaces the reading of the entry above that names IRMAA as always separate.
 - **A year with 27 or 53 paydays uses the real paydays,** disclosed on screen.
 - **Yearly tax figures ship as a tax-data update,** outside any Ledgr release, each figure cited to its published source. A release never waits on them.
-- **The `version` permission manages backups of household data, not access.** An admin's restore carries the backup whole; another viewer's keeps today's logins, access settings and integration credentials.
+- **The `version` permission manages backups of household data, not access.** An admin's restore carries the backup whole; another viewer's keeps today's logins, access and chat settings and integration credentials.
 - **Design work changes how information is shown, not what.** No content is removed or reduced without an explicit decision.
 
 ## Architecture
