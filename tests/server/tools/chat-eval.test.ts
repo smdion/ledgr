@@ -52,9 +52,9 @@ describe("chat eval: the tools send what the pages show", () => {
   it("names each question once", () => {
     const ids = ALL_CASES.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // The early set on the plan's settings stays 15 to 20.
+    // The early set is 15 to 30 questions.
     expect(EVAL_CASES.length).toBeGreaterThanOrEqual(15);
-    expect(EVAL_CASES.length).toBeLessThanOrEqual(20);
+    expect(EVAL_CASES.length).toBeLessThanOrEqual(30);
     // The 17 everyday questions and the two-balances follow-up.
     expect(EVERYDAY_CASES).toHaveLength(18);
   });

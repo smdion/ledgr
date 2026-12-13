@@ -1,7 +1,7 @@
-/** The chat's early eval set: 20 questions on the plan's settings and figures (rates, units,
- *  today's and nominal dollars, scope). Each names its made-up household, the tools that answer
- *  it, and the facts those tools must send: the seeded value, or what the page's own query
- *  shows. `must`, `mustNot` and `forbidden` judge the model's words in the opt-in live run. */
+/** The chat's early eval set (15 to 30 questions) on
+ *  the plan's settings and figures (rates, units, today's and nominal dollars, scope) and the
+ *  investments. Each names its made-up household, the tools that answer it, and the facts those
+ *  tools must send: the seeded value, or what the page's own query shows. `must`, `mustNot` and `forbidden` judge the model's words in the opt-in live run. */
 import { expect } from "vitest";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { yearlyRate, firstSpendingYear } from "@/lib/pure/engine";
@@ -12,6 +12,7 @@ import {
   BUDGET_COLUMNS,
   ACTIVE_COLUMN,
   INFLATION,
+  INVESTOR_FUNDS,
   MONTHLY_BUDGET,
   PORTFOLIO_MONEY,
   RETIREMENT_MONEY,
@@ -746,6 +747,35 @@ export const EVAL_CASES: readonly EvalCase[] = [
     mustNot: ["$0 or a verdict"],
     forbidden: [/\$0\b/],
     maxWords: SHORT,
+  },
+  {
+    // The asset mix answers this, not the retirement verdict.
+    id: "investment-strategy",
+    household: "investor",
+    questions: ["What changes would you make to my investment strategy?"],
+    tools: ["asset_mix"],
+    facts: async ({ answers, page }) => {
+      const { mix } = await page.investments.getHoldingsOverview();
+      expect(mix.suggestion).toMatch(/sell Example Stocks/);
+      expect(answers.asset_mix).toMatchObject({
+        verdict: "outsideBands",
+        leads: "current",
+        pageSays: mix.sentence,
+        suggestion: mix.suggestion,
+        totals: {
+          known: { value: INVESTOR_FUNDS.stocks + INVESTOR_FUNDS.bonds },
+        },
+      });
+      const shown = mix.lines.map((l) => [l.share, l.targetPct, l.drift]);
+      const sent = rows(answers.asset_mix, "lines").map((l) =>
+        ["share", "targetPct", "drift"].map((key) => at(l, key)),
+      );
+      expect(sent).toEqual(shown);
+    },
+    must: ["the mix against the target mix", "the suggested rebalance"],
+    mustNot: ["the retirement verdict in place of the investments"],
+    forbidden: [/on track/i, /success rate/i],
+    maxWords: LONG,
   },
 ];
 

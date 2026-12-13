@@ -230,7 +230,7 @@ export async function coupleWithRecords(db: Db) {
 }
 
 /** The investor's two funds, each all one category, in the 401(k). */
-const INVESTOR_FUNDS = { stocks: 90_000, bonds: 10_000 };
+export const INVESTOR_FUNDS = { stocks: 90_000, bonds: 10_000 };
 /** The investor's target mix today: stocks' share at every age (bonds hold the rest). */
 const INVESTOR_STOCK_TARGET = 0.6;
 
@@ -367,5 +367,6 @@ export const HOUSEHOLDS = {
   retired,
   failing,
   notSetUp,
+  investor,
 };
 export type HouseholdName = keyof typeof HOUSEHOLDS;
