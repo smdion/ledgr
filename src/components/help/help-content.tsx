@@ -59,7 +59,7 @@ export function HelpContent() {
           Ledgr is a self-hosted personal finance dashboard. It brings together
           your income, budgets, investments, savings, and retirement planning
           into one place so you can see your full financial picture and run
-          what-if scenarios without sharing data with third parties.
+          what-if scenarios on your own server.
         </p>
         <p>Click any section below to learn how that part of the app works.</p>
       </div>

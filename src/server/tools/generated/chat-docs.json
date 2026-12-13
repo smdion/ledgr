@@ -2862,5 +2862,81 @@
         "- JP Morgan 2026 Long-Term Capital Market Assumptions"
       ]
     }
+  ],
+  "security": [
+    {
+      "heading": null,
+      "text": [
+        "This says what the chat sends, what it keeps and what it does not protect. The chat is off until an admin saves an Anthropic API key."
+      ]
+    },
+    {
+      "heading": "Where it goes",
+      "text": [
+        "- When someone asks a question, your Ledgr server sends it to Anthropic, which runs the Claude models. Your browser talks only to Ledgr.",
+        "- Claude can use only Ledgr’s own lookups. It has no web search.",
+        "- Ledgr asks Anthropic to cache each request, so the next step can reuse it.",
+        "- When an admin opens or changes the chat’s model settings, Ledgr asks Anthropic for its model list. That call carries the key and none of your data.",
+        "- On a demo server, or with a demo profile open, the chat is off."
+      ]
+    },
+    {
+      "heading": "What is sent",
+      "text": [
+        "- Your question and the earlier messages of the open conversation. Nothing you type is hidden or changed, apart from spaces at either end.",
+        "- Ledgr’s glossary and instructions, today’s date and the names of the active profiles.",
+        "- Net worth lookups: each year end’s net worth, assets, liabilities, accounts total, cash, home, mortgage, other assets and liabilities, gross income and taxes paid.",
+        "- Paycheck lookups: each person’s name, salary, pay, pay dates and deductions by name, employer names in notes, filing status and household tax.",
+        "- Budget lookups: profile, column, category and item names, their amounts and monthly take-home pay.",
+        "- Retirement lookups: names, years and ages, salary raises, balances, spending amounts, withdrawals, filing status, plan settings, verdicts, success rates and warnings.",
+        "- Lookups on how a figure is worked out send Ledgr’s own documentation only.",
+        "- Names and amounts are real. Ledgr does not anonymize them."
+      ]
+    },
+    {
+      "heading": "What is held back",
+      "text": [
+        "- In lookup results and answers, a run of five or more digits in text, such as an account number, becomes “[number hidden]”.",
+        "- Amounts, dates and digits right after a dollar sign stay. So does a shorter number, such as the last four digits of an account.",
+        "- Digits split by dots or slashes also get through.",
+        "- No lookup sends memos, bank transactions, birth dates, or saved passwords, tokens or keys.",
+        "- Names and labels are marked as typed text and cut short, so Claude reads them as data. This is a precaution, not a guarantee."
+      ]
+    },
+    {
+      "heading": "Who can see and change what",
+      "text": [
+        "- Anyone signed in can use the chat while it is on. Each lookup runs as that person, with their permissions.",
+        "- No lookup changes your household’s data. Ledgr can cache a result it works out.",
+        "- In Settings, only an admin can save or remove the key, turn the chat on or off, choose the model and effort, or set the limits. Restoring a saved version or a backup also restores its chat on or off, model and limits. The version permission is enough for that."
+      ]
+    },
+    {
+      "heading": "The key",
+      "text": [
+        "- Ledgr stores the key encrypted (AES-256-GCM) with your server’s ENCRYPTION_KEY. It never sends the saved key back to the browser.",
+        "- Saved versions and an admin’s backup file hold the encrypted copy, and an admin can see it in Raw Data.",
+        "- Removing the key leaves those copies, and an admin’s restore can bring one back. Revoke the key at Anthropic too.",
+        "- Encryption protects a copied database. It does not protect against someone who controls your server."
+      ]
+    },
+    {
+      "heading": "What Ledgr keeps and logs",
+      "text": [
+        "- Ledgr does not save conversations. Closing the panel or reloading the page clears it.",
+        "- It keeps each person’s count of questions for the day, for the daily limit.",
+        "- The chat logs token counts and error codes, not your question, the answer or lookup results.",
+        "- If a lookup fails unexpectedly, Ledgr’s error log records the error message, which can include stored data.",
+        "- Server settings can change this. ANTHROPIC_LOG set to debug writes whole requests to the log. ANTHROPIC_BASE_URL sends requests and the key to another address."
+      ]
+    },
+    {
+      "heading": "What is not protected",
+      "text": [
+        "- Ledgr can’t control what Anthropic does with what it receives. Your account’s terms with Anthropic set that. Read Anthropic on API data retention and its commercial terms.",
+        "- Hide amounts masks dollar amounts on your screen, the chat’s included. The chat still sends the real amounts to Anthropic.",
+        "- HTTPS between your browser and Ledgr depends on how your server is set up."
+      ]
+    }
   ]
 }

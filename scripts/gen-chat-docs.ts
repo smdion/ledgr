@@ -2,7 +2,8 @@
  * The chat's copy of the household-facing docs, built from the docs so it
  * never drifts: GLOSSARY's household sections as "Term: meaning" lines,
  * CALCULATIONS' rows (what, authority, status, gaps) with each section's
- * note and "Rules Ledgr doesn't model", and the Methodology pages' text.
+ * note and "Rules Ledgr doesn't model", the Methodology pages' text and
+ * Help's section on the chat's security.
  * Code names, doc sections, plan, finding and release references are left
  * out: the household reads this text.
  *
@@ -12,7 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { methodologyExcerpts } from "./chat-docs-methodology";
+import { methodologyExcerpts, securityExcerpts } from "./chat-docs-methodology";
 
 export const CHAT_DOCS_PATH = "src/server/tools/generated/chat-docs.json";
 
@@ -206,6 +207,10 @@ export function chatDocs(root: string) {
     methodology: methodologyExcerpts().map((excerpt) => ({
       ...excerpt,
       text: excerpt.text.flatMap((line) => householdText(line) || []),
+    })),
+    security: securityExcerpts().map(({ heading, text }) => ({
+      heading,
+      text: text.flatMap((line) => householdText(line) || []),
     })),
   };
 }

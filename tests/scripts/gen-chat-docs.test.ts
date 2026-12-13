@@ -10,7 +10,10 @@ import {
   chatGlossary,
   householdText,
 } from "../../scripts/gen-chat-docs";
-import { methodologyExcerpts } from "../../scripts/chat-docs-methodology";
+import {
+  methodologyExcerpts,
+  securityExcerpts,
+} from "../../scripts/chat-docs-methodology";
 
 const root = path.join(__dirname, "../..");
 
@@ -108,6 +111,24 @@ describe("the extract", () => {
     const raw = methodologyExcerpts().flatMap((e) => e.text);
     for (const line of raw)
       expect(line).not.toMatch(/\b(?!cFIREsim\b)[a-z]+[A-Z]\w*/);
+  });
+
+  it("carries every line of the chat's security page", () => {
+    const { security } = chatDocs(root);
+    // A clause householdText read as a contributor's would be missing here.
+    expect(security).toEqual(
+      securityExcerpts().map(({ heading, text }) => ({ heading, text })),
+    );
+    expect(security.map((part) => part.heading)).toEqual([
+      null,
+      "Where it goes",
+      "What is sent",
+      "What is held back",
+      "Who can see and change what",
+      "The key",
+      "What Ledgr keeps and logs",
+      "What is not protected",
+    ]);
   });
 
   it("reads every register row, and the Methodology pages without their examples", () => {

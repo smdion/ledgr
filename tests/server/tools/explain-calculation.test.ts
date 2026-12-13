@@ -13,6 +13,7 @@ const ids = new Set(docs.calculations.rows.map((row) => row.id));
 
 function found(given: { id?: string; query?: string }) {
   const result = explainCalculation(given);
+  if ("chatSecurity" in result) throw new Error("got the security page");
   if (!result.found) throw new Error(`nothing found for ${result.tried}`);
   return result;
 }
@@ -79,6 +80,32 @@ describe("explain_calculation", () => {
     expect(explainCalculation({ id: "ENG-999" })).toMatchObject({
       found: false,
     });
+  });
+
+  it("answers a privacy question with the whole security page", () => {
+    for (const query of [
+      "chat privacy",
+      "Is this chat secure?",
+      "what is sent to Anthropic",
+      "is the API key encrypted",
+    ]) {
+      const result = explainCalculation({ query });
+      expect(result, query).toMatchObject({
+        found: true,
+        chatSecurity: docs.security,
+      });
+      expect(result, query).not.toHaveProperty("rows");
+    }
+    const text = JSON.stringify(docs.security);
+    expect(text).toContain("does not anonymize");
+    expect(text).toContain("ANTHROPIC_LOG");
+  });
+
+  it("keeps Social Security and the SECURE Act to the register", () => {
+    for (const query of ["Social Security", "SECURE 2.0 catch-up"])
+      expect(explainCalculation({ query }), query).not.toHaveProperty(
+        "chatSecurity",
+      );
   });
 
   it("takes exactly one of id or query", () => {

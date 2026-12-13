@@ -1,6 +1,6 @@
-/** explain_calculation: how Ledgr works a figure out, from its calculation
- *  register and Methodology pages as scripts/gen-chat-docs.ts extracts them.
- *  It reads that text only: no query, and none of the household's figures. */
+/** explain_calculation: how Ledgr works a figure out (calculation register,
+ *  Methodology pages) and Help's chat security page, as gen-chat-docs.ts
+ *  extracts them. It reads that text only: no query, no household figures. */
 import { z } from "zod/v4";
 import { CALCULATION_ALIASES } from "./explain-aliases";
 import docs from "./generated/chat-docs.json";
@@ -129,8 +129,23 @@ const input = z
     message: "Give exactly one of id or query.",
   });
 
+/** A query about the chat's own privacy. "Secure" alone is not enough:
+ *  Social Security and the SECURE Act are calculation terms. */
+const CHAT_PRIVACY = /\b(chat|anthropic|privacy|encrypt\w*|api key)\b/i;
+
+/** Help's security page, whole: never cut to the excerpt cap. */
+function securityPage() {
+  return {
+    found: true as const,
+    about:
+      "Ledgr's Help page on what the chat sends, stores and logs, and what it does not protect. Say only what it says, and add no claim about Anthropic.",
+    chatSecurity: docs.security,
+  };
+}
+
 /** The answer for one id or query; `found: false` names what was tried. */
 export function explainCalculation(given: z.output<typeof input>) {
+  if (given.query && CHAT_PRIVACY.test(given.query)) return securityPage();
   const tried = given.id ?? given.query ?? "";
   const rows = given.id
     ? [byId.get(given.id)].flatMap((row) => row ?? [])
@@ -173,7 +188,7 @@ export function explainCalculation(given: z.output<typeof input>) {
 export const explainCalculationTool: ChatTool = {
   name: "explain_calculation",
   description:
-    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three rows of Ledgr's calculation register (what each computes, its authority, its status and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Give exactly one of id or query.",
+    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three rows of Ledgr's calculation register (what each computes, its authority, its status and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Also call it, with the query \"chat privacy\", when the person asks whether the chat is private or secure, or what is sent, stored or logged: it returns Ledgr's page on that. Give exactly one of id or query.",
   input,
   procedure: null,
   run: (_caller, raw) => Promise.resolve(explainCalculation(input.parse(raw))),
