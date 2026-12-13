@@ -20,6 +20,7 @@ export function ScenarioPills({
   projectionView: ProjectionState["projectionView"];
   setProjectionView: ProjectionState["setProjectionView"];
 }) {
+  const todayOff = COAST_FIRE_RUN_LABELS.todaySameScenario(coastFireRun);
   return (
     <LabeledPillGroup
       label="Scenario"
@@ -49,12 +50,8 @@ export function ScenarioPills({
         active={projectionView === "coastFireToday"}
         onClick={() => setProjectionView("coastFireToday")}
         label="Coast FIRE (Today)"
-        disabled={!coastFireAvailable || coastFireRun === "today"}
-        title={
-          coastFireRun === "today"
-            ? COAST_FIRE_RUN_LABELS.todaySameScenario
-            : undefined
-        }
+        disabled={!coastFireAvailable || todayOff !== undefined}
+        title={todayOff}
       />
       <PillBtn
         size="lg"

@@ -51,6 +51,26 @@ describe("ScenarioPills", () => {
     expect(today).not.toHaveAttribute("title");
   });
 
+  it("for a retiree whose plan passes, names that and no today", () => {
+    renderPills("retiredPlanHolds");
+    expect(
+      screen.getByRole("button", { name: "Coast FIRE: plan passes" }),
+    ).toBeEnabled();
+    const today = screen.getByRole("button", { name: "Coast FIRE (Today)" });
+    expect(today).toBeDisabled();
+    expect(today.getAttribute("title")).toMatch(/retired/);
+  });
+
+  it("for a retiree whose plan fails, names that and offers no stopping today", () => {
+    renderPills("retiredPlanFails");
+    expect(
+      screen.getByRole("button", { name: "Coast FIRE: plan doesn't pass" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Coast FIRE (Today)" }),
+    ).toBeDisabled();
+  });
+
   it("after the run, Coast FIRE names the run's year and whose age, with no nested brackets", () => {
     renderPills(45);
     expect(

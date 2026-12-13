@@ -27,24 +27,17 @@ function whenOf(when: CoastFireWhen | "today") {
 
 /** One run's own answer: a stop year, "today", "unreachable", or for a retired household
  *  (nothing left to stop) "retiredPlanHolds" or "retiredPlanFails". */
-function answerOf(
-  answer: CoastFireReading["simulatedAnswer"],
-  retired: boolean,
-) {
-  if (retired && answer === "today") return "retiredPlanHolds" as const;
+function answerOf(answer: CoastFireReading["simulatedAnswer"]) {
   return answer === null || typeof answer === "string"
     ? answer
     : whenOf(answer);
 }
 
-const isRetired = ({ baseline }: CoastFireReading) =>
-  !("absent" in baseline) && baseline.retired;
-
 /** Baseline's answer at fixed returns, with the figures of its Coast FIRE run when it has one. */
 function baselineOf(reading: CoastFireReading) {
   const { baseline, baselineAnswer } = reading;
   if ("absent" in baseline) return baseline;
-  const answer = answerOf(baselineAnswer, baseline.retired);
+  const answer = answerOf(baselineAnswer);
   // Not reachable: no run stops contributions, so there are no figures to give.
   if (baseline.status === "unreachable" && !baseline.retired) return { answer };
   return {
@@ -74,7 +67,7 @@ function simulationOf({ simulated, simulatedAnswer }: CoastFireReading) {
   // A stop year's rate exists only when the run found one; retired, nothing is left to stop.
   const stops = !retired && status !== "unreachable";
   return {
-    answer: answerOf(simulatedAnswer, retired),
+    answer: answerOf(simulatedAnswer),
     ...(stops && {
       successRate: figure(simulated.successRate, C.successRate),
     }),
@@ -104,18 +97,14 @@ export const coastFire = defineTool({
       const why = "absent" in baseline ? baseline.why : null;
       return { ...notReady(why), notes };
     }
-    // Retired, nothing is left to stop, so stopping today has no shortfall to explain.
-    const gap = isRetired(reading) ? null : reading.stopTodayGap;
+    const gap = reading.stopTodayGap;
     return {
       ready: true as const,
       rates: RATES,
       pageSays: untrusted(reading.sentence, NOTE_LIMIT),
       leads: reading.leads,
       verdict: reading.verdict.kind,
-      when:
-        reading.when === null || isRetired(reading)
-          ? null
-          : whenOf(reading.when),
+      when: reading.when === null ? null : whenOf(reading.when),
       baseline: baselineOf(reading),
       simulation: simulationOf(reading),
       stopTodayShortfall: gap && {

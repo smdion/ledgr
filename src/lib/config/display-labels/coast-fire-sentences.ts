@@ -7,6 +7,8 @@ export const COAST_FIRE_SENTENCES = {
   inYear: (year: string) => `in ${year}`,
   baseline: (when: string) =>
     `Baseline: contributions could stop ${when} and retirement would still work, on average returns (the Simulation can be stricter)`,
+  baselineRetiredPlanHolds:
+    "Baseline: already retired, and the plan passes on average returns (the Simulation can be stricter)",
   both: (when: string) =>
     `Contributions could stop ${when} and retirement would still work, on average returns and in the Simulation`,
   stopTodayFails: (when: string) =>

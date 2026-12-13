@@ -34,8 +34,14 @@ export type CoastFireHeadline =
   | { kind: "none" }
   | { kind: "notReachable"; why: CoastFireUnreachableWhy | null }
   /** Before the run: Baseline's answer alone, marked as Baseline's. */
-  | { kind: "baseline"; answer: number | "already"; sustainable: Sustainable }
+  | {
+      kind: "baseline";
+      answer: number | "already" | "retiredPlanHolds";
+      sustainable: Sustainable;
+    }
   | { kind: "already"; sustainable: Sustainable | null }
+  /** Retired, nothing is left to stop: the plan passes. */
+  | { kind: "retiredPlanHolds"; sustainable: Sustainable | null }
   | { kind: "age"; age: number; sustainable: Sustainable | null }
   /** Baseline passes stopping today; the Simulation, which sees variance, doesn't. */
   | { kind: "stopTodayFails"; age: number; shortfallToday: number | null };
@@ -50,6 +56,7 @@ export function coastFireStopTodayGap(
   simulated: SimulatedAnswer | undefined,
 ): { rate: number; shortfallToday: number } | null {
   return simulated &&
+    !simulated.retired &&
     simulated.stopNowPenaltyAvoidedShortfallRate > STOP_TODAY_GAP_MATERIALITY &&
     simulated.stopNowMedianPenaltyAvoidedShortfallPV > 0
     ? {
@@ -80,12 +87,13 @@ export function coastFireHeadline(
         why: simulated.retired ? "retiredPlanFails" : null,
       };
     return simulated.status === "already_coast"
-      ? { kind: "already", sustainable: null }
+      ? passingToday(simulated.retired, null)
       : { kind: "age", age: simulated.coastFireAge, sustainable: null };
   }
   if (baseline.status === "unreachable" || simulated.status === "unreachable") {
+    // Retired, a failure in either run is the plan not passing.
     const why =
-      baseline.retired && baseline.status === "unreachable"
+      baseline.retired || simulated.retired
         ? "retiredPlanFails"
         : simulated.status === "unreachable" &&
             baseline.status !== "unreachable"
@@ -96,7 +104,7 @@ export function coastFireHeadline(
   const sustainable = sustainableOf(baseline);
   if (baseline.status === "already_coast")
     return simulated.status === "already_coast"
-      ? { kind: "already", sustainable }
+      ? passingToday(baseline.retired, sustainable)
       : {
           kind: "stopTodayFails",
           age: simulated.coastFireAge,
@@ -108,6 +116,14 @@ export function coastFireHeadline(
       ? Math.max(baseline.coastFireAge, simulated.coastFireAge)
       : baseline.coastFireAge;
   return { kind: "age", age, sustainable };
+}
+
+/** Every answer passes with no contributions from today. */
+function passingToday(
+  retired: boolean,
+  sustainable: Sustainable | null,
+): CoastFireHeadline {
+  return { kind: retired ? "retiredPlanHolds" : "already", sustainable };
 }
 
 function baselineHeadline(
@@ -122,7 +138,11 @@ function baselineHeadline(
   return {
     kind: "baseline",
     answer:
-      baseline.status === "already_coast" ? "already" : baseline.coastFireAge,
+      baseline.status !== "already_coast"
+        ? baseline.coastFireAge
+        : baseline.retired
+          ? "retiredPlanHolds"
+          : "already",
     sustainable: sustainableOf(baseline),
   };
 }
@@ -131,9 +151,13 @@ function baselineHeadline(
  *  headline also weighs Baseline's answer, so it can differ. */
 export function coastFireScenario(
   simulated:
-    Pick<SimulatedAnswer, "status" | "coastFireAge"> | null | undefined,
+    | Pick<SimulatedAnswer, "status" | "coastFireAge" | "retired">
+    | null
+    | undefined,
 ): CoastFireScenarioRun {
   if (simulated?.status === "found") return simulated.coastFireAge;
-  if (simulated?.status === "already_coast") return "today";
-  return simulated?.status === "unreachable" ? "unreachable" : null;
+  if (simulated?.status === "already_coast")
+    return simulated.retired ? "retiredPlanHolds" : "today";
+  if (simulated?.status !== "unreachable") return null;
+  return simulated.retired ? "retiredPlanFails" : "unreachable";
 }

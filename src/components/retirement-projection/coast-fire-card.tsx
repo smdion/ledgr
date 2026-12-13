@@ -1,7 +1,6 @@
 "use client";
 
-/** Coast FIRE hero KPI card: it words the Coast FIRE reading every surface reads; a finished
- *  run refreshes it (use-projection-queries.ts), so the headline waits for the run. */
+/** Coast FIRE hero KPI card: words the shared reading, which a finished run refreshes. */
 
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
@@ -14,7 +13,6 @@ import {
 import {
   COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
-  RETIRED_PLAN_FAILS,
 } from "@/lib/config/display-labels";
 import {
   COAST_FIRE_RUN_LABELS,
@@ -28,7 +26,6 @@ type CoastFireReading = RouterOutputs["projection"]["readings"]["getCoastFire"];
 
 interface CoastFireCardProps {
   input: Parameters<typeof trpc.projection.readings.getCoastFire.useQuery>[0];
-  /** True while the shared Coast FIRE Simulation query is fetching. */
   coastFireSimulationLoading?: boolean;
   /** Starts the run the Coast FIRE scenarios share; absent where no simulated answer shows. */
   onRunSimulation?: () => void;
@@ -111,19 +108,22 @@ function Headline({ reading }: { reading: CoastFireReading }) {
       return (
         <>
           <div className="text-secondary text-xl font-bold tabular-nums">
-            {coastFireBaselineOnly(when)}
+            {coastFireBaselineOnly(when, headline.answer)}
           </div>
           <SustainableLines sustainable={headline.sustainable} />
         </>
       );
     case "already":
+    case "retiredPlanHolds":
     case "age":
       return (
         <>
           <div
-            className={`text-xl font-bold tabular-nums ${headline.kind === "already" ? "text-green-500" : "text-primary"}`}
+            className={`text-xl font-bold tabular-nums ${headline.kind === "age" ? "text-primary" : "text-green-500"}`}
           >
-            {headline.kind === "already" ? "Already ✓" : whenLabel}
+            {headline.kind === "already" && "Already ✓"}
+            {headline.kind === "retiredPlanHolds" && "Plan passes ✓"}
+            {headline.kind === "age" && whenLabel}
           </div>
           {headline.sustainable && (
             <SustainableLines sustainable={headline.sustainable} />
@@ -131,7 +131,6 @@ function Headline({ reading }: { reading: CoastFireReading }) {
         </>
       );
     case "stopTodayFails":
-      // One short line keeps the hero row's height; the "?" tooltip explains.
       return (
         <>
           <div className="text-xl font-bold text-yellow-500 tabular-nums">
@@ -179,8 +178,8 @@ function NotReachable({ why }: { why: string | null }) {
   );
 }
 
-/** Simulated detail line, shown whenever the simulated result is available: always "Stopping
- *  today: X% simulated", plus the age needed for the confidence threshold if there's a gap. */
+/** The simulated detail line: stopping today's simulated rate (retired: the plan's), plus
+ *  the age needed for the confidence threshold if there's a gap. */
 function SimulatedDetail({
   mc,
   answer,
@@ -189,35 +188,33 @@ function SimulatedDetail({
   answer: CoastFireReading["simulatedAnswer"];
 }) {
   const threshold = mc.confidenceThreshold;
-  const stopNowPasses = mc.stopNowSuccessRate >= threshold;
-  const stopNowColor = stopNowPasses
+  // The answer decides passing: a rate can reach the bar while the first-year need fails.
+  const passes = answer === "today" || answer === "retiredPlanHolds";
+  const retired =
+    answer === "retiredPlanHolds" || answer === "retiredPlanFails";
+  const stopNowColor = passes
     ? "text-green-500"
     : mc.stopNowSuccessRate >= 0.7
       ? "text-yellow-500"
       : "text-red-500";
-
-  let tail: string;
+  let tail = passes ? "✓" : "";
   if (answer === "retiredPlanFails") {
-    tail = `— ${RETIRED_PLAN_FAILS}`;
+    tail = "— plan doesn't pass";
   } else if (answer === "unreachable") {
     tail = "— not reachable";
-  } else if (stopNowPasses) {
-    tail = "✓";
-  } else if (answer && answer !== "today") {
-    tail = `— needs ${answer.label} for ${formatPercent(threshold, 0)}`;
-  } else {
-    tail = "";
+  } else if (answer && typeof answer !== "string") {
+    tail = `— needs ${answer.label}${mc.stopNowSuccessRate < threshold ? ` for ${formatPercent(threshold, 0)}` : ""}`;
   }
 
   return (
     <div className="text-caption leading-tight">
-      <span className="text-faint">Stopping today: </span>
+      <span className="text-faint">
+        {retired ? "Retired, success rate: " : "Stopping today: "}
+      </span>
       <span className={`font-semibold ${stopNowColor}`}>
         {formatSuccessPercent(mc.stopNowSuccessRate)} simulated
       </span>
       <span className="text-faint ml-1">{tail}</span>
-      {/* The full "why" (with the dollar figure) lives in KpiCard's "?"
-          tooltip, keeping this card's height in line with its hero-row siblings. */}
       {mc.ranAt && (
         <div className="text-faint mt-0.5">
           {COAST_FIRE_RUN_LABELS.lastRun(formatRelativeTime(mc.ranAt))}

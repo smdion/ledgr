@@ -218,9 +218,10 @@ export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
 export const ROTH_BRACKET_OVERLAY_HELP =
   "ON: Waterfall stops drawing Traditional money at the Bracket Ceiling's bracket, then draws the rest in your Withdrawal Order. OFF: Waterfall draws in your Withdrawal Order alone. It has no effect in Bracket Filling or Percentage routing.";
 
-/** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
- *  contributions falling short. One caption for the card, tile and note. */
+/** A retiree's Coast FIRE verdict: whether the plan passes, since nothing is left to stop.
+ *  The tile, simulated note and sentence read these; the card's headline is shorter. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
+export const RETIRED_PLAN_HOLDS = "Already retired: the plan passes";
 
 /** The Coast FIRE answers in a word: contributions could stop today, or at no age. */
 export const COAST_FIRE_ALREADY = "Already Coast";
@@ -230,4 +231,8 @@ export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
  *  Coast FIRE reading's. */
 export const coastFireBaselineOnly = (
   when: { label: string } | "today" | null,
-) => `Baseline: ${when === "today" ? "already there" : (when?.label ?? "—")}`;
+  answer?: number | "already" | "retiredPlanHolds",
+) =>
+  answer === "retiredPlanHolds"
+    ? "Baseline: retired, plan passes"
+    : `Baseline: ${when === "today" ? "already there" : (when?.label ?? "—")}`;

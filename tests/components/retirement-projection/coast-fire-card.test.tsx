@@ -190,9 +190,40 @@ describe("CoastFireCard", () => {
     expect(
       screen.getByText("Baseline says reachable but simulated outcomes fail."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/— Already retired: the plan doesn't pass/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Retired, success rate:/)).toBeInTheDocument();
+    expect(screen.getByText("— plan doesn't pass")).toBeInTheDocument();
+  });
+
+  it("shows no tick or green rate where the answer isn't passing, whatever the rate", () => {
+    readingIs({
+      leads: "simulated",
+      verdict: { kind: "age", age: 55, sustainable },
+      when: when(55),
+      simulated: simulated({ stopNowSuccessRate: 0.95 }),
+      simulatedAnswer: when(55),
+    });
+    render(<CoastFireCard input={baseInput} />);
+    expect(screen.getByText(/95% simulated/)).not.toHaveClass("text-green-500");
+    expect(screen.getByText(/— needs 2035 \(Alex, 55\)$/)).toBeInTheDocument();
+    expect(screen.queryByText("✓")).toBeNull();
+  });
+
+  it("a retiree whose plan passes reads so, with no stopping or today", () => {
+    readingIs({
+      leads: "simulated",
+      verdict: { kind: "retiredPlanHolds", sustainable },
+      when: null,
+      simulated: simulated({
+        status: "already_coast",
+        retired: true,
+        stopNowSuccessRate: 0.93,
+      }),
+      simulatedAnswer: "retiredPlanHolds",
+    });
+    render(<CoastFireCard input={baseInput} />);
+    expect(screen.getByText("Plan passes ✓")).toBeInTheDocument();
+    expect(screen.getByText(/Retired, success rate:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Stopping today|Already ✓/)).toBeNull();
   });
 
   describe("before the Coast FIRE run", () => {

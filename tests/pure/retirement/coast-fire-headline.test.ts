@@ -174,12 +174,40 @@ describe("coastFireScenario", () => {
   it("reads the Simulation's own answer, and none before the run", () => {
     expect(coastFireScenario(undefined)).toBeNull();
     expect(coastFireScenario(null)).toBeNull();
-    expect(coastFireScenario({ status: "found", coastFireAge: 45 })).toBe(45);
+    const working = { retired: false };
     expect(
-      coastFireScenario({ status: "already_coast", coastFireAge: 39 }),
+      coastFireScenario({ status: "found", coastFireAge: 45, ...working }),
+    ).toBe(45);
+    expect(
+      coastFireScenario({
+        status: "already_coast",
+        coastFireAge: 39,
+        ...working,
+      }),
     ).toBe("today");
     expect(
-      coastFireScenario({ status: "unreachable", coastFireAge: null }),
+      coastFireScenario({
+        status: "unreachable",
+        coastFireAge: null,
+        ...working,
+      }),
     ).toBe("unreachable");
+  });
+
+  it("never says today for a retiree: the plan passes", () => {
+    expect(
+      coastFireScenario({
+        status: "already_coast",
+        coastFireAge: 70,
+        retired: true,
+      }),
+    ).toBe("retiredPlanHolds");
+    expect(
+      coastFireScenario({
+        status: "unreachable",
+        coastFireAge: null,
+        retired: true,
+      }),
+    ).toBe("retiredPlanFails");
   });
 });

@@ -21,6 +21,19 @@ describe("coastFireLabel", () => {
     );
   });
 
+  it("says a retiree's plan passes, not that they are already Coast or there", () => {
+    const retiredHolds = { ...already, retired: true };
+    expect(label(retiredHolds, undefined)).toBe(
+      "Baseline: retired, plan passes",
+    );
+    expect(label(retiredHolds, retiredHolds)).toBe(
+      "Already retired: the plan passes",
+    );
+    expect(note(retiredHolds, retiredHolds)).toBe(
+      "(simulated: Already retired: the plan passes)",
+    );
+  });
+
   it("keeps 'Not reachable' for a household still working", () => {
     expect(label(unreachable, undefined)).toBe("Not reachable");
     expect(label(found(45), unreachable)).toBe("Not reachable");

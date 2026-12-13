@@ -3,6 +3,7 @@ import {
   COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
   RETIRED_PLAN_FAILS,
+  RETIRED_PLAN_HOLDS,
 } from "@/lib/config/display-labels";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -18,9 +19,11 @@ export function coastFireLabel({ verdict, when }: CoastFireReading): string {
         ? RETIRED_PLAN_FAILS
         : COAST_FIRE_NOT_REACHABLE;
     case "baseline":
-      return coastFireBaselineOnly(when);
+      return coastFireBaselineOnly(when, verdict.answer);
     case "already":
       return COAST_FIRE_ALREADY;
+    case "retiredPlanHolds":
+      return RETIRED_PLAN_HOLDS;
     case "age":
     case "stopTodayFails":
       return when && when !== "today" ? when.label : "—";
@@ -41,6 +44,8 @@ export function coastFireSimulatedNote({
         ? COAST_FIRE_NOT_REACHABLE
         : simulatedAnswer === "retiredPlanFails"
           ? RETIRED_PLAN_FAILS
-          : (simulatedAnswer?.label ?? "—");
+          : simulatedAnswer === "retiredPlanHolds"
+            ? RETIRED_PLAN_HOLDS
+            : (simulatedAnswer?.label ?? "—");
   return `(simulated: ${answer})`;
 }

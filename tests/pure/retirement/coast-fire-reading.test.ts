@@ -134,6 +134,53 @@ describe("coastFireReadingOf", () => {
     expect(retired.baselineAnswer).toBe("retiredPlanFails");
   });
 
+  it("says a retiree's plan passes, never that stopping could be today", () => {
+    const already = () => baseline("already_coast", 70, true);
+    const before = coastFireReadingOf(already(), notRun);
+    expect(before.verdict).toMatchObject({
+      kind: "baseline",
+      answer: "retiredPlanHolds",
+    });
+    expect(before.when).toBeNull();
+    expect(before.baselineAnswer).toBe("retiredPlanHolds");
+    expect(before.sentence).toBe(
+      "Baseline: already retired, and the plan passes on average returns (the Simulation can be stricter)",
+    );
+
+    const after = coastFireReadingOf(
+      already(),
+      ran("already_coast", 70, { retired: true }),
+    );
+    expect(after.verdict.kind).toBe("retiredPlanHolds");
+    expect(after.when).toBeNull();
+    expect(after.simulatedAnswer).toBe("retiredPlanHolds");
+    expect(after.sentence).toBe("Already retired: the plan passes");
+  });
+
+  it("says a retiree's plan doesn't pass when only the Simulation fails", () => {
+    const reading = coastFireReadingOf(
+      baseline("already_coast", 70, true),
+      ran("unreachable", null, { retired: true }),
+    );
+    expect(reading.verdict).toEqual({
+      kind: "notReachable",
+      why: "retiredPlanFails",
+    });
+    expect(reading.sentence).toBe("Already retired: the plan doesn't pass");
+  });
+
+  it("gives a retiree no reason why stopping today fails", () => {
+    const reading = coastFireReadingOf(
+      baseline("already_coast", 70, true),
+      ran("unreachable", null, {
+        retired: true,
+        shortfallRate: 0.3,
+        shortfall: 12_000,
+      }),
+    );
+    expect(reading.stopTodayGap).toBeNull();
+  });
+
   it("says when the Simulation isn't set up", () => {
     const reading = coastFireReadingOf(baseline("found", 52), {
       result: null,

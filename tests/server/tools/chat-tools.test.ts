@@ -392,15 +392,12 @@ describe("the chat's tools", () => {
     // Nothing is left to stop, so no stop rate goes out either.
     expect(content).not.toHaveProperty("simulation.stopNowSuccessRate");
     const holds = { status: "already_coast" as const, age: 70, retired: true };
-    const short = { rate: 0.3, shortfallToday: 12000 };
     const held = await coastFire.run(
-      readingCaller({
-        ...coastFireReadingFor(holds, holds),
-        stopTodayGap: short,
-      }),
+      readingCaller(coastFireReadingFor(holds, holds)),
       {},
     );
     expect(held).toMatchObject({
+      pageSays: { untrusted: "Already retired: the plan passes" },
       when: null,
       baseline: { answer: "retiredPlanHolds" },
       simulation: { answer: "retiredPlanHolds" },

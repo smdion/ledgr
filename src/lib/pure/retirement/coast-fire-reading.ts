@@ -66,14 +66,11 @@ export function coastFireReadingOf(
     baseline.result ?? undefined,
     run ?? undefined,
   );
-  /** One run's own answer: its year, today, not reachable, or a retired plan failing. */
+  /** One run's own answer: its year, today, not reachable, or a retired plan passing or
+   *  failing. */
   const answerOf = (own: OwnAnswer | null | undefined) => {
     const scenario = coastFireScenario(own);
-    return typeof scenario === "number"
-      ? whenOf(scenario)
-      : scenario === "unreachable" && own?.retired
-        ? ("retiredPlanFails" as const)
-        : scenario;
+    return typeof scenario === "number" ? whenOf(scenario) : scenario;
   };
   return {
     topic: "coastFire" as const,
@@ -126,10 +123,12 @@ function whenOfVerdict(
     case "already":
       return "today";
     case "baseline":
+      if (verdict.answer === "retiredPlanHolds") return null;
       return verdict.answer === "already" ? "today" : whenOf(verdict.answer);
     case "age":
     case "stopTodayFails":
       return whenOf(verdict.age);
+    case "retiredPlanHolds":
     case "notReachable":
     case "none":
       return null;
