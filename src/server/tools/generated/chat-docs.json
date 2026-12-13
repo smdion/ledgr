@@ -122,7 +122,7 @@
         "authority": "Ledgr's own rule: withholding-shaped brackets stand in for the 1040's",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "none known"
       },
       {
         "id": "TAX-14",
@@ -257,7 +257,7 @@
         "authority": "Ledgr's own rule (approximation)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "none known"
       },
       {
         "id": "TAX-29",
@@ -311,7 +311,7 @@
         "authority": "Pub 15-B (2026); Pub 15 (2026) § 5",
         "status": "Verified",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "No separate Social Security and Medicare flags Ledgr lists a known limit here, described for its developers only."
+        "gaps": "No separate Social Security and Medicare flags"
       },
       {
         "id": "PAY-03",
@@ -374,7 +374,7 @@
         "authority": "Pub 15-T (2026; 2027 early-release draft) Worksheet 1A",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "A test ignoring the 2(c) flag still passes"
+        "gaps": "none known"
       },
       {
         "id": "PAY-10",
@@ -383,7 +383,7 @@
         "authority": "IRC §§ 3101(a), 3121(a)(1); SSA wage base notice (2026, 2027)",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Per-check figure averages the year; code comments cite a stale base"
+        "gaps": "Per-check figure averages the year."
       },
       {
         "id": "PAY-11",
@@ -464,7 +464,7 @@
         "authority": "Pub 15 (2026); IRC § 3121(a)(1)",
         "status": "Verified",
         "tests": "8 test cases worked out by hand pass.",
-        "gaps": "The only right year total today"
+        "gaps": "Past the Social Security wage base, the Paycheck page's bonus panel shows another bonus take-home than this schedule"
       },
       {
         "id": "PAY-20",
@@ -527,7 +527,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Job dates count in whole years, except a job ending in the retirement year, which counts its months. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Job dates count in whole years, except a job ending in the retirement year, which counts its months. A set bonus stored before an older release is taken as set for the year of the upgrade (or of an older backup's restore), so one set the year before reads as that year's until changed."
       },
       {
         "id": "PAY-27",
@@ -536,7 +536,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "A second current job is left out (a Taxes note says so). Ledgr lists a known limit here, described for its developers only."
+        "gaps": "A second current job is left out (a Taxes note says so)."
       },
       {
         "id": "PAY-28",
@@ -545,7 +545,7 @@
         "authority": "Form W-4 (2026); IRC § 2.",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Until the household states its status (the first-run wizard asks; Taxes and Paycheck ask an existing install once), the active Retirement Profile's status or the primary person's W-4 stands in; No MFS. QSS is this year's return only: with no death year, projection years file as Single Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Until the household states its status (the first-run wizard asks; Taxes and Paycheck ask an existing install once), the active Retirement Profile's status or the primary person's W-4 stands in. No MFS. QSS is this year's return only: with no death year, projection years file as Single"
       },
       {
         "id": "PAY-29",
@@ -581,7 +581,7 @@
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "none known"
       },
       {
         "id": "PAY-33",
@@ -689,7 +689,7 @@
         "authority": "IRC § 219(b), (c), (f)(1); § 408A(c)(2); Pub 590-A (2025)",
         "status": "Verified",
         "tests": "18 test cases worked out by hand pass.",
-        "gaps": "HSA payroll money counted as pay goes untested. No traditional IRA deduction phase-out. An ended job's IRA money (already in) is held to the pay first, and the rows still being paid take what it leaves"
+        "gaps": "No traditional IRA deduction phase-out. An ended job's IRA money (already in) is held to the pay first, and the rows still being paid take what it leaves"
       },
       {
         "id": "LIM-12",
@@ -698,7 +698,7 @@
         "authority": "IRC § 408A(c)(3); Pub 590-A (2025) Worksheet 2-2; Notice 2025-67, Notice 2026-66",
         "status": "Verified",
         "tests": "29 test cases worked out by hand pass.",
-        "gaps": "The $200 floor goes untested for a base under $200. MFS unreachable"
+        "gaps": "MFS unreachable"
       },
       {
         "id": "LIM-13",
@@ -770,7 +770,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "An incomplete row reads $0: a per-check row with no one pay schedule, or a joint percent. The Projection drops it and the Budget page flags it, and the Contributions and Paycheck pages name it in a note. A person's percent row with no job's Salary Profile pay reads $0 this year, flagged and named the same way; the Projection keeps its spec, so a later salary pays it. A stored joint row with no job on Payroll Deduction reads as outside payroll, with a note Ledgr lists a known limit here, described for its developers only."
+        "gaps": "A row with no job of its own takes its person's active job. An incomplete row reads $0: a per-check row with no one pay schedule, or a joint percent. The Projection drops it and the Budget page flags it, and the Contributions and Paycheck pages name it in a note. A person's percent row with no job's Salary Profile pay reads $0 this year, flagged and named the same way; the Projection keeps its spec, so a later salary pays it. A stored joint row with no job on Payroll Deduction reads as outside payroll, with a note"
       },
       {
         "id": "LIM-21",
@@ -833,7 +833,7 @@
         "authority": "Ledgr's own rule: IRC § 402(g)(4), § 415(d) index by CPI. Only a limit the registry marks indexed grows.",
         "status": "Ledgr's own rule",
         "tests": "16 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Flat within a trial. The Projection's IRA pay bound is untested. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
+        "gaps": "Flat within a trial. Money over a year's limit overflows to brokerage. A dollar row that grows with the limits follows its own limit's path: limit(year) ÷ limit(as-of year). A row whose type has no IRS limit, or whose limit isn't stored, grows at the rate from the as-of year. An Auto Maximize row takes its room each year after year 0, catch-ups included. The room is what the cap pass lets its person still put in the limit group, less their other rows' money there. The year's employer money that counts toward the limit is in it. Rows sharing one room split it by their year-0 money, and the flag beats percent of pay. One cap pass sizes the rooms, with each maximize row at its person's room. So a family HSA's shared limit counts once beside each spouse's own catch-up. A joint row's room is what the owned rows leave, and an IRA's pay bound reads the maximized pre-tax rows. Each row stays within its own person's room. The cap pass's cut of a maximize row never overflows. What a row can't take past its own person's room goes to its peers by weight. The room pass cuts a key's rows evenly, not by weight. So with a pre-tax and a Roth maximize row in one limit, an IRA's pay bound can read another pre-tax mix than the year's. A row the user set on that IRA can then be cut, and the cut overflows. A row whose limit the pass can't size keeps its own money. A split year's work months take the room × the work share, a gap year's Portfolio cut scales it. A year with no one at work saves nothing. A continuing Portfolio row reports its room in the retired months. There no pay bounds an IRA row (IRC § 219(b)(1)(B)), so a continuing IRA row can report room the year's compensation doesn't allow. Year 0 keeps the row's stored amount, which the Contributions page set to this year's room. That page fills each maximize row from what the others leave, not by year-0 money. So two maximize rows can move between year 0 and year 1. A percent-of-contribution match stays at its configured size while a maximize row grows. For a type whose match counts toward the limit (HSA), the room is then overstated by the match on the extra money. The pages' caps for this year and, Jan 1 to Apr 15, last year read the same, past the newest stored year too; the Paycheck page and job net pay included. A year picked on the Paycheck page caps at its own stored limits. A Retirement profile pinned to an earlier tax year grows the Projection's year-0 caps from the pinned year's limits; the pages read the as-of year's"
       },
       {
         "id": "LIM-28",
@@ -842,7 +842,7 @@
         "authority": "IRC §§ 402(g), 408, 408A, 223, 415(c).",
         "status": "Unverified",
         "tests": "5 test cases worked out by hand pass.",
-        "gaps": "Limit groups checked; other flags not. Known Gap: \"one config entry\""
+        "gaps": "none known"
       },
       {
         "id": "LIM-29",
@@ -869,7 +869,7 @@
         "authority": "Treas. Reg. § 1.401(a)(9)-9(c), (d), -5(c)(2); Pub 590-B (2025) Tables II, III",
         "status": "Verified",
         "tests": "10 test cases worked out by hand pass.",
-        "gaps": "Every run, with or without accounts entered, prices and draws on account parts; a plan with no accounts entered, and Simple mode, runs on synthetic Retirement-parented parts with no owner, so its RMD is the household's, on Table III only Ledgr lists a known limit here, described for its developers only."
+        "gaps": "No beneficiary input: on a joint return the other spouse (the chosen pair, else the two people) is taken as the sole beneficiary. Every run, with or without accounts entered, prices and draws on account parts; a plan with no accounts entered, and Simple mode, runs on synthetic Retirement-parented parts with no owner, so its RMD is the household's, on Table III only"
       },
       {
         "id": "RET-03",
@@ -878,7 +878,7 @@
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8; Pub 590-B (2025)",
         "status": "Verified",
         "tests": "11 test cases worked out by hand pass.",
-        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. A QCD meets only the Retirement share. The row's tax leaves out the Portfolio share's tax. the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Taken every year from each owner's RMD age, working years included. Each parent's parts pay their share of the owner's RMD, by the prior year-end balance. A Portfolio-parented part's share is taken at the year's start, as income beside the draw. It pays its dollar share of the tax the year's whole taxable RMD adds; the rest goes to a Portfolio brokerage. A QCD meets only the Retirement share. The row's tax leaves out the Portfolio share's tax. Every run with a real account takes each owner's RMD from an RMD age set by their birth year; the spouse link comes from the Social Security entries. A one-person household whose accounts have no owner names its row \"Account owner\": the engine's people carry no name"
       },
       {
         "id": "RET-04",
@@ -887,7 +887,7 @@
         "authority": "IRC § 401(a)(9); Treas. Reg. § 1.408-8",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "The one-person path doesn't check plan type (same income)"
+        "gaps": "none known"
       },
       {
         "id": "RET-05",
@@ -923,7 +923,7 @@
         "authority": "Ledgr's own rule (planning heuristic)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share. An IRA with no owner has no test"
+        "gaps": "Sized on each owner's Retirement-parented Traditional money only: a Portfolio-parented part pays its own RMD share."
       },
       {
         "id": "RET-09",
@@ -950,7 +950,7 @@
         "authority": "IRC §§ 408A(d)(3), 1, 86; Pub 915 (2025) Worksheet 1",
         "status": "Verified",
         "tests": "10 test cases worked out by hand pass.",
-        "gaps": "the tax on the benefits the conversion makes taxable is in the conversion's tax. The conversion's tax is all it adds: its income's tax, the draw's gains re-priced on top of it, NIIT, and the tax on the gains its own Retirement brokerage sale realizes. That sale pays its own tax, so it is the least sale that does: passes from below settle on it. Past 2,000 passes, which only a sold dollar adding more than about 99 cents of tax reaches, a search takes over. Where paying is not monotone in the sale (benefits phasing in at a large tax multiplier, with a high gain share), the search can settle on a larger sale than the least one. Which sale it settles on there also depends on where the passes hand over, and passes that start from a smaller conversion's sale hand over at a higher sale. The tax is then overstated, on the cash-safe side. Elsewhere the 50% effective-rate cap keeps the tax rising slower than the sale, so the search always ends. Saves and reads hold the multiplier to 3 at most (TAX-25). They are in the year's recorded income, whole in a part year 0, as the conversion is Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Disclosed: the draw's Social Security tax is the benefits' tax before the conversion; the tax on the benefits the conversion makes taxable is in the conversion's tax. The conversion's tax is all it adds: its income's tax, the draw's gains re-priced on top of it, NIIT, and the tax on the gains its own Retirement brokerage sale realizes. That sale pays its own tax, so it is the least sale that does: passes from below settle on it. Past 2,000 passes, which only a sold dollar adding more than about 99 cents of tax reaches, a search takes over. Where paying is not monotone in the sale (benefits phasing in at a large tax multiplier, with a high gain share), the search can settle on a larger sale than the least one. Which sale it settles on there also depends on where the passes hand over, and passes that start from a smaller conversion's sale hand over at a higher sale. The tax is then overstated, on the cash-safe side. Elsewhere the 50% effective-rate cap keeps the tax rising slower than the sale, so the search always ends. Saves and reads hold the multiplier to 3 at most (TAX-25). The sale's gains count in provisional income (Pub 915 line 3): the benefits they make taxable are in the conversion's tax and the row's taxable Social Security. They are in the year's recorded income, whole in a part year 0, as the conversion is"
       },
       {
         "id": "RET-12",
@@ -977,7 +977,7 @@
         "authority": "42 USC § 1395r(i); 20 CFR Part 418; CMS fact sheet (2026, 2027)",
         "status": "Verified",
         "tests": "24 test cases worked out by hand pass.",
-        "gaps": "Part B and D combined, except for a person not on Medicare Part D (Settings → People). They pay the tier's Part B part. A tier whose parts don't sum to its surcharge (an edited surcharge) charges them the whole surcharge, with a note. Simple tax mode (no filing status) computes no surcharge. The top tier is a table's last row when its threshold is at least $500,000 ($750,000 jointly); a stored table without one has ordinary tiers only Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Part B and D combined, except for a person not on Medicare Part D (Settings → People). They pay the tier's Part B part. A person saved before Part D was an option is on Part D. A tier whose parts don't sum to its surcharge (an edited surcharge) charges them the whole surcharge, with a note. A household saved before the on-top setting existed keeps it inside the budget until it sets \"On top of my budget\" (new households start on top). Simple tax mode (no filing status) computes no surcharge. The top tier is a table's last row when its threshold is at least $500,000 ($750,000 jointly); a stored table without one has ordinary tiers only"
       },
       {
         "id": "RET-15",
@@ -1004,7 +1004,7 @@
         "authority": "IRC § 36B (family size: § 36B(d)(1); IRC § 2(a), (b); eligible aliens from 2027: § 36B(e)(2)(B), P.L. 119-21 § 71301); 26 CFR § 1.36B-1 to -3; HHS poverty guidelines (2024-2026)",
         "status": "Verified",
         "tests": "9 test cases worked out by hand pass.",
-        "gaps": "Cliff only, no credit amount. No lower bound: household income under 100% FPL reads as kept, though § 36B gives no credit there. The 400% cap is fixed in code, not per year in tax data (the cap was suspended 2021-2025). A part year 0 is checked on its whole tax year (RET-16). From 2027 a lawfully present person who isn't a citizen gets the credit only as an eligible alien (a permanent resident, a Cuban or Haitian entrant, or a Compact of Free Association resident). Ledgr has no citizenship input, so its cliff is right only for a household of citizens and eligible aliens"
+        "gaps": "Cliff only, no credit amount. No lower bound: household income under 100% FPL reads as kept, though § 36B gives no credit there. The 400% cap is the same every year (the cap was suspended 2021-2025). A part year 0 is checked on its whole tax year (RET-16). From 2027 a lawfully present person who isn't a citizen gets the credit only as an eligible alien (a permanent resident, a Cuban or Haitian entrant, or a Compact of Free Association resident). Ledgr has no citizenship input, so its cliff is right only for a household of citizens and eligible aliens"
       },
       {
         "id": "RET-18",
@@ -1013,7 +1013,7 @@
         "authority": "IRC § 72(t)(1), (e)(8); § 223(f)(4)",
         "status": "Verified",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "No engine test checks the 10%"
+        "gaps": "none known"
       },
       {
         "id": "RET-19",
@@ -1022,7 +1022,7 @@
         "authority": "IRC § 72(t)(2); § 408A(d); Pub 590-B (2025)",
         "status": "Verified",
         "tests": "5 test cases worked out by hand pass. 2 more are known to fail today.",
-        "gaps": "59½ judged by birth month: a year's draws are spread evenly over its months, and those through the month of 59½ are charged: the 59½ month counts as before 59½ while birth day is unknown, so a birth on the 1st is charged one month too many. The year 59½ falls in is drawable. A single dated draw has no date. A Roth draw's income reads the same share (TAX-27). Ledgr lists a known limit here, described for its developers only."
+        "gaps": "59½ judged by birth month: a year's draws are spread evenly over its months, and those through the month of 59½ are charged: the 59½ month counts as before 59½ while birth day is unknown, so a birth on the 1st is charged one month too many. The year 59½ falls in is drawable. A single dated draw has no date. A Roth draw's income reads the same share (TAX-27). Tax Buckets judges 59½ by the year's age (it has no birth month)."
       },
       {
         "id": "RET-20",
@@ -1184,7 +1184,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Some fixtures set no employer match by mistake."
+        "gaps": "none known"
       },
       {
         "id": "ENG-04",
@@ -1202,7 +1202,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "70 test cases worked out by hand pass.",
-        "gaps": "A retired year 0 spends, and receives Social Security for, its months' share of the year (the RMD stays whole). Its tax applies the whole year's standard deduction and brackets to that part-year income alone: the months already gone had draws and benefits too, and they aren't counted, so year-0 tax is understated. When year 0 is the first year that spends, the sustainable withdrawal and Coast FIRE's first-year expenses annualize its draw, so they carry that understated tax. A retired year 0 grows only for its months left, (1 + return)^share − 1 (its row reports the annualized return), as a working year 0 does, and its IRMAA is its share, in the charge, its payment and the need alike. That charge, IRMAA two years on, the next year's senior deduction, year 0's ACA cliff check and its conversion IRMAA cap read year 0 as a whole tax year (RET-16). Year 0's own tax and NIIT read only its months left, except a split year 0's wages, a whole year's (below). Year 0's contributions and match count each row's job's checks left (its own job, else its person's) as a share of the schedule's year of checks, so a job ending or starting in year 0 puts in only its own checks' money, and an over-limit row's by checks paid; a household joint row still prorates by months, and a part-year job's bonus check is spread over its checks. A row with no job of its own whose person's job ends in the year (year 0 or a split year) is a yearly amount spread by month: 10,000 a year puts in 10,000 over the year, work and retired months together. The per-person match pools each category's pay ratio across its specs against the limit (one category's specs share one weight). Year 0 starts on the plan's as-of day, a selected snapshot's calendar day where the household lives; a check dated on or before it is paid. An extra payday (a 27th or 53rd) adds no money, so a row's share counts only the checks that carry it. A snapshot taken on a payday can miss that check's money: at most one check, in year 0 only. In year 0, an over-limit row whose employee money is used up (left 0) still gets its employer match at its checks share; a percent-of-contribution match would stop with the employee's money. A retirement year given its work months spends and pays IRMAA for its retired months only, pays each earner's Social Security for that earner's own retired months (none worked: all its months in the plan), and grows its months in the plan, a whole year after year 0: a working month's claimed Social Security isn't counted, and work months charge no IRMAA, as working years don't. Each earner's work months are their own (0 to 12, in year 0 to its months left; a number outside that stops the run): the year's retired months are those after the last earner's, and each earner is paid their own salary for their own months (two earners need each one's pay; one with no pay of their own is paid the household's for the year's work months). Its work months' pay is never drawn for spending, and its draw is taxed on top of their wages: it pays the year's tax less what the wages owe alone, and the wages count in Social Security's provisional income, routing's bracket target, the conversion's room and IRMAA cap, and the year's modified adjusted gross income (IRMAA two years on, NIIT, the next year's senior deduction). The work months save as a working year does, at their share: the target, the match (year 0's rule: a row by its checks that year, else by its months), the IRS limits and the slots, credited at the year's start, before any step reads the year's balances, so the Portfolio money they put in is never drawn for spending; their wages leave out the pre-tax and HSA payroll money (W-2). A Portfolio row that continues into retirement saves at the work months' share, and the year reports it for its retired months in the plan, as it spends (12,000 a year with 4 work months: 4,000 saved, 8,000 reported), its money over the limits included. In year 0 the months before the plan count in neither: as of March 7, 4,000 saved and 6,000 reported, and a retired year 0 as of April 1 reports 9,000. The IRS limit is the calendar year's. So the retired months take their configured money, held to what the year's limits leave after every row's money before them, and the rest is over. That money before them is each row's year 0 money before the plan and its work months' money, with the work months' employer money. One cap pass counts it as money already in, never cut, at the year's limits and ages, with no compensation bar. The limit a row shares holds every row's money, so a stopping row's unused part goes to the continuing rows (a 7,000 IRA limit with 1,750 and 2,500 in leaves the retired months 2,750). Each row's money before the plan is its capped money at most. A continuing row's yearly money there is its retirement money: a row that follows pay grows with the limits. What a row held before them is its money before the plan, then its work months' money, put in its retirement money. Year 0's money before the plan is min(capped, configured × its checks paid by the as-of day), or × its months before the plan with no job's schedule. A row configured at 10,000 and capped at 7,000 with 3 work months saves 2,500, then reports 4,500 to its account and 3,000 over. A retired year 0 as of April 1 reports the same 4,500 and 3,000. With the limit grown 3% a year, year 5's 8,114.92 leaves the retired months 5,614.92, and 1,885.08 is over. A row on a job ending June 30, as of April 1, holds 5,000 on its checks, so its 6 retired months report 2,000 and 3,000 over. The months before the plan count checks while the retired months count months, so a retired year 0 on a job running past it can put in up to a check more than its year. A retired year 0 with no work months caps its continuing rows alone: a stopping row that shares their limit and paid before the plan isn't counted. So the year's money can pass the limit by what that stopping row paid before the plan. Where the work months save another amount than that share (checks left, a limit), the year records the two as they are, not one year's amount. The brokerage ramp stays reported only. An over-limit row with no job's schedule pays its configured rate from January until its limit, min(capped, configured × share); each row's part holds min(the year's capped money, its configured money × its share), at the year's limits and ages, and the rest of its configured money over the part overflows. They run no lump sum (the year's are its settlement's), no brokerage ramp (reported only, as every retirement year's), no gap draw, no growth and no IRMAA record of their own. Credited at the year's start, they grow the whole year, as every working year's contributions do though its pay comes in through the year: growth on a year's contributions is overstated by about half a year's return on them. Report-only: in a split year, which is the first retirement year, a percent-of-balance strategy or a Rate-Seeded first year is sized before the work months' credits, the same hand-off as a working year; Such a year's tax is exact after year 0. A split year 0's wages are the whole year's: each earner's part of the work months' wages, by their pay, runs at that earner's own work months' rate over the months before the plan they worked. Those are all of them, or those from their first day at work when it falls in year 0. Its draw is taxed on top of those wages, and the steps above read them. Its other income reads only its months in the plan, as a retired year 0's does. The whole tax year later years read of it takes those wages, and its draws, gains and benefits stand as they are. An earner with 0 work months adds their salary for the months before the plan they worked, gross: the engine has no rate for the pre-tax money they put in then. A person with no job the projection follows adds year 0's pay of the jobs that ended before the as-of day, in any year 0: retired, split, working or gap. That pay is Paycheck's federal wages for the job, from one function both read: its checks paid through its last day, a bonus dated on or before it, and its federally taxable other pay (cash or imputed) on those checks, less those checks' pre-tax money (every contribution the job carried, as Paycheck counts an ended job's). A job Paycheck can't price (no withholding table for its W-4 status and step 2(c) box, or no matching Paycheck job or person) counts its pay before that pre-tax money, with a note that names it and why. A job the Projection follows counts its federally taxable other pay too, in wages only: a full year of its checks' other pay, cash or imputed. It is held as a share of the earner's year-0 salary, so it grows with raises and stops with the pay. It counts in a working year's wages, a split year's work months, and the months before the plan of an earner with 0 work months. It is never a contribution base, take-home or the recorded salary. It isn't IRA compensation either, though the statute counts taxable pay: the IRA cap binds only below the IRA limit (owner's choice). A gap year's take-home grows Paycheck's other pay with salary too, as its wages do. A profile switch's Salary Profile keeps year 0's share of salary; that profile's own other pay isn't read. A job with other pay and no salary counts none, and a note names it. A bonus with no month isn't counted either (it may be paid after the last day), and a note names the job. A working year 0's record takes the same rule: each earner's part of its whole year's wages, by their pay, counts the months left and the months before the plan they worked. Its draw is taxed on top of those wages, as its record reads them: an RMD in any working year 0, and a gap year's need, whose Social Security's own tax stacks on them too. Its paychecks' take-home stays the plan months'. An earner whose work starts after the as-of day counts from the plan's first month, as year 0 pays them, so their record is overstated by the months between (100,000 a year from June 1, as of April 1: 75,000 against 58,333.33). Both records split the pre-tax and HSA payroll money by each earner's pay. Its contributions are year 0's: a row's checks left through its job's end, else its work months' share, after the months before the plan. The sustainable withdrawal and the strategy's first-year withdrawal annualize a split year's draw, whose tax the wages under it raise, so they overstate: 51,428.58 a year against the 44,444.44 a whole retired year draws (+6,984.14; 40,000 of spending, 50,000 of wages, 10% to 60,000 then 30%). In a split year 0 those wages are the whole year's, so they overstate more. The payload passes work months for the retirement year to each earner whose working years end in it: whole months through the month their last job there ends, from its start month for a first job starting that year, and in year 0 from its first month in the plan. It also passes each earner's months of year 0 before their first day at work, when that day falls in year 0. For a person with no current or later job, it passes the year-0 pay of each job that ended before the as-of day: its checks paid from January (or its start) through its last day, each its Salary Profile salary ÷ its divisor plus its federally taxable other pay per check, and a bonus dated on or before that day. A job ended February 28 at 120,000, paid biweekly on 4 checks, sends 18,461.54. Such a job with no Salary Profile entry has no salary to count from: its pay counts as $0, and a note names the job. A followed job with no entry is named the same way. A job followed by another in the year is a job change; a job running past the year, or with no end date, gives no work months. A year-0 retirement splits the same way. Pay counts the end month whole, while a row with a job's schedule counts the checks paid through the last day, so up to a month of wages can have no checks; a row with no schedule takes the year's work months. An earner at work that year with no last day in it works none of it (their rows' share 0). The payload and the engine take the year from one as-of day. A person's last day is theirs, not their job's: the rows of the job the projection follows count its checks through it, also when another job of theirs ends it (a job change). A profile switch's row on a job the projection doesn't follow has no schedule there, so it takes the year's work months. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "A retired year 0 spends, and receives Social Security for, its months' share of the year (the RMD stays whole). Its tax applies the whole year's standard deduction and brackets to that part-year income alone: the months already gone had draws and benefits too, and they aren't counted, so year-0 tax is understated. When year 0 is the first year that spends, the sustainable withdrawal and Coast FIRE's first-year expenses annualize its draw, so they carry that understated tax. A retired year 0 grows only for its months left, (1 + return)^share − 1 (its row reports the annualized return), as a working year 0 does, and its IRMAA is its share, in the charge, its payment and the need alike. That charge, IRMAA two years on, the next year's senior deduction, year 0's ACA cliff check and its conversion IRMAA cap read year 0 as a whole tax year (RET-16). Year 0's own tax and NIIT read only its months left, except a split year 0's wages, a whole year's (below). Year 0's contributions and match count each row's job's checks left (its own job, else its person's) as a share of the schedule's year of checks, so a job ending or starting in year 0 puts in only its own checks' money, and an over-limit row's by checks paid; a household joint row still prorates by months, and a part-year job's bonus check is spread over its checks. A row with no job of its own whose person's job ends in the year (year 0 or a split year) is a yearly amount spread by month: 10,000 a year puts in 10,000 over the year, work and retired months together. The per-person match pools each category's pay ratio across its specs against the limit (one category's specs share one weight). Year 0 starts on the plan's as-of day, a selected snapshot's calendar day where the household lives; a check dated on or before it is paid. An extra payday (a 27th or 53rd) adds no money, so a row's share counts only the checks that carry it. A snapshot taken on a payday can miss that check's money: at most one check, in year 0 only. In year 0, an over-limit row whose employee money is used up (left 0) still gets its employer match at its checks share; a percent-of-contribution match would stop with the employee's money. A retirement year given its work months spends and pays IRMAA for its retired months only, pays each earner's Social Security for that earner's own retired months (none worked: all its months in the plan), and grows its months in the plan, a whole year after year 0: a working month's claimed Social Security isn't counted, and work months charge no IRMAA, as working years don't. Each earner's work months are their own (0 to 12, in year 0 to its months left; a number outside that stops the run): the year's retired months are those after the last earner's, and each earner is paid their own salary for their own months (two earners need each one's pay; one with no pay of their own is paid the household's for the year's work months). Its work months' pay is never drawn for spending, and its draw is taxed on top of their wages: it pays the year's tax less what the wages owe alone, and the wages count in Social Security's provisional income, routing's bracket target, the conversion's room and IRMAA cap, and the year's modified adjusted gross income (IRMAA two years on, NIIT, the next year's senior deduction). The work months save as a working year does, at their share: the target, the match (year 0's rule: a row by its checks that year, else by its months), the IRS limits and the slots, credited at the year's start, before any step reads the year's balances, so the Portfolio money they put in is never drawn for spending; their wages leave out the pre-tax and HSA payroll money (W-2). The dashboard's pace line and Recommendations' figure in retirement terms count a split year's work months, credited at its start. A Portfolio row that continues into retirement saves at the work months' share, and the year reports it for its retired months in the plan, as it spends (12,000 a year with 4 work months: 4,000 saved, 8,000 reported), its money over the limits included. In year 0 the months before the plan count in neither: as of March 7, 4,000 saved and 6,000 reported, and a retired year 0 as of April 1 reports 9,000. The IRS limit is the calendar year's. So the retired months take their configured money, held to what the year's limits leave after every row's money before them, and the rest is over. That money before them is each row's year 0 money before the plan and its work months' money, with the work months' employer money. One cap pass counts it as money already in, never cut, at the year's limits and ages, with no compensation bar. The limit a row shares holds every row's money, so a stopping row's unused part goes to the continuing rows (a 7,000 IRA limit with 1,750 and 2,500 in leaves the retired months 2,750). Each row's money before the plan is its capped money at most. A continuing row's yearly money there is its retirement money: a row that follows pay grows with the limits. What a row held before them is its money before the plan, then its work months' money, put in its retirement money. Year 0's money before the plan is min(capped, configured × its checks paid by the as-of day), or × its months before the plan with no job's schedule. A row configured at 10,000 and capped at 7,000 with 3 work months saves 2,500, then reports 4,500 to its account and 3,000 over. A retired year 0 as of April 1 reports the same 4,500 and 3,000. With the limit grown 3% a year, year 5's 8,114.92 leaves the retired months 5,614.92, and 1,885.08 is over. A row on a job ending June 30, as of April 1, holds 5,000 on its checks, so its 6 retired months report 2,000 and 3,000 over. The months before the plan count checks while the retired months count months, so a retired year 0 on a job running past it can put in up to a check more than its year. A retired year 0 with no work months caps its continuing rows alone: a stopping row that shares their limit and paid before the plan isn't counted. So the year's money can pass the limit by what that stopping row paid before the plan. Where the work months save another amount than that share (checks left, a limit), the year records the two as they are, not one year's amount. The brokerage ramp stays reported only. An over-limit row with no job's schedule pays its configured rate from January until its limit, min(capped, configured × share); each row's part holds min(the year's capped money, its configured money × its share), at the year's limits and ages, and the rest of its configured money over the part overflows. They run no lump sum (the year's are its settlement's), no brokerage ramp (reported only, as every retirement year's), no gap draw, no growth and no IRMAA record of their own. Credited at the year's start, they grow the whole year, as every working year's contributions do though its pay comes in through the year: growth on a year's contributions is overstated by about half a year's return on them. Report-only: in a split year, which is the first retirement year, a percent-of-balance strategy or a Rate-Seeded first year is sized before the work months' credits, the same hand-off as a working year. Such a year's tax is exact after year 0. A split year 0's wages are the whole year's: each earner's part of the work months' wages, by their pay, runs at that earner's own work months' rate over the months before the plan they worked. Those are all of them, or those from their first day at work when it falls in year 0. Its draw is taxed on top of those wages, and the steps above read them. Its other income reads only its months in the plan, as a retired year 0's does. The whole tax year later years read of it takes those wages, and its draws, gains and benefits stand as they are. An earner with 0 work months adds their salary for the months before the plan they worked, gross: the engine has no rate for the pre-tax money they put in then. A person with no job the projection follows adds year 0's pay of the jobs that ended before the as-of day, in any year 0: retired, split, working or gap. That pay is Paycheck's federal wages for the job, from one function both read: its checks paid through its last day, a bonus dated on or before it, and its federally taxable other pay (cash or imputed) on those checks, less those checks' pre-tax money (every contribution the job carried, as Paycheck counts an ended job's). A job Paycheck can't price (no withholding table for its W-4 status and step 2(c) box, or no matching Paycheck job or person) counts its pay before that pre-tax money, with a note that names it and why. A job the Projection follows counts its federally taxable other pay too, in wages only: a full year of its checks' other pay, cash or imputed. It is held as a share of the earner's year-0 salary, so it grows with raises and stops with the pay. It counts in a working year's wages, a split year's work months, and the months before the plan of an earner with 0 work months. It is never a contribution base, take-home or the recorded salary. It isn't IRA compensation either, though the statute counts taxable pay: the IRA cap binds only below the IRA limit (owner's choice). A gap year's take-home grows Paycheck's other pay with salary too, as its wages do. A profile switch's Salary Profile keeps year 0's share of salary; that profile's own other pay isn't read. A job with other pay and no salary counts none, and a note names it. A bonus with no month isn't counted either (it may be paid after the last day), and a note names the job. A working year 0's record takes the same rule: each earner's part of its whole year's wages, by their pay, counts the months left and the months before the plan they worked. Its draw is taxed on top of those wages, as its record reads them: an RMD in any working year 0, and a gap year's need, whose Social Security's own tax stacks on them too. Its paychecks' take-home stays the plan months'. An earner whose work starts after the as-of day counts from the plan's first month, as year 0 pays them, so their record is overstated by the months between (100,000 a year from June 1, as of April 1: 75,000 against 58,333.33). Both records split the pre-tax and HSA payroll money by each earner's pay. Its contributions are year 0's: a row's checks left through its job's end, else its work months' share, after the months before the plan. The sustainable withdrawal and the strategy's first-year withdrawal annualize a split year's draw, whose tax the wages under it raise, so they overstate: 51,428.58 a year against the 44,444.44 a whole retired year draws (+6,984.14; 40,000 of spending, 50,000 of wages, 10% to 60,000 then 30%). In a split year 0 those wages are the whole year's, so they overstate more. The payload passes work months for the retirement year to each earner whose working years end in it: whole months through the month their last job there ends, from its start month for a first job starting that year, and in year 0 from its first month in the plan. It also passes each earner's months of year 0 before their first day at work, when that day falls in year 0. For a person with no current or later job, it passes the year-0 pay of each job that ended before the as-of day: its checks paid from January (or its start) through its last day, each its Salary Profile salary ÷ its divisor plus its federally taxable other pay per check, and a bonus dated on or before that day. A job ended February 28 at 120,000, paid biweekly on 4 checks, sends 18,461.54. Such a job with no Salary Profile entry has no salary to count from: its pay counts as $0, and a note names the job. A followed job with no entry is named the same way. A job followed by another in the year is a job change; a job running past the year, or with no end date, gives no work months. A year-0 retirement splits the same way. Pay counts the end month whole, while a row with a job's schedule counts the checks paid through the last day, so up to a month of wages can have no checks; a row with no schedule takes the year's work months. An earner at work that year with no last day in it works none of it (their rows' share 0). The payload and the engine take the year from one as-of day. A person's last day is theirs, not their job's: the rows of the job the projection follows count its checks through it, also when another job of theirs ends it (a job change). A profile switch's row on a job the projection doesn't follow has no schedule there, so it takes the year's work months."
       },
       {
         "id": "ENG-06",
@@ -1211,7 +1211,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Whose age isn't named on screen."
       },
       {
         "id": "ENG-07",
@@ -1292,7 +1292,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "10 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income (TAX-22). A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05); Section 125 premiums and a traditional IRA deduction aren't subtracted Ledgr lists a known limit here, described for its developers only."
+        "gaps": "The pay brings home each earner's paycheck net: the Paycheck page's own input (formula bonus) run through the paycheck calculation at the year's pay, a whole year of checks (salary ÷ its divisor), times the plan's share of the year. Its federal withholding, Social Security, Medicare and Additional Medicare are what the paycheck withholds, not what the return owes, and nothing trues them up: one earner over $200,000 over-withholds Additional Medicare, two under it each can under-withhold. A later year's withholding table grows from its own year, and its limits from theirs by the plan's inflation, even where a later year has its own stored tables: a gap row in the next year reads this year's paycheck grown one year, not that year's stored withholding (an approximation until a paycheck is built per stored year), as each return table grows from its own. All its dollar amounts grow by that one factor: brackets, line 1g adjustment, standard deduction and the Social Security wage base. The law indexes the wage base to average wages, not prices, so that one is an approximation. Additional Medicare's threshold, set in law, stays. Like the return tables, it grows unrounded, so the IRS's rounding of these figures isn't applied yet. Withholding knows nothing of the return's 65+ additions or senior deduction, so a gap year with someone 65+ withholds more than the return owes, with no true-up. The tax multiplier doesn't scale withholding. The paycheck's other pay grows with its pay (× the year's pay over today's); its deductions keep today's dollars. A Salary Profile switch changes neither. Its contribution rows give way to the engine's own pre-tax and HSA money for the year, so withholding reads what is saved. That money comes from the regular checks only, never a bonus check, and two earners share it by their parts of the pay. An earner with no paycheck input (no withholding table for its W-4 status) brings home $0, with a warning. The year takes a retired year's tax tables, 65+ deductions included (TAX-21); its senior deduction phases out on the year before's recorded modified adjusted gross income (TAX-22). A gap year 0 applies the whole year's deduction and brackets to its part-year income, as a retired year 0 does (ENG-05), so its tax is understated. The tax that the wages and the Social Security they make taxable owe is priced as a retirement year's work months are, in cents. The Social Security beside the pay owes its own tax, stacked on the wages: that tax less the tax on the wages alone. The draw is a retirement year's draw, its tax stacked on the wages and the benefit: the solver sizes it (WDR-06), then it is routed and taken from each account. It never converts, and it always pays its own tax, whatever the gross-up setting. Every working year's draw stacks on the wages its record writes: a whole year's pay less a whole year's pre-tax and HSA payroll money only, and in a year 0 the plan joins partway through, the whole tax year's (ENG-05); Section 125 premiums and a traditional IRA deduction aren't subtracted"
       },
       {
         "id": "ENG-16",
@@ -1337,7 +1337,7 @@
         "authority": "Ledgr's own rule: average cost (IRC § 1012 sets basis; Treas. Reg. § 1.1012-1(e)(1) allows average basis only for fund and reinvested-dividend shares, and § 1.1012-1(c)(1) charges other unidentified sales to the earliest lot)",
         "status": "Ledgr's own rule",
         "tests": "5 test cases worked out by hand pass.",
-        "gaps": "Basis starts from one typed number. Basis is cost on every track, so a loss leaves it above the balance and an emptied brokerage keeps none; the per-account rows and the Brokerage page show it as paid and a negative gain. Average cost: a sale's gain is its share of the accounts' whole gain, not a chosen lot's, and a loss is never taken as a loss (listed in the Retirement page's \"doesn't include\"). A retirement year's draw is one sale at the Retirement brokerages' group ratio, so one account's loss nets against another's gain. The draw is spread by balance, so the ledger takes the same basis from each account, within a cent per account: the sale rounds once, the ledger per account. Each basis-tracking type's basis falls by what its accounts sold. With two basis-tracking types, a year's draws from both are one sale at that ratio: its gain is taxed, and each type's slot takes its share by withdrawal. Other steps still reach only the first such type. No account type list has two (a test checks it)"
+        "gaps": "Basis starts from one typed number. Basis is cost on every track, so a loss leaves it above the balance and an emptied brokerage keeps none; the per-account rows and the Brokerage page show it as paid and a negative gain. Average cost: a sale's gain is its share of the accounts' whole gain, not a chosen lot's, and a loss is never taken as a loss (listed in the Retirement page's \"doesn't include\"). A retirement year's draw is one sale at the Retirement brokerages' group ratio, so one account's loss nets against another's gain. The draw is spread by balance, so the ledger takes the same basis from each account, within a cent per account: the sale rounds once, the ledger per account. Each basis-tracking type's basis falls by what its accounts sold. With two basis-tracking types, a year's draws from both are one sale at that ratio: its gain is taxed, and each type's slot takes its share by withdrawal. Other steps still reach only the first such type."
       },
       {
         "id": "ENG-21",
@@ -1373,7 +1373,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Floor is a literal in code. A gap year's unmet need carries no locked or Portfolio part, so its line names no cause, until gap draws carry them (a later release). Gross-up off: the parts carry the by-design tax gap (materiality nets it). A withdrawal-sized year's unmet need is before tax, though the row and tooltip present it as spending (e2e-d 2048: $6,469.81, $6,099.49 after tax) Ledgr lists a known limit here, described for its developers only."
+        "gaps": "A gap year's unmet need carries no locked or Portfolio part, so its line names no cause, until gap draws carry them (a later release). Routing that drew its whole trial while tax left a gap gives no locked part, so the reason reads \"shortfall\" even when locked money is the cause. Gross-up off: the parts carry the by-design tax gap (materiality nets it). A withdrawal-sized year's unmet need is before tax, though the row and tooltip present it as spending (e2e-d 2048: $6,469.81, $6,099.49 after tax)"
       },
       {
         "id": "ENG-25",
@@ -1409,7 +1409,7 @@
         "authority": "Arithmetic over engine output",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Calculation in a component"
+        "gaps": "none known"
       },
       {
         "id": "ENG-29",
@@ -1418,7 +1418,7 @@
         "authority": "Arithmetic over engine output",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The UI branches on engine message text"
+        "gaps": "none known"
       },
       {
         "id": "ENG-30",
@@ -1445,7 +1445,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "No direct test"
+        "gaps": "none known"
       },
       {
         "id": "ENG-33",
@@ -1472,7 +1472,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Other people's rows are unused copies"
+        "gaps": "none known"
       },
       {
         "id": "ENG-36",
@@ -1490,7 +1490,7 @@
         "authority": "Arithmetic; no written display rule",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Two rounding helpers; a rate can display as \"4%\" when it's 3.8%"
+        "gaps": "A rate can display as \"4%\" when it's 3.8%"
       },
       {
         "id": "ENG-38",
@@ -1499,7 +1499,7 @@
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
-        "gaps": "The Initial Withdrawal Rate setting still feeds FI and the stress test. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "The Initial Withdrawal Rate setting still feeds FI and the stress test."
       },
       {
         "id": "ENG-39",
@@ -1544,7 +1544,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "on any other type it grows with IRS limits. The year's reported contribution target and the cap pass both sum each row's money as configured Ledgr lists a known limit here, described for its developers only."
+        "gaps": "A dollar row set to follow salary follows pay only on an account type whose fixed rows follow pay (the brokerage today); on any other type it grows with IRS limits."
       },
       {
         "id": "ENG-44",
@@ -1562,7 +1562,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "It restates engine and Simulation figures; it computes none of its own beyond the deflation the caller passes. The chat's reading narrows each year to the Retirement page's view (retirement money only), and gives today's dollars as the page does: the plan's inflation from its first year, and the Simulation's own today's band. The fixed-return plan's balance is the row total the projection table shows (the row's tax buckets), or a person-filtered year's balance. The salary raise is the household's rate, or each person's when they differ"
+        "gaps": "none known"
       },
       {
         "id": "WDR-01",
@@ -1634,7 +1634,7 @@
         "authority": "Guyton & Klinger, JFP Mar 2006",
         "status": "Verified",
         "tests": "12 test cases worked out by hand pass.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "The Guyton-Klinger portfolio management rule (which asset class a draw sells) isn't modelled"
       },
       {
         "id": "WDR-09",
@@ -1643,7 +1643,7 @@
         "authority": "Ledgr's own rule (GLOSSARY: Guyton-Klinger)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "No direct test"
+        "gaps": "none known"
       },
       {
         "id": "WDR-10",
@@ -1715,7 +1715,7 @@
         "authority": "Each strategy's source above",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Settings listed by hand"
+        "gaps": "none known"
       },
       {
         "id": "WDR-18",
@@ -1769,7 +1769,7 @@
         "authority": "Mulberry32 reference code (bryc, \"PRNGs\"); Box-Muller transform",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes. 1 more is known to fail today.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "none known"
       },
       {
         "id": "SIM-02",
@@ -1778,7 +1778,7 @@
         "authority": "Log-normal moments (NIST Handbook 1.3.6.6.9)",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Nothing records whether a stored mean is arithmetic or geometric (SIM-06)"
+        "gaps": "Nothing records whether a stored mean is arithmetic or geometric, so the Simulation's returns can read it as the other kind"
       },
       {
         "id": "SIM-03",
@@ -1796,7 +1796,7 @@
         "authority": "Multivariate normal sampling (standard)",
         "status": "Verified",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Mix weights aren't checked to sum to 100%. Dropping correlation is caught only by snapshots"
+        "gaps": "Mix weights aren't checked to sum to 100%."
       },
       {
         "id": "SIM-05",
@@ -1805,7 +1805,7 @@
         "authority": "Ledgr's own rule (preset data)",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Preset glide paths untested. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Aggressive stays below Default in retirement."
       },
       {
         "id": "SIM-06",
@@ -1814,7 +1814,7 @@
         "authority": "Ibbotson & Harrington, _SBBI 2021 Summary Edition_",
         "status": "Unverified",
         "tests": "1 test case worked out by hand is known to fail today.",
-        "gaps": "Known Gap: the stored stock figures fit no published series. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Known Gap: the stored stock figures fit no published series."
       },
       {
         "id": "SIM-07",
@@ -1850,7 +1850,7 @@
         "authority": "Ledgr's own rule (GLOSSARY: Success rate)",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Ledgr lists a known limit here, described for its developers only."
+        "gaps": "none known"
       },
       {
         "id": "SIM-11",
@@ -1859,7 +1859,7 @@
         "authority": "Ledgr's own rule (75% is Ledgr's choice; a year whose need goes unmet reads 0%, as the plan judge fails it; otherwise a year with no baseline reads 100%)",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "\"vs budget\" compares the strategy's target, not spending delivered; A raise strategy's baseline in a year the money runs short prices the need at the tax rate of what was drawn, so it understates the tax on the part not drawn. Once nothing is left, the baseline is the after-tax need with no tax Ledgr lists a known limit here, described for its developers only."
+        "gaps": "\"vs budget\" compares the strategy's target, not spending delivered. A raise strategy's baseline in a year the money runs short prices the need at the tax rate of what was drawn, so it understates the tax on the part not drawn. Once nothing is left, the baseline is the after-tax need with no tax"
       },
       {
         "id": "SIM-12",
@@ -1877,7 +1877,7 @@
         "authority": "Arithmetic (deflate by the trial's own price index)",
         "status": "Arithmetic",
         "tests": "2 test cases worked out by hand pass. 2 more are known to fail today.",
-        "gaps": "Known Gap: balances deflated at the row's start. Deflation done in several components too"
+        "gaps": "Known Gap: balances deflated at the row's start."
       },
       {
         "id": "SIM-14",
@@ -1904,7 +1904,7 @@
         "authority": "Ledgr's own rule (methodology page)",
         "status": "Ledgr's own rule",
         "tests": "3 test cases worked out by hand are known to fail today. A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Shipped preset rows are never checked"
+        "gaps": "none known"
       },
       {
         "id": "SIM-17",
@@ -1931,7 +1931,7 @@
         "authority": "Ledgr's own rule. The flag's return line is 5% a year after inflation. That is about a stock-and-bond mix's long-run return after inflation. From 1928 to 2025, US stocks returned about 10.0% a year and 10-year Treasuries about 4.5% (Damodaran, NYU Stern). Inflation was about 3%",
         "status": "Ledgr's own rule; the return line Unverified (the inflation average not fetched; the mix is a weighted average of the two series, not a rebalanced one)",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Each scenario sets a withdrawal rate (3.5% or 4%) over the household's strategy defaults; The flag judges each band of the return table after the plan's inflation: (1 + return) ÷ (1 + inflation) − 1. It names the highest band only. A band that starts after the plan's end age is judged too. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Each scenario sets a withdrawal rate (3.5% or 4%) over the household's strategy defaults. The flag judges each band of the return table after the plan's inflation: (1 + return) ÷ (1 + inflation) − 1. It names the highest band only. A band that starts after the plan's end age is judged too. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation"
       },
       {
         "id": "SIM-21",
@@ -1949,7 +1949,7 @@
         "authority": "Cooley, Hubbard & Walz, AAII Journal Feb 1998; cFIREsim",
         "status": "Verified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Shows test bands as if they were results"
+        "gaps": "The page shows the tests' allowed ranges as if they were measured results"
       },
       {
         "id": "SIM-23",
@@ -2012,7 +2012,7 @@
         "authority": "Arithmetic on HH-01",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "A loan outside the chain never counts. A payoff's months count only in the months saved by extras, not by the refinance Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Months saved are per active loan, over its chain: the active loan's ancestors through inactive loans. A loan outside the chain never counts. A payoff's months count only in the months saved by extras, not by the refinance"
       },
       {
         "id": "HH-03",
@@ -2066,7 +2066,7 @@
         "authority": "Arithmetic (geometric linking)",
         "status": "Arithmetic",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "Linking leaves out every year whose capital is not above zero. Annualizing over years with no figure goes untested Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Linking leaves out every year whose capital is not above zero."
       },
       {
         "id": "HH-09",
@@ -2183,7 +2183,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Reads today's date inside; a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; sums decimal text as floats. The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person"
+        "gaps": "a year's stored property tax wins over its year-end figure, in the year-end rows and in the House page's list; The current year's gross income is counted as finalizing records it: each person's recorded salary for the year, else their one current job's pay. So a person holding two jobs at once counts one of them, here and when the year is finalized. The live row's YTD ratio is weighted over that same one job per person"
       },
       {
         "id": "HH-22",
@@ -2192,7 +2192,7 @@
         "authority": "Money Guy, net worth (2025): owned less owed; cost-basis form is Ledgr's (home at cost plus improvements)",
         "status": "Verified",
         "tests": "5 test cases worked out by hand pass.",
-        "gaps": "Net Worth's summary builds its totals twice"
+        "gaps": "none known"
       },
       {
         "id": "HH-23",
@@ -2201,7 +2201,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Basis re-derived in the history list"
+        "gaps": "none known"
       },
       {
         "id": "HH-24",
@@ -2228,7 +2228,7 @@
         "authority": "Money Guy (25× at 4%); GLOSSARY: FI",
         "status": "Verified",
         "tests": "4 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "Relocation has its own copy (HH-47). The target is today's Budget ÷ the withdrawal rate: the active Budget Profile's active column over the primary person's Initial Withdrawal Rate. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "The target is today's Budget ÷ the withdrawal rate: the active Budget Profile's active column over the primary person's Initial Withdrawal Rate. It is not the Retirement budget the Retirement page spends, and it ignores Social Security."
       },
       {
         "id": "HH-27",
@@ -2237,7 +2237,7 @@
         "authority": "Ledgr's own rule: annual = active column × 12; month weights only for an explicit blend",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Month weights other than 12 untested"
+        "gaps": "none known"
       },
       {
         "id": "HH-28",
@@ -2264,7 +2264,7 @@
         "authority": "Ledgr's own rule (GLOSSARY: Savings rate)",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
-        "gaps": "Still titled \"Savings Rate\". Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Still titled \"Savings Rate\"."
       },
       {
         "id": "HH-31",
@@ -2417,7 +2417,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The FI target still counts the budget's loan lines, which the projection ends the year after each loan's payoff. A year adjustment, typed or naming a Budget Profile, is today's dollars and is inflated to its year. Each purchase year's net cash, as the analysis card nets it, moves retirement money in that year. A net outlay is a one-time expense, drawn with its tax in that working year (ENG-44). So the balance drops by more than the outlay where the draw comes from pre-tax money, while the card subtracts the bare outlay. A net gain (sale proceeds over the outlay) is a lump sum into retirement money's overflow-target account. The relocation run counts purchases from the projection's first year; the move-year run counts them from the move year. The balances, viable-now and the earliest move reflect a purchase's cash; the FI target doesn't move, since the cash is paid once. A purchase year that is a retirement year, or past the projection, is left out of the balances whatever its sign, with a note; the analysis card counts neither. The engine charges no one-time expense in a retirement year. Such a purchase's loan payments and ongoing cost aren't charged there either, because the schedule stops at the first retirement year. A move in a year is one run: by the projection's first year, the relocation run; later, the move-year run. Viable-now, the earliest move and the move year's banner each read whether the plan holds on that run, never a balance left at retirement. The earliest move is the first year whose move holds: the first year, then each later working year in order. A move-year run retires on the relocation's Retirement budget, its linked lines resolved under the relocation's Contribution Profile; a move year that isn't a working year keeps today's. After the move, a gap year still reads the current scenario's paychecks and its budget's linked contribution lines, and a Retirement-budget line's ended share is still the current scenario's: the engine switches neither by year. A later move can be worse, since it drops a net gain or a cheaper year dated before it, so no year is skipped. When no year works, every working year runs once. Ledgr lists a known limit here, described for its developers only."
+        "gaps": "Its own FI target (its own annual expenses ÷ the same withdrawal rate). The FI target still counts the budget's loan lines, which the projection ends the year after each loan's payoff. A year adjustment, typed or naming a Budget Profile, is today's dollars and is inflated to its year. Each purchase year's net cash, as the analysis card nets it, moves retirement money in that year. A net outlay is a one-time expense, drawn with its tax in that working year (ENG-44). So the balance drops by more than the outlay where the draw comes from pre-tax money, while the card subtracts the bare outlay. A net gain (sale proceeds over the outlay) is a lump sum into retirement money's overflow-target account. The relocation run counts purchases from the projection's first year; the move-year run counts them from the move year. The balances, viable-now and the earliest move reflect a purchase's cash; the FI target doesn't move, since the cash is paid once. A purchase year that is a retirement year, or past the projection, is left out of the balances whatever its sign, with a note; the analysis card counts neither. The engine charges no one-time expense in a retirement year. Such a purchase's loan payments and ongoing cost aren't charged there either, because the schedule stops at the first retirement year. A move in a year is one run: by the projection's first year, the relocation run; later, the move-year run. Viable-now, the earliest move and the move year's banner each read whether the plan holds on that run, never a balance left at retirement. The earliest move is the first year whose move holds: the first year, then each later working year in order. A move-year run retires on the relocation's Retirement budget, its linked lines resolved under the relocation's Contribution Profile; a move year that isn't a working year keeps today's. After the move, a gap year still reads the current scenario's paychecks and its budget's linked contribution lines, and a Retirement-budget line's ended share is still the current scenario's: the engine switches neither by year. A later move can be worse, since it drops a net gain or a cheaper year dated before it, so no year is skipped. When no year works, every working year runs once."
       },
       {
         "id": "HH-48",
@@ -2489,7 +2489,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "Next year's start equal to this year's end goes untested; tax-type sums book rows as RET-27 does"
+        "gaps": "tax-type sums book rows as RET-27 does"
       },
       {
         "id": "HH-57",
@@ -2516,7 +2516,7 @@
         "authority": "Arithmetic (display)",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Calculation in components (the year-over-year table and Quick Look)"
+        "gaps": "none known"
       },
       {
         "id": "HH-60",

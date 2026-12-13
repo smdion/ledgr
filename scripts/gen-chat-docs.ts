@@ -21,10 +21,14 @@ import {
   type MethodologyExcerpt,
 } from "./chat-docs-methodology";
 import {
+  CODE_NOTE,
   caseCounts,
+  clauses,
   independentlyTested,
   notModelledRows,
+  registerRows,
   sectionsOf,
+  splitGaps,
 } from "./calculations-tested";
 import { FIGURE_CHECKS_PATH, figureChecks } from "./figure-checks";
 
@@ -41,9 +45,7 @@ const GLOSSARY_SECTIONS = [
   "Social Security",
 ];
 
-/** A gap, or an authority, the docs describe in code terms. */
-const GAP_FOR_CONTRIBUTORS =
-  "Ledgr lists a known limit here, described for its developers only.";
+/** An authority the docs describe in code terms. */
 const FOR_CONTRIBUTORS_ONLY = "Set out in Ledgr's developer docs.";
 
 /** A reference only a contributor can follow: a code name, a doc section,
@@ -64,25 +66,6 @@ function withoutReferencedAsides(text: string): string {
     );
   }
   return rest.replaceAll("\u0001", "(").replaceAll("\u0002", ")");
-}
-
-/** `text`'s sentences and semicolon clauses, never cut inside parentheses. */
-function clauses(text: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === "(") depth++;
-    else if (c === ")") depth--;
-    const ends =
-      c === ";" || (c === "." && /^ [A-Z"]/.test(text.slice(i + 1, i + 3)));
-    if (depth === 0 && ends && text[i + 1] === " ") {
-      out.push(text.slice(start, i + 1));
-      start = i + 2;
-    }
-  }
-  return [...out, text.slice(start)];
 }
 
 /** A cell with links, bold and footnote marks made plain, and without the
@@ -174,15 +157,45 @@ function testsText(cells: Record<string, string>): string {
     : "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.";
 }
 
-/** A Gaps cell's household text; it says so when a clause written in code
- *  terms was left out, so no gap goes missing unnoticed. */
+/** What a note about the code, not a limit a user can meet, looks like. */
+export const DEVELOPER_NOTE =
+  /\buntested\b|\bno (?:direct |engine )?tests?\b|\bfixtures?\b|\bcode comments?\b|\bin code\b|\bliterals?\b|\bhelpers?\b|\bin (?:a )?components?\b|\bUI branches\b|\btotals twice\b/i;
+
+/** A Gaps cell's household text: its limits, never its `Code:` notes. A
+ *  cell with only code notes reads "none known". */
 function gapsText(cell: string): string {
-  const text = householdText(cell);
-  const dropped = clauses(plainText(cell)).some((clause) =>
-    CONTRIBUTOR_REFERENCE.test(clause),
-  );
-  if (!dropped && (text || !cell.trim())) return text;
-  return text ? `${text} ${GAP_FOR_CONTRIBUTORS}` : GAP_FOR_CONTRIBUTORS;
+  const { user } = splitGaps(cell);
+  return householdText(user) || (cell.trim() ? "none known" : "");
+}
+
+/** What is wrong with each Gaps cell: a `Code:` mark inside a clause or
+ *  with no note after it, or a user-part clause that holds a code name, a
+ *  plan or release reference or a developer note. Move such a clause to a
+ *  `Code: ` sentence, or reword it. A parenthesis holding a code name is
+ *  dropped from the chat text, so it may stay. */
+export function gapsProblems(doc: string): string[] {
+  const problems: string[] = [];
+  for (const { line, cells } of registerRows(doc)) {
+    const cell = cells.Gaps ?? "";
+    const where = `docs/CALCULATIONS.md:${line} ${cells.Id}`;
+    for (const clause of clauses(cell.trim())) {
+      if (CODE_NOTE.test(clause)) {
+        if (!clause.replace(CODE_NOTE, "").trim())
+          problems.push(`${where}: "Code:" holds no note.`);
+      } else if (/\bCode:/.test(clause))
+        problems.push(
+          `${where}: "Code:" must start a sentence: ${clause.slice(0, 60)}`,
+        );
+      else {
+        const text = plainText(clause);
+        if (CONTRIBUTOR_REFERENCE.test(text) || DEVELOPER_NOTE.test(text))
+          problems.push(
+            `${where}: a code note in the user part (start it with "Code: "): ${clause.slice(0, 80)}`,
+          );
+      }
+    }
+  }
+  return problems;
 }
 
 /** CALCULATIONS as explain_calculation reads it. */
@@ -270,6 +283,13 @@ function current(root: string, file: string, built: unknown): boolean {
 
 function main() {
   const root = process.cwd();
+  const problems = gapsProblems(
+    fs.readFileSync(path.join(root, "docs", "CALCULATIONS.md"), "utf8"),
+  );
+  if (problems.length > 0) {
+    console.error(`${problems.join("\n")}\n${problems.length} problem(s).`);
+    process.exit(1);
+  }
   const countsCurrent = current(
     root,
     FIGURE_CHECKS_PATH,

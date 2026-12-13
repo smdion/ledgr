@@ -10,8 +10,10 @@ import {
   chatDocs,
   chatGlossary,
   figureCheckCounts,
+  gapsProblems,
   householdText,
 } from "../../scripts/gen-chat-docs";
+import { splitGaps } from "../../scripts/calculations-tested";
 import {
   figureCheckExcerpts,
   methodologyExcerpts,
@@ -162,11 +164,58 @@ describe("the extract", () => {
     });
   });
 
-  it("says so when part of a row's known gaps is left out", () => {
+  it("sends a row's limits to the chat and keeps its code notes out", () => {
     const { rows } = chatDocs(root).calculations;
-    const gaps = rows.find((row) => row.id === "SIM-05")?.gaps;
-    expect(gaps).toMatch(/^Preset glide paths untested\. .*known limit/);
-    for (const row of rows) expect(row.authority).not.toBe("");
+    const gaps = (id: string) => rows.find((row) => row.id === id)?.gaps;
+    // A row with only a code note reads as none known.
+    expect(gaps("HH-22")).toBe("none known");
+    expect(gaps("SIM-05")).toBe(
+      "Aggressive stays below Default in retirement.",
+    );
+    expect(gaps("PAY-10")).toBe("Per-check figure averages the year.");
+    for (const row of rows) {
+      expect(row.authority).not.toBe("");
+      expect(row.gaps).not.toMatch(/\bCode:/);
+    }
+  });
+
+  it("splits a Gaps cell at its Code: sentences", () => {
+    expect(
+      splitGaps("A limit. Code: a note. Code: more; Another limit."),
+    ).toEqual({
+      user: "A limit. Another limit.",
+      code: ["a note.", "more;"],
+    });
+    expect(splitGaps("Code: all of it")).toEqual({
+      user: "",
+      code: ["all of it"],
+    });
+  });
+
+  it("fails a code phrase in the user part and a broken Code: mark", () => {
+    const doc = (gaps: string) =>
+      [
+        "## Engine",
+        "| Id | Computes | Function | Authority | Status | Checked for | Test | Tested | Gaps |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        `| ENG-01 | a | f | Owner design | Owner design | — | None | None | ${gaps} |`,
+      ].join("\n");
+    expect(gapsProblems(doc("A limit. Code: a note about `code`."))).toEqual(
+      [],
+    );
+    expect(gapsProblems(doc("The cap reads `capSpec` today."))).toHaveLength(1);
+    expect(gapsProblems(doc("No direct test"))).toHaveLength(1);
+    expect(gapsProblems(doc("A limit (see `f.ts`)."))).toEqual([]);
+    expect(gapsProblems(doc("A limit, Code: a note"))).toHaveLength(1);
+    expect(gapsProblems(doc("A limit. Code:"))).toHaveLength(1);
+  });
+
+  it("keeps docs/CALCULATIONS.md's Gaps cells in two parts", () => {
+    const doc = fs.readFileSync(
+      path.join(root, "docs/CALCULATIONS.md"),
+      "utf8",
+    );
+    expect(gapsProblems(doc)).toEqual([]);
   });
 
   it("keeps the Methodology sentences that hold a setting's or a product's name", () => {

@@ -216,6 +216,46 @@ export function caseCounts(cells: RegisterRow["cells"]) {
   };
 }
 
+// ── The Gaps column's two parts ─────────────────────────────────────────
+
+/** `text`'s sentences and semicolon clauses, never cut inside parentheses. */
+export function clauses(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    const ends =
+      c === ";" || (c === "." && /^ [A-Z"]/.test(text.slice(i + 1, i + 3)));
+    if (depth === 0 && ends && text[i + 1] === " ") {
+      out.push(text.slice(start, i + 1));
+      start = i + 2;
+    }
+  }
+  return [...out, text.slice(start)];
+}
+
+/** A Gaps clause that starts so is a note for contributors. */
+export const CODE_NOTE = /^Code:\s*/;
+
+/**
+ * A Gaps cell's two parts. A clause (sentence, or semicolon clause) that
+ * starts `Code: ` is a note about the code: no figure a user sees changes
+ * with it. Every other clause is a limit a user can meet, and is what the
+ * chat and Help read. A code note of several sentences marks each one.
+ */
+export function splitGaps(cell: string): { user: string; code: string[] } {
+  const user: string[] = [];
+  const code: string[] = [];
+  for (const clause of clauses(cell.trim())) {
+    if (CODE_NOTE.test(clause)) code.push(clause.replace(CODE_NOTE, ""));
+    else if (clause) user.push(clause);
+  }
+  return { user: user.join(" "), code };
+}
+
 // ── The docs' sections ──────────────────────────────────────────────────
 
 /** CALCULATIONS' section listing what Ledgr leaves out. */
