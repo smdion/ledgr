@@ -1384,6 +1384,14 @@
         "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. A household that doesn't draw in gap years still pays it; only the spending is cut. What the draw delivers after tax pays the expense first; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is its share of the year's after-tax need, applied to the withdrawal the need asked for and to that withdrawal's part of the tax. An RMD's forced excess and its tax stay the year's. The asked withdrawal's tax is its share of the draw's tax by gross, an average rate, not the tax at the margin. A retirement year doesn't charge it, and neither does a year outside the projection: the run lists each one with its reason. A retirement year's draw also feeds recurring measures (the sustainable withdrawal, the spending stability reading, the part-year tax year), which would read a one-time expense as recurring spending"
       },
       {
+        "id": "ENG-45",
+        "section": "Engine",
+        "computes": "A Projection year's reading: the Simulation's median and band, the fixed-return plan's balance, the plan's rates beside the Simulation's median draws, and the year's flows and warnings",
+        "authority": "Owner design",
+        "status": "Owner design",
+        "gaps": "It restates engine and Simulation figures; it computes none of its own beyond the deflation the caller passes. The salary raise is the household's rate, or each person's when they differ"
+      },
+      {
         "id": "WDR-01",
         "section": "Strategies",
         "computes": "Routing dispatch, and the last-resort allowance",
@@ -1748,6 +1756,14 @@
         "section": "Simulation",
         "computes": "A run's trials cut into ranges and joined back in trial order",
         "authority": "Arithmetic (each trial draws from the run's seed plus its index; the joined lists equal the whole run's)",
+        "status": "Arithmetic",
+        "gaps": "none known"
+      },
+      {
+        "id": "SIM-26",
+        "section": "Simulation",
+        "computes": "Share of runs that lost money in a year",
+        "authority": "Arithmetic (trials whose drawn portfolio return that year is below zero, over all trials)",
         "status": "Arithmetic",
         "gaps": "none known"
       },
