@@ -1,7 +1,10 @@
 /** Each year's net worth change is worked out once: from the year before, as a
  *  fraction of it, and to the latest year, all to the cent. */
 import { describe, it, expect } from "vitest";
-import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
+import {
+  netWorthChangeBetween,
+  withNetWorthChanges,
+} from "@/lib/pure/net-worth/year-end-change";
 
 describe("withNetWorthChanges", () => {
   it("gives each year its change from the year before and to the latest year", () => {
@@ -39,5 +42,19 @@ describe("withNetWorthChanges", () => {
     ]);
     expect(later).toMatchObject({ change: 5_000, changePercent: null });
     expect(withNetWorthChanges([])).toEqual([]);
+  });
+});
+
+describe("netWorthChangeBetween", () => {
+  it("is the cent-rounded change to a chosen year, as a percent of the earlier", () => {
+    expect(netWorthChangeBetween(0.1, 0.3)).toEqual({
+      change: 0.2,
+      changePercent: 0.2 / 0.1,
+    });
+    expect(netWorthChangeBetween(0, 5_000)).toEqual({
+      change: 5_000,
+      changePercent: null,
+    });
+    expect(netWorthChangeBetween(-1_000, -500).changePercent).toBe(0.5);
   });
 });

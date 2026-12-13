@@ -66,7 +66,7 @@
     "src/components/historical/cells.tsx": 667,
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 522,
-    "src/components/investments/holdings-section.tsx": 757,
+    "src/components/investments/holdings-section.tsx": 756,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 864,
@@ -659,8 +659,8 @@
       "SpreadsheetView": 190
     },
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": {
-      "SpreadsheetYearOverYearTable": 297,
-      "SpreadsheetYearOverYearTable.map()": 188
+      "SpreadsheetYearOverYearTable": 293,
+      "SpreadsheetYearOverYearTable.map()": 187
     },
     "src/components/paycheck/other-pay-section.tsx": {
       "OtherPaySection": 209

@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { netWorthChangeBetween } from "@/lib/pure/net-worth/year-end-change";
 import {
   CASH_BASIS_HELP,
   combineCashBasisGainLoss,
@@ -27,6 +28,8 @@ type RowConfig = {
   label: string;
   accessor: (row: DetailedHistoryRow) => number | null;
   flowType: FlowType;
+  /** Its change is the shared year-end one. */
+  isNetWorth?: boolean;
   /** Cash-basis figure (gainLoss + discount-only employer money, e.g. ESPP),
    *  computed per account server-side (employerMatchDiscount), since a
    *  category can mix discount- and match-type employer money. */
@@ -57,6 +60,7 @@ function buildRowConfigs(
       accessor: (r) =>
         useMarketValue ? r.netWorthMarket : r.netWorthCostBasis,
       flowType: "balance",
+      isNetWorth: true,
     },
     {
       label: "House",
@@ -174,7 +178,6 @@ export function SpreadsheetYearOverYearTable({
     const keys = new Set<string>();
     for (const key of Object.keys(yearA.performanceByCategory)) keys.add(key);
     for (const key of Object.keys(yearB.performanceByCategory)) keys.add(key);
-    // Remove "Portfolio" — shown separately as the total row
     keys.delete("Portfolio");
     // Sort for stable order: 401k/IRA first, then HSA, then Brokerage (alphabetical works)
     return Array.from(keys).sort();
@@ -200,9 +203,7 @@ export function SpreadsheetYearOverYearTable({
   const yearBOutdated = isPerformanceOutdated(yearB);
   const hasProrated = annualize && (yearA.isCurrent || yearB.isCurrent);
 
-  // One side partial (in progress) and the other a full finalized year: market
-  // flows are never scaled, so this needs a signal distinct from "*" (scaled
-  // contributions).
+  // One side partial, the other a full year: needs a signal apart from "*".
   const hasPartialYearMismatch =
     (yearA.isCurrent &&
       yearA.ytdRatio > 0 &&
@@ -281,7 +282,6 @@ export function SpreadsheetYearOverYearTable({
                   yearA.ytdRatio < 1 &&
                   !yearB.isCurrent
                 ) {
-                  // Year A is current, Year B is finalized — prorate B down
                   const proratedB = valueB * yearA.ytdRatio;
                   dollarChange = valueA - proratedB;
                   percentChange = safeDivide(
@@ -298,7 +298,6 @@ export function SpreadsheetYearOverYearTable({
                   yearB.ytdRatio < 1 &&
                   !yearA.isCurrent
                 ) {
-                  // Year B is current, Year A is finalized — prorate A down
                   const proratedA = valueA * yearB.ytdRatio;
                   dollarChange = proratedA - valueB;
                   percentChange = safeDivide(
@@ -307,6 +306,9 @@ export function SpreadsheetYearOverYearTable({
                     null,
                   );
                   isProrated = true;
+                } else if (config.isNetWorth) {
+                  ({ change: dollarChange, changePercent: percentChange } =
+                    netWorthChangeBetween(valueB, valueA));
                 } else {
                   // Both finalized, both current, market flows, or Actual YTD mode
                   dollarChange = valueA - valueB;
@@ -318,14 +320,12 @@ export function SpreadsheetYearOverYearTable({
                 }
               }
 
-              // Market flows (gains/losses/distributions) are never prorated —
-              // if one side is a partial year, flag it so the change columns
-              // aren't misread as a like-for-like comparison.
+              // Market flows are never prorated: flag a partial year, so the
+              // change columns aren't misread as like-for-like.
               const isUnproratedMarket =
                 config.flowType === "market" && hasPartialYearMismatch;
 
-              // Cash-basis figure — only set on rows where employer money is
-              // guaranteed to be a purchase discount (see cashBasisAccessor).
+              // Cash-basis figure: only where employer money is a purchase discount.
               const cashBasisA = config.cashBasisAccessor?.(yearA) ?? null;
               const cashBasisB = config.cashBasisAccessor?.(yearB) ?? null;
 
