@@ -447,8 +447,11 @@ function findHardcodedClosedSetArrayViolations(): Violation[] {
 
 function findParentCategoryStringEqualityViolations(): Violation[] {
   const violations: Violation[] = [];
+  // Any ===/!== beside a parentCategory name, literal or variable (money compares go
+  // through moneyParent / inMoneyParent); a compare with undefined or null is
+  // a presence check.
   const pattern =
-    /parentCategory\s*(?:===|!==)\s*["'](?:Retirement|Portfolio)["']/;
+    /parentCategory\s*(?:===|!==)\s*(?!\s|undefined\b|null\b)|(?:===|!==)\s*[\w.?]*parentCategory\b/;
   for (const file of walkTsFiles(SRC_DIR)) {
     const rel = relPath(file);
     if (isExempt(rel)) continue;

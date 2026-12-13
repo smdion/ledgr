@@ -11,6 +11,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import {
   getAllCategories,
   categoriesWithTaxPreference,
+  moneyParent,
 } from "@/lib/config/account-types";
 import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -97,11 +98,9 @@ export function projectionContributionSpecs(
         : a.ownerName === rest.ownerName;
     const noOwner = (a: { ownerPersonId?: number; ownerName?: string }) =>
       a.ownerPersonId === undefined && a.ownerName === undefined;
-    const parentCatMatch = (a: { parentCategory?: string }) => {
-      if (a.parentCategory && parentCategory)
-        return a.parentCategory === parentCategory;
-      return true;
-    };
+    // No stored parent is Retirement money (moneyParent), not a wildcard.
+    const parentCatMatch = (a: { parentCategory?: string }) =>
+      moneyParent(a.parentCategory) === moneyParent(parentCategory);
     const matchedAccount =
       catAccounts.find(
         (a) => exactOwner(a) && a.taxType === matchTaxType && parentCatMatch(a),

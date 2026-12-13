@@ -9,7 +9,8 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { StoredAccountType } from "@/lib/config/account-types.types";
 import {
-  isRetirementParent,
+  isRetirementMoney,
+  moneyParent,
   isKnownCategory,
   PARENT_CATEGORY_VALUES,
 } from "@/lib/config/account-types";
@@ -147,7 +148,7 @@ export function computeTaxBucketBreakdown(
       const owner = resolveOwner(a.ownerPersonId, personNameById);
       const ownerName = owner.kind === "person" ? owner.name : undefined;
       const displayName = accountDisplayName(a, ownerName);
-      const pCat = a.parentCategory ?? "Retirement";
+      const pCat = moneyParent(a.parentCategory);
       const rowMoney: OpeningMoney = {
         category: cat,
         taxType: key,
@@ -165,7 +166,7 @@ export function computeTaxBucketBreakdown(
           category: cat,
           displayName,
           ownerName,
-          isRetirement: isRetirementParent(pCat),
+          isRetirement: isRetirementMoney(pCat),
           knownBasis,
         },
         accountBreakdownByCategory,

@@ -4,7 +4,7 @@ import {
   getAccountTypeConfig,
   getDefaultAccumulationOrder,
   isPortfolioParent,
-  isRetirementParent,
+  isRetirementMoney,
 } from "@/lib/config/account-types";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import {
@@ -147,7 +147,7 @@ export function contributionTotals(
   categoryMap: Map<string, GroupEntry>,
 ) {
   const retirement = accountTypes.filter((a) =>
-    isRetirementParent(a.parentCategory),
+    isRetirementMoney(a.parentCategory),
   );
   const portfolio = accountTypes.filter((a) =>
     isPortfolioParent(a.parentCategory),
@@ -169,7 +169,7 @@ export function contributionTotals(
   const ytdActualRetirement = roundToCents(
     perContribData
       .filter((_pcd, index) =>
-        isRetirementParent(rawContribs[index]?.parentCategory ?? ""),
+        isRetirementMoney(rawContribs[index]?.parentCategory),
       )
       .reduce((s, pcd) => s + (pcd.ytdActual?.contributions ?? 0), 0),
   );
@@ -183,7 +183,7 @@ export function contributionTotals(
   const ytdActualRetirementMatch = roundToCents(
     perContribData
       .filter((_pcd, index) =>
-        isRetirementParent(rawContribs[index]?.parentCategory ?? ""),
+        isRetirementMoney(rawContribs[index]?.parentCategory),
       )
       .reduce((s, pcd) => s + (pcd.ytdActual?.employerMatch ?? 0), 0),
   );
@@ -198,7 +198,7 @@ export function contributionTotals(
   // Blended totals: sum per-category blended amounts (method-aware remaining fractions)
   const catEntries = Array.from(categoryMap.entries());
   const retCats = catEntries.filter(([, d]) =>
-    isRetirementParent(d.parentCategory),
+    isRetirementMoney(d.parentCategory),
   );
   const portCats = catEntries.filter(([, d]) =>
     isPortfolioParent(d.parentCategory),
