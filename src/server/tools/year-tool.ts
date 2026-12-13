@@ -77,11 +77,15 @@ const Y = {
   },
   gap: money(
     "Paycheck gap",
-    "A working year with a paycheck gone: `payIn` is the pay and Social Security that came in, `fromAccounts` the withdrawal from retirement accounts that covered spending, `saved` what was still saved to retirement accounts, `spendingCut` the spending that couldn't be covered.",
+    "A working year with a paycheck gone: `payIn` is the pay and Social Security that came in, `fromAccounts` the withdrawal from retirement accounts for spending and any RMD, before tax (a one-time expense's draw is not in it), `saved` what was still saved to retirement accounts, `spendingCut` the spending that couldn't be covered.",
   ),
   flows: money(
     "Retirement year flows",
-    "`withdrawal` from retirement accounts (before tax); the rest are the household's: `socialSecurity`, `rmd` (required withdrawal), `qcd` (giving from an IRA), `rmdShortfall` (required withdrawal that couldn't be taken). `...Starts` is yes in the first year it begins. `unmetNeed` is spending left unfunded this year. `strategyAction` is the withdrawal strategy's guardrail or clamp step this year, as the engine names it.",
+    "`withdrawal` from retirement accounts (before tax); the rest are the household's: `socialSecurity`, `rmd` (required withdrawal), `qcd` (giving from an IRA), `rmdShortfall` (required withdrawal that couldn't be taken). `...Starts` is yes in the first year it begins. `unmetNeed.amount` is spending left unfunded this year. `nonRetirement` and `penaltyAvoided` are each a part of `amount` the routing left out: kept out because it is Portfolio money, or to avoid an early-withdrawal penalty. The two can overlap, so never add them; null when the engine gives none. `strategyAction` is the withdrawal strategy's guardrail or clamp step this year, as the engine names it.",
+  ),
+  exampleRuns: money(
+    "Example runs",
+    `Three real Simulation runs' year-end balances, the runs the Balance chart's Example runs switch draws: \`low\` is "${L.exampleRuns.low}", \`middle\` "${L.exampleRuns.middle}" and \`high\` "${L.exampleRuns.high}", picked once by end balance. Each is one possible path, not a forecast. Null on an older cached run or a run of under 10 trials. ${SCOPE}`,
   ),
 } satisfies Record<string, Meaning>;
 
@@ -147,6 +151,10 @@ function simulationOf(
       Y.band,
     ),
     lostMoneyShare: figure(t.lostMoneyShare, Y.lostMoney),
+    exampleRuns:
+      t.exampleRuns &&
+      n.exampleRuns &&
+      figure(dollarsOf(t.exampleRuns, n.exampleRuns), Y.exampleRuns),
     ranAt: figure(simulated.ranAt, S.ranAt),
   };
 }
@@ -154,7 +162,7 @@ function simulationOf(
 export const yearDetail = defineTool({
   name: "year_detail",
   description:
-    "Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and middle-50% band, the plan's rates beside the Simulation's median draws, the share of runs that lost money, and that year's money flows. Every balance is retirement money only, in today's and nominal dollars. Read `pageSays` when it is sent: the Simulation hasn't run. Each figure carries its meaning in `means`.",
+    "Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and middle-50% band, three example runs (shown while the chart's Example runs switch is on), the plan's rates beside the Simulation's median draws, the share of runs that lost money, and that year's money flows. Every balance is retirement money only, in today's and nominal dollars. Read `pageSays` when it is sent: the Simulation hasn't run. Each figure carries its meaning in `means`.",
   input: z.strictObject({
     year: z.number().int().describe("The calendar year, e.g. 2045."),
   }),

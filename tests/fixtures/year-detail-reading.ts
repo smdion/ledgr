@@ -54,6 +54,7 @@ const bandOf = (p50: number): MonteCarloPercentileBand => ({
   p90: p50 + 20_000,
   p95: p50 + 30_000,
   mean: p50,
+  exampleRuns: { low: p50 - 15_000, middle: p50 + 1_000, high: p50 + 15_000 },
   assumptions: {
     expectedReturn: 0.06,
     volatility: 0.12,

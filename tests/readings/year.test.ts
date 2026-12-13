@@ -32,7 +32,7 @@ describe("year_detail meets the reading contract", () => {
     expect(JSON.stringify(shaped)).not.toMatch(/"(age|ages)":/);
   });
 
-  it("with a run, the Simulation leads with its median and band in both dollars", async () => {
+  it("with a run, the Simulation leads with its median, band and example runs in both dollars", async () => {
     const reading = yearDetailReadingFor(ASKED_YEAR, RUN);
     const shaped = await shapedBy(yearDetail, reading, ask);
     expect(contractBreaks(reading, shaped)).toEqual([]);
@@ -48,6 +48,13 @@ describe("year_detail meets the reading contract", () => {
           },
         },
         lostMoneyShare: { value: 0.23 },
+        exampleRuns: {
+          value: {
+            low: { today: 91_000, nominal: 95_000 },
+            middle: { today: 107_000, nominal: 111_000 },
+            high: { today: 121_000, nominal: 125_000 },
+          },
+        },
       },
     });
     expect(unexplainedFigures(shaped)).toEqual([]);
