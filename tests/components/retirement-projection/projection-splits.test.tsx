@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { setQuery } from "../trpc-mock";
 import {
   viewSimulation,
   type ProjectionView,
@@ -250,15 +251,37 @@ describe("ProjectionHeroKpis", () => {
     firstOverflowAge: null,
   };
 
+  /** The plan verdict reading with the Simulation half given (not run when none). */
+  const verdict = (
+    simulated?: { successRate: number; tone: "green" | "red" },
+    failure: { year: number; age: number; reason: "depleted" } | null = null,
+  ) =>
+    setQuery("projection.readings.getPlanVerdict", {
+      baseline: { holds: failure === null, failure, endYear: 2055 },
+      simulated: simulated
+        ? { ...simulated, failure: null }
+        : { absent: "notRun" },
+    });
+
   it("renders deterministic hero when no MC data", async () => {
     const { ProjectionHeroKpis } =
       await import("@/components/retirement-projection/projection-hero-kpis");
+    verdict();
     const s = baseMockState({ result: minResult });
     render(<ProjectionHeroKpis state={s} />);
     expect(screen.getByText("Nest Egg at Retirement")).toBeInTheDocument();
     expect(screen.getByText("Peak Balance")).toBeInTheDocument();
     expect(screen.getByText("Funding Duration")).toBeInTheDocument();
     expect(screen.getByText(/Lasts/)).toBeInTheDocument();
+  });
+
+  it("words Funding Duration from the reading's Projection half", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    verdict(undefined, { year: 2061, age: 71, reason: "depleted" });
+    render(<ProjectionHeroKpis state={baseMockState({ result: minResult })} />);
+    expect(screen.getByText("2061")).toBeInTheDocument();
+    expect(screen.getByText("Runs out then")).toBeInTheDocument();
   });
 
   it("returns null when result is null", async () => {
@@ -320,6 +343,12 @@ describe("ProjectionHeroKpis", () => {
       viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
+    // The main view's ring waits for the reading to hold the run, then words it.
+    verdict();
+    const { unmount } = render(<ProjectionHeroKpis state={s} />);
+    expect(screen.queryByText("92%")).not.toBeInTheDocument();
+    unmount();
+    verdict({ successRate: 0.92, tone: "green" });
     render(<ProjectionHeroKpis state={s} />);
     expect(screen.getByText("92%")).toBeInTheDocument();
     // Labels post v0.5.1 rename — was "Success Rate" / "End Balance" before.
@@ -350,6 +379,7 @@ describe("ProjectionHeroKpis", () => {
       viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
+    verdict({ successRate: 0.6, tone: "red" });
     render(<ProjectionHeroKpis state={s} />);
     // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
     expect(screen.getByText("60%")).toHaveClass("text-red-500");
@@ -463,6 +493,7 @@ describe("ProjectionHeroKpis", () => {
     async (view, inputs, shown) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
+      verdict({ successRate: 0.9, tone: "green" });
       render(
         <ProjectionHeroKpis
           state={baseMockState({

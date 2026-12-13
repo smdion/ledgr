@@ -432,9 +432,8 @@ export function useProjectionQueries(
       },
     );
 
-  // Same shape as runMonteCarloInput (must match; see there). simulationRunId
-  // derives from it so "same inputs → same runId" across remounts and the
-  // progress poll reconnects to the in-flight job (monte-carlo-worker-client.ts).
+  // Same shape as runMonteCarloInput (see there). simulationRunId derives from it, so the progress
+  // poll finds the in-flight job across remounts (monte-carlo-worker-client.ts).
   const simulationQueryInput = {
     numTrials: simulationTrials,
     preset: simulationPreset,
@@ -744,6 +743,7 @@ export function useProjectionQueries(
     engineQuery,
     mcPrefetchQuery,
     mcQuery,
+    simulationQueryInput,
     simulationLoading,
     simulationBandsByYear,
     simulationStabilityBands,

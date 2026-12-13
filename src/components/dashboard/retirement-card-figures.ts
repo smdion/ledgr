@@ -4,7 +4,6 @@ import {
   baselineNestEgg,
   simulatedOrBaseline,
 } from "@/lib/pure/retirement/nest-egg-display";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { sumBy } from "@/lib/utils/math";
@@ -65,8 +64,6 @@ export function retirementCardFigures(
   );
   // The household's limits, each shared limit counted once.
   const retLimits = sumBy(Object.values(irsGroupLimits), (v) => v);
-  // The plan judge: retirement money runs out, or a year falls short.
-  const outcome = assessPlan(retirementResult);
   // Sustainable withdrawal in today's dollars, indexed by age from today's.
   const yearsToRet = Math.max(0, retirementAge - currentAge);
   const inflationRate = Number(settings.annualInflation);
@@ -109,7 +106,6 @@ export function retirementCardFigures(
     portfolioTotal,
     annualContributions,
     employerContributions,
-    outcome,
     yearsToRet,
     sustainableWithdrawal,
     nestEggAge,

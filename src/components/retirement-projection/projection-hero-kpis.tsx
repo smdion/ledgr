@@ -9,75 +9,25 @@ import {
   simulatedOrBaseline,
 } from "@/lib/pure/retirement/nest-egg-display";
 import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { simulationRateTone } from "@/lib/config/simulation-bar";
 import { rowTotal } from "./parent-category-filter";
+import { usePlanVerdict } from "./use-plan-verdict";
 import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard } from "./kpi-card";
+import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
-import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { simulationToneClass } from "@/lib/config/simulation-bar";
 import { baselineRateNote } from "./simulation-line-view";
 
-// ---------------------------------------------------------------------------
-// Compact ring — no colored background, just the ring + inline label
-// ---------------------------------------------------------------------------
-
-function CompactRing({ rate, size = 48 }: { rate: number; size?: number }) {
-  const pct = successPercentPoints(rate);
-  const { ring, ringText: textColor } = simulationToneClass(rate);
-  const r = (size - 8) / 2;
-  const circumference = 2 * Math.PI * r;
-  const dashOffset = circumference * (1 - rate);
-  const textSize = size >= 56 ? "text-sm" : "text-xs";
-
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg
-        aria-hidden="true"
-        className="-rotate-90"
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-      >
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth="4"
-          className="stroke-surface-divider"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth="4"
-          className={ring}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-        />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className={`${textSize} font-bold tabular-nums ${textColor}`}>
-          {pct}%
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
-
 export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
-  // Check via `state.result` before destructuring — result truthy always
-  // implies engineSettings defined (see use-projection-derived.ts).
+  // The plan verdict: the main view's Portfolio Survival and Funding Duration word it.
+  const verdict = usePlanVerdict(
+    state.simulationQueryInput,
+    state.mcQuery.dataUpdatedAt,
+  );
+  // A truthy `state.result` implies engineSettings (use-projection-derived.ts).
   if (!state.result) return null;
 
   const {
@@ -163,17 +113,13 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
   });
-  // The plan judge: retirement money runs out, or a year falls short.
-  const outcome = assessPlan(result);
+  // The Projection's half of the reading; a person filter shows that person's money instead.
+  const planBaseline =
+    verdict && "holds" in verdict.baseline ? verdict.baseline : null;
   const depl = isPersonFiltered
     ? personDepletionInfo
-    : !outcome.succeeded
-      ? {
-          age: outcome.failureAge,
-          year: outcome.failureYear,
-          reason: outcome.failureReason,
-        }
-      : null;
+    : (planBaseline?.failure ?? null);
+  const fundingPending = !isPersonFiltered && !planBaseline;
 
   // MC loading — show skeleton instead of flashing deterministic cards
   if (!simulation && simulationLoading) {
@@ -194,52 +140,35 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   }
 
   if (simulation) {
-    // MC-primary hero
-    const retSpan = engineSettings.endAge - engineSettings.retirementAge;
-
-    // Long-horizon tip names the strategy's real knob: the withdrawal rate
-    // for budget-continuation strategies, none for RMD-Based (IRS formula),
-    // Strategy Params for Constant %/Endowment/Vanguard Dynamic.
-    const strategyMeta = runningStrategyConfig(
-      engineSettings.withdrawalStrategy,
-    );
-    const longHorizonTip =
-      strategyMeta.spendingRule.yearOne === "formula"
-        ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
-        : strategyMeta.spendingRule.yearOne !== "own_percent"
-          ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement budget, not this Initial Withdrawal Rate field.`
-          : `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
-
     const strategyGap = strategyStabilityGap(simulation);
     const strategyGapUrgent = strategyGap.alert;
+    // The main view words the reading's Simulation half (none until it holds the run); Coast
+    // FIRE and Rate-Seeded show their own run's rate, not a plan verdict.
+    const failureAge = simulation.distributions.failureAge;
+    const survival = viewSimulation.readsOwn
+      ? {
+          successRate: simulation.successRate,
+          tone: simulationRateTone(simulation.successRate),
+          failure: failureAge && {
+            reason: dominantFailureReason(simulation.failureReasonRates),
+            year: yearOfAge(Math.round(failureAge.median)),
+          },
+        }
+      : verdict && "successRate" in verdict.simulated
+        ? verdict.simulated
+        : null;
+    const stabilityRing = (rate: number) => (
+      <CompactRing rate={rate} tone={simulationRateTone(rate)} size={56} />
+    );
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {/* Card 1: Portfolio Survival */}
-        <KpiCard
-          label="Portfolio Survival"
-          tooltip={[
-            `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — funded from age ${engineSettings.retirementAge} through age ${engineSettings.endAge}. This is the industry-standard metric (Trinity Study, cFIREsim).`,
-            "90%+ — Strong. Most planners consider this the target.",
-            "75–89% — Moderate. Workable but with meaningful risk.",
-            "Below 75% — Elevated risk. Review your assumptions.",
-            ...(retSpan > 30 ? [longHorizonTip] : []),
-            "For dynamic strategies that reduce spending, see Yearly Income Stability for the full picture.",
-            ...(isPersonFiltered
-              ? [
-                  `Always reflects the WHOLE household, not just ${personFilterName} — a simulated trial's survival depends on your shared withdrawal strategy and combined spending, not one person's accounts alone.`,
-                ]
-              : []),
-          ]}
-        >
-          <div className="flex flex-1 flex-col items-center justify-center gap-1">
-            <CompactRing rate={simulation.successRate} size={68} />
-            <div className="text-micro text-faint">
-              {simulation.distributions.failureAge
-                ? `${dominantFailureReason(simulation.failureReasonRates) === "depleted" ? "runs out" : "falls short"} ~${yearOfAge(Math.round(simulation.distributions.failureAge.median))}`
-                : `through ${lastYear?.year ?? "?"}`}
-            </div>
-          </div>
-        </KpiCard>
+        <PortfolioSurvivalCard
+          survival={survival}
+          engineSettings={engineSettings}
+          isPersonFiltered={isPersonFiltered}
+          personFilterName={personFilterName}
+          lastYear={lastYear?.year}
+        />
 
         {/* Card 2: Lifetime Income Stability */}
         <KpiCard
@@ -258,7 +187,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         >
           <div className="flex flex-1 items-center justify-center gap-4">
             <div className="flex flex-col items-center gap-1">
-              <CompactRing rate={simulation.spendingStabilityRate} size={56} />
+              {stabilityRing(simulation.spendingStabilityRate)}
               <div
                 className={`text-micro flex items-center gap-0.5 ${strategyGapUrgent ? "font-medium text-red-500" : "text-faint"}`}
               >
@@ -267,7 +196,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
               </div>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <CompactRing rate={simulation.budgetStabilityRate} size={56} />
+              {stabilityRing(simulation.budgetStabilityRate)}
               <div className="text-micro text-faint">vs budget</div>
             </div>
           </div>
@@ -386,16 +315,22 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             : "Funding Duration"
         }
       >
-        <div
-          className={`text-xl font-bold tabular-nums ${depl ? "text-red-500" : "text-green-500"}`}
-        >
-          {depl ? String(depl.year) : "Lasts ✓"}
-        </div>
-        <div className="text-caption text-faint mt-1">
-          {depl
-            ? `${"reason" in depl && depl.reason !== "depleted" ? "Falls short" : "Runs out"} then`
-            : `Through ${lastYear?.year ?? "?"}`}
-        </div>
+        {fundingPending ? (
+          <div className="bg-surface-strong/20 mt-1 h-7 w-20 animate-pulse rounded" />
+        ) : (
+          <>
+            <div
+              className={`text-xl font-bold tabular-nums ${depl ? "text-red-500" : "text-green-500"}`}
+            >
+              {depl ? String(depl.year) : "Lasts ✓"}
+            </div>
+            <div className="text-caption text-faint mt-1">
+              {depl
+                ? `${"reason" in depl && depl.reason !== "depleted" ? "Falls short" : "Runs out"} then`
+                : `Through ${lastYear?.year ?? "?"}`}
+            </div>
+          </>
+        )}
       </KpiCard>
 
       {/* Coast FIRE — 4th card in deterministic mode */}

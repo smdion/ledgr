@@ -36,16 +36,6 @@
   },
   {
     "rule": "headlines-come-from-readings",
-    "from": "src/components/dashboard/retirement-card-figures.ts",
-    "to": "src/lib/pure/retirement/plan-outcome.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
-    "from": "src/components/dashboard/retirement-card-stats.tsx",
-    "to": "src/lib/config/simulation-bar.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
     "from": "src/components/plans/compare-plans.tsx",
     "to": "src/lib/pure/retirement/plan-outcome.ts"
   },

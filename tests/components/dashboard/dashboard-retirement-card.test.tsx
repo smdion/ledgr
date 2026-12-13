@@ -157,6 +157,10 @@ describe("RetirementCard dashboard cache-peek features", () => {
       computedAt: new Date().toISOString(),
     });
     coastFireReadingIs();
+    setQuery("projection.readings.getPlanVerdict", {
+      baseline: { holds: true, failure: null, endYear: 2080 },
+      simulated: { successRate: 0.92, tone: "green", failure: null },
+    });
     render(<RetirementCard />);
     expect(screen.getByText("Simulated success")).toBeInTheDocument();
     expect(screen.getByText("92%")).toBeInTheDocument();
@@ -188,6 +192,22 @@ describe("RetirementCard dashboard cache-peek features", () => {
     render(<RetirementCard />);
     expect(screen.getByText("(simulated: 2041)")).toBeInTheDocument();
     expect(screen.getByText("Last simulation run")).toBeInTheDocument();
+  });
+
+  it("words Duration from the plan verdict reading, and none before it is in", () => {
+    const { unmount } = render(<RetirementCard />);
+    expect(screen.queryByText("Duration")).toBeNull();
+    unmount();
+    setQuery("projection.readings.getPlanVerdict", {
+      baseline: {
+        holds: false,
+        failure: { year: 2071, age: 81, reason: "shortfall" },
+        endYear: 2080,
+      },
+      simulated: { absent: "notRun" },
+    });
+    render(<RetirementCard />);
+    expect(screen.getByText("Falls short 2071")).toBeInTheDocument();
   });
 
   it("shows what Coast FIRE's projection left out, once", () => {

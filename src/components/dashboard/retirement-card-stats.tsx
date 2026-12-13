@@ -1,12 +1,13 @@
 import type { RouterOutputs } from "@/lib/trpc";
 import type { simulatedOrBaseline } from "@/lib/pure/retirement/nest-egg-display";
-import type { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { FocusLink } from "@/components/ui/focus-link";
 import { focusHref } from "@/lib/config/focus-topics";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
-import { simulationToneClass } from "@/lib/config/simulation-bar";
+import { SIMULATION_TONE_CLASS } from "@/lib/config/simulation-tones";
+
+type PlanVerdict = RouterOutputs["projection"]["readings"]["getPlanVerdict"];
 
 export function NestEggFigure({
   nestEggDisplay,
@@ -138,15 +139,13 @@ export function TaxRoomRow({ taxAdvSpace }: { taxAdvSpace: number }) {
   );
 }
 
-export function SimulatedSuccessRow({
-  simulationSummary,
-}: {
-  simulationSummary:
-    RouterOutputs["projection"]["getSimulationSummary"] | undefined;
-}) {
+/** The plan verdict reading's Simulation half, from the last run cached for these inputs. */
+export function SimulatedSuccessRow({ reading }: { reading?: PlanVerdict }) {
+  const run =
+    reading && "successRate" in reading.simulated ? reading.simulated : null;
   return (
     <>
-      {simulationSummary?.result && (
+      {run && (
         <div className="flex justify-between">
           <span className="text-muted">
             Simulated success
@@ -157,11 +156,9 @@ export function SimulatedSuccessRow({
           </span>
           <FocusLink
             focus={{ topic: "planHealth" }}
-            className={`font-medium hover:underline ${
-              simulationToneClass(simulationSummary.result.successRate).cardText
-            }`}
+            className={`font-medium hover:underline ${SIMULATION_TONE_CLASS[run.tone].cardText}`}
           >
-            {formatSuccessPercent(simulationSummary.result.successRate)}
+            {formatSuccessPercent(run.successRate)}
           </FocusLink>
         </div>
       )}
@@ -169,27 +166,30 @@ export function SimulatedSuccessRow({
   );
 }
 
+/** The plan verdict reading's Projection half; none until the reading is in. */
 export function DurationRow({
   endAge,
-  outcome,
+  reading,
 }: {
   endAge: number;
-  outcome: ReturnType<typeof assessPlan>;
+  reading?: PlanVerdict;
 }) {
+  if (!reading || !("holds" in reading.baseline)) return null;
+  const { failure } = reading.baseline;
   return (
     <div className="flex justify-between">
       <span className="text-muted">Duration</span>
-      {outcome.succeeded ? (
+      {!failure ? (
         <span className="font-medium text-green-600">Lasts to {endAge}+</span>
       ) : (
         // The year it fails, in the projection.
         <FocusLink
-          focus={{ topic: "projectionYear", year: outcome.failureYear }}
+          focus={{ topic: "projectionYear", year: failure.year }}
           className="font-medium text-red-600 hover:underline"
         >
-          {outcome.failureReason === "depleted"
-            ? `Runs out ${outcome.failureYear}`
-            : `Falls short ${outcome.failureYear}`}
+          {failure.reason === "depleted"
+            ? `Runs out ${failure.year}`
+            : `Falls short ${failure.year}`}
         </FocusLink>
       )}
     </div>

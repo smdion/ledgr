@@ -46,15 +46,13 @@ function RetirementCardImpl() {
     engineInput,
     { staleTime: 0, enabled: ready },
   );
-  // Peek-only reads of the projection cache: never start a simulation run (slow,
-  // rate-limited); show the last run if inputs still match. Null = nothing cached.
+  // Peek-only reads of the Simulation's cache, never a run; always re-read, so a run made on the
+  // Retirement page shows here. The plan verdict words Duration and Simulated success.
+  const peekOptions = { staleTime: 0, enabled: ready };
   const { data: simulationSummary } =
-    trpc.projection.getSimulationSummary.useQuery(
-      engineInput,
-      // Always re-read: a run made on the Retirement page should show here
-      // as soon as the dashboard is opened again.
-      { staleTime: 0, enabled: ready },
-    );
+    trpc.projection.getSimulationSummary.useQuery(engineInput, peekOptions);
+  const { data: planVerdict } =
+    trpc.projection.readings.getPlanVerdict.useQuery(engineInput, peekOptions);
   const queries = [projection, gate, ...household.queries];
   if (queryPending(queries) || household.highIncome === undefined)
     return <CardQueryBoundary title="Retirement" query={queries} />;
@@ -92,7 +90,6 @@ function RetirementCardImpl() {
     portfolioTotal,
     annualContributions,
     employerContributions,
-    outcome,
     yearsToRet,
     sustainableWithdrawal,
     nestEggAge,
@@ -137,14 +134,14 @@ function RetirementCardImpl() {
             {coastFire &&
               coastFire.leads !== "none" &&
               renderCoastFireRow(coastFire)}
-            <SimulatedSuccessRow simulationSummary={simulationSummary} />
+            <SimulatedSuccessRow reading={planVerdict} />
             {renderLastRunRow(
               simulationSummary,
               coastFire && "ranAt" in coastFire.simulated
                 ? coastFire.simulated.ranAt
                 : null,
             )}
-            <DurationRow endAge={endAge} outcome={outcome} />
+            <DurationRow endAge={endAge} reading={planVerdict} />
             <EngineWarnings warnings={coastFire?.notes ?? []} />
           </div>
         </div>
