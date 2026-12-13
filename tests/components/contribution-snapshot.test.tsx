@@ -8,6 +8,7 @@ import {
   setQueryState,
   type MockOutput,
 } from "./trpc-mock";
+import { savingsRateFrom } from "./savings-rate-mock";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
@@ -47,9 +48,12 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const SUMMARY = "contribution.computeSummary";
-/** The summary answers with `data` (a partial fixture, loosely typed). */
-const summary = (data: unknown) =>
+/** The summary answers with `data` (a partial fixture, loosely typed), and the savings
+ *  rate reading with what the server builds from it. */
+const summary = (data: unknown) => {
   setQuery(SUMMARY, data as MockOutput<typeof SUMMARY>);
+  savingsRateFrom(data);
+};
 
 const basePerson = { id: 1, name: "Alice" };
 

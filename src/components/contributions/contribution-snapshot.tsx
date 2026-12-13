@@ -1,6 +1,5 @@
 "use client";
 
-import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useScenario } from "@/lib/context/scenario-context";
@@ -26,13 +25,11 @@ import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
-import { useHighIncomeHousehold } from "@/lib/hooks/use-high-income-household";
-import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
+import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 import { OVER_LIMIT_THRESHOLD } from "@/lib/constants";
-import {
-  householdSavings,
-  type HouseholdSavings,
-  type SavingsGroup,
+import type {
+  HouseholdSavings,
+  SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
@@ -49,15 +46,12 @@ export function ContributionSnapshot() {
   const { data } = summary;
   const [contributionPeriod, setContributionPeriod] =
     useState<ContributionPeriod>("annual");
-  const highIncome = useHighIncomeLine();
-  const { excludeMatch, includePortfolio } = useSavingsRateOptions(
-    useHighIncomeHousehold().highIncome === true,
-  );
+  const { reading } = useSavingsRateReading();
 
-  if (queryPending([summary, highIncome]) || highIncome.threshold === undefined)
+  if (queryPending([summary, reading]) || !reading.data)
     return (
       <QueryBoundary
-        query={[summary, highIncome]}
+        query={[summary, reading]}
         what="the contribution snapshot"
         fallback={
           <div className="bg-surface-elevated h-48 animate-pulse rounded-lg" />
@@ -87,17 +81,9 @@ export function ContributionSnapshot() {
     avgPeriodsPerYear,
   );
 
-  // Household totals: the same calculation as every savings rate
-  // (householdSavings), with and without the match.
-  const savingsOf = (withoutMatch: boolean) =>
-    householdSavings(
-      people.filter((d) => d.result),
-      jointAccountTypes,
-      viewMode,
-      { excludeMatch: withoutMatch },
-    );
-  const savingsWith = savingsOf(false);
-  const savingsWithout = savingsOf(true);
+  // Household totals: the savings rate reading's, with and without the match.
+  const { withMatch, withoutMatch, switches } = reading.data;
+  const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
   const totals = [
@@ -105,15 +91,15 @@ export function ContributionSnapshot() {
       key: "retirement",
       label: "Retirement",
       help: "Accounts with parentCategory 'Retirement': 401k, IRA, HSA, and retirement-tagged brokerage.",
-      without: groupTotal(savingsWithout, "retirement"),
-      with: groupTotal(savingsWith, "retirement"),
+      without: groupTotal(withoutMatch.all, "retirement"),
+      with: groupTotal(withMatch.all, "retirement"),
     },
     {
       key: "portfolio",
       label: "Brokerage",
       help: "Non-retirement investment accounts: brokerage, ESPP, and other taxable accounts outside the retirement nest egg.",
-      without: groupTotal(savingsWithout, "portfolio"),
-      with: groupTotal(savingsWith, "portfolio"),
+      without: groupTotal(withoutMatch.all, "portfolio"),
+      with: groupTotal(withMatch.all, "portfolio"),
     },
     {
       key: "total",
@@ -121,12 +107,8 @@ export function ContributionSnapshot() {
       help: includePortfolio
         ? "All contributions combined: Retirement + Brokerage."
         : "Retirement accounts only — Brokerage is switched off in the savings rate.",
-      without: includePortfolio
-        ? savingsWithout.total
-        : groupTotal(savingsWithout, "retirement"),
-      with: includePortfolio
-        ? savingsWith.total
-        : groupTotal(savingsWith, "retirement"),
+      without: withoutMatch.counted.total,
+      with: withMatch.counted.total,
     },
   ];
 

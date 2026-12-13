@@ -1,6 +1,7 @@
 /**
  * savingsRateReadingOf resolves the match and Portfolio switches as the pages' switches read
- * them (useSavingsRateOptions, useHighIncomeHousehold), and leads with the rate they pick.
+ * them (useSavingsRateChoices), counts the people with a current job, leads with the rate the
+ * switches pick, and judges that rate against the Financial Checkup's bars.
  */
 import { describe, expect, it } from "vitest";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
@@ -12,6 +13,7 @@ function person(
   compensation: number,
   own: number,
   match: number,
+  hasJob = true,
 ) {
   const view = {
     retirementWithoutMatch: own,
@@ -24,72 +26,71 @@ function person(
     person: { id },
     salary,
     totalCompensation: compensation,
-    result: {},
+    result: hasJob ? {} : null,
     accountTypes: [],
     totals: { views: { projected: view, blended: view, ytd: view } },
   };
 }
 
-// Alex: $120,000, saves $12,000 with a $3,600 match. Sam: a $0 salary with a $50,000 bonus.
+// Alex: $120,000, saves $12,000 with a $3,600 match. Sam: a current job at a $0 salary with a
+// $50,000 bonus. Pat: no current job, $5,000 saved from last year's pay.
 const summary = {
   people: [
     person(1, 120_000, 120_000, 12_000, 3_600),
     person(2, 0, 50_000, 0, 0),
+    person(3, 0, 0, 5_000, 0, false),
   ],
   jointAccountTypes: [],
   unknownTypeNotes: [],
 };
-const projected = {
-  viewMode: "projected" as const,
-  people: "withPay" as const,
+const projected = { viewMode: "projected" as const };
+const included = {
+  match: "include",
+  includePortfolio: true,
+  highIncomeLine: 500_000,
+  bars: null,
 };
 
 describe("savingsRateReadingOf", () => {
   it("reads a stored match value it doesn't know as counting the match, and unset Portfolio as on", () => {
     const reading = savingsRateReadingOf(
       summary,
-      {
-        match: "from_a_newer_ledgr",
-        includePortfolio: null,
-        highIncomeLine: 500_000,
-      },
+      { ...included, match: "from_a_newer_ledgr", includePortfolio: null },
       projected,
     );
     expect(reading).toMatchObject({
+      people: "withJob",
       leads: "withMatch",
       verdict: { kind: "matchCounted" },
       switches: { excludeMatch: false, includePortfolio: true },
     });
-    expect(reading.withMatch.counted.rate).toBeCloseTo(15_600 / 120_000, 10);
-    expect(reading.withoutMatch.counted.rate).toBeCloseTo(0.1, 10);
+    expect(reading.withMatch.counted.rate).toBeCloseTo(15_600 / 170_000, 10);
+    expect(reading.withoutMatch.counted.rate).toBeCloseTo(12_000 / 170_000, 10);
   });
 
-  it("on auto, judges the line on everyone's pay, even a person the rate leaves out", () => {
-    const saved = {
-      match: null,
-      includePortfolio: true,
-      highIncomeLine: 150_000,
-    };
+  it("on auto, judges the line on everyone's pay; a browser's auto reads the same", () => {
+    const saved = { ...included, match: null, highIncomeLine: 150_000 };
     const auto = savingsRateReadingOf(summary, saved, projected);
     expect(auto).toMatchObject({
       leads: "withoutMatch",
       verdict: { kind: "matchLeftOutAboveLine" },
       switches: { highIncome: true },
     });
-    expect(auto.withMatch.all.compensation).toBe(120_000);
-    const included = savingsRateReadingOf(summary, saved, {
+    const browserAuto = savingsRateReadingOf(
+      summary,
+      { ...saved, match: "include" },
+      { ...projected, match: "auto" },
+    );
+    expect(browserAuto.verdict.kind).toBe("matchLeftOutAboveLine");
+    const browserInclude = savingsRateReadingOf(summary, saved, {
       ...projected,
       match: "include",
     });
-    expect(included.verdict.kind).toBe("matchCountedAboveLine");
+    expect(browserInclude.verdict.kind).toBe("matchCountedAboveLine");
   });
 
   it("above the line, a switch set to exclude is the reason, not the line", () => {
-    const saved = {
-      match: "exclude",
-      includePortfolio: true,
-      highIncomeLine: 150_000,
-    };
+    const saved = { ...included, match: "exclude", highIncomeLine: 150_000 };
     const stored = savingsRateReadingOf(summary, saved, projected);
     const browser = savingsRateReadingOf(
       summary,
@@ -104,28 +105,53 @@ describe("savingsRateReadingOf", () => {
       });
   });
 
-  it("counts a $0-salary job only for the dashboard's people", () => {
-    const saved = {
-      match: "include",
-      includePortfolio: true,
-      highIncomeLine: 500_000,
-    };
-    const card = savingsRateReadingOf(summary, saved, {
-      ...projected,
-      people: "withJob",
+  it("counts a current job at a $0 salary, and leaves out a person with no current job", () => {
+    const reading = savingsRateReadingOf(summary, included, projected);
+    expect(reading.withMatch.all.compensation).toBe(170_000);
+    expect(reading.withoutMatch.all.total).toBe(12_000);
+  });
+
+  it("gives each person's own rate, on the side that leads", () => {
+    const withMatch = savingsRateReadingOf(summary, included, projected);
+    const alex = withMatch.perPerson.find((p) => p.personId === 1);
+    expect(alex?.rate).toBeCloseTo(15_600 / 120_000, 10);
+    const without = savingsRateReadingOf(
+      summary,
+      { ...included, match: "exclude" },
+      projected,
+    );
+    expect(without.perPerson.find((p) => p.personId === 1)?.rate).toBe(0.1);
+    expect(without.perPerson.map((p) => p.personId)).toEqual([1, 2, 3]);
+  });
+
+  it("judges the leading rate against the stored bars, as a string or a list", () => {
+    // With the match: 15,600 / 170,000 = 9.2%.
+    const level = (bars: unknown) =>
+      savingsRateReadingOf(summary, { ...included, bars }, projected).verdict;
+    expect(level(null)).toMatchObject({ level: "red", bars: [0.25, 0.15] });
+    expect(level("[0.09, 0.05]")).toMatchObject({
+      level: "green",
+      bars: [0.09, 0.05],
     });
-    expect(card.withMatch.all.compensation).toBe(170_000);
+    expect(level([0.2, 0.09]).level).toBe("yellow");
+    // A null bar is the default's; an unreadable value is the default.
+    expect(level([null, 0.09])).toMatchObject({
+      level: "yellow",
+      bars: [0.25, 0.09],
+    });
+    expect(level("not json").bars).toEqual([0.25, 0.15]);
+    expect(level([0.2]).bars).toEqual([0.25, 0.15]);
   });
 
   it("with no pay, leads with no rate", () => {
     const reading = savingsRateReadingOf(
       { people: [], jointAccountTypes: [], unknownTypeNotes: [] },
-      { match: null, includePortfolio: null, highIncomeLine: 200_000 },
+      { ...included, match: null, includePortfolio: null },
       projected,
     );
     expect(reading).toMatchObject({
       leads: "none",
-      verdict: { kind: "noPay" },
+      verdict: { kind: "noPay", level: "red" },
     });
   });
 });

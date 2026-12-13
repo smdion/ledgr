@@ -59,41 +59,53 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function useSavingsRateOptions(highIncome: boolean): {
-  excludeMatch: boolean;
-  includePortfolio: boolean;
-  toggleMatch: () => void;
-  togglePortfolio: () => void;
-} {
+/** This browser's own switches (the savings rate reading resolves the saved ones), and the
+ *  toggles, which flip a switch from what the rate shows now. */
+export function useSavingsRateChoices() {
   const canSave = isAdmin(useUser());
-  const [savedMatch, setSavedMatch] = usePersistedSetting<MatchChoice>(
+  const [, setSavedMatch] = usePersistedSetting<MatchChoice>(
     SK_SAVINGS_RATE_MATCH,
     "auto",
   );
-  const [savedPortfolio, setSavedPortfolio] = usePersistedSetting<boolean>(
+  const [, setSavedPortfolio] = usePersistedSetting<boolean>(
     SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
     true,
   );
   const choices = useSyncExternalStore(subscribe, load, () => EMPTY);
-  // A missing setting, or an unreadable browser choice, means the default.
-  const includePortfolio = choices.portfolio ?? savedPortfolio ?? true;
-  const excludeMatch = excludesSavingsMatch(
-    choices.match ?? savedMatch,
-    highIncome,
+  // The store updates every component now; the setting (admins) persists it.
+  const toggleMatch = useCallback(
+    (excludedNow: boolean) => {
+      const next: MatchChoice = excludedNow ? "include" : "exclude";
+      update({ match: next }, !canSave);
+      if (canSave) setSavedMatch(next);
+    },
+    [canSave, setSavedMatch],
   );
+  const togglePortfolio = useCallback(
+    (includedNow: boolean) => {
+      update({ portfolio: !includedNow }, !canSave);
+      if (canSave) setSavedPortfolio(!includedNow);
+    },
+    [canSave, setSavedPortfolio],
+  );
+  return {
+    match: choices.match ?? undefined,
+    includePortfolio: choices.portfolio ?? undefined,
+    toggleMatch,
+    togglePortfolio,
+  };
+}
 
-  const toggleMatch = useCallback(() => {
-    const next: MatchChoice = excludeMatch ? "include" : "exclude";
-    // The store updates every component now; the setting (admins) persists it.
-    update({ match: next }, !canSave);
-    if (canSave) setSavedMatch(next);
-  }, [excludeMatch, canSave, setSavedMatch]);
-
-  const togglePortfolio = useCallback(() => {
-    const next = !includePortfolio;
-    update({ portfolio: next }, !canSave);
-    if (canSave) setSavedPortfolio(next);
-  }, [includePortfolio, canSave, setSavedPortfolio]);
-
-  return { excludeMatch, includePortfolio, toggleMatch, togglePortfolio };
+/** Whether the match is left out, for the surfaces that don't show the rate itself. */
+export function useSavingsRateOptions(highIncome: boolean): {
+  excludeMatch: boolean;
+} {
+  const [savedMatch] = usePersistedSetting<MatchChoice>(
+    SK_SAVINGS_RATE_MATCH,
+    "auto",
+  );
+  const choices = useSyncExternalStore(subscribe, load, () => EMPTY);
+  return {
+    excludeMatch: excludesSavingsMatch(choices.match ?? savedMatch, highIncome),
+  };
 }

@@ -134,11 +134,6 @@
       "count": 1
     }
   },
-  "src/lib/hooks/use-savings-rate-options.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/lib/hooks/use-theme.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

@@ -2,8 +2,6 @@
 
 /** Client content for the Contributions page — prefetched by page.tsx. */
 
-import { useHighIncomeHousehold } from "@/lib/hooks/use-high-income-household";
-import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
@@ -31,14 +29,13 @@ import { safeDivide } from "@/lib/utils/math";
 import { categoryChartHex, gainLossTextColor } from "@/lib/utils/colors";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useScenario } from "@/lib/context/scenario-context";
-import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
+import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 import { useTopPaycheckAction } from "@/lib/hooks/use-recommendations";
 import { contributionsSummaryLine } from "@/lib/pure/advice/plain-summary";
 import { PlainSummary } from "@/components/ui/plain-summary";
-import {
-  householdSavings,
-  type HouseholdSavings,
-  type SavingsGroup,
+import type {
+  HouseholdSavings,
+  SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
@@ -65,32 +62,30 @@ export function ContributionsContent() {
   const [selectedProfileId, setSelectedProfileId] = useState<
     number | undefined
   >(activeProfileId ?? undefined);
-  const highIncome = useHighIncomeLine();
-  const { threshold: highIncomeThreshold, error: highIncomeError } = highIncome;
   // Before the early returns (hooks): the switches are shared app-wide.
-  const { excludeMatch, includePortfolio, toggleMatch, togglePortfolio } =
-    useSavingsRateOptions(useHighIncomeHousehold().highIncome === true);
+  const savings = useSavingsRateReading();
+  const switches = savings.reading.data?.switches;
 
   // The top paycheck to-do, for the plain-words line.
   const nextPaycheckAction = useTopPaycheckAction();
 
-  const { data: profileData } = trpc.contribution.computeSummary.useQuery(
-    { contributionProfileId: selectedProfileId },
-    { enabled: !!selectedProfileId },
-  );
-
-  if (highIncomeError)
-    return (
-      <ContributionsQueryBoundary
-        query={highIncome}
-        what="the high-income line"
-      />
+  // Profile Comparison: the compared profile at the match the page shows.
+  const { data: profileData } =
+    trpc.projection.readings.getSavingsRate.useQuery(
+      {
+        contributionProfileId: selectedProfileId,
+        viewMode,
+        match: switches?.excludeMatch ? "exclude" : "include",
+      },
+      { enabled: !!selectedProfileId && switches !== undefined },
     );
 
-  // The high-income line's own failure has its boundary above.
-  if (queryPending(summary) || highIncomeThreshold === undefined)
+  if (queryPending([summary, savings.reading]) || !savings.reading.data)
     return (
-      <ContributionsQueryBoundary query={summary} what="contribution data" />
+      <ContributionsQueryBoundary
+        query={queryPending(summary) ? summary : savings.reading}
+        what="contribution data"
+      />
     );
 
   const people = data?.people ?? [];
@@ -124,9 +119,15 @@ export function ContributionsContent() {
     activePeople.map((p) => p.checksThisYear),
   );
 
-  // Household totals and rates: the same calculation as the Financial
-  // Checkup (householdSavings — joint accounts per view; YTD divides by pay
-  // earned so far), with and without the match so each card shows both.
+  // Household totals and rates: the savings rate reading's (joint accounts per view; YTD
+  // divides by pay earned so far), with and without the match so each card shows both.
+  const { withMatch, withoutMatch, perPerson } = savings.reading.data;
+  // Each person's own rate (joint accounts left out); missing until both queries agree.
+  const personRate = (id: number) => {
+    const own = perPerson.find((p) => p.personId === id);
+    return own ? formatSavingsRate(own.rate) : "—";
+  };
+  const { excludeMatch, includePortfolio } = savings.reading.data.switches;
   const jointAccountTypes = data.jointAccountTypes;
   const jointTotals = {
     totalWithoutMatch: jointAccountTypes.reduce(
@@ -138,19 +139,8 @@ export function ContributionsContent() {
       0,
     ),
   };
-  const savingsOf = (
-    source: {
-      people: typeof activePeople;
-      joint: typeof jointAccountTypes;
-    },
-    withoutMatch: boolean,
-  ) =>
-    householdSavings(source.people, source.joint, viewMode, {
-      excludeMatch: withoutMatch,
-    });
-  const current = { people: activePeople, joint: jointAccountTypes };
-  const savingsWith = savingsOf(current, false);
-  const savingsWithout = savingsOf(current, true);
+  const savingsWith = withMatch.all;
+  const savingsWithout = withoutMatch.all;
   const group = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g) ?? { total: 0, share: 0 };
   const totalRetirementWith = group(savingsWith, "retirement").total;
@@ -163,12 +153,10 @@ export function ContributionsContent() {
 
   const pl = getPeriodSuffix(period);
 
-  // Total counts Portfolio money only while the portfolio switch is on.
-  const counted = (sv: HouseholdSavings) =>
-    includePortfolio ? sv.total : group(sv, "retirement").total;
-  const share = (n: number) => safeDivide(n, savingsWith.compensation, 0);
-  const hhRateWith = share(counted(savingsWith));
-  const hhRateWithout = share(counted(savingsWithout));
+  // The total counts Portfolio money only while the portfolio switch is on.
+  const countedTotal = (excludeMatch ? withoutMatch : withMatch).counted.total;
+  const hhRateWith = withMatch.counted.rate;
+  const hhRateWithout = withoutMatch.counted.rate;
   const retRateWith = group(savingsWith, "retirement").share;
   const retRateWithout = group(savingsWithout, "retirement").share;
   const portRateWith = group(savingsWith, "portfolio").share;
@@ -178,13 +166,7 @@ export function ContributionsContent() {
 
   // Profile Comparison's rows, once the compared profile has loaded.
   const profile = profileData
-    ? savingsOf(
-        {
-          people: profileData.people.filter((p) => p.salary > 0),
-          joint: profileData.jointAccountTypes,
-        },
-        excludeMatch,
-      )
+    ? profileData[excludeMatch ? "withoutMatch" : "withMatch"].all
     : null;
   const profileRows =
     profile === null
@@ -279,13 +261,13 @@ export function ContributionsContent() {
                   <span className="text-caption text-faint">Counts</span>
                   <ChipToggle
                     isChecked={!excludeMatch}
-                    onChange={toggleMatch}
+                    onChange={savings.toggleMatch}
                     label="Employer match"
                     title="Count the employer match in the savings rate (also on the Dashboard)"
                   />
                   <ChipToggle
                     isChecked={includePortfolio}
-                    onChange={togglePortfolio}
+                    onChange={savings.togglePortfolio}
                     label="Portfolio"
                     title="Count brokerage and other non-retirement savings (also on the Dashboard)"
                   />
@@ -297,9 +279,7 @@ export function ContributionsContent() {
                   ? undefined
                   : contributionsSummaryLine({
                       rate: primary === "without" ? hhRateWithout : hhRateWith,
-                      annualAmount: counted(
-                        excludeMatch ? savingsWithout : savingsWith,
-                      ),
+                      annualAmount: countedTotal,
                       matchIncluded: !excludeMatch,
                       includePortfolio,
                       nextAction: nextPaycheckAction,
@@ -313,7 +293,7 @@ export function ContributionsContent() {
             rateAlt={primary === "without" ? hhRateWith : hhRateWithout}
             altLabel={excludeMatch ? "w/ match" : "w/o match"}
             amount={toContributionPeriod(
-              counted(excludeMatch ? savingsWithout : savingsWith),
+              countedTotal,
               avgPeriodsPerYear,
               period,
             )}
@@ -704,14 +684,8 @@ export function ContributionsContent() {
                 <td colSpan={2} className="text-muted py-2 text-right text-sm">
                   {combinedSalary > 0 && (
                     <>
-                      Savings rate:{" "}
-                      {formatSavingsRate(
-                        householdSavings([person], [], viewMode, {
-                          excludeMatch,
-                          includePortfolio,
-                        }).rate,
-                      )}{" "}
-                      ({excludeMatch ? "w/o match" : "w/ match"})
+                      Savings rate: {personRate(person.person.id)} (
+                      {excludeMatch ? "w/o match" : "w/ match"})
                     </>
                   )}
                 </td>

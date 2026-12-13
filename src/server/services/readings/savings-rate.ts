@@ -8,6 +8,7 @@ import {
   SK_HIGH_INCOME_THRESHOLD,
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
+  SK_SAVINGS_RATE_THRESHOLDS,
 } from "@/lib/constants/settings-keys";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
 import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
@@ -26,12 +27,9 @@ export const zSavingsRateInput = zContributionSummaryInput
   .extend({
     viewMode: z.enum(["projected", "blended", "ytd"]).optional(),
     people: z
-      .union([
-        z.enum(["withPay", "withJob"]),
-        z.strictObject({ personId: zId }),
-      ])
+      .union([z.literal("withJob"), z.strictObject({ personId: zId })])
       .optional(),
-    match: z.enum(["include", "exclude"]).optional(),
+    match: z.enum(["auto", "include", "exclude"]).optional(),
     includePortfolio: z.boolean().optional(),
   })
   .optional();
@@ -44,7 +42,7 @@ export async function savingsRateReading(
 ) {
   const {
     viewMode = "projected",
-    people = "withPay",
+    people,
     match,
     includePortfolio,
     ...summaryInput
@@ -67,6 +65,7 @@ export async function savingsRateReading(
           saved(SK_HIGH_INCOME_THRESHOLD),
           line.threshold,
         ),
+        bars: saved(SK_SAVINGS_RATE_THRESHOLDS),
       },
       { viewMode, people, match, includePortfolio },
     ),

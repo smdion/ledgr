@@ -12,6 +12,7 @@ import {
   SK_HIGH_INCOME_THRESHOLD,
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
+  SK_SAVINGS_RATE_THRESHOLDS,
 } from "@/lib/constants/settings-keys";
 import { householdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
@@ -113,18 +114,15 @@ async function household(settings: Record<string, unknown> = {}) {
 
 type Household = Awaited<ReturnType<typeof household>>;
 
-/** What the pages compute today from the same summary. */
-function pageSavings(
+/** householdSavings over the same summary, for `counts` (default: everyone with a current job). */
+function jobSavings(
   { summary }: Household,
-  people: "withPay" | "withJob",
   viewMode: ViewMode,
   excludeMatch: boolean,
   includePortfolio = true,
+  counts = (p: Household["summary"]["people"][number]) => p.result != null,
 ) {
-  // The Contributions page counts pay above $0; the card, snapshot and Checkup a job.
-  const counted = summary.people.filter((p) =>
-    people === "withPay" ? p.salary > 0 : p.result,
-  );
+  const counted = summary.people.filter(counts);
   return householdSavings(counted, summary.jointAccountTypes, viewMode, {
     excludeMatch,
     includePortfolio,
@@ -132,31 +130,29 @@ function pageSavings(
 }
 
 describe("the savings rate reading", () => {
-  it("is each page's householdSavings, for every view, people filter and Portfolio choice", async () => {
+  it("is householdSavings over everyone with a current job, for every view and Portfolio choice", async () => {
     const h = await household();
     for (const viewMode of ["projected", "blended", "ytd"] as const)
-      for (const people of ["withPay", "withJob"] as const)
-        for (const includePortfolio of [true, false]) {
-          const reading = await h.caller.projection.readings.getSavingsRate({
-            viewMode,
-            people,
-            includePortfolio,
-          });
-          for (const [side, excludeMatch] of [
-            ["withMatch", false],
-            ["withoutMatch", true],
-          ] as const) {
-            expect(reading[side].all).toEqual(
-              pageSavings(h, people, viewMode, excludeMatch),
-            );
-            expect(reading[side].counted).toEqual(
-              pageSavings(h, people, viewMode, excludeMatch, includePortfolio),
-            );
-          }
+      for (const includePortfolio of [true, false]) {
+        const reading = await h.caller.projection.readings.getSavingsRate({
+          viewMode,
+          includePortfolio,
+        });
+        for (const [side, excludeMatch] of [
+          ["withMatch", false],
+          ["withoutMatch", true],
+        ] as const) {
+          expect(reading[side].all).toEqual(
+            jobSavings(h, viewMode, excludeMatch),
+          );
+          expect(reading[side].counted).toEqual(
+            jobSavings(h, viewMode, excludeMatch, includePortfolio),
+          );
         }
+      }
   });
 
-  it("with no input, reads the saved switches over the projected year, the Contributions page's people", async () => {
+  it("with no input, reads the saved switches over the projected year", async () => {
     const h = await household({
       [SK_SAVINGS_RATE_MATCH]: "exclude",
       [SK_SAVINGS_RATE_INCLUDE_PORTFOLIO]: false,
@@ -164,7 +160,7 @@ describe("the savings rate reading", () => {
     const reading = await h.caller.projection.readings.getSavingsRate();
     expect(reading).toMatchObject({
       viewMode: "projected",
-      people: "withPay",
+      people: "withJob",
       leads: "withoutMatch",
       verdict: { kind: "matchLeftOut" },
       switches: {
@@ -173,30 +169,50 @@ describe("the savings rate reading", () => {
       },
     });
     expect(reading.withoutMatch.counted).toEqual(
-      pageSavings(h, "withPay", "projected", true, false),
+      jobSavings(h, "projected", true, false),
     );
   });
 
-  it("counts Sam's $0-pay job only for the dashboard's people", async () => {
+  it("counts Sam's job at a $0 salary: $3,000 more than counting pay above $0", async () => {
     const h = await household();
-    const read = (people: "withPay" | "withJob") =>
-      h.caller.projection.readings.getSavingsRate({ people });
-    const [page, card] = await Promise.all([read("withPay"), read("withJob")]);
-    expect(card.withMatch.all.total - page.withMatch.all.total).toBeCloseTo(
+    const reading = await h.caller.projection.readings.getSavingsRate();
+    const payAboveZero = jobSavings(
+      h,
+      "projected",
+      false,
+      true,
+      (p) => p.salary > 0,
+    );
+    expect(reading.withMatch.all.total - payAboveZero.total).toBeCloseTo(
       3000,
       2,
     );
   });
 
-  it("gives one person's rate without the joint accounts, as the page's per-person line", async () => {
+  it("gives one person's rate without the joint accounts, alone and as the page's per-person line", async () => {
     const h = await household();
     const reading = await h.caller.projection.readings.getSavingsRate({
       people: { personId: h.alex },
     });
     const alex = h.summary.people.filter((p) => p.person.id === h.alex);
-    expect(reading.withMatch.all).toEqual(
-      householdSavings(alex, [], "projected", { excludeMatch: false }),
-    );
+    const own = householdSavings(alex, [], "projected", {
+      excludeMatch: false,
+    });
+    expect(reading.withMatch.all).toEqual(own);
+    const whole = await h.caller.projection.readings.getSavingsRate();
+    expect(whole.perPerson).toContainEqual({
+      personId: h.alex,
+      rate: own.rate,
+    });
+  });
+
+  it("judges the shown rate against the household's Checkup bars", async () => {
+    const h = await household({ [SK_SAVINGS_RATE_THRESHOLDS]: "[0.99, 0.01]" });
+    const reading = await h.caller.projection.readings.getSavingsRate();
+    expect(reading.verdict).toMatchObject({
+      level: "yellow",
+      bars: [0.99, 0.01],
+    });
   });
 
   it("on auto, leaves the match out at or above the high-income line; the browser's switch wins", async () => {
@@ -237,6 +253,8 @@ describe("savings_rate meets the reading contract", () => {
       withMatch: { rate: { value: reading.withMatch.counted.rate } },
       withoutMatch: { rate: { value: reading.withoutMatch.counted.rate } },
       taxYear: { value: reading.year },
+      checkupLight: { value: reading.verdict.level },
+      bars: { value: reading.verdict.bars },
     });
     expect(reading.withMatch.counted.rate).toBeGreaterThan(
       reading.withoutMatch.counted.rate,

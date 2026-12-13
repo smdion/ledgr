@@ -46,6 +46,12 @@ const active = ({ contributionProfile, salaryProfile }: PageIds) => ({
   ...(salaryProfile != null ? { salaryProfileId: salaryProfile } : {}),
 });
 
+/** The savings rate reading as useSavingsRateReading sends it, no browser switch set. */
+const savingsRate = (ids: PageIds) => ({
+  ...active(ids),
+  viewMode: "projected",
+});
+
 /** The same two profiles as a projection request's selection. */
 const selection = ({ contributionProfile, salaryProfile }: PageIds) => ({
   selection: {
@@ -173,6 +179,7 @@ export const PAGES: ManifestPage[] = [
     calls: [
       call("settings.getOnboardingStatus"),
       ...RECOMMENDATION_READS,
+      call("projection.readings.getSavingsRate", savingsRate),
       call("savings.listEfundReimbursements"),
       call("savings.extraPaycheckRouting.list"),
       call("projection.readings.getCoastFire", selection),
@@ -425,6 +432,7 @@ export const PAGES: ManifestPage[] = [
     calls: [
       ...RECOMMENDATION_READS,
       call("projection.readings.getCoastFire", selection),
+      call("projection.readings.getSavingsRate", savingsRate),
     ],
   },
   {
@@ -436,7 +444,7 @@ export const PAGES: ManifestPage[] = [
       ),
       call("paycheck.computeSummary", active),
       call("contribution.computeSummary", active),
-      call("contribution.computeHighIncomeLine"),
+      call("projection.readings.getSavingsRate", savingsRate),
       call("contribution.accounts.list"),
       call("performance.performanceAccounts.list"),
       call("savings.extraPaycheckRouting.list"),

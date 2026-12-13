@@ -45,7 +45,16 @@ const M = {
   taxYear: { label: "Tax year", means: "The tax year the rate is for." },
   pay: {
     label: "Gross pay",
-    means: `The salary and bonus the rate divides by, for ${YEAR}. Someone with a $0 salary is left out, with their own contributions.`,
+    means: `The salary and bonus the rate divides by, for ${YEAR}, of everyone with a current job (a $0 salary included). Someone with no current job is left out, with their own contributions.`,
+  },
+  checkupLight: {
+    label: "Financial Checkup light",
+    means:
+      "The Financial Checkup's light for the rate the saved switches show first: green at or above the first of `bars`, yellow at or above the second, red below.",
+  },
+  bars: {
+    label: "Checkup bars",
+    means: "The household's two savings rate bars for the Checkup's light.",
   },
   matchLeads: {
     label: "Employer match counted",
@@ -115,6 +124,8 @@ export const savingsRate = defineTool({
         highIncomeLine: figure(switches.highIncomeLine, M.highIncomeLine),
         payAtOrAboveLine: figure(switches.highIncome, M.atOrAboveLine),
       },
+      checkupLight: figure(reading.verdict.level, M.checkupLight),
+      bars: figure(reading.verdict.bars, M.bars),
       withMatch: sideOf(reading.withMatch, true),
       withoutMatch: sideOf(reading.withoutMatch, false),
     };

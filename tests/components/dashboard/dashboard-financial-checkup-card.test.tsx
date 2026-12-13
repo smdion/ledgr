@@ -12,11 +12,12 @@ import {
   setQuery,
   type MockOutput,
 } from "../trpc-mock";
+import { savingsRateFrom } from "../savings-rate-mock";
 
 // Direct smoke test for
 // src/components/dashboard/financial-checkup-card.tsx: milestone rows
 // come from the Milestones engine (run for real on a synthetic input), the
-// savings-rate row from the contribution summary and the shared switches.
+// savings-rate row from the savings rate reading at the shared switches.
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
@@ -88,9 +89,12 @@ vi.mock("@/lib/trpc", async () => ({
 
 import { FinancialCheckupCard } from "@/components/dashboard/financial-checkup-card";
 
-/** What contribution.computeSummary answers (loaded, no error). */
-const contribsAre = (data: MockOutput<"contribution.computeSummary">) =>
+/** What contribution.computeSummary answers (loaded, no error), and the savings rate
+ *  reading the server builds from it. */
+const contribsAre = (data: MockOutput<"contribution.computeSummary">) => {
   setQuery("contribution.computeSummary", data);
+  savingsRateFrom(data);
+};
 
 beforeEach(() => {
   resetTrpcMock();

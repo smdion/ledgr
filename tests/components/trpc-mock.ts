@@ -72,6 +72,8 @@ export interface QueryState {
   isError?: boolean;
   isPlaceholderData?: boolean;
   error?: unknown;
+  /** When the data last arrived (0: never), as React Query reports it. */
+  dataUpdatedAt?: number;
 }
 
 /** Fields of a mutation's hook result a test can set. */
