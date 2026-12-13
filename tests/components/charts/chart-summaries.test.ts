@@ -248,7 +248,7 @@ describe("chart summaries", () => {
         segments,
       ).text,
     ).toBe(
-      "Balance projection, 2030 to 2060. 2060: Roth $250,000.00; Typical outcome $240,000.00; Portfolio withdrawal $40,000.00/yr.",
+      "Balance projection, 2030 to 2060. 2060: Roth $250,000.00; Sim. median $240,000.00; Portfolio withdrawal $40,000.00/yr.",
     );
   });
 

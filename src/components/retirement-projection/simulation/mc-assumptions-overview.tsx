@@ -1,5 +1,6 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
+import { YOUR_RATE_NOTE } from "@/lib/config/display-labels";
 
 export type AssumptionsOverviewProps = {
   activeOverrides: string[];
@@ -45,7 +46,6 @@ export function AssumptionsOverview({
           : "Tax-aware multi-account simulation with gross-up"}
       </div>
 
-      {/* ELI5 explanation */}
       <div className="text-label text-muted bg-surface-primary border-subtle rounded border px-2.5 py-2 leading-relaxed">
         This runs{" "}
         <span className="text-secondary font-semibold">
@@ -70,7 +70,7 @@ export function AssumptionsOverview({
           : fanBandRange === "p10-p90"
             ? "80%"
             : "50%"}{" "}
-        confidence range across all trials.
+        confidence range across all trials. {YOUR_RATE_NOTE}
       </div>
 
       {/* Active overrides callout */}
