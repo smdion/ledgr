@@ -172,6 +172,29 @@ export const anchorRateText = (
     ? ` (likely ${formatPercent(range.p25, 1)}–${formatPercent(range.p75, 1)})`
     : "");
 
+/** A Projection year's figures and rate table, as the chart's year box names them.
+ *  "Your rate" is the plan's rate; "Sim. median" is the Simulation's median draw that year. */
+export const YEAR_READING_LABELS = {
+  simMedian: "Sim. median",
+  fixedReturnPlan: "Fixed-return plan",
+  yourRate: "Your rate",
+  rates: {
+    return: "Return",
+    inflation: "Inflation",
+    salaryRaise: RAISE_WORDS.salary,
+    spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
+  },
+  bands: { "p25-p75": "50% band", "p10-p90": "80% band", "p5-p95": "90% band" },
+} as const;
+
+/** The year's share of Simulation runs whose return was below zero. */
+export const lostMoneyText = (year: number, share: number) =>
+  `Runs that lost money in ${year}: ${formatPercent(share, 0)}`;
+
+/** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
+export const YOUR_RATE_NOTE =
+  "Your rate is the return-rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
+
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
   `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on Profiles → Retirement.`;
