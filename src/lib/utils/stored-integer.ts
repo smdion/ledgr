@@ -14,6 +14,11 @@ export function storedRowId<U>(raw: unknown, unset: U): number | U {
   return id !== null && id > 0 && id <= 2_147_483_647 ? id : unset;
 }
 
+/** A value is stored, but it isn't a row id. */
+export function isUnreadableRowId(raw: unknown): boolean {
+  return raw != null && storedRowId(raw, null) === null;
+}
+
 /** A stored budget column index: storedInteger, and 0 or more; else `unset`. */
 export function storedColumn<U>(raw: unknown, unset: U): number | U {
   const column = storedInteger(raw, null);

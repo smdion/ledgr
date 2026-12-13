@@ -44,6 +44,7 @@ import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
 
 /** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
@@ -53,8 +54,7 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
       role="note"
       className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
     >
-      The saved Portfolio Snapshot can&apos;t be read, so the latest snapshot is
-      used.
+      {UNREADABLE_SNAPSHOT_NOTE}
     </p>
   );
 }

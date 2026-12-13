@@ -2,6 +2,7 @@
  * The Coast FIRE reading's inputs: Baseline's run and the Simulation's cached run for one plan
  * input. `coastFireReadingOf` builds the reading every surface words.
  */
+import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
 import {
   coastFireReadingOf,
@@ -23,7 +24,7 @@ async function runBaseline(
   ctx: Ctx,
   input: CoastFireInput,
 ): Promise<CoastFireBaselineRun> {
-  const { payload } = await prepareProjectionRun(ctx, {
+  const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
@@ -41,7 +42,7 @@ async function runBaseline(
     answer: {
       // Its today's-dollar figures come from the run's own price level.
       result: findCoastFireAge(engineInput),
-      notes: setupNotes([engineInput], []),
+      notes: setupNotes([engineInput], snapshotPickRunNotes(data)),
     },
     asOf: {
       year: engineInput.asOfDate.getFullYear(),

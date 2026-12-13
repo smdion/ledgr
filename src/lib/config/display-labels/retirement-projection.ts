@@ -218,6 +218,11 @@ export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
 export const ROTH_BRACKET_OVERLAY_HELP =
   "ON: Waterfall stops drawing Traditional money at the Bracket Ceiling's bracket, then draws the rest in your Withdrawal Order. OFF: Waterfall draws in your Withdrawal Order alone. It has no effect in Bracket Filling or Percentage routing.";
 
+/** A saved snapshot pick that isn't an id: the run reads the latest. The Retirement page's
+ *  note, and the Coast FIRE reading's. */
+export const UNREADABLE_SNAPSHOT_NOTE =
+  "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
+
 /** A retiree's Coast FIRE verdict: whether the plan passes, since nothing is left to stop.
  *  The tile, simulated note and sentence read these; the card's headline is shorter. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";

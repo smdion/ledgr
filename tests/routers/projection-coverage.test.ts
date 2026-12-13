@@ -24,6 +24,7 @@ import {
   seedContributionProfile,
   seedJob,
   seedFirstProfileWithRaise,
+  seedAppSetting,
   adminSession,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -2351,6 +2352,26 @@ describe("projection router — computeCoastFire", () => {
       expect(r.coastFireAge).toBeGreaterThanOrEqual(35);
       expect(r.coastFireAge).toBeLessThan(65);
       expect(r.projectedExpensesAtRetirementToday).toBeGreaterThan(0);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("notes an unreadable saved snapshot pick in the reading, input sent or not", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const note =
+        "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
+      const unnoted = await caller.projection.readings.getCoastFire();
+      expect(unnoted.notes).not.toContain(note);
+
+      seedAppSetting(db, "retirement_snapshot_id", "not an id");
+      // No input is the chat's call; an input with no snapshot is the pages'.
+      for (const input of [undefined, {}]) {
+        const reading = await caller.projection.readings.getCoastFire(input);
+        expect(reading.notes).toContain(note);
+      }
     } finally {
       cleanup();
     }
