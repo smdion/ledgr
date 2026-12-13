@@ -36,6 +36,7 @@ import {
   ROTH_CONVERSION_BRACKET_PRESETS,
 } from "./projection-display";
 import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
+import { inMoneyParent } from "@/lib/config/in-money-parent";
 import { simulationLineRun } from "./simulation-line-view";
 import { ownSaving } from "@/lib/pure/retirement/own-saving";
 import { planYear } from "@/lib/utils/plan-year";
@@ -71,9 +72,8 @@ export function useProjectionDerived(
   const engineData = engineQuery.data;
   const lineRun = simulationLineRun(viewSimulation);
   const rawResult = useMemo(() => {
-    // Gate on engineData.result first: the server only returns an alt MC result
-    // when it does, so a stale cached one can't outlive it, and `result`
-    // truthy always implies `engineSettings` defined below.
+    // Gate on engineData.result: the server returns an alt Simulation result
+    // only with it, and it implies `engineSettings` is defined below.
     if (!engineData?.result) return null;
     // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
     // from their own run, as the hero's viewSimulation picked it.
@@ -167,7 +167,7 @@ export function useProjectionDerived(
           }[])
         : undefined;
     if (!raw || !parentCategoryFilter) return raw;
-    return raw.filter((s) => s.parentCategory === parentCategoryFilter);
+    return raw.filter(inMoneyParent(parentCategoryFilter));
   }, [engineData, parentCategoryFilter]);
 
   /** Roth conversion bracket presets — DB-loaded when available, static fallback otherwise. */
@@ -256,9 +256,7 @@ export function useProjectionDerived(
     if (parentCategoryFilter) {
       const out: Record<string, AccountBreakdown[]> = {};
       for (const [cat, accounts] of Object.entries(base)) {
-        const f = accounts.filter(
-          (a) => a.parentCategory === parentCategoryFilter,
-        );
+        const f = accounts.filter(inMoneyParent(parentCategoryFilter));
         if (f.length > 0) out[cat] = f;
       }
       base = out;

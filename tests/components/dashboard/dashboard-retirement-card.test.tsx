@@ -418,6 +418,21 @@ describe("RetirementCard scope", () => {
     engineData.result.projectionByYear = saved;
     (engineData as Record<string, unknown>).contributionSpecs = savedSpecs;
   });
+
+  it("counts a contribution with no stored parent as Retirement money", () => {
+    mcPeekIs({ result: null });
+    coastFireReadingIs();
+    const savedSpecs = (engineData as Record<string, unknown>)
+      .contributionSpecs;
+    (engineData as Record<string, unknown>).contributionSpecs = [
+      { category: "401k", baseAnnual: 20000, matchAnnual: 5000 },
+    ];
+    render(<RetirementCard />);
+    expect(screen.getAllByText(/\$20,000\.00\s*\/yr/).length).toBeGreaterThan(
+      0,
+    );
+    (engineData as Record<string, unknown>).contributionSpecs = savedSpecs;
+  });
 });
 
 describe("RetirementCard readiness follows the household's checkpoint table", () => {

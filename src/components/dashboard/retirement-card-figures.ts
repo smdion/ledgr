@@ -10,6 +10,7 @@ import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projectio
 import { sumBy } from "@/lib/utils/math";
 import { categoriesWithIrsLimit } from "@/lib/config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import { inMoneyParent } from "@/lib/config/in-money-parent";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
 
@@ -37,7 +38,7 @@ export function retirementCardFigures(
   };
   const years = retirementResult.projectionByYear;
   const retirementSpecs = projected.contributionSpecs.filter(
-    (s) => s.parentCategory === PERF_CATEGORY_RETIREMENT,
+    inMoneyParent(PERF_CATEGORY_RETIREMENT),
   );
   const retPortfolio = portfolioByTaxTypeByParentCat[PERF_CATEGORY_RETIREMENT];
   const retirementAge = settings.retirementAge;
@@ -70,8 +71,7 @@ export function retirementCardFigures(
   const sustainableWithdrawal = yearOneWithdrawal(retirementResult)?.today;
   // Already retired: the figure is today's, so the label says today's age.
   const nestEggAge = Math.max(retirementAge, currentAge);
-  // Simulated when the Retirement page has run one for these inputs, else
-  // the baseline — the same rule and figure the page's hero uses.
+  // Simulated when the page has run one for these inputs, else the baseline.
   const byYear = flatDeflator(years[0]?.year ?? 0, inflationRate);
   const baseline = baselineNestEgg(years, nestEggAge);
   const nestEgg = baseline

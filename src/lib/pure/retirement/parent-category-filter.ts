@@ -4,7 +4,6 @@ import type {
   EngineAccumulationYear,
 } from "@/lib/pure/engine/types";
 import {
-  moneyParent,
   getAccountTypeConfig,
   isTaxFreeBucket,
   isPreTaxType,
@@ -13,6 +12,7 @@ import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
 import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import { ownSaving } from "./own-saving";
+import { inMoneyParent } from "@/lib/config/in-money-parent";
 
 // ---------------------------------------------------------------------------
 // Year-level parentCategory filter
@@ -28,11 +28,9 @@ export function filterYearByParentCategory(
   parentCategory: string,
 ): EngineYearProjection {
   const filtered = yearRow.individualAccountBalances.filter(
-    (ia) => moneyParent(ia.parentCategory) === moneyParent(parentCategory),
+    inMoneyParent(parentCategory),
   );
-  const slices = yearRow.sliceTotals.filter(
-    (row) => moneyParent(row.parentCategory) === moneyParent(parentCategory),
-  );
+  const slices = yearRow.sliceTotals.filter(inMoneyParent(parentCategory));
   const sum = (of: SliceTotal[], pick: (slice: SliceTotal) => number): number =>
     roundToCents(of.reduce((t, slice) => t + pick(slice), 0));
   const byAccount = accountBalancesOf(slices);

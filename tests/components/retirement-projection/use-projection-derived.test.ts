@@ -318,6 +318,38 @@ describe("useProjectionDerived", () => {
     expect(filteredYear?.individualAccountBalances[0]?.category).toBe("401k");
   });
 
+  it("keeps an account with no stored parent in the Retirement view, as moneyParent does", async () => {
+    const useProjectionDerived = await importHook();
+    const engineData = {
+      ...makeEngineData([makeAccumYear()]),
+      contributionSpecs: [
+        { category: "401k", name: "Unset", parentCategory: undefined },
+        { category: "brokerage", name: "Held", parentCategory: "Portfolio" },
+      ],
+      accountBreakdownByCategory: {
+        "401k": [{ name: "Unset", ownerPersonId: 1 }],
+        brokerage: [
+          { name: "Held", ownerPersonId: 1, parentCategory: "Portfolio" },
+        ],
+      },
+    };
+    const { result } = renderHook(() =>
+      useProjectionDerived(
+        makeForm(),
+        makeQueries({
+          engineQuery: {
+            data: engineData,
+            isLoading: false,
+            isFetching: false,
+          },
+        }),
+        makeProps({ parentCategoryFilter: "Retirement" }),
+      ),
+    );
+    expect(result.current.contribSpecs?.map((s) => s.name)).toEqual(["Unset"]);
+    expect(Object.keys(result.current.filteredBreakdown)).toEqual(["401k"]);
+  });
+
   describe("the overflow column on a parent's view", () => {
     const brokerageSlot = (employeeContrib: number) =>
       ({

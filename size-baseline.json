@@ -194,7 +194,7 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
     "src/components/retirement-projection/table/projection-table.tsx": 422,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
-    "src/components/retirement-projection/use-projection-derived.ts": 539,
+    "src/components/retirement-projection/use-projection-derived.ts": 537,
     "src/components/retirement-projection/use-projection-queries.ts": 767,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 287,
@@ -347,7 +347,7 @@
     "src/lib/pure/paycheck/person-paycheck.ts": 150,
     "src/lib/pure/paycheck/taxable-wages.ts": 23,
     "src/lib/pure/paycheck/year-schedule.ts": 187,
-    "src/lib/pure/retirement/parent-category-filter.ts": 167,
+    "src/lib/pure/retirement/parent-category-filter.ts": 165,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
     "src/lib/pure/retirement/relocation.ts": 453,
     "src/lib/pure/simulation/inflation-risk.ts": 23,
@@ -768,7 +768,7 @@
       "renderTooltip": 308
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 495
+      "useProjectionDerived": 492
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 267
