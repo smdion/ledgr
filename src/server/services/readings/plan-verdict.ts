@@ -1,6 +1,6 @@
 /**
- * The plan verdict reading, and the two runs it shares with the withdrawal reading: the
- * fixed-return Projection and the portfolio Simulation's cached run for one plan input.
+ * The plan verdict reading's inputs: the fixed-return Projection and the portfolio Simulation's
+ * cached run for one plan input. `planVerdictReadingOf` builds the reading the chat words.
  */
 import { planVerdictReadingOf } from "@/lib/pure/retirement/plan-verdict-reading";
 import { planRuns } from "./plan-run";
