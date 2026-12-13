@@ -17,6 +17,10 @@ import {
 } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
+import {
+  savingsRateReading,
+  zSavingsRateInput,
+} from "@/server/services/readings/savings-rate";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
 import { coastFireInputSchema } from "./coast-fire";
@@ -69,5 +73,10 @@ export const readingsRouter = createTRPCRouter({
     getAssetMix: portfolioProcedure.query(({ ctx }) =>
       assetMixReading(ctx.db, ctx.scope.asOf),
     ),
+    /** The savings rate reading, with and without the employer match. With no input, the
+     *  saved switches over the active profiles' projected year. */
+    getSavingsRate: protectedProcedure
+      .input(zSavingsRateInput)
+      .query(({ ctx, input }) => savingsRateReading(ctx, input)),
   }),
 });

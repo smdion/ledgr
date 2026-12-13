@@ -5,6 +5,7 @@ import { budget, netWorthHistory, paycheck } from "./household-tools";
 import { coastFire } from "./coast-fire-tool";
 import { createToolRegistry } from "./registry";
 import { projectRetirement } from "./retirement-tools";
+import { savingsRate } from "./savings-rate-tool";
 import { merchantSpending } from "./spending-tool";
 import { retirementVerdict } from "./verdict-tool";
 import { retirementWithdrawal } from "./withdrawal-tool";
@@ -19,6 +20,7 @@ export const chatTools = createToolRegistry([
   budget,
   coastFire,
   yearDetail,
+  savingsRate,
   merchantSpending,
   assetMix,
   explainCalculationTool,

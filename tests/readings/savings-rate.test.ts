@@ -1,0 +1,292 @@
+/**
+ * The savings rate reading equals what the pages compute today (householdSavings over the
+ * contribution summary, with each page's people, view and switches), and the savings_rate
+ * tool carries its lead, verdict and sentence, on a household above the high-income line where
+ * the rate with the match and the one the page shows first disagree.
+ */
+import "../routers/setup-mocks";
+import { afterEach, describe, expect, it } from "vitest";
+import * as schema from "@/lib/db/schema-sqlite";
+import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_HIGH_INCOME_THRESHOLD,
+  SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
+  SK_SAVINGS_RATE_MATCH,
+} from "@/lib/constants/settings-keys";
+import { householdSavings } from "@/lib/pure/contributions/savings-rate";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { untrustedAll } from "@/server/tools/privacy";
+import { savingsRate } from "@/server/tools/savings-rate-tool";
+import {
+  seedContributionAccount,
+  seedContributionProfile,
+  seedJob,
+  seedPerson,
+} from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
+import { unexplainedFigures } from "../server/tools/figure-meanings";
+import { contractBreaks, shapedBy } from "./contract";
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups) c();
+  cleanups = [];
+});
+
+/** Alex ($150,000, a matched 401(k) and a brokerage), Sam (a $0-pay job with an IRA) and a
+ *  joint brokerage, under the active Contribution Profile; `settings` saved. */
+async function household(settings: Record<string, unknown> = {}) {
+  const t = await createTestCaller();
+  cleanups.push(t.cleanup);
+  const alex = await seedPerson(t.db, "Alex", "1985-03-01");
+  const sam = await seedPerson(t.db, "Sam", "1987-08-01");
+  const alexJob = seedJob(t.db, alex, { annualSalary: "150000" });
+  const samJob = seedJob(t.db, sam, { annualSalary: "0" });
+  const rows: [number, string, string][] = [
+    [
+      seedContributionAccount(t.db, {
+        personId: alex,
+        jobId: alexJob,
+        employerMatchType: "percent_of_contribution",
+        employerMatchRate: "0.5",
+        employerMaxMatchPct: "0.06",
+      }),
+      "percent_of_salary",
+      "10",
+    ],
+    [
+      seedContributionAccount(t.db, {
+        personId: alex,
+        jobId: alexJob,
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+        taxTreatment: "after_tax",
+      }),
+      "fixed_annual",
+      "6000",
+    ],
+    [
+      seedContributionAccount(t.db, {
+        personId: sam,
+        jobId: samJob,
+        accountType: "ira",
+        taxTreatment: "tax_free",
+      }),
+      "fixed_annual",
+      "3000",
+    ],
+    [
+      seedContributionAccount(t.db, {
+        personId: null,
+        ownership: "joint",
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+        taxTreatment: "after_tax",
+      }),
+      "fixed_annual",
+      "2400",
+    ],
+  ];
+  const contributionProfileId = seedContributionProfile(t.db, {
+    contributionActiveFields: {
+      contributionAccounts: Object.fromEntries(
+        rows.map(([id, contributionMethod, contributionValue]) => [
+          String(id),
+          { contributionMethod, contributionValue },
+        ]),
+      ),
+    },
+  });
+  const saved = {
+    [SK_ACTIVE_CONTRIB_PROFILE_ID]: contributionProfileId,
+    ...settings,
+  };
+  for (const [key, value] of Object.entries(saved))
+    t.db
+      .insert(schema.appSettings)
+      .values({ key, value })
+      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+      .run();
+  const summary = await t.caller.contribution.computeSummary({});
+  return { ...t, alex, sam, summary };
+}
+
+type Household = Awaited<ReturnType<typeof household>>;
+
+/** What the pages compute today from the same summary. */
+function pageSavings(
+  { summary }: Household,
+  people: "withPay" | "withJob",
+  viewMode: ViewMode,
+  excludeMatch: boolean,
+  includePortfolio = true,
+) {
+  // The Contributions page counts pay above $0; the card, snapshot and Checkup a job.
+  const counted = summary.people.filter((p) =>
+    people === "withPay" ? p.salary > 0 : p.result,
+  );
+  return householdSavings(counted, summary.jointAccountTypes, viewMode, {
+    excludeMatch,
+    includePortfolio,
+  });
+}
+
+describe("the savings rate reading", () => {
+  it("is each page's householdSavings, for every view, people filter and Portfolio choice", async () => {
+    const h = await household();
+    for (const viewMode of ["projected", "blended", "ytd"] as const)
+      for (const people of ["withPay", "withJob"] as const)
+        for (const includePortfolio of [true, false]) {
+          const reading = await h.caller.projection.readings.getSavingsRate({
+            viewMode,
+            people,
+            includePortfolio,
+          });
+          for (const [side, excludeMatch] of [
+            ["withMatch", false],
+            ["withoutMatch", true],
+          ] as const) {
+            expect(reading[side].all).toEqual(
+              pageSavings(h, people, viewMode, excludeMatch),
+            );
+            expect(reading[side].counted).toEqual(
+              pageSavings(h, people, viewMode, excludeMatch, includePortfolio),
+            );
+          }
+        }
+  });
+
+  it("with no input, reads the saved switches over the projected year, the Contributions page's people", async () => {
+    const h = await household({
+      [SK_SAVINGS_RATE_MATCH]: "exclude",
+      [SK_SAVINGS_RATE_INCLUDE_PORTFOLIO]: false,
+    });
+    const reading = await h.caller.projection.readings.getSavingsRate();
+    expect(reading).toMatchObject({
+      viewMode: "projected",
+      people: "withPay",
+      leads: "withoutMatch",
+      verdict: { kind: "matchLeftOut" },
+      switches: {
+        excludeMatch: true,
+        includePortfolio: false,
+      },
+    });
+    expect(reading.withoutMatch.counted).toEqual(
+      pageSavings(h, "withPay", "projected", true, false),
+    );
+  });
+
+  it("counts Sam's $0-pay job only for the dashboard's people", async () => {
+    const h = await household();
+    const read = (people: "withPay" | "withJob") =>
+      h.caller.projection.readings.getSavingsRate({ people });
+    const [page, card] = await Promise.all([read("withPay"), read("withJob")]);
+    expect(card.withMatch.all.total - page.withMatch.all.total).toBeCloseTo(
+      3000,
+      2,
+    );
+  });
+
+  it("gives one person's rate without the joint accounts, as the page's per-person line", async () => {
+    const h = await household();
+    const reading = await h.caller.projection.readings.getSavingsRate({
+      people: { personId: h.alex },
+    });
+    const alex = h.summary.people.filter((p) => p.person.id === h.alex);
+    expect(reading.withMatch.all).toEqual(
+      householdSavings(alex, [], "projected", { excludeMatch: false }),
+    );
+  });
+
+  it("on auto, leaves the match out at or above the high-income line; the browser's switch wins", async () => {
+    const h = await household({ [SK_HIGH_INCOME_THRESHOLD]: 100_000 });
+    const auto = await h.caller.projection.readings.getSavingsRate();
+    expect(auto).toMatchObject({
+      leads: "withoutMatch",
+      verdict: { kind: "matchLeftOutAboveLine" },
+      switches: {
+        excludeMatch: true,
+        highIncome: true,
+        highIncomeLine: 100_000,
+      },
+    });
+    const included = await h.caller.projection.readings.getSavingsRate({
+      match: "include",
+    });
+    expect(included).toMatchObject({
+      leads: "withMatch",
+      verdict: { kind: "matchCountedAboveLine" },
+    });
+  });
+});
+
+describe("savings_rate meets the reading contract", () => {
+  it("carries the lead and both rates when the page leads without the match above the line", async () => {
+    const h = await household({ [SK_HIGH_INCOME_THRESHOLD]: 100_000 });
+    const reading = await h.caller.projection.readings.getSavingsRate();
+    const shaped = await shapedBy(savingsRate, reading);
+    expect(contractBreaks(reading, shaped)).toEqual([]);
+    expect(shaped).toMatchObject({
+      ready: true,
+      leads: "withoutMatch",
+      counts: {
+        employerMatch: { value: false },
+        portfolioMoney: { value: true },
+      },
+      withMatch: { rate: { value: reading.withMatch.counted.rate } },
+      withoutMatch: { rate: { value: reading.withoutMatch.counted.rate } },
+      taxYear: { value: reading.year },
+    });
+    expect(reading.withMatch.counted.rate).toBeGreaterThan(
+      reading.withoutMatch.counted.rate,
+    );
+    expect(unexplainedFigures(shaped)).toEqual([]);
+  });
+
+  it("sends the Contributions page's notes on rows it leaves out", async () => {
+    const h = await household();
+    seedContributionAccount(h.db, {
+      personId: h.alex,
+      accountType: "future_type",
+    });
+    const summary = await h.caller.contribution.computeSummary({});
+    const reading = await h.caller.projection.readings.getSavingsRate();
+    const shaped = await shapedBy(savingsRate, reading);
+    expect(summary.unknownTypeNotes).not.toEqual([]);
+    expect(reading.notes).toEqual(summary.unknownTypeNotes);
+    expect(shaped).toMatchObject({ notes: untrustedAll(reading.notes) });
+  });
+
+  it("with no pay, still sends the notes", async () => {
+    const t = await createTestCaller();
+    cleanups.push(t.cleanup);
+    const alex = await seedPerson(t.db, "Alex", "1985-03-01");
+    seedContributionAccount(t.db, {
+      personId: alex,
+      accountType: "future_type",
+    });
+    const reading = await t.caller.projection.readings.getSavingsRate();
+    const shaped = await shapedBy(savingsRate, reading);
+    expect(reading.notes).not.toEqual([]);
+    expect(shaped).toMatchObject({
+      ready: false,
+      notes: untrustedAll(reading.notes),
+    });
+  });
+
+  it("with no pay, sends the page's sentence and no rate", async () => {
+    const t = await createTestCaller();
+    cleanups.push(t.cleanup);
+    const reading = await t.caller.projection.readings.getSavingsRate();
+    const shaped = await shapedBy(savingsRate, reading);
+    expect(contractBreaks(reading, shaped)).toEqual([]);
+    expect(shaped).toEqual({
+      ready: false,
+      pageSays: reading.sentence,
+      leads: "none",
+      verdict: "noPay",
+      notes: [],
+    });
+  });
+});

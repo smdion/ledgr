@@ -1,5 +1,5 @@
 /**
- * The chat's eight data tools (src/server/tools/): each runs its query as
+ * The chat's nine data tools (src/server/tools/): each runs its query as
  * the signed-in person and sends the model a summary with its units, years
  * rather than ages, and at most one year's figures.
  */
@@ -37,6 +37,7 @@ const TOOL_NAMES = [
   "budget",
   "coast_fire",
   "year_detail",
+  "savings_rate",
 ];
 /** The year year_detail is asked for: a working year in every seeded plan. */
 const ASKED_YEAR = 2030;
@@ -84,7 +85,7 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the eight data tools, merchant_spending, asset_mix and explain_calculation, each a closed object", () => {
+  it("are the nine data tools, merchant_spending, asset_mix and explain_calculation, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
       "merchant_spending",

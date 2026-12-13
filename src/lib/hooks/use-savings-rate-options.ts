@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants/settings-keys";
 import { oneOf, readBrowserJson } from "@/lib/hooks/browser-storage";
 import { isRecord } from "@/lib/utils/is-record";
+import { excludesSavingsMatch } from "@/lib/pure/contributions/savings-match-switch";
 
 /** "auto": leave the match out at or above the high-income line. */
 type MatchChoice = "auto" | "include" | "exclude";
@@ -74,10 +75,12 @@ export function useSavingsRateOptions(highIncome: boolean): {
     true,
   );
   const choices = useSyncExternalStore(subscribe, load, () => EMPTY);
-  // A missing or unreadable setting means the default.
-  const match = choices.match ?? savedMatch ?? "auto";
+  // A missing setting, or an unreadable browser choice, means the default.
   const includePortfolio = choices.portfolio ?? savedPortfolio ?? true;
-  const excludeMatch = match === "auto" ? highIncome : match === "exclude";
+  const excludeMatch = excludesSavingsMatch(
+    choices.match ?? savedMatch,
+    highIncome,
+  );
 
   const toggleMatch = useCallback(() => {
     const next: MatchChoice = excludeMatch ? "include" : "exclude";
