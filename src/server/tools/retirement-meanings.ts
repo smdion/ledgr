@@ -3,6 +3,8 @@
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
+import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
+import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { Meaning } from "./figures";
 
 const DOLLARS =
@@ -10,6 +12,20 @@ const DOLLARS =
 
 export const RUN =
   "The Projection: one path at the plan's fixed return rates, from the active profiles' saved settings. Not the Simulation, whose success rate is the Retirement page's headline (retirement_verdict reads it).";
+
+/** Why a retirement figure isn't ready, in the pages' words, and where it is set up. */
+export const NOT_READY = {
+  not_set_up:
+    "Not set up: add a person and configure retirement settings (Settings → General: People, then Retirement) to see the Projection.",
+  no_return_rate: `${NO_RETURN_RATE_MESSAGE} Return rates are in Settings → Reference Data → Return Rates.`,
+  ...SIMULATION_NOT_CONFIGURED_MESSAGE,
+};
+
+/** A plan the page can't run yet: its code and what sets it up. */
+export function notReady(why: keyof typeof NOT_READY | null | undefined) {
+  const code = why ?? "not_set_up";
+  return { ready: false as const, why: code, answer: NOT_READY[code] };
+}
 
 export const PROJECTION_LEFT_OUT = [
   "Whether the plan is on track, whether the Projection holds and the year it fails, and the Simulation's success rate (Portfolio Survival): retirement_verdict reads them.",

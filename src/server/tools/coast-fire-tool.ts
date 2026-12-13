@@ -6,11 +6,12 @@ import type {
   CoastFireReading,
   CoastFireWhen,
 } from "@/lib/pure/retirement/coast-fire-reading";
-import { figure, notReady, RATES } from "./figures";
+import { figure, RATES } from "./figures";
 import { LABEL_LIMIT, NOTE_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 import {
   COAST_MEANINGS as C,
+  notReady,
   SIMULATION_MEANINGS as S,
 } from "./retirement-meanings";
 

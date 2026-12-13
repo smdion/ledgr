@@ -92,15 +92,12 @@ describe("chat eval: the tools send what the pages show", () => {
     },
   );
 
-  // Its `ready: false` carries no reason and no page to name.
-  it(
-    "a budget that isn't set up says so and names its page",
-    { todo: true },
-    async () => {
-      const { answers } = await ask(named("not-set-up"));
-      expect(JSON.stringify(answers.budget)).toContain("Budget page");
-    },
-  );
+  it("a budget that isn't set up says so and names its page", async () => {
+    const { answers } = await ask(named("not-set-up"));
+    expect(JSON.stringify(answers.budget)).toContain("Budget page");
+    for (const tool of ["project_retirement", "coast_fire"])
+      expect(JSON.stringify(answers[tool]), tool).toContain("Settings");
+  });
 
   it("the answer checks fail the known wrong answer", async () => {
     const evalCase = named(KNOWN_WRONG_ANSWER.caseId);

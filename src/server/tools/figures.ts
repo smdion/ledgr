@@ -26,11 +26,6 @@ export const table = <R extends object>(
   rows: R[],
 ) => ({ legend, rows });
 
-/** A plan the page can't run yet, and what it needs (a code, or none known). */
-export function notReady(why: string | null | undefined) {
-  return { ready: false as const, why: why ?? "not_set_up" };
-}
-
 /** How every tool sends a rate. */
 export const RATES = "Rates are fractions: 0.035 is 3.5%.";
 

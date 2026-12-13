@@ -207,6 +207,9 @@ export const YEAR_LEGEND = {
   },
 } satisfies Record<string, Meaning>;
 
+export const BUDGET_NOT_SET_UP =
+  "Not set up: there is no active Budget profile, so the Budget page shows no budget.";
+
 export const BUDGET_MEANINGS = {
   activeColumn: {
     label: "Budget",

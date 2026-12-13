@@ -15,11 +15,12 @@ import {
 } from "@/lib/pure/simulation/inflation-rate";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { figure, notReady, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
+import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
 import { planInput } from "./plan-input";
 import { LABEL_LIMIT, untrusted, untrustedAll } from "./privacy";
 import { defineTool } from "./registry";
 import {
+  notReady,
   PROJECTION_LEFT_OUT,
   RETIREMENT_MEANINGS as M,
   RUN,

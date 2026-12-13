@@ -3,10 +3,11 @@
 import { z } from "zod/v4";
 import { PLAN_VERDICT_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import type { PlanVerdictReading } from "@/lib/pure/retirement/plan-verdict-reading";
-import { figure, notReady, RATES } from "./figures";
+import { figure, RATES } from "./figures";
 import { defineTool } from "./registry";
 import {
   FAILURE_REASONS,
+  notReady,
   RETIREMENT_MEANINGS as M,
   SIMULATION_MEANINGS as S,
 } from "./retirement-meanings";

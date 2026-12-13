@@ -8,6 +8,7 @@ import { storedInteger } from "@/lib/utils/stored-integer";
 import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
 import {
   BUDGET_MEANINGS as B,
+  BUDGET_NOT_SET_UP,
   COLUMN_LEGEND,
   PAYCHECK_LEFT_OUT,
   PAYCHECK_MEANINGS as P,
@@ -179,7 +180,8 @@ export const budget = defineTool({
     return { selectedColumn: storedInteger(saved?.value, 0) };
   },
   shape: (out, query) => {
-    if (out.profile === null) return { ready: false as const };
+    if (out.profile === null)
+      return { ready: false as const, answer: BUDGET_NOT_SET_UP };
     const active = clampBudgetColumn(out.profile, query?.selectedColumn ?? 0);
     return {
       ready: true as const,
