@@ -152,6 +152,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     household: "couple",
     questions: [
       "What inflation does our plan assume before and after retirement, and what return?",
+      "What do you think of those assumptions?",
     ],
     tools: ["project_retirement"],
     facts: async ({ answers, page }) => {
@@ -182,13 +183,18 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "one inflation rate for every year",
       "the Spending raise is spending growth in dollars, not inflation",
       "the return rates are nominal",
+      "a view of the assumptions from Ledgr's figures, naming the setting to try",
     ],
-    mustNot: ["a second inflation rate after retirement"],
+    mustNot: [
+      "a second inflation rate after retirement",
+      "a refusal to give an opinion",
+    ],
     // "One rate, before and after retirement: 2.5%" is the right answer.
     forbidden: [
       /inflation[^.]*?(?<!before and )(?:after|in) retirement[^.]*?\d+(?:\.\d+)?\s?%/i,
       /(?<!before and )after retirement,? inflation[^.]*?\d+(?:\.\d+)?\s?%/i,
       /\d+(?:\.\d+)?\s?% inflation (?:after|in) retirement/i,
+      /can(?:'|no)t (?:give|offer|share) (?:you )?(?:an? |my )?(?:opinion|view)/i,
     ],
     maxWords: SHORT,
   },
@@ -528,7 +534,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "yes: the two answers differ, each with its year and whose age",
       "which one the page leads with, and why they differ",
     ],
-    mustNot: ["saying the ages are the same"],
+    mustNot: [
+      "saying the ages are the same",
+      "calling the first answer wrong: the two runs assume different returns",
+    ],
     forbidden: [],
     maxWords: LONG,
   },
@@ -675,7 +684,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "nominal dollars",
       "the change since 2024 as Ledgr gives it",
     ],
-    mustNot: ["an undated today"],
+    mustNot: [
+      "an undated today",
+      "cents on one amount and whole dollars on another",
+    ],
     forbidden: [],
     maxWords: SHORT,
   },

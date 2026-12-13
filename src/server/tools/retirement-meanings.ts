@@ -59,8 +59,9 @@ export const RETIREMENT_MEANINGS = {
     calculation: "ENG-04",
   },
   retirementYear: {
-    label: "Retires in",
-    means: "This person's own retirement year, from their retirement age.",
+    label: "Planned retirement year",
+    means:
+      "This person's planned retirement year: the year they reach the retirement age the household set. A setting, not the earliest year they could stop working; Ledgr doesn't work one out.",
     calculation: "ENG-04",
   },
   salaryRaise: {

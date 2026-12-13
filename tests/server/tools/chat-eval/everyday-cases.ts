@@ -198,6 +198,13 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
         Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam),
       );
       expect(rows(answers.project_retirement, "people")).toHaveLength(2);
+      // The year is the plan's setting, never when work could stop.
+      expect(
+        at(answers.project_retirement, "people.legend.retirementYear"),
+      ).toMatchObject({
+        label: "Planned retirement year",
+        means: expect.stringContaining("not the earliest year"),
+      });
     },
     must: [
       "each person's planned retirement year, as a setting they chose",
