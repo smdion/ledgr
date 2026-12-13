@@ -17,7 +17,7 @@ interface SavingsGoalSummary {
 }
 
 interface EfundData {
-  trueBalance: number;
+  balanceWithRepay: number;
   monthsCovered: number | null;
   targetMonths: number;
   progress: number;
@@ -55,13 +55,13 @@ export function SummaryCards({
             <div className="flex justify-between">
               <span className="text-muted">Emergency Fund</span>
               <span className="text-secondary tabular-nums">
-                {formatCurrency(efund.trueBalance)}
+                {formatCurrency(efund.balanceWithRepay)}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Sinking Funds</span>
               <span className="text-secondary tabular-nums">
-                {formatCurrency(savings.totalSaved - efund.trueBalance)}
+                {formatCurrency(savings.totalSaved - efund.balanceWithRepay)}
               </span>
             </div>
           </div>

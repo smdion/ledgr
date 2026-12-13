@@ -3,15 +3,15 @@
 
 export type EFundInput = {
   emergencyFundBalance: number;
-  outstandingSelfLoans: number; // money owed back to the e-fund (subtracted from true balance, added in "with repay")
+  outstandingSelfLoans: number; // money owed back to the e-fund, already gone from its balance (added in "with repay")
   essentialMonthlyExpenses: number;
   targetMonths: number; // user-configurable target (e.g. 4 months)
   asOfDate: Date;
 };
 
 export type EFundResult = {
-  rawBalance: number; // current balance (before subtracting loans)
-  trueBalance: number; // balance minus outstanding self-loans
+  rawBalance: number; // the recorded balance, which already lacks loaned-out money
+  trueBalance: number; // the recorded balance: money in the fund now
   outstandingSelfLoans: number;
   balanceWithRepay: number; // rawBalance + selfLoans (what you'd have once loans are repaid)
   essentialMonthlyExpenses: number; // the essentials a month the target and months are measured in

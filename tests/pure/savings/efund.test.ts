@@ -35,7 +35,9 @@ describe("calculateEFund", () => {
     const withLoans: EFundInput = { ...input, outstandingSelfLoans: 3000 };
     const result = calculateEFund(withLoans);
     expect(result.rawBalance).toBe(15000);
-    expect(result.trueBalance).toBe(12000);
+    // The recorded balance already lacks the loaned money: it is the true
+    // balance, and the loan is counted once, in "with repay".
+    expect(result.trueBalance).toBe(15000);
     expect(result.outstandingSelfLoans).toBe(3000);
     expect(result.balanceWithRepay).toBe(18000); // 15000 + 3000
     // Current months = raw balance / expenses = 15000 / 5500
@@ -105,10 +107,10 @@ describe("calculateEFund", () => {
     expect(result.neededAfterRepay).toBe(22000);
   });
 
-  it("clamps true balance to zero when loans exceed balance", () => {
+  it("keeps the recorded balance as the true balance when loans exceed it", () => {
     const overLoaned: EFundInput = { ...input, outstandingSelfLoans: 20000 };
     const result = calculateEFund(overLoaned);
-    expect(result.trueBalance).toBe(0);
+    expect(result.trueBalance).toBe(15000);
     expect(result.rawBalance).toBe(15000);
     // Current months uses raw balance
     expect(result.monthsCovered).toBeCloseTo(2.727, 2);

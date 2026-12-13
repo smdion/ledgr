@@ -62,7 +62,7 @@ export function EmergencyFundDetail({
         <div>
           <p className="text-faint mb-1 text-xs">
             True Balance
-            <HelpTip text="Current balance minus outstanding self-loans (money owed back to the fund)" />
+            <HelpTip text="The fund's recorded balance: the money in it now. Money lent out as a self-loan has already left it." />
           </p>
           <p className="text-primary text-lg font-semibold">
             {formatCurrency(efund.trueBalance)}

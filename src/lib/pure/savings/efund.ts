@@ -1,7 +1,7 @@
 /**
- * Emergency fund: months of essential expenses (budget items with isEssential) covered by the raw,
- * true (less self-loans) and with-repay balances, and the target (targetMonths) and what's
- * needed after repay (negative = ahead).
+ * Emergency fund: months of essential expenses (budget items with isEssential) covered by the
+ * recorded (true) and with-repay balances, and the target (targetMonths) and what's needed
+ * after repay (negative = ahead).
  */
 import type { EFundInput, EFundResult } from "./efund.types";
 import { safeDivide } from "../../utils/math";
@@ -19,8 +19,8 @@ export function calculateEFund(input: EFundInput): EFundResult {
   } = input;
 
   const rawBalance = emergencyFundBalance;
-  // True balance = actual balance minus money loaned out from this fund
-  const trueBalance = Math.max(0, rawBalance - outstandingSelfLoans);
+  // The recorded balance already lacks money loaned out, so it is the true balance.
+  const trueBalance = rawBalance;
   // "With repay" = what you'd have once all self-loans are repaid back
   const balanceWithRepay = rawBalance + outstandingSelfLoans;
 

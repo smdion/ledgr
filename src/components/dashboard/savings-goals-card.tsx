@@ -214,7 +214,7 @@ function SavingsGoalsCardImpl() {
             value={efund.progress}
             label={`${efund.targetMonths}mo target: ${formatCurrency(efund.targetAmount)}`}
             variant={efund.progress >= 1 ? "success" : "warning"}
-            tooltip={`Emergency fund: ${formatCurrency(efund.trueBalance)} true balance toward ${formatCurrency(efund.targetAmount)} (${efund.targetMonths} months of essential expenses)`}
+            tooltip={`Emergency fund: ${formatCurrency(efund.balanceWithRepay)} with repay toward ${formatCurrency(efund.targetAmount)} (${efund.targetMonths} months of essential expenses)`}
           />
           <div className="mt-2 space-y-0.5 text-sm">
             <div className="flex justify-between">

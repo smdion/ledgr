@@ -453,6 +453,8 @@ The Savings page has three sections, each tracking a different savings strategy:
 
 Months of essential expenses covered. Uses `efund` calculator with budget tier selection. With $0 essential expenses the fund has no target: months covered and the amount still needed are absent (`null`). Every screen then asks the user to set essential expenses, never "Fully funded" (decision H6).
 
+A self-loan is money lent out of the fund. The fund's recorded balance already lacks it, so the true balance is the recorded balance. The "with repay" balance adds the outstanding self-loans. Progress, the amount still needed and the goal list read the "with repay" balance. The Total Saved card counts the fund at that balance too, so a self-loan counts once. Its Sinking Funds line is Total Saved minus the "with repay" balance.
+
 ### 2. Sinking Funds (Cash)
 
 Monthly-contribution goals for near-term purchases. Managed via `savings` calculator with planned transactions and allocation overrides.
