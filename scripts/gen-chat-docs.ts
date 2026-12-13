@@ -20,7 +20,12 @@ import {
   securityExcerpts,
   type MethodologyExcerpt,
 } from "./chat-docs-methodology";
-import { NOT_MODELLED, sectionsOf } from "./calculations-tested";
+import {
+  NOT_MODELLED,
+  caseCounts,
+  independentlyTested,
+  sectionsOf,
+} from "./calculations-tested";
 import { FIGURE_CHECKS_PATH, figureChecks } from "./figure-checks";
 
 export const CHAT_DOCS_PATH = "src/server/tools/generated/chat-docs.json";
@@ -93,9 +98,18 @@ function plainText(cell: string): string {
   ).replace(/[,;]?\s*until (?:v\d[\w.]*|a later release)[^.;]*/g, "");
 }
 
-/** A cell as household text: every clause holding a contributor reference
- *  is left out too. */
-export function householdText(cell: string): string {
+/** The docs' own words, in ones a household can be told. */
+const PLAIN_WORDS: readonly [RegExp, string][] = [
+  [/\bowner design\b/gi, "Ledgr's own rule"],
+  [/\bMAGI\b/g, "modified adjusted gross income"],
+];
+
+function plainWords(text: string): string {
+  return PLAIN_WORDS.reduce((out, [from, to]) => out.replace(from, to), text);
+}
+
+/** A cell without any clause holding a contributor reference. */
+function householdClauses(cell: string): string {
   return clauses(plainText(cell))
     .filter((clause) => !CONTRIBUTOR_REFERENCE.test(clause))
     .join(" ")
@@ -103,6 +117,11 @@ export function householdText(cell: string): string {
     .replace(/\s{2,}/g, " ")
     .replace(/;$/, ".")
     .trim();
+}
+
+/** A cell as household text. */
+export function householdText(cell: string): string {
+  return plainWords(householdClauses(cell));
 }
 
 /** The glossary as the chat's system prompt carries it. */
@@ -113,7 +132,8 @@ export function chatGlossary(glossary: string): string {
     lines.push(`${section.title}:`);
     for (const row of section.rows) {
       // Two columns (Term, Meaning) or three (Key, Display label, Meaning).
-      const term = householdText(row.at(-2) ?? "");
+      // The term stays as the screens write it (MAGI); its meaning is plain.
+      const term = householdClauses(row.at(-2) ?? "");
       const meaning = householdText(row.at(-1) ?? "");
       if (term && meaning) lines.push(`- ${term}: ${meaning}`);
     }
@@ -121,14 +141,37 @@ export function chatGlossary(glossary: string): string {
   return lines.join("\n");
 }
 
-/** An Authority cell's household text, keeping its kind ("Owner design",
- *  "Arithmetic") when the clause naming it was a contributor's. */
+/** An Authority cell's household text, keeping its kind (Ledgr's own rule,
+ *  arithmetic) when the clause naming it was a contributor's. */
 function authorityText(cell: string): string {
   const text = householdText(cell);
-  const kind = /^(Owner design|Arithmetic)\b/.exec(cell)?.[1];
-  if (!kind) return text || (cell.trim() ? FOR_CONTRIBUTORS_ONLY : "");
+  const named = /^(Owner design|Arithmetic)\b/.exec(cell)?.[1];
+  if (!named) return text || (cell.trim() ? FOR_CONTRIBUTORS_ONLY : "");
+  const kind = plainWords(named);
   if (text.startsWith(kind)) return text;
   return text ? `${kind}: ${text}` : kind;
+}
+
+/** A row's Test and Tested cells as a sentence the chat can repeat. */
+function testsText(cells: Record<string, string>): string {
+  const { passing, expectedFailures } = caseCounts(cells);
+  const cases = (count: number) =>
+    `${count} test ${count === 1 ? "case" : "cases"} worked out by hand`;
+  const known =
+    passing > 0
+      ? `${expectedFailures} more ${expectedFailures === 1 ? "is" : "are"}`
+      : `${cases(expectedFailures)} ${expectedFailures === 1 ? "is" : "are"}`;
+  const parts = [
+    passing > 0 && `${cases(passing)} ${passing === 1 ? "passes" : "pass"}.`,
+    expectedFailures > 0 && `${known} known to fail today.`,
+    passing === 0 &&
+      independentlyTested(cells) &&
+      "A test compares it with an expected value worked out apart from Ledgr.",
+  ].filter(Boolean);
+  if (parts.length > 0) return parts.join(" ");
+  return cells.Test === "None"
+    ? "No test holds it."
+    : "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.";
 }
 
 /** A Gaps cell's household text; it says so when a clause written in code
@@ -151,7 +194,7 @@ export function chatCalculations(calculations: string) {
     if (!/^[A-Z]+-\d+$/.test(section.rows[0]?.[0] ?? "")) continue;
     const note = householdText(section.note);
     if (note) notes[section.title] = note;
-    // Id, Computes, Function, Authority, Status, …, Gaps.
+    // Id, Computes, Function, Authority, Status, …, Test, Tested, Gaps.
     for (const row of section.rows) {
       const [id = "", computes = "", , authority = "", status = ""] = row;
       rows.push({
@@ -159,7 +202,8 @@ export function chatCalculations(calculations: string) {
         section: section.title,
         computes: householdText(computes),
         authority: authorityText(authority),
-        status,
+        status: householdText(status),
+        tests: testsText({ Test: row.at(-3) ?? "", Tested: row.at(-2) ?? "" }),
         gaps: gapsText(row.at(-1) ?? ""),
       });
     }

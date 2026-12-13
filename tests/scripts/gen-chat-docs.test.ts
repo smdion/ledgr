@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   CHAT_DOCS_PATH,
   CONTRIBUTOR_REFERENCE,
+  chatCalculations,
   chatDocs,
   chatGlossary,
   figureCheckCounts,
@@ -21,6 +22,23 @@ import { FIGURE_CHECKS_PATH, figureChecks } from "../../scripts/figure-checks";
 const root = path.join(__dirname, "../..");
 
 describe("householdText", () => {
+  it("writes the docs' own words in plain ones", () => {
+    expect(householdText("Owner design: the margin is owner design")).toBe(
+      "Ledgr's own rule: the margin is Ledgr's own rule",
+    );
+    expect(householdText("Last year's MAGI sets the tier")).toBe(
+      "Last year's modified adjusted gross income sets the tier",
+    );
+    // The glossary's term stays as the screens write it.
+    expect(
+      chatGlossary(
+        "## Tax\n| Term | Meaning |\n| --- | --- |\n| **MAGI** | An income. |\n| **NIIT** | A tax on MAGI. |",
+      ),
+    ).toBe(
+      "Tax:\n- MAGI: An income.\n- NIIT: A tax on modified adjusted gross income.",
+    );
+  });
+
   it("leaves out asides and clauses a contributor reads", () => {
     expect(
       householdText(
@@ -87,11 +105,59 @@ describe("the extract", () => {
     const texts = [
       ...built.glossary.split("\n"),
       ...Object.values(notes),
-      ...rows.flatMap((r) => [r.computes, r.authority, r.gaps]),
+      ...rows.flatMap((r) => [
+        r.computes,
+        r.authority,
+        r.status,
+        r.tests,
+        r.gaps,
+      ]),
       ...notModelled.flatMap((r) => [r.rule, r.authority, r.affects]),
       ...built.methodology.flatMap((e) => e.text),
     ];
-    for (const text of texts) expect(text).not.toMatch(CONTRIBUTOR_REFERENCE);
+    for (const text of texts) {
+      expect(text).not.toMatch(CONTRIBUTOR_REFERENCE);
+      expect(text.replace(/^- MAGI:/, "")).not.toMatch(
+        /\bregister\b|\bMAGI\b|owner design/i,
+      );
+    }
+  });
+
+  it("says in a sentence how each row is tested", () => {
+    const row = (id: string, test: string, tested: string) =>
+      `| ${id} | a | f | Owner design | Owner design | — | ${test} | ${tested} | — |`;
+    const doc = [
+      "## Engine",
+      "| Id | Computes | Function | Authority | Status | Checked for | Test | Tested | Gaps |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+      row(
+        "ENG-01",
+        "`a.test.ts`: independent",
+        "`a.test.ts`: 2 passing, 1 expected failure",
+      ),
+      row("ENG-02", "`b.test.ts`: self-derived", "`b.test.ts`: 1 passing"),
+      row("ENG-03", "`c.test.ts`: independent", "`c.test.ts`: table check"),
+      row(
+        "ENG-04",
+        "`d.test.ts`: self-derived",
+        "`d.test.ts`: 2 expected failures",
+      ),
+      row("ENG-05", "`e.test.ts`: not independent", "None"),
+      row("ENG-06", "None", "None"),
+    ].join("\n");
+    const { rows } = chatCalculations(doc);
+    expect(rows.map((r) => r.tests)).toEqual([
+      "2 test cases worked out by hand pass. 1 more is known to fail today.",
+      "1 test case worked out by hand passes.",
+      "A test compares it with an expected value worked out apart from Ledgr.",
+      "2 test cases worked out by hand are known to fail today.",
+      "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
+      "No test holds it.",
+    ]);
+    expect(rows[0]).toMatchObject({
+      authority: "Ledgr's own rule",
+      status: "Ledgr's own rule",
+    });
   });
 
   it("says so when part of a row's known gaps is left out", () => {
@@ -159,7 +225,12 @@ describe("the extract", () => {
     expect(text).toContain(
       `${counts.lawHandWorked} calculations that follow a law or publication have test cases`,
     );
-    expect(text).toContain(`${counts.expectedFailures} more are known to fail`);
+    expect(text).toContain(
+      `${counts.lawPassingCases} pass and ${counts.lawExpectedFailures} are known to fail today`,
+    );
+    expect(text).toContain(
+      `${counts.rulePassingCases} pass and ${counts.ruleExpectedFailures} are known to fail today`,
+    );
     expect(text).not.toMatch(/\bregister\b|\bMAGI\b|Owner design/i);
   });
 
@@ -190,8 +261,10 @@ describe("the extract", () => {
       unverified: 1,
       lawHandWorked: 1,
       ruleHandWorked: 2,
-      passingCases: 5,
-      expectedFailures: 2,
+      lawPassingCases: 2,
+      lawExpectedFailures: 1,
+      rulePassingCases: 3,
+      ruleExpectedFailures: 1,
       ownRules: 2,
       arithmetic: 2,
       ownOutputOnly: 3,

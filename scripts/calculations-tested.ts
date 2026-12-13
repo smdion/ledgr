@@ -203,6 +203,19 @@ export function independentlyTested(cells: RegisterRow["cells"]): boolean {
   );
 }
 
+/** The answer-key cases a row's Tested cell counts, across its files. */
+export function caseCounts(cells: RegisterRow["cells"]) {
+  const sum = (label: RegExp) =>
+    [...(cells.Tested ?? "").matchAll(label)].reduce(
+      (total, match) => total + Number(match[1]),
+      0,
+    );
+  return {
+    passing: sum(/(\d+) passing/g),
+    expectedFailures: sum(/(\d+) expected failure/g),
+  };
+}
+
 // ── The docs' sections ──────────────────────────────────────────────────
 
 /** CALCULATIONS' section listing what Ledgr leaves out. */

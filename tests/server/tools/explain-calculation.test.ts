@@ -41,6 +41,20 @@ describe("explain_calculation", () => {
     expect(result.about).toMatch(/none are here/);
   });
 
+  it("sends each row's test results, in words a household can be told", () => {
+    for (const id of ["SIM-09", "TAX-04"]) {
+      const [row] = found({ id }).rows;
+      expect(row?.tests, id).toBe(
+        docs.calculations.rows.find((r) => r.id === id)?.tests,
+      );
+      expect(row?.tests, id).toMatch(/\.$/);
+    }
+    expect(found({ id: "TAX-04" }).rows[0]?.tests).toMatch(
+      /^\d+ test cases worked out by hand pass\.$/,
+    );
+    expect(explainCalculationTool.description).not.toMatch(/\bregister\b/i);
+  });
+
   it("finds a term's rows through its alias first, three at most", () => {
     const result = found({ query: "How is the Spending raise used?" });
     expect(result.rows.map((row) => row.id).slice(0, 2)).toEqual([
@@ -109,6 +123,7 @@ describe("explain_calculation", () => {
       "Why should I trust the numbers in the projection?",
       "how is the math tested",
       "is the Simulation accurate",
+      "Can I trust the calculations?",
     ]) {
       const result = explainCalculation({ query });
       expect(result, query).toMatchObject({
@@ -121,6 +136,8 @@ describe("explain_calculation", () => {
       "stress testing",
       "means-tested benefits",
       "trust account",
+      "revocable trust",
+      "is the RMD figure accurate",
     ])
       expect(explainCalculation({ query }), query).not.toHaveProperty(
         "figureChecks",

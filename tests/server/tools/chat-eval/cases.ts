@@ -235,7 +235,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
         `${counts.ownOutputOnly} calculations have no test`,
       );
       expect(checks).toContain(
-        `${counts.expectedFailures} more are known to fail`,
+        `${counts.lawPassingCases} pass and ${counts.lawExpectedFailures} are known to fail`,
       );
       expect(checks).toContain("Forecasts, not predictions");
       const run = await page.projection.getSimulationSummary(PLAN);

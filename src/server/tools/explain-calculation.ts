@@ -106,6 +106,7 @@ function shown(row: Row) {
     computes: row.computes,
     authority: row.authority,
     status: row.status,
+    tests: row.tests,
     knownGaps: row.gaps,
     ...(note ? { sectionNote: note } : {}),
   };
@@ -144,9 +145,19 @@ function securityPage() {
 }
 
 /** A query on whether Ledgr's figures can be trusted, or how they're tested.
- *  Not stress testing, a means test or a trust account: those are rows. */
-const FIGURE_TRUST =
-  /\b(?:trust(?!s? (?:account|fund))|reliable|accurate|accuracy)\b|\bhow (?:is|are) [\w ]{1,40} tested\b|\bchecks? (?:its|the|your) (?:figures|math|numbers)\b/i;
+ *  "Trust" or "accurate" must name the figures: a trust account is a row. */
+const TRUST_WORD = /\b(?:trust|reliable|accurate|accuracy)\b/i;
+const ALL_FIGURES =
+  /\b(?:figures|numbers|math|calculations|ledgr|projection|simulation)\b/i;
+const HOW_TESTED =
+  /\bhow (?:is|are) [\w ]{1,40} tested\b|\bchecks? (?:its|the|your) (?:figures|math|numbers)\b/i;
+
+function asksFigureTrust(query: string): boolean {
+  return (
+    HOW_TESTED.test(query) ||
+    (TRUST_WORD.test(query) && ALL_FIGURES.test(query))
+  );
+}
 
 /** Help's page on how Ledgr checks its figures, whole. */
 function figureChecksPage() {
@@ -161,7 +172,7 @@ function figureChecksPage() {
 /** The answer for one id or query; `found: false` names what was tried. */
 export function explainCalculation(given: z.output<typeof input>) {
   if (given.query && CHAT_PRIVACY.test(given.query)) return securityPage();
-  if (given.query && FIGURE_TRUST.test(given.query)) return figureChecksPage();
+  if (given.query && asksFigureTrust(given.query)) return figureChecksPage();
   const tried = given.id ?? given.query ?? "";
   const rows = given.id
     ? [byId.get(given.id)].flatMap((row) => row ?? [])
@@ -186,7 +197,7 @@ export function explainCalculation(given: z.output<typeof input>) {
   return {
     found: true as const,
     about:
-      "How Ledgr computes this in general. The household's own figures come from the other tools; none are here. A row's status rates its source: Verified means the rule was checked against that source, not that Ledgr's code is right.",
+      "How Ledgr computes this in general. The household's own figures come from the other tools; none are here. A row's status rates its source: Verified means the rule was checked against that source, not that Ledgr's code is right. Its tests say how the code is tested.",
     rows: rows.map(shown),
     methodology,
     ...(notModelled.length > 0
@@ -204,7 +215,7 @@ export function explainCalculation(given: z.output<typeof input>) {
 export const explainCalculationTool: ChatTool = {
   name: "explain_calculation",
   description:
-    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three rows of Ledgr's calculation register (what each computes, its authority, its status and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Also call it, with the query \"chat privacy\", when the person asks whether the chat is private or secure, or what is sent, stored or logged: it returns Ledgr's page on that. Call it with the query \"trust the figures\" when the person asks why to trust Ledgr's figures or math, or how they are tested: it returns Ledgr's page on how it checks them. Give exactly one of id or query.",
+    "Call this when the person asks how a figure is worked out, what a Ledgr term means beyond the glossary, what rule or law governs it, or whether Ledgr includes a rule. It returns up to three of the calculations Ledgr lists (what each computes, its authority, its status, how it is tested and its known gaps), Methodology page text and the rules Ledgr doesn't model. Not for the household's own amounts. Also call it, with the query \"chat privacy\", when the person asks whether the chat is private or secure, or what is sent, stored or logged: it returns Ledgr's page on that. Call it with the query \"trust the figures\" when the person asks why to trust Ledgr's figures or math, or how they are tested: it returns Ledgr's page on how it checks them. Give exactly one of id or query.",
   input,
   procedure: null,
   run: (_caller, raw) => Promise.resolve(explainCalculation(input.parse(raw))),

@@ -25,12 +25,9 @@ export function FigureChecksContent({ counts = COUNTS }: { counts?: Counts }) {
         </li>
         <li>
           {c.lawHandWorked} calculations that follow a law or publication have
-          test cases worked out by hand from it, not by running Ledgr.
-        </li>
-        <li>
-          Of all the hand-worked cases, Ledgr&rsquo;s own rules included,{" "}
-          {c.passingCases} pass. {c.expectedFailures} more are known to fail
-          today, and each names the change that fixes it.
+          test cases worked out by hand from it, not by running Ledgr. Of those
+          cases, {c.lawPassingCases} pass and {c.lawExpectedFailures} are known
+          to fail today. Each failing case names the change that fixes it.
         </li>
         <li>
           A rule checked against its source tells you the rule is right, not
@@ -50,7 +47,9 @@ export function FigureChecksContent({ counts = COUNTS }: { counts?: Counts }) {
         </li>
         <li>
           {c.ruleHandWorked} of these have test cases worked out by hand from
-          the written rule, not by running Ledgr.
+          the written rule, not by running Ledgr. Of those cases,{" "}
+          {c.rulePassingCases} pass and {c.ruleExpectedFailures} are known to
+          fail today.
         </li>
       </List>
 
@@ -73,7 +72,7 @@ export function FigureChecksContent({ counts = COUNTS }: { counts?: Counts }) {
         </li>
         <li>
           Each calculation lists its known gaps. When the chat is on, ask it how
-          a figure is worked out to see them.
+          a figure is worked out to see them and how that figure is tested.
         </li>
       </List>
 
@@ -90,8 +89,9 @@ export function FigureChecksContent({ counts = COUNTS }: { counts?: Counts }) {
         </li>
         <li>
           The Simulation&rsquo;s success rate is the share of its random-return
-          trials that last. It holds only as far as those trials resemble the
-          years ahead.
+          trials where retirement money lasts as long as it is needed and no
+          year&rsquo;s spending goes unmet. It holds only as far as those trials
+          resemble the years ahead.
         </li>
       </List>
     </ProseSection>
