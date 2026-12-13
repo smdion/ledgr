@@ -5,6 +5,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
+  SK_CURRENT_GLIDE_PATH,
 } from "@/lib/constants/settings-keys";
 import {
   seedAppSetting,
@@ -226,6 +227,105 @@ export async function coupleWithRecords(db: Db) {
       propertyValuePurchase: "400000",
     })
     .run();
+}
+
+/** The investor's two funds, each all one category, in the 401(k). */
+const INVESTOR_FUNDS = { stocks: 90_000, bonds: 10_000 };
+/** The investor's target mix today: stocks' share at every age (bonds hold the rest). */
+const INVESTOR_STOCK_TARGET = 0.6;
+
+/** An asset class counting `bucket`, and one fund all in it held in `simplefinId`. */
+function heldClass(
+  db: Db,
+  simplefinId: number,
+  [name, bucket, value]: [string, "us_equity" | "us_bond", number],
+) {
+  const classId = db
+    .insert(schema.assetClassParams)
+    .values({ name, meanReturn: "0.06", stdDev: "0.1", sortOrder: 90 })
+    .returning({ id: schema.assetClassParams.id })
+    .get().id;
+  db.insert(schema.assetClassBuckets)
+    .values({ bucket, assetClassId: classId })
+    .onConflictDoUpdate({
+      target: schema.assetClassBuckets.bucket,
+      set: { assetClassId: classId },
+    })
+    .run();
+  const securityId = db
+    .insert(schema.securities)
+    .values({
+      name: `${name} Fund`,
+      kind: "mutual_fund",
+      institution: "Example Bank",
+      sourceDescription: `${name} Fund`,
+      factsBasis: "exact",
+    })
+    .returning({ id: schema.securities.id })
+    .get().id;
+  db.insert(schema.securityFacts)
+    .values({
+      securityId,
+      source: "sec_nport",
+      asOf: "2024-06-30",
+      ...(bucket === "us_equity"
+        ? { usEquityPct: "1.000000" }
+        : { usBondPct: "1.000000" }),
+      coverage: "1.000000",
+    })
+    .run();
+  db.insert(schema.holdingObservations)
+    .values({
+      simplefinAccountId: simplefinId,
+      securityId,
+      asOf: SNAPSHOT_DATE,
+      shares: "100",
+      reportedMarketValue: String(value),
+      source: "simplefin",
+    })
+    .run();
+  return classId;
+}
+
+/** The couple, with its 401(k)'s funds fed and a target mix today it is off: the asset mix
+ *  reading's contract household. */
+export async function investor(db: Db) {
+  await couple(db);
+  const [retirement] = db
+    .select({ id: schema.performanceAccounts.id })
+    .from(schema.performanceAccounts)
+    .orderBy(schema.performanceAccounts.id)
+    .limit(1)
+    .all();
+  const simplefinId = db
+    .insert(schema.simplefinAccounts)
+    .values({
+      externalAccountId: "sf-investor",
+      orgName: "Example Bank",
+      accountName: "Example 401(k)",
+      lastBalance: "0",
+      linkedPerformanceAccountId: retirement!.id,
+    })
+    .returning({ id: schema.simplefinAccounts.id })
+    .get().id;
+  const stocks = heldClass(db, simplefinId, [
+    "Example Stocks",
+    "us_equity",
+    INVESTOR_FUNDS.stocks,
+  ]);
+  const bonds = heldClass(db, simplefinId, [
+    "Example Bonds",
+    "us_bond",
+    INVESTOR_FUNDS.bonds,
+  ]);
+  const mix = {
+    [stocks]: INVESTOR_STOCK_TARGET,
+    [bonds]: 1 - INVESTOR_STOCK_TARGET,
+  };
+  seedAppSetting(db, SK_CURRENT_GLIDE_PATH, [
+    { age: 20, allocations: mix },
+    { age: 90, allocations: mix },
+  ]);
 }
 
 /** One earner on Vanguard Dynamic: the stored Spending raise drives nothing. */

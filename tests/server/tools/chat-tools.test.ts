@@ -1,5 +1,5 @@
 /**
- * The chat's seven data tools (src/server/tools/): each runs its query as
+ * The chat's eight data tools (src/server/tools/): each runs its query as
  * the signed-in person and sends the model a summary with its units, years
  * rather than ages, and at most one year's figures.
  */
@@ -84,10 +84,12 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the seven data tools, merchant_spending and explain_calculation, each a closed object", () => {
+  it("are the eight data tools, merchant_spending, asset_mix and explain_calculation, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
       "merchant_spending",
+      // Behind the portfolio permission, which this file's viewer lacks.
+      "asset_mix",
       "explain_calculation",
     ]);
     for (const d of chatTools.definitions)

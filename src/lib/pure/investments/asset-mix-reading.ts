@@ -1,7 +1,7 @@
 /**
  * The asset mix reading: what the funds hold against the target mix, as Benchmarks' "Your mix vs
  * your target" shows it, with the Milestones rebalance check's verdict and next step. The page
- * words it and works out no share or drift of its own.
+ * and the chat word it; neither works out a mix share or a drift.
  */
 import type { CompositionBucket } from "@/lib/config/enum-values";
 import {

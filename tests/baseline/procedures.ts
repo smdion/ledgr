@@ -253,6 +253,7 @@ export const PROCEDURES: BaselineProcedure[] = [
     input: () => ({ year: 2040 }),
   },
   { path: "projection.readings.getWithdrawal" },
+  { path: "projection.readings.getAssetMix" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },

@@ -4,7 +4,12 @@
  */
 import { z } from "zod/v4";
 import { zInt4 } from "@/lib/utils/zod-fields";
-import { createTRPCRouter, protectedProcedure } from "../../trpc";
+import {
+  createTRPCRouter,
+  portfolioProcedure,
+  protectedProcedure,
+} from "../../trpc";
+import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
 import { merchantKey } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
@@ -55,6 +60,11 @@ export const readingsRouter = createTRPCRouter({
      *  Simulation's median of it; never starts a run. */
     getWithdrawal: protectedProcedure.query(({ ctx }) =>
       withdrawalReading(ctx),
+    ),
+    /** The asset mix against the target, as Benchmarks shows it, with the rebalance check.
+     *  No page reads it: investment saves don't invalidate it. */
+    getAssetMix: portfolioProcedure.query(({ ctx }) =>
+      assetMixReading(ctx.db, ctx.scope.asOf),
     ),
   }),
 });
