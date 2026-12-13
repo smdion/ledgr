@@ -9,7 +9,7 @@
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
-    "src/app/(dashboard)/budget/budget-content.tsx": 615,
+    "src/app/(dashboard)/budget/budget-content.tsx": 600,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 925,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
@@ -461,7 +461,7 @@
       "BrokerageGoalsSection": 293
     },
     "src/app/(dashboard)/budget/budget-content.tsx": {
-      "BudgetContent": 542
+      "BudgetContent": 527
     },
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": {
       "useBudgetDerivedData": 221

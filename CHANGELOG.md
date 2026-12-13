@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The Budget page with no active profile now lets you create or activate one.** It said to create one in Settings, which has no such control. The page shows the profile list, and an install's first Budget profile is now active as soon as it is created.
 - **Saved credentials Ledgr can't read now read as not set up, with a note.** This covers the YNAB, Actual Budget, SimpleFIN, Tiingo and SEC connections. A credential that isn't encrypted, was saved under another `ENCRYPTION_KEY`, or is missing a field no longer fails a page or a sync with an error. Its card in Settings → Integrations says so, and saving it again replaces it. Until then Ledgr fetches and writes nothing with it.
 
 ## [0.11.2] - 2026-12-07

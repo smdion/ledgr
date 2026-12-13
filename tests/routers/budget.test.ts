@@ -158,6 +158,17 @@ describe("budget router", () => {
   // =========================================================================
 
   describe("createProfile", () => {
+    it("makes an install's first profile active, and only the first", async () => {
+      const fresh = await createTestCaller();
+      try {
+        const first = await fresh.caller.budget.createProfile({ name: "Main" });
+        const next = await fresh.caller.budget.createProfile({ name: "Spare" });
+        expect([first!.isActive, next!.isActive]).toEqual([true, false]);
+      } finally {
+        fresh.cleanup();
+      }
+    });
+
     it("creates a new profile with default single column", async () => {
       const result = await caller.budget.createProfile({ name: "New Plan" });
       expect(result).toBeDefined();
@@ -264,7 +275,7 @@ describe("budget router", () => {
 
     it("deletes an inactive profile successfully", async () => {
       const created = await caller.budget.createProfile({ name: "To Delete" });
-      // createProfile always returns isActive: false
+      // A profile created while another exists is inactive.
       const result = await caller.budget.deleteProfile({ id: created!.id });
       expect(result).toEqual({ ok: true });
 

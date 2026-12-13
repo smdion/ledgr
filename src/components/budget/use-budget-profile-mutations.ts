@@ -2,7 +2,7 @@
 
 /**
  * Budget profile mutations: each invalidates listProfiles on success;
- * set-active also busts computeActiveSummary.
+ * set-active and create also bust computeActiveSummary.
  */
 
 import { trpc } from "@/lib/trpc";
@@ -15,8 +15,9 @@ export function useBudgetProfileMutations() {
   const setActiveProfile = trpc.budget.setActiveProfile.useMutation({
     onSuccess: invalidateSummaryAndProfiles,
   });
+  // An install's first profile is created active.
   const createProfile = trpc.budget.createProfile.useMutation({
-    onSuccess: invalidateProfiles,
+    onSuccess: invalidateSummaryAndProfiles,
   });
   const deleteProfile = trpc.budget.deleteProfile.useMutation({
     onSuccess: invalidateProfiles,

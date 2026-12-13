@@ -27,7 +27,8 @@ import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_BUDGET_NAME_COL_WIDTH,
 } from "@/lib/constants/settings-keys";
-import { useCloneProfile } from "@/components/budget/use-clone-profile";
+import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
+import { BudgetProfileList } from "@/components/budget/budget-profile-list";
 import {
   ContributionProfileManager,
   SalaryProfileManager,
@@ -40,7 +41,6 @@ import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
 import { Tabs } from "@/components/ui/tabs";
-import { BudgetProfileSidebar } from "@/components/budget";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
 import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
@@ -135,14 +135,7 @@ export function BudgetContent({
     }));
 
   // ---- Mutations ----
-  const {
-    setActiveProfile,
-    createProfile,
-    deleteProfile,
-    renameProfile,
-    duplicateProfile,
-  } = useBudgetProfileMutations();
-  const { clone: cloneProfile } = useCloneProfile(duplicateProfile);
+  const { setActiveProfile } = useBudgetProfileMutations();
   const handleActivateBudgetProfile = (id: number) => {
     setActiveProfile.mutate({ id });
   };
@@ -303,9 +296,7 @@ export function BudgetContent({
     return (
       <div>
         <PageHeader title="Budget" />
-        <p className="text-muted">
-          No active budget profile. Create one in Settings.
-        </p>
+        <BudgetEmptyState onSelectProfile={setViewingProfileId} />
       </div>
     );
   }
@@ -463,18 +454,12 @@ export function BudgetContent({
             <ExtraPaycheckBudgetNote />
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-              <BudgetProfileSidebar
+              <BudgetProfileList
                 profiles={allProfiles ?? []}
                 displayProfileId={displayProfileId}
-                canEdit={canEdit}
-                onRename={(id, name) => renameProfile.mutate({ id, name })}
                 apiService={apiService}
                 apiLink={apiActualsData}
                 onSelectProfile={setViewingProfileId}
-                onCreateProfile={(name) => createProfile.mutate({ name })}
-                onSetActiveProfile={handleActivateBudgetProfile}
-                onDeleteProfile={(id) => deleteProfile.mutate({ id })}
-                onCloneProfile={cloneProfile}
               />
 
               <BudgetDetailPanel

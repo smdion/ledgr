@@ -9,11 +9,12 @@ import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
+import { lockForTransaction } from "@/server/data/lock-row";
 
 export const profileProcedures = {
   /** Create a new budget profile, pre-populated with standard template
-   *  categories. Its take-home math uses the active Contribution and Salary
-   *  profiles, like every budget profile. */
+   *  categories, and active when it is the only one. Its take-home math uses
+   *  the active Contribution and Salary profiles, like every budget profile. */
   createProfile: budgetProcedure
     .input(
       z.object({
@@ -25,12 +26,18 @@ export const profileProcedures = {
       // One transaction: a failed template or allocation insert must not
       // leave an empty profile behind.
       return ctx.db.transaction(async (tx) => {
+        // Two first creates at once: the second waits, then sees the first.
+        await lockForTransaction(tx, "first-budget-profile");
+        const existing = await tx
+          .select({ id: schema.budgetProfiles.id })
+          .from(schema.budgetProfiles)
+          .limit(1);
         const rows = await tx
           .insert(schema.budgetProfiles)
           .values({
             name: input.name,
             columnLabels: input.columnLabels,
-            isActive: false,
+            isActive: existing.length === 0,
           })
           .returning();
         const profile = rows[0]!;

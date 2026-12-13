@@ -80,7 +80,7 @@ const ITEM: Row[] = [
 ];
 const PROFILE: Row[] = [
   ["setActiveProfile", "budget.setActiveProfile", SUMMARY_AND_PROFILES],
-  ["createProfile", "budget.createProfile", PROFILES],
+  ["createProfile", "budget.createProfile", SUMMARY_AND_PROFILES],
   ["deleteProfile", "budget.deleteProfile", PROFILES],
   ["renameProfile", "budget.renameProfile", PROFILES],
   ["duplicateProfile", "budget.duplicateProfile", PROFILES],
