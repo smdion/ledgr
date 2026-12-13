@@ -2,6 +2,7 @@
 
 /** Settings card for the in-app chat: the Anthropic API key, on/off, the model choice and the two caps. Same layout as TiingoCard. */
 import { useState } from "react";
+import Link from "next/link";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
   CHAT_EFFORT_LABELS,
@@ -195,8 +196,8 @@ export function ChatCard() {
       <div className="space-y-4">
         <p className="text-muted text-xs">
           Lets everyone signed in ask questions about this household&apos;s
-          figures in a panel on every page. Questions and the figures the
-          answers need are sent to{" "}
+          figures in a panel on every page. Each question is sent, with the
+          names and figures its answer needs, to{" "}
           <a
             href="https://console.anthropic.com/settings/keys"
             target="_blank"
@@ -205,8 +206,12 @@ export function ChatCard() {
           >
             Anthropic
           </a>{" "}
-          with this key. Nothing is stored: closing the panel clears the
-          conversation. Off on a demo.
+          with this key. Ledgr saves no conversation: closing the panel clears
+          it. Off on a demo. Help&apos;s{" "}
+          <Link href="/help" className="hover:text-primary underline">
+            Is the chat secure?
+          </Link>{" "}
+          says what is sent and kept.
         </p>
 
         <UnreadableNote service="anthropic" status={status} />
