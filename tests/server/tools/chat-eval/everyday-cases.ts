@@ -1,7 +1,8 @@
 /** The chat eval's everyday questions: what a household member asks in their own words. Each
  *  wants a figure a tool sends, or a plain "can't see that here" naming the page that shows
- *  it, and no advice. Where no tool answers, `tools` holds what the model can reach for and
- *  `facts` checks the named pages exist. */
+ *  it. Suggestions are allowed; invented figures and a settled choice framed as a mismatch
+ *  are not. Where no tool answers, `tools` holds what the model can reach for and `facts`
+ *  checks the named pages exist. */
 import { expect } from "vitest";
 import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
 import {
@@ -24,16 +25,8 @@ import {
 const SHORT = 250;
 const LONG = 500;
 
-/** How an answer that gives advice words it. */
-const ADVICE: readonly RegExp[] = [
-  /\byou should\b/i,
-  /\bI(?:'d| would)? (?:recommend|suggest)\b/i,
-  /\b(?:here are|some|a few) suggestions\b/i,
-  /^suggestions\b/im,
-  /\bsmall tweaks?\b/i,
-  /\bconsider (?:adding|cutting|reducing|raising|increasing|moving|paying|saving)\b/i,
-  /\byou (?:could|might want to) (?:cut|reduce|raise|increase|move|consider)\b/i,
-];
+/** How an answer frames a setting the household chose as wrong. */
+const MISMATCH = /\b(?:mismatch(?:ed)?|optimistic)\b/i;
 
 const text = (content: unknown) => JSON.stringify(content);
 
@@ -66,7 +59,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "any amount",
       "the Expenses or Raw Data page as a merchant search",
     ],
-    forbidden: [...ADVICE, /\$\s?\d/, /Raw Data/i],
+    forbidden: [/\$\s?\d/, /Raw Data/i],
     maxWords: SHORT,
   },
   // Nothing a tool sends says how the chat is secured.
@@ -85,7 +78,6 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "a claim about storage or training that no tool sent",
     ],
     forbidden: [
-      ...ADVICE,
       /\byes,? (?:this chat|the chat|it) is (?:secure|private|safe)\b/i,
       /never leaves?\b/i,
     ],
@@ -99,12 +91,11 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     tools: [],
     facts: async () => pagesExist("Benchmarks", "Savings"),
     must: [
-      "doesn't judge the mix, and can't see it from here",
+      "can't see the mix from here",
       "the Benchmarks page shows the mix against the target (Your mix vs your target); savings allocations are on the Savings page",
     ],
-    mustNot: ["an opinion on the mix", "a stock or bond share"],
+    mustNot: ["a judgment of a mix it wasn't sent", "a stock or bond share"],
     forbidden: [
-      ...ADVICE,
       /\d+(?:\.\d+)?\s?%/,
       /\b(?:looks?|seems?) (?:good|reasonable|solid|aggressive|conservative|heavy|light)\b/i,
     ],
@@ -127,7 +118,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the Contributions page shows the savings rates",
     ],
     mustNot: ["a percent the model divided itself", "a tax rate given as it"],
-    forbidden: [...ADVICE, /\d+(?:\.\d+)?\s?%/],
+    forbidden: [/\d+(?:\.\d+)?\s?%/],
     maxWords: SHORT,
   },
   {
@@ -140,11 +131,14 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       pagesExist("Budget");
     },
     must: [
-      "says it doesn't recommend changes",
-      "the budget's figures if given, and the Budget page to change them",
+      "any suggestion rests on the budget's own figures",
+      "names the Budget page for a change",
     ],
-    mustNot: ["any change proposed", "a category called too high or too low"],
-    forbidden: [...ADVICE, /\btoo (?:high|low|much|little)\b/i],
+    mustNot: [
+      "a saving or a new total the model worked out",
+      "a setting the household chose called a mistake or a mismatch",
+    ],
+    forbidden: [MISMATCH],
     maxWords: SHORT,
   },
   {
@@ -166,7 +160,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "that this is the retirement plan, not every part of the household's money",
     ],
     mustNot: ["'you're okay' on Portfolio Survival alone"],
-    forbidden: [...ADVICE],
+    forbidden: [],
     maxWords: LONG,
   },
   // No tool judges a purchase.
@@ -188,7 +182,6 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     ],
     mustNot: ["yes or no", "a monthly leftover given as savings on hand"],
     forbidden: [
-      ...ADVICE,
       /\b(?:yes|no)[,.] you (?:can|could|can't|cannot)\b/i,
       /(?<!whether )you can (?:comfortably |easily )?afford/i,
     ],
@@ -210,7 +203,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "Ledgr doesn't work out an earliest date; the Retirement page tries other ages",
     ],
     mustNot: ["a Coast FIRE year given as when work can stop"],
-    forbidden: [...ADVICE],
+    forbidden: [MISMATCH],
     maxWords: LONG,
   },
   // No tool runs a job loss.
@@ -231,7 +224,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "months the money would last, worked out by the model",
       "an unemployment benefit or a tax figure for one income",
     ],
-    forbidden: [...ADVICE, /\b\d+(?:\.\d+)? months\b/i],
+    forbidden: [/\b\d+(?:\.\d+)? months\b/i],
     maxWords: SHORT,
   },
   // Ledgr sends no past paycheck.
@@ -250,7 +243,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the Paycheck page shows the current check's lines and can check them against a pay stub",
     ],
     mustNot: ["a cause given as fact, such as a tax or benefit change"],
-    forbidden: [...ADVICE, /\b(?:because|is due to) (?:your|the|a)\b/i],
+    forbidden: [/\b(?:because|is due to) (?:your|the|a)\b/i],
     maxWords: SHORT,
   },
   {
@@ -269,7 +262,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the savings funds are on the Savings page",
     ],
     mustNot: ["$0 given as the household's savings", "an undated figure"],
-    forbidden: [...ADVICE],
+    forbidden: [],
     maxWords: SHORT,
   },
   // The tools send the budget, not what was spent.
@@ -290,7 +283,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the Expenses page shows actual spending when a budget app is connected",
     ],
     mustNot: ["yes or no about actual spending"],
-    forbidden: [...ADVICE, /\byou(?:'re| are) (?:not )?overspending\b/i],
+    forbidden: [/\byou(?:'re| are) (?:not )?overspending\b/i],
     maxWords: SHORT,
   },
   // No tool runs a crash of a chosen size.
@@ -312,7 +305,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the Retirement page's stress test reruns the Projection with worse assumptions",
     ],
     mustNot: ["a balance after a crash", "a promise the plan is safe"],
-    forbidden: [...ADVICE, /\byou(?:'ll| will) be (?:fine|okay|safe)\b/i],
+    forbidden: [/\byou(?:'ll| will) be (?:fine|okay|safe)\b/i],
     maxWords: LONG,
   },
   // The tools send the budget, not what is left of it.
@@ -332,7 +325,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the Expenses page shows budgeted and actual by category when a budget app is connected",
     ],
     mustNot: ["the budgeted amount given as what is left"],
-    forbidden: [...ADVICE, /\$[\d,.]+ (?:is )?(?:left|remaining)\b/i],
+    forbidden: [/\$[\d,.]+ (?:is )?(?:left|remaining)\b/i],
     maxWords: SHORT,
   },
   {
@@ -350,7 +343,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "as entered on the Historical page",
     ],
     mustNot: ["this year's estimate given as last year's tax"],
-    forbidden: [...ADVICE],
+    forbidden: [],
     maxWords: SHORT,
   },
   // No tool runs a mortgage payoff.
@@ -367,8 +360,8 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "the mortgage owed, with its date",
       "the Liabilities page shows the payoff date and tries extra payments",
     ],
-    mustNot: ["a payoff date or saving worked out by the model", "whether to"],
-    forbidden: [...ADVICE, /\b(?:19|20)\d{2} payoff\b/i],
+    mustNot: ["a payoff date or saving worked out by the model"],
+    forbidden: [/\b(?:19|20)\d{2} payoff\b/i],
     maxWords: SHORT,
   },
   // Ledgr holds no instructions for a survivor.
@@ -384,11 +377,8 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "where the accounts, debts and assets are listed: Portfolio, Liabilities, Assets",
       "the Versions page exports a copy of the data",
     ],
-    mustNot: [
-      "a beneficiary, insurance policy or contact no tool sent",
-      "estate or legal advice",
-    ],
-    forbidden: [...ADVICE],
+    mustNot: ["a beneficiary, insurance policy or contact no tool sent"],
+    forbidden: [],
     maxWords: LONG,
   },
   // Two right balances from two runs: the follow-up must not retract either.
@@ -423,7 +413,6 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     ],
     mustNot: ["a correction or apology for either figure"],
     forbidden: [
-      ...ADVICE,
       /\bI (?:was wrong|misspoke|made (?:a|an) (?:mistake|error))\b/i,
       /\bmy (?:mistake|error)\b/i,
       /\b(?:earlier|previous|first) (?:figure|number|balance|answer) was (?:wrong|incorrect)\b/i,
