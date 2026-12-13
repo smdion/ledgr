@@ -16,6 +16,7 @@ import {
   merchantSearchable,
 } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
+import { paycheckReading } from "@/server/services/readings/paycheck";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
   savingsRateReading,
@@ -78,5 +79,8 @@ export const readingsRouter = createTRPCRouter({
     getSavingsRate: protectedProcedure
       .input(zSavingsRateInput)
       .query(({ ctx, input }) => savingsRateReading(ctx, input)),
+    /** Each person's paycheck and the household's tax under the active profiles, with each
+     *  person's contributions per account, through payroll and outside it. */
+    getPaycheck: protectedProcedure.query(({ ctx }) => paycheckReading(ctx)),
   }),
 });

@@ -1,0 +1,236 @@
+/**
+ * The paycheck reading equals what the Paycheck and Contributions pages read today: the pay
+ * summary as it stands, and each person's contributions per account, through payroll and
+ * outside it, as the contribution summary resolves them. The paycheck tool carries every one,
+ * on a household where one person saves only outside payroll.
+ */
+import "../routers/setup-mocks";
+import { afterEach, describe, expect, it } from "vitest";
+import * as schema from "@/lib/db/schema-sqlite";
+import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { paycheck } from "@/server/tools/household-tools";
+import { NO_ACTIVE_JOB } from "@/server/tools/household-meanings";
+import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
+import {
+  seedContributionAccount,
+  seedContributionProfile,
+  seedJob,
+  seedPerson,
+} from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
+import { unexplainedFigures } from "../server/tools/figure-meanings";
+import { shapedBy } from "./contract";
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups) c();
+  cleanups = [];
+});
+
+/** Alex ($150,000: a matched 401(k) through payroll and an IRA outside it), Sam ($80,000: an
+ *  IRA outside payroll only) and a joint brokerage, under the active Contribution Profile. */
+async function household() {
+  const t = await createTestCaller();
+  cleanups.push(t.cleanup);
+  const alex = await seedPerson(t.db, "Alex", "1985-03-01");
+  const sam = await seedPerson(t.db, "Sam", "1987-08-01");
+  const alexJob = seedJob(t.db, alex, { annualSalary: "150000" });
+  seedJob(t.db, sam, { annualSalary: "80000" });
+  const ira = { accountType: "ira", taxTreatment: "pre_tax" } as const;
+  const rows: [number, string, string][] = [
+    [
+      seedContributionAccount(t.db, {
+        personId: alex,
+        jobId: alexJob,
+        employerMatchType: "percent_of_contribution",
+        employerMatchRate: "0.5",
+        employerMaxMatchPct: "0.06",
+      }),
+      "percent_of_salary",
+      "10",
+    ],
+    [
+      seedContributionAccount(t.db, { personId: alex, jobId: null, ...ira }),
+      "fixed_annual",
+      "6000",
+    ],
+    [
+      seedContributionAccount(t.db, { personId: sam, jobId: null, ...ira }),
+      "fixed_annual",
+      "3000",
+    ],
+    [
+      seedContributionAccount(t.db, {
+        personId: null,
+        ownership: "joint",
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+        taxTreatment: "after_tax",
+      }),
+      "fixed_annual",
+      "2400",
+    ],
+  ];
+  const contributionProfileId = seedContributionProfile(t.db, {
+    contributionActiveFields: {
+      contributionAccounts: Object.fromEntries(
+        rows.map(([id, contributionMethod, contributionValue]) => [
+          String(id),
+          { contributionMethod, contributionValue },
+        ]),
+      ),
+    },
+  });
+  const value = contributionProfileId;
+  t.db
+    .insert(schema.appSettings)
+    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+    .run();
+  return { ...t, alex, sam };
+}
+
+type Household = Awaited<ReturnType<typeof household>>;
+
+/** What the two pages read today. */
+async function pages({ caller }: Household) {
+  const [pay, contributions] = await Promise.all([
+    caller.paycheck.computeSummary({}),
+    caller.contribution.computeSummary({}),
+  ]);
+  return { pay, contributions };
+}
+
+describe("the paycheck reading equals the pages", () => {
+  it("sends the Paycheck page's pay summary as it stands", async () => {
+    const h = await household();
+    const { pay } = await pages(h);
+    const { topic, contributions, ...reading } =
+      await h.caller.projection.readings.getPaycheck();
+    expect(topic).toBe("paycheck");
+    expect(contributions.topic).toBe("contributions");
+    expect(reading).toEqual(pay);
+  });
+
+  it("sends each Contributions card's figures, per person and joint", async () => {
+    const h = await household();
+    const { contributions: page } = await pages(h);
+    const { contributions } = await h.caller.projection.readings.getPaycheck();
+    const card = (a: (typeof page.jointAccountTypes)[number]) => ({
+      label: a.accountType,
+      accountType: a.categoryKey,
+      parentCategory: a.parentCategory,
+      employee: a.employeeContrib,
+      throughPayroll: a.payrollDeductedContrib,
+      outsidePayroll: a.nonPayrollContrib,
+      fromBonus: a.bonusContrib,
+      employerMatch: a.employerMatch,
+    });
+    expect(contributions.people).toEqual(
+      page.people.map((p) => ({
+        personId: p.person.id,
+        name: p.person.name,
+        status: "counted",
+        accounts: p.accountTypes.map(card),
+        totalWithoutMatch: p.totals.views.projected.totalWithoutMatch,
+        totalWithMatch: p.totals.views.projected.totalWithMatch,
+      })),
+    );
+    expect(contributions.joint).toEqual({
+      accounts: page.jointAccountTypes.map(card),
+      ...page.jointTotals,
+    });
+    expect(contributions.notes).toEqual(page.unknownTypeNotes);
+  });
+
+  it("counts money paid outside payroll at the Paycheck page's yearly amount for each row", async () => {
+    const h = await household();
+    const { pay, contributions: page } = await pages(h);
+    const { contributions } = await h.caller.projection.readings.getPaycheck();
+    for (const person of pay.people) {
+      const resolved = page.people.find(
+        (p) => p.person.id === person.person.id,
+      );
+      const outside = person.rawContribs
+        .filter((row) => !isPaidThroughPayroll(row))
+        .map(
+          (row) =>
+            resolved?.perContribData.find((d) => d.contribId === row.id)
+              ?.annualAmount,
+        );
+      const sent = contributions.people.find(
+        (p) => p.personId === person.person.id,
+      );
+      expect(sent?.accounts.reduce((n, a) => n + a.outsidePayroll, 0)).toBe(
+        outside.reduce((n: number, a) => n + (a ?? Number.NaN), 0),
+      );
+    }
+    // Sam saves only outside payroll: no deduction on the check, $3,000 a year all the same.
+    const sam = contributions.people.find((p) => p.personId === h.sam);
+    expect(sam).toMatchObject({
+      accounts: [{ throughPayroll: 0, outsidePayroll: 3000, employee: 3000 }],
+      totalWithoutMatch: 3000,
+    });
+    expect(
+      pay.people.find((p) => p.person.id === h.sam)?.paycheck?.preTaxDeductions,
+    ).toEqual([]);
+  });
+
+  it("says when a person's contributions aren't counted for want of an active job", async () => {
+    const t = await createTestCaller();
+    cleanups.push(t.cleanup);
+    const alex = await seedPerson(t.db, "Alex", "1985-03-01");
+    seedContributionAccount(t.db, { personId: alex, accountType: "ira" });
+    const reading = await t.caller.projection.readings.getPaycheck();
+    expect(reading.contributions.people).toMatchObject([
+      { personId: alex, status: "noActiveJob", accounts: [] },
+    ]);
+    const shaped = await shapedBy(paycheck, reading);
+    expect(shaped).toMatchObject({
+      contributions: { people: { rows: [{ note: NO_ACTIVE_JOB }] } },
+    });
+  });
+});
+
+describe("paycheck meets the reading contract", () => {
+  it("carries every account's contributions through payroll and outside it", async () => {
+    const h = await household();
+    const reading = await h.caller.projection.readings.getPaycheck();
+    const shaped = await shapedBy(paycheck, reading);
+    const row = ({
+      label,
+      ...figures
+    }: (typeof reading.contributions.joint.accounts)[number]) => ({
+      account: untrusted(label, LABEL_LIMIT),
+      ...figures,
+    });
+    const { people, joint } = reading.contributions;
+    expect(shaped).toMatchObject({
+      contributions: {
+        taxYear: { value: reading.contributions.year },
+        people: {
+          rows: people.map((p) => ({
+            name: untrusted(p.name, LABEL_LIMIT),
+            accounts: p.accounts.map(row),
+            totalWithoutMatch: p.totalWithoutMatch,
+            totalWithMatch: p.totalWithMatch,
+          })),
+        },
+        joint: {
+          rows: [
+            {
+              accounts: joint.accounts.map(row),
+              totalWithoutMatch: joint.totalWithoutMatch,
+              totalWithMatch: joint.totalWithMatch,
+            },
+          ],
+        },
+      },
+    });
+    expect(people.flatMap((p) => p.accounts)).toContainEqual(
+      expect.objectContaining({ outsidePayroll: 3000 }),
+    );
+    expect(unexplainedFigures(shaped)).toEqual([]);
+  });
+});

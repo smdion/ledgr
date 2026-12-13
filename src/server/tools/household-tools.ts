@@ -4,12 +4,15 @@ import { z } from "zod/v4";
 import { filingStatusLabel } from "@/lib/config/display-labels";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import type { ContributionsReading } from "@/lib/pure/contributions/contributions-reading";
 import { storedInteger } from "@/lib/utils/stored-integer";
 import { figure, RATES, STATE_TAX_LEFT_OUT, table } from "./figures";
 import {
   BUDGET_MEANINGS as B,
   BUDGET_NOT_SET_UP,
   COLUMN_LEGEND,
+  CONTRIBUTION_LEGEND,
+  NO_ACTIVE_JOB,
   PAYCHECK_LEFT_OUT,
   PAYCHECK_MEANINGS as P,
   PERSON_LEGEND,
@@ -75,13 +78,14 @@ export const netWorthHistory = defineTool({
 export const paycheck = defineTool({
   name: "paycheck",
   description:
-    "Call this for pay and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, deductions, take-home), their pay for the whole tax year, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. Each figure carries its meaning in `means` or its table's `legend`.",
+    "Call this for pay, contributions and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, deductions, take-home), their pay for the whole tax year, each person's contributions per account (paid through payroll and outside it, employer match) as the Contributions page shows them, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. Each figure carries its meaning in `means` or its table's `legend`.",
   input: z.strictObject({}),
-  procedure: "paycheck.computeSummary",
-  args: () => ({}),
+  procedure: "projection.readings.getPaycheck",
+  args: () => undefined,
   shape: (out) => {
     const tax = out.householdTax;
     const status = out.filingStatus;
+    const { contributions } = out;
     return {
       rates: RATES,
       notIncluded: [STATE_TAX_LEFT_OUT, PAYCHECK_LEFT_OUT],
@@ -137,13 +141,44 @@ export const paycheck = defineTool({
           marginalRate: figure(tax.marginalRate, P.marginalRate),
         },
       },
+      contributions: {
+        taxYear: figure(contributions.year, P.taxYear),
+        people: table(
+          CONTRIBUTION_LEGEND,
+          contributions.people.map((p) => ({
+            name: untrusted(p.name, LABEL_LIMIT),
+            ...(p.status === "noActiveJob" && { note: NO_ACTIVE_JOB }),
+            accounts: p.accounts.map(accountRow),
+            totalWithoutMatch: p.totalWithoutMatch,
+            totalWithMatch: p.totalWithMatch,
+          })),
+        ),
+        joint: table(CONTRIBUTION_LEGEND, [
+          {
+            accounts: contributions.joint.accounts.map(accountRow),
+            totalWithoutMatch: contributions.joint.totalWithoutMatch,
+            totalWithMatch: contributions.joint.totalWithMatch,
+          },
+        ]),
+      },
       warnings: untrustedAll([
-        ...(tax?.warnings ?? []),
-        ...out.unknownTypeNotes,
+        ...new Set([
+          ...(tax?.warnings ?? []),
+          ...out.unknownTypeNotes,
+          ...contributions.notes,
+        ]),
       ]),
     };
   },
 });
+
+/** One account group's contributions, its label as untrusted text. */
+function accountRow({
+  label,
+  ...figures
+}: ContributionsReading["people"][number]["accounts"][number]) {
+  return { account: untrusted(label, LABEL_LIMIT), ...figures };
+}
 
 /** What a person's year leaves out: pay before a job's start, an undated
  *  bonus of a job ending this year, a job not started yet. */
