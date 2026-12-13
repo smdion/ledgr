@@ -113,7 +113,11 @@ export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
 
 // ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
 export const SK_CHAT_ENABLED = "chat_enabled";
+/** The model in use, the models allowed and the effort: written only by
+ *  the chat router, which checks them against each other. */
 export const SK_CHAT_MODEL = "chat_model";
+export const SK_CHAT_ALLOWED_MODELS = "chat_allowed_models";
+export const SK_CHAT_EFFORT = "chat_effort";
 export const SK_CHAT_DAILY_QUESTION_CAP = "chat_daily_question_cap";
 export const SK_CHAT_TOOL_CALL_CAP = "chat_tool_call_cap";
 /** Today's question count per person (server/data/chat-usage.ts); never listed. */

@@ -384,6 +384,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "sec.getStatus" },
   { path: "chat.getStatus" },
   { path: "chat.getSettings" },
+  { path: "chat.listModels" },
   { path: "demo.listProfiles" },
   { path: "taxBuckets.computeBreakdown" },
 ];

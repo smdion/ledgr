@@ -12,9 +12,24 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 
+const SONNET = {
+  id: "claude-sonnet-5-5",
+  name: "Claude Sonnet 5.5",
+  efforts: ["low" as const, "medium" as const, "high" as const],
+  maxTokens: null,
+};
+const SMALL = {
+  id: "claude-small-1",
+  name: "Claude Small",
+  efforts: [],
+  maxTokens: 64_000,
+};
+
 const SETTINGS = {
   enabled: true,
-  model: "claude-sonnet-5-5" as const,
+  allowedModels: [SONNET],
+  model: SONNET,
+  effort: "medium" as const,
   dailyQuestionCap: 50,
   toolCallCap: 8,
 };
@@ -25,6 +40,9 @@ beforeEach(() => {
   for (const path of [
     "chat.saveKey",
     "chat.removeKey",
+    "chat.setAllowedModels",
+    "chat.setModel",
+    "chat.setEffort",
     "settings.appSettings.upsert",
   ] as const)
     trpcMock.holdMutation(path);
@@ -73,11 +91,71 @@ describe("ChatCard", () => {
     ]);
   });
 
-  it("shows the model and both caps as they apply", async () => {
+  it("shows the model, its effort and both caps as they apply", async () => {
     trpcMock.setQuery("chat.getStatus", KEY_SAVED);
+    trpcMock.setQuery("chat.listModels", { models: [SMALL, SONNET] });
     await renderCard();
-    expect(screen.getByText("claude-sonnet-5-5")).toBeVisible();
+    expect(screen.getByLabelText("Model")).toHaveValue(SONNET.id);
+    expect(screen.getByLabelText("Effort")).toHaveValue("medium");
     expect(screen.getByText("50")).toBeVisible();
     expect(screen.getByText("8")).toBeVisible();
+  });
+
+  it("lists a new model unticked, and saves a tick", async () => {
+    trpcMock.setQuery("chat.getStatus", KEY_SAVED);
+    trpcMock.setQuery("chat.listModels", { models: [SMALL, SONNET] });
+    await renderCard();
+    // The model in use can't be switched off.
+    expect(screen.getByRole("switch", { name: SONNET.name })).toBeDisabled();
+    const small = screen.getByRole("switch", { name: SMALL.name });
+    expect(small).not.toBeChecked();
+    fireEvent.click(small);
+    expect(trpcMock.mutationCalls("chat.setAllowedModels")).toEqual([
+      { ids: [SONNET.id, SMALL.id] },
+    ]);
+  });
+
+  it("saves the model in use and its effort", async () => {
+    trpcMock.setQuery("chat.getStatus", KEY_SAVED);
+    trpcMock.setQuery("chat.getSettings", {
+      ...SETTINGS,
+      allowedModels: [SONNET, SMALL],
+    });
+    trpcMock.setQuery("chat.listModels", { models: [SMALL, SONNET] });
+    await renderCard();
+    fireEvent.change(screen.getByLabelText("Model"), {
+      target: { value: SMALL.id },
+    });
+    fireEvent.change(screen.getByLabelText("Effort"), {
+      target: { value: "high" },
+    });
+    expect(trpcMock.mutationCalls("chat.setModel")).toEqual([{ id: SMALL.id }]);
+    expect(trpcMock.mutationCalls("chat.setEffort")).toEqual([
+      { effort: "high" },
+    ]);
+  });
+
+  it("keeps the current choice when the list can't be fetched", async () => {
+    trpcMock.setQuery("chat.getStatus", KEY_SAVED);
+    trpcMock.setQuery("chat.listModels", { models: null });
+    await renderCard();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Couldn't fetch the model list",
+    );
+    expect(screen.getByRole("switch", { name: SONNET.name })).toBeChecked();
+    expect(screen.getByLabelText("Model")).toHaveValue(SONNET.id);
+  });
+
+  it("offers no effort for a model without one", async () => {
+    trpcMock.setQuery("chat.getStatus", NO_KEY);
+    trpcMock.setQuery("chat.getSettings", {
+      ...SETTINGS,
+      allowedModels: [SMALL],
+      model: SMALL,
+      effort: null,
+    });
+    await renderCard();
+    expect(screen.queryByLabelText("Effort")).toBeNull();
+    expect(screen.getByText("Not offered by this model")).toBeVisible();
   });
 });

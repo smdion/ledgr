@@ -94,7 +94,7 @@ async function route(
   }));
   const setup: ChatSetup = {
     model,
-    modelId: "claude-sonnet-5-5",
+    asks: { id: "claude-sonnet-5-5", effort: "medium", maxTokens: null },
     toolCallCap: options.toolCallCap ?? 8,
     profiles: { retirement: "Early plan", budget: null },
     takeQuestion,

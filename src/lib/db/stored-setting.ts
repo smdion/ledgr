@@ -9,6 +9,9 @@ import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import {
+  SK_CHAT_ALLOWED_MODELS,
+  SK_CHAT_EFFORT,
+  SK_CHAT_MODEL,
   SK_DATA_BROWSER_TABLE,
   SK_ONBOARDING_COMPLETED,
   SK_SIMULATION_PRESET,
@@ -65,12 +68,22 @@ const CONVERTER_SETTING_KEYS: readonly string[] = [
   BONUS_DESTINATIONS_KEY,
 ];
 
+/** The chat's model choice, which only the chat router writes. */
+const CHAT_CHOICE_KEYS: readonly string[] = [
+  SK_CHAT_MODEL,
+  SK_CHAT_ALLOWED_MODELS,
+  SK_CHAT_EFFORT,
+];
+
 /** A key a setting write can name. */
 export const writableSettingKey = z
   .string()
   .min(1)
   .refine((key) => !CONVERTER_SETTING_KEYS.includes(key), {
     message: "This setting has moved: reload the page.",
+  })
+  .refine((key) => !CHAT_CHOICE_KEYS.includes(key), {
+    message: "Set this on the Chat card.",
   })
   // The first-admin gate: only onboarding and settleFirstRunGate write it.
   .refine((key) => key !== SK_ONBOARDING_COMPLETED, {

@@ -1,11 +1,7 @@
 /** The chat's answer to one question: the thread goes to the model with the
  *  tools, each tool call it asks for runs as the signed-in person, and at
  *  the per-question tool-call cap it answers with what it has. */
-import {
-  CHAT_MODEL_EFFORT,
-  type ChatEffort,
-  type ChatModelId,
-} from "@/lib/config/chat-models";
+import type { ChatEffort } from "@/lib/config/chat-models";
 import { log } from "@/lib/logger";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
@@ -51,9 +47,10 @@ type SystemBlock = {
 /** The Messages API request the chat sends; a reply's blocks go back in
  *  the model's own type. */
 export type ModelRequest<Block extends ReplyBlock = ReplyBlock> = {
-  model: ChatModelId;
+  model: string;
   max_tokens: number;
-  output_config: { effort: ChatEffort };
+  /** Left out for a model with no effort setting. */
+  output_config?: { effort: ChatEffort };
   /** Request-level caching: each round reads the round before it. */
   cache_control: typeof CACHED;
   system: SystemBlock[];
@@ -68,6 +65,16 @@ export type ModelUsage = {
   output_tokens: number;
   cache_read_input_tokens?: number | null;
   cache_creation_input_tokens?: number | null;
+};
+
+/** The model a question goes to, and what it's asked for: the same on
+ *  every request of a question, so the cached prefix holds. */
+export type ChatAsks = {
+  id: string;
+  /** Null sends no effort. */
+  effort: ChatEffort | null;
+  /** The model's cap on a reply's tokens, where known. */
+  maxTokens: number | null;
 };
 
 /** The part of the Anthropic client the chat calls: `client.beta.messages`. */
@@ -153,13 +160,13 @@ const explainCapReached: ToolOutcome = {
 export async function answerQuestion<Block extends ReplyBlock>(input: {
   ctx: Context;
   model: ChatModel<Block>;
-  modelId: ChatModelId;
+  asks: ChatAsks;
   toolCallCap: number;
   /** The household's calendar day and each kind's active profile name. */
   household: { day: string; profiles: Record<string, string | null> };
   thread: readonly ChatMessage[];
 }): Promise<{ answer: string } | { declined: true }> {
-  const { ctx, model, modelId, toolCallCap, household } = input;
+  const { ctx, model, asks, toolCallCap, household } = input;
   const messages: ModelMessage<Block>[] = [...input.thread];
   const system = systemPrompt(household);
   let calls = 0;
@@ -175,9 +182,9 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   for (;;) {
     const open = !stalled && calls < toolCallCap;
     const reply = await model.create({
-      model: modelId,
-      max_tokens: MAX_TOKENS,
-      output_config: { effort: CHAT_MODEL_EFFORT[modelId] },
+      model: asks.id,
+      max_tokens: Math.min(MAX_TOKENS, asks.maxTokens ?? MAX_TOKENS),
+      ...(asks.effort ? { output_config: { effort: asks.effort } } : {}),
       cache_control: CACHED,
       system,
       tools: chatTools.definitions,

@@ -18,7 +18,11 @@ const answer = createChatRoute({
     if (!settings.enabled) return null;
     return {
       model: claudeModel(apiKey),
-      modelId: settings.model,
+      asks: {
+        id: settings.model.id,
+        effort: settings.effort,
+        maxTokens: settings.model.maxTokens,
+      },
       toolCallCap: settings.toolCallCap,
       profiles: await activeProfileNames(db),
       takeQuestion: (userId, day) =>

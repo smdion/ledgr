@@ -1,15 +1,33 @@
-/** The Claude models the chat runs on; the admin picks one. */
-export const CHAT_MODEL_IDS = ["claude-sonnet-5-5"] as const;
+/** The chat's model choice: the effort levels it can ask for and the
+ *  default. The models come from the Models API; the admin allows some. */
+export const CHAT_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
-export type ChatModelId = (typeof CHAT_MODEL_IDS)[number];
+export type ChatEffort = (typeof CHAT_EFFORTS)[number];
 
-/** The effort levels the chat can ask a model for. */
-export type ChatEffort = "low" | "medium" | "high";
-
-/** The effort the chat asks each model for, the same on every request of
- *  a question so the cached prefix holds. */
-export const CHAT_MODEL_EFFORT: Readonly<Record<ChatModelId, ChatEffort>> = {
-  "claude-sonnet-5-5": "medium",
+export const CHAT_EFFORT_LABELS: Readonly<Record<ChatEffort, string>> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra high",
+  max: "Maximum",
 };
 
-export const DEFAULT_CHAT_MODEL: ChatModelId = "claude-sonnet-5-5";
+/** A model with what the Models API says it takes. */
+export type ChatModelOption = {
+  id: string;
+  name: string;
+  /** The effort levels it takes; none when it has no effort setting. */
+  efforts: readonly ChatEffort[];
+  /** Its cap on a reply's tokens; null when the API doesn't say. */
+  maxTokens: number | null;
+};
+
+/** Allowed and in use until the admin chooses. */
+export const DEFAULT_CHAT_MODEL: ChatModelOption = {
+  id: "claude-sonnet-5-5",
+  name: "Claude Sonnet 5.5",
+  efforts: CHAT_EFFORTS,
+  maxTokens: null,
+};
+
+export const DEFAULT_CHAT_EFFORT: ChatEffort = "medium";

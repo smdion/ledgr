@@ -63,6 +63,9 @@ const ADMIN_ONLY: Record<string, Call> = {
   "sec.removeConnection": (c) => c.sec.removeConnection(),
   "chat.saveKey": (c) => c.chat.saveKey(BAD),
   "chat.removeKey": (c) => c.chat.removeKey(),
+  "chat.setAllowedModels": (c) => c.chat.setAllowedModels(BAD),
+  "chat.setModel": (c) => c.chat.setModel(BAD),
+  "chat.setEffort": (c) => c.chat.setEffort(BAD),
 };
 
 const STILL_SYNC: Record<string, Call> = {

@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**407 procedures across 30 routers.**
+**411 procedures across 30 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -75,12 +75,16 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `chat`
 
-| Procedure          | Kind     | Auth                 | Source    | Description                                                                                                                                 |
-| ------------------ | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chat.getSettings` | query    | `adminProcedure`     | `chat.ts` | On/off, model and caps as they apply (stored, else the default), for the settings card.                                                     |
-| `chat.getStatus`   | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. |
-| `chat.removeKey`   | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                                            |
-| `chat.saveKey`     | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                                                |
+| Procedure               | Kind     | Auth                 | Source    | Description                                                                                                                                 |
+| ----------------------- | -------- | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat.getSettings`      | query    | `adminProcedure`     | `chat.ts` | The settings as they apply (stored, else the default), for the settings card.                                                               |
+| `chat.getStatus`        | query    | `protectedProcedure` | `chat.ts` | The saved key's status (none, unreadable or ok), and whether the chat panel shows: a readable key, chat on, no demo profile or demo server. |
+| `chat.listModels`       | query    | `adminProcedure`     | `chat.ts` | The live model list, or null when it can't be fetched.                                                                                      |
+| `chat.removeKey`        | mutation | `adminProcedure`     | `chat.ts` | Remove the stored key: chat is then unavailable.                                                                                            |
+| `chat.saveKey`          | mutation | `adminProcedure`     | `chat.ts` | Store the key encrypted (no call to Anthropic: the first question tests it).                                                                |
+| `chat.setAllowedModels` | mutation | `adminProcedure`     | `chat.ts` | Save the allowed models. A model added needs the live list, which also brings the kept ones up to date; without it they stay as stored.     |
+| `chat.setEffort`        | mutation | `adminProcedure`     | `chat.ts` | Choose the effort, from those the model in use takes.                                                                                       |
+| `chat.setModel`         | mutation | `adminProcedure`     | `chat.ts` | Choose the model in use, from the allowed ones.                                                                                             |
 
 ## `contribution`
 
