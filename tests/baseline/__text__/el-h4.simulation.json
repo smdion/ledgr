@@ -14,25 +14,6 @@
     "deterministicProjection": {
      "accountDepletions": [
       {
-       "category": "401k",
-       "subType": "traditional"
-      },
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "hsa"
-      },
-      {
        "category": "ira",
        "subType": "traditional"
       },
@@ -4452,27 +4433,6 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
-    "accountDepletions": [
-     {
-      "category": "401k",
-      "subType": "traditional"
-     },
-     {
-      "category": "401k",
-      "subType": "roth"
-     },
-     {
-      "category": "403b",
-      "subType": "traditional"
-     },
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "hsa"
-     }
-    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {

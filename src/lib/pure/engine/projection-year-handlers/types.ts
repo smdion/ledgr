@@ -128,8 +128,9 @@ export type ProjectionLoopState = {
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
 
-  // Depletion tracking
+  // Depletion tracking: a part counts as emptied only once it has held money.
   accountDepletions: ProjectionResult["accountDepletions"];
+  partsHeld: Set<string>;
   depletionTracked: Set<string>;
 
   // Output accumulator

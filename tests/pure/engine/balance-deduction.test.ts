@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanupDust,
+  noteHeldParts,
   reinvestExcess,
   reinvestRmdExcess,
   takeBackExcess,
@@ -373,42 +374,77 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
   });
 });
 
-describe("trackDepletions (pins current behavior)", () => {
-  it("records each sub-bucket at or below 0 once, with the year and age", () => {
+describe("trackDepletions", () => {
+  /** The opening parts noted as held, then IRA and HSA emptied. */
+  function emptied() {
     const { accountBalance } = start();
+    const run = {
+      accountBalance,
+      partsHeld: new Set<string>(),
+      depletionTracked: new Set<string>(),
+      accountDepletions: [] as ProjectionResult["accountDepletions"],
+    };
+    noteHeldParts(accountBalance, run.partsHeld);
     accountBalance.ira = {
       structure: "roth_traditional",
       traditional: 0,
       roth: 0,
     };
     accountBalance.hsa = { structure: "single_bucket", balance: -0.5 };
-    const tracked = new Set<string>();
-    const depletions: ProjectionResult["accountDepletions"] = [];
-    trackDepletions(accountBalance, tracked, depletions, 2040, 80);
-    trackDepletions(accountBalance, tracked, depletions, 2041, 81);
-    expect(depletions).toEqual(PINNED_DEPLETIONS);
-    expect([...tracked].sort()).toEqual(
-      ["403b_roth", "403b_trad", "hsa", "ira_roth", "ira_trad"].sort(),
+    return run;
+  }
+
+  it("records each part that held money once, at or below 0, with the year and age", () => {
+    const run = emptied();
+    trackDepletions(run, 2040, 80);
+    trackDepletions(run, 2041, 81);
+    expect(run.accountDepletions).toEqual(PINNED_DEPLETIONS);
+    expect([...run.depletionTracked].sort()).toEqual(["hsa", "ira_trad"]);
+  });
+
+  it("a part that never held money is never emptied (403(b) and the IRA's Roth side at $0)", () => {
+    const run = emptied();
+    trackDepletions(run, 2040, 80);
+    const named = run.accountDepletions.map(
+      (d) => `${d.category}:${d.subType}`,
     );
+    expect(named).not.toContain("403b:traditional");
+    expect(named).not.toContain("403b:roth");
+    expect(named).not.toContain("ira:roth");
+  });
+
+  it("a part opened at $0 counts once money reached it, and again empties", () => {
+    const run = emptied();
+    run.accountBalance["403b"] = {
+      structure: "roth_traditional",
+      traditional: 0,
+      roth: 5000,
+    };
+    noteHeldParts(run.accountBalance, run.partsHeld);
+    run.accountBalance["403b"] = {
+      structure: "roth_traditional",
+      traditional: 0,
+      roth: 0,
+    };
+    trackDepletions(run, 2042, 82);
+    expect(run.accountDepletions).toContainEqual({
+      category: "403b",
+      subType: "roth",
+      depletionYear: 2042,
+      depletionAge: 82,
+    });
+    expect(run.depletionTracked.has("403b_trad")).toBe(false);
   });
 });
 
 /** Category order as the config lists it; the second call adds nothing. */
 const PINNED_DEPLETIONS: ProjectionResult["accountDepletions"] = [
   {
-    category: "403b",
-    subType: "traditional",
-    depletionYear: 2040,
-    depletionAge: 80,
-  },
-  { category: "403b", subType: "roth", depletionYear: 2040, depletionAge: 80 },
-  {
     category: "ira",
     subType: "traditional",
     depletionYear: 2040,
     depletionAge: 80,
   },
-  { category: "ira", subType: "roth", depletionYear: 2040, depletionAge: 80 },
   {
     category: "hsa",
     subType: undefined,

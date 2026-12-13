@@ -2,20 +2,7 @@
 
 exports[`engine snapshot parity > fixture 1: standard dual-income household 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 30456087.82,
@@ -47,20 +34,7 @@ exports[`engine snapshot parity > fixture 1: standard dual-income household 1`] 
 
 exports[`engine snapshot parity > fixture 2: single person, no employer match 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 13561756.54,
@@ -92,20 +66,7 @@ exports[`engine snapshot parity > fixture 2: single person, no employer match 1`
 
 exports[`engine snapshot parity > fixture 3: all accounts maxed, overflow to brokerage 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 123785877.84,
@@ -138,18 +99,6 @@ exports[`engine snapshot parity > fixture 3: all accounts maxed, overflow to bro
 exports[`engine snapshot parity > fixture 4: retirement phase only (age > retirement age) 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 80,
@@ -192,56 +141,7 @@ exports[`engine snapshot parity > fixture 4: retirement phase only (age > retire
 
 exports[`engine snapshot parity > fixture 5: zero balances, zero contributions 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-    {
-      "category": "hsa",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": undefined,
-    },
-    {
-      "category": "brokerage",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": undefined,
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 0,
@@ -273,20 +173,7 @@ exports[`engine snapshot parity > fixture 5: zero balances, zero contributions 1
 
 exports[`engine snapshot parity > fixture 6: with contribution specs (per-account routing) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 30594142,
@@ -318,20 +205,7 @@ exports[`engine snapshot parity > fixture 6: with contribution specs (per-accoun
 
 exports[`engine snapshot parity > fixture 7: bracket filling routing mode 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 47722070.28,
@@ -363,20 +237,7 @@ exports[`engine snapshot parity > fixture 7: bracket filling routing mode 1`] = 
 
 exports[`engine snapshot parity > fixture 8: life change overrides — salary and budget mid-projection 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 35669835.21,
@@ -408,20 +269,7 @@ exports[`engine snapshot parity > fixture 8: life change overrides — salary an
 
 exports[`engine snapshot parity > fixture 9: decumulation override with reset:true reverts to defaults 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 30456087.82,
@@ -453,20 +301,7 @@ exports[`engine snapshot parity > fixture 9: decumulation override with reset:tr
 
 exports[`engine snapshot parity > fixture 10: bracket-filling withdrawal with rothBracketTarget on override 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 47722070.54,
@@ -498,20 +333,7 @@ exports[`engine snapshot parity > fixture 10: bracket-filling withdrawal with ro
 
 exports[`engine snapshot parity > fixture 11: waterfall withdrawal order — brokerage first 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 47943185.15,
@@ -544,18 +366,6 @@ exports[`engine snapshot parity > fixture 11: waterfall withdrawal order — bro
 exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
     {
       "category": "ira",
       "depletionAge": 70,
@@ -595,18 +405,6 @@ exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
 exports[`engine snapshot parity > fixture 13: asymmetric retirement ages — early retirement at 55 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 55,
-      "depletionYear": 2040,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 55,
-      "depletionYear": 2040,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 65,
@@ -657,26 +455,7 @@ exports[`engine snapshot parity > fixture 13: asymmetric retirement ages — ear
 
 exports[`engine snapshot parity > fixture 14: RMDs — birth year 1955 (RMD start age 73) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 68,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 68,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 68,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 1781257.17,
@@ -707,18 +486,6 @@ exports[`engine snapshot parity > fixture 14: RMDs — birth year 1955 (RMD star
 exports[`engine snapshot parity > fixture 15: RMDs — birth year 1965 (RMD start age 75) 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 62,
-      "depletionYear": 2027,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 62,
-      "depletionYear": 2027,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 77,
@@ -781,26 +548,7 @@ exports[`engine snapshot parity > fixture 15: RMDs — birth year 1965 (RMD star
 
 exports[`engine snapshot parity > fixture 16: RMD forces withdrawal above bracket-filling preference 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 70,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 70,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 70,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 3570432.44,
@@ -830,26 +578,7 @@ exports[`engine snapshot parity > fixture 16: RMD forces withdrawal above bracke
 
 exports[`engine snapshot parity > fixture 17: RMD + Roth conversion targeting 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 70,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 70,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 70,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 2011054.11,
@@ -885,18 +614,6 @@ exports[`engine snapshot parity > fixture 18: portfolio depletion — very low b
       "depletionAge": 65,
       "depletionYear": 2025,
       "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
     },
     {
       "category": "401k",
@@ -960,18 +677,6 @@ exports[`engine snapshot parity > fixture 19: brokerage-heavy portfolio — goal
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 60,
-      "depletionYear": 2050,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 60,
-      "depletionYear": 2050,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 71,
       "depletionYear": 2061,
@@ -1010,18 +715,6 @@ exports[`engine snapshot parity > fixture 19: brokerage-heavy portfolio — goal
 exports[`engine snapshot parity > fixture 20: catch-up contributions — age 50, 60–63 super catch-up 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2041,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2041,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 77,
@@ -1062,18 +755,6 @@ exports[`engine snapshot parity > fixture 21: SS torpedo — MFJ filing status 1
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 85,
       "depletionYear": 2050,
@@ -1112,18 +793,6 @@ exports[`engine snapshot parity > fixture 21: SS torpedo — MFJ filing status 1
 exports[`engine snapshot parity > fixture 22: SS torpedo — Single filing status 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 75,
@@ -1192,20 +861,7 @@ exports[`engine snapshot parity > fixture 22: SS torpedo — Single filing statu
 
 exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 25787834.75,
@@ -1237,20 +893,7 @@ exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security)
 
 exports[`engine snapshot parity > fixture 24: filing status absent — falls back to flat SS taxation 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 33454034.69,
@@ -1282,20 +925,7 @@ exports[`engine snapshot parity > fixture 24: filing status absent — falls bac
 
 exports[`engine snapshot parity > fixture 25: LTCG 0% zone — low income retiree stays in 0% bracket 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 1774210.95,
@@ -1326,18 +956,6 @@ exports[`engine snapshot parity > fixture 25: LTCG 0% zone — low income retire
 exports[`engine snapshot parity > fixture 26: LTCG 15%/20% zone — higher income retiree 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
     {
       "category": "brokerage",
       "depletionAge": 77,
@@ -1392,26 +1010,7 @@ exports[`engine snapshot parity > fixture 26: LTCG 15%/20% zone — higher incom
 
 exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filingStatus — converts from brokerage proceeds 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2035,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2035,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2035,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 4053910.41,
@@ -1444,24 +1043,6 @@ exports[`engine snapshot parity > fixture 27: Roth conversion enabled via filing
 exports[`engine snapshot parity > fixture 28: Roth conversion constrained near IRMAA cliff 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2027,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2027,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2027,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 85,
@@ -1501,18 +1082,6 @@ exports[`engine snapshot parity > fixture 28: Roth conversion constrained near I
 exports[`engine snapshot parity > fixture 29: Roth conversion + ACA subsidy window (pre-65) 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 55,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 55,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 62,
@@ -1583,30 +1152,6 @@ exports[`engine snapshot parity > fixture 30: Roth conversion skipped — zero b
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
-      "category": "brokerage",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": undefined,
-    },
-    {
       "category": "401k",
       "depletionAge": 77,
       "depletionYear": 2042,
@@ -1664,18 +1209,6 @@ exports[`engine snapshot parity > fixture 31: RMD + Roth conversion + IRMAA — 
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 72,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 72,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 78,
       "depletionYear": 2031,
@@ -1719,18 +1252,6 @@ exports[`engine snapshot parity > fixture 32: Guyton-Klinger — upper guardrail
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 72,
       "depletionYear": 2031,
@@ -1767,18 +1288,6 @@ exports[`engine snapshot parity > fixture 32: Guyton-Klinger — upper guardrail
 exports[`engine snapshot parity > fixture 33: Guyton-Klinger — lower guardrail triggers spending decrease 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
     {
       "category": "brokerage",
       "depletionAge": 67,
@@ -1847,18 +1356,6 @@ exports[`engine snapshot parity > fixture 34: Guyton-Klinger — a 1% return bel
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 70,
       "depletionYear": 2028,
@@ -1926,18 +1423,6 @@ exports[`engine snapshot parity > fixture 35: G-K with budget override in a loss
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 68,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 68,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 70,
       "depletionYear": 2027,
@@ -2003,20 +1488,7 @@ exports[`engine snapshot parity > fixture 35: G-K with budget override in a loss
 
 exports[`engine snapshot parity > fixture 36: Year-0 with real YTD contributions (baseYearContributions) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 30499798.59,
@@ -2048,20 +1520,7 @@ exports[`engine snapshot parity > fixture 36: Year-0 with real YTD contributions
 
 exports[`engine snapshot parity > fixture 37: routeFromSpecs with ContributionSpec[] (dominant production path) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 30456088.29,
@@ -2093,20 +1552,7 @@ exports[`engine snapshot parity > fixture 37: routeFromSpecs with ContributionSp
 
 exports[`engine snapshot parity > fixture 38: routeFromSpecs with salary-fraction specs + employer match 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 22275149.5,
@@ -2138,20 +1584,7 @@ exports[`engine snapshot parity > fixture 38: routeFromSpecs with salary-fractio
 
 exports[`engine snapshot parity > fixture 39: Individual account tracking through full projection 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 30046955.72,
@@ -2183,20 +1616,7 @@ exports[`engine snapshot parity > fixture 39: Individual account tracking throug
 
 exports[`engine snapshot parity > fixture 40: Simple mode — collapsed single-balance input (no filing status, no tax features) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2050,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2050,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 9373838.05,
@@ -2229,24 +1649,6 @@ exports[`engine snapshot parity > fixture 40: Simple mode — collapsed single-b
 exports[`engine snapshot parity > fixture 41: rothConversionTarget override via raw scan 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
     {
       "category": "brokerage",
       "depletionAge": 68,
@@ -2285,18 +1687,6 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 60,
-      "depletionYear": 2040,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 60,
-      "depletionYear": 2040,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 74,
       "depletionYear": 2054,
@@ -2334,20 +1724,7 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
 
 exports[`engine snapshot parity > fixture 43: High-income: RMD + SS + LTCG + Roth + IRMAA all active 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 73,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 73,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 95,
     "allAccountsBalance": 10099639.44,
@@ -2377,20 +1754,7 @@ exports[`engine snapshot parity > fixture 43: High-income: RMD + SS + LTCG + Rot
 
 exports[`engine snapshot parity > fixture 44: Brokerage ramp contribution across accumulation years 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 60,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 60,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 45257427.2,
@@ -2422,20 +1786,7 @@ exports[`engine snapshot parity > fixture 44: Brokerage ramp contribution across
 
 exports[`engine snapshot parity > fixture 45: perPersonSalaryOverrides with asymmetric salary changes 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2050,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2050,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 27958626.5,
@@ -2468,18 +1819,6 @@ exports[`engine snapshot parity > fixture 45: perPersonSalaryOverrides with asym
 exports[`engine snapshot parity > fixture 46: Catch-up: super catch-up ages 60-63 only 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2034,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2034,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 74,
@@ -2538,18 +1877,6 @@ exports[`engine snapshot parity > fixture 47: Waterfall withdrawal with rothBrac
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 79,
       "depletionYear": 2038,
@@ -2597,20 +1924,7 @@ exports[`engine snapshot parity > fixture 47: Waterfall withdrawal with rothBrac
 
 exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCaps active simultaneously 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 41623754.38,
@@ -2642,20 +1956,7 @@ exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCap
 
 exports[`engine snapshot parity > fixture 49: Override: reset: true followed by new override in later year 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 37042039.38,
@@ -2687,20 +1988,7 @@ exports[`engine snapshot parity > fixture 49: Override: reset: true followed by 
 
 exports[`engine snapshot parity > fixture 50: HSA with employer match 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 24712715.31,
@@ -2733,36 +2021,6 @@ exports[`engine snapshot parity > fixture 50: HSA with employer match 1`] = `
 exports[`engine snapshot parity > fixture 51: Zero-balance account category with active withdrawal routing 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "hsa",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": undefined,
-    },
-    {
-      "category": "brokerage",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": undefined,
-    },
     {
       "category": "401k",
       "depletionAge": 75,
@@ -2805,20 +2063,7 @@ exports[`engine snapshot parity > fixture 51: Zero-balance account category with
 
 exports[`engine snapshot parity > fixture 52: 3+ individual accounts with unequal balances in same category 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2055,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 90,
     "allAccountsBalance": 33261237.6,
@@ -2851,24 +2096,6 @@ exports[`engine snapshot parity > fixture 52: 3+ individual accounts with unequa
 exports[`engine snapshot parity > fixture 53: Waterfall withdrawal with explicit Roth preference + rothBracketTarget 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
     {
       "category": "401k",
       "depletionAge": 72,
@@ -2919,18 +2146,6 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 70,
       "depletionYear": 2029,
@@ -2974,18 +2189,6 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 70,
       "depletionYear": 2029,
@@ -3027,26 +2230,7 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
 
 exports[`engine snapshot parity > fixture 56: RMD excess above G-K spending (high traditional balance, low spending) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 95,
     "allAccountsBalance": 6136256.18,
@@ -3076,26 +2260,7 @@ exports[`engine snapshot parity > fixture 56: RMD excess above G-K spending (hig
 
 exports[`engine snapshot parity > fixture 57: RMD forces large withdrawal with G-K active (tests interaction) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 76,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 76,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 76,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 95,
     "allAccountsBalance": 2873482.09,
@@ -3126,18 +2291,6 @@ exports[`engine snapshot parity > fixture 57: RMD forces large withdrawal with G
 exports[`engine snapshot parity > fixture 58: Convergence loop with withdrawalAccountCaps active 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 67,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
     {
       "category": "brokerage",
       "depletionAge": 71,
@@ -3187,18 +2340,6 @@ exports[`engine snapshot parity > fixture 58: Convergence loop with withdrawalAc
 exports[`engine snapshot parity > fixture 59: decumulationAnnualExpenses + postRetirementInflationRate 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2040,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2040,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 72,
@@ -3269,18 +2410,6 @@ exports[`engine snapshot parity > fixture 60: traditionalFallbackRate with diffe
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2035,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2035,
-      "subType": "roth",
-    },
-    {
       "category": "brokerage",
       "depletionAge": 65,
       "depletionYear": 2035,
@@ -3319,18 +2448,6 @@ exports[`engine snapshot parity > fixture 60: traditionalFallbackRate with diffe
 exports[`engine snapshot parity > fixture 61: Two-person household with age gap crossing 65 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2027,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2027,
-      "subType": "roth",
-    },
     {
       "category": "brokerage",
       "depletionAge": 67,
@@ -3377,18 +2494,6 @@ exports[`engine snapshot parity > fixture 62: Negative salaryGrowthRate with mul
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2040,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2040,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 77,
       "depletionYear": 2052,
@@ -3427,18 +2532,6 @@ exports[`engine snapshot parity > fixture 62: Negative salaryGrowthRate with mul
 exports[`engine snapshot parity > fixture 63: high-income single earner $250k (single-filer thresholds) 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2050,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2050,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 83,
@@ -3479,18 +2572,6 @@ exports[`engine snapshot parity > fixture 64: pre-retiree age 60 at the accumula
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 84,
       "depletionYear": 2049,
@@ -3529,24 +2610,6 @@ exports[`engine snapshot parity > fixture 64: pre-retiree age 60 at the accumula
 exports[`engine snapshot parity > fixture 65: qcdMaximize fully covers a modest RMD (no taxable distribution forced) 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
     {
       "category": "brokerage",
       "depletionAge": 78,
@@ -3589,38 +2652,7 @@ exports[`engine snapshot parity > fixture 65: qcdMaximize fully covers a modest 
 
 exports[`engine snapshot parity > fixture 66: qcdMaximize capped below a large RMD — remainder still forces a taxable distribution + reinvested excess 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "hsa",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": undefined,
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 78,
     "allAccountsBalance": 7065386.78,
@@ -3650,38 +2682,7 @@ exports[`engine snapshot parity > fixture 66: qcdMaximize capped below a large R
 
 exports[`engine snapshot parity > fixture 67: same as fixture 66 but rmdExcessHandling='spend' — lower end balance, by design 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "hsa",
-      "depletionAge": 75,
-      "depletionYear": 2025,
-      "subType": undefined,
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 78,
     "allAccountsBalance": 6587825.01,
@@ -3711,38 +2712,7 @@ exports[`engine snapshot parity > fixture 67: same as fixture 66 but rmdExcessHa
 
 exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-RMD without enableRothConversions set (self-contained toggle) 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "hsa",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": undefined,
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 80,
     "allAccountsBalance": 4433839.59,
@@ -3772,38 +2742,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
 
 exports[`engine snapshot parity > fixture 69: same household with rmdSmoothingEnabled=false — no pre-RMD conversions, and a measurably LARGER RMD at age 75 than fixture 68 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": "roth",
-    },
-    {
-      "category": "hsa",
-      "depletionAge": 65,
-      "depletionYear": 2025,
-      "subType": undefined,
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 80,
     "allAccountsBalance": 5214719.24,
@@ -3833,32 +2772,7 @@ exports[`engine snapshot parity > fixture 69: same household with rmdSmoothingEn
 
 exports[`engine snapshot parity > fixture 70: rateSeededDecumulationYear1 seeds year 1 from withdrawalRate x balance, ignoring the stated budget 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 75,
     "allAccountsBalance": 3026735.68,
@@ -3890,32 +2804,7 @@ exports[`engine snapshot parity > fixture 70: rateSeededDecumulationYear1 seeds 
 
 exports[`engine snapshot parity > fixture 71: rateSeededDecumulationYear1 omitted is byte-identical to today's budget-seeded behavior 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "401k",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "roth",
-    },
-    {
-      "category": "ira",
-      "depletionAge": 65,
-      "depletionYear": 2030,
-      "subType": "traditional",
-    },
-  ],
+  "accountDepletions": [],
   "finalYear": {
     "age": 75,
     "allAccountsBalance": 4081175.59,

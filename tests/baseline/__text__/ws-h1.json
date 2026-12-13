@@ -1,24 +1,6 @@
 {
  "accountDepletions": [
   {
-   "category": "403b",
-   "subType": "traditional"
-  },
-  {
-   "category": "403b",
-   "subType": "roth"
-  },
-  {
-   "category": "ira",
-   "subType": "traditional"
-  },
-  {
-   "category": "hsa"
-  },
-  {
-   "category": "brokerage"
-  },
-  {
    "category": "401k",
    "subType": "traditional"
   },

@@ -9,28 +9,6 @@
   "result": {
    "mcResult": {
     "deterministicProjection": {
-     "accountDepletions": [
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "ira",
-       "subType": "roth"
-      }
-     ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
@@ -7790,28 +7768,6 @@
   "result": {
    "mcResult": {
     "deterministicProjection": {
-     "accountDepletions": [
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "ira",
-       "subType": "roth"
-      }
-     ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
@@ -15857,28 +15813,6 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
-    "accountDepletions": [
-     {
-      "category": "401k",
-      "subType": "roth"
-     },
-     {
-      "category": "403b",
-      "subType": "traditional"
-     },
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "ira",
-      "subType": "traditional"
-     },
-     {
-      "category": "ira",
-      "subType": "roth"
-     }
-    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {

@@ -15,24 +15,6 @@
     "deterministicProjection": {
      "accountDepletions": [
       {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "hsa"
-      },
-      {
-       "category": "brokerage"
-      },
-      {
        "category": "401k",
        "subType": "traditional"
       },
@@ -8045,28 +8027,6 @@
     "deterministicProjection": {
      "accountDepletions": [
       {
-       "category": "401k",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "hsa"
-      },
-      {
-       "category": "brokerage"
-      },
-      {
        "category": "ira",
        "subType": "roth"
       },
@@ -15761,24 +15721,6 @@
       {
        "category": "401k",
        "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "hsa"
-      },
-      {
-       "category": "brokerage"
       },
       {
        "category": "ira",
@@ -23976,24 +23918,6 @@
   "result": {
    "deterministicProjection": {
     "accountDepletions": [
-     {
-      "category": "403b",
-      "subType": "traditional"
-     },
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "ira",
-      "subType": "traditional"
-     },
-     {
-      "category": "hsa"
-     },
-     {
-      "category": "brokerage"
-     },
      {
       "category": "401k",
       "subType": "traditional"

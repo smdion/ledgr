@@ -170,54 +170,75 @@ export function takeBackExcess(
 // Depletion Tracking
 // ---------------------------------------------------------------------------
 
-/**
- * Track per-account depletions (first year each sub-bucket hits zero).
- * Mutates `depletionTracked` and `accountDepletions` in place.
- */
-export function trackDepletions(
-  accountBalance: AccountBalances,
-  depletionTracked: Set<string>,
-  accountDepletions: ProjectionResult["accountDepletions"],
-  year: number,
-  age: number,
-): void {
-  for (const cat of getAllCategories()) {
+type CategoryPart = {
+  key: string;
+  category: AccountCategory;
+  subType?: "traditional" | "roth";
+  balance: number;
+};
+
+/** Each category's parts as depletion reads them: a Roth/Traditional
+ *  category's two sides, any other category whole. */
+function categoryParts(accountBalance: AccountBalances): CategoryPart[] {
+  return getAllCategories().flatMap((cat): CategoryPart[] => {
     const balance = accountBalance[cat];
-    const checks: {
-      key: string;
-      category: AccountCategory;
-      subType?: "traditional" | "roth";
-      balance: number;
-    }[] = [];
-    if (balance.structure === "roth_traditional") {
-      checks.push({
+    if (balance.structure !== "roth_traditional")
+      return [{ key: cat, category: cat, balance: balance.balance }];
+    return [
+      {
         key: `${cat}_trad`,
         category: cat,
         subType: "traditional",
         balance: balance.traditional,
-      });
-      checks.push({
+      },
+      {
         key: `${cat}_roth`,
         category: cat,
         subType: "roth",
         balance: balance.roth,
-      });
-    } else if (balance.structure === "single_bucket") {
-      checks.push({ key: cat, category: cat, balance: balance.balance });
-    } else {
-      checks.push({ key: cat, category: cat, balance: balance.balance });
-    }
-    for (const check of checks) {
-      if (check.balance <= 0 && !depletionTracked.has(check.key)) {
-        depletionTracked.add(check.key);
-        accountDepletions.push({
-          category: check.category,
-          subType: check.subType,
-          depletionYear: year,
-          depletionAge: age,
-        });
-      }
-    }
+      },
+    ];
+  });
+}
+
+/** Adds to `partsHeld` each category part holding money now. */
+export function noteHeldParts(
+  accountBalance: AccountBalances,
+  partsHeld: Set<string>,
+): void {
+  for (const part of categoryParts(accountBalance))
+    if (part.balance > 0) partsHeld.add(part.key);
+}
+
+/** The run's depletion record: the parts that have held money, the parts
+ *  already recorded as emptied, and the record. */
+type DepletionRun = {
+  accountBalance: AccountBalances;
+  partsHeld: Set<string>;
+  depletionTracked: Set<string>;
+  accountDepletions: ProjectionResult["accountDepletions"];
+};
+
+/**
+ * Records the first year each part that has held money is at or below $0;
+ * a part that never held money is never emptied. Mutates `run` in place.
+ */
+export function trackDepletions(
+  run: DepletionRun,
+  year: number,
+  age: number,
+): void {
+  noteHeldParts(run.accountBalance, run.partsHeld);
+  for (const part of categoryParts(run.accountBalance)) {
+    if (part.balance > 0 || !run.partsHeld.has(part.key)) continue;
+    if (run.depletionTracked.has(part.key)) continue;
+    run.depletionTracked.add(part.key);
+    run.accountDepletions.push({
+      category: part.category,
+      subType: part.subType,
+      depletionYear: year,
+      depletionAge: age,
+    });
   }
 }
 

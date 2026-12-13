@@ -4,18 +4,6 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > const
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 77,
       "depletionYear": 2037,
@@ -87,18 +75,6 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > const
 exports[`engine snapshots by withdrawal strategy (pins current behavior) > endowment: pins current behavior 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 76,
@@ -172,18 +148,6 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > forgo
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 82,
       "depletionYear": 2042,
@@ -250,18 +214,6 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > rmd_s
 {
   "accountDepletions": [
     {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
-    {
       "category": "401k",
       "depletionAge": 82,
       "depletionYear": 2042,
@@ -326,20 +278,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > rmd_s
 
 exports[`engine snapshots by withdrawal strategy (pins current behavior) > spending_decline: pins current behavior 1`] = `
 {
-  "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
-  ],
+  "accountDepletions": [],
   "retirementDepletionYear": null,
   "sustainableWithdrawal": 76898.3,
   "warningCount": 1,
@@ -381,18 +320,6 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > spend
 exports[`engine snapshots by withdrawal strategy (pins current behavior) > vanguard_dynamic: pins current behavior 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 75,
@@ -471,18 +398,6 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > vangu
 exports[`engine snapshots by withdrawal strategy (pins current behavior) > vpw: pins current behavior 1`] = `
 {
   "accountDepletions": [
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "traditional",
-    },
-    {
-      "category": "403b",
-      "depletionAge": 66,
-      "depletionYear": 2026,
-      "subType": "roth",
-    },
     {
       "category": "401k",
       "depletionAge": 77,

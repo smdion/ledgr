@@ -80,17 +80,12 @@ describe("chat eval: the tools send what the pages show", () => {
     });
   });
 
-  // The engine records every account type at $0, ones the household never held included.
-  it(
-    "the accounts emptied are ones the household holds",
-    { todo: true },
-    async () => {
-      const { answers } = await ask(named("rates"));
-      // The household holds one 401(k).
-      for (const row of rows(answers.project_retirement, "accountsEmptied"))
-        expect(at(row, "category")).toBe("401k");
-    },
-  );
+  it("the accounts emptied are ones the household holds", async () => {
+    const { answers } = await ask(named("rates"));
+    // The household holds one 401(k).
+    for (const row of rows(answers.project_retirement, "accountsEmptied"))
+      expect(at(row, "category")).toBe("401k");
+  });
 
   it("a budget that isn't set up says so and names its page", async () => {
     const { answers } = await ask(named("not-set-up"));

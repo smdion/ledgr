@@ -1,22 +1,4 @@
 {
- "accountDepletions": [
-  {
-   "category": "401k",
-   "subType": "roth"
-  },
-  {
-   "category": "403b",
-   "subType": "traditional"
-  },
-  {
-   "category": "403b",
-   "subType": "roth"
-  },
-  {
-   "category": "ira",
-   "subType": "traditional"
-  }
- ],
  "holdsRealAccount": true,
  "projectionByYear": [
   {

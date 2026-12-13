@@ -14,24 +14,6 @@
     "deterministicProjection": {
      "accountDepletions": [
       {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "ira",
-       "subType": "roth"
-      },
-      {
-       "category": "hsa"
-      },
-      {
-       "category": "brokerage"
-      },
-      {
        "category": "401k",
        "subType": "traditional"
       },
@@ -3046,24 +3028,6 @@
    "mcResult": {
     "deterministicProjection": {
      "accountDepletions": [
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      },
-      {
-       "category": "ira",
-       "subType": "roth"
-      },
-      {
-       "category": "hsa"
-      },
-      {
-       "category": "brokerage"
-      },
       {
        "category": "401k",
        "subType": "traditional"
@@ -6084,26 +6048,6 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
-    "accountDepletions": [
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "ira",
-      "subType": "traditional"
-     },
-     {
-      "category": "ira",
-      "subType": "roth"
-     },
-     {
-      "category": "hsa"
-     },
-     {
-      "category": "brokerage"
-     }
-    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {

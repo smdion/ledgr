@@ -554,7 +554,7 @@ export type ProjectionResult = RunAccountFacts & {
   /** Stated retirement need (decumulationAnnualExpenses) inflated to the first decumulation year,
    *  before any strategy adjusts it; null when the plan never retires. Checks spending against real need. */
   firstDecumulationYearStatedNeed: number | null;
-  /** Per-account depletion tracking: first year each account category hits zero. */
+  /** The first year each account part that has held money is at or below $0. */
   accountDepletions: {
     category: AccountCategory;
     subType?: "traditional" | "roth";

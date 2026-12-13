@@ -91,8 +91,7 @@ export function settleYearDraws(
   flow: Omit<DecumulationFlow, "conversion">,
 ) {
   const { indAccounts, indKey } = ctx;
-  const { accountBalance, indBalance, brokBasis } = state;
-  const { depletionTracked, accountDepletions } = state;
+  const { indBalance, brokBasis } = state;
   const { config, year, age } = thisYear;
   const { afterTaxNeed, irmaa, ssSurplus } = flow.need;
   // Each account's draw (distributeYearDraws, on copies) lands.
@@ -125,14 +124,7 @@ export function settleYearDraws(
   // The categories from the parts before the depletions read them.
   refreshViews(ctx, state);
 
-  // Track per-account depletions
-  trackDepletions(
-    accountBalance,
-    depletionTracked,
-    accountDepletions,
-    year,
-    age,
-  );
+  trackDepletions(state, year, age);
 
   return excess;
 }

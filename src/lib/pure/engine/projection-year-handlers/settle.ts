@@ -14,6 +14,7 @@ import {
 } from "../../accounts/account-balance";
 import { categorySide, type CategorySide } from "../../accounts/category-side";
 import { sliceKey } from "../category-slices";
+import { noteHeldParts } from "../balance-deduction";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** A flow's end, where every track (tax buckets, categories, account parts
@@ -34,13 +35,14 @@ export type SettledPoint =
   | "decumulation.beforeReconcile";
 
 /** Called once at each settled point of every year: the views refreshed from
- *  the account parts (`refreshViews`). */
+ *  the account parts (`refreshViews`), and the parts holding money noted. */
 export function settle(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   _point: SettledPoint,
 ) {
   refreshViews(ctx, state);
+  noteHeldParts(state.accountBalance, state.partsHeld);
 }
 
 /** Each category side refreshed from its account parts ($0 with none), then

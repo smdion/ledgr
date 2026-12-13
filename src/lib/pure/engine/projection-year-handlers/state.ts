@@ -2,6 +2,7 @@
  * buildProjectionState — initializes mutable projection state.
  */
 import { seedBrokerageBasis } from "../brokerage-basis";
+import { noteHeldParts } from "../balance-deduction";
 import type { ProjectionInput } from "../types/projection-result";
 import { isTaxFreeBucket } from "../../../config/account-types";
 import { openingTotals } from "../../accounts/opening-totals";
@@ -37,6 +38,8 @@ export function buildProjectionState(
   // Running balances: the per-category balances and the tax buckets the
   // opening parts hold (the one starting input).
   const { accountBalance, balances } = openingTotals(input.individualAccounts);
+  const partsHeld = new Set<string>();
+  noteHeldParts(accountBalance, partsHeld);
 
   // RMD tracking: prior year-end Traditional balance (used to compute RMD for current year)
   // Initialized from starting balances -- sum of all Traditional (pre-tax) across accounts.
@@ -110,6 +113,7 @@ export function buildProjectionState(
     retirementDepletionYear: null,
     retirementDepletionAge: null,
     accountDepletions: [],
+    partsHeld,
     depletionTracked: new Set<string>(),
     projectionByYear: [],
   };
