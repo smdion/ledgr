@@ -195,11 +195,11 @@ function AccountHeader({
   );
 }
 
-/** "+1.2%" in amber when it's more than 5 points off, faint otherwise. */
-function Drift({ drift }: { drift: number }) {
+/** "+1.2%" in amber when the line is outside the 5/25 rebalance band, faint otherwise. */
+function Drift({ drift, outside }: { drift: number; outside: boolean }) {
   if (Math.abs(drift) < NEGLIGIBLE_SHARE) return null;
   return (
-    <span className={Math.abs(drift) > 0.05 ? "text-amber-600" : "text-faint"}>
+    <span className={outside ? "text-amber-600" : "text-faint"}>
       {" "}
       ({drift > 0 ? "+" : ""}
       {formatPercent(drift, 1)})
@@ -209,7 +209,7 @@ function Drift({ drift }: { drift: number }) {
 
 function MixBarRow({
   label,
-  line: { share: pct, targetPct: target, drift },
+  line: { share: pct, targetPct: target, drift, outsideBand },
   color,
   note,
   expanded,
@@ -225,9 +225,8 @@ function MixBarRow({
   onToggle?: () => void;
   children?: React.ReactNode;
 }) {
-  // Off target by more than the drift that turns amber: the same left rail
-  // as a milestone that's behind.
-  const off = drift !== null && Math.abs(drift) > 0.05;
+  // Outside the rebalance band: the same left rail as a milestone that's behind.
+  const off = outsideBand;
   return (
     <div
       className={`border-l-2 pl-2 text-xs ${off ? "border-l-amber-500" : "border-l-transparent"}`}
@@ -254,7 +253,7 @@ function MixBarRow({
             <>
               {" "}
               vs {formatPercent(target, 0)} target
-              <Drift drift={drift} />
+              <Drift drift={drift} outside={outsideBand} />
             </>
           ) : (
             note && <span className="text-faint"> · {note}</span>
