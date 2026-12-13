@@ -28,7 +28,6 @@ const UNTESTED_KNOWN = [
   "accounts/portfolio-labels.ts",
   "advice/milestones/custom-goals.ts",
   "advice/milestones/financial-order-of-operations.ts",
-  "advice/milestones/habits.ts",
   "advice/milestones/journey.ts",
   "advice/milestones/milestones.types.ts",
   "advice/milestones/wealth.ts",

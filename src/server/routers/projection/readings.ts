@@ -11,6 +11,7 @@ import {
 } from "../../trpc";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
+import { emergencyFundReading } from "@/server/services/readings/emergency-fund";
 import {
   MERCHANT_SEARCH_MAX,
   merchantSearchable,
@@ -82,5 +83,10 @@ export const readingsRouter = createTRPCRouter({
     /** Each person's paycheck and the household's tax under the active profiles, with each
      *  person's contributions per account, through payroll and outside it. */
     getPaycheck: protectedProcedure.query(({ ctx }) => paycheckReading(ctx)),
+    /** Money to reach in an emergency: the emergency fund and its months, the savings goals,
+     *  cash, and Retirement and Portfolio money apart. No page reads it yet. */
+    getEmergencyFund: protectedProcedure.query(({ ctx }) =>
+      emergencyFundReading(ctx),
+    ),
   }),
 });

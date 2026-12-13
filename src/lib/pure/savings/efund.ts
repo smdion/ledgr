@@ -9,6 +9,10 @@ import { safeDivide } from "../../utils/math";
 /** The target, in months, for an emergency fund goal that stores none. */
 export const DEFAULT_EFUND_MONTHS = 4;
 
+/** The months the Financial Checkup counts: with self-loans repaid. Null with no goal. */
+export const checkupMonthsOf = (efund: EFundResult | null) =>
+  efund ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered) : null;
+
 export function calculateEFund(input: EFundInput): EFundResult {
   const warnings: string[] = [];
   const {

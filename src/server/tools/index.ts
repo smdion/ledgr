@@ -3,6 +3,7 @@ import { assetMix } from "./asset-mix-tool";
 import { explainCalculationTool } from "./explain-calculation";
 import { budget, netWorthHistory, paycheck } from "./household-tools";
 import { coastFire } from "./coast-fire-tool";
+import { emergencyFund } from "./emergency-fund-tool";
 import { createToolRegistry } from "./registry";
 import { projectRetirement } from "./retirement-tools";
 import { savingsRate } from "./savings-rate-tool";
@@ -23,5 +24,6 @@ export const chatTools = createToolRegistry([
   savingsRate,
   merchantSpending,
   assetMix,
+  emergencyFund,
   explainCalculationTool,
 ]);

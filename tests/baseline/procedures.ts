@@ -257,6 +257,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   // The saved switches over the projected year, as the chat reads it.
   { path: "projection.readings.getSavingsRate" },
   { path: "projection.readings.getPaycheck" },
+  { path: "projection.readings.getEmergencyFund" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },

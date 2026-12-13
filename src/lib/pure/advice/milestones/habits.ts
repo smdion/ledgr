@@ -229,7 +229,7 @@ export function saveRaises(input: MilestoneInput): MilestoneResult {
 
 export function emergencyFund(
   id: "emergencyFund" | "foo4",
-  input: MilestoneInput,
+  input: Pick<MilestoneInput, "efundMonths" | "efundEssentialMonthly">,
 ): MilestoneResult {
   const months = input.efundMonths;
   if (months === null) {

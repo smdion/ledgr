@@ -25,6 +25,7 @@ import type { CompositionBucket } from "@/lib/config/enum-values";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { EFundResult } from "@/lib/pure/savings/efund.types";
+import { checkupMonthsOf } from "@/lib/pure/savings/efund";
 import {
   householdSavings,
   householdTotalCompensation,
@@ -621,9 +622,7 @@ export function buildMilestoneInput(raw: {
     match,
     limits,
     retirementUnlimited,
-    efundMonths: efund
-      ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered)
-      : null,
+    efundMonths: checkupMonthsOf(efund),
     efundEssentialMonthly: efund ? efund.essentialMonthlyExpenses : null,
     mortgage,
     holdings: raw.holdings ? milestoneHoldings(raw.holdings) : null,
