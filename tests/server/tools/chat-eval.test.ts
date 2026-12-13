@@ -96,6 +96,18 @@ describe("chat eval: the tools send what the pages show", () => {
     });
   });
 
+  it("the couple's 401(k) comes out of Alex's paycheck, as the Paycheck page shows", async () => {
+    const { answers, page } = await ask(named("contribution-rate"));
+    const [alex] = (await page.paycheck.computeSummary({})).people;
+    const shown = alex?.paycheck?.preTaxDeductions ?? [];
+    expect(shown.map((d) => d.amount)).toEqual([expect.any(Number)]);
+    expect(shown[0]?.amount).toBeGreaterThan(0);
+    const [sent] = rows(answers.paycheck, "people");
+    expect(at(sent, "perCheck.preTaxDeductions")).toEqual(
+      shown.map(({ name, amount }) => ({ name: { untrusted: name }, amount })),
+    );
+  });
+
   it("the accounts emptied are ones the household holds", async () => {
     const { answers } = await ask(named("rates"));
     // The household holds one 401(k).

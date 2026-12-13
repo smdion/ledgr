@@ -101,10 +101,17 @@ function accounts(db: Db, retirement: number, portfolio: number) {
   return retirementId;
 }
 
-/** 401(k) saving of 10% of salary, in the active Contribution profile. */
-function saving(db: Db, personId: number, performanceAccountId: number) {
+/** 401(k) saving of 10% of salary through the job's payroll, in the active Contribution
+ *  profile. An account with no job is paid outside payroll. */
+function saving(
+  db: Db,
+  personId: number,
+  jobId: number,
+  performanceAccountId: number,
+) {
   const account = seedContributionAccount(db, {
     personId,
+    jobId,
     performanceAccountId,
   });
   const profileId = seedContributionProfile(db, {
@@ -188,12 +195,12 @@ export async function couple(
   retirementMoney = RETIREMENT_MONEY,
 ) {
   const alex = person(db, ALEX, true);
-  seedJob(db, alex, { annualSalary: "120000" });
+  const job = seedJob(db, alex, { annualSalary: "120000" });
   const sam = person(db, SAM, false);
   seedJob(db, sam, { annualSalary: "80000", employerName: "OtherCo" });
   budget(db);
   const account = accounts(db, retirementMoney, PORTFOLIO_MONEY);
-  saving(db, alex, account);
+  saving(db, alex, job, account);
   const profile = plan(db, alex, settings);
   await seedRetirementProfilePerson(db, profile, sam, {
     retirementAge: SAM.retiresAt,
