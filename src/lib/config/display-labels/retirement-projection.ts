@@ -174,7 +174,7 @@ export const anchorRateText = (
 
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
-  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on the Retirement page.`;
+  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on Profiles → Retirement.`;
 
 /** The note for budget figures typed for years before the projection's first year: it never
  *  spends them. */

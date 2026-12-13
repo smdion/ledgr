@@ -178,7 +178,7 @@ function LivingCostsCardImpl() {
       <Card title="Living Costs" href={!budget ? "/budget" : "/paycheck"}>
         <p className="text-faint text-sm">
           {!budget
-            ? "Create a budget profile to compare spending against recommended ranges."
+            ? "Add or activate a budget profile to compare spending against recommended ranges."
             : "Add a job on the Paycheck page to calculate living cost ratios."}
         </p>
       </Card>

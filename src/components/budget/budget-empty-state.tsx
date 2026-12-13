@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The Budget page with no profile to show: the profile list itself, so a
- * profile is created or activated here.
+ * No budget profile to show (the Budget page, and Profiles → Savings): the
+ * profile list itself, so a profile is created or activated here.
  */
 
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";

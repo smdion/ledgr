@@ -60,7 +60,7 @@ export function BrokerageContent() {
           title="Brokerage Projection"
           subtitle="Non-retirement investment accounts"
         />
-        <EmptyState message="No projection data available. Configure contribution accounts in Settings." />
+        <EmptyState message="No projection data available. Set up retirement settings on Profiles → Retirement; return rates are in Settings." />
       </div>
     );
   }

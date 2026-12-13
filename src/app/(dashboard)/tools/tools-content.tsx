@@ -504,7 +504,7 @@ export function ToolsContent() {
           </div>
         ) : (
           <p className="text-muted text-sm">
-            No active budget profile found. Create a budget profile first.
+            This needs a budget profile and retirement settings (Profiles page).
           </p>
         )}
       </Card>

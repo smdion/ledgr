@@ -125,7 +125,7 @@ export function RetirementProfileManager({
     );
   }
   // No profiles until the first retirement settings are saved;
-  // RetirementProfileTab shows its own EmptyState until then.
+  // RetirementProfileTab offers that first save until then.
   if (!profiles || profiles.length === 0) return null;
 
   const canDeleteAny = profiles.length > 1;

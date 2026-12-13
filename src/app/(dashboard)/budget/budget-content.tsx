@@ -91,8 +91,7 @@ export function BudgetContent({
   const { data: allProfiles } = useBudgetProfilesList();
   const activeProfileId = allProfiles?.find((p) => p.isActive)?.id ?? null;
   const [viewingProfileId, setViewingProfileId] = useState<number | null>(null);
-  // Single shared resolution for both the Budget tab and Savings tab — see
-  // useEffectiveProfileId's docblock for why this must not be two independent calls.
+  // One resolution, shared by the Budget and Savings tabs.
   const { profileId: displayProfileId } = useEffectiveProfileId("budget", {
     validIds: allProfiles?.map((p) => p.id),
     localSelection: viewingProfileId,
@@ -163,8 +162,7 @@ export function BudgetContent({
   } = useBudgetItemMutations({ selectedColumnRef });
 
   // ---- Local UI state ----
-  // Profiles: the tab follows the URL (?tab=), so links and the back button
-  // land on the right tab. Budget has one view.
+  // Profiles' tab follows the URL (?tab=), for links and Back. Budget has none.
   const searchParams = useSearchParams();
   const router = useRouter();
   const urlTab = searchParams.get("tab");
@@ -176,13 +174,11 @@ export function BudgetContent({
   const syncPreview = useBudgetSyncPreview();
   const previewPlan = syncPreview.open?.plan ?? null;
   const previewItems = previewPlan && syncPreviewItems(previewPlan);
-  // Retirement tab's "view without activating" selection, lifted here so the
-  // list and detail halves agree on the profile shown.
+  // Retirement tab's "view without activating" pick, shared by its two halves.
   const [viewingRetirementProfileId, setViewingRetirementProfileId] = useState<
     number | null
   >(null);
-  // RetirementProfileTab needs the RESOLVED id (raw click state is null until
-  // a click), computed the same way RetirementProfileManager highlights rows.
+  // The tab needs the resolved id, as the manager highlights rows.
   const { data: retirementProfilesForResolve } =
     trpc.retirement.retirementProfiles.list.useQuery();
   const [activeRetirementProfileId] = useActiveRetirementProfile();
@@ -292,7 +288,7 @@ export function BudgetContent({
       />
     );
   }
-  if (!summary.data?.result) {
+  if (!summary.data?.result && section === "budget") {
     return (
       <div>
         <PageHeader title="Budget" />
@@ -531,6 +527,9 @@ export function BudgetContent({
 
         {activeTab === "savings" && hasPermission(user, "savings") && (
           <CardBoundary title="Savings Profiles">
+            {allProfiles?.length === 0 && (
+              <BudgetEmptyState onSelectProfile={setViewingProfileId} />
+            )}
             <SavingsAllocationPanel
               canEdit={hasPermission(user, "savings")}
               locked={!editMode}

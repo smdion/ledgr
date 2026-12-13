@@ -146,7 +146,7 @@ describe("LivingCostsCard load", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(queryRefetch("budget.computeActiveSummary")).toHaveBeenCalled();
-    expect(screen.queryByText(/Create a budget profile/)).toBeNull();
+    expect(screen.queryByText(/activate a budget profile/)).toBeNull();
   });
 });
 

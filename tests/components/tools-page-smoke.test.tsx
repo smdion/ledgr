@@ -21,6 +21,7 @@ vi.mock("@/lib/hooks/use-debounced-value", () => ({
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin" }),
   isAdmin: () => true,
+  canTakeStep: () => () => true,
 }));
 
 vi.mock("@/components/ui/page-header", () => ({
@@ -219,13 +220,26 @@ describe("ToolsPage smoke", () => {
     render(<ToolsContent />);
 
     expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
-    expect(screen.getByText(/budget profile first/i)).toBeInTheDocument();
+    expect(screen.getByText(/This needs a budget profile/)).toBeInTheDocument();
     // No profile id stands in for the missing one: neither query runs.
     for (const path of [
       "projection.computeRelocationAnalysis",
       "projection.computeRelocationFiProjection",
     ] as const)
       expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
+  });
+
+  it("with a budget profile and no analysis, it names retirement settings too", async () => {
+    setQuery("projection.computeRelocationAnalysis", {
+      result: null,
+      budgetInfo: null,
+    });
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    expect(screen.getByText(/retirement settings/)).toBeTruthy();
+    expect(screen.queryByText(/Create a budget profile first/i)).toBeNull();
   });
 
   it.each([

@@ -66,7 +66,7 @@ export const settingsProcedures = {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message:
-              "No retirement settings for this person yet — open the Retirement page first.",
+              "No retirement settings for this person yet — open Profiles → Retirement first.",
           });
         }
         return row;

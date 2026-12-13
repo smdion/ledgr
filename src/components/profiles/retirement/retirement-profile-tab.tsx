@@ -18,7 +18,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
-import { EmptyState } from "@/components/ui/empty-state";
+import { RetirementSetup } from "@/components/retirement/retirement-setup";
 import { HelpTip } from "@/components/ui/help-tip";
 import { IRS_LIMIT_GROWTH_RATE } from "@/lib/constants";
 import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
@@ -266,12 +266,7 @@ export function RetirementProfileTab({
   }
 
   if (!data || !("settings" in data)) {
-    return (
-      <EmptyState
-        message="No retirement data available."
-        hint="Configure retirement settings (age, return rates, contribution strategy) in Settings to see projections."
-      />
-    );
+    return <RetirementSetup />;
   }
 
   const { settings, returnRateSummary, perPersonSettings, selectedScenario } =

@@ -21,10 +21,12 @@ import {
 } from "@/server/services/profiles/first-retirement-profile";
 import { retirementRouter } from "@/server/routers/retirement";
 import { settingsRouter } from "@/server/routers/settings";
+import { projectionRouter } from "@/server/routers/projection";
 
 const createTestCaller = createTestCallerFor({
   retirement: retirementRouter,
   settings: settingsRouter,
+  projection: projectionRouter,
 });
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
@@ -104,6 +106,20 @@ describe("first Retirement profile", () => {
         [partner, 65, 95],
       ].sort(),
     );
+  });
+
+  it("the tab's first save, with no raise rate, gives a projection its settings", async () => {
+    const before = await ctx.caller.projection.getProjectionMetadata({});
+    expect("settings" in before).toBe(false);
+    await ctx.caller.retirement.retirementSettings.upsert({
+      personId: primary,
+      retirementAge: 62,
+      endAge: 93,
+      returnAfterRetirement: "0.07",
+      annualInflation: "0.03",
+    });
+    const after = await ctx.caller.projection.getProjectionMetadata({});
+    expect("settings" in after && after.settings.retirementAge).toBe(62);
   });
 
   it("repeated saves keep one profile and write into it", async () => {

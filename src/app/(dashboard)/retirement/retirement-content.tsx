@@ -17,7 +17,7 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -154,12 +154,7 @@ export function RetirementContent() {
   }
 
   if (!data || !("settings" in data)) {
-    return (
-      <EmptyState
-        message="No retirement data available."
-        hint="Configure retirement settings (age, return rates, contribution strategy) in Settings to see projections."
-      />
-    );
+    return <NoRetirementData />;
   }
 
   const { settings, people: peopleLookup, perPersonSettings } = data;

@@ -106,7 +106,7 @@ export function TaxOptimizationContent() {
         <PageHeader title="Roth & conversions" />
         <EmptyState
           message="No retirement projection yet"
-          hint="Set retirement age, return rates, and a Retirement budget on the Retirement page — the conversion and withdrawal-strategy tools need a projection to optimise against."
+          hint="Set up retirement settings and a Retirement budget on Profiles → Retirement — the conversion and withdrawal-strategy tools need a projection to optimise against."
         />
       </div>
     );

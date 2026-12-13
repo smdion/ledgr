@@ -56,7 +56,7 @@ const rateWithin = (min: number, max: number) =>
 export const retirementSettingsInput = z.object({
   personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
-   *  Omitted only by API callers without profiles; UI call sites always send it. */
+   *  Omitted by the UI's first save (no profile yet) and by API callers without profiles. */
   profileId: zId.nullable().optional(),
   /** These four are sent only when edited, so a stored value outside its range
    *  can't refuse another field's save. A new row must send them. */
