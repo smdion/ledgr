@@ -99,6 +99,7 @@ describe("explain_calculation", () => {
     const text = JSON.stringify(docs.security);
     expect(text).toContain("does not anonymize");
     expect(text).toContain("error log records");
+    expect(text).toContain("A restore by anyone else keeps today");
   });
 
   it("keeps Social Security and the SECURE Act to the register", () => {

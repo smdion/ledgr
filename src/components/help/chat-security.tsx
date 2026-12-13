@@ -117,9 +117,9 @@ const HELD_BACK_AND_ACCESS = (
       </li>
       <li>
         In Settings, only an admin can save or remove the key, turn the chat on
-        or off, choose the model and effort, or set the limits. Restoring a
-        saved version or a backup also restores its chat on or off, model and
-        limits. The version permission is enough for that.
+        or off, choose the model and effort, or set the limits. A restore by
+        anyone else keeps today&rsquo;s chat settings. An admin&rsquo;s restore
+        brings back the saved ones.
       </li>
     </List>
   </>

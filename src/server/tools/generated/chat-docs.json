@@ -2916,7 +2916,7 @@
       "text": [
         "- Anyone signed in can use the chat while it is on. Each lookup runs as that person, with their permissions.",
         "- No lookup changes your household’s data. Ledgr can cache a result it works out.",
-        "- In Settings, only an admin can save or remove the key, turn the chat on or off, choose the model and effort, or set the limits. Restoring a saved version or a backup also restores its chat on or off, model and limits. The version permission is enough for that."
+        "- In Settings, only an admin can save or remove the key, turn the chat on or off, choose the model and effort, or set the limits. A restore by anyone else keeps today’s chat settings. An admin’s restore brings back the saved ones."
       ]
     },
     {
