@@ -91,6 +91,12 @@ const cachedTransactionsShape: z.ZodType<BudgetTransaction[]> = z.array(
   }),
 );
 
+/** The first day the cached transactions cover: a sync fetches them from
+ *  1 January of the year before it ran (server zone, the household's). */
+export function transactionsCachedFrom(syncedAt: Date): string {
+  return `${syncedAt.getFullYear() - 1}-01-01`;
+}
+
 /** A cache key the app reads: one per kind of data, a month by its first day. */
 export type CacheKey =
   "accounts" | "categories" | "transactions" | `months/${string}`;

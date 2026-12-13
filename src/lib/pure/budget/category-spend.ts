@@ -26,6 +26,31 @@ type Total = {
   prior: number;
 };
 
+type Listed = { id: string; name?: string; g: SpendCategoryGroup };
+type Line = { categoryId: string | null; categoryName: string | null };
+
+/** A line's place in spending: its listed category (none when the list lacks
+ *  it), or null when it isn't spending (no category, an income group, an
+ *  excluded name). The comparison and the merchant search count by it. */
+export function spendingPlace(
+  groups: readonly SpendCategoryGroup[],
+  excludedNames: ReadonlySet<string>,
+) {
+  const listed = new Map(
+    groups.flatMap((g) =>
+      g.categories.map((c) => [c.id, { ...c, g }] as const),
+    ),
+  );
+  return (line: Line): { id: string; entry?: Listed } | null => {
+    if (!line.categoryId) return null;
+    const entry = listed.get(line.categoryId);
+    if (entry?.g.isIncome) return null;
+    const lineName = entry?.name ?? line.categoryName;
+    if (lineName && excludedNames.has(lineName)) return null;
+    return { id: line.categoryId, entry };
+  };
+}
+
 /** Each category's net amount (outflows negative) per period, largest current
  *  first, and the periods' totals. Income groups and excluded names are left
  *  out. Named from the list, else the latest line; one name twice shows the group. */
@@ -35,20 +60,14 @@ export function categorySpend(
   groups: readonly SpendCategoryGroup[],
   excludedNames: ReadonlySet<string>,
 ) {
-  const listed = new Map(
-    groups.flatMap((g) =>
-      g.categories.map((c) => [c.id, { ...c, g }] as const),
-    ),
-  );
+  const placeOf = spendingPlace(groups, excludedNames);
   const within = (date: string, p: Period) => date >= p.start && date <= p.end;
   const totals = new Map<string, Total>();
   for (const line of transactionLines(transactions)) {
-    if (!line.categoryId) continue;
-    const entry = listed.get(line.categoryId);
-    if (entry?.g.isIncome) continue;
-    const lineName = entry?.name ?? line.categoryName;
-    if (lineName && excludedNames.has(lineName)) continue;
-    const total: Total = totals.get(line.categoryId) ?? {
+    const place = placeOf(line);
+    if (!place) continue;
+    const { entry } = place;
+    const total: Total = totals.get(place.id) ?? {
       listed: entry?.name,
       group: entry?.g.name,
       current: 0,
@@ -58,7 +77,7 @@ export function categorySpend(
       total.own = { name: line.categoryName, date: line.date };
     if (within(line.date, periods.current)) total.current += line.amount;
     else if (within(line.date, periods.prior)) total.prior += line.amount;
-    totals.set(line.categoryId, total);
+    totals.set(place.id, total);
   }
 
   const shown = [...totals]

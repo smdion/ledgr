@@ -17,6 +17,7 @@ import {
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { detectDrift, hasDrift } from "@/lib/budget-api/drift-detection";
 import { readCachedMonthBalances } from "@/lib/budget-api/cached-month";
+import { transactionsCachedFrom } from "@/lib/budget-api/cache-shapes";
 import { applyPullMapping } from "@/server/services/sync/apply-pull-mapping";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { nothingChanged, userMessageFor } from "@/lib/budget-api/errors";
@@ -56,7 +57,7 @@ export async function syncAll(
     const currentMonth = currentMonthKey(now);
     const monthDetail = await client.getMonthDetail(currentMonth);
 
-    const sinceDate = `${now.getFullYear() - 1}-01-01`;
+    const sinceDate = transactionsCachedFrom(now);
     const transactions = await client.getTransactions(sinceDate);
 
     // Read once, before the transaction: the pull below writes by these
@@ -232,9 +233,8 @@ export async function syncAll(
         transactions: transactions.length,
         assetsPulled,
       },
-      // Drift report — UI renders broken mappings as
-      // actionable callouts so users can fix them rather than
-      // silently losing sync coverage.
+      // Drift report: the UI shows broken mappings as callouts to fix,
+      // not silently lost sync coverage.
       drift: hasDrift(driftReport) ? driftReport : null,
     };
   } catch (e) {

@@ -2002,7 +2002,7 @@
       {
         "id": "HH-29",
         "section": "Household math",
-        "computes": "Budget against actual spending; spending per category id in two periods (a split by its parts)",
+        "computes": "Budget against actual spending; spending per category id in two periods (a split by its parts); spending at one merchant per calendar year, counted the same way (the synced years, older years fetched for the search and not kept)",
         "authority": "Owner design",
         "status": "Owner design",
         "gaps": "none known"

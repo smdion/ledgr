@@ -6,6 +6,8 @@ import { z } from "zod/v4";
 import { zInt4 } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
+import { merchantKey } from "@/lib/pure/budget/merchant-spend";
+import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import { yearReading } from "@/server/services/readings/year";
 import { coastFireInputSchema } from "./coast-fire";
@@ -33,5 +35,20 @@ export const readingsRouter = createTRPCRouter({
     getYear: protectedProcedure
       .input(z.object({ year: zInt4, plan: planInputSchema.optional() }))
       .query(({ ctx, input }) => yearReading(ctx, input)),
+    /** Spending at one merchant: the synced years, and older years fetched from the budget app
+     *  from `fromYear` for this search alone, never stored. */
+    getMerchantSpending: protectedProcedure
+      .input(
+        z.object({
+          search: z
+            .string()
+            .max(80)
+            .refine((s) => merchantKey(s).length >= 2, {
+              message: "Search for at least two letters or digits.",
+            }),
+          fromYear: z.int().min(1900).max(9999).optional(),
+        }),
+      )
+      .query(({ ctx, input }) => merchantSpendingReading(ctx, input)),
   }),
 });

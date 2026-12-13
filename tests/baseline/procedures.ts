@@ -412,6 +412,8 @@ export const SKIPPED: Record<string, string> = {
     "reads a budget connection's cached feed, which no household here has; part d pins it for both services after the recorded syncs (sync-writes.test.ts)",
   "budget.computeSyncPlan":
     "needs an active budget connection, which no household here has; routers/budget-sync-plan.test.ts covers it for both services",
+  "projection.readings.getMerchantSpending":
+    "needs an active budget connection, which no household here has; routers/merchant-spending.test.ts covers it for both services",
   "projection.getProjectionMetadata":
     "computeProjection's response with result null, from the same function (projection-coverage pins the two equal)",
   "projection.getSimulationProgress":
