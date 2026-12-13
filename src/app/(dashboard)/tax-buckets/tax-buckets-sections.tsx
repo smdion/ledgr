@@ -273,7 +273,7 @@ export function TaxBucketsHeader({
         title="Tax buckets & basis"
         subtitle={
           view === "now"
-            ? "What the household actually has, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
+            ? "What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
             : projection?.retirementStartsThisYear
               ? `Retirement starts this year (${projection.transitionYear}): today's balances, with each account's access judged under the plan's assumptions for this year.`
               : projection?.transitionYear != null
