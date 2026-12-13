@@ -20,7 +20,7 @@ import {
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import type { TooltipLineItem } from "../types";
 import { catDisplayLabel } from "../projection-display";
-import { rowTotal } from "../parent-category-filter";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import {
   itemTaxType,
   colKeyParts,

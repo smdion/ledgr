@@ -10,7 +10,6 @@ import {
 import { taxTypeLabel, YEAR_READING_LABELS } from "@/lib/config/display-labels";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { compactCurrency } from "@/lib/utils/format";
-import { sumBy } from "@/lib/utils/math";
 import { formatDiscretionaryTierBreakdown } from "./projection-display";
 import { buildStrategyEventStyle } from "./strategy-event-style";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
@@ -140,8 +139,6 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
 
   // The band drawn; with the band off, the year box still names the middle 50%.
   const shownBand = fanBandRange === "off" ? "p25-p75" : fanBandRange;
-  const shownKeys: readonly string[] =
-    balanceView === "taxType" ? TAX_KEYS : ACCOUNT_SEGMENTS.map((s) => s.key);
   const readingByYear = new Map<number, YearReading>();
   const routingNoteByYear = new Map<number, string | null>();
   const chartData = filtered.map((yearRow) => {
@@ -167,7 +164,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     readingByYear.set(
       yearRow.year,
       readingOf(yearRow, {
-        balance: sumBy(shownKeys, (key) => Number(datum[key])),
+        personBalance: pt?.balance,
         band,
         range: shownBand,
         deflate,

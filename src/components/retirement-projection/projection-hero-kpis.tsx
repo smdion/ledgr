@@ -10,7 +10,7 @@ import {
 } from "@/lib/pure/retirement/nest-egg-display";
 import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import { simulationRateTone } from "@/lib/config/simulation-bar";
-import { rowTotal } from "./parent-category-filter";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { usePlanVerdict } from "./use-plan-verdict";
 import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";

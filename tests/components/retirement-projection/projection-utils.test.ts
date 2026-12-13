@@ -15,8 +15,8 @@ import {
 import {
   isAccumYear,
   filterYearByParentCategory,
-  rowTotal,
 } from "@/components/retirement-projection/parent-category-filter";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import {
   lumpSumTaxBucket,
   lumpSumsForBucket,

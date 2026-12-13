@@ -1,4 +1,4 @@
-/** A projection year narrowed to one parent category's accounts, and the row total the projection card shows for it. */
+/** A projection year narrowed to one parent category's accounts. */
 import type {
   EngineYearProjection,
   EngineAccumulationYear,
@@ -18,21 +18,6 @@ import { ownSaving } from "./own-saving";
 // ---------------------------------------------------------------------------
 
 type SliceTotal = EngineYearProjection["sliceTotals"][number];
-
-/** What a projection-card row shows as its balance: the row's tax buckets,
- *  which a parent-filtered row (filterYearByParentCategory) scopes to that
- *  view. Not a retirement answer — those read `retirementBalance`. */
-export function rowTotal(yearRow: {
-  balanceByTaxType: {
-    preTax: number;
-    taxFree: number;
-    hsa: number;
-    afterTax: number;
-  };
-}): number {
-  const b = yearRow.balanceByTaxType;
-  return roundToCents(b.preTax + b.taxFree + b.hsa + b.afterTax);
-}
 
 /** A year narrowed to one parent category: its rows, and totals rebuilt from
  *  its slices. retirementBalance / allAccountsBalance stay as reported (they

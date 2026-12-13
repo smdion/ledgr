@@ -22,7 +22,7 @@ import {
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import type { TooltipLineItem } from "../types";
-import { rowTotal } from "../parent-category-filter";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { isDepleted } from "../projection-display";
 import { lumpSumTotal } from "./lump-sums";
 import {

@@ -11,6 +11,7 @@ import {
   clampPostRetirementRaise,
 } from "@/lib/pure/simulation/inflation-rate";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
+import { rowTotal } from "./row-total";
 import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo.types";
 
 /** The Simulation band the page shows: the middle 50%, 80% or 90% of the runs. */
@@ -125,7 +126,8 @@ export function yearReadingsOf(plan: {
   return (
     yearRow: EngineYearProjection,
     view: {
-      balance: number;
+      /** A person-filtered year's balance; otherwise the table's row total. */
+      personBalance?: number;
       band: MonteCarloPercentileBand | undefined;
       range: BandRange;
       deflate: (value: number, year: number) => number;
@@ -164,7 +166,7 @@ export function yearReadingsOf(plan: {
       year,
       ages: plan.agesInYear(year),
       retired,
-      fixedReturnPlan: view.balance,
+      fixedReturnPlan: shown(view.personBalance ?? rowTotal(yearRow)),
       simulated: band
         ? {
             median: band.p50,

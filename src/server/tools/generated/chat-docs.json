@@ -1389,7 +1389,7 @@
         "computes": "A Projection year's reading: the Simulation's median and band, the fixed-return plan's balance, the plan's rates beside the Simulation's median draws, and the year's flows and warnings",
         "authority": "Owner design",
         "status": "Owner design",
-        "gaps": "It restates engine and Simulation figures; it computes none of its own beyond the deflation the caller passes. The salary raise is the household's rate, or each person's when they differ"
+        "gaps": "It restates engine and Simulation figures; it computes none of its own beyond the deflation the caller passes. The fixed-return plan's balance is the row total the projection table shows (the row's tax buckets), or a person-filtered year's balance. The salary raise is the household's rate, or each person's when they differ"
       },
       {
         "id": "WDR-01",

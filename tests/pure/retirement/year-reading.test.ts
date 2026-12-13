@@ -3,6 +3,7 @@
  *  runs that lost money, and the year's flows and warnings, each only when it applies. */
 import { describe, expect, it } from "vitest";
 import { yearReadingsOf } from "@/lib/pure/retirement/year-reading";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo.types";
 
@@ -38,16 +39,20 @@ const band = {
   },
 } satisfies MonteCarloPercentileBand;
 
+// The row total the projection table shows: 2,000 (1,000 in the caller's dollars).
+const balanceByTaxType = { preTax: 900, taxFree: 500, hsa: 100, afterTax: 500 };
 const working = {
   year: 2040,
   phase: "accumulation",
   annualizedReturnRate: 0.06,
+  balanceByTaxType,
 } as EngineYearProjection;
 const retiredRow = (changes: Record<string, unknown> = {}) =>
   ({
     year: 2050,
     phase: "decumulation",
     annualizedReturnRate: 0.05,
+    balanceByTaxType,
     totalWithdrawal: 40_000,
     ssIncome: 0,
     rmdAmount: 0,
@@ -73,7 +78,6 @@ const readingsOf = (
     years,
   });
 const view = (b?: MonteCarloPercentileBand) => ({
-  balance: 1_000,
   band: b,
   range: "p10-p90" as const,
   deflate: (value: number) => value / 2,
@@ -200,5 +204,20 @@ describe("yearReadingsOf", () => {
       gapDraw: { pay: 10_000, ssIncome: 0, withdrawal: 0, spendingCut: 0 },
     } as EngineYearProjection;
     expect(readingsOf([covered])(covered, view()).gap).toBeNull();
+  });
+
+  it("the fixed-return plan is the table's row total, also on a plan with no entered account", () => {
+    // No entered account: no account rows or per-account balances, only tax buckets.
+    const noAccount = {
+      ...working,
+      individualAccountBalances: [],
+    } as EngineYearProjection;
+    const readingOf = readingsOf([noAccount]);
+    expect(readingOf(noAccount, view()).fixedReturnPlan).toBe(1_000);
+    expect(rowTotal(noAccount)).toBe(2_000);
+    // A person-filtered view reads that person's balance, as the table does.
+    expect(
+      readingOf(noAccount, { ...view(), personBalance: 800 }).fixedReturnPlan,
+    ).toBe(400);
   });
 });
