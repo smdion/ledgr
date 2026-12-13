@@ -53,15 +53,16 @@ export function coastFireReadingOf(
   peek: CoastFireRunPeek,
 ) {
   const run = peek.result;
-  const whenOf = (age: number): CoastFireWhen | null =>
-    asOf
-      ? {
-          year: yearOfPlanAge(asOf, age),
-          person: person ?? null,
-          age,
-          label: planAgeLabel(asOf, person, age),
-        }
-      : null;
+  const whenOf = (age: number): CoastFireWhen => {
+    // Both runs come from one prepared plan, so an age always has its first row.
+    if (!asOf) throw new Error(`Coast FIRE age ${age} has no plan first row`);
+    return {
+      year: yearOfPlanAge(asOf, age),
+      person: person ?? null,
+      age,
+      label: planAgeLabel(asOf, person, age),
+    };
+  };
   const verdict = coastFireHeadline(
     baseline.result ?? undefined,
     run ?? undefined,
@@ -105,10 +106,7 @@ export function coastFireReadingOf(
     /** The Simulation's own answer, as the Scenario tab and the simulated note show it. */
     simulatedAnswer: answerOf(run),
     stopTodayGap: coastFireStopTodayGap(run ?? undefined),
-    sentence: coastFireSentence(
-      verdict,
-      (age) => whenOf(age)?.label ?? String(age),
-    ),
+    sentence: coastFireSentence(verdict, (age) => whenOf(age).label),
     notes: baseline.notes,
   };
 }
@@ -117,7 +115,7 @@ export type CoastFireReading = ReturnType<typeof coastFireReadingOf>;
 
 function whenOfVerdict(
   verdict: CoastFireHeadline,
-  whenOf: (age: number) => CoastFireWhen | null,
+  whenOf: (age: number) => CoastFireWhen,
 ): CoastFireWhen | "today" | null {
   switch (verdict.kind) {
     case "already":

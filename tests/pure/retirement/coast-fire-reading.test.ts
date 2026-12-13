@@ -194,6 +194,15 @@ describe("coastFireReadingOf", () => {
     expect(reading.leads).toBe("baseline");
   });
 
+  it("throws, rather than read a found age as none, with no plan first row", () => {
+    expect(() =>
+      coastFireReadingOf(
+        { answer: { result: null, notes: [] } },
+        ran("found", 55),
+      ),
+    ).toThrow("Coast FIRE age 55 has no plan first row");
+  });
+
   it("has no answer and no sentence without a plan", () => {
     const reading = coastFireReadingOf(
       { answer: { result: null, notes: [] } },
