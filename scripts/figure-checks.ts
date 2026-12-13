@@ -4,28 +4,48 @@
  * writes them (pnpm docs:update), and docs:verify fails when they are stale.
  */
 import {
-  NOT_MODELLED,
   caseCounts,
   independentlyTested,
+  notModelledRows,
   registerRows,
   sectionsOf,
+  type RegisterRow,
 } from "./calculations-tested";
 
 export const FIGURE_CHECKS_PATH = "src/lib/generated/figure-checks.json";
 
-type Row = Record<string, string>;
+type Row = Record<string, string> & {
+  Status: string;
+  Test: string;
+  Tested: string;
+};
+
+/** A register row with the columns the counts read; throws when its table
+ *  lacks one, so no count reads it as none. */
+function countedRow({ line, cells }: RegisterRow): Row {
+  const column = (name: string) => {
+    const value = cells[name];
+    if (value === undefined)
+      throw new Error(`docs/CALCULATIONS.md:${line} has no ${name} column.`);
+    return value;
+  };
+  return {
+    ...cells,
+    Status: column("Status"),
+    Test: column("Test"),
+    Tested: column("Tested"),
+  };
+}
 
 export function figureChecks(doc: string) {
-  const rows: Row[] = registerRows(doc).map((row) => row.cells);
-  const cell = (row: Row, name: string) => row[name] ?? "";
+  const rows = registerRows(doc).map(countedRow);
   const count = (keep: (row: Row) => boolean) => rows.filter(keep).length;
   // A table check is a published table's values, not a hand-worked case.
   const handWorked = (row: Row) => {
     const { passing, expectedFailures } = caseCounts(row);
     return passing + expectedFailures > 0;
   };
-  const status = (row: Row, kind: string) =>
-    cell(row, "Status").startsWith(kind);
+  const status = (row: Row, kind: string) => row.Status.startsWith(kind);
   // A row whose authority is a law or publication, checked or not yet.
   const law = (row: Row) =>
     status(row, "Verified") || status(row, "Unverified");
@@ -59,8 +79,7 @@ export function figureChecks(doc: string) {
     ownOutputOnly: count(
       (row) => !independentlyTested(row) && !handWorked(row),
     ),
-    notModelled:
-      sectionsOf(doc).find((s) => s.title === NOT_MODELLED)?.rows.length ?? 0,
+    notModelled: notModelledRows(sectionsOf(doc)).length,
   };
 }
 

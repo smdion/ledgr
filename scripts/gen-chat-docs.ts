@@ -21,9 +21,9 @@ import {
   type MethodologyExcerpt,
 } from "./chat-docs-methodology";
 import {
-  NOT_MODELLED,
   caseCounts,
   independentlyTested,
+  notModelledRows,
   sectionsOf,
 } from "./calculations-tested";
 import { FIGURE_CHECKS_PATH, figureChecks } from "./figure-checks";
@@ -208,13 +208,13 @@ export function chatCalculations(calculations: string) {
       });
     }
   }
-  const notModelled = (
-    sections.find((s) => s.title === NOT_MODELLED)?.rows ?? []
-  ).map(([rule = "", authority = "", affects = ""]) => ({
-    rule: householdText(rule),
-    authority: householdText(authority),
-    affects: householdText(affects),
-  }));
+  const notModelled = notModelledRows(sections).map(
+    ([rule = "", authority = "", affects = ""]) => ({
+      rule: householdText(rule),
+      authority: householdText(authority),
+      affects: householdText(affects),
+    }),
+  );
   return { notes, rows, notModelled };
 }
 
@@ -270,8 +270,12 @@ function current(root: string, file: string, built: unknown): boolean {
 
 function main() {
   const root = process.cwd();
-  const counts = current(root, FIGURE_CHECKS_PATH, figureCheckCounts(root));
-  if (!current(root, CHAT_DOCS_PATH, chatDocs(root)) || !counts)
+  const countsCurrent = current(
+    root,
+    FIGURE_CHECKS_PATH,
+    figureCheckCounts(root),
+  );
+  if (!current(root, CHAT_DOCS_PATH, chatDocs(root)) || !countsCurrent)
     process.exit(1);
 }
 

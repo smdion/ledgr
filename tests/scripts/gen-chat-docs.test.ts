@@ -144,6 +144,8 @@ describe("the extract", () => {
       ),
       row("ENG-05", "`e.test.ts`: not independent", "None"),
       row("ENG-06", "None", "None"),
+      "## Rules Ledgr doesn't model",
+      "| Rule | Authority | Who it affects |\n| --- | --- | --- |",
     ].join("\n");
     const { rows } = chatCalculations(doc);
     expect(rows.map((r) => r.tests)).toEqual([
@@ -270,6 +272,25 @@ describe("the extract", () => {
       ownOutputOnly: 3,
       notModelled: 1,
     });
+  });
+
+  it("refuses a doc missing the not-modelled section or a column it counts", () => {
+    const header =
+      "| Id | Computes | Function | Authority | Status | Checked for | Test | Tested | Gaps |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |";
+    const row =
+      "| TAX-01 | a | f | IRC | Verified | 2027 | None | None | none |";
+    const notModelled =
+      "## Rules Ledgr doesn't model\n\n| Rule | Authority | Who it affects |\n| --- | --- | --- |\n| State tax | State law | Most |";
+    expect(() => figureChecks(["## Tax", header, row].join("\n"))).toThrow(
+      /Rules Ledgr doesn't model/,
+    );
+    const noTested = [
+      "## Tax",
+      "| Id | Computes | Function | Authority | Status | Checked for | Test | Gaps |\n| --- | --- | --- | --- | --- | --- | --- | --- |",
+      "| TAX-01 | a | f | IRC | Verified | 2027 | None | none |",
+      notModelled,
+    ].join("\n");
+    expect(() => figureChecks(noTested)).toThrow(/Tested column/);
   });
 
   it("reads every register row, and the Methodology pages without their examples", () => {

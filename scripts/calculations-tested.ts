@@ -219,7 +219,7 @@ export function caseCounts(cells: RegisterRow["cells"]) {
 // ── The docs' sections ──────────────────────────────────────────────────
 
 /** CALCULATIONS' section listing what Ledgr leaves out. */
-export const NOT_MODELLED = "Rules Ledgr doesn't model";
+const NOT_MODELLED = "Rules Ledgr doesn't model";
 
 export type Section = { title: string; note: string; rows: string[][] };
 
@@ -245,6 +245,15 @@ export function sectionsOf(markdown: string): Section[] {
       current.note = `${current.note} ${line.trim()}`.trim();
   }
   return sections;
+}
+
+/** The rows of CALCULATIONS' section of what Ledgr leaves out; throws when
+ *  the section is gone, so no count reads it as none. */
+export function notModelledRows(sections: Section[]): string[][] {
+  const section = sections.find((s) => s.title === NOT_MODELLED);
+  if (!section)
+    throw new Error(`docs/CALCULATIONS.md has no "${NOT_MODELLED}" section.`);
+  return section.rows;
 }
 
 /** The doc with each Tested cell set from `cells` ("None" for no case). */
