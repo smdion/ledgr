@@ -20,6 +20,7 @@ import {
   type Holding,
   type Overview,
 } from "./fund-holding-row";
+import type { MixLine } from "@/lib/pure/investments/asset-mix-reading";
 import { TickerLink } from "./ticker-link";
 import { CurrentGlidePathEditor } from "./current-glide-path-editor";
 import { GlidePathChart, type GlidePathClass } from "./glide-path-chart";
@@ -195,8 +196,7 @@ function AccountHeader({
 }
 
 /** "+1.2%" in amber when it's more than 5 points off, faint otherwise. */
-function Drift({ pct, target }: { pct: number; target: number }) {
-  const drift = pct - target;
+function Drift({ drift }: { drift: number }) {
   if (Math.abs(drift) < NEGLIGIBLE_SHARE) return null;
   return (
     <span className={Math.abs(drift) > 0.05 ? "text-amber-600" : "text-faint"}>
@@ -209,8 +209,7 @@ function Drift({ pct, target }: { pct: number; target: number }) {
 
 function MixBarRow({
   label,
-  pct,
-  target,
+  line: { share: pct, targetPct: target, drift },
   color,
   note,
   expanded,
@@ -218,8 +217,7 @@ function MixBarRow({
   children,
 }: {
   label: string;
-  pct: number;
-  target: number | null;
+  line: MixLine;
   color: string;
   note?: string;
   /** Set (with onToggle) when the row can list what makes it up. */
@@ -229,7 +227,7 @@ function MixBarRow({
 }) {
   // Off target by more than the drift that turns amber: the same left rail
   // as a milestone that's behind.
-  const off = target !== null && Math.abs(pct - target) > 0.05;
+  const off = drift !== null && Math.abs(drift) > 0.05;
   return (
     <div
       className={`border-l-2 pl-2 text-xs ${off ? "border-l-amber-500" : "border-l-transparent"}`}
@@ -252,11 +250,11 @@ function MixBarRow({
         )}
         <span className="text-muted">
           {formatPercent(pct, 1)}
-          {target !== null ? (
+          {target !== null && drift !== null ? (
             <>
               {" "}
               vs {formatPercent(target, 0)} target
-              <Drift pct={pct} target={target} />
+              <Drift drift={drift} />
             </>
           ) : (
             note && <span className="text-faint"> · {note}</span>
@@ -294,11 +292,9 @@ function AllocationCard({ data }: { data: Overview }) {
   const link = trpc.investments.linkCompositionBucket.useMutation({
     onSuccess: () => utils.investments.invalidate(),
   });
-  const { total, unknown, rows, unmapped, categories } = data.allocation;
-  const known = total - unknown;
-  const share = (v: number) => (known > 0 ? v / known : 0);
-  const hasTarget = rows.some((r) => r.targetPct !== null);
-  const classOf = new Map(rows.map((r) => [r.assetClassId, r]));
+  const { unknown, rows, unmapped, categories } = data.allocation;
+  const { mix } = data;
+  const hasTarget = mix.leads !== "none";
   const minor = unmapped.filter(
     (u) => !categories.some((c) => c.bucket === u.bucket),
   );
@@ -325,8 +321,8 @@ function AllocationCard({ data }: { data: Overview }) {
             </span>
           </>
         )}{" "}
-        Percentages are of the {formatPercent(total > 0 ? known / total : 0, 0)}{" "}
-        of your money whose mix is known.{" "}
+        Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of your
+        money whose mix is known.{" "}
         {canEditPath && !editingPath && (
           <button
             type="button"
@@ -354,108 +350,99 @@ function AllocationCard({ data }: { data: Overview }) {
         />
       )}
       <div className="space-y-2">
-        {categories.map((c) => {
-          const cls =
-            c.assetClassId !== null ? classOf.get(c.assetClassId) : undefined;
-          const shared = cls !== undefined && cls.buckets.length > 1;
-          const lastOfClass = shared && cls.buckets.at(-1) === c.bucket;
-          return (
-            <div key={c.bucket} className="space-y-2">
-              <MixBarRow
-                label={COMPOSITION_BUCKET_LABELS[c.bucket]}
-                pct={share(c.value)}
-                target={cls && !shared ? cls.targetPct : null}
-                color={BUCKET_COLORS[c.bucket]}
-                note={
-                  cls
-                    ? shared
-                      ? `target shared — see ${cls.name}`
-                      : undefined
-                    : "no target in your allocation"
-                }
-                expanded={open === c.bucket}
-                onToggle={
-                  c.value > 0
-                    ? () => setOpen(open === c.bucket ? null : c.bucket)
+        {mix.lines.map((c) =>
+          c.kind === "category" ? (
+            <MixBarRow
+              key={c.bucket}
+              label={COMPOSITION_BUCKET_LABELS[c.bucket]}
+              line={c}
+              color={BUCKET_COLORS[c.bucket]}
+              note={
+                c.targetNote === "shared"
+                  ? `target shared — see ${c.className}`
+                  : c.targetNote === "none"
+                    ? "no target in your allocation"
                     : undefined
-                }
-              >
-                {open === c.bucket && (
-                  <ul className="text-caption mt-1 mb-1 space-y-0.5 pl-3">
-                    {fundsInBucket(funds, c.bucket).map((f) => (
-                      <li
-                        key={f.holding.securityId}
-                        className="flex justify-between gap-2"
-                      >
-                        <span className="text-muted truncate">
-                          {f.holding.symbol ? `${f.holding.symbol} · ` : ""}
-                          {f.holding.name}
-                        </span>
-                        <span className="text-faint whitespace-nowrap">
-                          {formatCurrency(f.value)} ·{" "}
-                          {formatPercent(f.share, 0)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {!cls && rows.length > 0 && (
-                  <div className="text-caption text-faint mt-0.5 flex flex-wrap items-center gap-1">
-                    Give it a target by counting it in one of your asset
-                    classes:
-                    <select
-                      aria-label="Asset class to count it in"
-                      value=""
-                      disabled={link.isPending}
-                      onChange={(e) =>
-                        e.target.value &&
-                        link.mutate({
-                          bucket: c.bucket,
-                          assetClassId: Number(e.target.value),
-                        })
-                      }
-                      className="border-strong bg-surface-primary rounded border px-1 py-0"
+              }
+              expanded={open === c.bucket}
+              onToggle={
+                c.value > 0
+                  ? () => setOpen(open === c.bucket ? null : c.bucket)
+                  : undefined
+              }
+            >
+              {open === c.bucket && (
+                <ul className="text-caption mt-1 mb-1 space-y-0.5 pl-3">
+                  {fundsInBucket(funds, c.bucket).map((f) => (
+                    <li
+                      key={f.holding.securityId}
+                      className="flex justify-between gap-2"
                     >
-                      <option value="">Count it in…</option>
-                      {rows.map((r) => (
-                        <option key={r.assetClassId} value={r.assetClassId}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </MixBarRow>
-              {lastOfClass && (
-                <MixBarRow
-                  label={`${cls.name} (${cls.buckets
-                    .map((b) => COMPOSITION_BUCKET_LABELS[b])
-                    .join(" + ")})`}
-                  pct={share(cls.value)}
-                  target={cls.targetPct}
-                  color={CHART_COLORS.mixOther}
-                >
-                  <p className="text-caption text-faint mt-0.5">
-                    {cls.buckets.slice(1).map((b) => (
-                      <button
-                        key={b}
-                        className="hover:text-primary mr-2 underline"
-                        disabled={link.isPending}
-                        title={`Projections use ${cls.name}'s return and risk for everything counted in it.`}
-                        onClick={() =>
-                          link.mutate({ bucket: b, assetClassId: null })
-                        }
-                      >
-                        Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
-                        {cls.name}
-                      </button>
-                    ))}
-                  </p>
-                </MixBarRow>
+                      <span className="text-muted truncate">
+                        {f.holding.symbol ? `${f.holding.symbol} · ` : ""}
+                        {f.holding.name}
+                      </span>
+                      <span className="text-faint whitespace-nowrap">
+                        {formatCurrency(f.value)} · {formatPercent(f.share, 0)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </div>
-          );
-        })}
+              {c.assetClassId === null && rows.length > 0 && (
+                <div className="text-caption text-faint mt-0.5 flex flex-wrap items-center gap-1">
+                  Give it a target by counting it in one of your asset classes:
+                  <select
+                    aria-label="Asset class to count it in"
+                    value=""
+                    disabled={link.isPending}
+                    onChange={(e) =>
+                      e.target.value &&
+                      link.mutate({
+                        bucket: c.bucket,
+                        assetClassId: Number(e.target.value),
+                      })
+                    }
+                    className="border-strong bg-surface-primary rounded border px-1 py-0"
+                  >
+                    <option value="">Count it in…</option>
+                    {rows.map((r) => (
+                      <option key={r.assetClassId} value={r.assetClassId}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </MixBarRow>
+          ) : (
+            <MixBarRow
+              key={`class-${c.assetClassId}`}
+              label={`${c.className} (${c.buckets
+                .map((b) => COMPOSITION_BUCKET_LABELS[b])
+                .join(" + ")})`}
+              line={c}
+              color={CHART_COLORS.mixOther}
+            >
+              <p className="text-caption text-faint mt-0.5">
+                {c.buckets.slice(1).map((b) => (
+                  <button
+                    key={b}
+                    className="hover:text-primary mr-2 underline"
+                    disabled={link.isPending}
+                    title={`Projections use ${c.className}'s return and risk for everything counted in it.`}
+                    onClick={() =>
+                      link.mutate({ bucket: b, assetClassId: null })
+                    }
+                  >
+                    Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
+                    {c.className}
+                  </button>
+                ))}
+              </p>
+            </MixBarRow>
+          ),
+        )}
       </div>
       {(minor.length > 0 || noCategory.length > 0) && (
         <div className="text-caption text-faint mt-3 space-y-0.5">

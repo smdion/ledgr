@@ -21,8 +21,7 @@ import type {
   MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-/** Asset classes below target and outside their rebalancing band — where
- *  new money (uninvested cash included) helps rebalance. */
+/** Asset classes below target and outside their band: where new money (uninvested cash too) helps. */
 export function classesUnderTarget(
   holdings: MilestoneInput["holdings"],
 ): string[] {
@@ -36,9 +35,8 @@ export function classesUnderTarget(
     .map((c) => c.name);
 }
 
-/** The 5/25 band (REBALANCE_BANDS): off by more than 5 points, or by more
- *  than 25% of a target of at least 5%. The one band rule — the rebalance
- *  milestone and the cash-drag recommendation both use it. */
+/** The 5/25 band (REBALANCE_BANDS): off by more than 5 points, or by more than 25% of a target
+ *  of at least 5%. The one band rule: the rebalance milestone, cash drag and the asset mix read it. */
 export function outsideRebalanceBand(share: number, target: number): boolean {
   const gap = Math.abs(share - target);
   return (
@@ -48,7 +46,9 @@ export function outsideRebalanceBand(share: number, target: number): boolean {
   );
 }
 
-export function investing(input: MilestoneInput): MilestoneResult[] {
+export function investing(
+  input: Pick<MilestoneInput, "holdings">,
+): MilestoneResult[] {
   const h = input.holdings;
   const notLinked = "Not enough linked holdings";
   if (!h) {

@@ -18,6 +18,7 @@ import {
   portfolioBuckets,
   valueByClass,
 } from "@/lib/pure/investments/fund-facts";
+import { assetMixReadingOf } from "@/lib/pure/investments/asset-mix-reading";
 import {
   buildCorrelationMatrix,
   interpolateAllocations,
@@ -389,4 +390,10 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
       year,
     ),
   };
+}
+
+/** The holdings overview with its asset mix reading. */
+export async function loadHoldingsOverviewWithMix(db: Db, asOf: Date) {
+  const overview = await loadHoldingsOverview(db, asOf);
+  return { ...overview, mix: assetMixReadingOf(overview) };
 }

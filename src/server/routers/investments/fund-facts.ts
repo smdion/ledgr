@@ -12,7 +12,7 @@ import { compositionBucketSchema } from "@/lib/config/enum-values.schema";
 import type { CompositionBucket } from "@/lib/config/enum-values";
 import { syncSecurityFacts } from "@/server/services/investments/sec-facts";
 import { WriteStopped } from "@/lib/budget-api/errors";
-import { loadHoldingsOverview } from "@/server/services/investments/holdings-overview";
+import { loadHoldingsOverviewWithMix } from "@/server/services/investments/holdings-overview";
 import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { writeStamp } from "@/lib/utils/clock";
@@ -51,9 +51,10 @@ export const investmentFundFactsRouter = createTRPCRouter({
       .filter((p) => p.found && p.glidePath.length > 0)
       .map((p) => ({ key: p.key, label: p.label, glidePath: p.glidePath })),
   ),
-  /** Holdings valued today, with each fund's facts; allocation vs target; blended cost. */
+  /** Holdings valued today, with each fund's facts; allocation vs target, and the asset mix
+   *  reading built on it; blended cost. */
   getHoldingsOverview: portfolioProcedure.query(({ ctx }) =>
-    loadHoldingsOverview(ctx.db, ctx.scope.asOf),
+    loadHoldingsOverviewWithMix(ctx.db, ctx.scope.asOf),
   ),
 
   /** Use the suggested stand-in's SEC filings for this fund, and fetch them now. */

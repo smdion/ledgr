@@ -1079,9 +1079,6 @@
     "max-lines-per-function": {
       "count": 2
     },
-    "ratchet/no-guarded-division": {
-      "count": 2
-    },
     "ratchet/no-raw-button": {
       "count": 5
     },
