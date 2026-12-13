@@ -1,8 +1,8 @@
 /**
- * Shared test fixtures — synthetic input data for calculator validation.
+ * Shared test fixtures — invented input data for calculator validation.
  *
- * These values are representative of a dual-income household and are used
- * to validate calculator outputs against Section 10 test cases.
+ * A made-up dual-income household: the salaries, deductions and benefit
+ * setups are invented and cover each kind of account the paycheck reads.
  */
 import type {
   TaxBracketInput,
@@ -88,32 +88,32 @@ export const MFJ_TAXABLE_INCOME_BRACKETS: TaxBracketInput = {
 
 // ── Person A's Paycheck Input ──
 // Salary: $120,000, Biweekly, 2(c) checked
-// Deductions: STD $30 LTD $22 (both pre-tax + FICA-exempt)
-// Contributions: Roth 401k 14% (payroll-deducted), Roth IRA $312.50 (NOT payroll), Brokerage $75 (NOT payroll)
+// Deductions: STD $25 LTD $15 (both pre-tax + FICA-exempt)
+// Contributions: Roth 401k 10% (payroll-deducted), Roth IRA $250 (NOT payroll), Brokerage $100 (NOT payroll)
 const PERSON_A_DEDUCTIONS: DeductionLine[] = [
-  { name: "STD", amount: 30.0, taxTreatment: "pre_tax", ficaExempt: true },
-  { name: "LTD", amount: 22.0, taxTreatment: "pre_tax", ficaExempt: true },
+  { name: "STD", amount: 25.0, taxTreatment: "pre_tax", ficaExempt: true },
+  { name: "LTD", amount: 15.0, taxTreatment: "pre_tax", ficaExempt: true },
 ];
 
 export const PERSON_A_CONTRIBUTIONS: ContributionAccountInput[] = [
   {
     name: "Roth 401k",
-    annualContribution: 16800.0, // 120000 * 0.14
-    perPeriodContribution: 646.15, // 16800 / 26
-    rateOfGross: 0.14,
+    annualContribution: 12000.0, // 120000 * 0.10
+    perPeriodContribution: 461.54, // 12000 / 26
+    rateOfGross: 0.1,
     taxTreatment: "tax_free",
     isPayrollDeducted: true,
     ficaExemptAnnualCap: null,
     fromBonus: true,
     group: "retirement",
-    employerMatch: 4200.0, // 50% match up to 7% = 3.5% of salary
+    employerMatch: 3600.0, // 50% match up to 6% = 3% of salary
     employerMatchTaxTreatment: "pre_tax",
     employerMatchOnBonus: 0,
   },
   {
     name: "Roth IRA",
-    annualContribution: 8125.0, // 312.50 * 26
-    perPeriodContribution: 312.5,
+    annualContribution: 6500.0, // 250 * 26
+    perPeriodContribution: 250,
     rateOfGross: null,
     taxTreatment: "tax_free",
     isPayrollDeducted: false,
@@ -126,8 +126,8 @@ export const PERSON_A_CONTRIBUTIONS: ContributionAccountInput[] = [
   },
   {
     name: "LT Brokerage",
-    annualContribution: 1950.0, // 75 * 26
-    perPeriodContribution: 75,
+    annualContribution: 2600.0, // 100 * 26
+    perPeriodContribution: 100,
     rateOfGross: null,
     taxTreatment: "after_tax",
     isPayrollDeducted: false,
@@ -164,35 +164,35 @@ export const PERSON_A_PAYCHECK_INPUT: PaycheckInput = {
 
 // ── Person B's Paycheck Input ──
 // Salary: $110,000, Biweekly, 2(c) checked
-// Deductions: Dental $8, Medical $140, Vision $5 (all pre-tax + FICA-exempt)
-// Contributions: Trad 401k 16% (payroll), Roth 401k 5% (payroll), HSA $321 (payroll), ESPP 10% (payroll)
-//               Roth IRA $312.50 (NOT payroll)
+// Deductions: Dental $12, Medical $180, Vision $6 (all pre-tax + FICA-exempt)
+// Contributions: Trad 401k 12% (payroll), Roth 401k 6% (payroll), HSA $200 (payroll), ESPP 8% (payroll)
+//               Roth IRA $250 (NOT payroll)
 const PERSON_B_DEDUCTIONS: DeductionLine[] = [
-  { name: "Dental", amount: 8.0, taxTreatment: "pre_tax", ficaExempt: true },
-  { name: "Medical", amount: 140.0, taxTreatment: "pre_tax", ficaExempt: true },
-  { name: "Vision", amount: 5.0, taxTreatment: "pre_tax", ficaExempt: true },
+  { name: "Dental", amount: 12.0, taxTreatment: "pre_tax", ficaExempt: true },
+  { name: "Medical", amount: 180.0, taxTreatment: "pre_tax", ficaExempt: true },
+  { name: "Vision", amount: 6.0, taxTreatment: "pre_tax", ficaExempt: true },
 ];
 
 export const PERSON_B_CONTRIBUTIONS: ContributionAccountInput[] = [
   {
     name: "Traditional 401k",
-    annualContribution: 17600.0, // 110000 * 0.16
-    perPeriodContribution: 676.92, // 17600 / 26
-    rateOfGross: 0.16,
+    annualContribution: 13200.0, // 110000 * 0.12
+    perPeriodContribution: 507.69, // 13200 / 26
+    rateOfGross: 0.12,
     taxTreatment: "pre_tax",
     isPayrollDeducted: true,
     ficaExemptAnnualCap: null,
     fromBonus: false,
     group: "retirement",
-    employerMatch: 5500.0, // 100% match up to 5%
+    employerMatch: 4400.0, // 100% match up to 4%
     employerMatchTaxTreatment: "pre_tax",
     employerMatchOnBonus: 0,
   },
   {
     name: "Roth 401k",
-    annualContribution: 5500.0, // 110000 * 0.05
-    perPeriodContribution: 211.54, // 5500 / 26
-    rateOfGross: 0.05,
+    annualContribution: 6600.0, // 110000 * 0.06
+    perPeriodContribution: 253.85, // 6600 / 26
+    rateOfGross: 0.06,
     taxTreatment: "tax_free",
     isPayrollDeducted: true,
     ficaExemptAnnualCap: null,
@@ -204,23 +204,23 @@ export const PERSON_B_CONTRIBUTIONS: ContributionAccountInput[] = [
   },
   {
     name: "HSA",
-    annualContribution: 8346.0, // 321 * 26
-    perPeriodContribution: 321.0,
+    annualContribution: 5200.0, // 200 * 26
+    perPeriodContribution: 200.0,
     rateOfGross: null,
     taxTreatment: "hsa",
     isPayrollDeducted: true,
-    ficaExemptAnnualCap: null, // FICA wages here — these figures predate the FICA-exempt cap (a real payroll HSA is exempt)
+    ficaExemptAnnualCap: null, // no FICA-exempt cap set, so this HSA stays in FICA wages
     fromBonus: false,
     group: "portfolio",
-    employerMatch: 400,
+    employerMatch: 750,
     employerMatchTaxTreatment: "pre_tax",
     employerMatchOnBonus: 0,
   },
   {
     name: "ESPP",
-    annualContribution: 11000.0, // 110000 * 0.10
-    perPeriodContribution: 423.08, // 11000 / 26
-    rateOfGross: 0.1,
+    annualContribution: 8800.0, // 110000 * 0.08
+    perPeriodContribution: 338.46, // 8800 / 26
+    rateOfGross: 0.08,
     taxTreatment: "after_tax",
     isPayrollDeducted: true,
     ficaExemptAnnualCap: null,
@@ -232,8 +232,8 @@ export const PERSON_B_CONTRIBUTIONS: ContributionAccountInput[] = [
   },
   {
     name: "Roth IRA",
-    annualContribution: 8125.0,
-    perPeriodContribution: 312.5,
+    annualContribution: 6500.0,
+    perPeriodContribution: 250,
     rateOfGross: null,
     taxTreatment: "tax_free",
     isPayrollDeducted: false,

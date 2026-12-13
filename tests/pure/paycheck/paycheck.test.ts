@@ -63,21 +63,28 @@ describe("calculatePaycheck", () => {
 
     // Federal withholding is held to the cent by Pub 15-T Worksheet 1A in
     // answer-key-paycheck.test.ts (C16–C30, every period and status).
+    it("computes correct federal withholding", () => {
+      // Pub 15-T 1A, 2(c) table: $4,575.38 × 26 = $118,959.88; 0% to 16,100,
+      // 10% to 28,500 (1,240), 12% to 66,500 (4,560), 22% of 52,459.88
+      // (11,541.17) = $17,341.17 a year, $666.97 a check.
+      expect(result.federalWithholding).toBeCloseTo(666.97, 2);
+    });
 
     it("computes correct FICA Social Security", () => {
-      // FICA base = gross - FICA-exempt (STD $30 + LTD $22) = $4,563.38
-      // SS = $4,563.38 × 0.062 ≈ $282.93
-      expect(result.ficaSS).toBeCloseTo(282.93, 0);
+      // FICA base = gross - FICA-exempt (STD $25 + LTD $15) = $4,575.38
+      // SS = $4,575.38 × 0.062 = $283.67
+      expect(result.ficaSS).toBeCloseTo(283.67, 2);
     });
 
     it("computes correct FICA Medicare", () => {
-      // $4,563.38 × 0.0145 ≈ $66.17
-      expect(result.ficaMedicare).toBeCloseTo(66.17, 0);
+      // $4,575.38 × 0.0145 = $66.34
+      expect(result.ficaMedicare).toBeCloseTo(66.34, 2);
     });
 
     it("computes correct net pay", () => {
-      expect(result.netPay).toBeGreaterThan(2800);
-      expect(result.netPay).toBeLessThan(3100);
+      // 4,615.38 - 40 (STD, LTD) - 461.54 (Roth 401k) - 666.97 (federal)
+      // - 283.67 - 66.34 = $3,096.86
+      expect(result.netPay).toBeCloseTo(3096.86, 1);
     });
 
     it("separates pre-tax and post-tax deductions correctly", () => {
@@ -123,24 +130,28 @@ describe("calculatePaycheck", () => {
     });
 
     it("computes correct federal withholding", () => {
-      expect(result.federalWithholding).toBeGreaterThan(300);
-      expect(result.federalWithholding).toBeLessThan(400);
+      // 4,230.77 - 198 - 507.69 (trad 401k) - 200 (HSA) = 3,325.08; × 26 =
+      // $86,452.08. Pub 15-T 1A, 2(c) table: 1,240 + 4,560 + 22% of
+      // 19,952.08 over 66,500 = $10,189.46 a year, $391.90 a check.
+      expect(result.federalWithholding).toBeCloseTo(391.9, 2);
     });
 
     it("computes correct FICA Social Security", () => {
-      // FICA base = gross - FICA-exempt (dental $8 + medical $140 + vision $5) = $4,077.77
-      // SS = $4,077.77 × 0.062 ≈ $252.82
-      expect(result.ficaSS).toBeCloseTo(252.82, 0);
+      // FICA base = gross - FICA-exempt (dental $12 + medical $180 + vision $6) = $4,032.77
+      // (the HSA has no FICA-exempt cap, so it stays in FICA wages)
+      // SS = $4,032.77 × 0.062 = $250.03
+      expect(result.ficaSS).toBeCloseTo(250.03, 2);
     });
 
     it("computes correct FICA Medicare", () => {
-      // $4,077.77 × 0.0145 ≈ $59.13
-      expect(result.ficaMedicare).toBeCloseTo(59.13, 0);
+      // $4,032.77 × 0.0145 = $58.48
+      expect(result.ficaMedicare).toBeCloseTo(58.48, 2);
     });
 
     it("computes correct net pay", () => {
-      expect(result.netPay).toBeGreaterThan(1700);
-      expect(result.netPay).toBeLessThan(2000);
+      // 4,230.77 - 198 - 507.69 - 200 - 253.85 (Roth 401k) - 338.46 (ESPP)
+      // - 391.90 - 250.03 - 58.48 = $2,032.36
+      expect(result.netPay).toBeCloseTo(2032.36, 1);
     });
 
     it("separates pre-tax and post-tax deductions correctly", () => {

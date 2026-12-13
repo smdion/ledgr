@@ -9,17 +9,17 @@ describe("household tax, one person", () => {
   describe("household combined income (MFJ, no checkbox)", () => {
     // Combined: Person A $120,000 + Person B $110,000 = $230,000
     // Pre-tax annual deductions:
-    //   Person A: STD $30 + LTD $22 = $52/period × 26 = $1,352
-    //   Person B: dental $8 + medical $140 + vision $5 = $153/period × 26 = $3,978
-    //   Person B: Trad 401k = $676.92 × 26 = $17,600
-    //   Person B: HSA = $321 × 26 = $8,346
-    //   Total pre-tax annual ≈ $31,276
+    //   Person A: STD $25 + LTD $15 = $40/period × 26 = $1,040
+    //   Person B: dental $12 + medical $180 + vision $6 = $198/period × 26 = $5,148
+    //   Person B: Trad 401k = 12% of $110,000 = $13,200
+    //   Person B: HSA = $200 × 26 = $5,200
+    //   Total pre-tax annual = $24,588
     // calculateTax needs real Form 1040 taxable-income-space brackets,
     // not the raw Pub 15-T withholding brackets (production derives this via
     // buildLiabilityBracketInput -> toTaxableIncomeBrackets).
     const input: OnePersonTaxInput = {
       annualGross: 230000,
-      preTaxDeductionsAnnual: 31276,
+      preTaxDeductionsAnnual: 24588,
       filingStatus: "MFJ",
       taxBrackets: MFJ_TAXABLE_INCOME_BRACKETS,
       w4CheckboxOverride: null,
@@ -28,26 +28,26 @@ describe("household tax, one person", () => {
     const result = taxForOnePerson(input);
 
     it("computes AGI", () => {
-      // AGI = 230000 - 31276 = 198724
-      expect(result.agi).toBeCloseTo(198724, 0);
+      // AGI = 230000 - 24588 = 205412
+      expect(result.agi).toBeCloseTo(205412, 0);
     });
 
     it("computes taxable income after standard deduction", () => {
-      // AGI = 230000 - 31276 = 198724
-      // Taxable = 198724 - 32200 (2026 MFJ std deduction) = 166524
-      expect(result.taxableIncome).toBeCloseTo(166524, 0);
+      // AGI = 230000 - 24588 = 205412
+      // Taxable = 205412 - 32200 (2026 MFJ std deduction) = 173212
+      expect(result.taxableIncome).toBeCloseTo(173212, 0);
     });
 
     it("computes marginal rate of 22%", () => {
-      // $166,524 falls in the 22% bracket (100800-211400 for MFJ real 1040 brackets)
+      // $173,212 falls in the 22% bracket (100800-211400 for MFJ real 1040 brackets)
       expect(result.marginalRate).toBe(0.22);
     });
 
     it("computes federal tax", () => {
       // Walk brackets: 0-24800 @10%=2480, 24800-100800 @12%=9120,
-      // 100800-166524 @22%=14459.28
-      // Total = 26059.28
-      expect(result.federalTax).toBeCloseTo(26059.28, 0);
+      // 100800-173212 @22%=15930.64
+      // Total = 27530.64
+      expect(result.federalTax).toBeCloseTo(27530.64, 0);
     });
 
     it("computes effective rate as federal tax ÷ AGI (FICA excluded)", () => {
