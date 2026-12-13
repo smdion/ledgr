@@ -16,7 +16,7 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
-import { zDecimal, zId } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
   MAX_INFLATION_RATE,
@@ -41,6 +41,7 @@ import { withStoredUnknownEntries } from "@/server/services/projection/saved-ove
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   DEFAULT_ROTH_BRACKET_OVERLAY,
+  DEFAULT_SOCIAL_SECURITY_MONTHLY,
   newRowAcaHouseholdSize,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
@@ -122,7 +123,7 @@ export const retirementSettingsInput = z.object({
   gapYearDraws: z.boolean().optional(),
   enableAcaAwareness: z.boolean().optional(),
   householdSize: z.number().int().min(1).max(HOUSEHOLD_SIZE_MAX).optional(),
-  socialSecurityMonthly: zDecimal.optional(),
+  socialSecurityMonthly: zNonNegativeDecimal.optional(),
   ssStartAge: z.number().int().min(62).max(70).optional(),
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
@@ -324,6 +325,9 @@ export async function upsertRetirementSettings(
               irmaaOnTopOfBudget:
                 resolvedInput.irmaaOnTopOfBudget ??
                 DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
+              socialSecurityMonthly:
+                resolvedInput.socialSecurityMonthly ??
+                DEFAULT_SOCIAL_SECURITY_MONTHLY,
             } satisfies RetirementSettingsInsert)
             .returning()
             .then(firstRow);

@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
-import { zDecimal, zId } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -15,7 +15,7 @@ export const retirementProfilePersonInput = z.object({
   personId: zId,
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
-  socialSecurityMonthly: zDecimal.nullable().optional(),
+  socialSecurityMonthly: zNonNegativeDecimal.nullable().optional(),
   // PIA (monthly benefit at Full Retirement Age), per person and
   // opt-in; independent of socialSecurityMonthly. null means "not
   // opted in", never a household-wide default.

@@ -54,6 +54,7 @@ const FIELDS = [
   { key: "retirementAge", label: "Retirement age" },
   { key: "endAge", label: "Projection through age" },
   { key: "inflation", label: "Inflation (%)" },
+  { key: "socialSecurityMonthly", label: "Monthly Social Security" },
 ] as const;
 
 function FirstSettingsForm({ personId }: { personId: number }) {
@@ -61,15 +62,12 @@ function FirstSettingsForm({ personId }: { personId: number }) {
     retirementAge: "",
     endAge: "",
     inflation: decimalToWhole(String(DEFAULT_INFLATION_RATE)),
+    socialSecurityMonthly: "",
   });
   const utils = trpc.useUtils();
   const create = trpc.retirement.retirementSettings.upsert.useMutation({
-    onSuccess: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
-      // The save makes the new profile the active one.
-      utils.settings.appSettings.invalidate();
-    },
+    // All of it: the save also makes the new profile the active one.
+    onSuccess: () => utils.invalidate(),
   });
   const annualInflation = wholeToDecimal(values.inflation);
   const complete =
@@ -82,16 +80,18 @@ function FirstSettingsForm({ personId }: { personId: number }) {
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!complete) return;
-        create.mutate({
-          personId,
-          retirementAge: Number(values.retirementAge),
-          endAge: Number(values.endAge),
-          // Every row stores one; no projection reads it (returns come from
-          // the Return Rates table).
-          returnAfterRetirement: String(DEFAULT_RETURN_RATE),
-          annualInflation,
-        });
+        if (complete)
+          create.mutate({
+            personId,
+            retirementAge: Number(values.retirementAge),
+            endAge: Number(values.endAge),
+            // Every row stores one; no projection reads it (returns come from
+            // the Return Rates table).
+            returnAfterRetirement: String(DEFAULT_RETURN_RATE),
+            annualInflation,
+            // Blank is left out: the server saves a new row's $0.
+            socialSecurityMonthly: values.socialSecurityMonthly || undefined,
+          });
       }}
     >
       {FIELDS.map(({ key, label }) => (
@@ -105,12 +105,7 @@ function FirstSettingsForm({ personId }: { personId: number }) {
         </FormField>
       ))}
       <p className="text-faint text-sm">Everyone starts with these.</p>
-      <Button
-        type="submit"
-        variant="primary"
-        size="sm"
-        disabled={!complete || create.isPending}
-      >
+      <Button type="submit" size="sm" disabled={!complete || create.isPending}>
         Create retirement settings
       </Button>
     </form>

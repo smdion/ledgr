@@ -96,6 +96,19 @@ describe("Profiles Retirement tab with no retirement settings", () => {
     ]);
   });
 
+  it("saves the Social Security typed", () => {
+    render(ui());
+    fill(/Retirement age/, "62");
+    fill(/Projection through age/, "93");
+    fill(/Monthly Social Security/, "1500");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create retirement settings" }),
+    );
+    expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
+      expect.objectContaining({ socialSecurityMonthly: "1500" }),
+    ]);
+  });
+
   it("says an admin sets it up", () => {
     role = "viewer";
     render(ui());

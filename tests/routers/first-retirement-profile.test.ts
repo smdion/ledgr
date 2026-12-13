@@ -122,6 +122,53 @@ describe("first Retirement profile", () => {
     expect("settings" in after && after.settings.retirementAge).toBe(62);
   });
 
+  it("a new row whose save sends no Social Security has $0, for every person", async () => {
+    await ctx.caller.retirement.retirementSettings.upsert({
+      personId: primary,
+      ...anchor,
+    });
+    const amounts = (rows: { socialSecurityMonthly: string | null }[]) =>
+      rows.map((r) => Number(r.socialSecurityMonthly));
+    expect(amounts(settings())).toEqual([0, 0]);
+    expect(amounts(profilePeople())).toEqual([0, 0]);
+  });
+
+  it("a sent Social Security is the one saved, and a later save without it keeps it", async () => {
+    const save = (more: { socialSecurityMonthly?: string }) =>
+      ctx.caller.retirement.retirementSettings.upsert({
+        personId: primary,
+        ...anchor,
+        ...more,
+      });
+    await save({ socialSecurityMonthly: "1500" });
+    await save({});
+    expect(settings().map((r) => Number(r.socialSecurityMonthly))).toEqual([
+      1500, 1500,
+    ]);
+  });
+
+  it("refuses a negative Social Security and saves nothing", async () => {
+    await expect(
+      ctx.caller.retirement.retirementSettings.upsert({
+        personId: primary,
+        ...anchor,
+        socialSecurityMonthly: "-1",
+      }),
+    ).rejects.toThrow(/zero or more/);
+    expect(settings()).toHaveLength(0);
+    await ctx.caller.retirement.retirementSettings.upsert({
+      personId: primary,
+      ...anchor,
+    });
+    await expect(
+      ctx.caller.retirement.retirementProfilePeople.upsertPerson({
+        profileId: profiles()[0]!.id,
+        personId: primary,
+        socialSecurityMonthly: "-1",
+      }),
+    ).rejects.toThrow(/zero or more/);
+  });
+
   it("repeated saves keep one profile and write into it", async () => {
     for (const retirementAge of [64, 63])
       await ctx.caller.retirement.retirementSettings.upsert({
