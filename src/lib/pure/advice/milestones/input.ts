@@ -10,6 +10,7 @@ import type {
 import {
   getAccountTypeConfig,
   getAllCategories,
+  isRetirementMoney,
   isRetirementParent,
   isTaxableCategory,
 } from "@/lib/config/account-types";
@@ -133,8 +134,7 @@ export function milestoneProjectionYears(
     return {
       year: y.year,
       age: y.age,
-      // FI milestones are liquid net worth: every account (Portfolio
-      // included) plus cash.
+      // FI milestones are liquid net worth: every account plus cash.
       liquid: y.allAccountsBalance + cashToday,
       salary: working ? working.projectedSalary : null,
       contributions: working
@@ -208,7 +208,7 @@ export function milestoneLimits(
     const contributed = config.matchCountsTowardLimit
       ? a.totalContrib
       : a.employeeContrib;
-    const retirement = isRetirementParent(a.parentCategory);
+    const retirement = isRetirementMoney(a.parentCategory);
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
@@ -248,7 +248,7 @@ export function retirementUnlimitedContributions(
 ): number {
   return accounts
     .filter((a) => {
-      if (!isRetirementParent(a.parentCategory)) return false;
+      if (!isRetirementMoney(a.parentCategory)) return false;
       const config = configOf(a.categoryKey);
       return !config?.irsLimitGroup;
     })

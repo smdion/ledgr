@@ -1,4 +1,4 @@
-import { isRetirementParent } from "@/lib/config/account-types";
+import { isRetirementMoney } from "@/lib/config/account-types";
 import { safeDivide } from "@/lib/utils/math";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
@@ -97,7 +97,7 @@ export function householdSavings(
   );
   const share = (n: number) => safeDivide(n, compensation, 0);
   const groupOf = (a: SavingsAccount): SavingsGroup =>
-    isRetirementParent(a.parentCategory) ? "retirement" : "portfolio";
+    isRetirementMoney(a.parentCategory) ? "retirement" : "portfolio";
   const groups = (["retirement", "portfolio"] as const).map((group) => {
     const persons = people.map((d) => d.totals.views[viewMode]);
     const joint = jointAccounts.filter((a) => groupOf(a) === group);
