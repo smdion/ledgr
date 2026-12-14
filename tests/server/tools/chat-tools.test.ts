@@ -309,6 +309,7 @@ describe("the chat's tools", () => {
             endRetirementBalanceToday: 250000,
             sustainableWithdrawalToday: 40000,
             projectedExpensesAtRetirementToday: 38000,
+            spendingYear: true,
           },
           notes: [],
         },

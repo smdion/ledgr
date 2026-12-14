@@ -37,6 +37,9 @@ export type CoastFireResult = CoastFireAnswer & {
   /** At or past retirement age: nothing is left to stop, so "unreachable"
    *  means the plan itself fails. */
   retired: boolean;
+  /** The plan has a year of withdrawals. Without one (a retired plan that fails, or an
+   *  unreachable answer) the withdrawal and expenses figures read $0 and are not figures. */
+  spendingYear: boolean;
 };
 
 /** Dollars of rounding slack when the first year's spending meets the stated need. */
@@ -52,6 +55,7 @@ const UNREACHABLE: CoastFireResult = {
   sustainableWithdrawalToday: 0,
   projectedExpensesAtRetirementToday: 0,
   retired: false,
+  spendingYear: false,
 };
 
 function resultFrom(
@@ -72,14 +76,9 @@ function resultFrom(
       )
     : 0;
   const endBalance = finalYear?.retirementBalance ?? 0;
-  // With no spending year, Coast FIRE's lines still need a number: the engine's
-  // reference figure (projection.ts) in the retirement year's dollars.
-  const unspent = projection.projectionByYear.find(
-    (y) => y.year === input.retirementYear,
-  );
-  const withdrawalToday =
-    yearOneWithdrawal(projection)?.today ??
-    (unspent ? projection.sustainableWithdrawal / unspent.priceLevel : 0);
+  // With no spending year it is $0 and `spendingYear` is false: every reader leaves it out.
+  const yearOne = yearOneWithdrawal(projection);
+  const withdrawalToday = yearOne ? yearOne.today : 0;
   return {
     ...answer,
     endRetirementBalance: endBalance,
@@ -93,6 +92,7 @@ function resultFrom(
       ? expenses / retirementYear.priceLevel
       : 0,
     retired,
+    spendingYear: retirementYear !== undefined,
   };
 }
 

@@ -123,9 +123,7 @@ function Headline({ reading }: { reading: CoastFireReading }) {
             {headline.kind === "retiredPlanHolds" && "Plan passes ✓"}
             {headline.kind === "age" && whenLabel}
           </div>
-          {headline.sustainable && (
-            <SustainableLines sustainable={headline.sustainable} />
-          )}
+          <SustainableLines sustainable={headline.sustainable} />
         </>
       );
     case "stopTodayFails":
@@ -148,8 +146,9 @@ function Headline({ reading }: { reading: CoastFireReading }) {
 function SustainableLines({
   sustainable,
 }: {
-  sustainable: { withdrawalToday: number; expensesToday: number };
+  sustainable: { withdrawalToday: number; expensesToday: number } | null;
 }) {
+  if (!sustainable) return null;
   return (
     <>
       <div className="text-caption text-faint mt-1 leading-tight">

@@ -6,6 +6,7 @@
   ],
   "result": {
    "retired": false,
+   "spendingYear": true,
    "status": "found"
   }
  },

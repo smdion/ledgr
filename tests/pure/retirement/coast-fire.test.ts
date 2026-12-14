@@ -393,6 +393,7 @@ describe("findCoastFireAge", () => {
     const lastYear = years[years.length - 1]!;
 
     expect(lastYear.year).toBe(input.projectionEndYear);
+    expect(result.spendingYear).toBe(true);
     expect(firstRetirementYear).toBe(AS_OF.getFullYear() + 1);
     expect(result.projectedExpensesAtRetirement).toBeGreaterThan(0);
     expect(result.projectedExpensesAtRetirementToday).toBeCloseTo(

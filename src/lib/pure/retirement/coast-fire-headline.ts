@@ -18,6 +18,7 @@ export type BaselineAnswer = CoastFireAnswer &
     | "retired"
     | "sustainableWithdrawalToday"
     | "projectedExpensesAtRetirementToday"
+    | "spendingYear"
   >;
 
 /** The part of computeCoastFireSimulation's result the headline reads. */
@@ -37,7 +38,7 @@ export type CoastFireHeadline =
   | {
       kind: "baseline";
       answer: number | "already" | "retiredPlanHolds";
-      sustainable: Sustainable;
+      sustainable: Sustainable | null;
     }
   | { kind: "already"; sustainable: Sustainable | null }
   /** Retired, nothing is left to stop: the plan passes. */
@@ -66,7 +67,9 @@ export function coastFireStopTodayGap(
     : null;
 }
 
-function sustainableOf(baseline: BaselineAnswer): Sustainable {
+/** Null with no year of withdrawals: the withdrawal is a reference figure beside $0 expenses. */
+function sustainableOf(baseline: BaselineAnswer): Sustainable | null {
+  if (!baseline.spendingYear) return null;
   return {
     withdrawalToday: baseline.sustainableWithdrawalToday,
     expensesToday: baseline.projectedExpensesAtRetirementToday,

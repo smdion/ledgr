@@ -2,6 +2,7 @@
  "projection.computeCoastFire": {
   "result": {
    "retired": true,
+   "spendingYear": true,
    "status": "unreachable"
   }
  },

@@ -2,6 +2,7 @@
  "projection.computeCoastFire": {
   "result": {
    "retired": false,
+   "spendingYear": true,
    "status": "found"
   }
  },

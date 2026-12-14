@@ -14,10 +14,12 @@ function baseline(
   status: BaselineAnswer["status"],
   coastFireAge: number | null,
   retired = false,
+  spendingYear = true,
 ): BaselineAnswer {
   return {
     ...coastFireAnswerOf(status, coastFireAge),
     retired,
+    spendingYear,
     sustainableWithdrawalToday: SUSTAINABLE.withdrawalToday,
     projectedExpensesAtRetirementToday: SUSTAINABLE.expensesToday,
   };
@@ -43,6 +45,20 @@ function simulated(
 describe("coastFireHeadline before the Simulation runs", () => {
   it("has no answer while Baseline's is loading", () => {
     expect(coastFireHeadline(undefined, undefined)).toEqual({ kind: "none" });
+  });
+
+  it("gives no sustainable lines when the plan has no spending year", () => {
+    const noYear = baseline("found", 45, false, false);
+    expect(coastFireHeadline(noYear, undefined)).toEqual({
+      kind: "baseline",
+      answer: 45,
+      sustainable: null,
+    });
+    expect(coastFireHeadline(noYear, simulated("found", 47))).toEqual({
+      kind: "age",
+      age: 47,
+      sustainable: null,
+    });
   });
 
   it("marks Baseline's year or 'already' as Baseline's, with its sustainable lines", () => {

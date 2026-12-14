@@ -5,6 +5,7 @@
   ],
   "result": {
    "retired": true,
+   "spendingYear": true,
    "status": "already_coast"
   }
  },

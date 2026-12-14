@@ -29,6 +29,7 @@ function baseline(
         endRetirementBalanceToday: 0,
         sustainableWithdrawalToday: 52_000,
         projectedExpensesAtRetirementToday: 48_000,
+        spendingYear: true,
       },
       notes: ["a setup note"],
     },

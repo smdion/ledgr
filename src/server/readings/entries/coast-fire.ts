@@ -21,7 +21,10 @@ import type {
 } from "@/server/readings/envelope";
 import { defineReading } from "@/server/readings/define";
 import { ledgr } from "@/server/readings/ledgr-text";
+import type { Missing } from "@/lib/pure/readings/reading-state";
+import type { LedgrText } from "@/server/readings/ledgr-text";
 import {
+  noSpendingYearMissing,
   projectionMissing,
   simulationMissing,
 } from "@/server/readings/envelopes/missing";
@@ -95,16 +98,24 @@ function fixedAnswer(f: F, r: Reading): Answer | null {
   const { baseline } = r;
   if ("absent" in baseline) return null;
   const own = ownAnswer(f, r.baselineAnswer, r.today, "fixed");
-  // Not reachable: no run stops contributions, so there are no figures to give.
+  // Not reachable: no run stops contributions, so there are no figures to give. With no
+  // year of withdrawals, the withdrawal and spending are Missing, never a reference figure.
   const figures =
     baseline.status === "unreachable" && !baseline.retired
       ? []
       : [
-          f.money("sustainableWithdrawal", baseline.sustainableWithdrawalToday),
-          f.money(
-            "spendingAtRetirement",
-            baseline.projectedExpensesAtRetirementToday,
-          ),
+          ...(baseline.spendingYear
+            ? [
+                f.money(
+                  "sustainableWithdrawal",
+                  baseline.sustainableWithdrawalToday,
+                ),
+                f.money(
+                  "spendingAtRetirement",
+                  baseline.projectedExpensesAtRetirementToday,
+                ),
+              ]
+            : []),
           f.money("retirementBalanceAtEnd", baseline.endRetirementBalanceToday),
         ];
   return answer("fixedReturns", r.leads === "baseline", own, figures);
@@ -163,6 +174,21 @@ function pageSays(r: Reading, lead: Answer | undefined, f: F) {
   return { template: ledgr(parts.join(`{${id}}`)), figures: cited };
 }
 
+/** What the reading can't give: the Projection, else the withdrawal with no year of
+ *  withdrawals; and the Simulation's run, once there is a plan for it to run. */
+function missingOf(r: Reading): Missing<LedgrText>[] {
+  const { baseline, simulated } = r;
+  // With no Projection set up, there's no plan for the Simulation to run.
+  if ("absent" in baseline) return [projectionMissing(baseline.why)];
+  const noYear =
+    !baseline.spendingYear &&
+    (baseline.status !== "unreachable" || baseline.retired);
+  return [
+    ...(noYear ? [noSpendingYearMissing()] : []),
+    ...(simulated.absent ? [simulationMissing(simulated, SHOWN_ON.card)] : []),
+  ];
+}
+
 /** The Coast FIRE reading's envelope parts. */
 function coastFireParts(r: Reading, f: F): EnvelopeParts {
   const answers = [fixedAnswer(f, r), simulatedAnswer(f, r)].filter(
@@ -174,13 +200,7 @@ function coastFireParts(r: Reading, f: F): EnvelopeParts {
     asOf: r.today,
     pageSays: pageSays(r, lead, f),
     answers,
-    // With no Projection set up, there's no plan for the Simulation to run.
-    missing:
-      "absent" in r.baseline
-        ? [projectionMissing(r.baseline.why)]
-        : r.simulated.absent
-          ? [simulationMissing(r.simulated, SHOWN_ON.card)]
-          : [],
+    missing: missingOf(r),
     notes: r.notes,
   };
 }

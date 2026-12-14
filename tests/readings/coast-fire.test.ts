@@ -8,6 +8,7 @@ import { coastFireReadingOf } from "@/lib/pure/retirement/coast-fire-reading";
 import { readingTool } from "@/server/tools/reading-tools";
 import { coastFireAnswerOf } from "../fixtures/coast-fire-answer";
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
+import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
 import type { Envelope } from "@/server/readings/envelope";
 import { envelopeBreaks, served, shapedBy } from "./contract";
 
@@ -18,6 +19,7 @@ const baselineRun = {
     result: {
       ...coastFireAnswerOf("already_coast", 39),
       retired: false,
+      spendingYear: true,
       endRetirementBalance: 0,
       sustainableWithdrawal: 0,
       projectedExpensesAtRetirement: 0,
@@ -76,6 +78,40 @@ describe("coast_fire meets the reading contract", () => {
       display: "2026",
     });
     expect(envelope.missing).toEqual([]);
+  });
+
+  it("a retired plan that fails has no spending year: sends Missing, never a reference figure beside $0", async () => {
+    const noYear = coastFireReadingOf(
+      {
+        ...baselineRun,
+        answer: {
+          ...baselineRun.answer,
+          result: {
+            ...baselineRun.answer.result,
+            ...coastFireAnswerOf("unreachable", null),
+            retired: true,
+            spendingYear: false,
+          },
+        },
+      },
+      { result: null, computedAt: null },
+    );
+    const envelope = (await shapedBy(coastFire, served(noYear))) as Envelope;
+    expect(envelopeBreaks(noYear, envelope)).toEqual([]);
+    const keys = envelope.figures.map((f) => f.key);
+    expect(keys).not.toContain("coastFire.sustainableWithdrawal");
+    expect(keys).not.toContain("coastFire.spendingAtRetirement");
+    expect(envelope.missing).toContainEqual(
+      expect.objectContaining({
+        key: "sustainableWithdrawal",
+        status: "unavailable",
+        says: NO_SPENDING_YEAR,
+        enterOn: expect.objectContaining({
+          page: "Settings",
+          card: "Retirement",
+        }),
+      }),
+    );
   });
 
   it("before any run, sends the fixed-return answer and says where the Simulation runs", async () => {

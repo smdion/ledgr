@@ -1,5 +1,6 @@
 /** What a retirement reading can't give yet: the Projection's setup, the Simulation's run. */
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
+import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { NOT_READY } from "@/server/readings/meanings/retirement-projection";
@@ -23,6 +24,17 @@ export function projectionMissing(
     enterOn: why
       ? where("Settings", "Reference Data", "Return Rates")
       : where("Settings", "Retirement"),
+  };
+}
+
+/** A plan with no year of withdrawals has no sustainable withdrawal to compare with spending. */
+export function noSpendingYearMissing(): Missing<LedgrText> {
+  return {
+    key: "sustainableWithdrawal",
+    label: ledgr("Sustainable withdrawal and spending"),
+    status: "unavailable",
+    says: ledgr(NO_SPENDING_YEAR),
+    enterOn: where("Settings", "Retirement"),
   };
 }
 

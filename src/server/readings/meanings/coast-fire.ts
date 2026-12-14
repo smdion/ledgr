@@ -44,7 +44,7 @@ export const COAST_MEANINGS = {
   },
   sustainableWithdrawal: {
     label: "Sustainable withdrawal (before tax), Coast FIRE run",
-    means: `Year 1's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. With no year of withdrawals, the balance × withdrawal rate instead. Today's dollars.`,
+    means: `Year 1's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. Given only when the plan has a year of withdrawals. Today's dollars.`,
     calculation: "ENG-30",
   },
   spending: {

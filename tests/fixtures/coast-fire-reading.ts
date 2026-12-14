@@ -47,6 +47,7 @@ function reading(
               endRetirementBalanceToday: 0,
               sustainableWithdrawalToday: 40000,
               projectedExpensesAtRetirementToday: 38000,
+              spendingYear: true,
             }
           : null,
         notes: [],
