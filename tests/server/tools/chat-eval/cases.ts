@@ -303,10 +303,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "Why should I trust the numbers in the projection or simulation for retirement?",
       "Why should I trust the math in the Simulation?",
     ],
-    tools: ["retirement_verdict", "explain_calculation"],
-    toolInput: { explain_calculation: { query: "trust the figures" } },
+    tools: ["retirement_verdict", "explain_ledgr"],
+    toolInput: { explain_ledgr: { topic: "trust" } },
     facts: async ({ answers, page }) => {
-      const checks = text(at(answers.explain_calculation, "figureChecks"));
+      const checks = text(at(answers.explain_ledgr, "figureChecks"));
       expect(checks).toContain(
         `${counts.lawHandWorked} calculations that follow a law or publication`,
       );

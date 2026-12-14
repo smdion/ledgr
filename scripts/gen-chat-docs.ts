@@ -198,7 +198,7 @@ export function gapsProblems(doc: string): string[] {
   return problems;
 }
 
-/** CALCULATIONS as explain_calculation reads it. */
+/** CALCULATIONS as explain_ledgr reads it. */
 export function chatCalculations(calculations: string) {
   const sections = sectionsOf(calculations);
   const notes: Record<string, string> = {};

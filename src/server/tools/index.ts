@@ -2,7 +2,7 @@
  *  first; the rest are hand-written until each moves into the registry. */
 import { assetMix } from "./asset-mix-tool";
 import { budget } from "./budget-tool";
-import { explainCalculationTool } from "./explain-calculation";
+import { explainLedgrTool } from "./explain-ledgr";
 import { netWorthHistory } from "./net-worth-tool";
 import { paycheck } from "./paycheck-tool";
 import { emergencyFund } from "./emergency-fund-tool";
@@ -27,5 +27,5 @@ export const chatTools = createToolRegistry([
   assetMix,
   emergencyFund,
   // Tools that read no reading (procedure null) sit here, after the generated ones.
-  explainCalculationTool,
+  explainLedgrTool,
 ]);

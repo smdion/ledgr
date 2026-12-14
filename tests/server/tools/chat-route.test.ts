@@ -404,12 +404,7 @@ describe("POST /api/chat answers", () => {
 
   it("counting explain calls apart from the data calls, two a question", async () => {
     const { model, requests } = scriptedModel(
-      toolCalls(
-        "explain_calculation",
-        "explain_calculation",
-        "explain_calculation",
-        "budget",
-      ),
+      toolCalls("explain_ledgr", "explain_ledgr", "explain_ledgr", "budget"),
       text("Here is what I found."),
     );
     const { ask } = await route(model, { toolCallCap: 1 });
@@ -429,8 +424,8 @@ describe("POST /api/chat answers", () => {
 
   it("telling the model when a round asks only past the explain cap", async () => {
     const { model, requests } = scriptedModel(
-      toolCalls("explain_calculation", "explain_calculation"),
-      toolCalls("explain_calculation"),
+      toolCalls("explain_ledgr", "explain_ledgr"),
+      toolCalls("explain_ledgr"),
       text("Here is what I found."),
     );
     const { ask } = await route(model);
@@ -443,7 +438,7 @@ describe("POST /api/chat answers", () => {
       "none",
     ]);
     expect(requests[2]?.messages.at(-1)).toMatchObject({
-      content: [{ content: expect.stringContaining("explain_calculation") }],
+      content: [{ content: expect.stringContaining("explain_ledgr") }],
     });
   });
 

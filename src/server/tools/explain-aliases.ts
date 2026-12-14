@@ -1,6 +1,6 @@
 /** The words a household asks with, mapped to the docs/CALCULATIONS.md rows
- *  that define them; explain_calculation reads these before its word match.
- *  tests/server/tools/explain-calculation.test.ts fails an id the register lacks. */
+ *  that define them; explain_ledgr's calculation topic reads these before its word match.
+ *  tests/server/tools/explain-ledgr.test.ts fails an id the register lacks. */
 export const CALCULATION_ALIASES: Readonly<Record<string, readonly string[]>> =
   {
     "success rate": ["SIM-09", "SIM-10"],

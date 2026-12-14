@@ -1,6 +1,6 @@
 /**
  * The Methodology pages' text, and Help's chat security and figure checks
- * sections, as explain_calculation reads them from their own elements,
+ * sections, as explain_ledgr reads them from their own elements,
  * split at headings.
  * Tables and worked examples are left out: their figures aren't a household's.
  */

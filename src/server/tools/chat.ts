@@ -7,7 +7,7 @@ import { checkAnswer, logAnswerCheck } from "@/server/chat/answer-check";
 import { questionFigures } from "@/server/chat/gate";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
-import { explainCalculationTool } from "./explain-calculation";
+import { explainLedgrTool } from "./explain-ledgr";
 import { chatTools } from "./index";
 import { maskedPieces, maskNumbers } from "./privacy";
 import type { ToolOutcome } from "./registry";
@@ -101,7 +101,7 @@ export type ChatModel<Block extends ReplyBlock = ReplyBlock> = {
 
 /** Room for a long reply at the higher effort levels, thinking included. */
 const MAX_TOKENS = 64000;
-/** explain_calculation calls a question can make, outside the data cap. */
+/** explain_ledgr calls a question can make, outside the data cap. */
 const EXPLAIN_CAP = 2;
 
 /**
@@ -164,7 +164,7 @@ const explainCapReached: ToolOutcome = {
   ok: false,
   code: "TOO_MANY_REQUESTS",
   error:
-    "This question's explain_calculation limit is reached. Use what it returned; the other tools still work.",
+    "This question's explain_ledgr limit is reached. Use what it returned; the other tools still work.",
 };
 
 /** The thread's last answer, masked and checked (verdict logged, answer kept),
@@ -194,7 +194,7 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   /** Whether a call fits its cap, counting it if so; explain calls have
    *  their own, so a "why" question leaves the data calls for the data. */
   const admit = (use: ToolUseBlock) => {
-    if (use.name !== explainCalculationTool.name) return calls++ < toolCallCap;
+    if (use.name !== explainLedgrTool.name) return calls++ < toolCallCap;
     return calls < toolCallCap && explains++ < EXPLAIN_CAP;
   };
   /** Set once a round runs no call: the next request takes none. */
@@ -234,7 +234,7 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
     const allowed = uses.filter((_, i) => admitted[i]);
     stalled = allowed.length === 0;
     const refusal = (use: ToolUseBlock) =>
-      use.name === explainCalculationTool.name && calls < toolCallCap
+      use.name === explainLedgrTool.name && calls < toolCallCap
         ? explainCapReached
         : capReached;
     const outcomes = await chatTools.run(ctx, allowed, figures);

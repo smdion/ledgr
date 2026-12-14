@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Keys that are the answer's own frame, not a figure: the outcome's `ok`, a
- *  tool's `ready`, explain_calculation's `found`, and an envelope's answer
+ *  tool's `ready`, explain_ledgr's `found`, and an envelope's answer
  *  `leads` and `asOf` (the plan's first year and ages: what "today" is). */
 const FRAME_KEYS = new Set(["ok", "ready", "found", "leads", "asOf"]);
 
