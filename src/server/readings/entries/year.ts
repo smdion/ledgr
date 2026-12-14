@@ -101,7 +101,7 @@ const SPECS = {
   runMiddleNominal: simulation(Y.runMiddle),
   runHigh: simulation(Y.runHigh, today),
   runHighNominal: simulation(Y.runHigh),
-  lostMoneyShare: simulation(Y.lostMoneyShare),
+  negativeReturnShare: simulation(Y.negativeReturnShare),
   returnDrawn: simulation(Y.returnDrawn),
   inflationDrawn: simulation(Y.inflationDrawn),
   spendingRaiseDrawn: simulation(Y.spendingRaiseDrawn),
@@ -250,7 +250,7 @@ function simulatedAnswer(f: F, r: Reading, views: Views): Answer | null {
         : []),
       ...(s.lostMoneyShare === null
         ? []
-        : [f.rate("lostMoneyShare", s.lostMoneyShare)]),
+        : [f.rate("negativeReturnShare", s.lostMoneyShare)]),
       ...t.rates.flatMap((rate) =>
         rate.simMedian === null || rate.key === "salaryRaise"
           ? []
@@ -337,7 +337,7 @@ export const year = defineReading({
   tool: {
     name: "year_detail",
     answers:
-      "Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and middle-50% band, three example runs (shown while the chart's Example runs switch is on), the plan's rates beside the Simulation's median draws, the share of runs that lost money, and that year's money flows. Every balance is retirement money only, in today's dollars and in that year's.",
+      "Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and middle-50% band, three example runs (shown while the chart's Example runs switch is on), the plan's rates beside the Simulation's median draws, the share of runs with a negative return, and that year's money flows. Every balance is retirement money only, in today's dollars and in that year's.",
     notFor:
       "It doesn't say whether the plan is on track (retirement_verdict does) or give the whole Projection (project_retirement does).",
     input: z.strictObject({

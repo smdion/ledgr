@@ -86,7 +86,7 @@ describe("year_detail meets the reading contract", () => {
           "bandHighNominal",
           "runLow",
           "runMiddleNominal",
-          "lostMoneyShare",
+          "negativeReturnShare",
           "returnDrawn",
         ].map((name) => [name, valueOf(envelope, name)]),
       ),
@@ -99,7 +99,7 @@ describe("year_detail meets the reading contract", () => {
       bandHighNominal: 120_000,
       runLow: 91_000,
       runMiddleNominal: 111_000,
-      lostMoneyShare: 0.23,
+      negativeReturnShare: 0.23,
       returnDrawn: 0.065,
     });
   });

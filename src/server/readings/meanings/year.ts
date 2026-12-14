@@ -1,6 +1,7 @@
 /** What each figure of the year reading means, in the words of the Retirement page chart's year
  *  box. */
 import {
+  LOST_MONEY_LABEL,
   UNMET_PART_LABEL,
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels";
@@ -79,8 +80,8 @@ export const YEAR_MEANINGS = {
   runLow: exampleRun("low"),
   runMiddle: exampleRun("middle"),
   runHigh: exampleRun("high"),
-  lostMoneyShare: {
-    label: "Runs that lost money",
+  negativeReturnShare: {
+    label: LOST_MONEY_LABEL,
     means:
       "The share of the Simulation's runs whose market return this year was below zero. One drawn return a year for every account, so it has no account scope.",
     calculation: "ENG-45",
