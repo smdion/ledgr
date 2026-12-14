@@ -24,7 +24,7 @@ describe("coastFireLabel", () => {
   it("says a retiree's plan passes, not that they are already Coast or there", () => {
     const retiredHolds = { ...already, retired: true };
     expect(label(retiredHolds, undefined)).toBe(
-      "Fixed-return plan: retired, plan passes",
+      "Fixed-return plan: already retired, and the plan passes",
     );
     expect(label(retiredHolds, retiredHolds)).toBe(
       "Already retired: the plan passes",

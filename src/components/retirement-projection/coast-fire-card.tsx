@@ -119,9 +119,9 @@ function Headline({ reading }: { reading: CoastFireReading }) {
           <div
             className={`text-xl font-bold tabular-nums ${headline.kind === "age" ? "text-primary" : "text-green-500"}`}
           >
-            {headline.kind === "already" && "Already ✓"}
-            {headline.kind === "retiredPlanHolds" && "Plan passes ✓"}
-            {headline.kind === "age" && whenLabel}
+            {headline.kind === "age"
+              ? whenLabel
+              : COAST_FIRE_RUN_LABELS.passing[headline.kind]}
           </div>
           <SustainableLines sustainable={headline.sustainable} />
         </>

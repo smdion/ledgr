@@ -229,7 +229,9 @@ describe("CoastFireCard", () => {
       simulatedAnswer: "retiredPlanHolds",
     });
     render(<CoastFireCard input={baseInput} />);
-    expect(screen.getByText("Plan passes ✓")).toBeInTheDocument();
+    expect(
+      screen.getByText("Already retired: the plan passes ✓"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Retired, success rate:/)).toBeInTheDocument();
     expect(screen.queryByText(/Stopping today|Already ✓/)).toBeNull();
   });

@@ -4,6 +4,7 @@ import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   FIXED_RETURN_PLAN,
   RETIRED_PLAN_FAILS,
+  RETIRED_PLAN_HOLDS,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
 
@@ -40,6 +41,11 @@ export const COAST_FIRE_RUN_LABELS = {
       `Headline combines ${THE_FIXED_RETURN_PLAN}'s answer and the Simulation's (90% confidence across ${trials} random market outcomes), and shows 'Already ✓' only when both agree. Before the Simulation runs, it is ${THE_FIXED_RETURN_PLAN}'s alone, and says so.`,
       `${FIXED_RETURN_PLAN} uses expected returns every year, so it can't catch a case that breaks only when returns vary. The Simulation can.`,
     ];
+  },
+  /** The card's headline when every answer passes: stopping today, or a retiree's plan. */
+  passing: {
+    already: "Already ✓",
+    retiredPlanHolds: `${RETIRED_PLAN_HOLDS} ✓`,
   },
   notRun: "Simulated: not run yet",
   run: "Run",

@@ -241,6 +241,10 @@ export const UNREADABLE_SNAPSHOT_NOTE =
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
 export const RETIRED_PLAN_HOLDS = "Already retired: the plan passes";
 
+/** Baseline's retired answer, before the Simulation runs: the card, the dashboard and the
+ *  sentence (which adds its caveat) read this one wording. */
+export const RETIRED_BASELINE_HOLDS = `${FIXED_RETURN_PLAN}: already retired, and the plan passes`;
+
 /** The Coast FIRE answers in a word: contributions could stop today, or at no age. */
 export const COAST_FIRE_ALREADY = "Already Coast";
 export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
@@ -252,5 +256,5 @@ export const coastFireBaselineOnly = (
   answer?: number | "already" | "retiredPlanHolds",
 ) =>
   answer === "retiredPlanHolds"
-    ? `${FIXED_RETURN_PLAN}: retired, plan passes`
+    ? RETIRED_BASELINE_HOLDS
     : `${FIXED_RETURN_PLAN}: ${when === "today" ? "already there" : (when?.label ?? "—")}`;
