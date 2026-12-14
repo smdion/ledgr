@@ -44,6 +44,8 @@ function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
         name: typeof name === "string" ? name : masked(name),
       })),
     }),
+    ...(figure.row !== undefined &&
+      typeof figure.row === "object" && { row: masked(figure.row) }),
   }));
   for (const figure of figures) table.byId.set(figure.id, figure);
   const { pageSays } = envelope;

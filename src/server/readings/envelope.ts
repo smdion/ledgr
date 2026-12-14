@@ -70,6 +70,8 @@ export type Figure = {
   ran?: { ago: LedgrText; at: LedgrText };
   /** Every person's age that year, for a plan-wide year. */
   ages?: PersonAge[];
+  /** Which of several like figures this is: a year, or a typed name (a budget item). */
+  row?: LedgrText | Untrusted;
   shownOn: Where;
   calculation?: LedgrText;
 };
@@ -110,6 +112,14 @@ export type FigureSpec = {
   scope?: string;
   /** Its page and card, when not the reading's. */
   shownOn?: ShownOn;
+};
+
+/** What a call can add to one figure: the plan year's ages, its row, dollars the spec can't
+ *  state (a snapshot's day). */
+type FigureExtra = {
+  ages?: PersonAge[];
+  row?: Figure["row"];
+  dollars?: Dollars;
 };
 
 /** A {fN} in a page sentence. */
@@ -162,12 +172,9 @@ function figureBuilder<Name extends string>(
   let of: Of[] = [];
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
-    (name: Name, value: V, ages?: PersonAge[], inYear?: number): FigureId => {
+    (name: Name, value: V, extra: FigureExtra = {}): FigureId => {
       const { meaning, basis, scope, shownOn: own } = specs[name];
-      const dollars =
-        inYear === undefined
-          ? (specs[name].dollars ?? null)
-          : { yearOf: inYear };
+      const { ages, row, dollars = specs[name].dollars ?? null } = extra;
       const id: FigureId = `f${figures.length + 1}`;
       figures.push({
         id,
@@ -183,6 +190,7 @@ function figureBuilder<Name extends string>(
         ...(of.length > 0 && { of }),
         ...(basis === "simulation" && ran && { ran }),
         ...(ages && { ages }),
+        ...(row && { row }),
         shownOn: own ? whereOf(own) : where,
         ...(meaning.calculation && { calculation: ledgr(meaning.calculation) }),
       });
@@ -205,7 +213,9 @@ function figureBuilder<Name extends string>(
     money,
     /** Money in `inYear`'s dollars, where the spec can't name the year. */
     moneyIn: (name: Name, value: number, inYear: number) =>
-      money(name, value, undefined, inYear),
+      money(name, value, { dollars: { yearOf: inYear } }),
+    /** Months of spending, one decimal as the Savings page writes them. */
+    months: add<number>("count", (v) => formatNumber(v, 1)),
     /** A success rate, rounded down as every page writes it. */
     success: add<number>("rate", formatSuccessPercent),
     rate: add<number>("rate", (v) => formatPercent(v, 0)),
@@ -213,7 +223,13 @@ function figureBuilder<Name extends string>(
     rateTenths: add<number>("rate", (v) => formatPercent(v, 1)),
     /** A savings rate, at the decimals the Contributions page writes. */
     savingsRate: add<number>("rate", formatSavingsRate),
-    year: (name: Name, when: PlanYear) => year(name, when.year, agesOf(when)),
+    /** A change as a percent with its sign, one decimal, as the Trends page writes it. */
+    change: add<number>(
+      "rate",
+      (v) => `${v >= 0 ? "+" : ""}${formatPercent(v, 1)}`,
+    ),
+    year: (name: Name, when: PlanYear) =>
+      year(name, when.year, { ages: agesOf(when) }),
     age: add<number>("age", String),
     count: add<number>("count", (v) => formatNumber(v)),
     /** A YYYY-MM-DD day. */

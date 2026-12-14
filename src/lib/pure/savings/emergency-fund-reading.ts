@@ -10,6 +10,7 @@ import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { EMERGENCY_FUND_MONTHS } from "@/lib/config/milestones";
 import { emergencyFund } from "@/lib/pure/advice/milestones/habits";
+import type { MilestoneStatus } from "@/lib/pure/advice/milestones/milestones.types";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import type { TaxBuckets } from "@/lib/pure/accounts/account-balances.types";
@@ -55,6 +56,10 @@ function parentMoney(
   };
 }
 
+/** The Checkup's word on the fund, or why it has none. */
+export type EmergencyFundVerdict =
+  Exclude<MilestoneStatus, "unknown"> | "noEssentials" | "notSetUp";
+
 export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
   const { efund, savings } = input;
   const months = checkupMonthsOf(efund);
@@ -64,7 +69,7 @@ export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
     efundEssentialMonthly: essentials,
   });
   // An unknown row names its reason by the milestone's own test: $0 essentials, else no goal.
-  const verdict =
+  const verdict: EmergencyFundVerdict =
     checkup.status !== "unknown"
       ? checkup.status
       : essentials === 0

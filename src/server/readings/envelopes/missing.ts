@@ -4,13 +4,7 @@ import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentenc
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { NOT_READY } from "@/server/readings/meanings/retirement-projection";
-import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
-
-const where = (page: string, card: string, field?: string) => ({
-  page: ledgr(page),
-  card: ledgr(card),
-  ...(field !== undefined && { field: ledgr(field) }),
-});
+import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 
 /** The Projection's setup, where a reading's fixed-return answer comes from. */
 export function projectionMissing(

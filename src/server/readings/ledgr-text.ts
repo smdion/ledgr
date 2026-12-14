@@ -12,3 +12,10 @@ export function ledgr(text: string): LedgrText {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the brand marks Ledgr's own text; callers pass constants and formatter output only
   return text as LedgrText;
 }
+
+/** Where a person can enter or see something: a page, a card on it, and a field. */
+export const where = (page: string, card: string, field?: string) => ({
+  page: ledgr(page),
+  card: ledgr(card),
+  ...(field !== undefined && { field: ledgr(field) }),
+});
