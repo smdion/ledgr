@@ -75,11 +75,13 @@ async function savedRunInput(ctx: Ctx): Promise<PortfolioRunInput> {
  *  request share them, so the engine runs once and the peek reads the cache once. */
 export async function planRuns(ctx: Ctx, sent?: PortfolioRunInput) {
   const input = sent ?? (await savedRunInput(ctx));
-  return ctx.scope.share(`plan-runs:${JSON.stringify(input)}`, async () => {
+  const build = async () => {
     const [baseline, peek] = await Promise.all([
       runBaseline(ctx, input),
       peekRun(ctx, input),
     ]);
     return { baseline, peek };
-  });
+  };
+  if (ctx.db !== ctx.scope.db) return build();
+  return ctx.scope.share(`plan-runs:${JSON.stringify(input)}`, build);
 }
