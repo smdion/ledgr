@@ -20,7 +20,7 @@ import {
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
 import {
-  isRetirementParent,
+  isRetirementMoney,
   isPortfolioParent,
 } from "@/lib/config/account-types";
 import { CardQueryBoundary, queryPending } from "./utils";
@@ -295,7 +295,7 @@ function LivingCostsCardImpl() {
     ...contributionJoint,
   ];
   const retirementTypes = allAccountTypes.filter((a) =>
-    isRetirementParent(a.parentCategory),
+    isRetirementMoney(a.parentCategory),
   );
   const portfolioTypes = allAccountTypes.filter((a) =>
     isPortfolioParent(a.parentCategory),
@@ -306,7 +306,7 @@ function LivingCostsCardImpl() {
   );
   const portfolioNonPayroll = sumBy(portfolioTypes, (a) => a.nonPayrollContrib);
   const jointRetirementNoMatch = sumBy(
-    contributionJoint.filter((a) => isRetirementParent(a.parentCategory)),
+    contributionJoint.filter((a) => isRetirementMoney(a.parentCategory)),
     (a) => a.employeeContrib,
   );
   const jointPortfolioNoMatch = sumBy(

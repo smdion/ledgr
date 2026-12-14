@@ -1,7 +1,7 @@
 /** The Performance page's Retirement rollup: every account counted by its own
  *  stored parent category, whatever its type. */
 import { computeReturn, sumAccounts, sumAnnualRows } from "./returns";
-import { isRetirementParent } from "@/lib/config/account-types";
+import { isRetirementMoney } from "@/lib/config/account-types";
 import {
   accountTypeToPerformanceCategory,
   FULLY_RETIREMENT_PERF_CATEGORIES,
@@ -60,10 +60,10 @@ export function withRetirementRollup(
   const mixed = new Set<string>();
   const place = (
     category: string,
-    parentCategory: Parameters<typeof isRetirementParent>[0],
+    parentCategory: Parameters<typeof isRetirementMoney>[0],
   ) => {
     if (
-      isRetirementParent(parentCategory) !== retirementByType.includes(category)
+      isRetirementMoney(parentCategory) !== retirementByType.includes(category)
     )
       mixed.add(category);
   };
@@ -92,7 +92,7 @@ export function withRetirementRollup(
       const own = accounts.filter(
         (a) => a.year === year && categoryOf(a) === row.category,
       );
-      const inRollup = own.filter((a) => isRetirementParent(a.parentCategory));
+      const inRollup = own.filter((a) => isRetirementMoney(a.parentCategory));
       if (!coveredBy(row, own)) unsplit = true;
       else if (inRollup.length > 0) parts.push(sumAccounts(inRollup));
     }

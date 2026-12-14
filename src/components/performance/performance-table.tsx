@@ -16,7 +16,7 @@ import {
   PERF_CATEGORY_PORTFOLIO,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
-import { isRetirementParent } from "@/lib/config/account-types";
+import { isRetirementMoney } from "@/lib/config/account-types";
 
 type PerformanceTableProps = {
   filtered: AnnualRow[];
@@ -171,7 +171,7 @@ export function PerformanceTable({
                 if (a.year !== year) return false;
                 if (activeCategory === PERF_CATEGORY_PORTFOLIO) return true;
                 if (activeCategory === PERF_CATEGORY_RETIREMENT)
-                  return isRetirementParent(a.parentCategory);
+                  return isRetirementMoney(a.parentCategory);
                 return (
                   accountTypeToPerformanceCategory(a.accountType) ===
                   activeCategory

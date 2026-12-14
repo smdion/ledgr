@@ -3,10 +3,7 @@
  * brokerage, else every one by balance, never Portfolio; with none, the engine's projection-only one.
  * An entry's parent is the snapshot loader's (the performance account's first).
  */
-import {
-  isRetirementParent,
-  tracksCostBasis,
-} from "@/lib/config/account-types";
+import { isRetirementMoney, tracksCostBasis } from "@/lib/config/account-types";
 import { isRetirementBrokerage } from "@/lib/pure/accounts/brokerage-ramp";
 
 type RmdTargetPerfAccount = {
@@ -47,7 +44,7 @@ export function resolveRmdExcessTarget(input: {
     perf != null &&
     perf.isActive &&
     tracksCostBasis(perf.accountType) &&
-    isRetirementParent(perf.parentCategory) &&
+    isRetirementMoney(perf.parentCategory) &&
     retirementBrokerages.some((e) => e.performanceAccountIds?.includes(id));
   return qualifies
     ? { targetPerformanceAccountId: id, warning: null }

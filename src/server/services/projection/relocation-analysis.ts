@@ -32,6 +32,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import {
+  isRetirementMoney,
   isRetirementParent,
   type AccountCategory,
 } from "@/lib/config/account-types";
@@ -164,10 +165,8 @@ export async function computeRelocationAnalysis(
   // Portfolio — only retirement-category accounts from latest balance snapshot
   let portfolioTotal = 0;
   if (snapshotData) {
-    for (const a of snapshotData.accounts) {
-      if (a.parentCategory && !isRetirementParent(a.parentCategory)) continue;
-      portfolioTotal += a.amount;
-    }
+    for (const a of snapshotData.accounts)
+      if (isRetirementMoney(a.parentCategory)) portfolioTotal += a.amount;
   }
 
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
@@ -213,7 +212,7 @@ export async function computeRelocationAnalysis(
       contribs.map((c) => ({
         ...c,
         accountType: c.accountType as AccountCategory,
-        parentCategory: c.parentCategory ?? "",
+        parentCategory: c.parentCategory ?? "Retirement",
       })),
       jobsForPeriods,
       salaries.map((js) => ({

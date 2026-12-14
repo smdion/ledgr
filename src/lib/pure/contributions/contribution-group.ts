@@ -4,7 +4,7 @@ import {
   hasOwnSubTypeDisplay,
   isKnownCategory,
   isOverflowTarget,
-  isRetirementParent,
+  isRetirementMoney,
 } from "@/lib/config/account-types";
 import { UNNAMED_BROKERAGE_LABEL } from "@/lib/config/display-labels";
 import type { PaycheckContributionRow } from "./paycheck-contribution-row";
@@ -215,7 +215,7 @@ function groupLabel(
     return display.displayLabel;
   if (linkedAccountLabel) return linkedAccountLabel;
   if (row.label) return `${row.label} Brokerage`;
-  return isRetirementParent(row.parentCategory)
+  return isRetirementMoney(row.parentCategory)
     ? UNNAMED_BROKERAGE_LABEL.retirement
     : UNNAMED_BROKERAGE_LABEL.portfolio;
 }

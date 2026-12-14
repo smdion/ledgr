@@ -62,7 +62,7 @@ import {
   type AccountRowLike,
 } from "@/lib/pure/investments/returns";
 import { linkableRollupReturn } from "@/lib/pure/investments/return-capital";
-import { isRetirementParent } from "@/lib/config/account-types";
+import { isRetirementMoney } from "@/lib/config/account-types";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 export function PerformanceContent() {
@@ -329,7 +329,7 @@ export function PerformanceContent() {
     if (parentCategories.includes("Retirement")) {
       const retIds = new Set(
         yearAccounts
-          .filter((r) => isRetirementParent(r.parentCategory))
+          .filter((r) => isRetirementMoney(r.parentCategory))
           .map((r) => r.performanceAccountId)
           .filter((id): id is number => id != null),
       );
@@ -405,7 +405,7 @@ export function PerformanceContent() {
       label: "Retirement",
       ids: new Set(
         typedMasterAccounts
-          .filter((m) => isRetirementParent(m.parentCategory))
+          .filter((m) => isRetirementMoney(m.parentCategory))
           .map((m) => m.id),
       ),
     },
