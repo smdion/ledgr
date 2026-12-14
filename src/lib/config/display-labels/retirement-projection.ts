@@ -189,6 +189,13 @@ export const OUTCOME_DISTRIBUTION = {
   },
 } as const;
 
+/** Under Guardrails the Assumptions panel's "Initial Withdrawal Rate" shows the range the runs
+ *  anchored on (rates are fractions), in place of the setting no strategy reads. */
+export const anchorRateRow = (range: { p25: number; p75: number }) => ({
+  value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
+  tip: "The rate the guardrails anchor on, p25–p75 across runs: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Withdrawal Rate setting, which no strategy reads.",
+});
+
 /** Names the share of Simulation runs whose return in a year was below zero. */
 export const LOST_MONEY_LABEL = "Runs with a negative return";
 /** That share in one year, as the year hover says it. */

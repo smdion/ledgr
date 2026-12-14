@@ -36,6 +36,7 @@ import {
 } from "@/server/services/projection/projection-run";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
 import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
 import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
@@ -161,9 +162,8 @@ export async function computeMonteCarloProjection(
 
   const { returnClampMin, returnClampMax } = preset;
 
-  // The fixed-return line compounds at the mix's median rate (portfolioMedianRate), so
-  // it tracks the trials' median; the trials compound on their own.
-  // simInput's ages are the household's in either tax mode.
+  // The fixed-return line compounds at the mix's median rate (portfolioMedianRate), so it
+  // tracks the trials' median. simInput's ages are the household's in either tax mode.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
@@ -228,8 +228,7 @@ export async function computeMonteCarloProjection(
     ));
   }
 
-  // Today's mix, and the return and volatility a trial draws at today's age (a configured
-  // run has asset classes and a glide path, so blendedReturnStats isn't null).
+  // Today's mix, and what a trial draws at today's age (a configured run is never null).
   const currentAllocation = interpolateAllocations(mcGlidePath, age);
   const shown = blendedReturnStats(
     mcAssetClasses,
@@ -286,6 +285,7 @@ export async function computeMonteCarloProjection(
       blendedReturn: shown.expectedReturn,
       blendedVol: shown.volatility,
       inflationRisk: effectiveInflationRisk,
+      gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
       withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,

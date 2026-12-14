@@ -1,4 +1,5 @@
 import type { SimulationInputs } from "./mc-simulation-types";
+import { anchorRateRow } from "@/lib/config/display-labels";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
@@ -8,8 +9,6 @@ import type { Dispatch, SetStateAction } from "react";
 export function withdrawalRateRows(inputs: SimulationInputs) {
   const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
   const isDynamic = !cfg.noSpendingRule;
-  // No strategy reads this rate to compute spending. Year 1 of the rest
-  // (not own_percent or formula) spends the Retirement budget.
   const { yearOne, laterYears } = cfg.spendingRule;
   const rateTip =
     yearOne === "formula"
@@ -21,8 +20,9 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
     <>
       <AssumptionRow
         label={isDynamic ? "Initial Withdrawal Rate" : "Withdrawal Rate"}
-        value={formatPercent(inputs.withdrawalRate, 1)}
-        tip={rateTip}
+        {...(inputs.gkAnchorRange
+          ? anchorRateRow(inputs.gkAnchorRange)
+          : { value: formatPercent(inputs.withdrawalRate, 1), tip: rateTip })}
       />
       {isDynamic && (
         <AssumptionRow
