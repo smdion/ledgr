@@ -1547,6 +1547,37 @@ describe("input builders", () => {
       saved: 30_000,
       compensation: 200_000,
     });
+    // One earner with no contribution rows saves 0%, as the reading says, not unknown; the
+    // match and limits still need someone's own account rows.
+    const alone = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: { ...base.contributions, people: [earner("Sam", {})] },
+    });
+    expect(alone.savings).toMatchObject({
+      rate: 0,
+      saved: 0,
+      compensation: 100_000,
+    });
+    expect(alone.match).toBeNull();
+    // Saving only in a joint account counts toward the rate; the match still needs own rows.
+    const jointOnly = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: {
+        people: [earner("Sam", {})],
+        jointAccountTypes: [account],
+      },
+    });
+    expect(jointOnly.savings?.saved).toBeGreaterThan(0);
+    expect(jointOnly.match).toBeNull();
+    // No current job and no rows: still no savings figure.
+    const noJob = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: { ...base.contributions, people: [earner("Lee", null)] },
+    });
+    expect(noJob.savings).toBeNull();
     // A goal with $0 essentials asks for them, whatever its target months.
     const headline = (
       efund: Parameters<typeof buildMilestoneInput>[0]["efund"],

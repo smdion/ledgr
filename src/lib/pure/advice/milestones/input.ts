@@ -515,15 +515,17 @@ export function buildMilestoneInput(raw: {
   let retirementUnlimited: MilestoneInput["retirementUnlimited"] = null;
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
+  // The match, the limits and the mega backdoor read each person's own account rows.
   const people = c?.people.filter((p) => p.accountTypes.length > 0) ?? [];
-  if (c && people.length > 0) {
+  const savers = c ? withCurrentJob(c.people) : [];
+  // Savings figures once anyone has a current job (the reading's people) or rows of their own.
+  if (c && (savers.length > 0 || people.length > 0)) {
     // Money Guy's fixed definitions (not display switches): the full year's plan, the reading's
     // people, match below the high-income line. Step 6 counts Retirement; step 7 adds Portfolio.
     const highIncome = isHighIncomeHousehold(
       householdTotalCompensation(c.people),
       raw.highIncomeThreshold,
     );
-    const savers = withCurrentJob(c.people);
     const saved = (excludeMatch: boolean, includePortfolio: boolean) =>
       householdSavings(savers, c.jointAccountTypes, "projected", {
         excludeMatch,
@@ -543,6 +545,9 @@ export function buildMilestoneInput(raw: {
       highIncomeThreshold: raw.highIncomeThreshold,
       breakdown,
     };
+  }
+  if (c && people.length > 0) {
+    const named = people.map((p) => ({ ...p, name: p.person.name }));
     const accounts = [
       ...people.flatMap((p) => p.accountTypes),
       ...c.jointAccountTypes,
@@ -553,12 +558,7 @@ export function buildMilestoneInput(raw: {
         (sum, a) => sum + Math.max(a.employerMatch, a.employerMatchAvailable),
         0,
       ),
-      shortfalls: matchShortfalls(
-        people.map((p) => ({
-          name: p.person.name,
-          accountTypes: p.accountTypes,
-        })),
-      ),
+      shortfalls: matchShortfalls(named),
     };
     retirementUnlimited = retirementUnlimitedContributions(accounts);
     mega = c.limits
@@ -571,11 +571,7 @@ export function buildMilestoneInput(raw: {
           c.limits,
         )
       : null;
-    limits = milestoneLimits(
-      people.map((p) => ({ ...p, name: p.person.name })),
-      c.jointAccountTypes,
-      c.filingStatus,
-    );
+    limits = milestoneLimits(named, c.jointAccountTypes, c.filingStatus);
   }
 
   let mortgage: MilestoneInput["mortgage"] = null;
