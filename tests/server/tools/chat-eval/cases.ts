@@ -153,10 +153,6 @@ export const envelopeIn = (content: unknown) => content as Envelope;
 export const figureOf = (content: unknown, key: string) =>
   envelopeIn(content).figures.find((f) => f.key === key);
 
-/** The page's display of the figure at `key`. */
-export const displayOf = (content: unknown, key: string) =>
-  figureOf(content, key)?.display;
-
 /** The answer of one basis. */
 export const answerOf = (
   content: unknown,

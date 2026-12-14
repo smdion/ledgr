@@ -10,6 +10,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { chatTools } from "@/server/tools";
 import { at, EVAL_CASES, KNOWN_WRONG_ANSWER, rows } from "./chat-eval/cases";
 import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
+import { LIVE_PICK } from "./chat-eval/design-cases";
 import { answerProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 import { ALEX, RETURN_LATER } from "./chat-eval/households";
@@ -57,6 +58,11 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(EVAL_CASES.length).toBeLessThanOrEqual(30);
     // The 17 everyday questions and the two-balances follow-up.
     expect(EVERYDAY_CASES).toHaveLength(18);
+  });
+
+  it("picks 30 real cases for one live pass, the cap", () => {
+    expect(new Set(LIVE_PICK).size).toBe(30);
+    for (const id of LIVE_PICK) expect(named(id).id).toBe(id);
   });
 
   it("an answer can repeat the question's figure, not make one up", () => {
