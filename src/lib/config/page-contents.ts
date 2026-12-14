@@ -37,7 +37,7 @@ export const PAGE_CONTENTS = [
     page: "Budget",
     shows:
       "Today's monthly budget by category and line item, for the active Budget Profile and its column.",
-    cards: [],
+    cards: ["Budget"],
   },
   {
     page: "Savings",

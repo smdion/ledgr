@@ -10,6 +10,7 @@ import {
   protectedProcedure,
 } from "../../trpc";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
+import { budgetReading } from "@/server/services/readings/budget";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
 import { netWorthHistoryReading } from "@/server/services/readings/net-worth";
 import { emergencyFundReading } from "@/server/services/readings/emergency-fund";
@@ -94,5 +95,7 @@ export const readingsRouter = createTRPCRouter({
     getNetWorthHistory: protectedProcedure
       .input(z.object({ year: zInt4.optional() }).optional())
       .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
+    /** Today's budget: the active Budget profile at the Budget page's saved column. */
+    getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
   }),
 });

@@ -1,8 +1,5 @@
 {
-  "otherQueries": [
-    "budget.computeActiveSummary",
-    "projection.computeProjection"
-  ],
+  "otherQueries": ["projection.computeProjection"],
   "gaps": [
     {
       "topic": "lifetimeIncomeStability",

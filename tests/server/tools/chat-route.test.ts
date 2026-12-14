@@ -304,7 +304,7 @@ describe("POST /api/chat answers", () => {
         {
           type: "tool_result",
           tool_use_id: "call_0",
-          content: expect.stringContaining('"label":{"untrusted":"Rent"}'),
+          content: expect.stringContaining("› Rent"),
         },
       ],
     });
@@ -322,7 +322,10 @@ describe("POST /api/chat answers", () => {
     expect(requests.map((r) => r.tool_choice.type)).toEqual(["auto", "none"]);
     expect(requests[1]?.messages.at(-1)).toMatchObject({
       content: [
-        { tool_use_id: "call_0", content: expect.stringContaining("columns") },
+        {
+          tool_use_id: "call_0",
+          content: expect.stringContaining('"topic":"budget"'),
+        },
         { tool_use_id: "call_1", content: expect.stringContaining("netPay") },
         { is_error: true, content: expect.stringContaining("limit") },
       ],
@@ -417,7 +420,10 @@ describe("POST /api/chat answers", () => {
         { tool_use_id: "call_0", content: expect.stringContaining("one of") },
         { tool_use_id: "call_1", content: expect.stringContaining("one of") },
         { tool_use_id: "call_2", content: expect.stringContaining("limit") },
-        { tool_use_id: "call_3", content: expect.stringContaining("columns") },
+        {
+          tool_use_id: "call_3",
+          content: expect.stringContaining('"topic":"budget"'),
+        },
       ],
     });
   });

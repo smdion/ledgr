@@ -218,23 +218,26 @@ describe("the five tools' household text", () => {
       },
     });
     const debt = JSON.stringify(budget).match(
-      /"label":\{"untrusted":"(Visa [^"]*)"\}/,
+      /"row":\{"untrusted":"Debt › (Visa [^"]*)"\}/,
     );
     expect(debt?.[1]).toMatch(/^Visa \[number hidden\] payoff .*…$/);
     expect(Array.from(debt?.[1] ?? "")).toHaveLength(LABEL_LIMIT);
     expect(budget).toMatchObject({
       content: {
-        profile: { untrusted: "Main Budget" },
-        columns: {
-          rows: [
-            {
-              label: { untrusted: "Standard" },
-              categories: expect.arrayContaining([
-                expect.objectContaining({ name: { untrusted: "Debt" } }),
-              ]),
-            },
-          ],
-        },
+        figures: expect.arrayContaining([
+          expect.objectContaining({
+            key: "budget.annualTotal",
+            row: { untrusted: "Main Budget" },
+          }),
+          expect.objectContaining({
+            key: "budget.activeMonthlyTotal",
+            row: { untrusted: "Standard" },
+          }),
+          expect.objectContaining({
+            key: "budget.categoryTotal",
+            row: { untrusted: "Debt" },
+          }),
+        ]),
       },
     });
   });

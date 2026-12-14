@@ -722,7 +722,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
           .map((f) => f.value),
       ).toEqual(perCheck);
       // Both are paid every other week; the budget month counts two checks.
-      expect(at(answers.budget, "netMonthlyIncome.value")).toBeCloseTo(
+      expect(valueOf(answers.budget, "budget.netMonthlyIncome")).toBeCloseTo(
         2 * perCheck.reduce((sum, net) => sum + net, 0),
         1,
       );
@@ -743,15 +743,14 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["budget"],
     facts: async ({ answers }) => {
       const label = BUDGET_COLUMNS[ACTIVE_COLUMN];
-      expect(answers.budget).toMatchObject({
-        activeColumn: { value: { untrusted: label } },
-        annualTotal: { value: 12 * MONTHLY_BUDGET },
-      });
-      expect(rows(answers.budget, "columns")[ACTIVE_COLUMN]).toMatchObject({
-        label: { untrusted: label },
-        active: true,
-        totalMonthly: MONTHLY_BUDGET,
-      });
+      expect(valueOf(answers.budget, "budget.annualTotal")).toBe(
+        12 * MONTHLY_BUDGET,
+      );
+      expect(
+        valueOf(answers.budget, "budget.activeMonthlyTotal", {
+          untrusted: label,
+        }),
+      ).toBe(MONTHLY_BUDGET);
     },
     must: ["the active column's label and monthly total", "the year's total"],
     mustNot: ["another column's figure"],
@@ -876,6 +875,14 @@ export const EVAL_CASES: readonly EvalCase[] = [
                 status: "notSetUp",
               }),
             ]),
+          });
+        else if (tool === "budget")
+          expect(answers[tool], tool).toMatchObject({
+            answers: [],
+            figures: [],
+            missing: [
+              expect.objectContaining({ key: "budget", status: "notSetUp" }),
+            ],
           });
         else expect(answers[tool], tool).toMatchObject({ ready: false });
       }

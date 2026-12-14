@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**419 procedures across 30 routers.**
+**420 procedures across 30 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -299,6 +299,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.getSimulationProgress`               | query    | `protectedProcedure` | `projection/monte-carlo.ts`                  | Live progress of an in-flight run with this `runId`, polled ~500ms by the client, with a page run's latest `partial` result (monte-carlo-worker-client.ts). Null when done, unknown or not started.                                                                                    |
 | `projection.getSimulationSummary`                | query    | `protectedProcedure` | `projection/monte-carlo-peek.ts`             | The cached Simulation's success rate, today's bands and run time.                                                                                                                                                                                                                      |
 | `projection.readings.getAssetMix`                | query    | `portfolioProcedure` | `projection/readings.ts`                     | The asset mix against the target, as Benchmarks shows it, with the rebalance check. No page reads it: investment saves don't invalidate it.                                                                                                                                            |
+| `projection.readings.getBudget`                  | query    | `protectedProcedure` | `projection/readings.ts`                     | Today's budget: the active Budget profile at the Budget page's saved column.                                                                                                                                                                                                           |
 | `projection.readings.getCoastFire`               | query    | `protectedProcedure` | `projection/readings.ts`                     | The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input, the server builds the saved plan's.                                                                                                                                                            |
 | `projection.readings.getEmergencyFund`           | query    | `protectedProcedure` | `projection/readings.ts`                     | Money to reach in an emergency: the emergency fund and its months, the savings goals, cash, and Retirement and Portfolio money apart. No page reads it yet.                                                                                                                            |
 | `projection.readings.getMerchantSpending`        | query    | `protectedProcedure` | `projection/readings.ts`                     | Spending at one merchant: the synced years, and older years fetched from the budget app from `fromYear` for this search alone, never stored.                                                                                                                                           |

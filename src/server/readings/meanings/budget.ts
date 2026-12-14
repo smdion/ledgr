@@ -1,74 +1,76 @@
-/** What each figure of the chat's budget tool means, in the Budget page's
- *  words. */
+/** What each figure of the chat's budget reading means, in the Budget page's words. */
 import type { Meaning } from "@/server/tools/figures";
 
 export const BUDGET_NOT_SET_UP =
   "Not set up: there is no active Budget profile, so the Budget page shows no budget.";
 
 export const BUDGET_MEANINGS = {
-  activeColumn: {
-    label: "Budget",
+  activeMonthlyTotal: {
+    label: "Budget for a month",
     means:
-      "The household's budget: the active column (spending level) of the active Budget profile, as the Budget page shows it.",
+      "The household's budget: the active column (spending level) of the active Budget profile, as the Budget page shows it, a month, as entered (today's dollars). The row names the column.",
     glossary: "Budget",
+    calculation: "HH-27",
+  },
+  otherMonthlyTotal: {
+    label: "Other column, a month",
+    means:
+      "Another column (spending level) of the active Budget profile. Unless the profile weights its columns by months, the household doesn't budget at it. The row names the column.",
+    glossary: "Budget",
+    calculation: "HH-27",
+  },
+  columnMonths: {
+    label: "Months of the year",
+    means:
+      "The months of the year this column covers. Only a profile that weights its columns by months has it. The row names the column.",
+    calculation: "HH-27",
+  },
+  essentialTotal: {
+    label: "Essential",
+    means:
+      "The active column's essential items for a month. The row names the column.",
+    calculation: "HH-27",
+  },
+  discretionaryTotal: {
+    label: "Discretionary",
+    means:
+      "The active column's discretionary items for a month. The row names the column.",
+    calculation: "HH-27",
+  },
+  categoryTotal: {
+    label: "Category total",
+    means:
+      "A category's budget for a month in the active column. The row names the category.",
+    calculation: "HH-27",
+  },
+  itemAmount: {
+    label: "Item amount",
+    means:
+      "A budget item's amount for a month in the active column, not essential. The row names the category and the item.",
+    calculation: "HH-27",
+  },
+  essentialItemAmount: {
+    label: "Essential item amount",
+    means:
+      "A budget item marked essential, its amount for a month in the active column. The row names the category and the item.",
     calculation: "HH-27",
   },
   annualTotal: {
     label: "Budget for the year",
-    means: "The active column's monthly total × 12.",
+    means:
+      "The active column's monthly total × 12. The row names the Budget profile.",
     calculation: "HH-27",
   },
   annualTotalByMonths: {
     label: "Budget for the year",
     means:
-      "Each column's monthly total × the months it covers, summed: this profile spends at different levels through the year.",
+      "Each column's monthly total × the months it covers, summed: this profile spends at different levels through the year. The row names the Budget profile.",
     calculation: "HH-27",
   },
   netMonthlyIncome: {
     label: "Monthly take-home for the budget",
     means:
-      "Take-home from regular checks only, no bonus, counted as each job's budget checks a month (2 for biweekly, not 26 ÷ 12). 12 × this understates the year's take-home. Null: no one has a paycheck.",
+      "Take-home from regular checks only, no bonus, counted as each job's budget checks a month (for a biweekly job the budget's setting, such as 2, not 26 ÷ 12). With a bonus or extra checks, 12 × this understates the year's take-home.",
     calculation: "PAY-30",
-  },
-} satisfies Record<string, Meaning>;
-
-export const COLUMN_LEGEND = {
-  active: {
-    label: "Active column",
-    means:
-      "Yes for the household's budget; the other columns are other spending levels on this profile.",
-    glossary: "Budget",
-  },
-  months: {
-    label: "Months",
-    means:
-      "The months of the year this column covers. Null: the profile doesn't weight its columns by months.",
-  },
-  totalMonthly: {
-    label: "Monthly total",
-    means: "This column's budget for a month, as entered (today's dollars).",
-    calculation: "HH-27",
-  },
-  essentialTotal: {
-    label: "Essential",
-    means: "This column's essential items for a month.",
-    calculation: "HH-27",
-  },
-  discretionaryTotal: {
-    label: "Discretionary",
-    means: "This column's discretionary items for a month.",
-    calculation: "HH-27",
-  },
-  total: {
-    label: "Category total",
-    means: "This category's budget for a month in this column.",
-  },
-  amount: {
-    label: "Item amount",
-    means: "This item's budget for a month in this column.",
-  },
-  essential: {
-    label: "Essential item",
-    means: "Yes when the item is marked essential.",
   },
 } satisfies Record<string, Meaning>;

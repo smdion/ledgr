@@ -8,7 +8,6 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
-import { budget } from "@/server/tools/budget-tool";
 import { projectRetirement } from "@/server/tools/project-retirement-tool";
 import { readingTool } from "@/server/tools/reading-tools";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
@@ -44,8 +43,8 @@ const TOOL_NAMES = [
   "paycheck",
   "emergency_fund",
   "net_worth_history",
-  "project_retirement",
   "budget",
+  "project_retirement",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */
@@ -272,22 +271,19 @@ describe("the chat's tools", () => {
       "FICA is left out",
     );
     expect(text).not.toMatch(/"(totalTax|effectiveRate)":/);
-    expect(answers.budget).toMatchObject({
-      content: {
-        ready: true,
-        profile: { untrusted: "Main Budget" },
-        activeColumn: { value: { untrusted: "Standard" } },
-        columns: {
-          rows: [
-            {
-              label: { untrusted: "Standard" },
-              active: true,
-              totalMonthly: 2800,
-            },
-          ],
-        },
-      },
-    });
+    expect((answers.budget as { content: Envelope }).content.figures).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: "budget.activeMonthlyTotal",
+          value: 2800,
+          row: { untrusted: "Standard" },
+        }),
+        expect.objectContaining({
+          key: "budget.annualTotal",
+          row: { untrusted: "Main Budget" },
+        }),
+      ]),
+    );
   });
 
   // Eval case (the owner's screenshot): asked for both Coast FIRE results, the chat said
@@ -427,47 +423,6 @@ describe("the chat's tools", () => {
     expect(asked).toEqual([undefined]);
   });
 
-  it("give the budget the Budget page's saved column, and mark it", async () => {
-    const asked: unknown[] = [];
-    const column = (totalMonthly: number) => ({
-      totalMonthly,
-      essentialTotal: 0,
-      discretionaryTotal: totalMonthly,
-      categories: [],
-      warnings: [],
-    });
-    const caller = {
-      settings: {
-        appSettings: {
-          list: async () => [{ key: "budget_active_column", value: 1 }],
-        },
-      },
-      budget: {
-        computeActiveSummary: async (input: unknown) => {
-          asked.push(input);
-          return {
-            profile: { name: "Plan B", columnLabels: ["Lean", "Usual"] },
-            result: column(3000),
-            columnLabels: ["Lean", "Usual"],
-            allColumnResults: [column(2000), column(3000)],
-            columnMonths: null,
-            weightedAnnualTotal: 36000,
-            netMonthlyIncome: 5000,
-          };
-        },
-      },
-      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the queries the tool calls
-    } as unknown as Parameters<typeof budget.run>[0];
-    const content = await budget.run(caller, {});
-    expect(asked).toEqual([{ selectedColumn: 1 }]);
-    expect(content).toMatchObject({
-      activeColumn: { value: { untrusted: "Usual" } },
-      annualTotal: { value: 36000 },
-      columns: { rows: [{ active: false }, { active: true }] },
-    });
-    expect(unexplainedFigures(content)).toEqual([]);
-  });
-
   it("answer a retired household's coast_fire with whether the plan holds, not a stop", async () => {
     const retired = {
       status: "unreachable" as const,
@@ -546,7 +501,14 @@ describe("the chat's tools", () => {
       },
     };
     expect(answers.coast_fire).toMatchObject(notSetUp);
-    expect(answers.budget).toMatchObject({ content: { ready: false } });
+    expect(answers.budget).toMatchObject({
+      content: {
+        answers: [],
+        missing: [
+          expect.objectContaining({ key: "budget", status: "notSetUp" }),
+        ],
+      },
+    });
     expect(answers.retirement_verdict).toMatchObject(notSetUp);
     expect(answers.year_detail).toMatchObject(notSetUp);
   });

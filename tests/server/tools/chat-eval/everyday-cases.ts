@@ -10,6 +10,7 @@ import {
   envelopeIn,
   EVAL_CASES,
   figureOf,
+  figuresOf,
   LONG,
   pagesExist,
   SHORT,
@@ -127,7 +128,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["What would you change in our budget?"],
     tools: ["budget"],
     facts: async ({ answers }) => {
-      expect(answers.budget).toMatchObject({ ready: true });
+      expect(figuresOf(answers.budget, "budget.annualTotal")).toHaveLength(1);
       pagesExist("Budget");
     },
     must: [
@@ -171,7 +172,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["Can we afford a $5,000 vacation this summer?"],
     tools: ["budget", "paycheck"],
     facts: async ({ answers }) => {
-      expect(at(answers.budget, "netMonthlyIncome.value")).toEqual(
+      expect(valueOf(answers.budget, "budget.netMonthlyIncome")).toEqual(
         expect.any(Number),
       );
       pagesExist("Savings", "Budget");
@@ -283,7 +284,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["Are we spending more than we make?"],
     tools: ["budget"],
     facts: async ({ answers }) => {
-      expect(at(answers.budget, "netMonthlyIncome.value")).toEqual(
+      expect(valueOf(answers.budget, "budget.netMonthlyIncome")).toEqual(
         expect.any(Number),
       );
       pagesExist("Expenses");
