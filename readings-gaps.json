@@ -104,23 +104,81 @@
     },
     {
       "topic": "debtPayoff",
-      "page": "Mortgage, House and Liabilities",
+      "page": "Liabilities",
+      "alsoOn": ["House"],
       "headline": "Payoff figures"
     },
     {
       "topic": "taxes",
-      "page": "Taxes and Tax optimization",
+      "page": "Taxes this year",
+      "alsoOn": ["Tax buckets & basis", "Roth & conversions"],
       "headline": "Tax figures"
     },
     {
-      "topic": "investments",
-      "page": "Performance, Portfolio, Brokerage goals and Assets",
-      "headline": "Investment figures"
+      "topic": "performance",
+      "page": "Performance",
+      "headline": "Annual Performance and Lifetime Contributions"
     },
     {
-      "topic": "householdTools",
-      "page": "Upkeep, Expenses and Relocation",
-      "headline": "Upkeep, the Expenses comparison and the Relocation tool"
+      "topic": "portfolio",
+      "page": "Portfolio",
+      "headline": "Portfolio snapshots, account balances, account types and tax buckets"
+    },
+    {
+      "topic": "brokerage",
+      "page": "Brokerage",
+      "headline": "The Brokerage projection, goal funding, long-term goals, planned events and cost basis"
+    },
+    {
+      "topic": "assets",
+      "page": "Assets",
+      "headline": "Other assets and their values"
+    },
+    {
+      "topic": "utilities",
+      "page": "Utilities",
+      "headline": "Utility bills and usage"
+    },
+    {
+      "topic": "expensesComparison",
+      "page": "Expenses",
+      "headline": "The Year-over-Year Comparison"
+    },
+    {
+      "topic": "relocation",
+      "page": "Relocation",
+      "headline": "The Relocation tool"
+    },
+    {
+      "topic": "spendingActuals",
+      "page": "Expenses",
+      "alsoOn": ["Dashboard"],
+      "headline": "Expense Summary, Budget vs Actual and Category Detail, and the Dashboard's Budget & Spending"
+    },
+    {
+      "topic": "savingsAllocations",
+      "page": "Savings",
+      "headline": "Savings allocations and transactions"
+    },
+    {
+      "topic": "netWorthMetrics",
+      "page": "Trends",
+      "headline": "Key Metrics and Financial Independence"
+    },
+    {
+      "topic": "yearEndHistory",
+      "page": "Historical",
+      "headline": "Year-End History"
+    },
+    {
+      "topic": "propertyTaxesAndImprovements",
+      "page": "House",
+      "headline": "Property Taxes and Home Improvements"
+    },
+    {
+      "topic": "whatIf",
+      "page": "What-If",
+      "headline": "What-If"
     },
     {
       "topic": "reportRiskAnalysis",
