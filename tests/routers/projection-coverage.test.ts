@@ -2377,6 +2377,26 @@ describe("projection router — computeCoastFire", () => {
     }
   });
 
+  it("notes an unreadable saved snapshot pick in the plan verdict reading too", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const note =
+        "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
+      expect((await caller.projection.readings.getPlanVerdict()).notes).toEqual(
+        [],
+      );
+
+      seedAppSetting(db, "retirement_snapshot_id", "not an id");
+      for (const input of [undefined, {}]) {
+        const reading = await caller.projection.readings.getPlanVerdict(input);
+        expect(reading.notes).toContain(note);
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
   it("accepts a client decumulation routing override", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

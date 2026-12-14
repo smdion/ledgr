@@ -44,9 +44,11 @@ export function simulationRun(successRate: number): PlanVerdictRun {
 export function planVerdictReadingFor(
   runsOutAt: number | undefined,
   successRate: number | undefined,
+  notes: readonly string[] = [],
 ) {
   return planVerdictReadingOf(
     {
+      notes,
       result: projectionRows(runsOutAt),
       perPersonSettings: [
         { name: "Alex", birthYear: 1966 },

@@ -94,6 +94,7 @@ function planVerdictParts(r: Reading, f: F): EnvelopeParts {
         : simulated.absent
           ? [simulationMissing(simulated, SHOWN_ON.card)]
           : [],
+    notes: r.notes,
   };
 }
 

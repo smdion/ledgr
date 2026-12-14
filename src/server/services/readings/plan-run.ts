@@ -7,6 +7,7 @@ import {
 } from "@/server/services/projection/projection-run";
 import { projectionSettings } from "@/server/services/projection/projection-metadata";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
+import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { savedPlanInput } from "./saved-plan-input";
 import {
   peekPortfolioRun,
@@ -19,15 +20,17 @@ type Ctx = Parameters<typeof peekPortfolioRun>[0];
 /** The Projection at fixed returns for `input`, with its settings and people, or why it
  *  isn't set up. */
 async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
-  const { payload } = await prepareProjectionRun(ctx, {
+  const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
   });
-  if (!payload) return { result: null };
+  const notes = snapshotPickRunNotes(data);
+  if (!payload) return { result: null, notes };
   if (payload.notConfigured)
-    return { result: null, notConfigured: payload.notConfigured };
+    return { result: null, notes, notConfigured: payload.notConfigured };
   const engineInput = await prepareEngineInput(ctx.db, payload, input);
   return {
+    notes,
     result: await projectionResultFor(ctx.db, engineInput),
     settings: projectionSettings(payload),
     perPersonSettings: payload.perPersonSettings,

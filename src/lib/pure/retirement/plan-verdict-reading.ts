@@ -30,13 +30,15 @@ export type PlanVerdictPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
-/** The Projection at fixed returns with the people it ran on, or why it isn't set up. */
-export type PlanVerdictBaseline =
+/** The Projection at fixed returns with the people it ran on, or why it isn't set up; and the
+ *  run's notes (the page's own words). */
+export type PlanVerdictBaseline = { notes?: readonly string[] } & (
   | {
       result: Pick<ProjectionResult, "projectionByYear">;
       perPersonSettings: readonly PlanPerson[];
     }
-  | { result: null; notConfigured?: "no_return_rate" };
+  | { result: null; notConfigured?: "no_return_rate" }
+);
 
 type VerdictKind = keyof typeof PLAN_VERDICT_SENTENCES;
 
@@ -124,6 +126,7 @@ export function planVerdictReadingOf(
         : ("none" as const),
     verdict: { kind },
     sentence: PLAN_VERDICT_SENTENCES[kind],
+    notes: baseline.notes ?? [],
   };
 }
 
