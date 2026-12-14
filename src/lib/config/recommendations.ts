@@ -4,7 +4,7 @@
 import type { BuiltInMilestoneId } from "@/lib/config/milestones";
 
 export type RecommendationArea =
-  "paycheck" | "moneyMoves" | "safety" | "home" | "investing" | "data";
+  "paycheck" | "moneyMoves" | "safety" | "home" | "investing" | "plan" | "data";
 
 export const RECOMMENDATION_AREAS: {
   key: RecommendationArea;
@@ -27,6 +27,11 @@ export const RECOMMENDATION_AREAS: {
     key: "investing",
     title: "Investing",
     blurb: "What you hold and what it costs.",
+  },
+  {
+    key: "plan",
+    title: "What your plan assumes",
+    blurb: "How the Simulation treats your retirement spending.",
   },
   {
     key: "data",

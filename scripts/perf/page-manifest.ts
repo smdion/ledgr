@@ -106,6 +106,7 @@ const RECOMMENDATION_READS: ManifestCall[] = [
   ...MILESTONE_READS,
   call("paycheck.computeSummary", active),
   call("investments.getRothIraInputs", taxYear),
+  call("projection.readings.getPlanSettings"),
 ];
 
 const PROFILE_TAB_READS = "a Profiles tab or editor, not opened on load";

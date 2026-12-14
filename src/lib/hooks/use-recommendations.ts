@@ -23,6 +23,7 @@ import { useInvestingFindings } from "@/lib/hooks/use-investing-findings";
 import { recommendationsFromCash } from "@/lib/pure/advice/recommendations-cash";
 import { classesUnderTarget } from "@/lib/pure/advice/milestones/investing";
 import { recommendationsFromFunds } from "@/lib/pure/advice/recommendations-funds";
+import { recommendationsFromPlanSettings } from "@/lib/pure/advice/recommendations-plan";
 import {
   rankRecommendations,
   recommendationsFromMilestones,
@@ -42,6 +43,8 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
   const contribs = trpc.contribution.computeSummary.useQuery(
     useContributionSummaryInput(),
   );
+  // The saved plan's settings reading; it peeks the Simulation and never starts a run.
+  const plan = trpc.projection.readings.getPlanSettings.useQuery();
   const ranked = rankRecommendations([
     ...capRecommendations(contribs.data, today),
     // A fund the cheaper-equivalent item already names (with its saving)
@@ -67,6 +70,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       investedAssets: investedNow(milestones.input?.years),
     }),
     ...recommendationsFromFunds(cash),
+    ...recommendationsFromPlanSettings(plan.data?.simulation),
   ]);
   const { shown, dismissed } = applyDismissals(ranked, dismissals, today);
   return {
@@ -78,7 +82,8 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       !data.loaded ||
       roth.isLoading ||
       cash.isLoading ||
-      contribs.isLoading,
+      contribs.isLoading ||
+      plan.isLoading,
     recommendations: shown,
     dismissed,
   };
