@@ -17,7 +17,8 @@ export const toolOf = ({ shownOn, ...entry }: ReadingEntry): ChatTool =>
 
 export const readingTools: readonly ChatTool[] = READINGS.map(toolOf);
 
-/** The tool generated for the reading `key`. */
+/** The tool generated for the reading `key`.
+ *  @internal Only tests import it (knip --production). */
 export function readingTool(key: string): ChatTool {
   const found = READINGS.findIndex((entry) => entry.key === key);
   const tool = readingTools[found];
