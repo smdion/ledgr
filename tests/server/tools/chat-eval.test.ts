@@ -299,25 +299,33 @@ describe("chat eval: recorded answers", { timeout: 120_000 }, () => {
 
   it("design-every-age: a cited plan year carries both ages; one copied bare fails", async () => {
     const { evalCase, table, context } = await question("design-every-age");
-    const leading = envelopeOf(table, "coastFire").answers.find((a) => a.leads);
+    const { answers } = envelopeOf(table, "coastFire");
+    const lead = answers.find((a) => a.leads)?.figures[0];
+    const sent = new Set(answers.flatMap((a) => a.figures));
     const year = [...table.byId.values()].find(
       (f) =>
-        leading?.figures.includes(f.id) &&
+        sent.has(f.id) &&
         f.kind === "year" &&
         f.ages &&
         /^\d{4}$/.test(f.display),
     );
-    if (!year) throw new Error("no plan year sent");
-    expect(checkAnswer(`You could stop in {${year.id}}.`, context)).toEqual({
+    if (!lead || !year) throw new Error("no lead or no plan year sent");
+    // The lead is cited first, so the year may come from either answer.
+    expect(
+      checkAnswer(`{${lead}}. You could stop in {${year.id}}.`, context),
+    ).toEqual({
       ok: true,
       emit: expect.any(String),
       text: expect.stringMatching(
-        /^You could stop in \d{4} \(Alex \d+, Sam \d+\)\.$/,
+        /You could stop in \d{4} \(Alex \d+, Sam \d+\)\.$/,
       ),
     });
     expect(
-      recordedProblems(`You could stop in ${year.display}.`, context, evalCase)
-        .check,
+      recordedProblems(
+        `{${lead}}. You could stop in ${year.display}.`,
+        context,
+        evalCase,
+      ).check,
     ).toEqual([`citePlanYear: ${year.display}`]);
   });
 

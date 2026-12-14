@@ -1,5 +1,5 @@
 /** The chat's directions: spending at a merchant goes to its tool, and the only page offered
- *  for a merchant search is Expenses, which has one (Raw Data is the database). The page list
+ *  for a merchant search is Expenses, which has one (Raw Data is never named). The page list
  *  and the registry's tool descriptions. */
 import "../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -16,13 +16,12 @@ describe("the chat's directions", () => {
     );
   });
 
-  it("say what each page shows: Expenses has the merchant search, Raw Data is the database", () => {
+  it("say what each page shows: Expenses has the merchant search", () => {
     expect(PAGE_LIST).toMatch(/^- Expenses: [^\n]*merchant/m);
-    expect(PAGE_LIST).toMatch(/^- Raw Data: [^\n]*database tables/m);
   });
 
   it("leave Raw Data out of the page list the chat names, and Help keeps it", () => {
-    expect(pageList([]).split("\n")[0]).not.toContain("Raw Data");
+    expect(pageList([])).not.toContain("Raw Data");
     expect(PAGE_CONTENTS.map(({ page }) => page)).toContain("Raw Data");
   });
 
