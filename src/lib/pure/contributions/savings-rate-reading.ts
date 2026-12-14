@@ -4,6 +4,7 @@
  * Financial Checkup's light. Every surface that shows the rate reads it (savingsRateReading).
  */
 import { SAVINGS_RATE_SENTENCES } from "@/lib/config/display-labels/savings-rate-sentences";
+import { personSavedIn, personSavingsRate } from "./contributions-reading";
 import type { ViewMode } from "./view-mode";
 import {
   householdSavings,
@@ -109,10 +110,10 @@ export function savingsRateReadingOf(
     /** Each person's own rate on the side the switches show, joint accounts left out. */
     perPerson: summary.people.map((p) => ({
       personId: p.person.id,
-      rate: householdSavings([p], [], viewMode, {
+      rate: personSavingsRate(personSavedIn(p.totals.views[viewMode]), {
         excludeMatch,
         includePortfolio,
-      }).rate,
+      }),
     })),
   };
 }

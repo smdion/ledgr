@@ -8,6 +8,7 @@ import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { personSavedIn } from "@/lib/pure/contributions/contributions-reading";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { paycheck } from "@/server/tools/paycheck-tool";
 import { NO_ACTIVE_JOB } from "@/server/readings/meanings/contributions";
@@ -135,6 +136,11 @@ describe("the paycheck reading equals the pages", () => {
         accounts: p.accountTypes.map(card),
         totalWithoutMatch: p.totals.views.projected.totalWithoutMatch,
         totalWithMatch: p.totals.views.projected.totalWithMatch,
+        views: {
+          projected: personSavedIn(p.totals.views.projected),
+          blended: personSavedIn(p.totals.views.blended),
+          ytd: personSavedIn(p.totals.views.ytd),
+        },
       })),
     );
     expect(contributions.joint).toEqual({
