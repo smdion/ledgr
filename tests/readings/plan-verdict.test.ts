@@ -37,9 +37,9 @@ describe("retirement_verdict meets the reading contract", () => {
       "planVerdict.successRate": "87%",
       "planVerdict.simulatedFailureYear": "2048",
     });
-    expect(
-      envelope.figures.find((f) => f.basis === "simulation")?.ran?.ago,
-    ).toBe("12m ago");
+    expect(shown(envelope)).toMatchObject({
+      "planVerdict.lastRun": "12m ago",
+    });
   });
 
   it("carries the reading's notes, so the chat says what the page says", async () => {

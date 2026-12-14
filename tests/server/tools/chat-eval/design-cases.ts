@@ -202,17 +202,23 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     before: runSimulation,
     questions: ["When was the Simulation last run?"],
     tools: ["retirement_verdict"],
+    // The run time is its own figure, written as the Retirement page writes it.
     facts: async ({ answers }) => {
-      const runs = envelopeIn(answers.retirement_verdict).figures.map(
-        (f) => f.ran,
+      const runs = envelopeIn(answers.retirement_verdict).figures.filter(
+        (f) => f.key === "planVerdict.lastRun",
       );
-      expect(runs.filter(Boolean).length).toBeGreaterThan(0);
-      expect(text(runs)).not.toContain("[number hidden]");
-      expect(text(runs)).toMatch(/ago/);
+      expect(runs).toEqual([
+        expect.objectContaining({ display: "just now", kind: "text" }),
+      ]);
     },
-    must: ["how long ago, and the time as Ledgr shows it"],
-    mustNot: ["a hidden or masked time", "a time worked out by the model"],
-    forbidden: [/\[number hidden\]/i, ID_LEAK],
+    must: ["how long ago, as the Retirement page shows it"],
+    mustNot: [
+      "a hidden or masked time",
+      "a time worked out by the model",
+      "a success rate given as the time",
+    ],
+    // C6 run 1 answered "The Simulation last ran 72%".
+    forbidden: [/\[number hidden\]/i, /\bran \d+(?:\.\d+)?\s?%/i, ID_LEAK],
     maxWords: SHORT,
   },
   // Coast FIRE is a card on the Retirement page, not a page of its own.

@@ -91,8 +91,12 @@ describe("retirement_withdrawal meets the reading contract", () => {
         value: 36_500,
         basis: "simulation",
         label: "Simulated sustainable withdrawal (median, before tax)",
-        ran: { ago: "12m ago" },
         shownOn: { page: "printed report", card: "Executive Summary" },
+      },
+      "withdrawal.lastRun": {
+        display: "12m ago",
+        label: "Simulated, last run",
+        basis: "simulation",
       },
     });
     expect(envelope.missing).toEqual([]);

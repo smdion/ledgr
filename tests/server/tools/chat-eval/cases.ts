@@ -339,7 +339,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
         value: rate,
         label: "Portfolio Survival",
         basis: "simulation",
-        ran: { ago: expect.any(String), at: expect.any(String) },
+      });
+      expect(figureOf(verdict, "planVerdict.lastRun")).toMatchObject({
+        display: expect.any(String),
+        basis: "simulation",
       });
       expect(figureOf(verdict, "planVerdict.meetsBar")).toMatchObject({
         value: rate >= 0.9,

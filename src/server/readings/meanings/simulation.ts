@@ -28,6 +28,11 @@ export const SIMULATION_MEANINGS = {
     means: "The most common reason among the failing trials.",
     calculation: "SIM-09",
   },
+  lastRun: {
+    label: "Simulated, last run",
+    means:
+      "When the run these Simulation figures come from ran, as the Retirement page and the Dashboard write it: how long ago, or its date once it is more than a day old.",
+  },
   bar: {
     label: "Ledgr's bar",
     means: "The success rate a Simulation run must reach to pass.",

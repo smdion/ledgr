@@ -54,12 +54,18 @@ function sample(note = "Account 9876543210 is short") {
 describe("envelopeOf", () => {
   it("writes each figure as the pages do, with its run and every person's age", () => {
     const envelope = sample();
-    const [stop, rate, balance] = envelope.figures;
+    const [stop, rate, balance, lastRun] = envelope.figures;
     expect(stop).toMatchObject({
       id: "f1",
       key: "sample.stop",
       display: "2033",
-      ran: { ago: "12m ago" },
+    });
+    expect(lastRun).toMatchObject({
+      id: "f4",
+      key: "sample.lastRun",
+      label: "Simulated, last run",
+      display: "12m ago",
+      basis: "simulation",
     });
     expect(stop?.ages?.map((a) => a.age)).toEqual([46, 42]);
     expect(rate?.display).toBe("91%");
@@ -67,7 +73,6 @@ describe("envelopeOf", () => {
       display: "$1,240,000.00",
       dollars: { today: true },
     });
-    expect(balance?.ran).toBeUndefined();
     expect(envelope.pageSays?.text).toBe("Contributions could stop in 2033");
   });
 
@@ -91,24 +96,37 @@ describe("the gate", () => {
     const table = questionFigures();
     gated(sample(), table);
     const second = gated(sample(), table) as Envelope;
-    expect(second.figures.map((f) => f.id)).toEqual(["f4", "f5", "f6"]);
-    expect(second.answers[0]?.figures).toEqual(["f4", "f5"]);
+    expect(second.figures.map((f) => f.id)).toEqual(["f5", "f6", "f7", "f8"]);
+    expect(second.answers[0]?.figures).toEqual(["f5", "f6"]);
     expect(second.pageSays).toMatchObject({
-      template: "Contributions could stop in {f4}",
-      figures: ["f4"],
+      template: "Contributions could stop in {f5}",
+      figures: ["f5"],
     });
-    expect(table.byId.size).toBe(6);
+    expect(table.byId.size).toBe(8);
   });
 
-  it("masks only typed text: a run's date-time passes, a typed number never", () => {
+  it("masks only typed text: a run's time passes, a typed number never", () => {
     const envelope = gated(sample(), questionFigures()) as Envelope;
     const sent = JSON.stringify(envelope);
     expect(sent).not.toContain("9876543210");
     expect(sent).not.toContain("1234567");
     expect(sent).toContain("[number hidden]");
-    const at = envelope.figures[0]?.ran?.at;
-    expect(at).toMatch(/2026, \d\d:\d\d/);
-    expect(at).not.toContain("[number hidden]");
+    expect(envelope.figures.at(-1)?.display).toBe("12m ago");
+  });
+
+  it("sends no run time without a Simulation figure", () => {
+    const context = { shownOn: where, now: new Date(), run };
+    const envelope = envelopeOf("plain", SPECS, context, (f) => ({
+      asOf: null,
+      answers: [
+        {
+          basis: "fixedReturns",
+          leads: true,
+          figures: [f.money("balance", 5)],
+        },
+      ],
+    }));
+    expect(envelope.figures.map((f) => f.key)).toEqual(["plain.balance"]);
   });
 
   it("names whose a figure is, outermost first, and masks the typed names", () => {

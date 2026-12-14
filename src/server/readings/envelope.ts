@@ -26,6 +26,7 @@ import {
   type Untrusted,
 } from "@/server/tools/privacy";
 import { ledgr, type LedgrText } from "./ledgr-text";
+import { SIMULATION_MEANINGS } from "./meanings/simulation";
 
 export type { LedgrText };
 
@@ -66,8 +67,6 @@ export type Figure = {
   scope?: LedgrText;
   /** Whose and which, outermost first: a person, then an account or a deduction. */
   of?: Of[];
-  /** A Simulation figure's run: how long ago, and when, in the household's time. */
-  ran?: { ago: LedgrText; at: LedgrText };
   /** Every person's age that year, for a plan-wide year. */
   ages?: PersonAge[];
   /** Which of several like figures this is: a year, or a typed name (a budget item). */
@@ -161,13 +160,6 @@ function figureBuilder<Name extends string>(
   { shownOn, now, run }: EnvelopeContext,
 ) {
   const where = whereOf(shownOn);
-  const ran =
-    run?.status === "ran" && now
-      ? {
-          ago: ledgr(formatRelativeTime(run.ranAt, now)),
-          at: ledgr(formatDate(new Date(run.ranAt), "dateTime")),
-        }
-      : undefined;
   const figures: Figure[] = [];
   let of: Of[] = [];
   const add =
@@ -188,7 +180,6 @@ function figureBuilder<Name extends string>(
         dollars,
         ...(scope !== undefined && { scope: ledgr(scope) }),
         ...(of.length > 0 && { of }),
-        ...(basis === "simulation" && ran && { ran }),
         ...(ages && { ages }),
         ...(row && { row }),
         shownOn: own ? whereOf(own) : where,
@@ -200,6 +191,24 @@ function figureBuilder<Name extends string>(
   const money = add<number>("money", (v) => formatCurrency(v));
   return {
     figures,
+    /** When a sent Simulation figure's run ran, as the pages write it: its own figure. */
+    lastRun() {
+      if (run?.status !== "ran" || !now) return;
+      if (!figures.some((f) => f.basis === "simulation")) return;
+      const { label, means } = SIMULATION_MEANINGS.lastRun;
+      figures.push({
+        id: `f${figures.length + 1}`,
+        key: `${topic}.lastRun`,
+        label: ledgr(label),
+        kind: "text",
+        value: run.ranAt,
+        display: ledgr(formatRelativeTime(run.ranAt, now)),
+        means: ledgr(means),
+        basis: "simulation",
+        dollars: null,
+        shownOn: where,
+      });
+    },
     /** The figures `build` adds belong to `name`, inside any outer one. */
     within<T>(kind: Of["kind"], name: Of["name"], build: () => T): T {
       const outer = of;
@@ -290,6 +299,7 @@ export function envelopeOf<Topic extends string, Name extends string>(
 ): Envelope<Topic> {
   const f = figureBuilder(topic, specs, context);
   const { asOf, pageSays, notes = [], leavesOut = [], ...parts } = build(f);
+  f.lastRun();
   const envelope: Envelope<Topic> = {
     topic,
     asOf: asOf && { year: asOf.year, ages: agesOf(asOf) },

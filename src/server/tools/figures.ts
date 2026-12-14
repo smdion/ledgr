@@ -16,7 +16,7 @@ export type Meaning = {
 
 /** How a tool that sends a reading's envelope describes it. */
 export const ENVELOPE_GUIDE =
-  "Lead with `pageSays.text`, the page's own words, and never state a verdict it doesn't. `answers` lists each answer the reading weighs (fixed returns, the Simulation), the one the page puts first leading; `missing` says what isn't there and where it's entered or run. Each figure carries `display`, written as the page writes it, with its `means`, `basis`, `dollars`, every person's age that year in `ages`, and for the Simulation when it `ran`.";
+  "Lead with `pageSays.text`, the page's own words, and never state a verdict it doesn't. `answers` lists each answer the reading weighs (fixed returns, the Simulation), the one the page puts first leading; `missing` says what isn't there and where it's entered or run. Each figure carries `display`, written as the page writes it, with its `means`, `basis`, `dollars`, every person's age that year in `ages`. A reading with Simulation figures sends when its run ran as one more figure.";
 
 /** What the Projection's and Paycheck's tax leaves out. */
 export const STATE_TAX_LEFT_OUT =
