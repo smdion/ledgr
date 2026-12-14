@@ -2,6 +2,7 @@
  *  clients write it; `cacheGet` checks a read against its key's shape. */
 import { z } from "zod/v4";
 import { SYNCED_TRANSACTION_YEARS } from "@/lib/config/budget-apps";
+import type { CalendarDate } from "@/lib/utils/calendar-date";
 import type {
   BudgetAccount,
   BudgetCategory,
@@ -94,7 +95,7 @@ const cachedTransactionsShape: z.ZodType<BudgetTransaction[]> = z.array(
 
 /** The first day the cached transactions cover: a sync fetches SYNCED_TRANSACTION_YEARS
  *  calendar years, its own included, from 1 January (server zone, the household's). */
-export function transactionsCachedFrom(syncedAt: Date): string {
+export function transactionsCachedFrom(syncedAt: Date): CalendarDate {
   return `${syncedAt.getFullYear() - SYNCED_TRANSACTION_YEARS + 1}-01-01`;
 }
 

@@ -44,6 +44,7 @@ const TOOL_NAMES = [
   "emergency_fund",
   "net_worth_history",
   "budget",
+  "merchant_spending",
   "project_retirement",
 ];
 const coastFire = readingTool("coastFire");
@@ -102,23 +103,30 @@ function readingCaller(
   return caller as unknown as Parameters<typeof coastFire.run>[0];
 }
 
+/** The input each tool needs: a year for year_detail, a merchant for merchant_spending. */
+const inputFor = (name: string) =>
+  name === "year_detail"
+    ? { year: ASKED_YEAR }
+    : name === "merchant_spending"
+      ? { merchant: "corner cafe" }
+      : {};
+
 /** Every tool's answer, by tool name, after one model turn calls them all. */
 async function callAll(ctx: Context) {
   const outcomes = await chatTools.run(
     ctx,
     TOOL_NAMES.map((name) => ({
       name,
-      input: name === "year_detail" ? { year: ASKED_YEAR } : {},
+      input: inputFor(name),
     })),
   );
   return Object.fromEntries(TOOL_NAMES.map((n, i) => [n, outcomes[i]]));
 }
 
 describe("the chat's tools", () => {
-  it("are the data tools, merchant_spending, asset_mix and explain_ledgr, each a closed object", () => {
+  it("are the data tools, asset_mix and explain_ledgr, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
-      "merchant_spending",
       // Behind the portfolio permission, which this file's viewer lacks.
       "asset_mix",
       "explain_ledgr",

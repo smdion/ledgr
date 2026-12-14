@@ -21,7 +21,7 @@ import {
   merchantSpendingReadingOf,
   oldestSearchYear,
 } from "@/lib/pure/budget/merchant-spend";
-import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { calendarDateOf, type CalendarDate } from "@/lib/utils/calendar-date";
 import type { RequestScope } from "@/server/data/request-scope";
 import { cachedSpendGroups } from "@/server/services/budget/spend-groups";
 
@@ -35,7 +35,7 @@ const FAILURE_BY_CODE: Partial<Record<BudgetApiErrorCode, OlderFailure>> = {
 /** Transactions from 1 January of `fromYear`, fetched for one search, or why they couldn't be
  *  (no readable connection, the app's own failure). The search reads them; nothing writes them. */
 async function fetchOlder(db: Db, service: BudgetApiService, fromYear: number) {
-  const from = `${fromYear}-01-01`;
+  const from: CalendarDate = `${fromYear}-01-01`;
   const client = await getClientForService(db, service);
   const reconnect: OlderFailure = "reconnect";
   if (!client) return { failed: reconnect };

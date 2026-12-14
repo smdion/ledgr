@@ -149,8 +149,8 @@ describe("merchantSpendingReadingOf", () => {
       tx({ amount: -6, date: "2025-02-02" }),
       tx({ amount: -70, date: "2026-12-20" }),
     ],
-    from: "2025-01-01",
-    through: "2026-12-10",
+    from: "2025-01-01" as const,
+    through: "2026-12-10" as const,
   };
   const base = {
     search: "corner",
@@ -189,7 +189,7 @@ describe("merchantSpendingReadingOf", () => {
 
   it("adds fetched older years, reading none of their days the cache covers", () => {
     const older = {
-      from: "2023-01-01",
+      from: "2023-01-01" as const,
       transactions: [
         tx({ amount: -40, date: "2023-07-07" }),
         tx({ amount: -1000, date: "2025-02-02" }),
@@ -222,5 +222,33 @@ describe("merchantSpendingReadingOf", () => {
     expect(reading.sentence).toBe(
       "No spending at the merchant searched, in YNAB from 2025-01-01 through 2026-12-10. YNAB didn't return earlier years, so they weren't searched.",
     );
+  });
+
+  it("reads a year before the app's first transaction as missing, never $0", () => {
+    const older = {
+      from: "2021-01-01" as const,
+      transactions: [tx({ amount: -40, date: "2023-07-07" })],
+    };
+    const reading = merchantSpendingReadingOf({ ...base, cached, older });
+    expect(reading.historyFrom).toBe("2023-07-07");
+    expect(reading.years.map((y) => [y.year, y.spent, y.count])).toEqual([
+      [2026, 12, 1],
+      [2025, 6, 1],
+      [2024, 0, 0],
+      [2023, 40, 1],
+      [2022, null, null],
+      [2021, null, null],
+    ]);
+    expect(reading.sentence).toContain("history starts 2023-07-07");
+  });
+
+  it("reads every year as missing when the app holds no transaction", () => {
+    const reading = merchantSpendingReadingOf({
+      ...base,
+      cached: { transactions: [], from: "2025-01-01", through: "2026-12-10" },
+      older: null,
+    });
+    expect(reading.years.every((y) => y.spent === null)).toBe(true);
+    expect(reading.sentence).toContain("holds no transactions");
   });
 });

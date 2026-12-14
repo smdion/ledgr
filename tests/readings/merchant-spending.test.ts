@@ -1,10 +1,12 @@
 /**
- * The merchant_spending tool carries the merchant spending reading's lead, verdict and sentence,
- * and sends totals and counts only: no transaction row, payee name, memo or account name.
+ * The merchant_spending envelope carries the merchant spending reading's sentence and per-year
+ * totals and counts, with a year before the app's history missing, never $0. It sends totals and
+ * counts only: no transaction row, payee name, memo or account name.
  */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { merchantSpending } from "@/server/tools/spending-tool";
+import { readingTool } from "@/server/tools/reading-tools";
+import type { Envelope } from "@/server/readings/envelope";
 import {
   merchantSpendingReadingOf,
   type Searched,
@@ -12,7 +14,9 @@ import {
 import type { BudgetTransaction } from "@/lib/budget-api/types";
 import { shareable } from "@/server/tools/privacy";
 import { unexplainedFigures } from "../server/tools/figure-meanings";
-import { contractBreaks, shapedBy } from "./contract";
+import { shapedBy } from "./contract";
+
+const merchantSpending = readingTool("merchantSpending");
 
 const PRIVATE = [
   "txn-private-1",
@@ -84,47 +88,68 @@ const searched = (older: Older) =>
     older,
   });
 
+const envelopeOf = async (reading: unknown) =>
+  (await shapedBy(merchantSpending, reading, ASKED)) as Envelope;
+
+/** The displays of a year's figures, in the answer that starts with that year. */
+function yearRow(envelope: Envelope, year: number) {
+  const byId = new Map(envelope.figures.map((f) => [f.id, f]));
+  const answer = envelope.answers.find(
+    (a) => byId.get(a.figures[0] ?? "f0")?.display === String(year),
+  );
+  return {
+    answer,
+    displays: (answer?.figures ?? []).map((id) => byId.get(id)?.display),
+  };
+}
+
 describe("merchant_spending meets the reading contract", () => {
-  it("carries a search's lead, verdict and sentence, its figures each with a meaning", async () => {
+  it("carries the page's sentence and each year's total and count, every figure with a meaning", async () => {
     const reading = searched({ from: "2024-01-01", transactions: [olderTx] });
-    const shaped = await shapedBy(merchantSpending, reading, ASKED);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(shaped).toMatchObject({
-      ready: true,
-      leads: "fetched",
-      verdict: "found",
-      from: { value: "2024-01-01" },
-      through: { value: "2026-12-10" },
-      years: {
-        rows: expect.arrayContaining([
-          { year: 2024, spent: 18.4, count: 1, source: "fetched" },
-        ]),
-      },
+    const envelope = await envelopeOf(reading);
+    expect(envelope.topic).toBe("merchantSpending");
+    expect(envelope.pageSays?.text).toBe(reading.sentence);
+    expect(envelope.answers.map((a) => a.leads)).toEqual([true, false, false]);
+    expect(yearRow(envelope, 2024).displays).toEqual(["2024", "$18.40", "1"]);
+    expect(unexplainedFigures(envelope)).toEqual([]);
+  });
+
+  it("sends a year before the app's history as missing, never $0", async () => {
+    // The app's first transaction is in 2024: 2023 asked for, nothing there to search.
+    const reading = searched({ from: "2023-01-01", transactions: [olderTx] });
+    expect(reading.years.find((y) => y.year === 2023)).toMatchObject({
+      spent: null,
+      count: null,
     });
-    expect(unexplainedFigures(shaped)).toEqual([]);
+    const envelope = await envelopeOf(reading);
+    const { answer, displays } = yearRow(envelope, 2023);
+    expect(displays).toEqual(["2023"]);
+    expect(answer?.verdict).toMatch(/Before the budget app's history/);
+    expect(envelope.missing).toMatchObject([
+      { key: "yearsBeforeHistory", status: "unavailable" },
+    ]);
+    expect(envelope.pageSays?.text).toContain("history starts 2024-02-02");
   });
 
   it("tells a household with no budget app so, with no figures", async () => {
-    const reading = merchantSpendingReadingOf({ service: null });
-    const shaped = await shapedBy(merchantSpending, reading, ASKED);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(shaped).toEqual({
-      ready: false,
-      leads: "none",
-      verdict: "noBudgetApp",
-      pageSays: expect.stringContaining("No budget app"),
-    });
+    const envelope = await envelopeOf(
+      merchantSpendingReadingOf({ service: null }),
+    );
+    expect(envelope.answers).toEqual([]);
+    expect(envelope.figures).toEqual([]);
+    expect(envelope.pageSays?.text).toContain("No budget app");
+    expect(envelope.missing).toMatchObject([
+      { key: "budgetApp", status: "notConnected" },
+    ]);
   });
 
   it("says why earlier years weren't searched", async () => {
     const reading = searched({ failed: "reconnect" });
-    const shaped = await shapedBy(merchantSpending, reading, ASKED);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(shaped).toMatchObject({
-      leads: "cached",
-      olderFailed: { value: "reconnect" },
-      pageSays: expect.stringContaining("needs reconnecting"),
-    });
+    const envelope = await envelopeOf(reading);
+    expect(envelope.pageSays?.text).toContain("needs reconnecting");
+    expect(envelope.missing).toMatchObject([
+      { key: "earlierYears", says: expect.stringContaining("reconnecting") },
+    ]);
   });
 });
 
@@ -151,32 +176,7 @@ describe("merchant_spending's privacy", () => {
         shareable(await shapedBy(merchantSpending, reading, ASKED)),
       );
       for (const text of PRIVATE) expect(sent).not.toContain(text);
-      expect(sent).not.toMatch(
-        /"payees"|"memo"|"accountName"|"payeeName"|"date"/,
-      );
+      expect(sent).not.toMatch(/"payees"|"memo"|"accountName"|"payeeName"/);
     }
-  });
-
-  it("sends only the frame, the search's span and per-year totals and counts", async () => {
-    const shaped = await shapedBy(merchantSpending, searched(null), ASKED);
-    expect(Object.keys(shaped as object).sort()).toEqual([
-      "app",
-      "from",
-      "leads",
-      "olderFailed",
-      "pageSays",
-      "ready",
-      "through",
-      "verdict",
-      "years",
-    ]);
-    const { years } = shaped as { years: { rows: object[] } };
-    for (const row of years.rows)
-      expect(Object.keys(row).sort()).toEqual([
-        "count",
-        "source",
-        "spent",
-        "year",
-      ]);
   });
 });

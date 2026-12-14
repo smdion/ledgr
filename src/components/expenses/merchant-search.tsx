@@ -6,7 +6,10 @@ import { useState, type FormEvent } from "react";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { FormInput, FormSelect } from "@/components/forms";
 import { Button } from "@/components/ui/button";
-import { SYNCED_YEARS_ENTRY } from "@/lib/config/display-labels/merchant-spending";
+import {
+  BEFORE_HISTORY,
+  SYNCED_YEARS_ENTRY,
+} from "@/lib/config/display-labels/merchant-spending";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
   earlierSearchYears,
@@ -44,7 +47,10 @@ function Search({ thisYear }: { thisYear: number }) {
   const reading = asked ? query.data : undefined;
 
   return (
-    <div className="bg-surface-primary mt-4 rounded-lg border p-4">
+    <div
+      data-reading="merchantSpending"
+      className="bg-surface-primary mt-4 rounded-lg border p-4"
+    >
       <h3 className="text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
         Spending at a Merchant
       </h3>
@@ -100,10 +106,18 @@ function Search({ thisYear }: { thisYear: number }) {
                     <td className="py-1.5 pr-3">
                       {y.source === "fetched" ? `${y.year} (fetched)` : y.year}
                     </td>
-                    <td className="px-3 py-1.5 text-right">
-                      {formatCurrency(y.spent)}
-                    </td>
-                    <td className="px-3 py-1.5 text-right">{y.count}</td>
+                    {y.spent === null ? (
+                      <td colSpan={2} className="text-muted px-3 py-1.5">
+                        {BEFORE_HISTORY}
+                      </td>
+                    ) : (
+                      <>
+                        <td className="px-3 py-1.5 text-right">
+                          {formatCurrency(y.spent)}
+                        </td>
+                        <td className="px-3 py-1.5 text-right">{y.count}</td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>

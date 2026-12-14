@@ -5,12 +5,10 @@ import { explainLedgrTool } from "./explain-ledgr";
 import { projectRetirement } from "./project-retirement-tool";
 import { readingTools } from "./reading-tools";
 import { createToolRegistry } from "./registry";
-import { merchantSpending } from "./spending-tool";
 
 export const chatTools = createToolRegistry([
   ...readingTools,
   projectRetirement,
-  merchantSpending,
   assetMix,
   // Tools that read no reading (procedure null) sit here, after the generated ones.
   explainLedgrTool,

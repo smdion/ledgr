@@ -11,6 +11,7 @@ import {
   SYNCED_TRANSACTION_YEARS,
   type BudgetApiService,
 } from "@/lib/config/budget-apps";
+import type { CalendarDate } from "@/lib/utils/calendar-date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { spendingPlace, type SpendCategoryGroup } from "./category-spend";
 import { transactionLines, type SyncedTransaction } from "./transaction-lines";
@@ -92,11 +93,20 @@ export type MerchantSpendingReading = {
   /** The budget app searched; null with none connected. */
   service: BudgetApiService | null;
   /** The first and last day searched. */
-  from: string | null;
-  through: string | null;
+  from: CalendarDate | null;
+  through: CalendarDate | null;
   /** Why earlier years asked for weren't searched; null when none were asked for, or all were. */
   olderFailed: OlderFailure | null;
-  years: { year: number; spent: number; count: number; source: Source }[];
+  /** The day of the budget app's first transaction in what was read; years before it are
+   *  missing, not $0. Null when the app held no transaction at all. */
+  historyFrom: string | null;
+  /** `spent` and `count` are null for a year before the app's history. */
+  years: {
+    year: number;
+    spent: number | null;
+    count: number | null;
+    source: Source;
+  }[];
 };
 
 /** The cached transactions from `from`, synced on `through`; older ones fetched for this search
@@ -108,11 +118,11 @@ export type Searched = {
   excludedNames: ReadonlySet<string>;
   cached: {
     transactions: readonly PayeeTransaction[];
-    from: string;
-    through: string;
+    from: CalendarDate;
+    through: CalendarDate;
   };
   older:
-    | { transactions: readonly PayeeTransaction[]; from: string }
+    | { transactions: readonly PayeeTransaction[]; from: CalendarDate }
     | { failed: OlderFailure }
     | null;
 };
@@ -135,6 +145,7 @@ const absent = (
   from: null,
   through: null,
   olderFailed: null,
+  historyFrom: null,
   years: [],
 });
 
@@ -152,17 +163,31 @@ export function merchantSpendingReadingOf(
   const fetched = older && "from" in older ? older : null;
   const from = fetched?.from ?? cached.from;
   const olderFailed = older && "failed" in older ? older.failed : null;
+  const read = [
+    ...cached.transactions.filter((t) => t.date <= cached.through),
+    ...(fetched?.transactions.filter((t) => t.date < cached.from) ?? []),
+  ];
+  const historyFrom =
+    read
+      .filter((t) => !t.deleted)
+      .map((t) => t.date)
+      .sort()[0] ?? null;
+  // A year before the app's first transaction has no data to search: missing, never $0.
+  const beforeHistory = (year: number) =>
+    historyFrom === null || year < yearOf(historyFrom);
   const found = merchantSpend(
-    [
-      ...cached.transactions.filter((t) => t.date <= cached.through),
-      ...(fetched?.transactions.filter((t) => t.date < cached.from) ?? []),
-    ],
+    read,
     input.search,
     yearsFrom(yearOf(from), yearOf(cached.through)),
     input.groups,
     input.excludedNames,
+  ).map((y) =>
+    beforeHistory(y.year) ? { year: y.year, spent: null, count: null } : y,
   );
-  const count = sumBy(found, (y) => y.count);
+  const count = sumBy(
+    found.flatMap((y) => (y.count === null ? [] : [y.count])),
+    (n) => n,
+  );
   return {
     topic: "merchantSpending",
     leads: fetched ? "fetched" : "cached",
@@ -174,11 +199,14 @@ export function merchantSpendingReadingOf(
       from,
       through: cached.through,
       olderFailed,
+      historyFrom,
+      missingYears: found.some((y) => y.spent === null),
     }),
     service,
     from,
     through: cached.through,
     olderFailed,
+    historyFrom,
     years: found.map((y) => ({
       ...y,
       source: y.year < yearOf(cached.from) ? "fetched" : "cached",
