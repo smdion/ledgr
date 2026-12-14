@@ -1981,7 +1981,7 @@
       {
         "id": "SIM-26",
         "section": "Simulation",
-        "computes": "Share of runs that lost money in a year",
+        "computes": "Share of runs with a negative return in a year",
         "authority": "Arithmetic (trials whose drawn portfolio return that year is below zero, over all trials)",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

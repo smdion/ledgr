@@ -184,9 +184,11 @@ export const FIRST_YEAR_WITHDRAWAL_ROW = {
   tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts at the same figure.",
 } as const;
 
-/** The year's share of Simulation runs whose return was below zero. */
+/** Names the share of Simulation runs whose return in a year was below zero. */
+export const LOST_MONEY_LABEL = "Runs with a negative return";
+/** That share in one year, as the year hover says it. */
 export const lostMoneyText = (year: number, share: number) =>
-  `Runs that lost money in ${year}: ${formatPercent(share, 0)}`;
+  `${LOST_MONEY_LABEL} in ${year}: ${formatPercent(share, 0)}`;
 
 /** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
 export const YOUR_RATE_NOTE =
