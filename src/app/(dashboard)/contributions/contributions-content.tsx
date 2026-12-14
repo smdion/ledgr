@@ -254,7 +254,7 @@ export function ContributionsContent() {
         <>
           {/* The sentence, with the savings-rate "counts" setting beside
                   it (household-wide); the account tables show every account. */}
-          <div className="md:col-span-3">
+          <div data-reading="savingsRate" className="md:col-span-3">
             <PlainSummary
               aside={
                 <>

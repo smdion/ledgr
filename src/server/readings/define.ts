@@ -71,7 +71,7 @@ export function defineReading<
   shownOn: ShownOn;
   figures: Record<Name, FigureSpec>;
   tool: ToolPart<P, I>;
-  read: (reading: QueryOutput<P>) => { now: Date; run?: RunState };
+  read: (reading: QueryOutput<P>) => { now?: Date; run?: RunState };
   envelope: (reading: QueryOutput<P>, f: FigureBuilder<Name>) => EnvelopeParts;
 }): ReadingEntry {
   const { key, procedure, shownOn, figures, tool, read } = spec;

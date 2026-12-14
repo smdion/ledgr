@@ -26,7 +26,7 @@ export const PAGE_CONTENTS = [
     page: "Contributions",
     shows:
       "What the household puts into each account, the employer match and savings rates.",
-    cards: ["Employer Match", "Profile Comparison"],
+    cards: ["Total Savings", "Employer Match", "Profile Comparison"],
   },
   {
     page: "Budget",

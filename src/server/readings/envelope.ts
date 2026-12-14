@@ -13,6 +13,7 @@ import {
   formatDate,
   formatNumber,
   formatRelativeTime,
+  formatSavingsRate,
 } from "@/lib/utils/format";
 import { formatPercent, formatSuccessPercent } from "@/lib/utils/percent";
 import type { PlanYear } from "@/lib/utils/plan-year";
@@ -123,8 +124,8 @@ export function isEnvelope(value: unknown): value is Envelope {
 
 export type EnvelopeContext = {
   shownOn: { page: string; card: string };
-  /** The request's instant: a run's "ago" counts from it. */
-  now: Date;
+  /** The request's instant: a run's "ago" counts from it. A reading with a run sends it. */
+  now?: Date;
   /** The Simulation run the reading's Simulation figures come from. */
   run?: RunState;
 };
@@ -137,7 +138,7 @@ function figureBuilder<Name extends string>(
 ) {
   const where = { page: ledgr(shownOn.page), card: ledgr(shownOn.card) };
   const ran =
-    run?.status === "ran"
+    run?.status === "ran" && now
       ? {
           ago: ledgr(formatRelativeTime(run.ranAt, now)),
           at: ledgr(formatDate(new Date(run.ranAt), "dateTime")),
@@ -184,6 +185,8 @@ function figureBuilder<Name extends string>(
     rate: add<number>("rate", (v) => formatPercent(v, 0)),
     /** A rate the page writes to one decimal. */
     rateTenths: add<number>("rate", (v) => formatPercent(v, 1)),
+    /** A savings rate, at the decimals the Contributions page writes. */
+    savingsRate: add<number>("rate", formatSavingsRate),
     year: (name: Name, when: PlanYear) => year(name, when.year, agesOf(when)),
     age: add<number>("age", String),
     count: add<number>("count", (v) => formatNumber(v)),

@@ -40,11 +40,11 @@ const TOOL_NAMES = [
   "coast_fire",
   "retirement_withdrawal",
   "year_detail",
+  "savings_rate",
   "project_retirement",
   "net_worth_history",
   "paycheck",
   "budget",
-  "savings_rate",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */

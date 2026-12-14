@@ -9,7 +9,6 @@ import { emergencyFund } from "./emergency-fund-tool";
 import { projectRetirement } from "./project-retirement-tool";
 import { readingTools } from "./reading-tools";
 import { createToolRegistry } from "./registry";
-import { savingsRate } from "./savings-rate-tool";
 import { merchantSpending } from "./spending-tool";
 
 export const chatTools = createToolRegistry([
@@ -18,7 +17,6 @@ export const chatTools = createToolRegistry([
   netWorthHistory,
   paycheck,
   budget,
-  savingsRate,
   merchantSpending,
   assetMix,
   emergencyFund,

@@ -16,8 +16,10 @@ import {
 } from "@/lib/constants/settings-keys";
 import { householdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
-import { untrustedAll } from "@/server/tools/privacy";
-import { savingsRate } from "@/server/tools/savings-rate-tool";
+import { formatSavingsRate } from "@/lib/utils/format";
+import type { Envelope } from "@/server/readings/envelope";
+import { NOTE_LIMIT, untrustedAll } from "@/server/tools/privacy";
+import { readingTool } from "@/server/tools/reading-tools";
 import {
   seedContributionAccount,
   seedContributionProfile,
@@ -25,8 +27,13 @@ import {
   seedPerson,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
-import { unexplainedFigures } from "../server/tools/figure-meanings";
-import { contractBreaks, shapedBy } from "./contract";
+import { shapedBy } from "./contract";
+
+/** The savings_rate tool's envelope for `reading`. */
+const envelopeOfReading = async (reading: unknown) =>
+  (await shapedBy(readingTool("savingsRate"), reading)) as Envelope;
+const figureOf = (envelope: Envelope, id: string | undefined) =>
+  envelope.figures.find((f) => f.id === id);
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -241,25 +248,34 @@ describe("savings_rate meets the reading contract", () => {
   it("carries the lead and both rates when the page leads without the match above the line", async () => {
     const h = await household({ [SK_HIGH_INCOME_THRESHOLD]: 100_000 });
     const reading = await h.caller.projection.readings.getSavingsRate();
-    const shaped = await shapedBy(savingsRate, reading);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(shaped).toMatchObject({
-      ready: true,
-      leads: "withoutMatch",
-      counts: {
-        employerMatch: { value: false },
-        portfolioMoney: { value: true },
-      },
-      withMatch: { rate: { value: reading.withMatch.counted.rate } },
-      withoutMatch: { rate: { value: reading.withoutMatch.counted.rate } },
-      taxYear: { value: reading.year },
-      checkupLight: { value: reading.verdict.level },
-      bars: { value: reading.verdict.bars },
+    const envelope = await envelopeOfReading(reading);
+    expect(envelope.pageSays?.text).toBe(reading.sentence);
+    const [lead, other] = envelope.answers;
+    expect(lead).toMatchObject({ basis: "setting", leads: true });
+    expect(other).toMatchObject({ basis: "setting", leads: false });
+    const value = (key: string) =>
+      envelope.figures.find((f) => f.key === `savingsRate.${key}`)?.value;
+    expect(figureOf(envelope, lead?.figures[0])).toMatchObject({
+      key: "savingsRate.withoutMatchRate",
+      value: reading.withoutMatch.counted.rate,
+      display: formatSavingsRate(reading.withoutMatch.counted.rate),
     });
+    expect(figureOf(envelope, other?.figures[0])).toMatchObject({
+      key: "savingsRate.withMatchRate",
+      value: reading.withMatch.counted.rate,
+    });
+    expect(value("matchCounted")).toBe(false);
+    expect(value("portfolioCounted")).toBe(true);
+    expect(value("taxYear")).toBe(reading.year);
+    expect(reading.verdict.level).toBe("yellow");
+    expect(value("checkupLight")).toBe("Yellow");
+    expect([value("greenBar"), value("yellowBar")]).toEqual(
+      reading.verdict.bars,
+    );
     expect(reading.withMatch.counted.rate).toBeGreaterThan(
       reading.withoutMatch.counted.rate,
     );
-    expect(unexplainedFigures(shaped)).toEqual([]);
+    expect(envelope.missing).toEqual([]);
   });
 
   it("sends the Contributions page's notes on rows it leaves out", async () => {
@@ -270,10 +286,10 @@ describe("savings_rate meets the reading contract", () => {
     });
     const summary = await h.caller.contribution.computeSummary({});
     const reading = await h.caller.projection.readings.getSavingsRate();
-    const shaped = await shapedBy(savingsRate, reading);
+    const envelope = await envelopeOfReading(reading);
     expect(summary.unknownTypeNotes).not.toEqual([]);
     expect(reading.notes).toEqual(summary.unknownTypeNotes);
-    expect(shaped).toMatchObject({ notes: untrustedAll(reading.notes) });
+    expect(envelope.notes).toEqual(untrustedAll(reading.notes, NOTE_LIMIT));
   });
 
   it("with no pay, still sends the notes", async () => {
@@ -285,25 +301,25 @@ describe("savings_rate meets the reading contract", () => {
       accountType: "future_type",
     });
     const reading = await t.caller.projection.readings.getSavingsRate();
-    const shaped = await shapedBy(savingsRate, reading);
+    const envelope = await envelopeOfReading(reading);
     expect(reading.notes).not.toEqual([]);
-    expect(shaped).toMatchObject({
-      ready: false,
-      notes: untrustedAll(reading.notes),
-    });
+    expect(envelope.answers).toEqual([]);
+    expect(envelope.notes).toEqual(untrustedAll(reading.notes, NOTE_LIMIT));
   });
 
   it("with no pay, sends the page's sentence and no rate", async () => {
     const t = await createTestCaller();
     cleanups.push(t.cleanup);
     const reading = await t.caller.projection.readings.getSavingsRate();
-    const shaped = await shapedBy(savingsRate, reading);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(shaped).toEqual({
-      ready: false,
-      pageSays: reading.sentence,
-      leads: "none",
-      verdict: "noPay",
+    const envelope = await envelopeOfReading(reading);
+    expect(reading.leads).toBe("none");
+    expect(envelope).toMatchObject({
+      pageSays: { text: reading.sentence },
+      answers: [],
+      figures: [],
+      missing: [
+        { key: "pay", status: "notEntered", enterOn: { page: "Paycheck" } },
+      ],
       notes: [],
     });
   });
