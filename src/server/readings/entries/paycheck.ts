@@ -33,24 +33,28 @@ const money = (meaning: Meaning): FigureSpec => ({
   ...setting(meaning),
   dollars: { today: true },
 });
-/** The filing status has its own card on the Taxes page. */
-const filing = (spec: FigureSpec): FigureSpec => ({
-  ...spec,
-  shownOn: { page: "Taxes this year", card: "Filing status" },
-});
+/** A figure on a Taxes page card: the filing status, and the year's tax. */
+const onTaxes =
+  (card: string) =>
+  (spec: FigureSpec): FigureSpec => ({
+    ...spec,
+    shownOn: { page: "Taxes this year", card },
+  });
+const filing = onTaxes("Filing status");
+const taxCard = onTaxes("Projected tax");
 const SPECS = {
-  taxYear: setting(P.taxYear),
+  taxYear: taxCard(setting(P.taxYear)),
   filingStatus: filing(setting(P.filingStatus)),
   noFilingStatus: filing(setting(P.noFilingStatus)),
-  incomeGross: money(P.incomeGross),
-  federalWages: money(P.federalWages),
-  taxableIncome: money(P.taxableIncome),
-  federalIncomeTax: money(P.federalIncomeTax),
-  socialSecurityTax: money(P.socialSecurityTax),
-  medicareTax: money(P.medicareTax),
-  federalAndFicaTax: money(P.federalAndFicaTax),
-  federalEffectiveRate: setting(P.federalEffectiveRate),
-  marginalRate: setting(P.marginalRate),
+  incomeGross: taxCard(money(P.incomeGross)),
+  federalWages: taxCard(money(P.federalWages)),
+  taxableIncome: taxCard(money(P.taxableIncome)),
+  federalIncomeTax: taxCard(money(P.federalIncomeTax)),
+  socialSecurityTax: taxCard(money(P.socialSecurityTax)),
+  medicareTax: taxCard(money(P.medicareTax)),
+  federalAndFicaTax: taxCard(money(P.federalAndFicaTax)),
+  federalEffectiveRate: taxCard(setting(P.federalEffectiveRate)),
+  marginalRate: taxCard(setting(P.marginalRate)),
   salary: money(M.salary),
   payFrequency: setting(M.payFrequency),
   nextPayDate: setting(M.nextPayDate),

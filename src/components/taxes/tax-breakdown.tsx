@@ -50,7 +50,11 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
   // Current jobs' checks so far plus jobs that ended this year.
   const withheld = householdWithheldSoFar(data.people);
   return (
-    <Card title="Projected tax" subtitle={`Tax year ${data.taxYear}`}>
+    <Card
+      title="Projected tax"
+      subtitle={`Tax year ${data.taxYear}`}
+      reading="paycheck"
+    >
       <div className="space-y-1 text-sm">
         <Row
           label={

@@ -290,6 +290,14 @@ describe("the chat's tools", () => {
       page: "Taxes this year",
       card: "Filing status",
     });
+    expect(payFigure("federalAndFicaTax")?.shownOn).toEqual({
+      page: "Taxes this year",
+      card: "Projected tax",
+    });
+    expect(payFigure("netPay")?.shownOn).toEqual({
+      page: "Paycheck",
+      card: "Pay stub (one check)",
+    });
     expect(payFigure("federalAndFicaTax")?.means).toContain("state and local");
     expect(payFigure("federalEffectiveRate")?.means).toContain(
       "FICA is left out",
