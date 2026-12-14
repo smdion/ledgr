@@ -88,11 +88,13 @@ const wasSent = (value: unknown): value is Envelope =>
   typeof value === "object" && value !== null && SENT.has(value);
 
 /** What the model reads of a gated result: each figure as its cite writes it, its unit in
- *  one place, and no raw value. The check keeps the figure as sent. */
+ *  one place, no raw value, and the plan's own year only as its figure. The check keeps
+ *  the figure as sent. */
 export function forModel(content: unknown): unknown {
   if (!wasSent(content)) return content;
+  const { asOf: _asOf, ...envelope } = content;
   return {
-    ...content,
+    ...envelope,
     figures: content.figures.map((figure) => {
       const { value: _value, dollars: _dollars, ...rest } = figure;
       return { ...rest, display: withDollars(citable(figure)) };

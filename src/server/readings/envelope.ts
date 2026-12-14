@@ -26,6 +26,7 @@ import {
   type Untrusted,
 } from "@/server/tools/privacy";
 import { ledgr, type LedgrText } from "./ledgr-text";
+import { PLAN_YEAR_MEANINGS } from "./meanings/plan-year";
 import { SIMULATION_MEANINGS } from "./meanings/simulation";
 
 export type { LedgrText };
@@ -121,6 +122,9 @@ type FigureExtra = {
   dollars?: Dollars;
 };
 
+/** A plan year a reading sent: every person's age, and its first figure's basis and card. */
+type PlanYearSent = Pick<Figure, "basis" | "shownOn"> & { ages: PersonAge[] };
+
 /** A {fN} in a page sentence. */
 export const FIGURE_TOKEN = /\{(f\d+)\}/g;
 
@@ -161,15 +165,23 @@ function figureBuilder<Name extends string>(
 ) {
   const where = whereOf(shownOn);
   const figures: Figure[] = [];
+  const push = (figure: Omit<Figure, "id">): FigureId => {
+    const id: FigureId = `f${figures.length + 1}`;
+    figures.push({ id, ...figure });
+    return id;
+  };
+  /** Each plan year with ages sent, once, with the basis and card of its first figure. */
+  const planYears = new Map<number, PlanYearSent>();
+  const remember = (year: number, sent: PlanYearSent) => {
+    if (sent.ages.length > 0 && !planYears.has(year)) planYears.set(year, sent);
+  };
   let of: Of[] = [];
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
     (name: Name, value: V, extra: FigureExtra = {}): FigureId => {
       const { meaning, basis, scope, shownOn: own } = specs[name];
       const { ages, row, dollars = specs[name].dollars ?? null } = extra;
-      const id: FigureId = `f${figures.length + 1}`;
-      figures.push({
-        id,
+      return push({
         key: `${topic}.${name}`,
         label: ledgr(meaning.label),
         kind,
@@ -185,7 +197,6 @@ function figureBuilder<Name extends string>(
         shownOn: own ? whereOf(own) : where,
         ...(meaning.calculation && { calculation: ledgr(meaning.calculation) }),
       });
-      return id;
     };
   const year = add<number>("year", String);
   const money = add<number>("money", (v) => formatCurrency(v));
@@ -196,8 +207,7 @@ function figureBuilder<Name extends string>(
       if (run?.status !== "ran" || !now) return;
       if (!figures.some((f) => f.basis === "simulation")) return;
       const { label, means } = SIMULATION_MEANINGS.lastRun;
-      figures.push({
-        id: `f${figures.length + 1}`,
+      push({
         key: `${topic}.lastRun`,
         label: ledgr(label),
         kind: "text",
@@ -208,6 +218,43 @@ function figureBuilder<Name extends string>(
         dollars: null,
         shownOn: where,
       });
+    },
+    /** The plan's own year, then each person's age in every plan year sent: each a figure
+     *  the model can write in its own words. */
+    planYearFigures(asOf: PlanYear | null) {
+      if (asOf) {
+        const { label, means } = PLAN_YEAR_MEANINGS.asOf;
+        const ages = agesOf(asOf);
+        push({
+          key: `${topic}.asOf`,
+          label: ledgr(label),
+          kind: "year",
+          value: asOf.year,
+          display: ledgr(String(asOf.year)),
+          means: ledgr(means),
+          basis: "general",
+          dollars: null,
+          ...(ages.length > 0 && { ages }),
+          shownOn: where,
+        });
+        remember(asOf.year, { ages, basis: "general", shownOn: where });
+      }
+      const { label, means } = PLAN_YEAR_MEANINGS.age;
+      for (const [year, { ages, basis, shownOn: on }] of planYears)
+        for (const { person, age } of ages)
+          push({
+            key: `${topic}.age`,
+            label: ledgr(label),
+            kind: "age",
+            value: age,
+            display: ledgr(String(age)),
+            means: ledgr(means),
+            basis,
+            dollars: null,
+            of: [{ kind: "person", name: person }],
+            row: ledgr(String(year)),
+            shownOn: on,
+          });
     },
     /** The figures `build` adds belong to `name`, inside any outer one. */
     within<T>(kind: Of["kind"], name: Of["name"], build: () => T): T {
@@ -240,8 +287,12 @@ function figureBuilder<Name extends string>(
       (v) => `${v >= 0 ? "+" : ""}${formatPercent(v, 1)}`,
     ),
     /** A plan year with every person's age; `row` names which of several like years it is. */
-    year: (name: Name, when: PlanYear, row?: Figure["row"]) =>
-      year(name, when.year, { ages: agesOf(when), ...(row && { row }) }),
+    year: (name: Name, when: PlanYear, row?: Figure["row"]) => {
+      const { basis, shownOn: own } = specs[name];
+      const ages = agesOf(when);
+      remember(when.year, { ages, basis, shownOn: own ? whereOf(own) : where });
+      return year(name, when.year, { ages, ...(row && { row }) });
+    },
     age: add<number>("age", String),
     count: add<number>("count", (v) => formatNumber(v)),
     /** A multiplier to two decimals at most, as the strategy settings write it ("1.5x"). */
@@ -300,6 +351,7 @@ export function envelopeOf<Topic extends string, Name extends string>(
   const f = figureBuilder(topic, specs, context);
   const { asOf, pageSays, notes = [], leavesOut = [], ...parts } = build(f);
   f.lastRun();
+  f.planYearFigures(asOf);
   const envelope: Envelope<Topic> = {
     topic,
     asOf: asOf && { year: asOf.year, ages: agesOf(asOf) },

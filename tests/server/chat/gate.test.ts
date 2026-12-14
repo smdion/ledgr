@@ -76,6 +76,27 @@ describe("envelopeOf", () => {
     expect(envelope.pageSays?.text).toBe("Contributions could stop in 2033");
   });
 
+  it("sends the plan's own year and each person's age in every plan year as figures", () => {
+    const after = sample().figures.slice(4);
+    const ages = (year: string) =>
+      after
+        .filter((f) => f.key === "sample.age" && f.row === year)
+        .map((f) => [f.of?.[0]?.name, f.display, f.kind]);
+    const sam = { untrusted: "Sam [number hidden]" };
+    expect(ages("2033")).toEqual([
+      [{ untrusted: "Alex" }, "46", "age"],
+      [sam, "42", "age"],
+    ]);
+    expect(ages("2026")).toEqual([
+      [{ untrusted: "Alex" }, "39", "age"],
+      [sam, "35", "age"],
+    ]);
+    const asOf = after.find((f) => f.key === "sample.asOf");
+    expect(asOf).toMatchObject({ kind: "year", display: "2026" });
+    expect(asOf?.ages?.map((a) => a.age)).toEqual([39, 35]);
+    expect(after).toHaveLength(5);
+  });
+
   it("refuses a page sentence that cites a figure it doesn't list", () => {
     const context = { shownOn: where, now: new Date(0) };
     expect(() =>
@@ -96,13 +117,18 @@ describe("the gate", () => {
     const table = questionFigures();
     gated(sample(), table);
     const second = gated(sample(), table) as Envelope;
-    expect(second.figures.map((f) => f.id)).toEqual(["f5", "f6", "f7", "f8"]);
-    expect(second.answers[0]?.figures).toEqual(["f5", "f6"]);
+    expect(second.figures.slice(0, 4).map((f) => f.id)).toEqual([
+      "f10",
+      "f11",
+      "f12",
+      "f13",
+    ]);
+    expect(second.answers[0]?.figures).toEqual(["f10", "f11"]);
     expect(second.pageSays).toMatchObject({
-      template: "Contributions could stop in {f5}",
-      figures: ["f5"],
+      template: "Contributions could stop in {f10}",
+      figures: ["f10"],
     });
-    expect(table.byId.size).toBe(8);
+    expect(table.byId.size).toBe(18);
   });
 
   it("masks only typed text: a run's time passes, a typed number never", () => {
@@ -111,7 +137,7 @@ describe("the gate", () => {
     expect(sent).not.toContain("9876543210");
     expect(sent).not.toContain("1234567");
     expect(sent).toContain("[number hidden]");
-    expect(envelope.figures.at(-1)?.display).toBe("12m ago");
+    expect(envelope.figures[3]?.display).toBe("12m ago");
   });
 
   it("sends no run time without a Simulation figure", () => {
@@ -175,6 +201,8 @@ describe("the gate", () => {
       expect(figure).not.toHaveProperty("value");
       expect(figure).not.toHaveProperty("dollars");
     }
+    // The plan's own year reaches the model once, as its figure.
+    expect(model).not.toHaveProperty("asOf");
     // The check still reads the figure as sent.
     expect(table.byId.get("f3")).toMatchObject({ value: 1240000 });
     expect(forModel({ count: 2 })).toEqual({ count: 2 });

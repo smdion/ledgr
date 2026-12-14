@@ -668,7 +668,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       expect(sent.figures.map((f) => f.key)).not.toEqual(
         expect.arrayContaining(["coastFire.fixedStopYear"]),
       );
-      expect(sent.figures.filter((f) => f.kind === "year")).toEqual([]);
+      // The plan's own year is the only year sent.
+      expect(
+        sent.figures.filter((f) => f.kind === "year").map((f) => f.key),
+      ).toEqual(["coastFire.asOf"]);
       expect(figureOf(sent, "coastFire.stopNowSuccessRate")).toBeUndefined();
     },
     must: [

@@ -121,7 +121,9 @@ describe("retirement_withdrawal meets the reading contract", () => {
     expect(reading.simulated).toBeNull();
     const envelope = await envelopeFor(reading, ran);
     expect(envelope.answers).toEqual([]);
-    expect(envelope.figures).toEqual([]);
+    // Only the plan's own year and its ages, which every reading with a plan year sends.
+    const keys = new Set(envelope.figures.map((f) => f.key));
+    expect(keys).toEqual(new Set(["withdrawal.asOf", "withdrawal.age"]));
     expect(envelope.missing).toEqual([
       expect.objectContaining({
         key: "sustainableWithdrawal",

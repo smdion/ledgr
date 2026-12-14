@@ -96,6 +96,15 @@ describe("citeContext", () => {
     });
   });
 
+  it("passes a sent age in the model's words, and cites the plan's own year with its ages", () => {
+    const context = citeContext(sentTable(), [], []);
+    expect(checkAnswer("Then Alex would be 46.", context).ok).toBe(true);
+    expect(checkAnswer("Starting in 2026.", context)).toMatchObject({
+      ok: false,
+      failure: { rule: "citePlanYear", keys: ["sample.asOf"] },
+    });
+  });
+
   it("reads a year with no person's age as a plain figure, not a plan year", () => {
     const table = questionFigures();
     const SPEC = {
