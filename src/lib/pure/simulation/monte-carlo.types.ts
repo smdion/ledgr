@@ -161,6 +161,9 @@ export type MonteCarloResult = {
     /** The whole age by which 5% of all trials have failed; null while fewer than 5% fail. */
     p5FailureAge: number | null;
     p5EndBalance: number;
+    /** The median, over the tenth of trials that cut deepest, of each trial's deepest cut below
+     *  the Retirement budget (a share of it, spending-cuts.ts); null with no year that spends. */
+    deepestCut: number | null;
   };
 
   /** The dollar outcomes in today's dollars, each trial deflated by its own inflation before

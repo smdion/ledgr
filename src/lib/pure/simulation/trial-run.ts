@@ -12,6 +12,7 @@ import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleNormalMeanStd } from "./random";
 import { trialYearReturn } from "./return-centre";
+import { deepestCut } from "./spending-cuts";
 import type { TrialRange, TrialSetup } from "./monte-carlo.types";
 import type { ProjectionInput } from "../engine/types";
 import { roundToCents, safeDivide } from "../../utils/math";
@@ -50,13 +51,12 @@ export function runTrials(
   const stratRatiosByDecumulationYear = perYear(numDecumulationYears);
   const budgetRatiosByDecumulationYear = perYear(numDecumulationYears);
 
-  // Per-trial outcome tracking
   const terminalBalances: number[] = [];
   const terminalBalancesToday: number[] = [];
-  // Trials that failed on a penalty gap (money there but locked behind
-  // early-withdrawal penalties), and every trial's verdict. Parallel arrays
-  // to terminalBalances, indexed by trial.
+  // Per trial: failed on a penalty gap (money locked behind early-withdrawal penalties), its
+  // verdict, and (trials that spend) its deepest cut below the budget.
   const hadPenaltyAvoidedShortfall: boolean[] = [];
+  const deepestCuts: number[] = [];
   const trialSucceeded: boolean[] = [];
   // Per trial, the decumulation years' penaltyAvoidedShortfall summed in today's dollars (by
   // pvDeflator): how much the 55->59½ gap leaves short. 0 unless the boolean above is true.
@@ -157,7 +157,6 @@ export function runTrials(
       );
     }
 
-    // Terminal balance
     const lastIndex = result.projectionByYear.length - 1;
     const lastYear = result.projectionByYear[lastIndex];
     terminalBalances.push(roundToCents(lastYear?.retirementBalance ?? 0));
@@ -172,9 +171,7 @@ export function runTrials(
     const outcome = assessPlan(result);
     trialSucceeded.push(outcome.succeeded);
     hadPenaltyAvoidedShortfall.push(outcome.failureReason === "penaltyGap");
-    // Each year's shortfall in today's dollars by its own year — summing
-    // nominal years and dividing once by the retirement-year deflator gave
-    // retirement-year dollars.
+    // Each year's shortfall in today's dollars, deflated by its own year.
     penaltyAvoidedShortfallAmountsPV.push(
       result.projectionByYear.reduce(
         (sum, y, i) =>
@@ -215,6 +212,7 @@ export function runTrials(
       const holds = (r: number) => r >= SIMULATION_SPENDING_STABILITY_THRESHOLD;
       if (stratRatios.every(holds)) spendingStableCount++;
       if (budgetRatios.every(holds)) budgetStableCount++;
+      deepestCuts.push(deepestCut(readings));
       stratRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
         stratRatiosByDecumulationYear[di]!.push(ratio);
         budgetRatiosByDecumulationYear[di]!.push(budgetRatios[di]!);
@@ -252,6 +250,7 @@ export function runTrials(
     sustainableWithdrawalsPV,
     spendingStableCount,
     budgetStableCount,
+    deepestCuts,
     gkAnchorRates,
     returnsByYear,
     inflationRatesByYear,

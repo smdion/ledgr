@@ -105,6 +105,7 @@ exports[`monte carlo integration > fixture 1: basic monte carlo — 2 asset clas
   "totalBands": 56,
   "warningCount": 0,
   "worstCase": {
+    "deepestCut": 0,
     "p5EndBalance": 7594132.77,
     "p5FailureAge": null,
   },
@@ -247,6 +248,7 @@ exports[`monte carlo integration > fixture 2: with inflation risk — adds infla
   "totalBands": 56,
   "warningCount": 0,
   "worstCase": {
+    "deepestCut": 0,
     "p5EndBalance": 7488767.16,
     "p5FailureAge": null,
   },
@@ -358,6 +360,7 @@ exports[`monte carlo integration > fixture 3: conservative allocation — heavy 
   "totalBands": 56,
   "warningCount": 0,
   "worstCase": {
+    "deepestCut": 0,
     "p5EndBalance": 4912782.44,
     "p5FailureAge": null,
   },
@@ -481,6 +484,7 @@ exports[`monte carlo integration > fixture 4: near-retirement — older person w
   "totalBands": 31,
   "warningCount": 0,
   "worstCase": {
+    "deepestCut": 1,
     "p5EndBalance": 385985.22,
     "p5FailureAge": 89,
   },

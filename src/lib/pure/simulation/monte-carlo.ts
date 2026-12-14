@@ -29,6 +29,7 @@ import {
 } from "./trial-summary";
 import { runTrials, type TrialRecords } from "./trial-run";
 import { simulationSuccessRate } from "./success-rate";
+import { worstRunsDeepestCut } from "./spending-cuts";
 import { sumBy, safeDivide } from "../../utils/math";
 import {
   SIMULATION_RETURN_CLAMP_MIN,
@@ -71,8 +72,7 @@ export function simulationNotConfigured(
   return null;
 }
 
-/** Thrown by calculateMonteCarlo when it can't run; callers check
- *  simulationNotConfigured first and show the state instead. */
+/** Thrown when the Simulation can't run; callers check simulationNotConfigured first. */
 export class SimulationNotConfiguredError extends Error {
   constructor(readonly reason: SimulationNotConfigured) {
     super(SIMULATION_NOT_CONFIGURED_MESSAGE[reason]);
@@ -120,8 +120,7 @@ export function summarizeMonteCarlo(
   const successCount = trialSucceeded.filter(Boolean).length;
   const successRate = simulationSuccessRate(successCount, numTrials);
 
-  // The share of trials that failed on a penalty gap: "can't legally reach the money before
-  // 59½", as against "ran out", which successRate alone conflates.
+  // Trials that failed on a penalty gap (money out of reach before 59½), not "ran out".
   const penaltyAvoidedShortfallCount =
     hadPenaltyAvoidedShortfall.filter(Boolean).length;
   const penaltyAvoidedShortfallRate = safeDivide(
@@ -166,6 +165,7 @@ export function summarizeMonteCarlo(
     worstCase: {
       p5FailureAge,
       p5EndBalance,
+      deepestCut: worstRunsDeepestCut(records.deepestCuts),
     },
     today: {
       percentileBands: percentileBandsToday,

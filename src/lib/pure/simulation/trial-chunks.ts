@@ -76,6 +76,7 @@ export function mergeTrialRecords(
     sustainableWithdrawalsPV: trials((part) => part.sustainableWithdrawalsPV),
     spendingStableCount: sum((part) => part.spendingStableCount),
     budgetStableCount: sum((part) => part.budgetStableCount),
+    deepestCuts: trials((part) => part.deepestCuts),
     gkAnchorRates: trials((part) => part.gkAnchorRates),
   };
 }

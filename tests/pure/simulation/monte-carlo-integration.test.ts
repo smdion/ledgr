@@ -630,6 +630,9 @@ describe("monte carlo integration", () => {
     expect(result.successRate).toBeCloseTo(0.05, 5);
     expect(result.budgetStabilityRate).toBeLessThan(0.1);
     expect(result.budgetStabilityRate).toBeLessThan(result.successRate);
+    // 95% of trials run out, and a year left unmet is the whole budget cut: the tenth that cut
+    // deepest all ran out.
+    expect(result.worstCase.deepestCut).toBe(1);
   });
 });
 
@@ -661,6 +664,24 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     const plain = calculateMonteCarlo(mc(input));
     expect(risk.medianEndBalance).toBe(plain.medianEndBalance);
     expect(risk.successRate).toBe(plain.successRate);
+  });
+
+  it("a strategy that spends the budget every year cuts nothing while the money lasts", () => {
+    const base = makeInput({ inflationRate: 0.03, postRetirementRaise: 0.02 });
+    const fixed = calculateMonteCarlo(
+      mc(
+        {
+          ...base,
+          decumulationDefaults: {
+            ...base.decumulationDefaults,
+            withdrawalStrategy: "fixed",
+          },
+        },
+        { stdDev: 0.012 },
+      ),
+    );
+    expect(fixed.successRate).toBe(1);
+    expect(fixed.worstCase.deepestCut).toBe(0);
   });
 
   it("a stored rate past the engine's bounds runs held: 30% with a 25% raise equals 20% with 20%", () => {

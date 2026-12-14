@@ -106,7 +106,9 @@ describe("buildRiskNarrative", () => {
 
   it("describes a real worst-case depletion age when one exists", () => {
     const r = buildRiskNarrative(
-      mcResult({ worstCase: { p5FailureAge: 80, p5EndBalance: 0 } }),
+      mcResult({
+        worstCase: { p5FailureAge: 80, p5EndBalance: 0, deepestCut: null },
+      }),
     );
     expect(r.worstCaseNarrative).toMatch(/80/);
     expect(r.worstCaseNarrative).toMatch(/worst 5%/i);
@@ -114,7 +116,13 @@ describe("buildRiskNarrative", () => {
 
   it("does not claim depletion when the worst case never depletes — reports the balance instead", () => {
     const r = buildRiskNarrative(
-      mcResult({ worstCase: { p5FailureAge: null, p5EndBalance: 250000 } }),
+      mcResult({
+        worstCase: {
+          p5FailureAge: null,
+          p5EndBalance: 250000,
+          deepestCut: null,
+        },
+      }),
     );
     expect(r.worstCaseNarrative).not.toMatch(/depleted/i);
     expect(r.worstCaseNarrative).toMatch(/not projected to run out/i);
