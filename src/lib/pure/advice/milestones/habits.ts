@@ -14,6 +14,7 @@ import {
   formatSavingsRate,
 } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { EFUND_TEXT, efundWords } from "@/lib/pure/savings/efund-words";
 import { meetsRaiseRule } from "@/lib/pure/household/raise-history";
 import { recentCoveredMonths } from "@/lib/pure/investments/always-buying";
 import { carPaymentShare, checkCarLoan } from "@/lib/pure/debts/debt-rules";
@@ -242,22 +243,17 @@ export function emergencyFund(
   }
   const met = months >= EMERGENCY_FUND_MONTHS.min;
   return result(id, {
+    ...efundWords(months, input.efundEssentialMonthly, EFUND_TEXT),
     status: met ? "reached" : "behind",
     alert: months < EMERGENCY_FUND_MONTHS.alertBelow,
     value: { kind: "months", amount: months },
     target: { kind: "months", amount: EMERGENCY_FUND_MONTHS.min },
     progress: Math.min(1, months / EMERGENCY_FUND_MONTHS.full),
-    headline: `Emergency fund covers ${formatNumber(months, 1)} months of essential expenses`,
     short: `${formatNumber(months, 1)} mo covered`,
     note:
       met && months < EMERGENCY_FUND_MONTHS.full
         ? `${EMERGENCY_FUND_MONTHS.full} months is fully stocked`
         : null,
-    nextStep: met
-      ? null
-      : input.efundEssentialMonthly
-        ? `Add about ${formatCurrency((EMERGENCY_FUND_MONTHS.min - months) * input.efundEssentialMonthly)} to your emergency fund to reach ${EMERGENCY_FUND_MONTHS.min} months of essential expenses (${formatCurrency(input.efundEssentialMonthly)} a month)`
-        : `Build your emergency fund to ${EMERGENCY_FUND_MONTHS.min} months of essential expenses`,
   });
 }
 

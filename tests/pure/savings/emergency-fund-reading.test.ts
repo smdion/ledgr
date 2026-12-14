@@ -20,7 +20,24 @@ const base: EmergencyFundReadingInput = {
   savings: { efundMonthsCovered: null, totalSaved: 0, goals: [], warnings: [] },
   emergencyGoalId: null,
   cash: { amount: 5000, source: "manual", cacheAgeDays: null },
-  retirementAccounts: [],
+  // Tax Buckets' accounts give the total; the snapshot splits it by tax bucket.
+  retirementAccounts: [
+    {
+      performanceAccountId: 4,
+      portfolioAccountIds: [1],
+      ownerPersonId: 1,
+      ownerName: "Alex",
+      category: "401k",
+      taxType: "preTax",
+      displayName: "Example 401k",
+      balance: 100_000,
+      slices: [],
+      ruleOf55: null,
+      rothBasisMeta: null,
+      costBasis: null,
+      ageThresholdStatus: null,
+    },
+  ],
   byParent: { Retirement: buckets(80_000, 20_000) },
   snapshotDate: "2026-01-15",
   notes: [],
@@ -32,9 +49,13 @@ describe("emergencyFundReadingOf", () => {
     expect(reading.retirement).toMatchObject({
       total: 100_000,
       byTaxBucket: { preTax: 80_000, afterTax: 20_000, taxFree: 0, hsa: 0 },
-      accessibleNow: 0,
-      notJudged: 0,
     });
+    const { retirement } = reading;
+    expect(
+      (retirement?.accessibleNow ?? 0) +
+        (retirement?.locked ?? 0) +
+        (retirement?.notJudged ?? 0),
+    ).toBe(100_000);
     expect(reading.portfolio).toBeNull();
     expect(reading).toMatchObject({
       leads: "none",

@@ -108,8 +108,11 @@ export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
       })),
     },
     cash: input.cash,
+    // The total and its access split come from Tax Buckets' accounts, so they sum; the
+    // tax-bucket split is the latest snapshot's own.
     retirement: retirement && {
       ...retirement,
+      total: roundToCents(access.householdTotal),
       accessibleNow: access.householdAccessible,
       locked: access.householdLocked,
       notJudged: access.householdExcluded,
