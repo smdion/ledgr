@@ -73,6 +73,9 @@ vi.mock("@/lib/hooks/use-milestones", () => ({
 vi.mock("@/lib/hooks/use-contribution-summary-input", () => ({
   useContributionSummaryInput: () => ({}),
 }));
+vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
+  usePlanEngineInput: () => ({ input: { selection: {} }, ready: true }),
+}));
 
 vi.mock("@/lib/hooks/use-high-income-line", () => ({
   useHighIncomeLine: () => ({

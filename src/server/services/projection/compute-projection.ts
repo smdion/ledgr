@@ -112,11 +112,7 @@ export async function computeProjection({
     ...(await prepareEngineInput(ctx.db, payload, input)),
     profileSwitches: profileSwitchesForEngine,
   };
-  const ran = await projectionResultFor(
-    ctx.db,
-    engineInput,
-    input.forceRefresh,
-  );
+  const ran = await projectionResultFor(ctx, engineInput, input.forceRefresh);
   const result = {
     ...ran,
     warnings: projectionWarnings(payload, ran.warnings),

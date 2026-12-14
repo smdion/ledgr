@@ -6,6 +6,7 @@
  */
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useMilestones } from "@/lib/hooks/use-milestones";
+import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { recommendationsFromCaps } from "@/lib/pure/advice/recommendations-caps";
 import { useRecommendationDismissals } from "@/lib/hooks/use-recommendation-dismissals";
@@ -43,8 +44,13 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
   const contribs = trpc.contribution.computeSummary.useQuery(
     useContributionSummaryInput(),
   );
-  // The saved plan's settings reading; it peeks the Simulation and never starts a run.
-  const plan = trpc.projection.readings.getPlanSettings.useQuery();
+  // The plan settings reading for the plan input the page's Projection sends, so it shares that
+  // request's run; it peeks the Simulation and never starts one.
+  const planInput = usePlanEngineInput();
+  const plan = trpc.projection.readings.getPlanSettings.useQuery(
+    planInput.input,
+    { enabled: planInput.ready },
+  );
   const ranked = rankRecommendations([
     ...capRecommendations(contribs.data, today),
     // A fund the cheaper-equivalent item already names (with its saving)
@@ -83,6 +89,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       roth.isLoading ||
       cash.isLoading ||
       contribs.isLoading ||
+      !planInput.ready ||
       plan.isLoading,
     recommendations: shown,
     dismissed,

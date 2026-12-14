@@ -33,7 +33,7 @@ async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
   if (payload.notConfigured)
     return { result: null, notes, notConfigured: payload.notConfigured };
   const engineInput = await prepareEngineInput(ctx.db, payload, input);
-  const result = await projectionResultFor(ctx.db, engineInput);
+  const result = await projectionResultFor(ctx, engineInput);
   return {
     notes,
     warnings: projectionWarnings(payload, result.warnings),
