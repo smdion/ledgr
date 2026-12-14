@@ -46,14 +46,14 @@ const M = {
       "Money lent out of the emergency fund and still owed back to it. It is lent out, so it is not money to reach today.",
   },
   trueBalance: {
-    label: "Emergency Fund (Total Saved)",
+    label: "True Balance",
     means:
-      "Current Fund less Self-Loan, not below $0: the Savings page's Emergency Fund line. Ledgr works it out this way; say it as that line, not as cash on hand.",
+      "The Savings page's Emergency Fund True Balance: the same as Current Fund. Money lent out is already gone from the recorded balance, so nothing is taken off it.",
   },
   balanceWithRepay: {
     label: "With Repay",
     means:
-      "Current Fund plus Self-Loan: the Savings Goals card's With Repay, counting lent money as if it were back.",
+      "Current Fund plus Self-Loan, counting lent money as if it were back: the Savings Goals card's With Repay, and the Total Saved card's Emergency Fund line.",
   },
   currentMonths: {
     label: "Current Months",
