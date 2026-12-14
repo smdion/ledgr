@@ -824,7 +824,7 @@
         "authority": "Ledgr's own rule (GLOSSARY: Savings rate)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The Expenses page's figure shares the name"
+        "gaps": "The Expenses page's figure shares the name. The household rate, the milestones' included, counts everyone with a current job: a person with no current job who pays into their own IRA isn't counted yet. The milestones' match, limits and mega backdoor read only each person's own contribution rows: a household that saves only in joint accounts has a savings rate there but no match or limits figure."
       },
       {
         "id": "LIM-27",
@@ -2287,7 +2287,7 @@
       {
         "id": "HH-33",
         "section": "Household math",
-        "computes": "Emergency fund: months of essential spending covered",
+        "computes": "Emergency fund: months of essential spending covered; true balance (the recorded balance) and \"with repay\" (recorded + outstanding self-loans); the Savings page's Total Saved split (\"with repay\" and Total Saved − \"with repay\")",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "4 test cases worked out by hand pass.",
