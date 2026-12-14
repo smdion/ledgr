@@ -2,9 +2,20 @@
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
 import type { Missing } from "@/lib/pure/readings/reading-state";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
-import { NOT_READY } from "@/server/readings/meanings/retirement-projection";
+import {
+  SIMULATION_NOT_CONFIGURED_MESSAGE,
+  type SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
+import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
+
+/** Why a retirement figure isn't ready, in the pages' words, and where it is set up. */
+const NOT_READY = {
+  not_set_up:
+    "Not set up: add a person and configure retirement settings (Settings → General: People, then Retirement) to see the Projection.",
+  no_return_rate: `${NO_RETURN_RATE_MESSAGE} Return rates are in Settings → Reference Data → Return Rates.`,
+  ...SIMULATION_NOT_CONFIGURED_MESSAGE,
+};
 
 /** The Projection's setup, where a reading's fixed-return answer comes from. */
 export function projectionMissing(

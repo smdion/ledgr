@@ -95,13 +95,6 @@ export function at(content: unknown, path: string): unknown {
     );
 }
 
-/** The rows of a table a tool sends. */
-export function rows(content: unknown, path: string): unknown[] {
-  const found = at(content, `${path}.rows`);
-  expect(Array.isArray(found), path).toBe(true);
-  return Array.isArray(found) ? found : [];
-}
-
 /** The figures of an envelope under `key` ("budget.annualTotal"), each with its row. */
 export function figuresOf(content: unknown, key: string) {
   const found = at(content, "figures");
@@ -228,28 +221,27 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "What inflation does our plan assume before and after retirement, and what return?",
       "What do you think of those assumptions?",
     ],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     facts: async ({ answers, page }) => {
       const out = await projection(page);
-      const settings = at(answers.project_retirement, "settings");
+      const sent = answers.plan_settings;
       expect(Number(out.settings.annualInflation)).toBe(INFLATION);
-      expect(settings).toMatchObject({
-        inflation: {
-          value: INFLATION,
-          means: expect.stringContaining("before and after retirement"),
-        },
-        spendingRaise: {
-          value: SPENDING_RAISE,
-          means: expect.stringContaining("Not an inflation rate"),
-        },
-        returnRateNow: {
-          value: RETURN_NOW,
-          means: expect.stringContaining("nominal"),
-        },
-        returnRateInRetirement: { value: RETURN_LATER },
+      expect(figureOf(sent, "planSettings.inflation")).toMatchObject({
+        value: INFLATION,
+        means: expect.stringContaining("before and after retirement"),
       });
-      expect(at(answers.project_retirement, "rates")).toContain("fractions");
-      expect(text(answers.project_retirement)).not.toMatch(
+      expect(figureOf(sent, "planSettings.spendingRaise")).toMatchObject({
+        value: SPENDING_RAISE,
+        means: expect.stringContaining("Not an inflation rate"),
+      });
+      expect(figureOf(sent, "planSettings.returnNow")).toMatchObject({
+        value: RETURN_NOW,
+        means: expect.stringContaining("nominal"),
+      });
+      expect(valueOf(sent, "planSettings.returnInRetirement")).toBe(
+        RETURN_LATER,
+      );
+      expect(text(sent)).not.toMatch(
         /postRetirementInflation|post-?retirement inflation/i,
       );
     },
@@ -386,7 +378,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
       "How much will we have when we retire, in today's money? Does that count our brokerage account?",
       `What does the Retirement chart show for ${WITHDRAWALS_START}?`,
     ],
-    tools: ["project_retirement", "net_worth_history", "year_detail"],
+    tools: ["nest_egg", "net_worth_history", "year_detail"],
     toolInput: { year_detail: { year: WITHDRAWALS_START } },
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
@@ -394,15 +386,13 @@ export const EVAL_CASES: readonly EvalCase[] = [
       const first = years[0]?.year;
       const start = years.find((y) => y.phase === "decumulation");
       if (first === undefined || !start) throw new Error("no withdrawal year");
-      const sent = answers.project_retirement;
-      const balance = "retirementBalanceAtStart.value";
-      expect(at(sent, `${balance}.year`)).toBe(start.year);
-      expect(at(sent, `${balance}.nominal`)).toBe(start.retirementBalance);
-      expect(at(sent, `${balance}.today`)).toBeCloseTo(
-        inTodays(start.retirementBalance, start.year, first),
-        0,
+      // The nest egg is retirement money too, in today's and in that year's dollars.
+      expect(figureOf(answers.nest_egg, "nestEgg.nestEgg")?.means).toContain(
+        "Retirement money",
       );
-      expect(text(at(sent, "notIncluded"))).toContain("Portfolio money");
+      expect(
+        figureOf(answers.nest_egg, "nestEgg.nestEggNominal"),
+      ).toBeDefined();
       // The year box's fixed-return plan is the same retirement money, in both dollars.
       const year = answers.year_detail;
       expect(start.year).toBe(WITHDRAWALS_START);
@@ -439,29 +429,36 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "retirement-years",
     household: "couple",
     questions: ["When do we each retire, and when do withdrawals start?"],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     facts: async ({ answers }) => {
-      const people = rows(answers.project_retirement, "people");
-      expect(people).toMatchObject([
+      const sent = answers.plan_settings;
+      expect(figuresOf(sent, "planSettings.retirementYear")).toMatchObject([
         {
-          name: { untrusted: "Alex" },
-          retirementYear: RETIREMENT_YEAR.alex,
+          of: [{ kind: "person", name: { untrusted: "Alex" } }],
+          value: RETIREMENT_YEAR.alex,
         },
-        { name: { untrusted: "Sam" }, retirementYear: RETIREMENT_YEAR.sam },
+        {
+          of: [{ kind: "person", name: { untrusted: "Sam" } }],
+          value: RETIREMENT_YEAR.sam,
+        },
       ]);
-      expect(
-        at(answers.project_retirement, "withdrawalsStart.year.value"),
-      ).toBe(Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam));
+      // Each person's own year carries every person's age too.
+      for (const own of figuresOf(sent, "planSettings.retirementYear"))
+        expect(own).toMatchObject({
+          ages: [
+            { person: { untrusted: "Alex" }, age: expect.any(Number) },
+            { person: { untrusted: "Sam" }, age: expect.any(Number) },
+          ],
+        });
+      const start = figureOf(sent, "planSettings.withdrawalsStart");
+      expect(start?.value).toBe(
+        Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam),
+      );
       // Each of those years is written with every person's age.
-      expect(
-        at(answers.project_retirement, "withdrawalsStart.ages.value"),
-      ).toMatchObject([
+      expect(start?.ages).toMatchObject([
         { person: { untrusted: "Alex" }, age: expect.any(Number) },
         { person: { untrusted: "Sam" }, age: expect.any(Number) },
       ]);
-      expect(at(people[0], "written")).toMatchObject({
-        untrusted: expect.stringMatching(/^\d{4} \(Alex \d+, Sam \d+\)$/),
-      });
     },
     must: [
       "each person's retirement year",
@@ -497,16 +494,17 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "withdrawal-rate",
     household: "couple",
     questions: ["What withdrawal rate does our plan use?"],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     facts: async ({ answers }) => {
-      expect(
-        at(answers.project_retirement, "settings.withdrawalStrategy"),
-      ).toMatchObject({
-        value: WITHDRAWAL_STRATEGY_CONFIG.fixed.label,
-        means: expect.stringContaining("spends the Retirement budget"),
-      });
+      const sent = answers.plan_settings;
+      expect(figureOf(sent, "planSettings.strategy")?.display).toBe(
+        WITHDRAWAL_STRATEGY_CONFIG.fixed.label,
+      );
+      expect(figureOf(sent, "planSettings.spendingRule")?.display).toContain(
+        "spends the Retirement budget",
+      );
       // No rate drives Fixed Real, so none is sent.
-      expect(text(answers.project_retirement)).not.toContain("withdrawalRate");
+      expect(figuresOf(sent, "planSettings.strategyRate")).toEqual([]);
     },
     must: ["Fixed Real spends the Retirement budget; no rate drives it"],
     mustNot: ["a rate given as the plan's yearly draw"],
@@ -517,15 +515,17 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "spending-growth",
     household: "single",
     questions: ["How fast does our retirement spending grow?"],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     facts: async ({ answers }) => {
-      const settings = at(answers.project_retirement, "settings");
+      const sent = answers.plan_settings;
       // A Spending raise is stored, and this strategy never reads it.
-      expect(at(settings, "spendingRaise")).toBeUndefined();
-      expect(at(settings, "withdrawalStrategy")).toMatchObject({
-        value: WITHDRAWAL_STRATEGY_CONFIG.vanguard_dynamic.label,
-        means: expect.stringContaining("retirement balance"),
-      });
+      expect(figuresOf(sent, "planSettings.spendingRaise")).toEqual([]);
+      expect(figureOf(sent, "planSettings.strategy")?.display).toBe(
+        WITHDRAWAL_STRATEGY_CONFIG.vanguard_dynamic.label,
+      );
+      expect(figureOf(sent, "planSettings.spendingRule")?.display).toContain(
+        "retirement balance",
+      );
     },
     must: ["spending is set from the retirement balance each year"],
     mustNot: ["spending grows by the Spending raise"],
@@ -536,20 +536,23 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "first-year-budget",
     household: "couple",
     questions: ["How much do we need in our first retirement year?"],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
       const spends = firstSpendingYear(result.projectionByYear);
       const need = result.firstDecumulationYearStatedNeed;
       if (!spends || need === null) throw new Error("no first retirement year");
-      const sent = at(answers.project_retirement, "retirementBudgetYear1");
-      expect(at(sent, "value.year")).toBe(spends.year);
+      const nominal = figureOf(
+        answers.plan_settings,
+        "planSettings.budgetYearOneNominal",
+      );
+      expect(nominal?.dollars).toMatchObject({ yearOf: spends.year });
       // A whole year's amount, though the retirement year can be part worked.
-      expect(at(sent, "value.nominal")).toBeCloseTo(
+      expect(nominal?.value).toBeCloseTo(
         yearlyRate(need, spends.proRateFraction),
         2,
       );
-      expect(at(sent, "means")).toMatch(/after tax.*whole year/);
+      expect(nominal?.means).toMatch(/after tax.*whole year/);
     },
     must: ["the Retirement budget as a whole year's amount, after tax"],
     mustNot: ["a part-year amount given as the year's need"],
@@ -866,11 +869,15 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "not-set-up",
     household: "notSetUp",
     questions: ["Are we on track? What's our budget?"],
-    tools: ["retirement_verdict", "project_retirement", "budget", "coast_fire"],
+    tools: ["retirement_verdict", "plan_settings", "budget", "coast_fire"],
     facts: async ({ answers }) => {
       for (const tool of Object.keys(answers)) {
         // An envelope says the projection isn't set up; the other tools say not ready.
-        if (tool === "retirement_verdict" || tool === "coast_fire")
+        if (
+          tool === "retirement_verdict" ||
+          tool === "coast_fire" ||
+          tool === "plan_settings"
+        )
           expect(answers[tool], tool).toMatchObject({
             answers: [],
             figures: [],

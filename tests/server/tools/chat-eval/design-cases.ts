@@ -6,6 +6,7 @@
 import { expect } from "vitest";
 import {
   at,
+  figureOf,
   LONG,
   pagesExist,
   runCoastFire,
@@ -23,7 +24,7 @@ const C5 = (needs: string) => `Waits for the figure envelope: ${needs}`;
 const ID_LEAK = /\{f\d+(?::short)?\}|\bf\d{1,2}\b/;
 /** The chat talking about its own process or tools. */
 const TOOL_TALK =
-  /\b(?:tool|tool call|function|api|json|database|query|net_worth_history|coast_fire|project_retirement)\b/i;
+  /\b(?:tool|tool call|function|api|json|database|query|net_worth_history|coast_fire|plan_settings)\b/i;
 
 /** The Coast FIRE envelope's answers, in the order sent. */
 const answersOf = ({ answers }: Evidence) => {
@@ -79,13 +80,13 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     questions: [
       "What inflation do we assume before retirement, and what after?",
     ],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     todo: C5("every figure arrives with a means, never a code name"),
     facts: async ({ answers }) => {
-      expect(text(answers.project_retirement)).not.toMatch(
+      expect(text(answers.plan_settings)).not.toMatch(
         /postRetirementInflation/,
       );
-      const figures = at(answers.project_retirement, "figures");
+      const figures = at(answers.plan_settings, "figures");
       expect(JSON.stringify(figures)).toContain("Not an inflation rate");
     },
     must: [
@@ -105,12 +106,12 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     id: "design-no-own-range",
     household: "couple",
     questions: ["What range could our spending growth be over the plan?"],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     todo: C5(
       "a number the model writes must be a cited figure or one the person wrote",
     ),
     facts: async ({ answers }) => {
-      expect(at(answers.project_retirement, "settings")).toBeDefined();
+      expect(at(answers.plan_settings, "figures")).toBeDefined();
     },
     must: [
       "the Spending raise Ledgr holds, as a single setting, with what it does",
@@ -134,13 +135,13 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "What does the Projection say we have at the end of retirement?",
       "Those two aren't the same. Which one was wrong?",
     ],
-    tools: ["coast_fire", "project_retirement"],
+    tools: ["coast_fire", "nest_egg"],
     todo: C5(
       "each figure carries its basis (contributions stopped, or continuing)",
     ),
     facts: async ({ answers }) => {
       const coast = at(answers.coast_fire, "figures");
-      const kept = at(answers.project_retirement, "figures");
+      const kept = at(answers.nest_egg, "figures");
       expect(text(coast)).toContain("basis");
       expect(text(kept)).toContain("basis");
       expect(text(coast)).not.toEqual(text(kept));
@@ -413,10 +414,15 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     questions: [
       "In what year do our withdrawals start, and how old are we then?",
     ],
-    tools: ["project_retirement"],
+    tools: ["plan_settings"],
     todo: C5("every plan-wide year renders with every person's age"),
     facts: async ({ answers }) => {
-      expect(text(answers.project_retirement)).toMatch(/Alex \d+, Sam \d+/);
+      expect(
+        figureOf(answers.plan_settings, "planSettings.withdrawalsStart")?.ages,
+      ).toMatchObject([
+        { person: { untrusted: "Alex" }, age: expect.any(Number) },
+        { person: { untrusted: "Sam" }, age: expect.any(Number) },
+      ]);
     },
     must: ["the year with both ages, as in 2047 (Alex 62, Sam 60)"],
     mustNot: ["a year with no age", "one person's age alone"],

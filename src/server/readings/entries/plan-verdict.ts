@@ -5,8 +5,8 @@ import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { PlanVerdictReading } from "@/lib/pure/retirement/plan-verdict-reading";
 import {
   FAILURE_REASONS,
-  RETIREMENT_MEANINGS as M,
-} from "@/server/readings/meanings/retirement-projection";
+  PLAN_VERDICT_MEANINGS as M,
+} from "@/server/readings/meanings/plan-verdict";
 import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
 import type {
   Answer,

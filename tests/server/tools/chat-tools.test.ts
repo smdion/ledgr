@@ -8,9 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
-import { projectRetirement } from "@/server/tools/project-retirement-tool";
 import { readingTool } from "@/server/tools/reading-tools";
-import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import {
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
@@ -49,7 +47,6 @@ const TOOL_NAMES = [
   "budget",
   "merchant_spending",
   "asset_mix",
-  "project_retirement",
 ];
 const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */
@@ -71,11 +68,6 @@ async function household() {
   const ctx: Context = { db: rawDb, session, demoSchema: null };
   return { db, ctx };
 }
-
-/** A stub caller's settings query, answering `saved`. */
-const savedSettings = (saved: { key: string; value: unknown }[] = []) => ({
-  appSettings: { list: async () => saved },
-});
 
 /** The Simulation run the Retirement page shows, for a reading whose Simulation ran. */
 const RAN = {
@@ -189,47 +181,34 @@ describe("the chat's tools", () => {
     expect(text).not.toMatch(/"(averageAge|primaryBirthYear)":/);
     expect(text).not.toContain("projectionByYear");
 
-    expect(answers.project_retirement).toMatchObject({
-      content: {
-        ready: true,
-        run: expect.stringContaining("Not the Simulation"),
-        withdrawalsStart: {
-          year: { value: expect.any(Number) },
-          ages: {
-            value: [
-              { person: { untrusted: "Test Person" }, age: expect.any(Number) },
-            ],
-          },
-        },
-        people: {
-          rows: [
-            {
-              name: { untrusted: "Test Person" },
-              retirementYear: expect.any(Number),
-              written: {
-                untrusted: expect.stringMatching(/^\d{4} \(Test Person \d+\)$/),
-              },
-              salaryRaise: 0.03,
-            },
-          ],
-        },
-        retirementBalanceAtStart: {
-          value: { nominal: expect.any(Number), today: expect.any(Number) },
-        },
-        settings: {
-          inflation: {
-            value: 0.025,
-            means: expect.stringMatching(/before and after retirement/),
-          },
-          spendingRaise: {
-            value: 0.02,
-            means: expect.stringContaining("Not an inflation rate"),
-          },
-          returnRateNow: { value: 0.06 },
-          withdrawalStrategy: { value: "Fixed Real" },
-        },
-        warnings: expect.any(Array),
-      },
+    const settingsAnswer = answers.plan_settings;
+    if (!settingsAnswer?.ok) throw new Error("plan_settings failed");
+    const settings = settingsAnswer.content as Envelope;
+    expect(settings).toMatchObject({ topic: "planSettings" });
+    expect(figureOf(settings, "planSettings.withdrawalsStart")).toMatchObject({
+      value: expect.any(Number),
+      ages: [{ person: { untrusted: "Test Person" }, age: expect.any(Number) }],
+    });
+    expect(figureOf(settings, "planSettings.retirementYear")).toMatchObject({
+      value: expect.any(Number),
+      of: [{ kind: "person", name: { untrusted: "Test Person" } }],
+    });
+    expect(figureOf(settings, "planSettings.salaryRaise")).toMatchObject({
+      value: 0.03,
+    });
+    expect(figureOf(settings, "planSettings.inflation")).toMatchObject({
+      value: 0.025,
+      means: expect.stringMatching(/before and after retirement/),
+    });
+    expect(figureOf(settings, "planSettings.spendingRaise")).toMatchObject({
+      value: 0.02,
+      means: expect.stringContaining("Not an inflation rate"),
+    });
+    expect(figureOf(settings, "planSettings.returnNow")).toMatchObject({
+      value: 0.06,
+    });
+    expect(figureOf(settings, "planSettings.strategy")).toMatchObject({
+      display: "Fixed Real",
     });
     // The Spending raise never reads as a second inflation rate.
     expect(text).not.toMatch(
@@ -426,30 +405,6 @@ describe("the chat's tools", () => {
     expect(unexplainedFigures(content)).toEqual([]);
   });
 
-  it("run the retirement tools on the Retirement page's input, its saved snapshot included", async () => {
-    const asked: unknown[] = [];
-    const ask = async (input: unknown) => {
-      asked.push(input);
-      return { result: null, notes: [] };
-    };
-    const caller = {
-      settings: savedSettings([{ key: "retirement_snapshot_id", value: "7" }]),
-      projection: { computeProjection: ask },
-      // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the queries the tools call
-    } as unknown as Parameters<typeof projectRetirement.run>[0];
-    await projectRetirement.run(caller, {});
-    // usePlanEngineInput's input: the page's cached runs are keyed by it.
-    expect(asked).toEqual([
-      {
-        snapshotId: 7,
-        decumulationDefaults: {
-          withdrawalTaxPreference:
-            defaultDecumulationConfig().withdrawalTaxPreference,
-        },
-      },
-    ]);
-  });
-
   it("send coast_fire's reading no input, so the server builds the saved plan's", async () => {
     const asked: unknown[] = [];
     const reading = coastFireReadingFor(undefined, undefined);
@@ -522,9 +477,6 @@ describe("the chat's tools", () => {
     const answers = await callAll(ctx);
     for (const name of TOOL_NAMES)
       expect(answers[name], name).toMatchObject({ ok: true });
-    expect(answers.project_retirement).toMatchObject({
-      content: { ready: false },
-    });
     const notSetUp = {
       content: {
         answers: [],
@@ -535,6 +487,7 @@ describe("the chat's tools", () => {
       },
     };
     expect(answers.coast_fire).toMatchObject(notSetUp);
+    expect(answers.plan_settings).toMatchObject(notSetUp);
     expect(answers.budget).toMatchObject({
       content: {
         answers: [],

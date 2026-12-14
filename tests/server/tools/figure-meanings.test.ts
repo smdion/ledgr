@@ -4,10 +4,18 @@
  * glossary term or CALCULATIONS row the docs don't have.
  */
 import { describe, it, expect } from "vitest";
-import { figure, table } from "@/server/tools/figures";
+import type { Meaning } from "@/server/tools/figures";
 import { unexplainedFigures } from "./figure-meanings";
 
 const meaning = { label: "Net worth", means: "Owned less owed." };
+
+/** The two shapes the check reads besides an envelope's figures: a value with its meaning, and
+ *  rows with one legend for their columns. */
+const figure = <V>(value: V, how: Meaning) => ({ value, ...how });
+const table = <R extends object>(
+  legend: Partial<Record<keyof R & string, Meaning>>,
+  rows: R[],
+) => ({ legend, rows });
 
 describe("unexplainedFigures", () => {
   it("fails a bare number or yes/no, wherever it sits", () => {

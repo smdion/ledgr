@@ -339,7 +339,7 @@ export const year = defineReading({
     answers:
       "Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and middle-50% band, three example runs (shown while the chart's Example runs switch is on), the plan's rates beside the Simulation's median draws, the share of runs with a negative return, and that year's money flows. Every balance is retirement money only, in today's dollars and in that year's.",
     notFor:
-      "It doesn't say whether the plan is on track (retirement_verdict does) or give the whole Projection (project_retirement does).",
+      "It doesn't say whether the plan is on track (retirement_verdict does) or give the plan's settings (plan_settings does).",
     input: z.strictObject({
       year: z.number().int().describe("The calendar year, e.g. 2045."),
     }),

@@ -185,7 +185,7 @@ export const YEAR_MEANINGS = {
 
 /** What the year reading leaves out when people's salary raises differ. */
 export const SALARY_BY_PERSON =
-  "Each person's own salary raise, when they differ: project_retirement reads them.";
+  "Each person's own salary raise, when they differ: plan_settings reads them.";
 
 /** Why a year the plan covers has no Simulation figures from a run that exists. */
 export const NO_BAND =

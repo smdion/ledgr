@@ -105,12 +105,16 @@ export function figuresDoc({
       figureRows,
     ),
     "",
-    "## Readings the chat reads through hand-written tools",
-    "",
-    "Their figures are listed here once each moves into the registry.",
-    "",
-    ...table(["Reading", "Query"], handRows),
-    "",
+    ...(handRows.length === 0
+      ? []
+      : [
+          "## Readings the chat reads through hand-written tools",
+          "",
+          "Their figures are listed here once each moves into the registry.",
+          "",
+          ...table(["Reading", "Query"], handRows),
+          "",
+        ]),
     `## Gaps: figures the chat can't read yet (${GAPS_FILE})`,
     "",
     ...table(["Page", "Also on", "Figures", "Topic"], gapRows),

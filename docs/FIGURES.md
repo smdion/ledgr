@@ -262,14 +262,6 @@ Where each figure on screen comes from. [CALCULATIONS.md](CALCULATIONS.md) says 
 | Benchmarks      | Your mix vs your target         | Off target by                                           | Share less Target, in percentage points, worked out by Ledgr: above zero is over target.                                                                                                                                                                                                                                                                                                                                              | assetMix.rowDrift                       | HH-72       | asset_mix             |
 | Benchmarks      | Your mix vs your target         | Outside the rebalancing band                            | Yes when the row is off target by more than 5 points, or by more than 25% of a target of 5% or more (the Milestones rebalance check). No with no target. When the mix known is too small to judge, it covers only the money whose mix is known: suggest no trades from it.                                                                                                                                                            | assetMix.rowOutside                     | HH-72       | asset_mix             |
 
-## Readings the chat reads through hand-written tools
-
-Their figures are listed here once each moves into the registry.
-
-| Reading         | Query                          |
-| --------------- | ------------------------------ |
-| (not a reading) | `projection.computeProjection` |
-
 ## Gaps: figures the chat can't read yet (readings-gaps.json)
 
 | Page            | Also on                                 | Figures                                                                                      | Topic                        |

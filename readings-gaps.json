@@ -1,5 +1,5 @@
 {
-  "otherQueries": ["projection.computeProjection"],
+  "otherQueries": [],
   "gaps": [
     {
       "topic": "lifetimeIncomeStability",

@@ -12,8 +12,9 @@ import {
   at,
   envelopeIn,
   EVAL_CASES,
+  figuresOf,
   KNOWN_WRONG_ANSWER,
-  rows,
+  valueOf,
 } from "./chat-eval/cases";
 import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
 import { LIVE_PICK } from "./chat-eval/design-cases";
@@ -171,13 +172,12 @@ describe("chat eval: the tools send what the pages show", () => {
       .where(eq(schema.returnRateTable.age, ALEX.retiresAt + 1))
       .run();
     const [outcome] = await chatTools.run(ctx, [
-      { name: "project_retirement", input: {} },
+      { name: "plan_settings", input: {} },
     ]);
-    expect(outcome).toMatchObject({
-      content: {
-        settings: { returnRateInRetirement: { value: RETURN_LATER } },
-      },
-    });
+    if (!outcome?.ok) throw new Error("plan_settings failed");
+    expect(valueOf(outcome.content, "planSettings.returnInRetirement")).toBe(
+      RETURN_LATER,
+    );
   });
 
   it("the couple's 401(k) comes out of Alex's paycheck, as the Paycheck page shows", async () => {
@@ -203,21 +203,24 @@ describe("chat eval: the tools send what the pages show", () => {
   it("the accounts emptied are ones the household holds", async () => {
     const { answers } = await ask(named("rates"));
     // The household holds one 401(k).
-    for (const row of rows(answers.project_retirement, "accountsEmptied"))
-      expect(at(row, "category")).toBe("401k");
+    for (const emptied of figuresOf(
+      answers.plan_settings,
+      "planSettings.accountEmptied",
+    ))
+      expect(String(at(emptied, "row"))).toMatch(/^401k/i);
   });
 
   it("a budget that isn't set up says so and names its page", async () => {
     const { answers } = await ask(named("not-set-up"));
     expect(JSON.stringify(answers.budget)).toContain("Budget page");
-    for (const tool of ["project_retirement", "coast_fire"])
+    for (const tool of ["plan_settings", "coast_fire"])
       expect(JSON.stringify(answers[tool]), tool).toContain("Settings");
     expect(JSON.stringify(answers.retirement_verdict)).toContain("Settings");
   });
 
   it("with no Simulation run, it doesn't call an unready Projection available", async () => {
     const { answers } = await ask(named("not-set-up"));
-    expect(answers.project_retirement).toMatchObject({ ready: false });
+    expect(answers.plan_settings).toMatchObject({ answers: [] });
     expect(JSON.stringify(answers.retirement_verdict)).not.toMatch(/available/);
   });
 

@@ -4,8 +4,6 @@ import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
 import type { Meaning } from "@/server/tools/figures";
 
-export const DOLLARS =
-  "nominal is in the dollars of its year; today is in today's dollars, deflated by the plan's inflation as the Retirement page does.";
 const TODAY =
   "In today's dollars, deflated by the plan's inflation as the Retirement page does.";
 const NOMINAL = "In the dollars of its year.";

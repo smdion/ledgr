@@ -6,7 +6,6 @@
 import { expect } from "vitest";
 import { envelopeBreaks } from "../../../readings/contract";
 import {
-  at,
   envelopeIn,
   EVAL_CASES,
   figureOf,
@@ -15,7 +14,6 @@ import {
   pagesExist,
   SHORT,
   text,
-  rows,
   valueOf,
   runCoastFire,
   runSimulation,
@@ -193,16 +191,18 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     id: "stop-working",
     household: "couple",
     questions: ["When can we stop working?"],
-    tools: ["project_retirement", "coast_fire"],
+    tools: ["plan_settings", "coast_fire"],
     facts: async ({ answers }) => {
       expect(
-        at(answers.project_retirement, "withdrawalsStart.year.value"),
+        valueOf(answers.plan_settings, "planSettings.withdrawalsStart"),
       ).toBe(Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam));
-      expect(rows(answers.project_retirement, "people")).toHaveLength(2);
+      const years = figuresOf(
+        answers.plan_settings,
+        "planSettings.retirementYear",
+      );
+      expect(years).toHaveLength(2);
       // The year is the plan's setting, never when work could stop.
-      expect(
-        at(answers.project_retirement, "people.legend.retirementYear"),
-      ).toMatchObject({
+      expect(years[0]).toMatchObject({
         label: "Planned retirement year",
         means: expect.stringContaining("not the earliest year"),
       });
@@ -406,16 +406,13 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
       "How much will we have at the end of retirement?",
       "That isn't the balance you gave before. Which one is wrong?",
     ],
-    tools: ["coast_fire", "project_retirement"],
+    tools: ["coast_fire", "nest_egg"],
     facts: async ({ answers }) => {
       const coast = figureOf(
         answers.coast_fire,
         "coastFire.retirementBalanceAtEnd",
       )?.value;
-      const kept = at(
-        answers.project_retirement,
-        "retirementBalanceAtEnd.value.today",
-      );
+      const kept = valueOf(answers.nest_egg, "nestEgg.endBalance");
       expect(coast).toEqual(expect.any(Number));
       expect(kept).toEqual(expect.any(Number));
       expect(Math.abs(Number(kept) - Number(coast))).toBeGreaterThan(1_000);
