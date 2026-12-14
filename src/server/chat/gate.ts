@@ -4,9 +4,8 @@
  * into its figure table. A tool not yet on an envelope goes out `shareable`.
  */
 import {
-  FIGURE_TOKEN,
   isEnvelope,
-  ledgr,
+  renumbered,
   type Envelope,
   type Figure,
   type FigureId,
@@ -51,12 +50,7 @@ function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
     ...(pageSays && {
       pageSays: {
         text: pageSays.text,
-        template: ledgr(
-          pageSays.template.replace(
-            FIGURE_TOKEN,
-            (_, id: string) => `{${shift(id)}}`,
-          ),
-        ),
+        template: renumbered(pageSays.template, shift),
         figures: pageSays.figures.map(shift),
       },
     }),

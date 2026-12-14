@@ -5,11 +5,13 @@
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { coastFireReadingOf } from "@/lib/pure/retirement/coast-fire-reading";
-import { coastFire } from "@/server/tools/coast-fire-tool";
+import { readingTool } from "@/server/tools/reading-tools";
 import { coastFireAnswerOf } from "../fixtures/coast-fire-answer";
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import type { Envelope } from "@/server/readings/envelope";
 import { envelopeBreaks, served, shapedBy } from "./contract";
+
+const coastFire = readingTool("coastFire");
 
 const baselineRun = {
   answer: {

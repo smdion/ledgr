@@ -9,8 +9,8 @@ import * as schema from "@/lib/db/schema-sqlite";
 import type { Context } from "@/server/trpc";
 import { chatTools } from "@/server/tools";
 import { budget } from "@/server/tools/budget-tool";
-import { coastFire } from "@/server/tools/coast-fire-tool";
 import { projectRetirement } from "@/server/tools/project-retirement-tool";
+import { readingTool } from "@/server/tools/reading-tools";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import {
   RETIRED_PLAN_FAILS,
@@ -34,17 +34,19 @@ import type { Envelope } from "@/server/readings/envelope";
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { unexplainedFigures } from "./figure-meanings";
 
+/** The registry's tools first, in its order, then the hand-written ones. */
 const TOOL_NAMES = [
   "retirement_verdict",
+  "coast_fire",
   "project_retirement",
   "retirement_withdrawal",
   "net_worth_history",
   "paycheck",
   "budget",
-  "coast_fire",
   "year_detail",
   "savings_rate",
 ];
+const coastFire = readingTool("coastFire");
 /** The year year_detail is asked for: a working year in every seeded plan. */
 const ASKED_YEAR = 2030;
 

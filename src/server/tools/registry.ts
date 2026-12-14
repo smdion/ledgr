@@ -24,7 +24,7 @@ import { maskNumbers } from "./privacy";
 type AppRecord = (typeof appRouter)["_def"]["record"];
 
 /** Every query's dotted path in the app router, e.g. "netWorth.listHistory". */
-type QueryPath<R = AppRecord, Prefix extends string = ""> = {
+export type QueryPath<R = AppRecord, Prefix extends string = ""> = {
   [K in keyof R & string]: R[K] extends AnyQueryProcedure
     ? `${Prefix}${K}`
     : R[K] extends AnyProcedure
@@ -45,11 +45,15 @@ type ProcedureAt<
     ? R[P]
     : never;
 
-type QueryInput<P extends QueryPath> = inferProcedureInput<ProcedureAt<P>>;
-type QueryOutput<P extends QueryPath> = inferProcedureOutput<ProcedureAt<P>>;
+export type QueryInput<P extends QueryPath> = inferProcedureInput<
+  ProcedureAt<P>
+>;
+export type QueryOutput<P extends QueryPath> = inferProcedureOutput<
+  ProcedureAt<P>
+>;
 
 const createAppCaller = createCallerFactory(appRouter);
-type AppCaller = ReturnType<typeof createAppCaller>;
+export type AppCaller = ReturnType<typeof createAppCaller>;
 
 /** One tool as the registry keeps it: what the model sees, the procedure it
  *  calls (null for one that reads only the generated docs), and `run`. */

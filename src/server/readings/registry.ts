@@ -1,0 +1,10 @@
+/**
+ * Every reading the chat reads through the registry, one file per entry in entries/. The chat's
+ * tools (tools/reading-tools.ts), check:readings and docs/FIGURES.md are built from this list.
+ * The UI never imports it (check:layers, "ui-never-imports-server").
+ */
+import type { ReadingEntry } from "./define";
+import { coastFire } from "./entries/coast-fire";
+import { planVerdict } from "./entries/plan-verdict";
+
+export const READINGS: readonly ReadingEntry[] = [planVerdict, coastFire];

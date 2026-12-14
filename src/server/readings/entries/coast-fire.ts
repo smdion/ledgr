@@ -1,4 +1,5 @@
-/** The Coast FIRE reading's envelope: both answers side by side, and the page's sentence. */
+/** The Coast FIRE reading: both answers side by side, and the page's sentence. */
+import { z } from "zod/v4";
 import {
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
@@ -10,16 +11,22 @@ import type { PlanYear } from "@/lib/utils/plan-year";
 import { COAST_MEANINGS as C } from "@/server/readings/meanings/coast-fire";
 import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
 import type { Meaning } from "@/server/tools/figures";
-import {
-  envelopeOf,
-  ledgr,
-  type Answer,
-  type Basis,
-  type FigureBuilder,
-  type FigureId,
-  type FigureSpec,
+import type {
+  Answer,
+  Basis,
+  EnvelopeParts,
+  FigureBuilder,
+  FigureId,
+  FigureSpec,
 } from "@/server/readings/envelope";
-import { projectionMissing, simulationMissing } from "./missing";
+import { defineReading } from "@/server/readings/define";
+import { ledgr } from "@/server/readings/ledgr-text";
+import {
+  projectionMissing,
+  simulationMissing,
+} from "@/server/readings/envelopes/missing";
+
+const SHOWN_ON = { page: "Retirement", card: "Coast FIRE" };
 
 const today = { today: true } as const;
 const spec =
@@ -156,35 +163,43 @@ function pageSays(r: Reading, lead: Answer | undefined, f: F) {
   return { template: ledgr(parts.join(`{${id}}`)), figures: cited };
 }
 
-/** The Coast FIRE reading's envelope. */
-export function coastFireEnvelope(r: Reading) {
-  return envelopeOf(
-    "coastFire",
-    SPECS,
-    {
-      shownOn: { page: "Retirement", card: "Coast FIRE" },
-      now: new Date(r.readAt),
-      run: r.run,
-    },
-    (f) => {
-      const answers = [fixedAnswer(f, r), simulatedAnswer(f, r)].filter(
-        (a): a is Answer => a !== null,
-      );
-      answers.sort((a, b) => Number(b.leads) - Number(a.leads));
-      const lead = answers.find((a) => a.leads);
-      return {
-        asOf: r.today,
-        pageSays: pageSays(r, lead, f),
-        answers,
-        // With no Projection set up, there's no plan for the Simulation to run.
-        missing:
-          "absent" in r.baseline
-            ? [projectionMissing(r.baseline.why)]
-            : r.simulated.absent
-              ? [simulationMissing(r.simulated, "Coast FIRE")]
-              : [],
-        notes: r.notes,
-      };
-    },
+/** The Coast FIRE reading's envelope parts. */
+function coastFireParts(r: Reading, f: F): EnvelopeParts {
+  const answers = [fixedAnswer(f, r), simulatedAnswer(f, r)].filter(
+    (a): a is Answer => a !== null,
   );
+  answers.sort((a, b) => Number(b.leads) - Number(a.leads));
+  const lead = answers.find((a) => a.leads);
+  return {
+    asOf: r.today,
+    pageSays: pageSays(r, lead, f),
+    answers,
+    // With no Projection set up, there's no plan for the Simulation to run.
+    missing:
+      "absent" in r.baseline
+        ? [projectionMissing(r.baseline.why)]
+        : r.simulated.absent
+          ? [simulationMissing(r.simulated, SHOWN_ON.card)]
+          : [],
+    notes: r.notes,
+  };
 }
+
+export const coastFire = defineReading({
+  key: "coastFire",
+  procedure: "projection.readings.getCoastFire",
+  shownOn: SHOWN_ON,
+  figures: SPECS,
+  tool: {
+    name: "coast_fire",
+    answers:
+      "Call this for Coast FIRE: the Retirement page's Coast FIRE answer for today's saved plan, the year everyone's contributions could stop (or today).",
+    notFor:
+      "It doesn't say whether the whole plan is on track: retirement_verdict does.",
+    input: z.strictObject({}),
+    // No input: the server builds the saved plan's.
+    args: () => undefined,
+  },
+  read: (r) => ({ now: new Date(r.readAt), run: r.run }),
+  envelope: coastFireParts,
+});

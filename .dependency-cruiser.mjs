@@ -393,7 +393,33 @@ const config = {
       comment:
         "The perf tools (scripts/perf/) reach the app router as a page does: the page timer replays procedures, the page-vitals seed writes a household.",
       from: { path: L.scripts, pathNot: "^scripts/perf/" },
-      to: { path: "^src/server/" },
+      to: {
+        path: "^src/server/",
+        pathNot: "^src/server/readings/registry\\.ts$",
+      },
+    },
+    {
+      name: "readings-registry-stays-light",
+      severity: "error",
+      comment:
+        "Scripts load the readings registry (check:readings, docs/FIGURES.md), so its value imports reach no router, service, data module or I/O; types pass.",
+      from: { path: "^src/server/readings/" },
+      to: {
+        path: `^src/server/|${L.infra}`,
+        pathNot: "^src/server/(readings/|tools/(privacy|figures)\\.ts$)",
+        dependencyTypesNot: TYPE_LEVEL,
+      },
+    },
+    {
+      name: "ledgr-text-from-readings-only",
+      severity: "error",
+      comment:
+        "Only the readings' envelope builder, mappers and meanings brand text as Ledgr's; everything else takes the LedgrText type.",
+      from: { path: "^src/", pathNot: "^src/server/readings/" },
+      to: {
+        path: "^src/server/readings/ledgr-text\\.ts$",
+        dependencyTypesNot: TYPE_LEVEL,
+      },
     },
   ],
   options: OPTIONS,

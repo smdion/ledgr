@@ -156,7 +156,7 @@ A reading carries every answer it weighs, each with its run state: current with 
 **Enforced by** two checks, both run in CI:
 
 - `pnpm check:layers` (`headlines-come-from-readings`): a UI file or chat tool value-imports no verdict module, directly or through a `lib` module. Today's breaks are on the known list, which only shrinks.
-- `pnpm check:readings`: every reading has a chat tool, or its topic is a gap in `readings-gaps.json`. A served reading has a contract test, `tests/readings/<topic>.test.ts`: the tool carries its lead, verdict, when and sentence. A new tool calls a reading. The file's `otherQueries` names the tool queries that aren't readings. Both lists only shrink: a stale entry fails, and a new one needs the owner's `Readings-gap: owner` trailer.
+- `pnpm check:readings`: every reading has a chat tool, or its topic is a gap in `readings-gaps.json`. A served reading has a contract test, `tests/readings/<topic>.test.ts`: the tool carries its lead, verdict, when and sentence. A new tool calls a reading. The file's `otherQueries` names the tool queries that aren't readings. Both lists only shrink: a stale entry fails, and a new one needs the owner's `Readings-gap: owner` trailer. Each reading in the registry (`src/server/readings/registry.ts`) names its page and card, and that card carries its `reading` marker. A gap names real pages. `docs/FIGURES.md` is generated from the registry.
 
 Where year-level data, shared state and Salary Profile figures come from: DESIGN.md § The Holistic Rule in practice.
 

@@ -7,9 +7,11 @@ import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { PLAN_VERDICT_SENTENCES } from "@/lib/config/display-labels/plan-verdict-sentences";
 import type { Envelope } from "@/server/readings/envelope";
-import { retirementVerdict } from "@/server/tools/verdict-tool";
+import { readingTool } from "@/server/tools/reading-tools";
 import { planVerdictReadingFor } from "../fixtures/plan-verdict-reading";
 import { envelopeBreaks, served, shapedBy } from "./contract";
+
+const retirementVerdict = readingTool("planVerdict");
 
 const ran = {
   status: "ran",

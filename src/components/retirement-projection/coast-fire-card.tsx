@@ -1,7 +1,6 @@
 "use client";
 
 /** Coast FIRE hero KPI card: words the shared reading, which a finished run refreshes. */
-
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
   formatCurrency,
@@ -46,6 +45,7 @@ export function CoastFireCard({
   return (
     <KpiCard
       label="Coast FIRE"
+      reading="coastFire"
       tooltip={[
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
         "One year for the whole household: everyone stops contributing that year. Per-person stop years aren't modelled yet.",

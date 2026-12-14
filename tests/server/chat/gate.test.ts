@@ -6,7 +6,8 @@
 import { describe, it, expect } from "vitest";
 import type { RunState } from "@/lib/pure/readings/reading-state";
 import { planYear } from "@/lib/utils/plan-year";
-import { envelopeOf, ledgr, type Envelope } from "@/server/readings/envelope";
+import { envelopeOf, type Envelope } from "@/server/readings/envelope";
+import { ledgr } from "@/server/readings/ledgr-text";
 import { gated, questionFigures } from "@/server/chat/gate";
 
 const meaning = (label: string) => ({ label, means: `${label}, explained.` });

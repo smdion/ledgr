@@ -1,4 +1,5 @@
-/** The plan verdict reading's envelope: the Projection's half and the Simulation's, side by side. */
+/** The plan verdict reading: the Projection's half and the Simulation's, side by side. */
+import { z } from "zod/v4";
 import type { RunState } from "@/lib/pure/readings/reading-state";
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { PlanVerdictReading } from "@/lib/pure/retirement/plan-verdict-reading";
@@ -7,13 +8,19 @@ import {
   RETIREMENT_MEANINGS as M,
 } from "@/server/readings/meanings/retirement-projection";
 import { SIMULATION_MEANINGS as S } from "@/server/readings/meanings/simulation";
-import {
-  envelopeOf,
-  ledgr,
-  type Answer,
-  type FigureBuilder,
+import type {
+  Answer,
+  EnvelopeParts,
+  FigureBuilder,
 } from "@/server/readings/envelope";
-import { projectionMissing, simulationMissing } from "./missing";
+import { defineReading } from "@/server/readings/define";
+import { ledgr } from "@/server/readings/ledgr-text";
+import {
+  projectionMissing,
+  simulationMissing,
+} from "@/server/readings/envelopes/missing";
+
+const SHOWN_ON = { page: "Retirement", card: "Portfolio Survival" };
 
 const SPECS = {
   holds: { meaning: M.holds, basis: "fixedReturns" },
@@ -69,34 +76,41 @@ function simulatedAnswer(f: F, r: Reading): Answer | null {
   };
 }
 
-/** The plan verdict reading's envelope. */
-export function planVerdictEnvelope(r: Reading) {
-  return envelopeOf(
-    "planVerdict",
-    SPECS,
-    {
-      shownOn: { page: "Retirement", card: "Portfolio Survival" },
-      now: new Date(r.readAt),
-      run: r.run,
-    },
-    (f) => {
-      const answers = [fixedAnswer(f, r), simulatedAnswer(f, r)].filter(
-        (a): a is Answer => a !== null,
-      );
-      answers.sort((a, b) => Number(b.leads) - Number(a.leads));
-      const { baseline, simulated } = r;
-      return {
-        asOf: r.today,
-        pageSays: { template: ledgr(r.sentence), figures: [] },
-        answers,
-        // With no Projection set up, there's no plan for the Simulation to run.
-        missing:
-          "absent" in baseline
-            ? [projectionMissing(baseline.why)]
-            : simulated.absent
-              ? [simulationMissing(simulated, "Portfolio Survival")]
-              : [],
-      };
-    },
+/** The plan verdict reading's envelope parts. */
+function planVerdictParts(r: Reading, f: F): EnvelopeParts {
+  const answers = [fixedAnswer(f, r), simulatedAnswer(f, r)].filter(
+    (a): a is Answer => a !== null,
   );
+  answers.sort((a, b) => Number(b.leads) - Number(a.leads));
+  const { baseline, simulated } = r;
+  return {
+    asOf: r.today,
+    pageSays: { template: ledgr(r.sentence), figures: [] },
+    answers,
+    // With no Projection set up, there's no plan for the Simulation to run.
+    missing:
+      "absent" in baseline
+        ? [projectionMissing(baseline.why)]
+        : simulated.absent
+          ? [simulationMissing(simulated, SHOWN_ON.card)]
+          : [],
+  };
 }
+
+export const planVerdict = defineReading({
+  key: "planVerdict",
+  procedure: "projection.readings.getPlanVerdict",
+  shownOn: SHOWN_ON,
+  figures: SPECS,
+  tool: {
+    name: "retirement_verdict",
+    answers:
+      "Call this first for whether the retirement plan is on track: Ledgr's verdict for today's saved plan. The plan is on track only when the Projection holds and the Simulation clears Ledgr's bar; neither half alone makes it so.",
+    notFor: "It doesn't give Coast FIRE: coast_fire does.",
+    input: z.strictObject({}),
+    // No input: the server builds the saved plan's.
+    args: () => undefined,
+  },
+  read: (r) => ({ now: new Date(r.readAt), run: r.run }),
+  envelope: planVerdictParts,
+});

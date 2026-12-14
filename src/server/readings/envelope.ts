@@ -24,16 +24,9 @@ import {
   untrustedAll,
   type Untrusted,
 } from "@/server/tools/privacy";
+import { ledgr, type LedgrText } from "./ledgr-text";
 
-declare const LEDGR_TEXT: unique symbol;
-/** Text Ledgr wrote. Branded, so text a person typed can't pose as it. */
-export type LedgrText = string & { readonly [LEDGR_TEXT]: true };
-
-/** `text` as Ledgr's own: only for Ledgr's constants and its formatters' output. */
-export function ledgr(text: string): LedgrText {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the brand marks Ledgr's own text; callers pass constants and formatter output only
-  return text as LedgrText;
-}
+export type { LedgrText };
 
 /** A figure's id within one question: f1, f2, … The gate numbers them. */
 export type FigureId = `f${number}`;
@@ -107,6 +100,13 @@ export type FigureSpec = {
 /** A {fN} in a page sentence. */
 export const FIGURE_TOKEN = /\{(f\d+)\}/g;
 
+/** `template` with each {fN} renamed by `rename`: still Ledgr's sentence. */
+export const renumbered = (
+  template: LedgrText,
+  rename: (id: string) => string,
+): LedgrText =>
+  ledgr(template.replace(FIGURE_TOKEN, (_, id: string) => `{${rename(id)}}`));
+
 const agesOf = (when: PlanYear): PersonAge[] =>
   when.ages.map(({ person, age }) => ({
     person: untrusted(person, LABEL_LIMIT),
@@ -121,7 +121,7 @@ export function isEnvelope(value: unknown): value is Envelope {
   return typeof value === "object" && value !== null && BUILT.has(value);
 }
 
-type Context = {
+export type EnvelopeContext = {
   shownOn: { page: string; card: string };
   /** The request's instant: a run's "ago" counts from it. */
   now: Date;
@@ -133,7 +133,7 @@ type Context = {
 function figureBuilder<Name extends string>(
   topic: string,
   specs: Record<Name, FigureSpec>,
-  { shownOn, now, run }: Context,
+  { shownOn, now, run }: EnvelopeContext,
 ) {
   const where = { page: ledgr(shownOn.page), card: ledgr(shownOn.card) };
   const ran =
@@ -189,7 +189,8 @@ export type FigureBuilder<Name extends string> = ReturnType<
   typeof figureBuilder<Name>
 >;
 
-type Parts = {
+/** What a reading's mapper returns: everything but the figures, which the builder holds. */
+export type EnvelopeParts = {
   asOf: PlanYear | null;
   scope?: LedgrText;
   pageSays?: { template: LedgrText; figures: FigureId[] };
@@ -202,7 +203,7 @@ type Parts = {
 /** `template`'s tokens, each a figure it names; throws on a token naming none, or a figure
  *  list that isn't the template's. */
 function pageSaysOf(
-  { template, figures }: NonNullable<Parts["pageSays"]>,
+  { template, figures }: NonNullable<EnvelopeParts["pageSays"]>,
   all: readonly Figure[],
 ): NonNullable<Envelope["pageSays"]> {
   const byId = new Map<string, Figure>(all.map((f) => [f.id, f]));
@@ -224,8 +225,8 @@ function pageSaysOf(
 export function envelopeOf<Topic extends string, Name extends string>(
   topic: Topic,
   specs: Record<Name, FigureSpec>,
-  context: Context,
-  build: (f: FigureBuilder<Name>) => Parts,
+  context: EnvelopeContext,
+  build: (f: FigureBuilder<Name>) => EnvelopeParts,
 ): Envelope<Topic> {
   const f = figureBuilder(topic, specs, context);
   const { asOf, pageSays, notes = [], leavesOut = [], ...parts } = build(f);

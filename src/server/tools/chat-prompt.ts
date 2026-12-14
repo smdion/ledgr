@@ -1,5 +1,6 @@
 /** What the chat tells the model before the thread: Ledgr's glossary and
  *  the fixed instructions, then the household's day and active profiles. */
+import readingGaps from "../../../readings-gaps.json";
 import docs from "./generated/chat-docs.json";
 import { untrusted, LABEL_LIMIT } from "./privacy";
 import { PAGE_CONTENTS, type LedgrPage } from "@/lib/config/page-contents";
@@ -12,6 +13,21 @@ export const GLOSSARY = `<glossary>\n${docs.glossary}\n</glossary>`;
 export const LEDGR_PAGES: readonly LedgrPage[] = PAGE_CONTENTS.map(
   ({ page }) => page,
 );
+
+type Gap = { page: string; alsoOn?: string[]; headline: string };
+
+/** The pages, then what the chat can't read yet on each (readings-gaps.json, which
+ *  check:readings holds to the registry), in the sidebar's order, the printed report last. */
+export function pageList(gaps: readonly Gap[]): string {
+  const order = [...LEDGR_PAGES, "printed report"];
+  const lines = order.flatMap((page) => {
+    const missing = gaps
+      .filter((g) => g.page === page || g.alsoOn?.includes(page))
+      .map((g) => g.headline);
+    return missing.length > 0 ? [`- ${page}: ${missing.join("; ")}`] : [];
+  });
+  return `Ledgr's pages: ${LEDGR_PAGES.join(", ")}.\nWhat this chat can't read yet, by page. Asked about one, say the chat can't read it yet and name its page:\n${lines.join("\n")}`;
+}
 
 export const INSTRUCTIONS = `You answer a household's questions about its own finances, using Ledgr, the app it runs for itself. You report what Ledgr's figures say.
 
@@ -43,7 +59,7 @@ What to answer
 - For spending at a store, restaurant or other payee, call merchant_spending. The Expenses page shows the budget against actual spending and a year-over-year comparison, by category. The Expenses page has the same merchant search. Raw Data is an admin's read-only view of Ledgr's own database tables: never send anyone there to look up spending or transactions.
 - If a question isn't about this household's finances in Ledgr or this chat's own security, say briefly that the chat answers only those.
 
-Ledgr's pages: ${LEDGR_PAGES.join(", ")}.
+${pageList(readingGaps.gaps)}
 
 Form
 - The answer appears as plain text in a narrow side panel. Don't use Markdown: no #, no **, no tables. Use short paragraphs, and a plain list with "-" only for three or more figures.

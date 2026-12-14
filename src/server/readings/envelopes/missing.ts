@@ -3,7 +3,7 @@ import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sen
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { NOT_READY } from "@/server/readings/meanings/retirement-projection";
-import { ledgr, type LedgrText } from "@/server/readings/envelope";
+import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 
 const where = (page: string, card: string, field?: string) => ({
   page: ledgr(page),

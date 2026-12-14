@@ -11,7 +11,12 @@
  * 4. a reading a tool serves has no contract test, tests/readings/<topic>.test.ts
  *    (kebab-case), that imports tests/readings/contract.ts;
  * 5. with `--base <git ref>`, either list has an entry new since that ref and no
- *    commit adding it carries a `Readings-gap: owner` trailer.
+ *    commit adding it carries a `Readings-gap: owner` trailer;
+ * 6. a registry reading's card or its marker, or a gap's page, is wrong
+ *    (scripts/reading-coverage.ts).
+ *
+ * The chat's tools are the readings registry's (src/server/readings/registry.ts)
+ * and the hand-written ones tools/index.ts registers.
  *
  * Usage: pnpm check:readings [--base origin/main]
  */
@@ -20,14 +25,23 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
+import { PAGE_CONTENTS } from "@/lib/config/page-contents";
+import { READINGS } from "@/server/readings/registry";
 import { trailerValues, type Git } from "./check-commit";
 import { readRouterCatalog } from "./gen-api-docs";
+import { coverageProblems, readMarkers } from "./reading-coverage";
 import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const GAPS_FILE = "readings-gaps.json";
 
-export type Gap = { topic: string; page: string; headline: string };
+/** A topic the chat can't read yet: its page, any other page that shows it, its headline. */
+export type Gap = {
+  topic: string;
+  page: string;
+  alsoOn?: string[];
+  headline: string;
+};
 export type Lists = { gaps: Gap[]; otherQueries: string[] };
 
 /** `projection.readings.getCoastFire` → `coastFire`; undefined for another query. */
@@ -131,7 +145,7 @@ export function unapprovedGaps(
     );
 }
 
-/** Each tool `index.ts` registers, by its `procedure` (null: it calls no query). */
+/** Each hand-written tool `index.ts` registers, by its `procedure` (null: it calls no query). */
 export function registeredToolQueries(
   read: (file: string) => string,
   indexFile = "src/server/tools/index.ts",
@@ -164,7 +178,15 @@ export function registeredToolQueries(
   visit(index);
   if (!registered)
     throw new Error(`${indexFile}: no createToolRegistry([...]) list`);
-  return registered.map((element) => {
+  // The readings registry's generated tools: main reads their queries from the registry.
+  const handWritten = registered.filter(
+    (element) =>
+      !(
+        ts.isSpreadElement(element) &&
+        element.expression.getText(index) === "readingTools"
+      ),
+  );
+  return handWritten.map((element) => {
     const from = imports.get(element.getText(index));
     if (!from)
       throw new Error(
@@ -234,11 +256,22 @@ function main(argv: string[]): number {
     .map((p) => p.path);
   const errors = readingProblems({
     procedures,
-    toolQueries: registeredToolQueries(read),
+    toolQueries: [
+      ...READINGS.map((entry) => entry.procedure),
+      ...registeredToolQueries(read),
+    ],
     ...lists,
     readTest: (file) =>
       fs.existsSync(path.join(ROOT, file)) ? read(file) : null,
   });
+  errors.push(
+    ...coverageProblems({
+      entries: READINGS,
+      pages: PAGE_CONTENTS,
+      markers: readMarkers(ROOT),
+      gaps: lists.gaps,
+    }),
+  );
 
   const baseIdx = argv.indexOf("--base");
   const base = baseIdx >= 0 ? argv[baseIdx + 1] : undefined;
@@ -266,7 +299,7 @@ function main(argv: string[]): number {
     return 1;
   }
   console.log(
-    `Readings: ${procedures.filter(topicOf).length} readings, ${lists.gaps.length} listed gaps, ${lists.otherQueries.length} other queries, no unlisted or stale one.`,
+    `Readings: ${procedures.filter(topicOf).length} readings (${READINGS.length} in the registry), ${lists.gaps.length} listed gaps, ${lists.otherQueries.length} other queries, no unlisted or stale one.`,
   );
   return 0;
 }
