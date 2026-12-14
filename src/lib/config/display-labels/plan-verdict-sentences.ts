@@ -11,6 +11,7 @@ export const PLAN_VERDICT_SENTENCES = {
   notConfigured: "The Projection isn't set up yet",
 } as const;
 
-/** The Simulation's half before any run for today's settings. */
-export const PLAN_VERDICT_NOT_RUN =
-  "No Simulation has run for today's saved settings. The Retirement page's Run button runs it; until then the plan can't be called on track.";
+/** Every reading's Simulation answer before any run for today's saved settings, for a surface
+ *  without the page's Run button. */
+export const SIMULATION_NOT_RUN =
+  "The Simulation hasn't run for today's saved settings; the Retirement page's Run button runs it";

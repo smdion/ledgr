@@ -8,13 +8,17 @@ import {
 import { projectionSettings } from "@/server/services/projection/projection-metadata";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import { savedPlanInput } from "./saved-plan-input";
-import { peekPortfolioRun, type PortfolioRunInput } from "./simulation-cache";
+import {
+  peekPortfolioRun,
+  runStateOf,
+  type PortfolioRunInput,
+} from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekPortfolioRun>[0];
 
 /** The Projection at fixed returns for `input`, with its settings and people, or why it
  *  isn't set up. */
-export async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
+async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
   const { payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
@@ -30,19 +34,21 @@ export async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
   };
 }
 
-/** The Simulation's cached run for `input` with its run time; never starts a run. */
-export async function peekRun(ctx: Ctx, input: PortfolioRunInput) {
+/** The Simulation's cached run for `input`, its run time and state; never starts a run. */
+async function peekRun(ctx: Ctx, input: PortfolioRunInput) {
   const peek = await peekPortfolioRun(ctx, input);
-  return {
+  const run = {
     result: peek.result,
     computedAt: peek.simulationInputs?.computedAt ?? null,
     ...(peek.notConfigured && { notConfigured: peek.notConfigured }),
   };
+  const preset = peek.simulationInputs?.preset ?? DEFAULT_SIMULATION.preset;
+  return { ...run, state: runStateOf(run, preset) };
 }
 
 /** The saved plan's input, at the trial count and tax mode a page sends by default; no preset
  *  reads the saved one. */
-export async function savedRunInput(ctx: Ctx): Promise<PortfolioRunInput> {
+async function savedRunInput(ctx: Ctx): Promise<PortfolioRunInput> {
   return {
     ...(await savedPlanInput(ctx.db)),
     numTrials: DEFAULT_SIMULATION.numTrials,

@@ -3,6 +3,7 @@ import {
   coastFireReadingOf,
   type CoastFireRunPeek,
 } from "@/lib/pure/retirement/coast-fire-reading";
+import type { RunState } from "@/lib/pure/readings/reading-state";
 import { coastFireAnswerOf } from "./coast-fire-answer";
 
 type Answer = {
@@ -11,9 +12,24 @@ type Answer = {
   retired?: boolean;
 };
 
-/** The Coast FIRE reading for these answers, on a plan whose first row is 2026 at age 46 with
- *  no primary person named, so an age reads as its year: 55 → "2035". */
+/** The Coast FIRE reading as served for these answers, on a plan whose first row is 2026 at
+ *  age 46 with no primary person named, so an age reads as its year: 55 → "2035". */
 export function coastFireReadingFor(
+  baseline: Answer | undefined,
+  simulated: Answer | undefined,
+  notConfigured?: CoastFireRunPeek["notConfigured"],
+) {
+  const run: RunState = simulated
+    ? { status: "ran", ranAt: "2026-01-01T00:00:00.000Z", preset: "default" }
+    : { status: notConfigured ? "notSetUp" : "notRun" };
+  return {
+    ...reading(baseline, simulated, notConfigured),
+    run,
+    readAt: "2026-01-01T00:12:00.000Z",
+  };
+}
+
+function reading(
   baseline: Answer | undefined,
   simulated: Answer | undefined,
   notConfigured?: CoastFireRunPeek["notConfigured"],

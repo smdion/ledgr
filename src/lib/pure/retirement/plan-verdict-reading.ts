@@ -79,6 +79,8 @@ export function planVerdictReadingOf(
   return {
     topic: "planVerdict" as const,
     asOf: first ? { year: first.year, age: first.age } : null,
+    /** The plan's first year and everyone's age then. */
+    today: first ? planYear(first.year, people) : null,
     baseline: outcome
       ? {
           holds: outcome.succeeded,

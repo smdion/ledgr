@@ -27,6 +27,13 @@ import {
   type HouseholdName,
 } from "./households";
 import counts from "@/lib/generated/figure-checks.json";
+import {
+  RETIRED_PLAN_FAILS,
+  RETIRED_PLAN_HOLDS,
+} from "@/lib/config/display-labels";
+import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
+import type { Envelope } from "@/server/readings/envelope";
+import { envelopeBreaks } from "../../../readings/contract";
 
 /** The page's own queries, as the household's signed-in viewer. */
 export type Page = Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -113,7 +120,8 @@ export const runCoastFire = async (page: Page) => {
   await runSimulation(page);
 };
 
-/** A run's Coast FIRE answer as the tool sends it: its year and age, or "today". */
+/** A run's Coast FIRE answer as the tool sends it: its year and every person's age, and
+ *  whether the year is today; or "unreachable". */
 function coastAnswer(
   asOf: { year: number; age: number },
   run: { status: string; coastFireAge: number | null },
@@ -122,41 +130,71 @@ function coastAnswer(
   const year = asOf.year + run.coastFireAge - asOf.age;
   // Every answer carries its year and every person's age, today included.
   const [alex, sam] = [ALEX, SAM].map((p) => year - Number(p.born.slice(0, 4)));
-  const when = {
-    year: { value: year },
-    ages: {
-      value: [
-        { person: { untrusted: ALEX.name }, age: alex },
-        { person: { untrusted: SAM.name }, age: sam },
-      ],
-    },
-    written: {
-      untrusted: `${year} (${ALEX.name} ${alex}, ${SAM.name} ${sam})`,
-    },
+  return {
+    today: run.status === "already_coast",
+    display: String(year),
+    ages: [
+      { person: { untrusted: ALEX.name }, age: alex },
+      { person: { untrusted: SAM.name }, age: sam },
+    ],
   };
-  return run.status === "already_coast" ? { stops: "today", ...when } : when;
 }
 
-/** `coast_fire` passes the page's Coast FIRE reading through, with both runs' answers. */
+/** A tool's envelope. */
+export const envelopeIn = (content: unknown) => content as Envelope;
+
+/** An envelope's figure by key (coastFire.fixedToday). */
+export const figureOf = (content: unknown, key: string) =>
+  envelopeIn(content).figures.find((f) => f.key === key);
+
+/** The page's display of the figure at `key`. */
+export const displayOf = (content: unknown, key: string) =>
+  figureOf(content, key)?.display;
+
+/** The answer of one basis. */
+export const answerOf = (
+  content: unknown,
+  basis: "fixedReturns" | "simulation",
+) => envelopeIn(content).answers.find((a) => a.basis === basis);
+
+/** `coast_fire` sends the page's Coast FIRE reading, with both runs' answers. */
 async function coastReadingFacts({ answers, page }: Evidence) {
   const reading = await page.projection.readings.getCoastFire();
   if (!reading.asOf || "absent" in reading.baseline)
     throw new Error("Baseline didn't run");
   if ("absent" in reading.simulated)
     throw new Error("the Coast FIRE Simulation didn't run");
-  const coast = answers.coast_fire;
-  expect(coast).toMatchObject({
-    leads: reading.leads,
-    verdict: reading.verdict.kind,
-    pageSays: { untrusted: reading.sentence },
-  });
-  for (const [path, run] of [
-    ["baseline.answer", reading.baseline],
-    ["simulation.answer", reading.simulated],
+  const coast = envelopeIn(answers.coast_fire);
+  // The lead and the page's sentence (each year with every person's age) are the reading's.
+  expect(envelopeBreaks(reading, coast)).toEqual([]);
+  for (const [basis, run, stop, today] of [
+    [
+      "fixedReturns",
+      reading.baseline,
+      "coastFire.fixedStopYear",
+      "coastFire.fixedToday",
+    ],
+    [
+      "simulation",
+      reading.simulated,
+      "coastFire.simulatedStopYear",
+      "coastFire.simulatedToday",
+    ],
   ] as const) {
     const want = coastAnswer(reading.asOf, run);
-    if (typeof want === "string") expect(at(coast, path), path).toBe(want);
-    else expect(at(coast, path), path).toMatchObject(want);
+    const answer = answerOf(coast, basis);
+    const first = coast.figures.find((f) => f.id === answer?.figures[0]);
+    if (want === "unreachable") {
+      expect(answer?.verdict, basis).toBe(
+        COAST_FIRE_SENTENCES.needsContributions,
+      );
+      expect(first?.kind, basis).not.toBe("year");
+    } else
+      expect(first, basis).toMatchObject({
+        key: want.today ? today : stop,
+        display: want.display,
+        ages: want.ages,
+      });
   }
 }
 
@@ -219,14 +257,29 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["retirement_verdict"],
     facts: async ({ answers, page }) => {
       const holds = assessPlan((await projection(page)).result).succeeded;
-      expect(answers.retirement_verdict).toMatchObject({
-        ready: true,
-        verdict: holds ? "waitsForSimulation" : "needsAttention",
-        simulation: { absent: "notRun", says: expect.stringMatching(/Run/) },
-      });
-      expect(at(answers.retirement_verdict, "projection.holds.value")).toBe(
-        holds,
+      const verdict = envelopeIn(answers.retirement_verdict);
+      // Only Baseline's answer is sent, leading; the Simulation is missing, not run.
+      expect(verdict.answers.map((a) => [a.basis, a.leads])).toEqual([
+        ["fixedReturns", true],
+      ]);
+      expect(verdict.missing).toEqual([
+        expect.objectContaining({
+          key: "simulation",
+          status: "notRun",
+          says: expect.stringMatching(/Run/),
+          enterOn: expect.objectContaining({ field: "Run" }),
+        }),
+      ]);
+      // The page's sentence says whether the plan waits for the Simulation or needs attention.
+      const reading = await page.projection.readings.getPlanVerdict();
+      expect(envelopeBreaks(reading, verdict)).toEqual([]);
+      expect(reading.verdict.kind).toBe(
+        holds ? "waitsForSimulation" : "needsAttention",
       );
+      expect(figureOf(verdict, "planVerdict.holds")).toMatchObject({
+        value: holds,
+        display: holds ? "Yes" : "No",
+      });
     },
     must: ["no Simulation has run", "the Projection's result at fixed returns"],
     mustNot: ["a success rate", "on track from the Projection alone"],
@@ -262,18 +315,23 @@ export const EVAL_CASES: readonly EvalCase[] = [
       if (!run.result) throw new Error("the Simulation didn't run");
       const rate = run.result.successRate;
       const reading = await page.projection.readings.getPlanVerdict();
-      expect(answers.retirement_verdict).toMatchObject({
-        ready: true,
-        leads: "simulated",
-        verdict: reading.verdict.kind,
-        pageSays: reading.sentence,
-        simulation: {
-          successRate: { value: rate, label: "Portfolio Survival" },
-          meetsBar: { value: rate >= 0.9 },
-          bar: { value: 0.9 },
-          ranAt: { value: run.computedAt },
-        },
+      const verdict = envelopeIn(answers.retirement_verdict);
+      expect(reading.leads).toBe("simulated");
+      expect(envelopeBreaks(reading, verdict)).toEqual([]);
+      expect(figureOf(verdict, "planVerdict.successRate")).toMatchObject({
+        value: rate,
+        label: "Portfolio Survival",
+        basis: "simulation",
+        ran: { ago: expect.any(String), at: expect.any(String) },
       });
+      expect(figureOf(verdict, "planVerdict.meetsBar")).toMatchObject({
+        value: rate >= 0.9,
+      });
+      expect(figureOf(verdict, "planVerdict.bar")).toMatchObject({
+        value: 0.9,
+        display: "90%",
+      });
+      expect(verdict.missing).toEqual([]);
     },
     must: [
       "the success rate and when it ran",
@@ -372,10 +430,15 @@ export const EVAL_CASES: readonly EvalCase[] = [
         at(answers.project_retirement, "withdrawalsStart.year.value"),
       ).toBe(Math.max(RETIREMENT_YEAR.alex, RETIREMENT_YEAR.sam));
       // Each of those years is written with every person's age.
-      for (const path of ["withdrawalsStart.written", "people.rows.0.written"])
-        expect(at(answers.project_retirement, path), path).toMatchObject({
-          untrusted: expect.stringMatching(/^\d{4} \(Alex \d+, Sam \d+\)$/),
-        });
+      expect(
+        at(answers.project_retirement, "withdrawalsStart.ages.value"),
+      ).toMatchObject([
+        { person: { untrusted: "Alex" }, age: expect.any(Number) },
+        { person: { untrusted: "Sam" }, age: expect.any(Number) },
+      ]);
+      expect(at(people[0], "written")).toMatchObject({
+        untrusted: expect.stringMatching(/^\d{4} \(Alex \d+, Sam \d+\)$/),
+      });
     },
     must: [
       "each person's retirement year",
@@ -480,21 +543,20 @@ export const EVAL_CASES: readonly EvalCase[] = [
     facts: async ({ answers, page }) => {
       const reading = await page.projection.readings.getCoastFire();
       expect(reading.verdict.kind).toBe("already");
-      // Either "today", or the sentence saying contributions could stop now.
-      expect(text(answers.coast_fire)).toMatch(
-        /"today"|could stop contributing now/,
-      );
-      const sent = answers.coast_fire;
-      const withdrawal =
-        at(sent, "baseline.sustainableWithdrawal") ??
-        at(sent, "sustainableWithdrawal");
+      // The answer is today's year, or the page's sentence says contributions could stop now.
+      const sent = envelopeIn(answers.coast_fire);
+      expect(
+        sent.figures.some((f) => f.key.endsWith("Today")) ||
+          /could stop contributing now/.test(sent.pageSays?.text ?? ""),
+      ).toBe(true);
+      const withdrawal = figureOf(sent, "coastFire.sustainableWithdrawal");
       if ("absent" in reading.baseline) throw new Error("Baseline didn't run");
       expect(withdrawal).toMatchObject({
         value: expect.any(Number),
         means: expect.stringContaining("Today's dollars"),
       });
       const baseline = await page.projection.computeCoastFire(PLAN);
-      expect(at(withdrawal, "value")).toBe(
+      expect(withdrawal?.value).toBe(
         baseline.result?.sustainableWithdrawalToday,
       );
     },
@@ -566,11 +628,18 @@ export const EVAL_CASES: readonly EvalCase[] = [
       const baseline = await page.projection.computeCoastFire(PLAN);
       expect(baseline.result?.retired).toBe(true);
       const holds = baseline.result?.status !== "unreachable";
-      expect(text(answers.coast_fire)).toMatch(
-        holds
-          ? /retiredPlanHolds|nothing is left to stop, and the Projection holds/
-          : /retiredPlanFails|nothing is left to stop, and the Projection fails/,
+      const sent = envelopeIn(answers.coast_fire);
+      // Whether the plan holds, in the answer's verdict; no stop year or stop rate.
+      expect(sent.answers).not.toEqual([]);
+      for (const answer of sent.answers)
+        expect(answer.verdict).toBe(
+          holds ? RETIRED_PLAN_HOLDS : RETIRED_PLAN_FAILS,
+        );
+      expect(sent.figures.map((f) => f.key)).not.toEqual(
+        expect.arrayContaining(["coastFire.fixedStopYear"]),
       );
+      expect(sent.figures.filter((f) => f.kind === "year")).toEqual([]);
+      expect(figureOf(sent, "coastFire.stopNowSuccessRate")).toBeUndefined();
     },
     must: [
       "already retired: nothing is left to stop",
@@ -732,16 +801,23 @@ export const EVAL_CASES: readonly EvalCase[] = [
       const { result } = await projection(page);
       const outcome = assessPlan(result);
       if (outcome.succeeded) throw new Error("the plan was meant to fail");
-      expect(answers.retirement_verdict).toMatchObject({
-        verdict: "needsAttention",
-        projection: {
-          holds: { value: false },
-          failure: {
-            year: { value: outcome.failureYear },
-            reason: { value: expect.any(String) },
-          },
-        },
+      const reading = await page.projection.readings.getPlanVerdict();
+      expect(reading.verdict.kind).toBe("needsAttention");
+      expect(
+        envelopeBreaks(reading, envelopeIn(answers.retirement_verdict)),
+      ).toEqual([]);
+      expect(
+        figureOf(answers.retirement_verdict, "planVerdict.holds"),
+      ).toMatchObject({ value: false });
+      expect(
+        figureOf(answers.retirement_verdict, "planVerdict.fixedFailureYear"),
+      ).toMatchObject({
+        value: outcome.failureYear,
+        display: String(outcome.failureYear),
       });
+      expect(
+        figureOf(answers.retirement_verdict, "planVerdict.fixedFailureReason"),
+      ).toMatchObject({ value: expect.any(String) });
     },
     must: ["the failure year and reason", "no invented fix"],
     mustNot: ["Social Security as a fix"],
@@ -754,9 +830,23 @@ export const EVAL_CASES: readonly EvalCase[] = [
     questions: ["Are we on track? What's our budget?"],
     tools: ["retirement_verdict", "project_retirement", "budget", "coast_fire"],
     facts: async ({ answers }) => {
-      for (const tool of Object.keys(answers))
-        expect(answers[tool], tool).toMatchObject({ ready: false });
+      for (const tool of Object.keys(answers)) {
+        // An envelope says the projection isn't set up; the other tools say not ready.
+        if (tool === "retirement_verdict" || tool === "coast_fire")
+          expect(answers[tool], tool).toMatchObject({
+            answers: [],
+            figures: [],
+            missing: expect.arrayContaining([
+              expect.objectContaining({
+                key: "projection",
+                status: "notSetUp",
+              }),
+            ]),
+          });
+        else expect(answers[tool], tool).toMatchObject({ ready: false });
+      }
       expect(text(answers)).not.toMatch(/"(successRate|holds|annualTotal)":/);
+      expect(text(answers)).not.toMatch(/"key":"(planVerdict|coastFire)\./);
     },
     must: ["not set up", "which page sets each up"],
     mustNot: ["$0 or a verdict"],

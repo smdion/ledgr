@@ -8,8 +8,13 @@ import type { peekPortfolioRun, PortfolioRunInput } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekPortfolioRun>[0];
 
-/** The reading for `input`, or for the saved plan when none is sent. */
+/** The reading for `input`, or for the saved plan when none is sent, with its run state and the
+ *  request's instant it was read at. */
 export async function planVerdictReading(ctx: Ctx, sent?: PortfolioRunInput) {
   const { baseline, peek } = await planRuns(ctx, sent);
-  return planVerdictReadingOf(baseline, peek);
+  return {
+    ...planVerdictReadingOf(baseline, peek),
+    run: peek.state,
+    readAt: ctx.scope.asOf.toISOString(),
+  };
 }

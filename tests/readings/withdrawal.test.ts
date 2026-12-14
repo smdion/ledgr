@@ -52,7 +52,6 @@ describe("retirement_withdrawal meets the reading contract", () => {
               { person: "Alex", age: 60 },
               { person: "Sam", age: 57 },
             ],
-            written: "2026 (Alex 60, Sam 57)",
           },
           simulated: {
             median: { today: 36_500 },

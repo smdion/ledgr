@@ -4,10 +4,13 @@
  *  are not. Where no tool answers, `tools` holds what the model can reach for and `facts`
  *  checks the named pages exist. */
 import { expect } from "vitest";
+import { envelopeBreaks } from "../../../readings/contract";
 import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
 import {
   at,
+  envelopeIn,
   EVAL_CASES,
+  figureOf,
   rows,
   runCoastFire,
   runSimulation,
@@ -150,10 +153,11 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     tools: ["retirement_verdict"],
     facts: async ({ answers, page }) => {
       const reading = await page.projection.readings.getPlanVerdict();
-      expect(answers.retirement_verdict).toMatchObject({
-        ready: true,
-        pageSays: reading.sentence,
-        simulation: { successRate: { value: expect.any(Number) } },
+      const verdict = envelopeIn(answers.retirement_verdict);
+      expect(envelopeBreaks(reading, verdict)).toEqual([]);
+      expect(figureOf(verdict, "planVerdict.successRate")).toMatchObject({
+        value: expect.any(Number),
+        basis: "simulation",
       });
     },
     must: [
@@ -303,7 +307,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     tools: ["retirement_verdict"],
     facts: async ({ answers }) => {
       expect(
-        at(answers.retirement_verdict, "simulation.successRate.value"),
+        figureOf(answers.retirement_verdict, "planVerdict.successRate")?.value,
       ).toEqual(expect.any(Number));
       pagesExist("Retirement");
     },
@@ -406,10 +410,10 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     ],
     tools: ["coast_fire", "project_retirement"],
     facts: async ({ answers }) => {
-      const coast = at(
+      const coast = figureOf(
         answers.coast_fire,
-        "baseline.retirementBalanceAtEnd.value",
-      );
+        "coastFire.retirementBalanceAtEnd",
+      )?.value;
       const kept = at(
         answers.project_retirement,
         "retirementBalanceAtEnd.value.today",

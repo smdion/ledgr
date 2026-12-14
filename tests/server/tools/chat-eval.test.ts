@@ -192,6 +192,7 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(JSON.stringify(answers.budget)).toContain("Budget page");
     for (const tool of ["project_retirement", "coast_fire"])
       expect(JSON.stringify(answers[tool]), tool).toContain("Settings");
+    expect(JSON.stringify(answers.retirement_verdict)).toContain("Settings");
   });
 
   it("with no Simulation run, it doesn't call an unready Projection available", async () => {

@@ -51,7 +51,6 @@ const passedThrough = (out: Read) => ({
       })),
       means: "everyone's age",
     },
-    written: { untrusted: out.when.label },
   },
   pageSays: { untrusted: out.sentence },
 });

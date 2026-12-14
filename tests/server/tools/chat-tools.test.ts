@@ -12,7 +12,10 @@ import { budget } from "@/server/tools/budget-tool";
 import { coastFire } from "@/server/tools/coast-fire-tool";
 import { projectRetirement } from "@/server/tools/project-retirement-tool";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
-import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import {
+  RETIRED_PLAN_FAILS,
+  RETIRED_PLAN_HOLDS,
+} from "@/lib/config/display-labels";
 import {
   coastFireReadingOf,
   type CoastFireReading,
@@ -26,6 +29,9 @@ import {
   viewerSession,
 } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
+import { served } from "../../readings/contract";
+import type { Envelope } from "@/server/readings/envelope";
+import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { unexplainedFigures } from "./figure-meanings";
 
 const TOOL_NAMES = [
@@ -61,11 +67,33 @@ const savedSettings = (saved: { key: string; value: unknown }[] = []) => ({
   appSettings: { list: async () => saved },
 });
 
-/** A stub caller whose Coast FIRE reading answers `reading`, recording each input. */
-function readingCaller(reading: CoastFireReading, asked: unknown[] = []) {
+/** The Simulation run the Retirement page shows, for a reading whose Simulation ran. */
+const RAN = {
+  status: "ran",
+  ranAt: "2026-01-01T00:00:00.000Z",
+  preset: "default",
+} as const;
+
+/** An envelope's figure by key (coastFire.fixedToday). */
+const figureOf = (envelope: Envelope, key: string) =>
+  envelope.figures.find((f) => f.key === key);
+
+/** The figures of the answer on `basis`, by key. */
+const keysOf = (envelope: Envelope, basis: "fixedReturns" | "simulation") =>
+  (envelope.answers.find((a) => a.basis === basis)?.figures ?? []).map(
+    (id) => envelope.figures.find((f) => f.id === id)?.key,
+  );
+
+/** A stub caller whose Coast FIRE reading answers `reading` (served: its run and read time),
+ *  recording each input. */
+function readingCaller(
+  reading: CoastFireReading,
+  asked: unknown[] = [],
+  run?: Parameters<typeof served>[1],
+) {
   const getCoastFire = async (input?: unknown) => {
     asked.push(input);
-    return reading;
+    return served(reading, run);
   };
   const caller = { projection: { readings: { getCoastFire } } };
   // eslint-disable-next-line no-restricted-syntax -- a stub caller holds only the one query the tool calls
@@ -140,8 +168,10 @@ describe("the chat's tools", () => {
         run: expect.stringContaining("Not the Simulation"),
         withdrawalsStart: {
           year: { value: expect.any(Number) },
-          written: {
-            untrusted: expect.stringMatching(/^\d{4} \(Test Person \d+\)$/),
+          ages: {
+            value: [
+              { person: { untrusted: "Test Person" }, age: expect.any(Number) },
+            ],
           },
         },
         people: {
@@ -186,10 +216,10 @@ describe("the chat's tools", () => {
     // No Simulation has run: Baseline's answer leads.
     expect(answers.coast_fire).toMatchObject({
       content: {
-        ready: true,
-        leads: "baseline",
-        pageSays: { untrusted: expect.any(String) },
-        simulation: { absent: "notRun" },
+        topic: "coastFire",
+        answers: [{ basis: "fixedReturns", leads: true }],
+        pageSays: { text: expect.any(String) },
+        missing: [{ key: "simulation", status: "notRun" }],
       },
     });
     // The asked year, retirement money only, in both dollars, with the not-run sentence.
@@ -301,46 +331,41 @@ describe("the chat's tools", () => {
         computedAt: "2026-01-01T00:00:00.000Z",
       },
     );
-    const content = await coastFire.run(readingCaller(reading), {});
-    expect(content).toMatchObject({
-      ready: true,
-      pageSays: {
-        untrusted:
-          "Stopping today fails in the Simulation; contributions could stop in 2033 (Alex 46, Sam 42)",
-      },
-      leads: "simulated",
-      verdict: "stopTodayFails",
-      when: {
-        year: { value: 2033, label: "Contributions could stop in" },
-        written: { untrusted: "2033 (Alex 46, Sam 42)" },
-      },
-      // Each answer, today included, carries its year and everyone's age.
-      baseline: {
-        answer: {
-          stops: "today",
-          year: { value: 2026 },
-          ages: {
-            value: [
-              { person: { untrusted: "Alex" }, age: 39 },
-              { person: { untrusted: "Sam" }, age: 35 },
-            ],
-          },
-          written: { untrusted: "2026 (Alex 39, Sam 35)" },
-        },
-        sustainableWithdrawal: { value: 40000 },
-      },
-      simulation: {
-        answer: {
-          year: { value: 2033 },
-          ages: {
-            value: [
-              { person: { untrusted: "Alex" }, age: 46 },
-              { person: { untrusted: "Sam" }, age: 42 },
-            ],
-          },
-        },
-        stopNowSuccessRate: { value: 0.65 },
-      },
+    const content = (await coastFire.run(
+      readingCaller(reading, [], RAN),
+      {},
+    )) as Envelope;
+    // The Simulation leads, side by side with Baseline's answer.
+    expect(content.answers.map((a) => [a.basis, a.leads])).toEqual([
+      ["simulation", true],
+      ["fixedReturns", false],
+    ]);
+    expect(content.pageSays?.text).toBe(
+      "Stopping today fails in the Simulation; contributions could stop in 2033",
+    );
+    expect(content.missing).toEqual([]);
+    // Each answer, today included, carries its year and everyone's age.
+    expect(figureOf(content, "coastFire.simulatedStopYear")).toMatchObject({
+      display: "2033",
+      ages: [
+        { person: { untrusted: "Alex" }, age: 46 },
+        { person: { untrusted: "Sam" }, age: 42 },
+      ],
+    });
+    expect(figureOf(content, "coastFire.fixedToday")).toMatchObject({
+      display: "2026",
+      ages: [
+        { person: { untrusted: "Alex" }, age: 39 },
+        { person: { untrusted: "Sam" }, age: 35 },
+      ],
+    });
+    expect(figureOf(content, "coastFire.sustainableWithdrawal")).toMatchObject({
+      value: 40000,
+      basis: "fixedReturns",
+    });
+    expect(figureOf(content, "coastFire.stopNowSuccessRate")).toMatchObject({
+      value: 0.65,
+      basis: "simulation",
     });
     // No answer string of the tool's own: nothing says stopping now works.
     expect(JSON.stringify(content)).not.toMatch(/could stop contributing now/i);
@@ -352,17 +377,23 @@ describe("the chat's tools", () => {
       { status: "found", age: 55 },
       undefined,
     );
-    const content = await coastFire.run(readingCaller(reading), {});
-    expect(content).toMatchObject({
-      leads: "baseline",
-      pageSays: {
-        untrusted: expect.stringMatching(/^Fixed-return plan: .*2035/),
-      },
-      simulation: {
-        absent: "notRun",
-        says: expect.stringContaining("Run button"),
-      },
-    });
+    const content = (await coastFire.run(
+      readingCaller(reading),
+      {},
+    )) as Envelope;
+    expect(content.answers.map((a) => [a.basis, a.leads])).toEqual([
+      ["fixedReturns", true],
+    ]);
+    expect(content.pageSays?.text).toMatch(/^Fixed-return plan: .*2035/);
+    expect(content.missing).toEqual([
+      expect.objectContaining({
+        key: "simulation",
+        status: "notRun",
+        says: SIMULATION_NOT_RUN,
+        enterOn: expect.objectContaining({ field: "Run" }),
+      }),
+    ]);
+    expect(content.missing[0]?.says).toContain("Run button");
     expect(unexplainedFigures(content)).toEqual([]);
   });
 
@@ -445,42 +476,57 @@ describe("the chat's tools", () => {
       retired: true,
     };
     const reading = coastFireReadingFor(retired, retired);
-    const content = await coastFire.run(readingCaller(reading), {});
-    expect(content).toMatchObject({
-      pageSays: { untrusted: RETIRED_PLAN_FAILS },
-      when: null,
-      baseline: { answer: "retiredPlanFails" },
-      simulation: { answer: "retiredPlanFails" },
-    });
-    // Nothing is left to stop, so no stop rate goes out either.
-    expect(content).not.toHaveProperty("simulation.stopNowSuccessRate");
-    const holds = { status: "already_coast" as const, age: 70, retired: true };
-    const held = await coastFire.run(
-      readingCaller(coastFireReadingFor(holds, holds)),
+    const content = (await coastFire.run(
+      readingCaller(reading, [], RAN),
       {},
+    )) as Envelope;
+    expect(content.pageSays?.text).toBe(RETIRED_PLAN_FAILS);
+    expect(content.answers.map((a) => [a.basis, a.verdict])).toEqual(
+      expect.arrayContaining([
+        ["fixedReturns", RETIRED_PLAN_FAILS],
+        ["simulation", RETIRED_PLAN_FAILS],
+      ]),
     );
-    expect(held).toMatchObject({
-      pageSays: { untrusted: "Already retired: the plan passes" },
-      when: null,
-      baseline: { answer: "retiredPlanHolds" },
-      simulation: { answer: "retiredPlanHolds" },
-      stopTodayShortfall: null,
-    });
+    // Nothing is left to stop: no stop year, no stop rate, no shortfall.
+    const keys = content.figures.map((f) => f.key);
+    expect(keys).not.toContain("coastFire.fixedStopYear");
+    expect(keys).not.toContain("coastFire.simulatedStopYear");
+    expect(keys).not.toContain("coastFire.fixedToday");
+    expect(keys).not.toContain("coastFire.simulatedToday");
+    expect(keys).not.toContain("coastFire.stopNowSuccessRate");
+    const holds = { status: "already_coast" as const, age: 70, retired: true };
+    const held = (await coastFire.run(
+      readingCaller(coastFireReadingFor(holds, holds), [], RAN),
+      {},
+    )) as Envelope;
+    expect(held.pageSays?.text).toBe("Already retired: the plan passes");
+    expect(held.answers.map((a) => [a.basis, a.verdict])).toEqual(
+      expect.arrayContaining([
+        ["fixedReturns", RETIRED_PLAN_HOLDS],
+        ["simulation", RETIRED_PLAN_HOLDS],
+      ]),
+    );
+    expect(held.figures.map((f) => f.key)).not.toContain(
+      "coastFire.stopTodayShortfall",
+    );
   });
 
   it("send no Coast FIRE figures when no stop year is reachable", async () => {
     const never = { status: "unreachable" as const, age: null };
-    const content = await coastFire.run(
-      readingCaller(coastFireReadingFor(never, never)),
+    const content = (await coastFire.run(
+      readingCaller(coastFireReadingFor(never, never), [], RAN),
       {},
+    )) as Envelope;
+    // Each answer says so in words and carries no stop year.
+    for (const answer of content.answers) expect(answer.verdict).toBeTruthy();
+    expect(keysOf(content, "fixedReturns")).toEqual([]);
+    expect(keysOf(content, "simulation")).not.toContain(
+      "coastFire.simulatedStopYear",
     );
-    expect(content).toMatchObject({
-      when: null,
-      baseline: { answer: "unreachable" },
-      simulation: { answer: "unreachable" },
-    });
-    expect(content).not.toHaveProperty("baseline.sustainableWithdrawal");
-    expect(content).not.toHaveProperty("simulation.successRate");
+    const keys = content.figures.map((f) => f.key);
+    expect(keys).not.toContain("coastFire.sustainableWithdrawal");
+    expect(keys).not.toContain("coastFire.successRate");
+    expect(keys).not.toContain("coastFire.fixedStopYear");
   });
 
   it("answer an empty household as not set up, never failing", async () => {
@@ -491,11 +537,18 @@ describe("the chat's tools", () => {
     expect(answers.project_retirement).toMatchObject({
       content: { ready: false },
     });
-    expect(answers.coast_fire).toMatchObject({ content: { ready: false } });
+    const notSetUp = {
+      content: {
+        answers: [],
+        figures: [],
+        missing: expect.arrayContaining([
+          expect.objectContaining({ key: "projection", status: "notSetUp" }),
+        ]),
+      },
+    };
+    expect(answers.coast_fire).toMatchObject(notSetUp);
     expect(answers.budget).toMatchObject({ content: { ready: false } });
-    expect(answers.retirement_verdict).toMatchObject({
-      content: { ready: false },
-    });
+    expect(answers.retirement_verdict).toMatchObject(notSetUp);
     expect(answers.year_detail).toMatchObject({ content: { ready: false } });
   });
 });

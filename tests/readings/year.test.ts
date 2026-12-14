@@ -37,7 +37,6 @@ describe("year_detail meets the reading contract", () => {
           { person: { untrusted: "Sam" }, age: 42 },
         ],
       },
-      written: { untrusted: `${ASKED_YEAR} (Alex 46, Sam 42)` },
     });
   });
 

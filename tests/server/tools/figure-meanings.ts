@@ -6,9 +6,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Keys whose yes/no is the answer's own frame, not a figure: the
- *  outcome's `ok`, a tool's `ready` and explain_calculation's `found`. */
-const FRAME_KEYS = new Set(["ok", "ready", "found"]);
+/** Keys that are the answer's own frame, not a figure: the outcome's `ok`, a
+ *  tool's `ready`, explain_calculation's `found`, and an envelope's answer
+ *  `leads` and `asOf` (the plan's first year and ages: what "today" is). */
+const FRAME_KEYS = new Set(["ok", "ready", "found", "leads", "asOf"]);
 
 const docsDir = join(__dirname, "../../../docs");
 const glossaryTerms = new Set(
@@ -51,8 +52,9 @@ export function unexplainedFigures(
   key = "",
   columns: ReadonlySet<string> = new Set(),
 ): string[] {
+  if (FRAME_KEYS.has(key)) return [];
   if (typeof content === "number" || typeof content === "boolean")
-    return columns.has(key) || FRAME_KEYS.has(key) ? [] : [path];
+    return columns.has(key) ? [] : [path];
   if (Array.isArray(content))
     return content.flatMap((item, i) =>
       unexplainedFigures(item, `${path}[${i}]`, key, columns),

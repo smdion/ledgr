@@ -2,6 +2,7 @@
  * The Coast FIRE reading's inputs: Baseline's run and the Simulation's cached run for one plan
  * input. `coastFireReadingOf` builds the reading every surface words.
  */
+import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
 import {
@@ -14,7 +15,7 @@ import {
   setupNotes,
 } from "@/server/services/projection/projection-run";
 import { savedPlanInput } from "./saved-plan-input";
-import { peekCoastFireRun } from "./simulation-cache";
+import { peekCoastFireRun, runStateOf } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekCoastFireRun>[0];
 type CoastFireInput = Parameters<typeof peekCoastFireRun>[1];
@@ -59,12 +60,17 @@ export async function baselineCoastFire(ctx: Ctx, input: CoastFireInput) {
   return (await runBaseline(ctx, input)).answer;
 }
 
-/** The reading for `input`, or for the saved plan when none is sent. */
+/** The reading for `input`, or for the saved plan when none is sent, with its run state (the
+ *  Coast FIRE Simulation runs the default preset) and the request's instant it was read at. */
 export async function coastFireReading(ctx: Ctx, sent?: CoastFireInput) {
   const input = sent ?? (await savedPlanInput(ctx.db));
   const [baseline, peek] = await Promise.all([
     runBaseline(ctx, input),
     peekCoastFireRun(ctx, input),
   ]);
-  return coastFireReadingOf(baseline, peek);
+  return {
+    ...coastFireReadingOf(baseline, peek),
+    run: runStateOf(peek, DEFAULT_SIMULATION.preset),
+    readAt: ctx.scope.asOf.toISOString(),
+  };
 }
