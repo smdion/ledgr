@@ -24,12 +24,12 @@ const pointMeanings = (label: string, what: string) => ({
   median: { label, means: `${what} ${MEDIAN}`, calculation: "SIM-13" },
   low: {
     label: `${label} range, low`,
-    means: `${what} ${RANGE} This is the 25th percentile.`,
+    means: `${what} ${RANGE} This is the low figure: a quarter of the trials end below it.`,
     calculation: "SIM-12",
   },
   high: {
     label: `${label} range, high`,
-    means: `${what} ${RANGE} This is the 75th percentile.`,
+    means: `${what} ${RANGE} This is the high figure: a quarter of the trials end above it.`,
     calculation: "SIM-12",
   },
 });

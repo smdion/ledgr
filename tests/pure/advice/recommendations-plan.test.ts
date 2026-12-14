@@ -40,7 +40,7 @@ describe("recommendationsFromPlanSettings", () => {
     expect(items[0]!.context).toContain("Spending raise, 2.0% a year");
     expect(items[0]!.context).toContain("prices rise 3.5%");
     expect(items[1]!.action).toBe(
-      "Know your spending cuts: in the worst 10% of Simulation runs, Guardrails (Guyton-Klinger) takes spending 38% below your Retirement budget at its lowest",
+      "Know your spending cuts: in the worst tenth of Simulation runs, Guardrails (Guyton-Klinger) takes spending 38% below your Retirement budget at its lowest",
     );
   });
 

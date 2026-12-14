@@ -80,7 +80,7 @@ export const PERSON_MEANINGS = {
   salary: {
     label: "Salary",
     means:
-      "Yearly salary under the active Salary Profile. 0 with no current job (see the upcoming job's start).",
+      "Yearly salary under the active Salary Profile. Zero with no current job (see the upcoming job's start).",
     calculation: "PAY-27",
   },
   payFrequency: {
@@ -171,7 +171,7 @@ export const PERSON_MEANINGS = {
   upcomingJobStart: {
     label: "Upcoming job's start",
     means:
-      "The day a job at this employer starts. There is no paycheck until then, so salary is 0.",
+      "The day a job at this employer starts. There is no paycheck until then, so salary is zero.",
     calculation: "PAY-27",
   },
 } satisfies Record<string, Meaning>;

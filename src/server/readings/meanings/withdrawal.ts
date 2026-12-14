@@ -6,7 +6,7 @@ import {
 import type { Meaning } from "@/server/tools/figures";
 
 const YEAR_ONE =
-  "Year 1's withdrawal from retirement accounts, before tax: the first retirement year's spending less Social Security, plus the tax on the withdrawal, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. Year 1 only: under a strategy whose spending varies, later years' withdrawals differ.";
+  "The first retirement year's withdrawal from retirement accounts, before tax. It is that year's spending less Social Security, plus the tax on the withdrawal, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. The first year only: under a strategy whose spending varies, later years' withdrawals differ.";
 
 export const WITHDRAWAL_MEANINGS = {
   yearOne: {
@@ -20,7 +20,7 @@ export const WITHDRAWAL_MEANINGS = {
     calculation: "ENG-26",
   },
   firstSpendingYear: {
-    label: "Year 1 of the sustainable withdrawal",
+    label: "First year of the sustainable withdrawal",
     means:
       "The first year that spends from retirement money: the year the sustainable withdrawal is for.",
     calculation: "ENG-26",
@@ -28,7 +28,7 @@ export const WITHDRAWAL_MEANINGS = {
   simulatedMedian: {
     label: SIMULATED_SPENDING_LABEL,
     means:
-      "The median, over the trials of the last run for today's saved settings, of year 1's withdrawal from retirement accounts before tax (spending less Social Security, plus the tax on the withdrawal, as a whole year's amount), each in its trial's today's dollars. It is not a tested amount: it says nothing about whether that spending lasts, and failing trials count too. With a fixed budget it stays close to year 1's figure.",
+      "The median of the first retirement year's withdrawal from retirement accounts before tax, over the trials of the last run for today's saved settings. Each trial's withdrawal is spending less Social Security, plus the tax on it, as a whole year's amount in its trial's today's dollars. It is not a tested amount: it says nothing about whether that spending lasts, and failing trials count too. With a fixed budget it stays close to the first year's figure.",
     calculation: "ENG-26",
   },
 } satisfies Record<string, Meaning>;

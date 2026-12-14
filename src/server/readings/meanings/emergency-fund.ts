@@ -123,7 +123,7 @@ export const EFUND_MEANINGS = {
   goalMonthsToTarget: {
     label: "Months to target",
     means:
-      "Months at the goal's monthly amount until it reaches its target. The row names the goal; 0 once the target is met, absent when the goal's monthly amount is $0 and it isn't there yet.",
+      "Months at the goal's monthly amount until it reaches its target. The row names the goal; zero once the target is met, absent when the goal's monthly amount is zero and it isn't there yet.",
     calculation: "HH-34",
   },
   cash: {

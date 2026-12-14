@@ -8,6 +8,10 @@ import {
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
 
+/** The runs a strategy's deepest spending cut is read over: the Recommendations item and the
+ *  chat both read it. */
+export const WORST_RUNS = "the worst tenth of Simulation runs";
+
 /** The panel's inflation row. */
 export const YOUR_INFLATION_ROW = {
   label: `Your Inflation (${FIXED_RETURN_PLAN}, and the Simulation's centre)`,

@@ -160,7 +160,7 @@ export const YEAR_MEANINGS = {
   ),
   rmdShortfall: money(
     "RMD shortfall",
-    "Required withdrawal that couldn't be taken this year: it risks the 25% excise tax.",
+    "Required withdrawal that couldn't be taken this year: it risks the IRS excise tax on a missed required withdrawal.",
   ),
   qcd: money(
     "QCD to charity",

@@ -2,6 +2,7 @@
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
+import { WORST_RUNS } from "@/lib/config/display-labels/simulation";
 import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { Meaning } from "@/server/tools/figures";
 
@@ -51,7 +52,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   accountEmptied: {
     label: "Account emptied",
     means:
-      "The year this account type, or its Traditional or Roth part, named by its row, is drawn to $0 at fixed returns.",
+      "The year this account type, or its Traditional or Roth part, named by its row, is drawn to zero at fixed returns.",
     calculation: "ENG-27",
   },
   inflation: {
@@ -165,7 +166,7 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-30",
   },
   deepestCut: {
-    label: "Deepest cut in the worst 10% of runs",
+    label: `Deepest cut in ${WORST_RUNS}`,
     means:
       "How far the withdrawal strategy took spending below the Retirement budget at its lowest point, as a share of the budget: the median of that deepest cut over the tenth of Simulation runs that cut deepest. A year that runs short counts as the whole budget cut. A run that cuts spending but keeps money counts as a success.",
     glossary: "Retirement budget",
@@ -180,13 +181,13 @@ export const RETURN_CENTRE_LABELS: Record<SimulationReturnCentre, string> = {
 };
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
-  budget: "Year 1 spends the Retirement budget.",
+  budget: "The first year spends the Retirement budget.",
   budget_anchor:
-    "Year 1 spends the Retirement budget; its withdrawal rate sets the guardrails.",
+    "The first year spends the Retirement budget; its withdrawal rate sets the guardrails.",
   own_percent:
-    "Year 1 withdraws the strategy's own Withdrawal % of the retirement balance.",
+    "The first year withdraws the strategy's own Withdrawal % of the retirement balance.",
   formula:
-    "Year 1 is set by a formula on the retirement balance (an IRS factor or an age table).",
+    "The first year is set by a formula on the retirement balance (an IRS factor or an age table).",
 };
 const LATER_YEARS: Record<SpendingRule["laterYears"], string> = {
   raise: "Later years raise last year's spending by the Spending raise.",

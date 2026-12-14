@@ -5,6 +5,7 @@
  */
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
+import { WORST_RUNS } from "@/lib/config/display-labels/simulation";
 import { formatPercent } from "@/lib/utils/format";
 
 type Simulation = NonNullable<PlanSettingsReading["simulation"]>;
@@ -43,7 +44,7 @@ function cutsItem(s: Simulation): Recommendation[] {
       area: "plan",
       urgency: "soon",
       title: "Spending cuts in bad runs",
-      action: `Know your spending cuts: in the worst 10% of Simulation runs, ${cuts.strategy} takes spending ${formatPercent(cuts.deepest, 0)} below your Retirement budget at its lowest`,
+      action: `Know your spending cuts: in ${WORST_RUNS}, ${cuts.strategy} takes spending ${formatPercent(cuts.deepest, 0)} below your Retirement budget at its lowest`,
       context:
         "The Simulation counts a run that cuts spending and keeps money as a success, so its success rate doesn't show these cuts. The strategy is set on the Retirement page.",
       impact: null,

@@ -161,9 +161,9 @@ export const YEAR_READING_LABELS = {
   },
   bands: { "p25-p75": "50% band", "p10-p90": "80% band", "p5-p95": "90% band" },
   exampleRuns: {
-    low: "Run near the bottom 10%",
+    low: "Run near the bottom tenth",
     middle: "Middle run",
-    high: "Run near the top 10%",
+    high: "Run near the top tenth",
   },
 } as const;
 
@@ -176,7 +176,7 @@ export const YEAR_READING_NOT_RUN =
 export const CHART_LENSES = {
   fixedReturn: FIXED_RETURN_PLAN,
   runsHelp:
-    "Draws three real Simulation runs: one ending near the bottom 10% of runs, the middle one and one near the top 10%. Each is one possible path, not a forecast. Point at a legend entry to pick one out.",
+    "Draws three real Simulation runs: one ending near the bottom tenth of runs, the middle one and one near the top tenth. Each is one possible path, not a forecast. Point at a legend entry to pick one out.",
 } as const;
 
 /** Names the share of Simulation runs whose return in a year was below zero. */

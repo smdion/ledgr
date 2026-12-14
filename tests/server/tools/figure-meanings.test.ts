@@ -4,6 +4,9 @@
  * glossary term or CALCULATIONS row the docs don't have.
  */
 import { describe, it, expect } from "vitest";
+import { PLAN_YEAR_MEANINGS } from "@/server/readings/meanings/plan-year";
+import { SIMULATION_MEANINGS } from "@/server/readings/meanings/simulation";
+import { READINGS } from "@/server/readings/registry";
 import type { Meaning } from "@/server/tools/figures";
 import { unexplainedFigures } from "./figure-meanings";
 
@@ -59,5 +62,21 @@ describe("unexplainedFigures", () => {
       '$.b: glossary term "No such term" is not in GLOSSARY.md',
       '$.b: row "XX-1" is not in CALCULATIONS.md',
     ]);
+  });
+});
+
+describe("the readings' labels", () => {
+  // A statute's age, kept as the law writes it, and the chart's band names, which wait for
+  // the owner's words for all three bands.
+  const KEPT = /59½|\d+% band/;
+  it("write numbers in words, so the model can repeat a label", () => {
+    const labels = [
+      ...READINGS.flatMap((r) => Object.values(r.figures)).map(
+        (spec) => spec.meaning.label,
+      ),
+      ...Object.values(PLAN_YEAR_MEANINGS).map((m) => m.label),
+      ...Object.values(SIMULATION_MEANINGS).map((m) => m.label),
+    ];
+    expect(labels.filter((l) => /\d/.test(l) && !KEPT.test(l))).toEqual([]);
   });
 });
