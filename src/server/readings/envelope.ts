@@ -182,6 +182,8 @@ function figureBuilder<Name extends string>(
     /** A success rate, rounded down as every page writes it. */
     success: add<number>("rate", formatSuccessPercent),
     rate: add<number>("rate", (v) => formatPercent(v, 0)),
+    /** A rate the page writes to one decimal. */
+    rateTenths: add<number>("rate", (v) => formatPercent(v, 1)),
     year: (name: Name, when: PlanYear) => year(name, when.year, agesOf(when)),
     age: add<number>("age", String),
     count: add<number>("count", (v) => formatNumber(v)),

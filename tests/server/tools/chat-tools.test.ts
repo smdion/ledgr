@@ -39,11 +39,11 @@ const TOOL_NAMES = [
   "retirement_verdict",
   "coast_fire",
   "retirement_withdrawal",
+  "year_detail",
   "project_retirement",
   "net_worth_history",
   "paycheck",
   "budget",
-  "year_detail",
   "savings_rate",
 ];
 const coastFire = readingTool("coastFire");
@@ -225,18 +225,22 @@ describe("the chat's tools", () => {
       },
     });
     // The asked year, retirement money only, in both dollars, with the not-run sentence.
-    expect(answers.year_detail).toMatchObject({
-      content: {
-        ready: true,
-        leads: "baseline",
-        pageSays: expect.stringContaining("Run button"),
-        year: { value: ASKED_YEAR },
-        fixedReturnPlan: {
-          value: { today: expect.any(Number), nominal: expect.any(Number) },
-          means: expect.stringContaining("Portfolio money left out"),
-        },
-        simulation: { absent: "notRun" },
-      },
+    const yearAnswer = answers.year_detail;
+    if (!yearAnswer?.ok) throw new Error("year_detail failed");
+    const year = yearAnswer.content as Envelope;
+    expect(year).toMatchObject({
+      topic: "year",
+      answers: [{ basis: "fixedReturns", leads: true }],
+      pageSays: { text: expect.stringContaining("Run button") },
+      missing: [{ key: "simulation", status: "notRun" }],
+    });
+    expect(figureOf(year, "year.year")).toMatchObject({ value: ASKED_YEAR });
+    expect(figureOf(year, "year.fixedReturnPlan")).toMatchObject({
+      dollars: { today: true },
+      means: expect.stringContaining("Portfolio money left out"),
+    });
+    expect(figureOf(year, "year.fixedReturnPlanNominal")).toMatchObject({
+      dollars: { yearOf: ASKED_YEAR },
     });
     // Unrecorded taxes stay absent, never $0; all accounts aren't "portfolio".
     expect(answers.net_worth_history).toMatchObject({
@@ -552,6 +556,6 @@ describe("the chat's tools", () => {
     expect(answers.coast_fire).toMatchObject(notSetUp);
     expect(answers.budget).toMatchObject({ content: { ready: false } });
     expect(answers.retirement_verdict).toMatchObject(notSetUp);
-    expect(answers.year_detail).toMatchObject({ content: { ready: false } });
+    expect(answers.year_detail).toMatchObject(notSetUp);
   });
 });

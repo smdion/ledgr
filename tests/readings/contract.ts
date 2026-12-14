@@ -96,7 +96,7 @@ function plain(value: unknown): unknown {
 
 /** Each wanted field the tool's answer doesn't carry as it stands. For a reading of several
  *  figures with no lead, this is the whole contract. */
-export function carriedBreaks(
+function carriedBreaks(
   wanted: Record<string, unknown>,
   shaped: unknown,
 ): string[] {

@@ -7,9 +7,11 @@ import type { ReadingEntry } from "./define";
 import { coastFire } from "./entries/coast-fire";
 import { planVerdict } from "./entries/plan-verdict";
 import { withdrawal } from "./entries/withdrawal";
+import { year } from "./entries/year";
 
 export const READINGS: readonly ReadingEntry[] = [
   planVerdict,
   coastFire,
   withdrawal,
+  year,
 ];

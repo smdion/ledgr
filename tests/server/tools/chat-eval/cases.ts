@@ -383,18 +383,17 @@ export const EVAL_CASES: readonly EvalCase[] = [
       // The year box's fixed-return plan is the same retirement money, in both dollars.
       const year = answers.year_detail;
       expect(start.year).toBe(WITHDRAWALS_START);
-      expect(at(year, "fixedReturnPlan.value.nominal")).toBeCloseTo(
-        start.retirementBalance,
-        0,
-      );
-      expect(at(year, "fixedReturnPlan.value.today")).toBeCloseTo(
+      const nominal = figureOf(year, "year.fixedReturnPlanNominal");
+      expect(nominal?.value).toBeCloseTo(start.retirementBalance, 0);
+      const today = figureOf(year, "year.fixedReturnPlan");
+      expect(today?.value).toBeCloseTo(
         inTodays(start.retirementBalance, start.year, first),
         0,
       );
-      expect(at(year, "fixedReturnPlan.means")).toContain(
-        "Portfolio money left out",
-      );
-      expect(at(year, "simulation.absent")).toBe("notRun");
+      expect(today?.means).toContain("Portfolio money left out");
+      expect(envelopeIn(year).missing).toMatchObject([
+        { key: "simulation", status: "notRun" },
+      ]);
       // Net worth counts both accounts.
       const current = rows(answers.net_worth_history, "years").at(-1);
       expect(at(current, "allAccounts")).toBe(
