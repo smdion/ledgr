@@ -70,7 +70,7 @@
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 864,
-    "src/components/methodology/methodology-content.tsx": 552,
+    "src/components/methodology/methodology-content.tsx": 546,
     "src/components/methodology/validation-content.tsx": 525,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
     "src/components/onboarding/admin-step.tsx": 111,
@@ -155,7 +155,7 @@
     "src/components/retirement-projection/projection-card/projection-results.tsx": 113,
     "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 87,
     "src/components/retirement-projection/projection-card/report-controls.tsx": 85,
-    "src/components/retirement-projection/projection-card/simulation-settings.tsx": 116,
+    "src/components/retirement-projection/projection-card/simulation-settings.tsx": 99,
     "src/components/retirement-projection/projection-card/slide-panels.tsx": 123,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
@@ -644,7 +644,7 @@
       "DecumulationMethodologyContent": 850
     },
     "src/components/methodology/methodology-content.tsx": {
-      "MethodologyContent": 546
+      "MethodologyContent": 539
     },
     "src/components/methodology/validation-content.tsx": {
       "ValidationContent": 519
@@ -771,7 +771,7 @@
       "useProjectionDerived": 492
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
-      "useProjectionFormState": 267
+      "useProjectionFormState": 266
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
       "useProjectionQueries": 728

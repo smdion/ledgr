@@ -69,7 +69,10 @@ Jordan
 Riley
 Preset?
 [Default]
-Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on Default.
+Returns?
+Your table
+Preset's
+Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on Default (Coast FIRE is centred on your table).
 Trials
 [500]
 Tax Mode?

@@ -16,7 +16,13 @@ let accumQueryData: Overrides | undefined;
 let decumQueryData: Overrides | undefined;
 
 vi.mock("@/lib/hooks/use-simulation-preset", () => ({
-  useSimulationPreset: () => ["default", vi.fn()],
+  useSimulationChoices: () => ({
+    choices: { preset: "default", returnCentre: "table" },
+    preset: "default",
+    setPreset: vi.fn(),
+    returnCentre: "table",
+    setReturnCentre: vi.fn(),
+  }),
 }));
 
 vi.mock("@/lib/trpc", async () => ({

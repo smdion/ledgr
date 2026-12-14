@@ -5,7 +5,7 @@
  *  expensive query before rendering this. */
 
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
+import { useSimulationChoices } from "@/lib/hooks/use-simulation-preset";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import { useState, useMemo } from "react";
 import type { DollarBasis } from "@/lib/config/enum-values";
@@ -118,11 +118,11 @@ export function RetirementContent() {
   // Lazy-load strategy comparison only when expanded
   const [comparisonExpanded, setComparisonExpanded] =
     usePersistedSetting<boolean>(SK_RETIREMENT_COMPARISON_EXPANDED, false);
-  // The same preset the page's Simulation uses.
-  const [simulationPreset] = useSimulationPreset();
+  // The same preset and return centre the page's Simulation uses.
+  const { choices } = useSimulationChoices();
   const comparisonInput = useMemo(
-    () => ({ ...baseInput, preset: simulationPreset }),
-    [baseInput, simulationPreset],
+    () => ({ ...baseInput, ...choices }),
+    [baseInput, choices],
   );
   const { data: comparisonData, isLoading: comparisonLoading } =
     trpc.projection.computeStrategyComparison.useQuery(comparisonInput, {

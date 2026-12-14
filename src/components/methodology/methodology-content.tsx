@@ -2,6 +2,7 @@
 
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
+import { ReturnSamplingText } from "./return-sampling-text";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels";
 
 export function MethodologyContent() {
@@ -146,14 +147,7 @@ export function MethodologyContent() {
 
       <ProseSection title="Technical Details">
         <h4 className="text-secondary font-semibold">Return sampling</h4>
-        <p>
-          Annual returns are sampled from a multivariate log-normal
-          distribution. Each asset class has a calibrated mean return and
-          standard deviation. Returns are correlated using Cholesky
-          decomposition of the asset class correlation matrix — this ensures
-          that when US equities drop, international equities tend to drop too,
-          while bonds may rise, matching real-world behavior.
-        </p>
+        <ReturnSamplingText />
 
         <h4 className="text-secondary mt-4 font-semibold">
           Glide path interpolation
