@@ -3,7 +3,8 @@
  * shows a registry reading carries its key, `reading="<key>"` on KpiCard or `data-reading` on
  * an element. It fails when:
  *
- * 1. an entry's page or card isn't in PAGE_CONTENTS;
+ * 1. an entry's page or card, or a figure's own, isn't in PAGE_CONTENTS (a figure can name
+ *    the printed report instead);
  * 2. an entry has no marker, or a marker names no entry;
  * 3. a marker's element has a literal `label` that isn't the entry's card;
  * 4. a gap's page (or a page in its `alsoOn`) isn't a page, or the printed report.
@@ -95,7 +96,9 @@ export function coverageProblems({
   const keys = new Set(entries.map((e) => e.key));
   for (const { key, shownOn, figures = {} } of entries) {
     const placed = Object.entries(figures).flatMap(([name, f]) =>
-      f.shownOn ? [{ name: `${key}.${name}`, where: f.shownOn }] : [],
+      f.shownOn && f.shownOn.page !== REPORT_PAGE
+        ? [{ name: `${key}.${name}`, where: f.shownOn }]
+        : [],
     );
     for (const { name, where } of [{ name: key, where: shownOn }, ...placed])
       if (!byPage.get(where.page)?.includes(where.card))

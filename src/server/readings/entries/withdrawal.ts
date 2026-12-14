@@ -30,6 +30,7 @@ const SPECS = {
     meaning: W.simulatedMedian,
     basis: "simulation",
     dollars: today,
+    shownOn: { page: "printed report", card: "Executive Summary" },
   },
 } as const;
 
@@ -45,7 +46,8 @@ const noSpendingYear: Missing<LedgrText> = {
   enterOn: { page: ledgr("Settings"), card: ledgr("Retirement") },
 };
 
-/** Both answers lead: each is its own figure, so citing one never asks for the other. */
+/** Year 1 at fixed returns leads, as the Dashboard row shows it; the Simulation's median follows,
+ *  shown only in the printed report. */
 function withdrawalParts(r: Reading, f: F): EnvelopeParts {
   const { yearOne, simulated } = r;
   const answers: Answer[] = [];
@@ -62,7 +64,7 @@ function withdrawalParts(r: Reading, f: F): EnvelopeParts {
   if (simulated && !("absent" in simulated))
     answers.push({
       basis: "simulation",
-      leads: true,
+      leads: false,
       figures: [f.money("simulatedMedian", simulated.today)],
     });
   const missing =

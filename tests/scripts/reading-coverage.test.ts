@@ -4,6 +4,7 @@ import {
   coverageProblems,
   markersIn,
   readMarkers,
+  REPORT_PAGE,
   type Entry,
 } from "../../scripts/reading-coverage";
 import { PAGE_CONTENTS } from "@/lib/config/page-contents";
@@ -57,6 +58,12 @@ describe("coverageProblems", () => {
     expect(problems({ entries: [entry] })).toEqual([
       'coastFire.stopYear: "Retirement" › "Nowhere" isn\'t a page and card in PAGE_CONTENTS',
     ]);
+  });
+
+  it("passes a figure shown only in the printed report", () => {
+    const shownOn = { page: REPORT_PAGE, card: "Executive Summary" };
+    const entry = { ...coast, figures: { stopYear: { shownOn } } };
+    expect(problems({ entries: [entry] })).toEqual([]);
   });
 
   it("fails an entry without a marker, and a marker naming no entry", () => {

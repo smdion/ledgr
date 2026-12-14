@@ -58,7 +58,7 @@ describe("retirement_withdrawal meets the reading contract", () => {
     expect(RETIREMENT_CARD_TEXT.withdrawal).toBe(SUSTAINABLE_WITHDRAWAL_LABEL);
   });
 
-  it("carries year 1's withdrawal and the Simulation's median as two leading answers", async () => {
+  it("leads with year 1's withdrawal, and the Simulation's median follows", async () => {
     const envelope = await envelopeFor(
       withdrawalReadingOf(baseline("decumulation"), run),
       ran,
@@ -72,7 +72,7 @@ describe("retirement_withdrawal meets the reading contract", () => {
       envelope.answers.map(({ basis, leads }) => ({ basis, leads })),
     ).toEqual([
       { basis: "fixedReturns", leads: true },
-      { basis: "simulation", leads: true },
+      { basis: "simulation", leads: false },
     ]);
     const figures = byKey(envelope);
     expect(figures).toMatchObject({
@@ -92,6 +92,7 @@ describe("retirement_withdrawal meets the reading contract", () => {
         basis: "simulation",
         label: "Simulated sustainable withdrawal (median, before tax)",
         ran: { ago: "12m ago" },
+        shownOn: { page: "printed report", card: "Executive Summary" },
       },
     });
     expect(envelope.missing).toEqual([]);
