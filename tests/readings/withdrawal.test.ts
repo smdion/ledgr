@@ -1,96 +1,133 @@
 /**
- * The retirement_withdrawal tool carries both of the withdrawal reading's figures under their
- * own names, on a plan where they differ, and each one's reason when it's missing.
+ * The retirement_withdrawal envelope carries both of the withdrawal reading's figures under their
+ * own names and bases, on a plan where they differ, and each one's reason when it's missing.
  */
 /* eslint-disable no-restricted-syntax -- as unknown as casts build minimal engine rows without every unrelated field */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
 import {
   withdrawalReadingOf,
   type WithdrawalBaseline,
   type WithdrawalPeek,
 } from "@/lib/pure/retirement/withdrawal-reading";
-import { retirementWithdrawal } from "@/server/tools/withdrawal-tool";
-import { unexplainedFigures } from "../server/tools/figure-meanings";
-import { carriedBreaks, shapedBy } from "./contract";
+import type { Envelope } from "@/server/readings/envelope";
+import { readingTool } from "@/server/tools/reading-tools";
+import { served, shapedBy } from "./contract";
 
-const baseline = (phase: "accumulation" | "decumulation") =>
+const retirementWithdrawal = readingTool("withdrawal");
+
+const PEOPLE = [
+  { name: "Alex", birthYear: 1966 },
+  { name: "Sam", birthYear: 1969 },
+];
+const baseline = (
+  phase: "accumulation" | "decumulation",
+  notes: string[] = [],
+) =>
   ({
     result: {
       projectionByYear: [
-        { phase, year: 2026, age: 60, proRateFraction: 1, priceLevel: 1 },
+        { phase, year: 2026, age: 60, proRateFraction: 1, priceLevel: 1.25 },
       ],
       sustainableWithdrawal: 40_000,
     },
-    perPersonSettings: [
-      { name: "Alex", birthYear: 1966 },
-      { name: "Sam", birthYear: 1969 },
-    ],
+    perPersonSettings: PEOPLE,
+    notes,
   }) as unknown as WithdrawalBaseline;
 
+const computedAt = "2026-12-13T11:48:00.000Z";
 const run = {
   result: { distributions: { sustainableWithdrawalPV: { median: 36_500 } } },
-  computedAt: "2026-05-01T00:00:00.000Z",
+  computedAt,
 } as unknown as WithdrawalPeek;
 const noRun: WithdrawalPeek = { result: null, computedAt: null };
+const ran = { status: "ran", ranAt: computedAt, preset: "default" } as const;
+
+const envelopeFor = async (
+  reading: ReturnType<typeof withdrawalReadingOf>,
+  state?: typeof ran,
+) => (await shapedBy(retirementWithdrawal, served(reading, state))) as Envelope;
+const byKey = (envelope: Envelope) =>
+  Object.fromEntries(envelope.figures.map((f) => [f.key, f]));
 
 describe("retirement_withdrawal meets the reading contract", () => {
-  it("carries year 1's withdrawal and the Simulation's median apart", async () => {
-    const reading = withdrawalReadingOf(baseline("decumulation"), run);
-    const shaped = await shapedBy(retirementWithdrawal, reading);
+  it("carries year 1's withdrawal and the Simulation's median as two leading answers", async () => {
+    const envelope = await envelopeFor(
+      withdrawalReadingOf(baseline("decumulation"), run),
+      ran,
+    );
+    const ages = [
+      { person: { untrusted: "Alex" }, age: 60 },
+      { person: { untrusted: "Sam" }, age: 57 },
+    ];
+    expect(envelope.asOf).toEqual({ year: 2026, ages });
     expect(
-      carriedBreaks(
-        {
-          sustainableWithdrawal: {
-            year: 2026,
-            nominal: 40_000,
-            today: 40_000,
-          },
-          firstSpendingYear: {
-            year: 2026,
-            ages: [
-              { person: "Alex", age: 60 },
-              { person: "Sam", age: 57 },
-            ],
-          },
-          simulated: {
-            median: { today: 36_500 },
-            ranAt: "2026-05-01T00:00:00.000Z",
-          },
-        },
-        shaped,
-      ),
-    ).toEqual([]);
-    expect(shaped).toMatchObject({
-      sustainableWithdrawal: { label: "Sustainable withdrawal (before tax)" },
-      simulated: {
-        median: {
-          label: "Simulated sustainable withdrawal (median, before tax)",
-        },
+      envelope.answers.map(({ basis, leads }) => ({ basis, leads })),
+    ).toEqual([
+      { basis: "fixedReturns", leads: true },
+      { basis: "simulation", leads: true },
+    ]);
+    const figures = byKey(envelope);
+    expect(figures).toMatchObject({
+      "withdrawal.firstSpendingYear": { value: 2026, ages },
+      "withdrawal.yearOne": {
+        value: 32_000,
+        display: "$32,000.00",
+        dollars: { today: true },
+        label: "Sustainable withdrawal (before tax)",
+      },
+      "withdrawal.yearOneNominal": {
+        value: 40_000,
+        dollars: { yearOf: 2026 },
+      },
+      "withdrawal.simulatedMedian": {
+        value: 36_500,
+        basis: "simulation",
+        label: "Simulated sustainable withdrawal (median, before tax)",
+        ran: { ago: "12m ago" },
       },
     });
-    expect(unexplainedFigures(shaped)).toEqual([]);
+    expect(envelope.missing).toEqual([]);
   });
 
   it("says the Simulation hasn't run, and keeps year 1's figure", async () => {
-    const reading = withdrawalReadingOf(baseline("decumulation"), noRun);
-    expect(await shapedBy(retirementWithdrawal, reading)).toMatchObject({
-      sustainableWithdrawal: { value: { nominal: 40_000 } },
-      simulated: {
-        absent: "notRun",
+    const envelope = await envelopeFor(
+      withdrawalReadingOf(baseline("decumulation"), noRun),
+    );
+    expect(envelope.answers.map((a) => a.basis)).toEqual(["fixedReturns"]);
+    expect(envelope.missing).toEqual([
+      expect.objectContaining({
+        key: "simulation",
+        status: "notRun",
         says: expect.stringContaining("Run button"),
-      },
-    });
+      }),
+    ]);
   });
 
-  it("has no median when no year spends, though a run exists", async () => {
+  it("has neither figure when no year spends, though a run exists", async () => {
     const reading = withdrawalReadingOf(baseline("accumulation"), run);
-    expect(reading.simulated).toEqual({ absent: "noSpendingYear" });
-    const shaped = await shapedBy(retirementWithdrawal, reading);
-    expect(shaped).toMatchObject({
-      sustainableWithdrawal: { absent: "noSpendingYear" },
-      simulated: { absent: "noSpendingYear" },
-    });
-    expect(JSON.stringify(shaped)).not.toMatch(/36500|40000/);
+    expect(reading.simulated).toBeNull();
+    const envelope = await envelopeFor(reading, ran);
+    expect(envelope.answers).toEqual([]);
+    expect(envelope.figures).toEqual([]);
+    expect(envelope.missing).toEqual([
+      expect.objectContaining({
+        key: "sustainableWithdrawal",
+        status: "unavailable",
+      }),
+    ]);
+  });
+
+  it("carries the reading's notes, so the chat says what the page says", async () => {
+    const envelope = await envelopeFor(
+      withdrawalReadingOf(
+        baseline("decumulation", [UNREADABLE_SNAPSHOT_NOTE]),
+        noRun,
+      ),
+    );
+    expect(envelope.notes.map((n) => n.untrusted)).toEqual([
+      UNREADABLE_SNAPSHOT_NOTE,
+    ]);
   });
 });

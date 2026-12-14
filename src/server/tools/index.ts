@@ -11,13 +11,11 @@ import { readingTools } from "./reading-tools";
 import { createToolRegistry } from "./registry";
 import { savingsRate } from "./savings-rate-tool";
 import { merchantSpending } from "./spending-tool";
-import { retirementWithdrawal } from "./withdrawal-tool";
 import { yearDetail } from "./year-tool";
 
 export const chatTools = createToolRegistry([
   ...readingTools,
   projectRetirement,
-  retirementWithdrawal,
   netWorthHistory,
   paycheck,
   budget,

@@ -146,8 +146,12 @@ function figureBuilder<Name extends string>(
   const figures: Figure[] = [];
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
-    (name: Name, value: V, ages?: PersonAge[]): FigureId => {
-      const { meaning, basis, dollars = null, scope } = specs[name];
+    (name: Name, value: V, ages?: PersonAge[], inYear?: number): FigureId => {
+      const { meaning, basis, scope } = specs[name];
+      const dollars =
+        inYear === undefined
+          ? (specs[name].dollars ?? null)
+          : { yearOf: inYear };
       const id: FigureId = `f${figures.length + 1}`;
       figures.push({
         id,
@@ -168,9 +172,13 @@ function figureBuilder<Name extends string>(
       return id;
     };
   const year = add<number>("year", String);
+  const money = add<number>("money", (v) => formatCurrency(v));
   return {
     figures,
-    money: add<number>("money", (v) => formatCurrency(v)),
+    money,
+    /** Money in `inYear`'s dollars, where the spec can't name the year. */
+    moneyIn: (name: Name, value: number, inYear: number) =>
+      money(name, value, undefined, inYear),
     /** A success rate, rounded down as every page writes it. */
     success: add<number>("rate", formatSuccessPercent),
     rate: add<number>("rate", (v) => formatPercent(v, 0)),

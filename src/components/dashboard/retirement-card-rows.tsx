@@ -22,7 +22,7 @@ export function renderWithdrawalRow(
   const strategyLabel = strategyCfg.label;
   const isDynamic = !strategyCfg.noSpendingRule;
   return (
-    <div className="flex justify-between">
+    <div className="flex justify-between" data-reading="withdrawal">
       <span className="text-muted">
         {RETIREMENT_CARD_TEXT.withdrawal}
         <HelpTip

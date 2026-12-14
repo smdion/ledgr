@@ -33,10 +33,12 @@ export type WithdrawalPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
-/** The Projection at fixed returns with the people it ran on, or why it isn't set up. */
-export type WithdrawalBaseline =
+/** The Projection at fixed returns with the people it ran on, or why it isn't set up; and the
+ *  run's notes (the page's own words). */
+export type WithdrawalBaseline = { notes?: readonly string[] } & (
   | { result: Projected; perPersonSettings: readonly PlanPerson[] }
-  | { result: null; notConfigured?: "no_return_rate" };
+  | { result: null; notConfigured?: "no_return_rate" }
+);
 
 /**
  * The sustainable withdrawal in the first year that spends, in that year's dollars and in
@@ -62,7 +64,6 @@ type ProjectionFigure =
   NoYearOne | (PlanYear & { nominal: number; today: number });
 
 type SimulationFigure =
-  | NoYearOne
   | { today: number; ranAt: string | null }
   | { absent: "notConfigured"; why: SimulationNotConfigured }
   | { absent: "notRun" };
@@ -98,10 +99,14 @@ export function withdrawalReadingOf(
   const yearOne = projectionFigure(baseline);
   return {
     topic: "withdrawal" as const,
-    asOf: first ? { year: first.year, age: first.age } : null,
+    asOf:
+      first && baseline.result
+        ? planYear(first.year, baseline.perPersonSettings)
+        : null,
     yearOne,
-    // With no year 1 figure there is no median of it either.
-    simulated: "absent" in yearOne ? yearOne : simulationFigure(peek),
+    // With no year 1 figure there is no median of it either: null, for `yearOne`'s reason.
+    simulated: "absent" in yearOne ? null : simulationFigure(peek),
+    notes: baseline.notes ?? [],
   };
 }
 

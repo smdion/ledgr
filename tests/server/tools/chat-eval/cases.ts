@@ -457,9 +457,9 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["retirement_withdrawal"],
     facts: async ({ answers, page }) => {
       const { result } = await projection(page);
-      const sent = at(answers.retirement_withdrawal, "sustainableWithdrawal");
-      expect(sent).toMatchObject({
-        value: { nominal: result.sustainableWithdrawal },
+      const sent = answers.retirement_withdrawal;
+      expect(figureOf(sent, "withdrawal.yearOneNominal")).toMatchObject({
+        value: result.sustainableWithdrawal,
         label: "Sustainable withdrawal (before tax)",
         means: expect.stringContaining("Not a safe-withdrawal-rate figure"),
       });

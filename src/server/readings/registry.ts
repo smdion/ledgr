@@ -6,5 +6,10 @@
 import type { ReadingEntry } from "./define";
 import { coastFire } from "./entries/coast-fire";
 import { planVerdict } from "./entries/plan-verdict";
+import { withdrawal } from "./entries/withdrawal";
 
-export const READINGS: readonly ReadingEntry[] = [planVerdict, coastFire];
+export const READINGS: readonly ReadingEntry[] = [
+  planVerdict,
+  coastFire,
+  withdrawal,
+];

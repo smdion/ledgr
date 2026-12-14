@@ -57,12 +57,6 @@ export const RETIREMENT_MEANINGS = {
       "The first year of withdrawals: the year the last person with a job retires. Not each person's own retirement year.",
     calculation: "ENG-04",
   },
-  firstSpendingYear: {
-    label: "Year 1 of the sustainable withdrawal",
-    means:
-      "The first year that spends from retirement money: the year the sustainable withdrawal is for.",
-    calculation: "ENG-26",
-  },
   retirementYear: {
     label: "Planned retirement year",
     means:
@@ -86,11 +80,6 @@ export const RETIREMENT_MEANINGS = {
     means: `Retirement accounts' balance in the plan's last year; Portfolio money left out. ${DOLLARS}`,
     glossary: "Retirement vs Portfolio money",
     calculation: "ENG-22",
-  },
-  sustainableWithdrawal: {
-    label: "Sustainable withdrawal (before tax)",
-    means: `Year 1's withdrawal from retirement accounts, before tax: the first retirement year's spending less Social Security, plus the tax on the withdrawal, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. ${DOLLARS}`,
-    calculation: "ENG-26",
   },
   retirementBudgetYear1: {
     label: "Retirement budget, first retirement year",

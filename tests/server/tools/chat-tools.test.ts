@@ -38,8 +38,8 @@ import { unexplainedFigures } from "./figure-meanings";
 const TOOL_NAMES = [
   "retirement_verdict",
   "coast_fire",
-  "project_retirement",
   "retirement_withdrawal",
+  "project_retirement",
   "net_worth_history",
   "paycheck",
   "budget",

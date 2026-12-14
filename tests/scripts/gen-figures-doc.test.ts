@@ -19,8 +19,13 @@ describe("figuresDoc", () => {
       lists,
     });
     expect(problems).toEqual([]);
-    const figures = READINGS.flatMap((e) => Object.keys(e.figures));
-    expect(text.match(/^\| Retirement \|/gm)).toHaveLength(figures.length);
+    const pages = READINGS.flatMap((e) =>
+      Object.keys(e.figures).map(() => e.shownOn.page),
+    );
+    const rows = text
+      .split("\n")
+      .filter((line) => pages.includes(line.split("|")[1]?.trim() ?? ""));
+    expect(rows).toHaveLength(pages.length);
     expect(text).toMatch(/^\| year +\| `projection\.readings\.getYear` \|$/m);
     expect(text).toMatch(
       /^\| Taxes this year \| +\| Tax figures \| taxes \|$/m,
