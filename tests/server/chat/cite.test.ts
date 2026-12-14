@@ -1,0 +1,323 @@
+/** The chat's answer renderer and check (src/server/chat/cite.ts, cite-render.ts,
+ *  cite-scan.ts): cites rendered as the pages write them, and every number the model
+ *  writes itself judged, whole or streamed. Names and amounts are made up. */
+import { describe, it, expect } from "vitest";
+import { planYear } from "@/lib/utils/plan-year";
+import {
+  checkAnswer,
+  createAnswerCheck,
+  failureForLog,
+  regenerateNote,
+  type FinalStep,
+} from "@/server/chat/cite";
+import { fallbackAnswer, type CiteContext } from "@/server/chat/cite-render";
+
+const PEOPLE = [
+  { name: "Alex", birthYear: 1987 },
+  { name: "Sam", birthYear: 1991 },
+];
+
+const CONTEXT: CiteContext = {
+  figures: [
+    {
+      id: "f1",
+      key: "netWorth.total",
+      display: "$1,240,000",
+      short: "$1.2 million",
+      dollars: { today: true },
+    },
+    {
+      id: "f2",
+      key: "coastFire.fixedReturns.stopYear",
+      display: "today",
+      planYear: planYear(2026, PEOPLE),
+    },
+    {
+      id: "f3",
+      key: "coastFire.simulation.stopYear",
+      display: "2033",
+      planYear: planYear(2033, PEOPLE),
+    },
+    { id: "f4", key: "savings.rate", display: "18%" },
+    { id: "f5", key: "simulation.successRate", display: "65%" },
+    { id: "f6", key: "accounts.count", display: "12" },
+    {
+      id: "f7",
+      key: "spending.yearly",
+      display: "$61,000",
+      dollars: { yearOf: 2033 },
+    },
+  ],
+  readings: [
+    {
+      reading: "coastFire",
+      answers: [
+        { leads: true, figures: ["f3"] },
+        { leads: false, figures: ["f2"] },
+      ],
+      pageSays: {
+        template: "Contributions could stop in {f3}.",
+        figures: ["f3"],
+      },
+      shownOn: { page: "Retirement", card: "Coast FIRE" },
+    },
+  ],
+  householdText: [
+    "Can we afford a $5,000 trip in 2030? We spend about five thousand a month.",
+  ],
+  explainText: ["The 2026 401(k) limit is $24,500 for each person."],
+};
+
+const check = (answer: string, context = CONTEXT) =>
+  checkAnswer(answer, context);
+const text = (step: FinalStep) =>
+  step.ok ? step.text : `FAILED ${step.failure.rule}`;
+const rule = (step: FinalStep) => (step.ok ? "passed" : step.failure.rule);
+
+describe("rendering", () => {
+  it("writes an amount's dollars on its first mention only", () => {
+    expect(text(check("You have {f1}. Again, {f1}."))).toBe(
+      "You have $1,240,000 in today's dollars. Again, $1,240,000.",
+    );
+    expect(text(check("Spending is {f7}."))).toBe(
+      "Spending is $61,000 in 2033 dollars.",
+    );
+  });
+
+  it("writes the page's rounding for {fN:short}", () => {
+    expect(text(check("About {f1:short}."))).toBe(
+      "About $1.2 million in today's dollars.",
+    );
+  });
+
+  it("writes every person's age on a plan year's first mention", () => {
+    expect(text(check("Stop in {f3}. Yes, {f3}."))).toBe(
+      "Stop in 2033 (Alex 46, Sam 42). Yes, 2033.",
+    );
+    expect(
+      text(check("The Simulation says {f3}; fixed returns say {f2}.")),
+    ).toBe(
+      "The Simulation says 2033 (Alex 46, Sam 42); fixed returns say today, 2026 (Alex 39, Sam 35).",
+    );
+  });
+
+  it("strips bold, headings and tables, never the words", () => {
+    expect(
+      text(
+        check(
+          "## Short answer\n**Yes**, at {f4}.\n| Saved | Rate |\n|---|---|\n| yes | {f4} |",
+        ),
+      ),
+    ).toBe("Short answer\nYes, at 18%.\nSaved, Rate\nyes, 18%");
+  });
+});
+
+describe("what passes", () => {
+  it("fails an id this question didn't send (rule 1)", () => {
+    const step = check("You could stop in {f9}.");
+    expect(step).toEqual({
+      ok: false,
+      failure: { rule: "unknownFigure", keys: [], said: "{f9}" },
+    });
+    expect(rule(check("{f1:long} saved."))).toBe("unknownFigure");
+  });
+
+  it("passes a page string copied whole, and nothing that merely contains it (rule 2)", () => {
+    expect(text(check("You have $1,240,000, about $1.2 million."))).toBe(
+      "You have $1,240,000, about $1.2 million.",
+    );
+    expect(rule(check("A rate of 165% would be odd."))).toBe("unsourcedNumber");
+    expect(rule(check("You have $1,240,000,000."))).toBe("unsourcedNumber");
+  });
+
+  it("fails a copied plan year and says to cite it (rule 2)", () => {
+    const step = check("Contributions could stop in 2033.");
+    expect(step).toEqual({
+      ok: false,
+      failure: {
+        rule: "citePlanYear",
+        keys: ["coastFire.simulation.stopYear"],
+        said: "2033",
+      },
+    });
+    if (!step.ok)
+      expect(regenerateNote(step.failure)).toContain("cite it by id");
+  });
+
+  it("fails a computed percent that equals another figure's number", () => {
+    const step = check("You hold {f6} accounts, so each is about 12% of {f1}.");
+    expect(step.ok ? null : step.failure).toEqual({
+      rule: "unsourcedNumber",
+      keys: [],
+      said: "12%",
+    });
+  });
+
+  it("passes a number the household wrote, and no other (rule 3)", () => {
+    expect(rule(check("A $5,000 trip in 2030 is possible, at {f4}."))).toBe(
+      "passed",
+    );
+    expect(rule(check("A $6,000 trip is possible."))).toBe("unsourcedNumber");
+    expect(rule(check("Spending five thousand a month is fine."))).toBe(
+      "passed",
+    );
+  });
+
+  it("passes an explain number unless the sentence makes it the household's (rule 4)", () => {
+    expect(rule(check("The general limit is $24,500 for each person."))).toBe(
+      "passed",
+    );
+    expect(rule(check("Your limit is $24,500."))).toBe("unsourcedNumber");
+    expect(rule(check("The limit is $24,500, which you can reach."))).toBe(
+      "unsourcedNumber",
+    );
+  });
+
+  it("passes one to three, list markers and account-type names; fails other numbers (rule 5)", () => {
+    expect(
+      rule(
+        check(
+          "One, two or three steps:\n1. Save {f4}.\n2) Check your 401(k).\n3. Done.",
+        ),
+      ),
+    ).toBe("passed");
+    expect(rule(check("You have four accounts."))).toBe("unsourcedNumber");
+    expect(rule(check("About ten percent of pay."))).toBe("unsourcedNumber");
+    expect(rule(check("Add a million."))).toBe("unsourcedNumber");
+    expect(rule(check("Then 2 accounts remain."))).toBe("unsourcedNumber");
+    expect(rule(check("Alex is 46 then."))).toBe("unsourcedNumber");
+  });
+});
+
+describe("the lead check", () => {
+  it("fails the weaker answer cited before the leading one", () => {
+    const step = check("At fixed returns you could stop {f2}.");
+    expect(step.ok ? null : step.failure).toEqual({
+      rule: "leadFirst",
+      keys: ["coastFire.fixedReturns.stopYear"],
+      said: "{f2}",
+    });
+    expect(
+      rule(check("Stop in {f3} in the Simulation; {f2} at fixed returns.")),
+    ).toBe("passed");
+  });
+});
+
+describe("marked estimates", () => {
+  it("passes an estimate's own numbers when it cites a figure that was sent", () => {
+    expect(
+      text(
+        check("Saving more helps [estimate: about 20% of pay, up from {f4}]."),
+      ),
+    ).toBe("Saving more helps (estimate: about 20% of pay, up from 18%).");
+  });
+
+  it("fails an estimate with no figure, an unknown figure, or no end", () => {
+    expect(rule(check("Try [estimate: about 20%]."))).toBe("estimateFigures");
+    expect(rule(check("Try [estimate: about 20% from {f9}]."))).toBe(
+      "unknownFigure",
+    );
+    expect(rule(check("Try [estimate: about 20% from {f4}"))).toBe(
+      "estimateFigures",
+    );
+    expect(rule(check("About 20% [estimate: from {f4}]."))).toBe(
+      "unsourcedNumber",
+    );
+  });
+});
+
+/** Streams `deltas`, returning each push's step and the final step. */
+function stream(deltas: string[]) {
+  const answer = createAnswerCheck(CONTEXT);
+  const steps = deltas.map((d) => answer.push(d));
+  return { steps, last: answer.finish() };
+}
+const emitted = (steps: { ok: boolean; emit?: string }[]) =>
+  steps.map((s) => s.emit ?? "");
+
+describe("streaming", () => {
+  it("holds text back until a cite's braces close", () => {
+    const { steps, last } = stream([
+      "Contributions could stop in {f",
+      "3}. Then",
+      " nothing.",
+    ]);
+    expect(emitted(steps)).toEqual([
+      "Contributions could stop in ",
+      "",
+      "2033 (Alex 46, Sam 42). Then ",
+    ]);
+    expect(last).toEqual({
+      ok: true,
+      emit: "nothing.",
+      text: "Contributions could stop in 2033 (Alex 46, Sam 42). Then nothing.",
+    });
+  });
+
+  it("judges a number only once it is whole", () => {
+    const { steps, last } = stream(["You have $1,2", "40,000 now", "."]);
+    expect(steps.every((s) => s.ok)).toBe(true);
+    expect(last.ok && last.text).toBe("You have $1,240,000 now.");
+    const split = stream(["About $1,2", "50,000 left", "."]);
+    expect(split.steps.every((s) => s.ok)).toBe(true);
+    expect(split.last.ok ? null : split.last.failure.said).toBe("$1,250,000");
+  });
+
+  it("waits for a scale word that may follow a number", () => {
+    const { steps } = stream(["You have $1.2 mil", "lion saved"]);
+    expect(steps.map((s) => s.ok)).toEqual([true, true]);
+    expect(emitted(steps).join("")).toBe("You have ");
+  });
+
+  it("fails as soon as a number is whole, and keeps failing", () => {
+    const answer = createAnswerCheck(CONTEXT);
+    expect(answer.push("You have $9 left. More").ok).toBe(false);
+    expect(answer.push(" text")).toEqual({
+      ok: false,
+      failure: { rule: "unsourcedNumber", keys: [], said: "$9" },
+    });
+  });
+
+  it("holds an explain number until its sentence shows whose it is", () => {
+    const { steps, last } = stream([
+      "The limit is $24,500 a",
+      " person for each of you. Next",
+    ]);
+    expect(steps[0]).toEqual({ ok: true, emit: "The limit is " });
+    expect(steps[1]?.ok).toBe(false);
+    expect(last.ok).toBe(false);
+  });
+
+  it("holds a heading or table line until it ends, and a lone star", () => {
+    const { steps, last } = stream(["# Ans", "wer\nYes *", "*now** {f4}"]);
+    expect(emitted(steps)).toEqual(["", "Answer\nYes ", "now "]);
+    expect(last.ok && last.text).toBe("Answer\nYes now 18%");
+  });
+});
+
+describe("failure output", () => {
+  it("logs the rule and figure keys, never the text", () => {
+    const step = check("Contributions could stop in 2033.");
+    if (step.ok) throw new Error("expected a failure");
+    expect(failureForLog(step.failure)).toEqual({
+      rule: "citePlanYear",
+      keys: ["coastFire.simulation.stopYear"],
+    });
+  });
+
+  it("names what failed in the regenerate note", () => {
+    const step = check("You'd have $2.1 million.");
+    if (step.ok) throw new Error("expected a failure");
+    expect(regenerateNote(step.failure)).toBe(
+      '"$2.1 million" isn\'t a figure Ledgr sent; cite figures by id.',
+    );
+  });
+
+  it("falls back to each reading's own sentence and where it is shown", () => {
+    expect(fallbackAnswer(CONTEXT)).toBe(
+      "I couldn't check my answer against Ledgr's figures, so here is what Ledgr shows:\n\n" +
+        "Contributions could stop in 2033 (Alex 46, Sam 42). (Retirement, Coast FIRE)",
+    );
+    expect(fallbackAnswer({ ...CONTEXT, readings: [] })).not.toMatch(/\d/);
+  });
+});
