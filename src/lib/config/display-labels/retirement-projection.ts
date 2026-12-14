@@ -6,7 +6,6 @@ import {
   SHORTFALL_MATERIALITY,
   SIMULATION_DEFAULT_TRIALS,
 } from "@/lib/constants";
-import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
@@ -177,31 +176,6 @@ export const CHART_LENSES = {
   runsHelp:
     "Draws three real Simulation runs: one ending near the bottom 10% of runs, the middle one and one near the top 10%. Each is one possible path, not a forecast. Point at a legend entry to pick one out.",
 } as const;
-
-/** The Simulation panel's Outcome Distribution: its title names the page's dollar basis; the
- *  withdrawal range is always today's dollars, whatever the dollar switch says. */
-export const OUTCOME_DISTRIBUTION = {
-  title: (basis: DollarBasis) =>
-    `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
-  withdrawalRow: {
-    label: "First retirement year's withdrawal (p25–p75, today's $)",
-    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts at the same figure.",
-  },
-} as const;
-
-/** The Assumptions panel's Blended Return row: the average yearly return, and the rate a
- *  typical run compounds at (rates are fractions). */
-export const blendedReturnRow = (medianRate: number) => ({
-  label: "Blended Return",
-  tip: `The average yearly return of this year's mix: its asset classes' returns, weighted by the Simulation's glide path. A typical run compounds at about ${formatPercent(medianRate, 1)} a year, below the average, because yearly swings cost growth. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).`,
-});
-
-/** Under Guardrails the Assumptions panel's "Initial Withdrawal Rate" shows the range the runs
- *  anchored on (rates are fractions), in place of the setting no strategy reads. */
-export const anchorRateRow = (range: { p25: number; p75: number }) => ({
-  value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
-  tip: "The rate the guardrails anchor on, p25–p75 across runs: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Withdrawal Rate setting, which no strategy reads.",
-});
 
 /** Names the share of Simulation runs whose return in a year was below zero. */
 export const LOST_MONEY_LABEL = "Runs with a negative return";

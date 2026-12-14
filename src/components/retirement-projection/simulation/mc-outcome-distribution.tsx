@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/lib/utils/format";
-import { OUTCOME_DISTRIBUTION } from "@/lib/config/display-labels";
+import { OUTCOME_DISTRIBUTION } from "@/lib/config/display-labels/simulation";
 import type { OutcomeDistribution } from "./mc-simulation-types";
 import { AssumptionRow } from "./assumption-row";
 

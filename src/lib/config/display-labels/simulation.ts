@@ -1,5 +1,7 @@
-// The Simulation panel's rows that name the fixed-return plan, apart from the display-labels
-// index so the pages without the panel don't bundle them.
+// The Simulation panel's rows, apart from the display-labels index so the pages without the
+// panel don't bundle them.
+import type { DollarBasis } from "@/lib/config/enum-values";
+import { formatPercent } from "@/lib/utils/percent";
 import {
   FIXED_RETURN_PLAN,
   THE_FIXED_RETURN_PLAN,
@@ -10,3 +12,28 @@ export const YOUR_INFLATION_ROW = {
   label: `Your Inflation (${FIXED_RETURN_PLAN}, and the Simulation's centre)`,
   tip: `Your yearly inflation rate: ${THE_FIXED_RETURN_PLAN} grows by it every year, and each Simulation trial varies around it. Typical: the Fed targets 2%; the US average has been about 3%.`,
 } as const;
+
+/** The panel's Outcome Distribution: its title names the page's dollar basis; the withdrawal
+ *  range is always today's dollars, whatever the dollar switch says. */
+export const OUTCOME_DISTRIBUTION = {
+  title: (basis: DollarBasis) =>
+    `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
+  withdrawalRow: {
+    label: "First retirement year's withdrawal (p25–p75, today's $)",
+    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts at the same figure.",
+  },
+} as const;
+
+/** The Blended Return row: the average yearly return, and the rate a typical run compounds at
+ *  (rates are fractions). */
+export const blendedReturnRow = (medianRate: number) => ({
+  label: "Blended Return",
+  tip: `The average yearly return of this year's mix: its asset classes' returns, weighted by the Simulation's glide path. A typical run compounds at about ${formatPercent(medianRate, 1)} a year, below the average, because yearly swings cost growth. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).`,
+});
+
+/** Under Guardrails "Initial Withdrawal Rate" shows the range the runs anchored on (rates are
+ *  fractions), in place of the setting no strategy reads. */
+export const anchorRateRow = (range: { p25: number; p75: number }) => ({
+  value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
+  tip: "The rate the guardrails anchor on, p25–p75 across runs: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Withdrawal Rate setting, which no strategy reads.",
+});

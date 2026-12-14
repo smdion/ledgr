@@ -1,5 +1,5 @@
 import type { SimulationInputs } from "./mc-simulation-types";
-import { anchorRateRow } from "@/lib/config/display-labels";
+import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";

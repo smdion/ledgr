@@ -7,7 +7,7 @@ import { SpendingRaiseRow } from "./simulation-raise";
 import { ScenarioYears } from "./scenario-years";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
-import { blendedReturnRow } from "@/lib/config/display-labels";
+import { blendedReturnRow } from "@/lib/config/display-labels/simulation";
 import { YOUR_INFLATION_ROW } from "@/lib/config/display-labels/simulation";
 
 export type ScenarioInputsProps = {
