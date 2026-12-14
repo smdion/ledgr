@@ -4,7 +4,6 @@ import { z } from "zod/v4";
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import {
   PLAN_SETTINGS_MEANINGS as M,
-  PRESET_LABELS,
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
@@ -164,7 +163,7 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
     basis: "simulation",
     leads: false,
     figures: [
-      f.text("preset", ledgr(PRESET_LABELS[s.preset])),
+      f.text("preset", ledgr(s.presetLabel)),
       ...s.mix.map((c) =>
         f.rate("mixWeight", c.weight, { row: untrusted(c.name, LABEL_LIMIT) }),
       ),

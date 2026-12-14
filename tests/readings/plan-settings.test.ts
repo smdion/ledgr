@@ -70,7 +70,7 @@ const baseline = {
 
 const peek: PlanSettingsPeek = {
   inputs: {
-    preset: "conservative",
+    presetLabel: "Conservative",
     assetClasses: [
       { id: 1, name: "Stocks" },
       { id: 2, name: "Bonds" },

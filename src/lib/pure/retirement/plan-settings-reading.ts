@@ -8,7 +8,6 @@ import {
   runningStrategyConfig,
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
-import type { SimulationPresetKey } from "@/lib/constants";
 import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
@@ -60,7 +59,8 @@ export type PlanSettingsBaseline = { notes?: readonly string[] } & (
 /** The Simulation's inputs, present whenever it is set up, run or not. */
 export type PlanSettingsPeek = {
   inputs: {
-    preset: SimulationPresetKey;
+    /** The name the Simulation card shows for the preset. */
+    presetLabel: string;
     assetClasses: readonly { id: number; name: string }[];
     currentAllocation: Readonly<Record<number, number>>;
     blendedReturn: number;
@@ -79,7 +79,7 @@ function simulationOf(inputs: NonNullable<PlanSettingsPeek["inputs"]>) {
     return weight !== undefined && weight > 0 ? [{ name: c.name, weight }] : [];
   });
   return {
-    preset: inputs.preset,
+    presetLabel: inputs.presetLabel,
     mix,
     blendedReturn: inputs.blendedReturn,
     blendedVolatility: inputs.blendedVol,

@@ -2,7 +2,6 @@
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
-import type { SimulationPresetKey } from "@/lib/constants";
 import type { Meaning } from "@/server/tools/figures";
 
 export const DOLLARS =
@@ -148,14 +147,6 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-07",
   },
 } satisfies Record<string, Meaning>;
-
-/** The Simulation presets as the Retirement page's select names them. */
-export const PRESET_LABELS: Record<SimulationPresetKey, string> = {
-  aggressive: "Aggressive",
-  default: "Default",
-  conservative: "Conservative",
-  custom: "Custom",
-};
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "Year 1 spends the Retirement budget.",
