@@ -19,7 +19,6 @@ export function AssumptionsOverview({
 }: AssumptionsOverviewProps) {
   return (
     <>
-      {/* Preset badge + description */}
       <div
         className={`text-label rounded border px-2.5 py-2 leading-relaxed ${presetColors[inputs.preset]}`}
       >
@@ -29,7 +28,6 @@ export function AssumptionsOverview({
         <span className="mx-1.5">&mdash;</span>
         {inputs.presetDescription}
       </div>
-      {/* Tax mode badge */}
       <div
         className={`text-label rounded border px-2.5 py-2 leading-relaxed ${
           inputs.taxMode === "simple"
@@ -46,7 +44,10 @@ export function AssumptionsOverview({
           : "Tax-aware multi-account simulation with gross-up"}
       </div>
 
-      <div className="text-label text-muted bg-surface-primary border-subtle rounded border px-2.5 py-2 leading-relaxed">
+      <div
+        data-reading="planSettings"
+        className="text-label text-muted bg-surface-primary border-subtle rounded border px-2.5 py-2 leading-relaxed"
+      >
         This runs{" "}
         <span className="text-secondary font-semibold">
           {numTrials.toLocaleString()}
@@ -73,7 +74,6 @@ export function AssumptionsOverview({
         confidence range across all trials. {YOUR_RATE_NOTE}
       </div>
 
-      {/* Active overrides callout */}
       {activeOverrides.length > 0 && (
         <div className="text-label rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-700">
           <span className="font-semibold">Set by you:</span>

@@ -39,6 +39,7 @@ const TOOL_NAMES = [
   "retirement_verdict",
   "coast_fire",
   "nest_egg",
+  "plan_settings",
   "retirement_withdrawal",
   "year_detail",
   "savings_rate",

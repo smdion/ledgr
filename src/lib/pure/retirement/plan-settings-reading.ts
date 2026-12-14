@@ -1,0 +1,199 @@
+/** The plan settings reading: the settings the fixed-return plan and the Simulation run on, and
+ *  the fixed-return figures they explain (when Retirement money runs out, each account emptied,
+ *  the first retirement year's budget). Settings, so no answer leads. */
+import { getDisplayConfig } from "@/lib/config/account-types";
+import { taxTreatmentToShortLabel } from "@/lib/config/display-labels/tax-treatments";
+import { parseReturnFilingStatus } from "@/lib/config/filing-status";
+import {
+  runningStrategyConfig,
+  runningStrategyKey,
+} from "@/lib/config/stored-withdrawal-strategy";
+import type { SimulationPresetKey } from "@/lib/constants";
+import { yearlyRate } from "@/lib/pure/engine";
+import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import {
+  clampInflationRate,
+  clampPostRetirementRaise,
+} from "@/lib/pure/simulation/inflation-rate";
+import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import { roundToCents } from "@/lib/utils/math";
+import { toNumberOrNull } from "@/lib/utils/numbers";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
+import { buildStrategyParams } from "./projection-settings";
+import { firstSpendingYear } from "./spending-years";
+
+type Settings = Readonly<Record<string, unknown>> & {
+  retirementYear: number;
+  annualInflation: string | number;
+  postRetirementInflation: string | null;
+  withdrawalStrategy: string;
+  filingStatus: string | null;
+};
+type Person = PlanPerson & {
+  retirementAge: number;
+  salaryAnnualIncrease: string | null;
+};
+
+/** The Projection at fixed returns with its settings, people and return table, or why it isn't
+ *  set up; and the run's notes (the page's own words). */
+export type PlanSettingsBaseline = { notes?: readonly string[] } & (
+  | {
+      result: Pick<
+        ProjectionResult,
+        | "projectionByYear"
+        | "retirementDepletionYear"
+        | "accountDepletions"
+        | "firstDecumulationYearStatedNeed"
+      >;
+      settings: Settings;
+      perPersonSettings: readonly Person[];
+      returnRates: {
+        currentRate: number | null;
+        postRetirementRate: number | null;
+        schedule: readonly { age: number; rate: number }[];
+      };
+    }
+  | { result: null; notConfigured?: "no_return_rate" }
+);
+
+/** The Simulation's inputs, present whenever it is set up, run or not. */
+export type PlanSettingsPeek = {
+  inputs: {
+    preset: SimulationPresetKey;
+    assetClasses: readonly { id: number; name: string }[];
+    currentAllocation: Readonly<Record<number, number>>;
+    blendedReturn: number;
+    blendedVol: number;
+    inflationRate: number;
+    inflationRisk: { stdDev: number };
+  } | null;
+  notConfigured?: SimulationNotConfigured;
+};
+
+/** The Simulation's settings: the preset, today's mix (each class's weight above 0), the
+ *  blended return and volatility, inflation and its spread. */
+function simulationOf(inputs: NonNullable<PlanSettingsPeek["inputs"]>) {
+  const mix = inputs.assetClasses.flatMap((c) => {
+    const weight = inputs.currentAllocation[c.id];
+    return weight !== undefined && weight > 0 ? [{ name: c.name, weight }] : [];
+  });
+  return {
+    preset: inputs.preset,
+    mix,
+    blendedReturn: inputs.blendedReturn,
+    blendedVolatility: inputs.blendedVol,
+    inflation: inputs.inflationRate,
+    inflationSpread: inputs.inflationRisk.stdDev,
+  };
+}
+
+export function planSettingsReadingOf(
+  baseline: PlanSettingsBaseline,
+  peek: PlanSettingsPeek,
+) {
+  const simulation = peek.inputs ? simulationOf(peek.inputs) : null;
+  const simulationAbsent =
+    !peek.inputs && peek.notConfigured
+      ? { absent: "notConfigured" as const, why: peek.notConfigured }
+      : null;
+  const notes = baseline.notes ?? [];
+  const years = baseline.result?.projectionByYear ?? [];
+  const first = years[0];
+  const common = {
+    topic: "planSettings" as const,
+    leads: "none" as const,
+    sentence: null,
+    simulation,
+    simulationAbsent,
+    notes,
+  };
+  if (!baseline.result || !first)
+    return {
+      ...common,
+      today: null,
+      why: baseline.result ? null : (baseline.notConfigured ?? null),
+      fixed: null,
+    };
+  const { result, settings, perPersonSettings: people, returnRates } = baseline;
+  const inflation = clampInflationRate(Number(settings.annualInflation));
+  const strategyKey = runningStrategyKey(settings.withdrawalStrategy);
+  const strategy = runningStrategyConfig(strategyKey);
+  const params = buildStrategyParams(settings)[strategyKey] ?? {};
+  const raise = toNumberOrNull(settings.postRetirementInflation);
+  const spends = firstSpendingYear(years);
+  const need = result.firstDecumulationYearStatedNeed;
+  const deflator = flatDeflator(first.year, inflation);
+  const budget =
+    spends && need !== null
+      ? {
+          year: spends.year,
+          nominal: roundToCents(yearlyRate(need, spends.proRateFraction)),
+        }
+      : null;
+  const runsOut = result.retirementDepletionYear;
+  return {
+    ...common,
+    today: planYear(first.year, people),
+    why: null,
+    fixed: {
+      withdrawalsStart: planYear(settings.retirementYear, people),
+      people: people.map((p) => ({
+        name: p.name,
+        // As householdTimeline's retirementYearByPerson.
+        retires: planYear(p.birthYear + p.retirementAge, people),
+        salaryRaise: toNumberOrNull(p.salaryAnnualIncrease),
+      })),
+      inflation,
+      // Only a raise strategy reads the raise: "inflation" when none is set.
+      spendingRaise:
+        strategy.spendingRule.laterYears !== "raise"
+          ? null
+          : raise === null
+            ? ("inflation" as const)
+            : clampPostRetirementRaise(raise),
+      returnNow: returnRates.currentRate,
+      returnInRetirement: returnRates.postRetirementRate,
+      returnTable: returnRates.schedule,
+      strategy: {
+        label: strategy.label,
+        rule: strategy.spendingRule,
+        params: strategy.paramFields.flatMap((field) => {
+          const value = params[field.key];
+          return value === undefined
+            ? []
+            : [
+                {
+                  label: field.label,
+                  type: field.type,
+                  whole: field.integer === true,
+                  value,
+                },
+              ];
+        }),
+      },
+      filingStatus: parseReturnFilingStatus(settings.filingStatus),
+      runsOut: runsOut === null ? null : planYear(runsOut, people),
+      // Each part of an account with a Traditional and a Roth part empties on its own.
+      accountsEmptied: result.accountDepletions.map((d) => {
+        const label = getDisplayConfig(d.category, d.subType).displayLabel;
+        return {
+          account: d.subType
+            ? `${label} ${taxTreatmentToShortLabel(d.subType)}`
+            : label,
+          when: planYear(d.depletionYear, people),
+        };
+      }),
+      budgetYearOne: budget
+        ? {
+            ...budget,
+            today: roundToCents(
+              toTodaysDollars(budget.nominal, budget.year, deflator),
+            ),
+          }
+        : null,
+    },
+  };
+}
+
+export type PlanSettingsReading = ReturnType<typeof planSettingsReadingOf>;

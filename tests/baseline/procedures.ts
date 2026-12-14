@@ -241,6 +241,12 @@ export const PROCEDURES: BaselineProcedure[] = [
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
   { path: "projection.readings.getNestEgg", variant: "saved" },
+  // The settings that plan and its Simulation run on; and the saved plan's.
+  {
+    path: "projection.readings.getPlanSettings",
+    input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
+  },
+  { path: "projection.readings.getPlanSettings", variant: "saved" },
   // One year of the same plan, with that run; and the saved plan's.
   {
     path: "projection.readings.getYear",

@@ -2,10 +2,26 @@
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
+import type { SimulationPresetKey } from "@/lib/constants";
 import type { Meaning } from "@/server/tools/figures";
 
 export const DOLLARS =
   "nominal is in the dollars of its year; today is in today's dollars, deflated by the plan's inflation as the Retirement page does.";
+const TODAY =
+  "In today's dollars, deflated by the plan's inflation as the Retirement page does.";
+const NOMINAL = "In the dollars of its year.";
+const strategySetting: Meaning = {
+  label: "Strategy setting",
+  means:
+    "One of the withdrawal strategy's settings, named by its row, as Settings → Retirement shows it.",
+  calculation: "WDR-17",
+};
+const budgetYearOne = (dollars: string): Meaning => ({
+  label: "Retirement budget, first retirement year",
+  means: `The Retirement budget in the first year of withdrawals, after tax, Social Security included, as a whole year's amount even when that year is part retired. ${dollars}`,
+  glossary: "Retirement budget",
+  calculation: "ENG-23",
+});
 
 export const PLAN_SETTINGS_MEANINGS = {
   withdrawalsStart: {
@@ -26,21 +42,19 @@ export const PLAN_SETTINGS_MEANINGS = {
       "This person's yearly salary raise. Each person has their own. Not set: their salary doesn't grow.",
     calculation: "ENG-08",
   },
-  retirementBudgetYear1: {
-    label: "Retirement budget, first retirement year",
-    means: `The Retirement budget in the first year of withdrawals, after tax, Social Security included, as a whole year's amount even when that year is part retired. ${DOLLARS}`,
-    glossary: "Retirement budget",
-    calculation: "ENG-23",
-  },
+  retirementBudgetYear1: budgetYearOne(TODAY),
+  retirementBudgetYear1Nominal: budgetYearOne(NOMINAL),
   runsOutYear: {
     label: "Retirement money runs out",
     means:
-      "The year retirement money runs out in the Projection; null when it never does. Running out with no later need unmet still holds (Social Security covers the rest, or the last year spends it down).",
-    calculation: "SIM-10",
+      "The year Retirement money runs out at fixed returns; left out when it never does. Running out with no later need unmet still holds (Social Security covers the rest, or the last year spends it down).",
+    calculation: "ENG-27",
   },
   accountEmptied: {
     label: "Account emptied",
-    means: "The year this kind of retirement account is drawn to $0.",
+    means:
+      "The year this account type, or its Traditional or Roth part, named by its row, is drawn to $0 at fixed returns.",
+    calculation: "ENG-27",
   },
   inflation: {
     label: "Inflation",
@@ -57,30 +71,91 @@ export const PLAN_SETTINGS_MEANINGS = {
   returnNow: {
     label: "Return rate now",
     means:
-      "The Projection's yearly return, nominal, from the return table at the primary person's age: the plan's first year. Null: the table has no row there.",
+      "The fixed-return plan's yearly return, nominal, from the return table at the primary person's age: the plan's first year. Left out when the table has no row there.",
     calculation: "ENG-06",
   },
   returnAfterStart: {
     label: "Return rate in retirement",
     means:
-      "The Projection's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start: its last row at or before that age. Null: the table has no row at or before it.",
+      "The fixed-return plan's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start: its last row at or before that age. Left out when the table has none.",
+    calculation: "ENG-06",
+  },
+  returnTableRow: {
+    label: "Return rate from this age",
+    means:
+      "One row of the return table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
     calculation: "ENG-06",
   },
   strategy: {
     label: "Withdrawal strategy",
-    means: "How the Projection sets each retirement year's spending.",
+    means: "How the fixed-return plan sets each retirement year's spending.",
+    calculation: "WDR-17",
   },
+  spendingRule: {
+    label: "How the strategy spends",
+    means: "The withdrawal strategy's spending rule, in Ledgr's words.",
+    calculation: "WDR-17",
+  },
+  strategyRate: strategySetting,
+  strategyNumber: strategySetting,
+  strategySwitch: strategySetting,
   filingStatus: {
     label: "Filing status",
-    means: "The tax filing status the Projection's years file under.",
+    means: "The tax filing status the fixed-return plan's years file under.",
+    calculation: "TAX-24",
   },
   filingStatusQss: {
     label: "Filing status",
     means:
-      "Qualifying surviving spouse on the household's return; the Projection's years file as Single.",
+      "Qualifying surviving spouse on the household's return; the fixed-return plan's years file as Single.",
     glossary: "QSS",
+    calculation: "TAX-24",
+  },
+  preset: {
+    label: "Simulation preset",
+    means:
+      "The Simulation's preset: how its asset classes' returns and volatility are set. Custom is the household's own values.",
+    calculation: "SIM-16",
+  },
+  mixWeight: {
+    label: "Current allocation",
+    means:
+      "This asset class's share of today's mix, named by its row, on the Simulation's glide path. Classes with no share are left out.",
+    calculation: "SIM-05",
+  },
+  blendedReturn: {
+    label: "Blended Return",
+    means:
+      "The average yearly return of today's mix: its asset classes' returns, weighted by the glide path. A typical run compounds below it, because yearly swings cost growth.",
+    calculation: "SIM-18",
+  },
+  blendedVolatility: {
+    label: "Blended Volatility",
+    means:
+      "The standard deviation of the mix's yearly return, counting how the asset classes move together.",
+    calculation: "SIM-18",
+  },
+  simulationInflation: {
+    label: "Your Inflation",
+    means:
+      "The inflation rate each Simulation trial varies around: the plan's own rate.",
+    calculation: "ENG-09",
+  },
+  inflationSpread: {
+    label: "Stochastic Inflation",
+    means:
+      "How much each trial's inflation varies around the plan's rate: its standard deviation a year.",
+    calculation: "SIM-07",
   },
 } satisfies Record<string, Meaning>;
+
+/** The Simulation presets as the Retirement page's select names them. */
+export const PRESET_LABELS: Record<SimulationPresetKey, string> = {
+  aggressive: "Aggressive",
+  default: "Default",
+  conservative: "Conservative",
+  custom: "Custom",
+};
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "Year 1 spends the Retirement budget.",

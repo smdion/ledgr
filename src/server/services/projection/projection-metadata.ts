@@ -214,7 +214,7 @@ export function projectionSettings(payload: Payload) {
 }
 
 /** The return-rate schedule by age, and its rates at and around retirement. */
-function returnRateSummary(
+export function returnRateSummary(
   relevantReturnRates: Payload["relevantReturnRates"],
   planRetirementAge: number,
 ) {

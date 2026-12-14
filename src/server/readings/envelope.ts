@@ -221,6 +221,8 @@ function figureBuilder<Name extends string>(
     rate: add<number>("rate", (v) => formatPercent(v, 0)),
     /** A rate the page writes to one decimal (the year box, the Taxes page). */
     rateTenths: add<number>("rate", (v) => formatPercent(v, 1)),
+    /** A rate to two decimals, as Settings' return table writes it. */
+    rateHundredths: add<number>("rate", (v) => formatPercent(v, 2)),
     /** A savings rate, at the decimals the Contributions page writes. */
     savingsRate: add<number>("rate", formatSavingsRate),
     /** A change as a percent with its sign, one decimal, as the Trends page writes it. */
@@ -228,10 +230,13 @@ function figureBuilder<Name extends string>(
       "rate",
       (v) => `${v >= 0 ? "+" : ""}${formatPercent(v, 1)}`,
     ),
-    year: (name: Name, when: PlanYear) =>
-      year(name, when.year, { ages: agesOf(when) }),
+    /** A plan year with every person's age; `row` names which of several like years it is. */
+    year: (name: Name, when: PlanYear, row?: Figure["row"]) =>
+      year(name, when.year, { ages: agesOf(when), ...(row && { row }) }),
     age: add<number>("age", String),
     count: add<number>("count", (v) => formatNumber(v)),
+    /** A multiplier to two decimals at most, as the strategy settings write it ("1.5x"). */
+    multiplier: add<number>("count", (v) => `${Math.round(v * 100) / 100}x`),
     /** A YYYY-MM-DD day. */
     date: add<string>("date", (v) => formatDate(v, "medium")),
     yesNo: add<boolean>("yesNo", (v) => (v ? "Yes" : "No")),

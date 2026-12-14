@@ -21,6 +21,7 @@ import {
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
 import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
+import { planSettingsReading } from "@/server/services/readings/plan-settings";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
   savingsRateReading,
@@ -60,6 +61,11 @@ export const readingsRouter = createTRPCRouter({
     getNestEgg: protectedProcedure
       .input(planInputSchema.optional())
       .query(({ ctx, input }) => nestEggReading(ctx, input)),
+    /** The settings the fixed-return plan and the Simulation run on; never starts a run. With
+     *  no input, the server builds the saved plan's. */
+    getPlanSettings: protectedProcedure
+      .input(planInputSchema.optional())
+      .query(({ ctx, input }) => planSettingsReading(ctx, input)),
     /** One year as the Retirement page's chart reads it, in today's and nominal dollars; never
      *  starts a run. With no plan, the server builds the saved plan's. */
     getYear: protectedProcedure

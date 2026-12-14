@@ -12,6 +12,7 @@ import { merchantSpending } from "./entries/merchant-spending";
 import { nestEgg } from "./entries/nest-egg";
 import { netWorthHistory } from "./entries/net-worth";
 import { paycheck } from "./entries/paycheck";
+import { planSettings } from "./entries/plan-settings";
 import { planVerdict } from "./entries/plan-verdict";
 import { savingsRate } from "./entries/savings-rate";
 import { withdrawal } from "./entries/withdrawal";
@@ -21,6 +22,7 @@ export const READINGS: readonly ReadingEntry[] = [
   planVerdict,
   coastFire,
   nestEgg,
+  planSettings,
   withdrawal,
   year,
   savingsRate,

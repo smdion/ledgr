@@ -5,7 +5,10 @@ import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
-import { projectionSettings } from "@/server/services/projection/projection-metadata";
+import {
+  projectionSettings,
+  returnRateSummary,
+} from "@/server/services/projection/projection-metadata";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { savedPlanInput } from "./saved-plan-input";
@@ -34,14 +37,20 @@ async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
     result: await projectionResultFor(ctx.db, engineInput),
     settings: projectionSettings(payload),
     perPersonSettings: payload.perPersonSettings,
+    returnRates: returnRateSummary(
+      payload.relevantReturnRates,
+      payload.planRetirementAge,
+    ),
   };
 }
 
-/** The Simulation's cached run for `input`, its run time and state; never starts a run. */
+/** The Simulation's cached run for `input`, its run time and state, and the inputs it runs on
+ *  (present whenever it is set up, run or not); never starts a run. */
 async function peekRun(ctx: Ctx, input: PortfolioRunInput) {
   const peek = await peekPortfolioRun(ctx, input);
   const run = {
     result: peek.result,
+    inputs: peek.simulationInputs ?? null,
     computedAt: peek.simulationInputs?.computedAt ?? null,
     ...(peek.notConfigured && { notConfigured: peek.notConfigured }),
   };
