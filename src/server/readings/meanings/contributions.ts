@@ -5,12 +5,14 @@ import type { Meaning } from "@/server/tools/figures";
 const PLANNED =
   "this tax year's planned money (the Contributions page's Projected view)";
 
-/** What a person's contributions mean when the summary resolves none of their rows. */
-export const NO_ACTIVE_JOB =
-  "No active job under the active Salary Profile: the Contributions page counts none of this person's contributions, an IRA paid outside payroll included. That doesn't mean they save nothing.";
-
-/** One legend for the contributions tables: each account group as its Contributions card shows it. */
-export const CONTRIBUTION_LEGEND = {
+/** Each account group's figures as its Contributions card shows them, and each person's totals. */
+export const CONTRIBUTION_MEANINGS = {
+  contributionsCounted: {
+    label: "Contributions counted",
+    means:
+      "No: this person has no active job under the active Salary Profile, so the Contributions page counts none of their contributions, an IRA paid outside payroll included. That doesn't mean they save nothing.",
+    calculation: "LIM-22",
+  },
   employee: {
     label: "Contributions",
     means: `The person's own contributions to this account for ${PLANNED}: the money paid through payroll and outside it together, bonus checks included. Employer match not included.`,

@@ -8,7 +8,13 @@ import { describe, it, expect, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { chatTools } from "@/server/tools";
-import { at, EVAL_CASES, KNOWN_WRONG_ANSWER, rows } from "./chat-eval/cases";
+import {
+  at,
+  envelopeIn,
+  EVAL_CASES,
+  KNOWN_WRONG_ANSWER,
+  rows,
+} from "./chat-eval/cases";
 import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
 import { LIVE_PICK } from "./chat-eval/design-cases";
 import { answerProblems } from "./chat-eval/grade";
@@ -180,9 +186,14 @@ describe("chat eval: the tools send what the pages show", () => {
     const shown = alex?.paycheck?.preTaxDeductions ?? [];
     expect(shown.map((d) => d.amount)).toEqual([expect.any(Number)]);
     expect(shown[0]?.amount).toBeGreaterThan(0);
-    const [sent] = rows(answers.paycheck, "people");
-    expect(at(sent, "perCheck.preTaxDeductions")).toEqual(
-      shown.map(({ name, amount }) => ({ name: { untrusted: name }, amount })),
+    const sent = envelopeIn(answers.paycheck).figures.filter(
+      (f) => f.key === "paycheck.preTaxDeduction",
+    );
+    expect(sent.map((f) => ({ of: f.of, amount: f.value }))).toEqual(
+      shown.map(({ name, amount }) => ({
+        of: [{ untrusted: alex?.person.name }, { untrusted: name }],
+        amount,
+      })),
     );
   });
 

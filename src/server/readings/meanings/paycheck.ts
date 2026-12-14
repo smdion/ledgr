@@ -11,14 +11,17 @@ export const PAYCHECK_MEANINGS = {
   taxYear: {
     label: "Tax year",
     means: "The tax year these figures are for.",
+    calculation: "TAX-01",
   },
   filingStatus: {
     label: "Filing status",
     means: "The tax filing status the household's tax is figured for.",
+    calculation: "PAY-28",
   },
-  filingStatusNone: {
+  noFilingStatus: {
     label: "Filing status",
     means: "Not set: no filing status is saved and no W-4 stands in.",
+    calculation: "PAY-28",
   },
   incomeGross: {
     label: "Household gross pay",
@@ -72,21 +75,39 @@ export const PAYCHECK_MEANINGS = {
   },
 } satisfies Record<string, Meaning>;
 
-/** One legend for every person row: their keys are unique across the row. */
-export const PERSON_LEGEND = {
+/** What each person's figures mean; each belongs to the person it names. */
+export const PERSON_MEANINGS = {
   salary: {
     label: "Salary",
     means:
-      "Yearly salary under the active Salary Profile. 0 with no current job (see upcomingJob).",
+      "Yearly salary under the active Salary Profile. 0 with no current job (see the upcoming job's start).",
+    calculation: "PAY-27",
+  },
+  payFrequency: {
+    label: "Pay frequency",
+    means: "How often the current job pays a regular check.",
+    calculation: "PAY-23",
+  },
+  nextPayDate: {
+    label: "Next pay date",
+    means: "The current job's next regular payday.",
+    calculation: "PAY-23",
   },
   gross: {
     label: "Gross pay per check",
     means: "One regular paycheck's gross pay.",
     calculation: "PAY-01",
   },
-  amount: {
-    label: "Deduction per check",
-    means: "This deduction's amount on one regular paycheck.",
+  preTaxDeduction: {
+    label: "Pre-tax deduction per check",
+    means:
+      "This deduction's amount on one regular paycheck, taken before federal income tax.",
+    calculation: "PAY-03",
+  },
+  postTaxDeduction: {
+    label: "Post-tax deduction per check",
+    means:
+      "This deduction's amount on one regular paycheck, taken after tax (Roth money included).",
     calculation: "PAY-03",
   },
   federalWithholding: {
@@ -134,5 +155,23 @@ export const PERSON_LEGEND = {
     label: "Take-home from the bonus this year",
     means: `The bonus check's take-home for ${NOT_YEAR_TO_DATE}. Before state and local tax.`,
     calculation: "PAY-25",
+  },
+  jobStart: {
+    label: "Current job's start",
+    means:
+      "The day the current job started this year: pay before it isn't in this year's figures.",
+    calculation: "PAY-24",
+  },
+  bonusCounted: {
+    label: "Bonus counted",
+    means:
+      "No: this employer's bonus has no date, so this year's figures leave it out.",
+    calculation: "PAY-24",
+  },
+  upcomingJobStart: {
+    label: "Upcoming job's start",
+    means:
+      "The day a job at this employer starts. There is no paycheck until then, so salary is 0.",
+    calculation: "PAY-27",
   },
 } satisfies Record<string, Meaning>;

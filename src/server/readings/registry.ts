@@ -5,6 +5,7 @@
  */
 import type { ReadingEntry } from "./define";
 import { coastFire } from "./entries/coast-fire";
+import { paycheck } from "./entries/paycheck";
 import { planVerdict } from "./entries/plan-verdict";
 import { savingsRate } from "./entries/savings-rate";
 import { withdrawal } from "./entries/withdrawal";
@@ -16,4 +17,5 @@ export const READINGS: readonly ReadingEntry[] = [
   withdrawal,
   year,
   savingsRate,
+  paycheck,
 ];

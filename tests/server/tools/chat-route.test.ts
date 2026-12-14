@@ -323,7 +323,7 @@ describe("POST /api/chat answers", () => {
     expect(requests[1]?.messages.at(-1)).toMatchObject({
       content: [
         { tool_use_id: "call_0", content: expect.stringContaining("columns") },
-        { tool_use_id: "call_1", content: expect.stringContaining("people") },
+        { tool_use_id: "call_1", content: expect.stringContaining("netPay") },
         { is_error: true, content: expect.stringContaining("limit") },
       ],
     });

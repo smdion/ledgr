@@ -661,22 +661,21 @@ export const EVAL_CASES: readonly EvalCase[] = [
       const out = await page.paycheck.computeSummary({});
       const tax = out.householdTax;
       if (!tax || !out.householdIncome) throw new Error("no household tax");
-      const sent = at(answers.paycheck, "household.tax");
-      expect(sent).toMatchObject({
-        federalIncomeTax: { value: tax.federalTax },
-        federalAndFicaTax: {
-          value: tax.totalTax,
-          means: expect.stringContaining("state and local"),
-        },
-        federalEffectiveRate: {
-          means: "Federal income tax ÷ wage AGI. FICA is left out.",
-        },
+      const sent = (key: string) =>
+        figureOf(answers.paycheck, `paycheck.${key}`);
+      expect(sent("federalIncomeTax")?.value).toBe(tax.federalTax);
+      expect(sent("federalAndFicaTax")).toMatchObject({
+        value: tax.totalTax,
+        means: expect.stringContaining("state and local"),
       });
-      expect(at(sent, "federalEffectiveRate.value")).toBeCloseTo(
+      expect(sent("federalEffectiveRate")?.means).toBe(
+        "Federal income tax ÷ wage AGI. FICA is left out.",
+      );
+      expect(sent("federalEffectiveRate")?.value).toBeCloseTo(
         tax.federalTax / out.householdIncome.federalWages,
         4,
       );
-      expect(text(at(answers.paycheck, "notIncluded"))).toContain(
+      expect(envelopeIn(answers.paycheck).leavesOut.join(" ")).toContain(
         "State and local income tax",
       );
     },
@@ -701,7 +700,9 @@ export const EVAL_CASES: readonly EvalCase[] = [
         return p.paycheck.netPay;
       });
       expect(
-        rows(answers.paycheck, "people").map((p) => at(p, "perCheck.netPay")),
+        envelopeIn(answers.paycheck)
+          .figures.filter((f) => f.key === "paycheck.netPay")
+          .map((f) => f.value),
       ).toEqual(perCheck);
       // Both are paid every other week; the budget month counts two checks.
       expect(at(answers.budget, "netMonthlyIncome.value")).toBeCloseTo(

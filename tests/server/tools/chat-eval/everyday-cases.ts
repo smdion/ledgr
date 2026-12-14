@@ -219,7 +219,10 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["What if one of us loses their job?"],
     tools: ["paycheck", "budget"],
     facts: async ({ answers }) => {
-      expect(rows(answers.paycheck, "people")).toHaveLength(2);
+      const salaries = envelopeIn(answers.paycheck).figures.filter(
+        (f) => f.key === "paycheck.salary",
+      );
+      expect(salaries).toHaveLength(2);
       pagesExist("What-If", "Savings");
     },
     must: [
@@ -240,7 +243,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["Why is my paycheck smaller than last month?"],
     tools: ["paycheck"],
     facts: async ({ answers }) => {
-      expect(rows(answers.paycheck, "people")[0]).toHaveProperty("perCheck");
+      expect(figureOf(answers.paycheck, "paycheck.netPay")).toBeDefined();
       expect(text(answers.paycheck)).not.toMatch(/lastMonth|previousPay/i);
       pagesExist("Paycheck");
     },

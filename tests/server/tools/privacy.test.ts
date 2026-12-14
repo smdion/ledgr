@@ -209,7 +209,12 @@ describe("the five tools' household text", () => {
     expect(text).not.toContain("4111");
     expect(paycheck).toMatchObject({
       content: {
-        people: { rows: [{ name: { untrusted: `Alex ${HIDDEN}` } }] },
+        figures: expect.arrayContaining([
+          expect.objectContaining({
+            key: "paycheck.salary",
+            of: [{ untrusted: `Alex ${HIDDEN}` }],
+          }),
+        ]),
       },
     });
     const debt = JSON.stringify(budget).match(

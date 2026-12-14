@@ -41,9 +41,9 @@ const TOOL_NAMES = [
   "retirement_withdrawal",
   "year_detail",
   "savings_rate",
+  "paycheck",
   "project_retirement",
   "net_worth_history",
-  "paycheck",
   "budget",
 ];
 const coastFire = readingTool("coastFire");
@@ -257,28 +257,14 @@ describe("the chat's tools", () => {
       },
     });
     expect(text).not.toContain('"portfolio":');
-    expect(answers.paycheck).toMatchObject({
-      content: {
-        people: {
-          rows: [
-            {
-              name: { untrusted: "Test Person" },
-              perCheck: expect.any(Object),
-            },
-          ],
-        },
-        household: {
-          tax: {
-            federalAndFicaTax: {
-              means: expect.stringContaining("state and local"),
-            },
-            federalEffectiveRate: {
-              means: expect.stringContaining("FICA is left out"),
-            },
-          },
-        },
-      },
-    });
+    const pay = (answers.paycheck as { content: Envelope }).content;
+    const payFigure = (key: string) =>
+      pay.figures.find((f) => f.key === `paycheck.${key}`);
+    expect(payFigure("netPay")?.of).toEqual([{ untrusted: "Test Person" }]);
+    expect(payFigure("federalAndFicaTax")?.means).toContain("state and local");
+    expect(payFigure("federalEffectiveRate")?.means).toContain(
+      "FICA is left out",
+    );
     expect(text).not.toMatch(/"(totalTax|effectiveRate)":/);
     expect(answers.budget).toMatchObject({
       content: {

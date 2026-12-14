@@ -34,6 +34,8 @@ export type FigureId = `f${number}`;
 export type Basis =
   "fixedReturns" | "simulation" | "recorded" | "setting" | "budget" | "general";
 export type PersonAge = { person: Untrusted; age: number };
+/** A name a figure belongs to: typed by a person, or Ledgr's own ("Joint"). */
+export type Of = Untrusted | LedgrText;
 type Where = { page: LedgrText; card: LedgrText };
 
 type Kind =
@@ -54,6 +56,8 @@ export type Figure = {
   dollars: Dollars;
   /** What money it covers, when the reading weighs more than one scope. */
   scope?: LedgrText;
+  /** Whose and which, outermost first: a person, then an account or a deduction. */
+  of?: Of[];
   /** A Simulation figure's run: how long ago, and when, in the household's time. */
   ran?: { ago: LedgrText; at: LedgrText };
   /** Every person's age that year, for a plan-wide year. */
@@ -145,6 +149,7 @@ function figureBuilder<Name extends string>(
         }
       : undefined;
   const figures: Figure[] = [];
+  let of: Of[] = [];
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
     (name: Name, value: V, ages?: PersonAge[], inYear?: number): FigureId => {
@@ -165,6 +170,7 @@ function figureBuilder<Name extends string>(
         basis,
         dollars,
         ...(scope !== undefined && { scope: ledgr(scope) }),
+        ...(of.length > 0 && { of }),
         ...(basis === "simulation" && ran && { ran }),
         ...(ages && { ages }),
         shownOn: where,
@@ -176,6 +182,16 @@ function figureBuilder<Name extends string>(
   const money = add<number>("money", (v) => formatCurrency(v));
   return {
     figures,
+    /** The figures `build` adds belong to `name`, inside any outer one. */
+    within<T>(name: Of, build: () => T): T {
+      const outer = of;
+      of = [...outer, name];
+      try {
+        return build();
+      } finally {
+        of = outer;
+      }
+    },
     money,
     /** Money in `inYear`'s dollars, where the spec can't name the year. */
     moneyIn: (name: Name, value: number, inYear: number) =>
@@ -183,7 +199,7 @@ function figureBuilder<Name extends string>(
     /** A success rate, rounded down as every page writes it. */
     success: add<number>("rate", formatSuccessPercent),
     rate: add<number>("rate", (v) => formatPercent(v, 0)),
-    /** A rate the page writes to one decimal. */
+    /** A rate the page writes to one decimal (the year box, the Taxes page). */
     rateTenths: add<number>("rate", (v) => formatPercent(v, 1)),
     /** A savings rate, at the decimals the Contributions page writes. */
     savingsRate: add<number>("rate", formatSavingsRate),

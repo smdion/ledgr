@@ -20,8 +20,10 @@ describe("figuresDoc", () => {
     });
     expect(problems).toEqual([]);
     for (const { shownOn, figures } of READINGS) {
-      const row = new RegExp(`^\\| ${shownOn.page} +\\| ${shownOn.card} +\\|`);
-      const rows = text.split("\n").filter((line) => row.test(line));
+      const start = `| ${shownOn.page} | ${shownOn.card} |`;
+      const rows = text
+        .split("\n")
+        .filter((line) => line.replace(/ +\|/g, " |").startsWith(start));
       expect(rows).toHaveLength(Object.keys(figures).length);
     }
     expect(text).toMatch(/^\| year +\| `projection\.readings\.getYear` \|$/m);

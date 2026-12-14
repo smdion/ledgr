@@ -4,7 +4,6 @@ import { assetMix } from "./asset-mix-tool";
 import { budget } from "./budget-tool";
 import { explainLedgrTool } from "./explain-ledgr";
 import { netWorthHistory } from "./net-worth-tool";
-import { paycheck } from "./paycheck-tool";
 import { emergencyFund } from "./emergency-fund-tool";
 import { projectRetirement } from "./project-retirement-tool";
 import { readingTools } from "./reading-tools";
@@ -15,7 +14,6 @@ export const chatTools = createToolRegistry([
   ...readingTools,
   projectRetirement,
   netWorthHistory,
-  paycheck,
   budget,
   merchantSpending,
   assetMix,

@@ -9,7 +9,6 @@ import { planYear } from "@/lib/utils/plan-year";
 import { envelopeOf, type Envelope } from "@/server/readings/envelope";
 import { ledgr } from "@/server/readings/ledgr-text";
 import { gated, questionFigures } from "@/server/chat/gate";
-
 const meaning = (label: string) => ({ label, means: `${label}, explained.` });
 const SPECS = {
   stop: { meaning: meaning("Stop year"), basis: "simulation" },
@@ -110,6 +109,35 @@ describe("the gate", () => {
     const at = envelope.figures[0]?.ran?.at;
     expect(at).toMatch(/2026, \d\d:\d\d/);
     expect(at).not.toContain("[number hidden]");
+  });
+
+  it("names whose a figure is, outermost first, and masks the typed names", () => {
+    const envelope = envelopeOf("sample", SPECS, { shownOn: where }, (f) => {
+      // Unmasked as built, so the gate's own mask is what's tested.
+      const figures = f.within({ untrusted: "Sam 1234567" }, () =>
+        f.within(ledgr("Joint accounts"), () => [f.money("balance", 5)]),
+      );
+      return {
+        asOf: null,
+        answers: [{ basis: "fixedReturns", leads: true, figures }],
+      };
+    });
+    const outside = envelopeOf("sample", SPECS, { shownOn: where }, (f) => ({
+      asOf: null,
+      answers: [
+        {
+          basis: "fixedReturns",
+          leads: true,
+          figures: [f.money("balance", 5)],
+        },
+      ],
+    }));
+    expect(outside.figures[0]?.of).toBeUndefined();
+    const sent = gated(envelope, questionFigures()) as Envelope;
+    expect(sent.figures[0]?.of).toEqual([
+      { untrusted: "Sam [number hidden]" },
+      "Joint accounts",
+    ]);
   });
 
   it("sends a tool that isn't on an envelope yet shareable", () => {

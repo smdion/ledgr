@@ -10,9 +10,8 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { personSavedIn } from "@/lib/pure/contributions/contributions-reading";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { paycheck } from "@/server/tools/paycheck-tool";
-import { NO_ACTIVE_JOB } from "@/server/readings/meanings/contributions";
-import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
+import type { Envelope } from "@/server/readings/envelope";
+import { readingTool } from "@/server/tools/reading-tools";
 import {
   seedContributionAccount,
   seedContributionProfile,
@@ -20,8 +19,20 @@ import {
   seedPerson,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
-import { unexplainedFigures } from "../server/tools/figure-meanings";
 import { shapedBy } from "./contract";
+
+/** The paycheck tool's envelope for `reading`. */
+const envelopeOfReading = async (reading: unknown) =>
+  (await shapedBy(readingTool("paycheck"), reading)) as Envelope;
+
+/** Each figure `name` sends: whose it is, as plain text, and its value. */
+const sent = (envelope: Envelope, name: string) =>
+  envelope.figures
+    .filter((f) => f.key === `paycheck.${name}`)
+    .map((f) => ({
+      of: (f.of ?? []).map((o) => (typeof o === "string" ? o : o.untrusted)),
+      value: f.value,
+    }));
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -192,10 +203,11 @@ describe("the paycheck reading equals the pages", () => {
     expect(reading.contributions.people).toMatchObject([
       { personId: alex, status: "noActiveJob", accounts: [] },
     ]);
-    const shaped = await shapedBy(paycheck, reading);
-    expect(shaped).toMatchObject({
-      contributions: { people: { rows: [{ note: NO_ACTIVE_JOB }] } },
-    });
+    const envelope = await envelopeOfReading(reading);
+    expect(sent(envelope, "contributionsCounted")).toEqual([
+      { of: ["Alex"], value: false },
+    ]);
+    expect(sent(envelope, "employee")).toEqual([]);
   });
 });
 
@@ -203,40 +215,66 @@ describe("paycheck meets the reading contract", () => {
   it("carries every account's contributions through payroll and outside it", async () => {
     const h = await household();
     const reading = await h.caller.projection.readings.getPaycheck();
-    const shaped = await shapedBy(paycheck, reading);
-    const row = ({
-      label,
-      ...figures
-    }: (typeof reading.contributions.joint.accounts)[number]) => ({
-      account: untrusted(label, LABEL_LIMIT),
-      ...figures,
-    });
+    const envelope = await envelopeOfReading(reading);
     const { people, joint } = reading.contributions;
-    expect(shaped).toMatchObject({
-      contributions: {
-        taxYear: { value: reading.contributions.year },
-        people: {
-          rows: people.map((p) => ({
-            name: untrusted(p.name, LABEL_LIMIT),
-            accounts: p.accounts.map(row),
-            totalWithoutMatch: p.totalWithoutMatch,
-            totalWithMatch: p.totalWithMatch,
-          })),
-        },
-        joint: {
-          rows: [
-            {
-              accounts: joint.accounts.map(row),
-              totalWithoutMatch: joint.totalWithoutMatch,
-              totalWithMatch: joint.totalWithMatch,
-            },
-          ],
-        },
-      },
-    });
-    expect(people.flatMap((p) => p.accounts)).toContainEqual(
-      expect.objectContaining({ outsidePayroll: 3000 }),
+    const fields = [
+      "employee",
+      "throughPayroll",
+      "outsidePayroll",
+      "fromBonus",
+      "employerMatch",
+    ] as const;
+    const groups = [
+      ...people.map((p) => ({ of: [p.name], ...p })),
+      { of: ["Joint accounts"], ...joint },
+    ];
+    for (const field of fields)
+      expect(sent(envelope, field), field).toEqual(
+        groups.flatMap((g) =>
+          g.accounts.map((a) => ({ of: [...g.of, a.label], value: a[field] })),
+        ),
+      );
+    expect(sent(envelope, "totalWithMatch")).toEqual(
+      groups.map((g) => ({ of: g.of, value: g.totalWithMatch })),
     );
-    expect(unexplainedFigures(shaped)).toEqual([]);
+    const [samIra] = people.find((p) => p.name === "Sam")?.accounts ?? [];
+    expect(sent(envelope, "outsidePayroll")).toContainEqual({
+      of: ["Sam", samIra?.label],
+      value: 3000,
+    });
+    expect(envelope.answers).toEqual([
+      {
+        basis: "setting",
+        leads: true,
+        figures: envelope.figures.map((f) => f.id),
+      },
+    ]);
+  });
+
+  it("carries each person's paycheck, each deduction under its name, and the household's tax", async () => {
+    const h = await household();
+    const reading = await h.caller.projection.readings.getPaycheck();
+    const envelope = await envelopeOfReading(reading);
+    const checks = reading.people.flatMap((p) =>
+      p.paycheck ? [{ name: p.person.name, check: p.paycheck }] : [],
+    );
+    expect(sent(envelope, "netPay")).toEqual(
+      checks.map((c) => ({ of: [c.name], value: c.check.netPay })),
+    );
+    expect(sent(envelope, "preTaxDeduction")).toEqual(
+      checks.flatMap((c) =>
+        c.check.preTaxDeductions.map((d) => ({
+          of: [c.name, d.name],
+          value: d.amount,
+        })),
+      ),
+    );
+    expect(sent(envelope, "federalAndFicaTax")).toEqual([
+      { of: [], value: reading.householdTax?.totalTax },
+    ]);
+    expect(sent(envelope, "taxYear")).toEqual([
+      { of: [], value: reading.taxYear },
+    ]);
+    expect(envelope.leavesOut.join(" ")).toContain("State and local");
   });
 });
