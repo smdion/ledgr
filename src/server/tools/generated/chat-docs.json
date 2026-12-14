@@ -1832,7 +1832,7 @@
         "authority": "Ledgr's own rule (preset limits)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Effect on the mean isn't disclosed"
+        "gaps": "Effect on the mean isn't disclosed. When the run is centred on the return table (SIM-28) the clamp applies after the scale, and tight limits lift a typical run above the table"
       },
       {
         "id": "SIM-09",
@@ -1995,6 +1995,15 @@
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "A run ranks by its end balance only, so among runs that ran out the pick follows trial order, not the year money ran out"
+      },
+      {
+        "id": "SIM-28",
+        "section": "Simulation",
+        "computes": "A Simulation year's return centred on the household's return table: the blended gross return scaled by k = (1 + the table's rate at the age) / (1 + the mix's median compounding rate), so a typical run compounds at the table's rate",
+        "authority": "Arithmetic (log-normal identity: scaling the blended 1 + R by k scales its mean and deviation by k, so its relative volatility and median compounding shape hold; with weights summing to 100% it adds ln k to every class's log-mean and leaves log-volatility and correlations)",
+        "status": "Arithmetic",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Not wired yet: no caller sets the flag. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate"
       },
       {
         "id": "HH-01",
@@ -3260,7 +3269,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 293 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 294 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3275,7 +3284,7 @@
       "heading": "Ledgr’s own rules",
       "text": [
         "- 151 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 36 more are plain arithmetic on the other figures, such as a total.",
+        "- 37 more are plain arithmetic on the other figures, such as a total.",
         "- 75 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 373 pass and 17 are known to fail today."
       ]
     },
