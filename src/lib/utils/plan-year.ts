@@ -22,6 +22,11 @@ export function planYear(
     person: p.name,
     age: ageInYear(p.birthYear, year),
   }));
+  return planYearOf(year, ages);
+}
+
+/** A plan year from ages already worked out (an envelope's), labelled as `planYear` labels it. */
+export function planYearOf(year: number, ages: PlanYear["ages"]): PlanYear {
   const named = ages.map((a) => `${a.person} ${a.age}`).join(", ");
   return { year, ages, label: named ? `${year} (${named})` : String(year) };
 }

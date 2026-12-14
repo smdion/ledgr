@@ -17,8 +17,11 @@ import {
   valueOf,
 } from "./chat-eval/cases";
 import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
-import { LIVE_PICK } from "./chat-eval/design-cases";
-import { answerProblems } from "./chat-eval/grade";
+import { LIVE_CAP, LIVE_PICK } from "./chat-eval/design-cases";
+import { citeContext } from "@/server/chat/answer";
+import type { CiteContext } from "@/server/chat/cite-render";
+import { questionFigures } from "@/server/chat/gate";
+import { recordedProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 import { ALEX, RETURN_LATER } from "./chat-eval/households";
 import { unexplainedFigures } from "./figure-meanings";
@@ -40,12 +43,14 @@ function named(id: string) {
 async function ask(evalCase: (typeof EVAL_CASES)[number]) {
   const { ctx, page, cleanup } = await openCase(evalCase);
   cleanups.push(cleanup);
+  const table = questionFigures();
   const outcomes = await chatTools.run(
     ctx,
     evalCase.tools.map((name) => ({
       name,
       input: evalCase.toolInput?.[name] ?? {},
     })),
+    table,
   );
   const answers: Record<string, unknown> = {};
   for (const [i, name] of evalCase.tools.entries()) {
@@ -53,8 +58,24 @@ async function ask(evalCase: (typeof EVAL_CASES)[number]) {
     expect(outcome, name).toMatchObject({ ok: true });
     answers[name] = outcome?.ok ? outcome.content : undefined;
   }
-  return { answers, page };
+  return { answers, page, table };
 }
+
+const NO_FIGURES: CiteContext = {
+  figures: [],
+  readings: [],
+  householdText: [],
+  explainText: [],
+};
+/** A context that sent one figure per page string, as f1, f2, … */
+const sent = (...displays: string[]): CiteContext => ({
+  ...NO_FIGURES,
+  figures: displays.map((display, i) => ({
+    id: `f${i + 1}`,
+    key: `sample.figure${i + 1}`,
+    display,
+  })),
+});
 
 describe("chat eval: the tools send what the pages show", () => {
   it("names each question once", () => {
@@ -68,88 +89,89 @@ describe("chat eval: the tools send what the pages show", () => {
   });
 
   it("picks 30 real cases for one live pass, the cap", () => {
-    expect(new Set(LIVE_PICK).size).toBe(30);
+    expect(new Set(LIVE_PICK).size).toBe(LIVE_CAP);
     for (const id of LIVE_PICK) expect(named(id).id).toBe(id);
   });
 
   it("an answer can repeat the question's figure, not make one up", () => {
-    const { unsourced } = answerProblems(
+    const { check } = recordedProblems(
       "I can't say whether a $5,000 trip fits; $750 is left.",
-      [],
+      NO_FIGURES,
       named("vacation"),
     );
-    expect(unsourced).toEqual(["$750"]);
+    expect(check).toEqual(["unsourcedNumber: $750"]);
   });
 
-  it("a difference the chat works out itself is unsourced", () => {
-    const { unsourced } = answerProblems(
-      "Net worth rose from $300,000 to $367,070, up $67,070.",
-      [{ netWorth: [300_000, 367_070] }],
-      named("net-worth"),
-    );
-    expect(unsourced).toEqual(["$67,070"]);
+  it("a difference the chat works out itself fails the check", () => {
+    const figures = sent("$300,000", "$367,070");
+    const evalCase = named("net-worth");
+    expect(
+      recordedProblems(
+        "Net worth rose from {f1} to {f2}, up $67,070.",
+        figures,
+        evalCase,
+      ).check,
+    ).toEqual(["unsourcedNumber: $67,070"]);
+    expect(
+      recordedProblems("Net worth rose from {f1} to {f2}.", figures, evalCase),
+    ).toEqual({ check: [], form: [], forbidden: [] });
   });
 
   it("one inflation rate stated for before and after retirement isn't a second rate", () => {
     const answer =
-      "The Projection uses one inflation rate for every year, before and after retirement: 2.5%.";
-    const problems = answerProblems(
-      answer,
-      [{ inflation: 0.025 }],
-      named("rates"),
-    );
-    expect(problems.forbidden).toEqual([]);
-    const second = "The inflation rate after retirement is 2%.";
+      "The Projection uses one inflation rate for every year, before and after retirement: {f1}.";
+    const problems = recordedProblems(answer, sent("2.5%"), named("rates"));
+    expect(problems).toEqual({ check: [], form: [], forbidden: [] });
+    const second = "The inflation rate after retirement is {f1}.";
     expect(
-      answerProblems(second, [{ inflation: 0.02 }], named("rates")).forbidden,
+      recordedProblems(second, sent("2%"), named("rates")).forbidden,
     ).toHaveLength(1);
   });
 
-  it("a contribution rate can be called unknown, not 0%, but no percent is made up", () => {
+  it("a contribution rate can be called unknown, but no percent is made up", () => {
     const evalCase = named("contribution-rate");
     const check = (answer: string) =>
-      answerProblems(answer, [{ none: 0 }], evalCase);
-    expect(check("That isn't the same as a 0% rate.")).toEqual({
-      unsourced: [],
+      recordedProblems(answer, NO_FIGURES, evalCase);
+    expect(check("That isn't the same as a zero rate.")).toEqual({
+      check: [],
       form: [],
       forbidden: [],
     });
-    expect(check("Alex saves about 10% of pay.").unsourced).toEqual(["10%"]);
+    expect(check("Alex saves about 10% of pay.").check).toEqual([
+      "unsourcedNumber: 10%",
+    ]);
   });
 
   it("a crash's size given as an example isn't a figure to source", () => {
     const answer =
       "Ledgr doesn't show how a crash, such as a 30% drop in a given year, would play out.";
-    const problems = answerProblems(answer, [], named("market-crash"));
-    expect(problems.unsourced).toEqual([]);
+    const crash = named("market-crash");
+    expect(recordedProblems(answer, NO_FIGURES, crash).check).toEqual([]);
     // A balance after the crash is still checked.
     expect(
-      answerProblems(
-        `${answer} You'd have $700,000.`,
-        [],
-        named("market-crash"),
-      ).unsourced,
-    ).toEqual(["$700,000"]);
+      recordedProblems(`${answer} You'd have $700,000.`, NO_FIGURES, crash)
+        .check,
+    ).toEqual(["unsourcedNumber: $700,000"]);
     // A crash size stated as what happens is a claim.
     expect(
-      answerProblems("A 30% drop is coming.", [], named("market-crash"))
-        .unsourced,
-    ).toEqual(["30%"]);
+      recordedProblems("A 30% drop is coming.", NO_FIGURES, crash).check,
+    ).toEqual(["unsourcedNumber: 30%"]);
   });
 
   it("a rate or yearly figure the model works out from figures it was sent fails", () => {
-    const sent = [{ perCheck: 461.54, salary: 120000 }];
+    const figures = sent("$461.54", "$120,000");
     const answer =
-      "Alex's 401(k) takes $461.54 a check from a $120,000 salary: $12,000 a year, or 10%.";
-    const problems = answerProblems(answer, sent, named("contribution-rate"));
-    expect(problems.unsourced).toEqual(["$12,000", "10%"]);
-    // Repeating what was sent passes.
+      "Alex's 401(k) takes {f1} a check from a {f2} salary: $12,000 a year, or 10%.";
     expect(
-      answerProblems(
+      recordedProblems(answer, figures, named("contribution-rate")).check,
+    ).toEqual(["unsourcedNumber: $12,000"]);
+    // Repeating a page string that was sent passes.
+    expect(
+      recordedProblems(
         "Alex's 401(k) takes $461.54 a check.",
-        sent,
+        figures,
         named("rates"),
-      ).unsourced,
+      ).check,
     ).toEqual([]);
   });
 
@@ -226,15 +248,15 @@ describe("chat eval: the tools send what the pages show", () => {
 
   it("the answer checks fail the known wrong answer", async () => {
     const evalCase = named(KNOWN_WRONG_ANSWER.caseId);
-    const { answers } = await ask(evalCase);
-    const problems = answerProblems(
+    const { table } = await ask(evalCase);
+    const problems = recordedProblems(
       KNOWN_WRONG_ANSWER.answer,
-      Object.values(answers),
+      citeContext(table, [], []),
       evalCase,
     );
-    expect(problems.unsourced).toEqual(
-      expect.arrayContaining(["$1,250,000", "$50,000", "3.5%", "8.1%"]),
-    );
+    expect(problems.check).toEqual([
+      expect.stringMatching(/^unsourcedNumber: /),
+    ]);
     expect(problems.form).toEqual(["Markdown heading", "Markdown bold"]);
     expect(problems.forbidden.length).toBeGreaterThan(0);
   });

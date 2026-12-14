@@ -13,11 +13,17 @@ import {
 } from "@/server/readings/envelope";
 import { maskNumbers, shareable, type Untrusted } from "@/server/tools/privacy";
 
-/** Every figure one question has sent, by its id. */
-export type QuestionFigures = { byId: Map<FigureId, Figure> };
+/** Every figure one question has sent, by its id, and the envelopes as sent. */
+export type QuestionFigures = {
+  byId: Map<FigureId, Figure>;
+  envelopes: Envelope[];
+};
 
 /** An empty figure table for one question. */
-export const questionFigures = (): QuestionFigures => ({ byId: new Map() });
+export const questionFigures = (): QuestionFigures => ({
+  byId: new Map(),
+  envelopes: [],
+});
 
 const masked = ({ untrusted }: Untrusted): Untrusted => ({
   untrusted: maskNumbers(untrusted),
@@ -49,7 +55,7 @@ function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
   }));
   for (const figure of figures) table.byId.set(figure.id, figure);
   const { pageSays } = envelope;
-  return {
+  const sent: Envelope = {
     ...envelope,
     asOf: envelope.asOf && {
       year: envelope.asOf.year,
@@ -69,6 +75,8 @@ function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
     figures,
     notes: envelope.notes.map(masked),
   };
+  table.envelopes.push(sent);
+  return sent;
 }
 
 /** A tool result as it may leave for the model; call it in the question's call order. */

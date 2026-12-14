@@ -3,10 +3,15 @@
  *  the per-question tool-call cap it answers with what it has. */
 import type { ChatEffort } from "@/lib/config/chat-models";
 import { log } from "@/lib/logger";
-import { checkAnswer, logAnswerCheck } from "@/server/chat/answer-check";
+import {
+  citeContext,
+  questionCheck,
+  type CheckOutcome,
+} from "@/server/chat/answer";
 import { questionFigures } from "@/server/chat/gate";
+import { CHAT_INSTRUCTIONS } from "@/server/chat/instructions";
 import type { Context } from "@/server/trpc";
-import { GLOSSARY, householdContext, INSTRUCTIONS } from "./chat-prompt";
+import { GLOSSARY, householdContext, PAGE_LIST } from "./chat-prompt";
 import { explainLedgrTool } from "./explain-ledgr";
 import { chatTools } from "./index";
 import { maskedPieces, maskNumbers } from "./privacy";
@@ -105,17 +110,18 @@ const MAX_TOKENS = 64000;
 const EXPLAIN_CAP = 2;
 
 /**
- * The system prompt. Tools, the glossary and the instructions are the same
- * bytes on every request, so the breakpoint after the instructions caches
- * them together; the household's day and profiles come after it.
+ * The system prompt. Tools, the instructions, the glossary and the pages are the
+ * same bytes on every request, so the breakpoint after the pages caches them
+ * together; the household's day and profiles come after it.
  */
 function systemPrompt(household: {
   day: string;
   profiles: Record<string, string | null>;
 }): SystemBlock[] {
   return [
+    { type: "text", text: CHAT_INSTRUCTIONS },
     { type: "text", text: GLOSSARY },
-    { type: "text", text: INSTRUCTIONS, cache_control: CACHED },
+    { type: "text", text: PAGE_LIST, cache_control: CACHED },
     {
       type: "text",
       text: householdContext(household.day, household.profiles),
@@ -167,9 +173,9 @@ const explainCapReached: ToolOutcome = {
     "This question's explain_ledgr limit is reached. Use what it returned; the other tools still work.",
 };
 
-/** The thread's last answer, masked and checked (verdict logged, answer kept),
- *  or `declined` (a refusal or no text). `onText` gets each round's text as
- *  written, masked; `onDiscard` takes back a round that called a tool. */
+/** The thread's last answer, masked, rendered and checked (`check` says how), or
+ *  `declined` (a refusal or no text). `onText` gets text as it passes the check;
+ *  `onDiscard` takes back a round that called a tool or failed the check. */
 export async function answerQuestion<Block extends ReplyBlock>(input: {
   ctx: Context;
   model: ChatModel<Block>;
@@ -181,14 +187,18 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   onText?: (masked: string) => void;
   onDiscard?: () => void;
   signal?: AbortSignal;
-}): Promise<{ answer: string } | { declined: true }> {
+}): Promise<{ answer: string; check: CheckOutcome } | { declined: true }> {
   const { ctx, model, asks, toolCallCap, household } = input;
   const messages: ModelMessage<Block>[] = [...input.thread];
   const system = systemPrompt(household);
-  /** What the model is sent that an answer's figures can come from. */
-  const sent: unknown[] = [household.day];
   /** The question's figures: ids restart at f1 for each question. */
   const figures = questionFigures();
+  const asked = input.thread.flatMap((m) =>
+    m.role === "user" ? [m.content] : [],
+  );
+  /** explain_ledgr results: their numbers are general, never a figure. */
+  const explained: unknown[] = [];
+  const check = questionCheck(() => citeContext(figures, asked, explained));
   let calls = 0;
   let explains = 0;
   /** Whether a call fits its cap, counting it if so; explain calls have
@@ -202,7 +212,12 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
   for (;;) {
     const open = !stalled && calls < toolCallCap;
     input.signal?.throwIfAborted();
-    const onText = maskedPieces((masked) => input.onText?.(masked));
+    const onText = maskedPieces(
+      check.stream(
+        (text) => input.onText?.(text),
+        () => input.onDiscard?.(),
+      ),
+    );
     const reply = await model.create(
       {
         model: asks.id,
@@ -221,12 +236,18 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
     if (reply.stop_reason !== "tool_use" || !open || uses.length === 0) {
       const text = reply.stop_reason === "refusal" ? "" : textOf(reply.content);
       if (!text) return { declined: true };
-      const answer = maskNumbers(text);
-      const asked = input.thread.flatMap((m) =>
-        m.role === "user" ? [m.content] : [],
+      const judged = check.judge(
+        maskNumbers(text),
+        reply.stop_reason === "max_tokens",
       );
-      logAnswerCheck(checkAnswer({ answer, sent, asked }));
-      return { answer };
+      if ("answer" in judged)
+        return { answer: judged.answer, check: judged.outcome };
+      input.onDiscard?.();
+      messages.push(
+        { role: "assistant", content: reply.content },
+        { role: "user", content: judged.retry },
+      );
+      continue;
     }
     input.onDiscard?.();
     // A round runs a call, which a cap counts, or ends the calls.
@@ -238,7 +259,9 @@ export async function answerQuestion<Block extends ReplyBlock>(input: {
         ? explainCapReached
         : capReached;
     const outcomes = await chatTools.run(ctx, allowed, figures);
-    for (const outcome of outcomes) if (outcome.ok) sent.push(outcome.content);
+    for (const [i, outcome] of outcomes.entries())
+      if (outcome.ok && allowed[i]?.name === explainLedgrTool.name)
+        explained.push(outcome.content);
     let next = 0;
     messages.push(
       { role: "assistant", content: reply.content },

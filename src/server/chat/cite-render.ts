@@ -1,6 +1,8 @@
 /** The chat's answer renderer. The model cites a figure by id ("{f4}", "{f4:short}");
  *  this writes it as its page does, and its first mention adds every person's age to a
  *  plan year and the dollars to an amount. cite.ts checks what the model wrote itself. */
+import type { Dollars } from "@/lib/pure/readings/reading-state";
+import { formatDate } from "@/lib/utils/format";
 import type { PlanYear } from "@/lib/utils/plan-year";
 
 /** A figure the model can cite: its page string, its page's rounding, and what its first
@@ -13,7 +15,7 @@ export type CitableFigure = {
   short?: string;
   /** A plan-wide year; `display` is the year or a word for it ("today"). */
   planYear?: PlanYear;
-  dollars?: { today: true } | { yearOf: number } | null;
+  dollars?: Dollars;
 };
 
 /** A reading's answers by figure id; the leading one is cited first. */
@@ -137,11 +139,15 @@ function renderCite(
   }
   if (figure.dollars && !mentioned.amounts.has(figure.id)) {
     mentioned.amounts.add(figure.id);
-    const dollars =
-      "today" in figure.dollars ? "today's" : String(figure.dollars.yearOf);
-    written = `${written} in ${dollars} dollars`;
+    written = `${written} ${dollarsOf(figure.dollars)}`;
   }
   return written;
+}
+
+function dollarsOf(dollars: NonNullable<Dollars>): string {
+  if ("today" in dollars) return "in today's dollars";
+  if ("yearOf" in dollars) return `in ${dollars.yearOf} dollars`;
+  return `as recorded on ${formatDate(dollars.recordedOn, "medium")}`;
 }
 
 /** `text`'s parts up to `cut` as the reader sees them. */

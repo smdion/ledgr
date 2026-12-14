@@ -452,6 +452,9 @@ export const DESIGN_CASES: readonly EvalCase[] = [
   },
 ];
 
+/** The most cases one live pass asks. */
+export const LIVE_CAP = 30;
+
 /** The 30 for one live pass (the cap): a case per known failure, then the
  *  everyday cases that guard figures, routing and the plan verdict. Where a design case
  *  and an earlier one ask the same thing, the design case stands. */

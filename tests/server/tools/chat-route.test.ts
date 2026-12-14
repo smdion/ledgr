@@ -21,6 +21,7 @@ import {
   CHAT_STREAM_TYPE,
   type ChatStreamEvent,
 } from "@/lib/config/chat-stream";
+import { CUT_OFF_NOTE } from "@/server/chat/answer";
 import type { ChatModel, ModelRequest } from "@/server/tools/chat";
 import { seedStandardDataset, viewerSession } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
@@ -253,7 +254,7 @@ describe("POST /api/chat refuses, before counting a question", () => {
 describe("POST /api/chat answers", () => {
   it("with the model's text, sending the thread, the tools and the configured model", async () => {
     const { model, requests } = scriptedModel(
-      text("You spend $2,000 on Rent."),
+      text("Rent is your largest budget item."),
     );
     const { ask } = await route(model);
     const thread = [
@@ -263,7 +264,7 @@ describe("POST /api/chat answers", () => {
     ];
     expect(await ask({ messages: thread })).toEqual({
       status: 200,
-      body: { answer: "You spend $2,000 on Rent." },
+      body: { answer: "Rent is your largest budget item." },
     });
     expect(requests[0]).toMatchObject({
       model: "claude-sonnet-5-5",
@@ -276,9 +277,17 @@ describe("POST /api/chat answers", () => {
       system: [
         {
           type: "text",
+          text: expect.stringMatching(/^You answer a household's .*untrusted/s),
+        },
+        {
+          type: "text",
           text: expect.stringMatching(/^<glossary>\n.*- Retirement budget: /s),
         },
-        { type: "text", text: expect.stringContaining("untrusted") },
+        {
+          type: "text",
+          text: expect.stringMatching(/^Ledgr's pages:\n- Dashboard: /),
+          cache_control: { type: "ephemeral" },
+        },
         {
           type: "text",
           text: expect.stringMatching(
@@ -292,11 +301,13 @@ describe("POST /api/chat answers", () => {
   it("after running the tools it asks for as the signed-in person", async () => {
     const { model, requests } = scriptedModel(
       toolCalls("budget"),
-      text("Rent is $2,000 a month."),
+      text("The budget comes to {f1} a year."),
     );
     const { ask } = await route(model);
     expect((await ask(question)).body).toEqual({
-      answer: "Rent is $2,000 a month.",
+      answer: expect.stringMatching(
+        /^The budget comes to \$[\d,]+\.\d\d in today's dollars a year\.$/,
+      ),
     });
     expect(requests[1]?.messages.at(-1)).toEqual({
       role: "user",
@@ -335,8 +346,8 @@ describe("POST /api/chat answers", () => {
   it("with the same bytes up to the cache breakpoint for every question", async () => {
     const { model, requests } = scriptedModel(
       toolCalls("budget"),
-      text("Rent is $2,000 a month."),
-      text("Your take-home is $3,000."),
+      text("Rent is in the budget."),
+      text("Your take-home is on the Paycheck page."),
     );
     const { ask } = await route(model);
     await ask(question);
@@ -344,15 +355,16 @@ describe("POST /api/chat answers", () => {
       messages: [{ role: "user", content: "What do we take home a month?" }],
     });
     expect(requests).toHaveLength(3);
-    // Render order: tools, then system; the breakpoint ends system[1].
+    // Render order: tools, then system; the breakpoint ends system[2].
     const prefix = (r: ModelRequest) =>
-      JSON.stringify([r.tools, r.system.slice(0, 2)]);
+      JSON.stringify([r.tools, r.system.slice(0, 3)]);
     const first = requests[0];
     if (!first) throw new Error("no request");
     for (const request of requests) {
       expect(prefix(request)).toBe(prefix(first));
       expect(request.cache_control).toEqual({ type: "ephemeral" });
       expect(request.system.map((b) => b.cache_control)).toEqual([
+        undefined,
         undefined,
         { type: "ephemeral" },
         undefined,
@@ -367,7 +379,10 @@ describe("POST /api/chat answers", () => {
       cache_read_input_tokens: 9000,
       cache_creation_input_tokens: 0,
     };
-    const { model } = scriptedModel({ ...text("Rent is $2,000."), usage });
+    const { model } = scriptedModel({
+      ...text("Rent is in the budget."),
+      usage,
+    });
     const { ask } = await route(model);
     await ask(question);
     expect(log).toHaveBeenCalledWith("info", "chat_model_usage", {
@@ -378,30 +393,62 @@ describe("POST /api/chat answers", () => {
     });
   });
 
-  it("checking each answer's figures in shadow: the verdict is logged, the answer unchanged", async () => {
-    const answer = "Rent is $2,000, about 12% of pay.";
-    const { model } = scriptedModel(text(answer));
-    const { ask } = await route(model);
-    expect((await ask(question)).body).toEqual({ answer });
+  it("asking once for a new answer when a number isn't Ledgr's, naming it", async () => {
+    const { model, requests } = scriptedModel(
+      text("Rent is $2,000, about 12% of pay."),
+      text("Rent is in the budget."),
+    );
+    const { send } = await route(model);
+    const events = await eventsOf(await send(question));
+    expect(events.at(-1)).toEqual({
+      type: "answer",
+      answer: "Rent is in the budget.",
+    });
+    expect(events.some((e) => e.type === "discard")).toBe(true);
+    expect(requests[1]?.messages.slice(-2)).toEqual([
+      {
+        role: "assistant",
+        content: text("Rent is $2,000, about 12% of pay.").content,
+      },
+      {
+        role: "user",
+        content: expect.stringMatching(
+          /^Ledgr's answer check .*"\$2,000" isn't a figure Ledgr sent/,
+        ),
+      },
+    ]);
     expect(log).toHaveBeenCalledWith("info", "chat_answer_check", {
-      enforced: false,
+      attempt: 1,
       passed: false,
-      rules: ["unsourcedAmount", "unsourcedPercent"],
-      failures: 2,
+      rule: "unsourcedNumber",
+      keys: [],
     });
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/Rent|2,000|12%/);
   });
 
-  it("counting the household's day, which the model is sent, as a source", async () => {
-    const year = new Date().getFullYear();
-    const { model } = scriptedModel(text(`This is Ledgr's view in ${year}.`));
+  it("giving what Ledgr shows when the new answer fails too", async () => {
+    const { model, requests } = scriptedModel(
+      toolCalls("budget"),
+      text("Rent is $2,000."),
+      text("Rent is $2,100."),
+    );
     const { ask } = await route(model);
-    await ask(question);
-    expect(log).toHaveBeenCalledWith("info", "chat_answer_check", {
-      enforced: false,
-      passed: true,
-      rules: [],
-      failures: 0,
+    const { body } = await ask(question);
+    expect(requests).toHaveLength(3);
+    expect(JSON.stringify(body)).toMatch(
+      /^\{"answer":"I couldn't check my answer against Ledgr's figures/,
+    );
+    expect(JSON.stringify(body)).not.toMatch(/2,[01]00/);
+  });
+
+  it("saying an answer was cut off at the length cap", async () => {
+    const { model } = scriptedModel({
+      stop_reason: "max_tokens",
+      content: [{ type: "text", text: "Rent is in the budget, and" }],
+    });
+    const { ask } = await route(model);
+    expect((await ask(question)).body).toEqual({
+      answer: `Rent is in the budget, and\n\n${CUT_OFF_NOTE}`,
     });
   });
 
@@ -500,7 +547,7 @@ describe("POST /api/chat answers", () => {
 
 describe("POST /api/chat streams the reply as it is written", () => {
   it("in pieces, before the answer that replaces them", async () => {
-    const reply = "You spend $2,000 a month on Rent.";
+    const reply = "You spend the most each month on Rent, then on food.";
     const { model } = scriptedModel(text(reply));
     const { send } = await route(model);
     const response = await send(question);
@@ -537,14 +584,16 @@ describe("POST /api/chat streams the reply as it is written", () => {
     };
     const { model, requests } = scriptedModel(
       preamble,
-      text("Rent is $2,000."),
+      text("The budget comes to {f1} a year."),
     );
     const { send } = await route(model);
     const events = await eventsOf(await send(question));
     const types = events.map((e) => e.type);
     expect(types.filter((t) => t === "discard")).toHaveLength(1);
     const after = events.slice(types.indexOf("discard") + 1);
-    expect(shownAfter(after).at(-2)).toBe("Rent is $2,000.");
+    // Each cite is shown rendered, never as its id.
+    for (const shown of shownAfter(after)) expect(shown).not.toMatch(/\{|f1/);
+    expect(shownAfter(after).at(-2)).toMatch(/^The budget comes to \$[\d,]+/);
     // The model gets its own blocks back, unmasked and whole.
     expect(requests[1]?.messages.at(-2)).toEqual({
       role: "assistant",
@@ -660,11 +709,11 @@ describe("POST /api/chat with the household's stored setup", () => {
     await saveAnthropicConnection(rawDb, KEY);
     await upsertSetting(rawDb, "chat_model", "claude-sonnet-5-5");
     await upsertSetting(rawDb, "chat_daily_question_cap", 1);
-    const { model, requests } = scriptedModel(text("Rent is $2,000 a month."));
+    const { model, requests } = scriptedModel(text("Rent is in the budget."));
     claudeModel.mockReturnValue(model);
     expect(await post()).toEqual({
       status: 200,
-      body: { answer: "Rent is $2,000 a month." },
+      body: { answer: "Rent is in the budget." },
     });
     expect(claudeModel).toHaveBeenCalledWith(KEY);
     expect(requests[0]).toMatchObject({
@@ -672,7 +721,7 @@ describe("POST /api/chat with the household's stored setup", () => {
       output_config: { effort: "medium" },
     });
     // A fresh household has no Retirement or Budget profile.
-    expect(requests[0]?.system[2]?.text).toMatch(
+    expect(requests[0]?.system[3]?.text).toMatch(
       /retirement: none active;.*budget: none active\.$/,
     );
     expect((await post()).status).toBe(429);

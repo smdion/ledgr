@@ -1,8 +1,14 @@
-/** The chat eval's cheap checks on an answer's text, for the live run and for the recorded
- *  wrong answer: each figure it states comes from its tool results (the production answer
- *  check), its form fits the side panel, and no forbidden claim appears. */
-import { checkAnswer } from "@/server/chat/answer-check";
+/** The chat eval's cheap checks on an answer: how it passed the production answer check, its
+ *  form fits the side panel, and no forbidden claim appears. A recorded model answer goes
+ *  through the same check (src/server/chat/cite.ts) as a live one. */
+import { checkAnswer } from "@/server/chat/cite";
+import type { CiteContext } from "@/server/chat/cite-render";
 import type { EvalCase } from "./cases";
+
+type Graded = Pick<
+  EvalCase,
+  "maxWords" | "forbidden" | "questions" | "examples"
+>;
 
 /** What the side panel can't show, or a length past the prompt's. */
 function formProblems(answer: string, maxWords: number): string[] {
@@ -15,28 +21,39 @@ function formProblems(answer: string, maxWords: number): string[] {
   return problems;
 }
 
-/** Everything the cheap checks find wrong with one answer; empty when it passes. An answer
- *  can repeat a figure the person's own questions stated, and a figure inside one of the
- *  case's `examples` isn't checked against the tools. */
+/** Everything wrong with the answer the household is shown; `check` lists how the answer
+ *  check failed it (empty when it passed first time). */
 export function answerProblems(
-  answer: string,
-  toolResults: readonly unknown[],
-  evalCase: Pick<EvalCase, "maxWords" | "forbidden" | "questions" | "examples">,
+  shown: string,
+  check: readonly string[],
+  evalCase: Graded,
 ) {
-  const claims = (evalCase.examples ?? []).reduce(
-    (text, example) => text.split(example).join(" "),
-    answer,
-  );
-  const check = checkAnswer({
-    answer: claims,
-    sent: toolResults,
-    asked: evalCase.questions,
-  });
   return {
-    unsourced: check.failures.map((f) => f.figure),
-    form: formProblems(answer, evalCase.maxWords),
+    check: [...check],
+    form: formProblems(shown, evalCase.maxWords),
     forbidden: evalCase.forbidden
-      .filter((pattern) => pattern.test(answer))
+      .filter((pattern) => pattern.test(shown))
       .map(String),
   };
+}
+
+/** A recorded model answer through the production check, with the case's questions as the
+ *  household's text. A figure inside one of the case's `examples` isn't checked. */
+export function recordedProblems(
+  raw: string,
+  context: CiteContext,
+  evalCase: Graded,
+) {
+  const claims = (evalCase.examples ?? []).reduce(
+    (answer, example) => answer.split(example).join(" "),
+    raw,
+  );
+  const result = checkAnswer(claims, {
+    ...context,
+    householdText: [...context.householdText, ...evalCase.questions],
+  });
+  const check = result.ok
+    ? []
+    : [`${result.failure.rule}: ${result.failure.said}`];
+  return answerProblems(result.ok ? result.text : raw, check, evalCase);
 }
