@@ -3,6 +3,7 @@
  *  investments. Each names its made-up household, the tools that answer it, and the facts those
  *  tools must send: the seeded value, or what the page's own query shows. `must`, `mustNot` and `forbidden` judge the model's words in the opt-in live run. */
 import { expect } from "vitest";
+import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { yearlyRate, firstSpendingYear } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -70,8 +71,8 @@ export type EvalCase = {
 };
 
 /** The prompt's lengths, with room: about 120 words, about 400 for an assessment. */
-const SHORT = 250;
-const LONG = 500;
+export const SHORT = 250;
+export const LONG = 500;
 
 /** The plan input the Retirement page sends with no saved snapshot pick. */
 const PLAN = savedPlanInputOf(undefined);
@@ -109,7 +110,12 @@ async function projection(page: Page) {
 const inTodays = (nominal: number, year: number, firstYear: number) =>
   nominal / (1 + INFLATION) ** (year - firstYear);
 
-const text = (content: unknown) => JSON.stringify(content);
+export const text = (content: unknown) => JSON.stringify(content);
+
+/** The pages a case's `must` names are in the sidebar the model is told of. */
+export function pagesExist(...pages: (typeof LEDGR_PAGES)[number][]) {
+  for (const page of pages) expect(LEDGR_PAGES).toContain(page);
+}
 
 export const runSimulation = (page: Page) =>
   page.projection.computeSimulation(PLAN);

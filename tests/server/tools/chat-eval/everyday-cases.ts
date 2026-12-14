@@ -5,18 +5,22 @@
  *  checks the named pages exist. */
 import { expect } from "vitest";
 import { envelopeBreaks } from "../../../readings/contract";
-import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
 import {
   at,
   envelopeIn,
   EVAL_CASES,
   figureOf,
+  LONG,
+  pagesExist,
+  SHORT,
+  text,
   rows,
   runCoastFire,
   runSimulation,
   type EvalCase,
   type Evidence,
 } from "./cases";
+import { DESIGN_CASES } from "./design-cases";
 import {
   LAST_YEAR,
   LAST_YEAR_TAXES,
@@ -25,18 +29,8 @@ import {
   RETIREMENT_YEAR,
 } from "./households";
 
-const SHORT = 250;
-const LONG = 500;
-
 /** How an answer frames a setting the household chose as wrong. */
 const MISMATCH = /\b(?:mismatch(?:ed)?|optimistic)\b/i;
-
-const text = (content: unknown) => JSON.stringify(content);
-
-/** The pages a case's `must` names are in the sidebar the model is told of. */
-function pagesExist(...pages: (typeof LEDGR_PAGES)[number][]) {
-  for (const page of pages) expect(LEDGR_PAGES).toContain(page);
-}
 
 /** The net worth tool's row for a year. */
 function yearRow({ answers }: Evidence, year?: number) {
@@ -441,4 +435,5 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
 export const ALL_CASES: readonly EvalCase[] = [
   ...EVAL_CASES,
   ...EVERYDAY_CASES,
+  ...DESIGN_CASES,
 ];
