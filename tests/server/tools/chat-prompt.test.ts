@@ -5,6 +5,7 @@ import "../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { INSTRUCTIONS, pageList } from "@/server/tools/chat-prompt";
 import { chatTools } from "@/server/tools";
+import { PAGE_CONTENTS } from "@/lib/config/page-contents";
 import { READINGS } from "@/server/readings/registry";
 import { readingTool } from "@/server/tools/reading-tools";
 
@@ -43,6 +44,11 @@ describe("the chat's directions", () => {
     expect(INSTRUCTIONS).toMatch(
       /Raw Data is [^:]*: never send anyone there to look up spending/,
     );
+  });
+
+  it("leave Raw Data out of the page list the chat names, and Help keeps it", () => {
+    expect(pageList([]).split("\n")[0]).not.toContain("Raw Data");
+    expect(PAGE_CONTENTS.map(({ page }) => page)).toContain("Raw Data");
   });
 
   it("list what the chat can't read under each page that shows it, the report last", () => {

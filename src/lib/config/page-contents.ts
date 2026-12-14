@@ -246,6 +246,7 @@ export const PAGE_CONTENTS = [
     page: "Raw Data",
     shows: "An admin's read-only view of Ledgr's own database tables.",
     cards: [],
+    inChat: false,
   },
   {
     page: "Help",
@@ -257,7 +258,15 @@ export const PAGE_CONTENTS = [
   page: string;
   shows: string;
   cards: readonly string[];
+  /** False keeps the page out of the chat's page list; Help still shows it. */
+  inChat?: boolean;
 }[];
+
+/** The pages the chat names: every page but those flagged `inChat: false`. */
+const FLAGGED: readonly { page: LedgrPage; inChat?: boolean }[] = PAGE_CONTENTS;
+export const CHAT_PAGES: readonly LedgrPage[] = FLAGGED.filter(
+  (p) => p.inChat !== false,
+).map(({ page }) => page);
 
 /** A page's name as the sidebar and Help show it. */
 export type LedgrPage = (typeof PAGE_CONTENTS)[number]["page"];

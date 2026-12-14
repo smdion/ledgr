@@ -4,7 +4,7 @@ import readingGaps from "../../../readings-gaps.json";
 import docs from "./generated/chat-docs.json";
 import { untrusted, LABEL_LIMIT } from "./privacy";
 import {
-  PAGE_CONTENTS,
+  CHAT_PAGES,
   REPORT_PAGE,
   type LedgrPage,
 } from "@/lib/config/page-contents";
@@ -14,9 +14,7 @@ import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
 export const GLOSSARY = `<glossary>\n${docs.glossary}\n</glossary>`;
 
 /** The pages an answer can name (lib/config/page-contents.ts). */
-export const LEDGR_PAGES: readonly LedgrPage[] = PAGE_CONTENTS.map(
-  ({ page }) => page,
-);
+export const LEDGR_PAGES: readonly LedgrPage[] = CHAT_PAGES;
 
 type Gap = { page: string; alsoOn?: string[]; headline: string };
 
