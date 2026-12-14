@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**420 procedures across 30 routers.**
+**421 procedures across 30 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -303,6 +303,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.readings.getCoastFire`               | query    | `protectedProcedure` | `projection/readings.ts`                     | The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input, the server builds the saved plan's.                                                                                                                                                            |
 | `projection.readings.getEmergencyFund`           | query    | `protectedProcedure` | `projection/readings.ts`                     | Money to reach in an emergency: the emergency fund and its months, the savings goals, cash, and Retirement and Portfolio money apart. No page reads it yet.                                                                                                                            |
 | `projection.readings.getMerchantSpending`        | query    | `protectedProcedure` | `projection/readings.ts`                     | Spending at one merchant: the synced years, and older years fetched from the budget app from `fromYear` for this search alone, never stored.                                                                                                                                           |
+| `projection.readings.getNestEgg`                 | query    | `protectedProcedure` | `projection/readings.ts`                     | The nest egg at retirement and the end balance, as the hero and the Dashboard show them; never starts a run. With no input, the server builds the saved plan's.                                                                                                                        |
 | `projection.readings.getNetWorthHistory`         | query    | `protectedProcedure` | `projection/readings.ts`                     | Net worth at each year end with its changes, as the Trends page's Year-over-Year History shows them; `year` picks the year sent in full (default: the latest).                                                                                                                         |
 | `projection.readings.getPaycheck`                | query    | `protectedProcedure` | `projection/readings.ts`                     | Each person's paycheck and the household's tax under the active profiles, with each person's contributions per account, through payroll and outside it.                                                                                                                                |
 | `projection.readings.getPlanVerdict`             | query    | `protectedProcedure` | `projection/readings.ts`                     | The plan verdict reading: the Projection and the cached Simulation run against the one bar; never starts a run. With no input, the server builds the saved plan's.                                                                                                                     |

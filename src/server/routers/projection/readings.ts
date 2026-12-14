@@ -19,6 +19,7 @@ import {
   merchantSearchable,
 } from "@/lib/pure/budget/merchant-spend";
 import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
+import { nestEggReading } from "@/server/services/readings/nest-egg";
 import { paycheckReading } from "@/server/services/readings/paycheck";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
 import {
@@ -47,6 +48,11 @@ export const readingsRouter = createTRPCRouter({
     getPlanVerdict: protectedProcedure
       .input(planInputSchema.optional())
       .query(({ ctx, input }) => planVerdictReading(ctx, input)),
+    /** The nest egg at retirement and the end balance, as the hero and the Dashboard show them;
+     *  never starts a run. With no input, the server builds the saved plan's. */
+    getNestEgg: protectedProcedure
+      .input(planInputSchema.optional())
+      .query(({ ctx, input }) => nestEggReading(ctx, input)),
     /** One year as the Retirement page's chart reads it, in today's and nominal dollars; never
      *  starts a run. With no plan, the server builds the saved plan's. */
     getYear: protectedProcedure

@@ -53,11 +53,11 @@
     "src/components/dashboard/contributions-card.tsx": 556,
     "src/components/dashboard/linked-balance-card.tsx": 428,
     "src/components/dashboard/living-costs-card.tsx": 593,
-    "src/components/dashboard/retirement-card-figures.ts": 113,
+    "src/components/dashboard/retirement-card-figures.ts": 99,
     "src/components/dashboard/retirement-card-plan-rows.tsx": 52,
     "src/components/dashboard/retirement-card-rows.tsx": 87,
     "src/components/dashboard/retirement-card-stats.tsx": 195,
-    "src/components/dashboard/retirement-card.tsx": 167,
+    "src/components/dashboard/retirement-card.tsx": 164,
     "src/components/dashboard/savings-goals-card.tsx": 383,
     "src/components/debts/debts-card.tsx": 514,
     "src/components/debts/loan-form-fields.tsx": 262,
@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 340,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 331,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -747,7 +747,7 @@
       "ProjectionChart": 625
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 317
+      "ProjectionHeroKpis": 307
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 257

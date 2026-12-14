@@ -1,11 +1,7 @@
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
-import {
-  baselineNestEgg,
-  simulatedOrBaseline,
-} from "@/lib/pure/retirement/nest-egg-display";
 import type { RouterOutputs } from "@/lib/trpc";
+import { shownNestEgg } from "@/components/retirement-projection/shown-nest-egg";
 import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { sumBy } from "@/lib/utils/math";
 import { categoriesWithIrsLimit } from "@/lib/config/account-types";
@@ -26,8 +22,7 @@ export function retirementCardFigures(
       >["result"]
     >;
   },
-  simulationSummary:
-    RouterOutputs["projection"]["getSimulationSummary"] | undefined,
+  nestEgg: RouterOutputs["projection"]["readings"]["getNestEgg"] | undefined,
 ) {
   const { settings, irsGroupLimits, portfolioByTaxTypeByParentCat } = projected;
   const retirementResult = {
@@ -67,23 +62,14 @@ export function retirementCardFigures(
   // The household's limits, each shared limit counted once.
   const retLimits = sumBy(Object.values(irsGroupLimits), (v) => v);
   const yearsToRet = Math.max(0, retirementAge - currentAge);
-  const inflationRate = Number(settings.annualInflation);
   const sustainableWithdrawal = yearOneWithdrawal(retirementResult)?.today;
   // Already retired: the figure is today's, so the label says today's age.
   const nestEggAge = Math.max(retirementAge, currentAge);
-  // Simulated when the page has run one for these inputs, else the baseline.
-  const byYear = flatDeflator(years[0]?.year ?? 0, inflationRate);
-  const baseline = baselineNestEgg(years, nestEggAge);
-  const nestEgg = baseline
-    ? toTodaysDollars(baseline.nominal, baseline.year, byYear)
-    : portfolioTotal;
-  const nestEggDisplay = simulatedOrBaseline({
-    // Today's dollars, from the Simulation's own per-trial deflation.
-    bands: simulationSummary?.result?.todayBands,
-    baseline: nestEgg,
-    targetAge: nestEggAge,
-    personFiltered: false,
-  });
+  // The nest egg reading's, in today's dollars; with no row at that age, today's portfolio.
+  const atRetirement = nestEgg?.atRetirement;
+  const nestEggDisplay = atRetirement
+    ? shownNestEgg(atRetirement, "real", portfolioTotal)
+    : { kind: "baseline" as const, baseline: portfolioTotal };
   const totalWithMatch = annualContributions + employerContributions;
   const retirementBudget = projected.decumulationExpenses;
   const taxAdvSpace =

@@ -31,11 +31,6 @@
   },
   {
     "rule": "headlines-come-from-readings",
-    "from": "src/components/dashboard/retirement-card-figures.ts",
-    "to": "src/lib/pure/retirement/nest-egg-display.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
     "from": "src/components/plans/compare-plans.tsx",
     "to": "src/lib/pure/retirement/plan-outcome.ts"
   },

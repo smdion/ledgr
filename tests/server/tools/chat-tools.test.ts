@@ -38,6 +38,7 @@ import { unexplainedFigures } from "./figure-meanings";
 const TOOL_NAMES = [
   "retirement_verdict",
   "coast_fire",
+  "nest_egg",
   "retirement_withdrawal",
   "year_detail",
   "savings_rate",

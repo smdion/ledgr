@@ -89,8 +89,26 @@ vi.mock("@/lib/hooks/use-year-end-targeting", () => ({
 const milestoneInputsAre = (
   data: MockOutput<"milestones.computeInputs"> | undefined,
 ) => setQuery("milestones.computeInputs", data);
-const mcPeekIs = (data: MockOutput<"projection.getSimulationSummary">) =>
-  setQuery("projection.getSimulationSummary", data);
+/** The nest egg reading at 65 (2051): $500,000 at fixed returns, and once a run is cached
+ *  (`ranAt`), its today's `range`. */
+const nestEggIs = (
+  run: {
+    ranAt: string;
+    range?: { median: number; low: number; high: number };
+  } | null = null,
+) => {
+  const point = {
+    age: 65,
+    year: 2051,
+    baseline: { today: 500_000, nominal: 500_000 },
+    simulated: run?.range ? { today: run.range, nominal: run.range } : null,
+  };
+  setQuery("projection.readings.getNestEgg", {
+    simulated: run ? { ranAt: run.ranAt } : { absent: "notRun" },
+    atRetirement: point,
+    atEnd: point,
+  });
+};
 /** The Coast FIRE reading: Baseline's 2036 (age 50) until the Simulation has run. */
 const coastFireReadingIs = (
   data: Partial<MockOutput<"projection.readings.getCoastFire">> = {},
@@ -131,7 +149,7 @@ import { RetirementCard } from "@/components/dashboard/retirement-card";
 beforeEach(() => {
   resetTrpcMock();
   milestoneInputsAre(undefined);
-  mcPeekIs({ result: null });
+  nestEggIs();
   coastFireReadingIs();
   // A partial engine answer: only what the card reads.
   setQuery(
@@ -144,7 +162,7 @@ beforeEach(() => {
 
 describe("RetirementCard dashboard cache-peek features", () => {
   it("shows nothing extra when neither peek query has cached data", () => {
-    mcPeekIs({ result: null });
+    nestEggIs();
     coastFireReadingIs();
     render(<RetirementCard />);
     expect(screen.queryByText("Simulated success")).toBeNull();
@@ -152,10 +170,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
   });
 
   it("shows the MC confidence badge with a relative freshness label on a peek hit", () => {
-    mcPeekIs({
-      result: { successRate: 0.92, todayBands: [] },
-      computedAt: new Date().toISOString(),
-    });
+    nestEggIs({ ranAt: new Date().toISOString() });
     coastFireReadingIs();
     setQuery("projection.readings.getPlanVerdict", {
       baseline: { holds: true, failure: null, endYear: 2080 },
@@ -173,7 +188,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
   });
 
   it("shows the simulated Coast FIRE age next to the deterministic baseline", () => {
-    mcPeekIs({ result: null });
+    nestEggIs();
     coastFireReadingIs({
       leads: "simulated",
       verdict: { kind: "age", age: 55, sustainable: null },
@@ -255,19 +270,12 @@ describe("RetirementCard dashboard cache-peek features", () => {
 });
 
 describe("RetirementCard nest egg: simulated or baseline", () => {
-  it("shows the Retirement page's simulated median and range, baseline alongside", () => {
-    // Inflation 0 so today's $ = nominal for the baseline; the card reads
-    // the simulation's own today's-dollar bands (deflated per trial; the
-    // summary picks them: tests/routers/projection-coverage.test.ts).
-    engineData.settings.annualInflation = "0";
-    mcPeekIs({
-      result: {
-        successRate: 0.9,
-        todayBands: [
-          { age: 65, year: 2051, p25: 400000, p50: 620000, p75: 900000 },
-        ],
-      },
-      computedAt: new Date().toISOString(),
+  // The reading picks the figures (tests/pure/retirement/nest-egg-reading.test.ts); the card
+  // words its today's dollars.
+  it("shows the nest egg reading's simulated median and range, baseline alongside", () => {
+    nestEggIs({
+      ranAt: new Date().toISOString(),
+      range: { median: 620_000, low: 400_000, high: 900_000 },
     });
     coastFireReadingIs();
     render(<RetirementCard />);
@@ -275,11 +283,10 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
     expect(screen.getByText(/simulated median/)).toBeInTheDocument();
     expect(screen.getByText(/Range \$400,000\.00/)).toBeInTheDocument();
     expect(screen.getByText(/· Fixed-return plan:/)).toBeInTheDocument();
-    engineData.settings.annualInflation = "0.03";
   });
 
   it("without a simulation: the labelled baseline and a pointer to run one", () => {
-    mcPeekIs({ result: null });
+    nestEggIs();
     coastFireReadingIs();
     render(<RetirementCard />);
     expect(
@@ -295,35 +302,9 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
   });
 });
 
-describe("RetirementCard today's dollars", () => {
-  it("deflates the nest egg at the engine's inflation rate: a falling price level counts, and a rate past 20% is held at 20%", () => {
-    // $500,000 at 65, 25 years from 40: deflated by (1 + rate)^25.
-    const saved = engineData.result.projectionByYear;
-    engineData.result.projectionByYear = [
-      ...saved,
-      { ...(saved[0] as object), year: 2051, age: 65 },
-    ];
-    try {
-      for (const [stored, rate] of [
-        ["-0.02", -0.02],
-        ["0.3", 0.2],
-      ] as const) {
-        engineData.settings.annualInflation = stored;
-        const { unmount } = render(<RetirementCard />);
-        const today = formatCurrency(500_000 / (1 + rate) ** 25);
-        expect(screen.getByText(today)).toBeInTheDocument();
-        unmount();
-      }
-    } finally {
-      engineData.settings.annualInflation = "0.03";
-      engineData.result.projectionByYear = saved;
-    }
-  });
-});
-
 describe("RetirementCard scope", () => {
   it("counts Retirement accounts only, like the Retirement page", () => {
-    mcPeekIs({ result: null });
+    nestEggIs();
     coastFireReadingIs();
     const saved = engineData.result.projectionByYear;
     const savedSpecs = (engineData as Record<string, unknown>)
@@ -406,8 +387,7 @@ describe("RetirementCard scope", () => {
     ];
     engineData.settings.retirementAge = 65;
     render(<RetirementCard />);
-    // Nest egg: the Retirement 401k only (no inflation adjustment at age 65 = now).
-    expect(screen.getByText("$300,000.00")).toBeInTheDocument();
+    // The nest egg's scope is the reading's (tests/pure/retirement/nest-egg-reading.test.ts).
     // Contributions: the 401k and its match, not the Portfolio brokerage
     // ($12,000). The mocked settings make this a high-income household, so
     // the shared match switch leaves the match out of the headline.
@@ -420,7 +400,7 @@ describe("RetirementCard scope", () => {
   });
 
   it("counts a contribution with no stored parent as Retirement money", () => {
-    mcPeekIs({ result: null });
+    nestEggIs();
     coastFireReadingIs();
     const savedSpecs = (engineData as Record<string, unknown>)
       .contributionSpecs;
@@ -454,7 +434,7 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
   };
 
   it("uses Money Guy's liquid investments by default", () => {
-    mcPeekIs({ result: null });
+    nestEggIs();
     coastFireReadingIs();
     milestoneInputsAre({ checkpointSource: "moneyGuy", years: [now] });
     render(<RetirementCard />);

@@ -49,11 +49,13 @@ function RetirementCardImpl() {
   // Peek-only reads of the Simulation's cache, never a run; always re-read, so a run made on the
   // Retirement page shows here. The plan verdict words Duration and Simulated success.
   const peekOptions = { staleTime: 0, enabled: ready };
-  const { data: simulationSummary } =
-    trpc.projection.getSimulationSummary.useQuery(engineInput, peekOptions);
+  const nestEgg = trpc.projection.readings.getNestEgg.useQuery(
+    engineInput,
+    peekOptions,
+  );
   const { data: planVerdict } =
     trpc.projection.readings.getPlanVerdict.useQuery(engineInput, peekOptions);
-  const queries = [projection, gate, ...household.queries];
+  const queries = [projection, gate, nestEgg, ...household.queries];
   if (queryPending(queries) || household.highIncome === undefined)
     return <CardQueryBoundary title="Retirement" query={queries} />;
   if (data && "notConfigured" in data)
@@ -97,7 +99,7 @@ function RetirementCardImpl() {
     totalWithMatch,
     retirementBudget,
     taxAdvSpace,
-  } = retirementCardFigures(data, simulationSummary);
+  } = retirementCardFigures(data, nestEgg.data);
 
   return (
     <Card title="Retirement" href="/retirement">
@@ -135,12 +137,7 @@ function RetirementCardImpl() {
               coastFire.leads !== "none" &&
               renderCoastFireRow(coastFire)}
             <SimulatedSuccessRow reading={planVerdict} />
-            {renderLastRunRow(
-              simulationSummary,
-              coastFire && "ranAt" in coastFire.simulated
-                ? coastFire.simulated.ranAt
-                : null,
-            )}
+            {renderLastRunRow(nestEgg.data, coastFire)}
             <DurationRow endAge={endAge} reading={planVerdict} />
             <EngineWarnings warnings={coastFire?.notes ?? []} />
           </div>

@@ -12,9 +12,10 @@ import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import { simulationRateTone } from "@/lib/config/simulation-bar";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { usePlanVerdict } from "./use-plan-verdict";
+import { useNestEgg } from "./use-nest-egg";
 import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";
-import { KpiCard } from "./kpi-card";
+import { KpiCard, KpiSkeleton } from "./kpi-card";
 import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
@@ -27,6 +28,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     state.simulationQueryInput,
     state.mcQuery.dataUpdatedAt,
   );
+  const served = useNestEgg(state);
   // A truthy `state.result` implies engineSettings (use-projection-derived.ts).
   if (!state.result) return null;
 
@@ -54,7 +56,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         (yearRow) => yearRow.age === engineSettings.retirementAge,
       );
   const retPt = retYear ? getPersonYearTotals(retYear) : null;
-  // The engine's retirement money (baselineNestEgg, as the dashboard); a person filter shows theirs.
+  // The engine's retirement money (baselineNestEgg, as the reading); a person filter shows theirs.
   const household = baselineNestEgg(
     result.projectionByYear,
     alreadyRetired ? currentAge : engineSettings.retirementAge,
@@ -84,9 +86,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
     : null;
-  // One rule for simulated vs baseline (nest-egg-display.ts, shared with the dashboard): a
-  // person filter shows the baseline, since the Simulation is the whole household's.
-  const nestEggDisplay = simulatedOrBaseline({
+  // The nest egg reading words the main view (useNestEgg). Elsewhere: a person filter shows the
+  // baseline, since the Simulation is the whole household's.
+  const ownNestEgg = simulatedOrBaseline({
     bands: simulationBands,
     baseline: nestEgg,
     targetAge: alreadyRetired ? currentAge : engineSettings.retirementAge,
@@ -101,7 +103,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   const fixedName = fixedReturnLabel(viewSimulation);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
-  const endDisplay = simulatedOrBaseline({
+  const ownEnd = simulatedOrBaseline({
     bands: simulationBands,
     baseline: lastYear
       ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
@@ -110,6 +112,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
   });
+  const [nestEggDisplay, endDisplay] = served
+    ? [served.nestEgg, served.end]
+    : [ownNestEgg, ownEnd];
   // The Projection's half of the reading; a person filter shows that person's money instead.
   const planBaseline =
     verdict && "holds" in verdict.baseline ? verdict.baseline : null;
@@ -118,23 +123,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     : (planBaseline?.failure ?? null);
   const fundingPending = !isPersonFiltered && !planBaseline;
 
-  // MC loading — show skeleton instead of flashing deterministic cards
-  if (!simulation && simulationLoading) {
-    return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="border-subtle bg-surface-primary/40 min-h-[128px] animate-pulse rounded-lg border p-3"
-          >
-            <div className="bg-surface-strong/20 h-2.5 w-20 rounded" />
-            <div className="bg-surface-strong/20 mt-4 h-8 w-24 rounded" />
-            <div className="bg-surface-strong/20 mt-2 h-2 w-16 rounded" />
-          </div>
-        ))}
-      </div>
-    );
-  }
+  // A loading run shows the skeleton, never the fixed-return cards it will replace.
+  if (!simulation && simulationLoading) return <KpiSkeleton />;
 
   if (simulation) {
     const strategyGap = strategyStabilityGap(simulation);
@@ -201,6 +191,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
 
         {/* Card 3: Nest Egg at Retirement */}
         <KpiCard
+          reading="nestEgg"
           label={
             isPersonFiltered
               ? `${personFilterName}'s Nest Egg`
@@ -285,7 +276,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         }
       >
         <div className="text-primary text-xl font-bold tabular-nums">
-          {formatCurrency(nestEgg)}
+          {formatCurrency(nestEggDisplay.baseline)}
         </div>
         <div
           className="text-caption text-faint mt-1"

@@ -159,6 +159,7 @@ export const PAGE_CONTENTS = [
       "Portfolio Survival",
       "Coast FIRE",
       "Nest Egg at Retirement",
+      "End Balance",
       "Lifetime Income Stability",
       "Simulation Assumptions",
       "Withdrawal Strategy Comparison",

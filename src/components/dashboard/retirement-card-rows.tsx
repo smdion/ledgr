@@ -9,6 +9,8 @@ import { formatCurrency, formatRelativeTime } from "@/lib/utils/format";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 
+type Readings = RouterOutputs["projection"]["readings"];
+
 /** The fixed-return withdrawal row, with the active strategy's name. */
 export function renderWithdrawalRow(
   settings: Extract<
@@ -42,9 +44,7 @@ export function renderWithdrawalRow(
 }
 
 /** The Coast FIRE row: the Retirement card's headline, and the Simulation's own answer. */
-export function renderCoastFireRow(
-  reading: RouterOutputs["projection"]["readings"]["getCoastFire"],
-) {
+export function renderCoastFireRow(reading: Readings["getCoastFire"]) {
   return (
     <div className="flex justify-between">
       <span className="text-muted">
@@ -69,11 +69,11 @@ export function renderCoastFireRow(
 
 /** When the last simulation ran, when one has. */
 export function renderLastRunRow(
-  simulationPeek:
-    RouterOutputs["projection"]["getSimulationSummary"] | undefined,
-  coastFireRanAt: string | null | undefined,
+  nestEgg: Readings["getNestEgg"] | undefined,
+  coastFire: Readings["getCoastFire"] | undefined,
 ) {
-  const lastRunAt = [simulationPeek?.computedAt, coastFireRanAt]
+  const lastRunAt = [nestEgg?.simulated, coastFire?.simulated]
+    .map((run) => run && "ranAt" in run && run.ranAt)
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);

@@ -7,7 +7,7 @@
  * Strategy: mock useProjectionState return value and render each component with
  * representative state shapes. Verify correct text/elements appear.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { setQuery } from "../trpc-mock";
 import {
@@ -252,6 +252,67 @@ describe("ProjectionHeroKpis", () => {
     sustainableWithdrawal: 80000,
     firstOverflowAge: null,
   };
+
+  /** The nest egg reading the main view words: $1,000,000 at 65 at fixed returns, and once a run
+   *  is cached, its median $1,800,000 in today's dollars ($2,400,000 nominal). */
+  const nestEgg = (ran = false) => {
+    const range = (median: number) => ({ median, low: 1, high: 2 });
+    const point = {
+      age: 65,
+      year: 2055,
+      baseline: { today: 1_000_000, nominal: 1_300_000 },
+      simulated: ran
+        ? { today: range(1_800_000), nominal: range(2_400_000) }
+        : null,
+    };
+    setQuery("projection.readings.getNestEgg", {
+      simulated: ran ? { ranAt: RAN_AT } : { absent: "notRun" },
+      atRetirement: point,
+      atEnd: point,
+    });
+  };
+  const RAN_AT = "2026-12-13T11:48:00.000Z";
+  beforeEach(() => nestEgg());
+
+  it("words the main view's nest egg from the reading, in the page's dollars", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    const s = baseMockState({ result: minResult });
+    const { unmount } = render(<ProjectionHeroKpis state={s} />);
+    expect(screen.getByText("$1,000,000.00")).toBeInTheDocument();
+    unmount();
+    nestEgg(true);
+    const run = {
+      successRate: 0.9,
+      spendingStabilityRate: 0.9,
+      budgetStabilityRate: 0.9,
+      percentileBands: [],
+      distributions: { failureAge: null, terminalBalance: { median: 0 } },
+      medianEndBalance: 0,
+      worstCase: { p5EndBalance: 0 },
+      numTrials: 1000,
+      today: { percentileBands: [], terminalBalance: { median: 0 } },
+    };
+    const ranOn = (computedAt: string) => ({
+      ...s,
+      mcQuery: { data: { result: run }, error: null },
+      viewSimulation: { ...shown(run), inputs: { computedAt } },
+      simulationLoading: false,
+    });
+    const ran = ranOn(RAN_AT);
+    // A reading of another run than the page shows leaves the page's own figures.
+    const { unmount: other } = render(
+      <ProjectionHeroKpis state={ranOn("2026-12-13T12:00:00.000Z")} />,
+    );
+    expect(screen.queryByText("$1,800,000.00")).toBeNull();
+    other();
+    const { unmount: gone } = render(<ProjectionHeroKpis state={ran} />);
+    expect(screen.getAllByText("$1,800,000.00")).toHaveLength(2);
+    gone();
+    render(<ProjectionHeroKpis state={{ ...ran, dollarMode: "nominal" }} />);
+    expect(screen.getAllByText("$2,400,000.00")).toHaveLength(2);
+    expect(screen.getAllByText(/: \$1,300,000\.00/)).toHaveLength(2);
+  });
 
   /** The plan verdict reading with the Simulation half given (not run when none). */
   const verdict = (

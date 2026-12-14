@@ -239,6 +239,12 @@ export const PROCEDURES: BaselineProcedure[] = [
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
   { path: "projection.readings.getPlanVerdict", variant: "saved" },
+  // The nest egg and end balance from that run; and the saved plan's.
+  {
+    path: "projection.readings.getNestEgg",
+    input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
+  },
+  { path: "projection.readings.getNestEgg", variant: "saved" },
   // One year of the same plan, with that run; and the saved plan's.
   {
     path: "projection.readings.getYear",
