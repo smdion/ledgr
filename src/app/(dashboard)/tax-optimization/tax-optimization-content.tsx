@@ -155,7 +155,7 @@ export function TaxOptimizationContent() {
           {tab === "roth" ? (
             <RothExplorer selection={selection} />
           ) : (
-            <WithdrawalComparison selection={selection} />
+            <WithdrawalComparison selection={selection} people={meta.people} />
           )}
         </div>
       </div>

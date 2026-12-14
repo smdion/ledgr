@@ -13,6 +13,7 @@ import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { useConfirmApplyPlan, usePlans } from "@/lib/hooks/use-plans";
 import {
   PLAN_PROFILE_KINDS,
@@ -84,6 +85,9 @@ function PlanColumn({
   const result = projection.data?.result ?? null;
   // Null when no year spends: the figure is then missing, not $0.
   const yearOne = result && yearOneWithdrawal(result);
+  const run = projection.data;
+  const lasts =
+    run?.result && "people" in run ? moneyLasts(run.result, run.people) : null;
   const money = (v: number | null) =>
     v == null ? (budget.isLoading ? "…" : "—") : formatCurrency(v, 0);
 
@@ -146,8 +150,8 @@ function PlanColumn({
           </span>
         </FieldRow>
         <FieldRow label="Money lasts">
-          <span>
-            {result ? moneyLastsText(result) : projection.isLoading ? "…" : "—"}
+          <span title={lasts?.title}>
+            {lasts ? lasts.text : projection.isLoading ? "…" : "—"}
           </span>
         </FieldRow>
         {onApply && !inUse && (
@@ -252,12 +256,19 @@ export function ComparePlans() {
   );
 }
 
-/** How long the money lasts under a plan's projection. */
-function moneyLastsText(result: Parameters<typeof assessPlan>[0]) {
+/** How long the money lasts under a plan's projection; a last year shows every person's age
+ *  on hover. */
+function moneyLasts(
+  result: Parameters<typeof assessPlan>[0],
+  people: readonly PlanPerson[],
+) {
   const outcome = assessPlan(result);
-  return outcome.succeeded
-    ? "through the projection"
-    : outcome.failureReason === "depleted"
-      ? `to ${outcome.failureYear}`
-      : `falls short in ${outcome.failureYear}`;
+  if (outcome.succeeded) return { text: "through the projection" };
+  return {
+    text:
+      outcome.failureReason === "depleted"
+        ? `to ${outcome.failureYear}`
+        : `falls short in ${outcome.failureYear}`,
+    title: planYear(outcome.failureYear, people).label,
+  };
 }

@@ -171,6 +171,31 @@ describe("RothExplorer", () => {
 });
 
 describe("WithdrawalComparison", () => {
+  const PEOPLE = [
+    { name: "Alex", birthYear: 1980 },
+    { name: "Sam", birthYear: 1984 },
+  ];
+
+  it("a strategy that runs out names every person's age that year on hover", () => {
+    setQuery(COMPARE, {
+      baselineLabel: "Tax-optimized",
+      strategies: [
+        {
+          label: "Traditional first",
+          mode: "waterfall",
+          lifetimeTax: 120000,
+          terminalByTaxType: null,
+          failureYear: 2061,
+        },
+      ],
+    });
+    render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
+    expect(screen.getByText("yes — 2061")).toHaveAttribute(
+      "title",
+      "2061 (Alex 81, Sam 77)",
+    );
+  });
+
   it("renders the strategy matrix and marks the cheapest", () => {
     setQuery(COMPARE, {
       baselineLabel: "Tax-optimized",
@@ -203,7 +228,7 @@ describe("WithdrawalComparison", () => {
         },
       ],
     });
-    render(<WithdrawalComparison selection={{}} />);
+    render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
     expect(screen.getByText("Traditional first")).toBeInTheDocument();
     expect(screen.getByText("Tax-optimized")).toBeInTheDocument();
     expect(screen.getByText("lowest")).toBeInTheDocument();
@@ -248,7 +273,7 @@ describe("WithdrawalComparison", () => {
         },
       ],
     });
-    render(<WithdrawalComparison selection={{}} />);
+    render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
     expect(
       screen.getByText("(same as your current settings)"),
     ).toBeInTheDocument();
@@ -289,7 +314,7 @@ describe("WithdrawalComparison", () => {
         },
       ],
     });
-    render(<WithdrawalComparison selection={{}} />);
+    render(<WithdrawalComparison selection={{}} people={PEOPLE} />);
     expect(
       screen.queryByText("(same as your current settings)"),
     ).not.toBeInTheDocument();

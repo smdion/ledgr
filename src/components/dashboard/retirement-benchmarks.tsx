@@ -279,7 +279,10 @@ export function RetirementBenchmarks(props: {
     <div className="space-y-4">
       <Readiness {...props} />
       <Growth data={props.data} currentAge={props.currentAge} />
-      <RetirementBridge projection={props.data.result.projectionByYear} />
+      <RetirementBridge
+        projection={props.data.result.projectionByYear}
+        people={props.data.people}
+      />
     </div>
   );
 }

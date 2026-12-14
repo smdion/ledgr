@@ -54,6 +54,7 @@ function figures() {
   setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
   setQuery(PROJECTION, {
     result: { sustainableWithdrawal: 80000, projectionByYear: [] },
+    people: [],
   });
 }
 
@@ -131,6 +132,38 @@ describe("ComparePlans", () => {
     render(<ComparePlans />);
     expect(screen.getByText("$64,000")).toBeInTheDocument();
     expect(screen.queryByText("$80,000")).not.toBeInTheDocument();
+  });
+  it("a Plan that falls short names every person's age that year on hover", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
+    setQuery(PROJECTION, {
+      result: {
+        sustainableWithdrawal: 80000,
+        projectionByYear: [
+          {
+            year: 2050,
+            age: 70,
+            phase: "decumulation",
+            priceLevel: 1,
+            unmetNeedMaterial: true,
+          },
+        ],
+      },
+      people: [
+        { id: 1, name: "Alex", birthYear: 1980 },
+        { id: 2, name: "Sam", birthYear: 1984 },
+      ],
+    });
+    render(<ComparePlans />);
+    expect(screen.getByText("falls short in 2050")).toHaveAttribute(
+      "title",
+      "2050 (Alex 70, Sam 66)",
+    );
   });
   it("the Plan in use runs exactly the dashboard's projection (same cached run)", () => {
     // The earlier test's answers stay registered, as they did before.
