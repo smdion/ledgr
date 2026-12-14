@@ -1,7 +1,7 @@
 {
   "shell cold sql": 45,
   "shell cold engine": 0,
-  "/ cold sql": 430,
+  "/ cold sql": 416,
   "/ cold engine": 3,
   "/networth cold sql": 105,
   "/networth cold engine": 1,
@@ -71,7 +71,7 @@
   "/help cold engine": 0,
   "shell warm sql": 45,
   "shell warm engine": 0,
-  "/ warm sql": 344,
+  "/ warm sql": 330,
   "/ warm engine": 1,
   "/networth warm sql": 74,
   "/networth warm engine": 0,
