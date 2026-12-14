@@ -1,4 +1,5 @@
 import { formatCurrency } from "@/lib/utils/format";
+import { FIRST_YEAR_WITHDRAWAL_ROW } from "@/lib/config/display-labels";
 import type { OutcomeDistribution } from "./mc-simulation-types";
 import { AssumptionRow } from "./assumption-row";
 
@@ -29,9 +30,8 @@ export function OutcomeDistributionPanel({
               tip="Only 5% of scenarios end worse than this. If this is $0, a meaningful number of simulations fully depleted."
             />
             <AssumptionRow
-              label="Simulated Withdrawal Range (p25–p75)"
+              {...FIRST_YEAR_WITHDRAWAL_ROW}
               value={`${formatCurrency(outcomeDistribution.sustainableWithdrawalPV.p25)} – ${formatCurrency(outcomeDistribution.sustainableWithdrawalPV.p75)}`}
-              tip="25th–75th percentile range of annual withdrawals across all simulation trials, in today's purchasing power. Unlike the deterministic estimate, this accounts for market volatility, sequence-of-returns risk, and tax gross-up."
             />
             <div className="border-subtle mt-2 border-t pt-2">
               <div className="text-label text-muted mb-1.5 font-medium">
