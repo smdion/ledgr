@@ -25,7 +25,7 @@ import { calendarDateOf, type CalendarDate } from "@/lib/utils/calendar-date";
 import type { RequestScope } from "@/server/data/request-scope";
 import { cachedSpendGroups } from "@/server/services/budget/spend-groups";
 
-type Ctx = { db: Db; scope: Pick<RequestScope, "today" | "share"> };
+type Ctx = { db: Db; scope: Pick<RequestScope, "db" | "today" | "share"> };
 
 const FAILURE_BY_CODE: Partial<Record<BudgetApiErrorCode, OlderFailure>> = {
   auth: "reconnect",
@@ -66,14 +66,15 @@ export async function merchantSpendingReading(
   const from = transactionsCachedFrom(cache.fetchedAt);
   const earliest = oldestSearchYear(Number(ctx.scope.today.slice(0, 4)));
   const fromYear = input.fromYear && Math.max(input.fromYear, earliest);
+  const olderFrom = (year: number) => {
+    const run = () => fetchOlder(ctx.db, active, year);
+    // One fetch per app and year for the request: a chat turn's searches share it.
+    return ctx.db === ctx.scope.db
+      ? ctx.scope.share(`merchantSpending.older:${active}:${year}`, run)
+      : run();
+  };
   const older =
-    fromYear && `${fromYear}-01-01` < from
-      ? // One fetch per app and year for the request: a chat turn's searches share it.
-        await ctx.scope.share(
-          `merchantSpending.older:${active}:${fromYear}`,
-          () => fetchOlder(ctx.db, active, fromYear),
-        )
-      : null;
+    fromYear && `${fromYear}-01-01` < from ? await olderFrom(fromYear) : null;
   return merchantSpendingReadingOf({
     search: input.search,
     service: active,
