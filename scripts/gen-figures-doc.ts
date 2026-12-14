@@ -1,9 +1,9 @@
 /**
  * docs/FIGURES.md, built from the readings registry: where each figure on screen comes from.
  * One row per figure a registry reading sends (page, card, label, meaning, reading, its
- * CALCULATIONS.md row, its chat tool), then the readings the chat reads through hand-written
- * tools, then the gaps in readings-gaps.json. A registry figure without a CALCULATIONS.md row
- * that exists fails.
+ * CALCULATIONS.md row, its chat tool), then any reading a hand-written tool reads (no section
+ * when none does), then the gaps in readings-gaps.json. A registry figure without a
+ * CALCULATIONS.md row that exists fails.
  *
  *   pnpm docs:update  writes docs/FIGURES.md
  *   pnpm docs:verify  fails when it is stale

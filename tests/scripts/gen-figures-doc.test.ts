@@ -12,7 +12,7 @@ const lists = {
 };
 
 describe("figuresDoc", () => {
-  it("writes one row per registry figure, then the hand-written tools and the gaps", () => {
+  it("writes one row per registry figure, then a reading a hand-written tool reads, then the gaps", () => {
     const { text, problems } = figuresDoc({
       calculations,
       handWritten: ["projection.readings.getYear", null],

@@ -1,5 +1,5 @@
 /** The chat's tool registry: every tool the chat can call. The readings registry's tools come
- *  first; the rest are hand-written until each moves into the registry. */
+ *  first, then explain_ledgr, the one hand-written tool, which reads the docs and no query. */
 import { explainLedgrTool } from "./explain-ledgr";
 import { readingTools } from "./reading-tools";
 import { createToolRegistry } from "./registry";
