@@ -7,7 +7,7 @@ import {
 } from "@/lib/config/display-labels";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 import type { Meaning } from "@/server/tools/figures";
-import { RETIREMENT_MEANINGS as M } from "./retirement-projection";
+import { PLAN_SETTINGS_MEANINGS as M } from "./plan-settings";
 
 const SCOPE =
   "Retirement money only (Portfolio money left out), the same scope as the Retirement page's fixed-return plan and its Simulation.";
