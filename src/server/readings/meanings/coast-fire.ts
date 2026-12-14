@@ -1,6 +1,7 @@
 /** What each figure of the chat's Coast FIRE tool means, in the Retirement
  *  page's words. */
 import { THE_FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
+import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import type { Meaning } from "@/server/tools/figures";
 
 export const COAST_MEANINGS = {
@@ -43,7 +44,7 @@ export const COAST_MEANINGS = {
     calculation: "ENG-31",
   },
   sustainableWithdrawal: {
-    label: "Sustainable withdrawal (before tax), Coast FIRE run",
+    label: `${SUSTAINABLE_WITHDRAWAL_LABEL}, Coast FIRE run`,
     means: `Year 1's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. Given only when the plan has a year of withdrawals. Today's dollars.`,
     calculation: "ENG-30",
   },

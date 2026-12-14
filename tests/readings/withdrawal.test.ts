@@ -6,6 +6,8 @@
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
+import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
+import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import {
   withdrawalReadingOf,
   type WithdrawalBaseline,
@@ -52,6 +54,10 @@ const byKey = (envelope: Envelope) =>
   Object.fromEntries(envelope.figures.map((f) => [f.key, f]));
 
 describe("retirement_withdrawal meets the reading contract", () => {
+  it("names year 1's withdrawal as the Dashboard row does", () => {
+    expect(RETIREMENT_CARD_TEXT.withdrawal).toBe(SUSTAINABLE_WITHDRAWAL_LABEL);
+  });
+
   it("carries year 1's withdrawal and the Simulation's median as two leading answers", async () => {
     const envelope = await envelopeFor(
       withdrawalReadingOf(baseline("decumulation"), run),
@@ -75,7 +81,7 @@ describe("retirement_withdrawal meets the reading contract", () => {
         value: 32_000,
         display: "$32,000.00",
         dollars: { today: true },
-        label: "Sustainable withdrawal (before tax)",
+        label: SUSTAINABLE_WITHDRAWAL_LABEL,
       },
       "withdrawal.yearOneNominal": {
         value: 40_000,

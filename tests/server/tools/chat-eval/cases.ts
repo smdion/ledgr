@@ -5,6 +5,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
 import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
+import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { yearlyRate, firstSpendingYear } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -477,7 +478,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
       const sent = answers.retirement_withdrawal;
       expect(figureOf(sent, "withdrawal.yearOneNominal")).toMatchObject({
         value: result.sustainableWithdrawal,
-        label: "Sustainable withdrawal (before tax)",
+        label: SUSTAINABLE_WITHDRAWAL_LABEL,
         means: expect.stringContaining("Not a safe-withdrawal-rate figure"),
       });
     },

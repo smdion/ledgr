@@ -1,12 +1,10 @@
-// The dashboard Retirement card's words for the fixed-return figures, apart from the
+// The dashboard Retirement card's words for its retirement figures, apart from the
 // display-labels index so the other pages don't bundle them.
-import {
-  FIXED_RETURN_PLAN,
-  THE_FIXED_RETURN_PLAN,
-} from "./retirement-projection";
+import { THE_FIXED_RETURN_PLAN } from "./retirement-projection";
+import { SUSTAINABLE_WITHDRAWAL_LABEL } from "./withdrawal";
 
 export const RETIREMENT_CARD_TEXT = {
-  withdrawal: `Est. Withdrawal (${FIXED_RETURN_PLAN.toLowerCase()})`,
+  withdrawal: SUSTAINABLE_WITHDRAWAL_LABEL,
   withdrawalHelp: (strategy: string, varies: boolean) =>
     varies
       ? `${strategy} strategy — withdrawal varies year to year. This is your first retirement year's withdrawal in today's dollars: spending less Social Security, plus the tax on the withdrawal.`

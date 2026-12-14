@@ -1,5 +1,8 @@
 /** What each figure of the withdrawal reading means, in the Retirement page's words. */
-import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
+import {
+  SIMULATED_SPENDING_LABEL,
+  SUSTAINABLE_WITHDRAWAL_LABEL,
+} from "@/lib/config/display-labels/withdrawal";
 import type { Meaning } from "@/server/tools/figures";
 
 const YEAR_ONE =
@@ -7,12 +10,12 @@ const YEAR_ONE =
 
 export const WITHDRAWAL_MEANINGS = {
   yearOne: {
-    label: "Sustainable withdrawal (before tax)",
+    label: SUSTAINABLE_WITHDRAWAL_LABEL,
     means: `${YEAR_ONE} In today's dollars, deflated by that year's price level as the Retirement page does.`,
     calculation: "ENG-26",
   },
   yearOneNominal: {
-    label: "Sustainable withdrawal (before tax)",
+    label: SUSTAINABLE_WITHDRAWAL_LABEL,
     means: `${YEAR_ONE} In that year's dollars.`,
     calculation: "ENG-26",
   },

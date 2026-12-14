@@ -1,5 +1,10 @@
 // The withdrawal reading's words.
 
+/** The name of year 1's withdrawal from retirement accounts: the Dashboard row and the
+ *  withdrawal reading both read it. */
+export const SUSTAINABLE_WITHDRAWAL_LABEL =
+  "Sustainable withdrawal (before tax)";
+
 /** The name of the median of the Simulation's year 1 withdrawals: the report and the chat
  *  both read it. */
 export const SIMULATED_SPENDING_LABEL =
