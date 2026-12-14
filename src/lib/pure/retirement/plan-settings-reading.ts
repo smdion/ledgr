@@ -20,6 +20,7 @@ import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configur
 import { roundToCents } from "@/lib/utils/math";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
+import { budgetBuyingPower } from "./budget-buying-power";
 import { buildStrategyParams } from "./projection-settings";
 import { firstSpendingYear } from "./spending-years";
 
@@ -60,7 +61,7 @@ export type PlanSettingsBaseline = {
   | { result: null; notConfigured?: "no_return_rate" }
 );
 
-/** The Simulation's inputs, present whenever it is set up, run or not. */
+/** The Simulation's inputs, present whenever it is set up, run or not, and its cached run. */
 export type PlanSettingsPeek = {
   inputs: {
     /** The name the Simulation card shows for the preset. */
@@ -72,17 +73,35 @@ export type PlanSettingsPeek = {
     blendedVol: number;
     inflationRate: number;
     inflationRisk: { stdDev: number };
+    postRetirementInflationRate: number;
+    withdrawalStrategy: string;
   } | null;
+  /** The cached run; null or absent when it hasn't run. */
+  result?: { worstCase: { deepestCut: number | null } } | null;
   notConfigured?: SimulationNotConfigured;
 };
 
 /** The Simulation's settings: the preset, today's mix (each class's weight above 0), the
- *  blended return and volatility, inflation and its spread. */
-function simulationOf(inputs: NonNullable<PlanSettingsPeek["inputs"]>) {
+ *  blended return and volatility, inflation and its spread. Under a raise strategy, also the
+ *  Retirement budget's buying power in the plan's last year and, once run, the deepest cut. */
+function simulationOf(
+  inputs: NonNullable<PlanSettingsPeek["inputs"]>,
+  result: PlanSettingsPeek["result"],
+  /** The first retirement year that spends (as the budget's year 1) and the plan's last. */
+  span: { from?: { year: number }; to?: { year: number } },
+  people: readonly PlanPerson[],
+) {
   const mix = inputs.assetClasses.flatMap((c) => {
     const weight = inputs.currentAllocation[c.id];
     return weight !== undefined && weight > 0 ? [{ name: c.name, weight }] : [];
   });
+  // Other strategies grow spending by inflation or size it from the balance, not the budget.
+  const strategy = runningStrategyConfig(
+    runningStrategyKey(inputs.withdrawalStrategy),
+  );
+  const raises = strategy.spendingRule.laterYears === "raise";
+  const { from: retired, to: last } = span;
+  const raise = inputs.postRetirementInflationRate;
   return {
     presetLabel: inputs.presetLabel,
     returnCentre: inputs.returnCentre,
@@ -91,6 +110,24 @@ function simulationOf(inputs: NonNullable<PlanSettingsPeek["inputs"]>) {
     blendedVolatility: inputs.blendedVol,
     inflation: inputs.inflationRate,
     inflationSpread: inputs.inflationRisk.stdDev,
+    budgetBuyingPower:
+      raises && retired && last
+        ? {
+            share: budgetBuyingPower(
+              raise,
+              inputs.inflationRate,
+              last.year - retired.year,
+            ),
+            raise,
+            from: planYear(retired.year, people),
+            to: planYear(last.year, people),
+          }
+        : null,
+    cuts: !raises
+      ? null
+      : result
+        ? { strategy: strategy.label, deepest: result.worstCase.deepestCut }
+        : ("notRun" as const),
   };
 }
 
@@ -98,13 +135,21 @@ export function planSettingsReadingOf(
   baseline: PlanSettingsBaseline,
   peek: PlanSettingsPeek,
 ) {
-  const simulation = peek.inputs ? simulationOf(peek.inputs) : null;
+  const years = baseline.result?.projectionByYear ?? [];
+  const spends = firstSpendingYear(years);
+  const simulation = peek.inputs
+    ? simulationOf(
+        peek.inputs,
+        peek.result,
+        { from: spends, to: years.at(-1) },
+        baseline.result ? baseline.perPersonSettings : [],
+      )
+    : null;
   const simulationAbsent =
     !peek.inputs && peek.notConfigured
       ? { absent: "notConfigured" as const, why: peek.notConfigured }
       : null;
   const notes = [...(baseline.notes ?? []), ...(baseline.warnings ?? [])];
-  const years = baseline.result?.projectionByYear ?? [];
   const first = years[0];
   const common = {
     topic: "planSettings" as const,
@@ -127,7 +172,6 @@ export function planSettingsReadingOf(
   const strategy = runningStrategyConfig(strategyKey);
   const params = buildStrategyParams(settings)[strategyKey] ?? {};
   const raise = toNumberOrNull(settings.postRetirementInflation);
-  const spends = firstSpendingYear(years);
   const need = result.firstDecumulationYearStatedNeed;
   const deflator = flatDeflator(first.year, inflation);
   const budget =

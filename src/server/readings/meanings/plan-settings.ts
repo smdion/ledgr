@@ -151,6 +151,26 @@ export const PLAN_SETTINGS_MEANINGS = {
       "How much each trial's inflation varies around the plan's rate: its standard deviation a year.",
     calculation: "SIM-07",
   },
+  budgetBuyingPower: {
+    label: "Retirement budget's buying power at the end",
+    means:
+      "What the Retirement budget buys in the plan's last year, as a share of what it buys in the first retirement year that spends, in today's dollars. Under a strategy that raises spending each year, the budget grows by the Simulation's Spending raise while prices grow by the Simulation's inflation. A raise below inflation buys a little less each year. It shows what the raise alone does: a typed budget figure or a loan paid off changes the budget on its own.",
+    glossary: "Retirement budget",
+    calculation: "SIM-30",
+  },
+  budgetBuyingPowerYear: {
+    label: "Plan's last year",
+    means:
+      "The year the Retirement budget's buying power is read: the plan's last year.",
+    calculation: "SIM-30",
+  },
+  deepestCut: {
+    label: "Deepest cut in the worst 10% of runs",
+    means:
+      "How far the withdrawal strategy took spending below the Retirement budget at its lowest point, as a share of the budget: the median of that deepest cut over the tenth of Simulation runs that cut deepest. A year that runs short counts as the whole budget cut. A run that cuts spending but keeps money counts as a success.",
+    glossary: "Retirement budget",
+    calculation: "SIM-29",
+  },
 } satisfies Record<string, Meaning>;
 
 /** The two choices as the Retirement page's Returns control names them. */

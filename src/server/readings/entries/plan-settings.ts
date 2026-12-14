@@ -26,6 +26,7 @@ import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
 const SHOWN_ON = { page: "Retirement", card: "Simulation Assumptions" };
 const PROJECTION = { page: "Retirement", card: "Retirement Projection" };
 const RETURN_TABLE = { page: "Settings", card: "Return Rate Table" };
+const RECOMMENDATIONS = { page: "Recommendations", card: "What to do" };
 /** The Retirement page card whose Run button runs the Simulation. */
 const RUN_CARD = "Portfolio Survival";
 
@@ -38,9 +39,13 @@ const fixed = (
   shownOn: PROJECTION,
   ...extra,
 });
-const simulated = (meaning: FigureSpec["meaning"]): FigureSpec => ({
+const simulated = (
+  meaning: FigureSpec["meaning"],
+  extra: Partial<FigureSpec> = {},
+): FigureSpec => ({
   meaning,
   basis: "simulation",
+  ...extra,
 });
 
 const SPECS = {
@@ -72,6 +77,13 @@ const SPECS = {
   blendedVolatility: simulated(M.blendedVolatility),
   simulationInflation: simulated(M.simulationInflation),
   inflationSpread: simulated(M.inflationSpread),
+  budgetBuyingPower: simulated(M.budgetBuyingPower, {
+    shownOn: RECOMMENDATIONS,
+  }),
+  budgetBuyingPowerYear: simulated(M.budgetBuyingPowerYear, {
+    shownOn: RECOMMENDATIONS,
+  }),
+  deepestCut: simulated(M.deepestCut, { shownOn: RECOMMENDATIONS }),
 } satisfies Record<string, FigureSpec>;
 
 type F = FigureBuilder<keyof typeof SPECS>;
@@ -160,6 +172,22 @@ function fixedAnswer(f: F, x: Fixed): Answer {
   };
 }
 
+/** Under a raise strategy: the budget's buying power in the plan's last year, and the deepest
+ *  cut once the Simulation has run and a run spends. */
+function raiseFigures(f: F, s: NonNullable<Reading["simulation"]>) {
+  const power = s.budgetBuyingPower;
+  const cut = s.cuts && s.cuts !== "notRun" ? s.cuts.deepest : null;
+  return [
+    ...(power
+      ? [
+          f.rate("budgetBuyingPower", power.share),
+          f.year("budgetBuyingPowerYear", power.to),
+        ]
+      : []),
+    ...(cut === null ? [] : [f.rate("deepestCut", cut)]),
+  ];
+}
+
 function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
   return {
     basis: "simulation",
@@ -174,6 +202,7 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
       f.rateTenths("blendedVolatility", s.blendedVolatility),
       f.rateTenths("simulationInflation", s.inflation),
       f.rateTenths("inflationSpread", s.inflationSpread),
+      ...raiseFigures(f, s),
     ],
   };
 }
@@ -193,6 +222,15 @@ function planSettingsParts(r: Reading, f: F): EnvelopeParts {
       ...(r.simulationAbsent
         ? [simulationMissing(r.simulationAbsent, RUN_CARD)]
         : []),
+      ...(r.simulation?.cuts === "notRun"
+        ? [
+            {
+              ...simulationMissing({ absent: "notRun" }, RUN_CARD),
+              key: "deepestCut",
+              label: ledgr(M.deepestCut.label),
+            },
+          ]
+        : []),
     ],
     notes: r.notes,
   };
@@ -206,7 +244,7 @@ export const planSettings = defineReading({
   tool: {
     name: "plan_settings",
     answers:
-      "Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, what its returns centre on, mix, blended return, volatility and inflation spread. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.",
+      "Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, what its returns centre on, mix, blended return, volatility and inflation spread. Under a strategy that raises spending each year, it has what the Retirement budget buys in the plan's last year, and how far spending fell below the budget in the worst 10% of runs. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.",
     notFor:
       "It says nothing about whether the plan is on track (retirement_verdict does) or the nest egg (nest_egg does).",
     input: z.strictObject({}),

@@ -82,8 +82,25 @@ const peek: PlanSettingsPeek = {
     blendedVol: 0.11,
     inflationRate: 0.03,
     inflationRisk: { stdDev: 0.01 },
+    postRetirementInflationRate: 0.02,
+    withdrawalStrategy: "guyton_klinger",
   },
 };
+const ran: PlanSettingsPeek = {
+  ...peek,
+  result: { worstCase: { deepestCut: 0.384 } },
+};
+/** The baseline with a last plan year 25 years after the first retirement year. */
+const toEnd = {
+  ...baseline,
+  result: {
+    ...baseline.result,
+    projectionByYear: [
+      ...(baseline.result?.projectionByYear ?? []),
+      { year: 2056, age: 90, phase: "decumulation" },
+    ],
+  },
+} as unknown as PlanSettingsBaseline;
 
 const envelopeFor = async (reading: ReturnType<typeof planSettingsReadingOf>) =>
   (await shapedBy(tool, served(reading))) as Envelope;
@@ -182,6 +199,65 @@ describe("plan_settings meets the reading contract", () => {
     expect(envelopeBreaks(reading, envelope)).toEqual([]);
     expect(reading.notes).toEqual(["A setup note", "A Projection warning"]);
     expect(envelope.notes).toHaveLength(2);
+  });
+
+  it("under a raise strategy, carries the budget's buying power in the plan's last year", async () => {
+    const k = byKey(await envelopeFor(planSettingsReadingOf(toEnd, ran)));
+    // 25 years from 2031 to 2056 at a 2% raise under 3% inflation: (1.02 / 1.03)^25 = 0.78356.
+    expect(k["planSettings.budgetBuyingPower"]?.[0]).toMatchObject({
+      value: expect.closeTo(0.78356, 4) as number,
+      display: "78%",
+      shownOn: { page: "Recommendations", card: "What to do" },
+    });
+    expect(k["planSettings.budgetBuyingPowerYear"]?.[0]).toMatchObject({
+      value: 2056,
+      ages: [{ age: 90 }, { age: 87 }],
+    });
+  });
+
+  it("counts from the first retirement year that spends, as the budget's year 1", async () => {
+    // Retired on the last day of 2031 (nothing spent that year): from 2032, 24 years to 2056.
+    const lateRetire = {
+      ...toEnd,
+      result: {
+        ...toEnd.result,
+        projectionByYear: [
+          { year: 2026, age: 60, phase: "accumulation" },
+          { year: 2031, age: 65, phase: "decumulation", proRateFraction: 0 },
+          { year: 2032, age: 66, phase: "decumulation", proRateFraction: 1 },
+          { year: 2056, age: 90, phase: "decumulation", proRateFraction: 1 },
+        ],
+      },
+    } as unknown as PlanSettingsBaseline;
+    const reading = planSettingsReadingOf(lateRetire, ran);
+    expect(reading.simulation?.budgetBuyingPower).toMatchObject({
+      share: expect.closeTo((1.02 / 1.03) ** 24, 10) as number,
+      from: { year: 2032 },
+      to: { year: 2056 },
+    });
+    expect(reading.fixed?.budgetYearOne?.year).toBe(2032);
+  });
+
+  it("carries the deepest cut once run, and names the run when it hasn't", async () => {
+    const k = byKey(await envelopeFor(planSettingsReadingOf(toEnd, ran)));
+    expect(k["planSettings.deepestCut"]?.[0]?.display).toBe("38%");
+    const notRun = await envelopeFor(planSettingsReadingOf(toEnd, peek));
+    expect(byKey(notRun)["planSettings.deepestCut"]).toBeUndefined();
+    expect(notRun.missing.map((m) => [m.key, m.status])).toEqual([
+      ["deepestCut", "notRun"],
+    ]);
+  });
+
+  it("a strategy sized from the balance has neither figure, run or not", async () => {
+    const own = {
+      ...ran,
+      inputs: { ...ran.inputs!, withdrawalStrategy: "constant_percentage" },
+    };
+    const envelope = await envelopeFor(planSettingsReadingOf(toEnd, own));
+    const k = byKey(envelope);
+    expect(k["planSettings.budgetBuyingPower"]).toBeUndefined();
+    expect(k["planSettings.deepestCut"]).toBeUndefined();
+    expect(envelope.missing).toEqual([]);
   });
 
   it("with no return rate, names the Projection's setup only: the Simulation has no inputs", async () => {

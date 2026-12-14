@@ -2006,6 +2006,24 @@
         "gaps": "Wired in the Simulation, the strategy comparison and analysis (the page sends its choice; other callers read \"Your table\"), and Coast FIRE and its probes (always centred). Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate"
       },
       {
+        "id": "SIM-29",
+        "section": "Simulation",
+        "computes": "Deepest cut below the Retirement budget: each run's deepest cut, and their median in the tenth of runs that cut deepest",
+        "authority": "Ledgr's own rule (a run's cut is 1 less its lowest ratio of the strategy's spending to the budget, floored at 0; a year whose need went materially unmet reads 0, as the plan judge fails it; the tenth is rounded up, at least one run; the median of an even count is the mean of its middle two)",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Between the unmet years it reads the strategy's target spending, not spending delivered, against the budget grown by the spending raise (as SIM-11's \"vs budget\")"
+      },
+      {
+        "id": "SIM-30",
+        "section": "Simulation",
+        "computes": "The Retirement budget's buying power in the plan's last year, as a share of the first retirement year's, in today's dollars, under a strategy that raises spending each year",
+        "authority": "Arithmetic: ((1 + raise) / (1 + inflation))^years, the years from the first retirement year that spends (the Retirement budget's year 1, as ENG-23) to the plan's last; the Simulation's own inflation and spending raise, held to the engine's bounds",
+        "status": "Arithmetic",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "It shows what the raise alone does: a typed budget figure or a loan paid off moves the budget level, and the formula leaves them out. A trial's inflation shock moves the raise by the same amount, so a trial's yearly ratio differs slightly from the plan's"
+      },
+      {
         "id": "HH-01",
         "section": "Household math",
         "computes": "Amortization schedule",
@@ -3261,7 +3279,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 294 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 296 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3275,8 +3293,8 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 151 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 37 more are plain arithmetic on the other figures, such as a total.",
+        "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 38 more are plain arithmetic on the other figures, such as a total.",
         "- 75 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 373 pass and 17 are known to fail today."
       ]
     },
