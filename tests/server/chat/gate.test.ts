@@ -8,7 +8,7 @@ import type { RunState } from "@/lib/pure/readings/reading-state";
 import { planYear } from "@/lib/utils/plan-year";
 import { envelopeOf, type Envelope } from "@/server/readings/envelope";
 import { ledgr } from "@/server/readings/ledgr-text";
-import { gated, questionFigures } from "@/server/chat/gate";
+import { forModel, gated, questionFigures } from "@/server/chat/gate";
 const meaning = (label: string) => ({ label, means: `${label}, explained.` });
 const SPECS = {
   stop: { meaning: meaning("Stop year"), basis: "simulation" },
@@ -158,6 +158,26 @@ describe("the gate", () => {
       { kind: "person", name: { untrusted: "Sam [number hidden]" } },
       { kind: "joint", name: "Joint accounts" },
     ]);
+  });
+
+  it("shows the model each figure as its cite writes it, never a raw value or a unit field", () => {
+    const table = questionFigures();
+    const model = forModel(gated(sample(), table)) as Envelope;
+    const [stop, rate, balance] = model.figures;
+    expect(balance?.display).toBe("$1,240,000.00 in today's dollars");
+    expect(rate?.display).toBe("91%");
+    // A plan year's ages stay typed text the model reads wrapped, not inside Ledgr's string.
+    expect(stop?.display).toBe("2033");
+    expect(stop?.ages?.[1]?.person).toEqual({
+      untrusted: "Sam [number hidden]",
+    });
+    for (const figure of model.figures) {
+      expect(figure).not.toHaveProperty("value");
+      expect(figure).not.toHaveProperty("dollars");
+    }
+    // The check still reads the figure as sent.
+    expect(table.byId.get("f3")).toMatchObject({ value: 1240000 });
+    expect(forModel({ count: 2 })).toEqual({ count: 2 });
   });
 
   it("sends a tool that isn't on an envelope yet shareable", () => {

@@ -10,12 +10,18 @@ type Graded = Pick<
   "maxWords" | "forbidden" | "questions" | "examples"
 >;
 
-/** What the side panel can't show, or a length past the prompt's. */
+/** A cite's dollars followed by the same unit in the model's own words. */
+const DOUBLED_UNIT =
+  /\b(in today's dollars|in \d{4} dollars)[\s,]*(?:\1|in that year's own dollars)/i;
+
+/** What the side panel can't show, a unit written twice, or a length past the prompt's. */
 function formProblems(answer: string, maxWords: number): string[] {
   const problems: string[] = [];
   if (/^#{1,6}\s/m.test(answer)) problems.push("Markdown heading");
   if (answer.includes("**")) problems.push("Markdown bold");
   if (/^\s*\|.*\|\s*$/m.test(answer)) problems.push("Markdown table");
+  const doubled = DOUBLED_UNIT.exec(answer);
+  if (doubled) problems.push(`unit written twice: "${doubled[0]}"`);
   const words = answer.split(/\s+/).filter(Boolean).length;
   if (words > maxWords) problems.push(`${words} words, over ${maxWords}`);
   return problems;

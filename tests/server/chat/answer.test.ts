@@ -96,6 +96,27 @@ describe("citeContext", () => {
     });
   });
 
+  it("reads a year with no person's age as a plain figure, not a plan year", () => {
+    const table = questionFigures();
+    const SPEC = {
+      taxYear: { meaning: meaning("Tax year"), basis: "setting" },
+    } as const;
+    const where = { shownOn: { page: "Paycheck", card: "Sample" } };
+    const envelope = envelopeOf("pay", SPEC, where, (f) => ({
+      asOf: null,
+      answers: [
+        {
+          basis: "setting",
+          leads: true,
+          figures: [f.year("taxYear", planYear(2026, []))],
+        },
+      ],
+    }));
+    gated(envelope, table);
+    const context = citeContext(table, [], []);
+    expect(checkAnswer("Under the 2026 tax year.", context).ok).toBe(true);
+  });
+
   it("passes a number the household typed in the thread", () => {
     const context = citeContext(sentTable(), ["Can we spend $5,000?"], []);
     expect(checkAnswer("A $5,000 trip isn't a Ledgr figure.", context).ok).toBe(

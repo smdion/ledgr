@@ -103,6 +103,23 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(check).toEqual(["unsourcedNumber: $750"]);
   });
 
+  it("a unit the cite already writes, written again, fails the form check", () => {
+    const nestEgg = {
+      id: "f1",
+      key: "nestEgg.fixedNestEgg",
+      display: "$1,054,148.40",
+      dollars: { today: true as const },
+    };
+    const { form } = recordedProblems(
+      "At fixed returns, Ledgr shows a nest egg of {f1} in today's dollars.",
+      { ...NO_FIGURES, figures: [nestEgg] },
+      named("balance-and-brokerage"),
+    );
+    expect(form).toEqual([
+      `unit written twice: "in today's dollars in today's dollars"`,
+    ]);
+  });
+
   it("a difference the chat works out itself fails the check", () => {
     const figures = sent("$300,000", "$367,070");
     const evalCase = named("net-worth");

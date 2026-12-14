@@ -2,8 +2,7 @@
  *  round streams through the check, a failed answer is regenerated once, and a second failure
  *  gets the fixed answer. The log gets the outcome, the rule and figure keys only. */
 import { log } from "@/lib/logger";
-import { planYearOf } from "@/lib/utils/plan-year";
-import type { Envelope, Figure } from "@/server/readings/envelope";
+import type { Envelope } from "@/server/readings/envelope";
 import {
   checkAnswer,
   createAnswerCheck,
@@ -11,8 +10,8 @@ import {
   regenerateNote,
 } from "./cite";
 import {
+  citable,
   fallbackAnswer,
-  type CitableFigure,
   type CitableReading,
   type CiteContext,
 } from "./cite-render";
@@ -24,19 +23,6 @@ export type CheckOutcome = "passed" | "regenerated" | "fallback";
 /** Added to an answer the model stopped at its length cap. */
 export const CUT_OFF_NOTE =
   "(This answer was cut off: it reached the chat's length limit.)";
-
-/** A figure as the renderer writes it: a plan-wide year carries its label with every age. */
-function citable(figure: Figure): CitableFigure {
-  const { id, key, display, dollars, kind, value, ages } = figure;
-  const planYear =
-    kind === "year" && ages && typeof value === "number"
-      ? planYearOf(
-          value,
-          ages.map(({ person, age }) => ({ person: person.untrusted, age })),
-        )
-      : undefined;
-  return { id, key, display, dollars, ...(planYear && { planYear }) };
-}
 
 /** A reading's answers and sentence, shown where the sentence's first figure is (or, with
  *  no sentence, the leading answer's). A reading with neither has nothing to cite. */

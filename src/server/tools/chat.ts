@@ -8,7 +8,7 @@ import {
   questionCheck,
   type CheckOutcome,
 } from "@/server/chat/answer";
-import { questionFigures } from "@/server/chat/gate";
+import { forModel, questionFigures } from "@/server/chat/gate";
 import { CHAT_INSTRUCTIONS } from "@/server/chat/instructions";
 import type { Context } from "@/server/trpc";
 import { GLOSSARY, householdContext, PAGE_LIST } from "./chat-prompt";
@@ -157,7 +157,7 @@ function textOf(blocks: readonly ReplyBlock[]): string {
 function resultBlock(id: string, outcome: ToolOutcome): ToolResultBlock {
   const base = { type: "tool_result" as const, tool_use_id: id };
   return outcome.ok
-    ? { ...base, content: JSON.stringify(outcome.content) }
+    ? { ...base, content: JSON.stringify(forModel(outcome.content)) }
     : { ...base, content: outcome.error, is_error: true };
 }
 

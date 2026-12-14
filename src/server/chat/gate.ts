@@ -12,6 +12,7 @@ import {
   type PersonAge,
 } from "@/server/readings/envelope";
 import { maskNumbers, shareable, type Untrusted } from "@/server/tools/privacy";
+import { citable, withDollars } from "./cite-render";
 
 /** Every figure one question has sent, by its id, and the envelopes as sent. */
 export type QuestionFigures = {
@@ -30,6 +31,9 @@ const masked = ({ untrusted }: Untrusted): Untrusted => ({
 });
 const maskedAges = (ages: PersonAge[]) =>
   ages.map(({ person, age }) => ({ person: masked(person), age }));
+
+/** Envelopes `gated` returned: only these get the model's view. */
+const SENT = new WeakSet<object>();
 
 /** `envelope` numbered on from the question's last figure, its typed text masked again. */
 function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
@@ -76,7 +80,24 @@ function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
     notes: envelope.notes.map(masked),
   };
   table.envelopes.push(sent);
+  SENT.add(sent);
   return sent;
+}
+
+const wasSent = (value: unknown): value is Envelope =>
+  typeof value === "object" && value !== null && SENT.has(value);
+
+/** What the model reads of a gated result: each figure as its cite writes it, its unit in
+ *  one place, and no raw value. The check keeps the figure as sent. */
+export function forModel(content: unknown): unknown {
+  if (!wasSent(content)) return content;
+  return {
+    ...content,
+    figures: content.figures.map((figure) => {
+      const { value: _value, dollars: _dollars, ...rest } = figure;
+      return { ...rest, display: withDollars(citable(figure)) };
+    }),
+  };
 }
 
 /** A tool result as it may leave for the model; call it in the question's call order. */

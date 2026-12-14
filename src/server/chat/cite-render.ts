@@ -3,7 +3,8 @@
  *  plan year and the dollars to an amount. cite.ts checks what the model wrote itself. */
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
-import type { PlanYear } from "@/lib/utils/plan-year";
+import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
+import type { Figure } from "@/server/readings/envelope";
 
 /** A figure the model can cite: its page string, its page's rounding, and what its first
  *  mention adds. */
@@ -17,6 +18,25 @@ export type CitableFigure = {
   planYear?: PlanYear;
   dollars?: Dollars;
 };
+
+/** A figure as the renderer writes it: a year with every person's age is a plan year. */
+export function citable(figure: Figure): CitableFigure {
+  const { id, key, display, dollars, kind, value, ages } = figure;
+  const planYear =
+    kind === "year" && ages && ages.length > 0 && typeof value === "number"
+      ? planYearOf(
+          value,
+          ages.map(({ person, age }) => ({ person: person.untrusted, age })),
+        )
+      : undefined;
+  return { id, key, display, dollars, ...(planYear && { planYear }) };
+}
+
+/** An amount as a cite's first mention writes it: the page string and its dollars. */
+export const withDollars = (
+  { display, dollars }: CitableFigure,
+  written = display,
+): string => (dollars ? `${written} ${dollarsOf(dollars)}` : written);
 
 /** A reading's answers by figure id; the leading one is cited first. */
 export type CitableReading = {
@@ -139,7 +159,7 @@ function renderCite(
   }
   if (figure.dollars && !mentioned.amounts.has(figure.id)) {
     mentioned.amounts.add(figure.id);
-    written = `${written} ${dollarsOf(figure.dollars)}`;
+    written = withDollars(figure, written);
   }
   return written;
 }
