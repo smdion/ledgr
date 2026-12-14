@@ -6,7 +6,6 @@ import { mergeRouters } from "../../trpc";
 import { coastFireRouter } from "./coast-fire";
 import { coastFireProbeRouter } from "./coast-fire-probe";
 import { monteCarloRouter } from "./monte-carlo";
-import { monteCarloPeekRouter } from "./monte-carlo-peek";
 import { presetsRouter } from "./presets";
 import { readingsRouter } from "./readings";
 import { projectionMetadataRouter } from "./metadata";
@@ -25,7 +24,6 @@ export const projectionRouter = mergeRouters(
   coastFireRouter,
   coastFireProbeRouter,
   monteCarloRouter,
-  monteCarloPeekRouter,
   strategyRouter,
   stressTestRouter,
   presetsRouter,

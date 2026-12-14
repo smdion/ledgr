@@ -1037,11 +1037,11 @@ describe("projection router — computeSimulation", () => {
 });
 
 // ---------------------------------------------------------------------------
-// getSimulationSummary — the dashboard tile's slice of a cached run
+// The readings' peek of a cached run (read through getNestEgg)
 // ---------------------------------------------------------------------------
 
-describe("projection router — getSimulationSummary", () => {
-  it("returns the cached run's success rate, today's bands and run time, never running trials", async () => {
+describe("projection router — a reading's Simulation peek", () => {
+  it("reads the cached run and its run time, never running trials", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -1055,8 +1055,8 @@ describe("projection router — getSimulationSummary", () => {
         seed: 42,
       } as const;
       const runsBefore = mcRuns.count;
-      const empty = await caller.projection.getSimulationSummary(input);
-      expect(empty).toEqual({ result: null, computedAt: null });
+      const empty = await caller.projection.readings.getNestEgg(input);
+      expect(empty.run).toEqual({ status: "notRun" });
       expect(mcRuns.count).toBe(runsBefore);
 
       await caller.projection.computeSimulation(input);
@@ -1066,27 +1066,13 @@ describe("projection router — getSimulationSummary", () => {
         peekOnly: true,
       });
       assert(full.result && "simulationInputs" in full);
-      const peek = await caller.projection.getSimulationSummary(input);
+      const peek = await caller.projection.readings.getNestEgg(input);
       expect(mcRuns.count).toBe(runsBefore + 1);
-      expect(peek).toEqual({
-        result: {
-          successRate: full.result.successRate,
-          // Today's dollars (deflated per trial), not the nominal bands.
-          todayBands: full.result.today.percentileBands.map(
-            ({ age, year, p25, p50, p75 }) => ({ age, year, p25, p50, p75 }),
-          ),
-        },
-        computedAt: full.simulationInputs.computedAt,
+      expect(peek.run).toEqual({
+        status: "ran",
+        ranAt: full.simulationInputs.computedAt,
+        preset: "custom",
       });
-      expect(peek.result!.todayBands).not.toEqual(
-        full.result.percentileBands.map(({ age, year, p25, p50, p75 }) => ({
-          age,
-          year,
-          p25,
-          p50,
-          p75,
-        })),
-      );
     } finally {
       cleanup();
     }
@@ -1108,13 +1094,13 @@ describe("projection router — getSimulationSummary", () => {
       const input = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
       // The Retirement page's run at its saved preset.
       await caller.projection.computeSimulation({ ...input, preset: "custom" });
-      const peek = await caller.projection.getSimulationSummary(input);
-      expect(peek.result).not.toBeNull();
-      const atDefault = await caller.projection.getSimulationSummary({
+      const peek = await caller.projection.readings.getNestEgg(input);
+      expect(peek.run.status).toBe("ran");
+      const atDefault = await caller.projection.readings.getNestEgg({
         ...input,
         preset: DEFAULT_SIMULATION.preset,
       });
-      expect(atDefault.result).toBeNull();
+      expect(atDefault.run.status).not.toBe("ran");
     } finally {
       cleanup();
     }
@@ -1130,9 +1116,10 @@ describe("projection router — getSimulationSummary", () => {
           value: "newer-preset" as unknown as string,
         })
         .run();
-      await expect(
-        caller.projection.getSimulationSummary({ numTrials: 100 }),
-      ).resolves.toEqual({ result: null, computedAt: null });
+      const peek = await caller.projection.readings.getNestEgg({
+        numTrials: 100,
+      });
+      expect(peek.run.status).not.toBe("ran");
     } finally {
       cleanup();
     }
@@ -1142,7 +1129,7 @@ describe("projection router — getSimulationSummary", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       await expect(
-        caller.projection.getSimulationSummary({ numTrials: 5 }),
+        caller.projection.readings.getNestEgg({ numTrials: 5 }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     } finally {
       cleanup();

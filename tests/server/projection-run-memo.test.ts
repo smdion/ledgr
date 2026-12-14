@@ -16,6 +16,7 @@ import {
   vi,
 } from "vitest";
 import { createCallerFactory } from "@/server/trpc";
+import { sumBy } from "@/lib/utils/math";
 import {
   createReadMemo,
   invalidateRequestReads,
@@ -48,6 +49,11 @@ const loads = () => vi.mocked(fetchRetirementData).mock.calls.length;
 /** A page's projection queries and the input each sends. */
 type Call = [path: string, input: Record<string, unknown>];
 
+/** The loads one call makes with no memo: a reading reads the Projection and peeks the
+ *  Simulation, and each loads on its own. */
+const loadsAlone = (path: string) =>
+  path.startsWith("projection.readings.") ? 2 : 1;
+
 function pages(ids: SeededIds): Record<string, Call[]> {
   const selection = {
     contribution: ids.contributionProfile,
@@ -55,11 +61,11 @@ function pages(ids: SeededIds): Record<string, Call[]> {
   };
   const simulation = { selection, numTrials: 100, seed: 31 };
   return {
-    // The Retirement card: projection, Coast FIRE and its two peeks.
+    // The Retirement card: projection, Coast FIRE, the nest egg and Coast FIRE's peek.
     dashboard: [
       ["projection.computeProjection", { selection }],
       ["projection.computeCoastFire", { selection }],
-      ["projection.getSimulationSummary", simulation],
+      ["projection.readings.getNestEgg", simulation],
       ["projection.computeCoastFireSimulation", { selection, peekOnly: true }],
     ],
     retirement: [
@@ -68,7 +74,7 @@ function pages(ids: SeededIds): Record<string, Call[]> {
       ["projection.computeWithdrawalBracketOptimizer", { selection }],
       ["projection.computeProjection", { selection }],
       ["projection.computeSimulation", simulation],
-      ["projection.getSimulationSummary", simulation],
+      ["projection.readings.getNestEgg", simulation],
     ],
   };
 }
@@ -121,7 +127,7 @@ describe.each(REVIEWED_HOUSEHOLDS.map((h) => h.key))(
         const calls = pages(state.ids!)[page]!;
         const alone: unknown[] = [];
         for (const c of calls) alone.push(await call(state.harness!.caller, c));
-        expect(loads()).toBe(calls.length);
+        expect(loads()).toBe(sumBy(calls, ([path]) => loadsAlone(path)));
 
         vi.mocked(fetchRetirementData).mockClear();
         const batch = batchCaller();

@@ -30,7 +30,7 @@ import { computeMonteCarloProjection } from "@/server/services/simulation/monte-
 
 const share = fitsColumn(schema.glidePathAllocations.allocation);
 
-/** computeSimulation's input; the dashboard tile's peek reads it too (monte-carlo-peek.ts). */
+/** computeSimulation's input; the readings' plan input is built from it (readings.ts). */
 export const simulationInputSchema = z.strictObject({
   numTrials: z
     .number()

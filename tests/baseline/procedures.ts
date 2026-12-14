@@ -228,12 +228,8 @@ export const PROCEDURES: BaselineProcedure[] = [
     path: "projection.computeSimulation",
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
-  // After the run above, with its input: the dashboard tile's cache read.
-  {
-    path: "projection.getSimulationSummary",
-    input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
-  },
-  // The same cache read, weighed with the Projection; and the saved plan's, built on the server.
+  // After the run above, with its input: its cache read, weighed with the Projection; and the
+  // saved plan's, built on the server.
   {
     path: "projection.readings.getPlanVerdict",
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),

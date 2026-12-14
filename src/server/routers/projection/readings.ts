@@ -28,13 +28,20 @@ import {
 } from "@/server/services/readings/savings-rate";
 import { withdrawalReading } from "@/server/services/readings/withdrawal";
 import { yearReading } from "@/server/services/readings/year";
+import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { coastFireInputSchema } from "./coast-fire";
-import { peekInputSchema } from "./monte-carlo-peek";
+import { simulationInputSchema } from "./monte-carlo";
 
-// The Projection half has no rate-seeded year 1, so neither half takes one.
-const planInputSchema = peekInputSchema.omit({
-  rateSeededDecumulationYear1: true,
-});
+/** The Simulation query's input, less what a peek decides for itself; no preset reads the saved
+ *  one. The Projection half has no rate-seeded year 1, so neither half takes one. */
+const planInputSchema = simulationInputSchema
+  .omit({
+    peekOnly: true,
+    forceRefresh: true,
+    runId: true,
+    rateSeededDecumulationYear1: true,
+  })
+  .extend({ preset: z.enum(SIMULATION_PRESET_KEYS).optional() });
 
 export const readingsRouter = createTRPCRouter({
   readings: createTRPCRouter({

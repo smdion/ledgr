@@ -333,7 +333,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
         `${counts.lawPassingCases} pass and ${counts.lawExpectedFailures} are known to fail`,
       );
       expect(checks).toContain("Forecasts, not predictions");
-      const run = await page.projection.getSimulationSummary(PLAN);
+      const run = await page.projection.computeSimulation({
+        ...PLAN,
+        peekOnly: true,
+      });
       if (!run.result) throw new Error("the Simulation didn't run");
       const rate = run.result.successRate;
       const reading = await page.projection.readings.getPlanVerdict();
