@@ -115,7 +115,7 @@ export async function computeMonteCarloProjection(
   // Note: Coast FIRE scenario rendering goes through computeCoastFireSimulation (which returns
   // its final-probe mcResult for the chart), NOT this procedure with a coast flag.
   const engineInput = {
-    ...(await prepareEngineInput(ctx.db, payload, input)),
+    ...(await prepareEngineInput(ctx, payload, input)),
     rateSeededDecumulationYear1: input.rateSeededDecumulationYear1,
   };
 

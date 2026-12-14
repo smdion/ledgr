@@ -44,6 +44,13 @@ import { retirementRouter } from "@/server/routers/retirement";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
 import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { createRequestScope } from "@/server/data/request-scope";
+import type { Db } from "@/lib/db";
+
+const requestCtx = (db: Db) => ({
+  db,
+  scope: createRequestScope(db, new Date(), undefined),
+});
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -522,7 +529,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    const input = await prepareEngineInput(ctx.rawDb, payload!, {
+    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {
       decumulationDefaults: { withdrawalTaxPreference: {} },
     });
     expect(input.decumulationDefaults.withdrawalOrder).toEqual([
@@ -684,7 +691,7 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    const input = await prepareEngineInput(ctx.rawDb, payload!, {
+    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {
       decumulationDefaults: { withdrawalTaxPreference: {} },
     });
     expect(input.accumulationOverrides).toEqual([

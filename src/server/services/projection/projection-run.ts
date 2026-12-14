@@ -2,15 +2,12 @@
  *  input built from them ("Changes by year" and decumulation defaults). */
 
 import { z } from "zod/v4";
-import { eq } from "drizzle-orm";
 import { toNumber } from "@/lib/utils/numbers";
-import * as schema from "@/lib/db/schema";
 import {
   readStoredStrategy,
   unknownStrategyNotes,
 } from "@/lib/db/stored-strategy-key";
 import { readStoredValue } from "@/lib/db/stored-setting";
-import { readStoredShape, storedValueLog } from "@/lib/db/stored-shape";
 import { readStoredRoutingMode } from "@/lib/db/stored-routing-mode";
 import {
   accountCategoryEnum,
@@ -26,9 +23,8 @@ import {
 import { isRecord } from "@/lib/utils/is-record";
 import { isFraction } from "@/lib/utils/zod-fields";
 import {
-  CATEGORY_FIELDS,
-  readableSavedRows,
-  withKnownCategories,
+  loadSavedOverrideRows,
+  savedOverrides,
   type CategoryDrops,
 } from "@/server/services/projection/saved-override-rows";
 import type {
@@ -117,41 +113,6 @@ export const accumulationOverrideArraySchema = z.array(
   }),
 );
 
-/** The household's saved set of one kind, parsed after `withKnownCategories`
- *  (its drops in `drops`); a set its schema still refuses is logged once and
- *  read row by row, each refused part left out with a note (FALLBACKS). */
-async function savedOverrides<S extends z.ZodArray<z.ZodType>>(
-  db: Db,
-  overrideType: "accumulation" | "decumulation",
-  shape: S,
-  drops: CategoryDrops,
-): Promise<z.output<S> | []> {
-  const rows = await db
-    .select({ overrides: schema.projectionOverrides.overrides })
-    .from(schema.projectionOverrides)
-    .where(eq(schema.projectionOverrides.overrideType, overrideType));
-  const stored: unknown = rows[0]?.overrides ?? [];
-  const dropped: CategoryDrops = { notes: [], lumpSums: [] };
-  const known = Array.isArray(stored)
-    ? stored.map((row: unknown) =>
-        withKnownCategories(row, CATEGORY_FIELDS[overrideType], dropped),
-      )
-    : stored;
-  const read = readStoredShape(
-    known,
-    shape,
-    storedValueLog(`projection_overrides.${overrideType}`),
-  );
-  const value = read.fits ? read.value : known;
-  if (!Array.isArray(value)) return [];
-  drops.notes.push(...dropped.notes);
-  drops.lumpSums.push(...dropped.lumpSums);
-  // The parsed copy (unnamed keys stripped), as the engine has always had.
-  return shape.parse(
-    read.fits ? value : readableSavedRows(value, shape.element, drops.notes),
-  );
-}
-
 /** The Brokerage page's planned withdrawals (PlannedBrokerageWithdrawal),
  *  sent with its projection. */
 export const brokerageWithdrawalsSchema = z
@@ -170,7 +131,7 @@ export const brokerageWithdrawalsSchema = z
  *  strategy comparison too), as engine types: what the caller sent, else
  *  the household's saved sets (`savedOverrides`, its notes in `notes`). */
 export async function resolveProjectionOverrides(
-  db: Db,
+  { scope }: { scope: RequestScope },
   input: {
     accumulationOverrides?: z.infer<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.infer<typeof decumulationOverrideArraySchema>;
@@ -180,27 +141,30 @@ export async function resolveProjectionOverrides(
   accumulationOverrides: AccumulationOverride[];
   decumulationOverrides: DecumulationOverride[];
 }> {
-  // Each kind's drops apart, then in this order whichever read ends first.
   const kinds: [CategoryDrops, CategoryDrops] = [
     { notes: [], lumpSums: [] },
     { notes: [], lumpSums: [] },
   ];
-  const [accumulationOverrides, decumulationOverrides] = await Promise.all([
+  const rows =
+    input.accumulationOverrides && input.decumulationOverrides
+      ? []
+      : await scope.load(loadSavedOverrideRows);
+  const accumulationOverrides =
     input.accumulationOverrides ??
-      savedOverrides(
-        db,
-        "accumulation",
-        accumulationOverrideArraySchema,
-        kinds[0],
-      ),
+    savedOverrides(
+      rows,
+      "accumulation",
+      accumulationOverrideArraySchema,
+      kinds[0],
+    );
+  const decumulationOverrides =
     input.decumulationOverrides ??
-      savedOverrides(
-        db,
-        "decumulation",
-        decumulationOverrideArraySchema,
-        kinds[1],
-      ),
-  ]);
+    savedOverrides(
+      rows,
+      "decumulation",
+      decumulationOverrideArraySchema,
+      kinds[1],
+    );
   notes.push(
     ...kinds.flatMap((k) => k.notes),
     ...unknownLumpSumTargetNotes(kinds.flatMap((k) => k.lumpSums)),
@@ -368,7 +332,7 @@ export function setupNotes(
  * the input warnings name each saved account type they drop.
  */
 export async function prepareEngineInput<Base extends object>(
-  db: Db,
+  ctx: { scope: RequestScope },
   payload: {
     settings: Parameters<typeof buildDecumulationDefaults>[0];
     distributionTaxRates: Parameters<typeof buildDecumulationDefaults>[2];
@@ -386,7 +350,7 @@ export async function prepareEngineInput<Base extends object>(
     payload.distributionTaxRates,
     notes,
   );
-  const overrides = await resolveProjectionOverrides(db, input, notes);
+  const overrides = await resolveProjectionOverrides(ctx, input, notes);
   return {
     ...payload.baseEngineInput,
     ...inputWarningsWith(payload.baseEngineInput, notes),

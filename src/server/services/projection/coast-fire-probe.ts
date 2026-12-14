@@ -68,7 +68,7 @@ export async function computeCoastFireProbe(
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
 
-  const engineInput = await prepareEngineInput(ctx.db, payload, input);
+  const engineInput = await prepareEngineInput(ctx, payload, input);
 
   // Server-side range check against the RESOLVED engine input, not
   // just the client's own bounds — same domain findCoastFireAge's

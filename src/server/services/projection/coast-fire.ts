@@ -76,7 +76,7 @@ export async function computeCoastFireSimulation(
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
 
-  const engineInput = await prepareEngineInput(ctx.db, payload, input);
+  const engineInput = await prepareEngineInput(ctx, payload, input);
 
   // No preset or nothing to draw returns from: a state, not a verdict.
   if (simulation.notConfigured || !simulation.preset)

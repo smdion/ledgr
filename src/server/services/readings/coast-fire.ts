@@ -38,7 +38,7 @@ async function runBaseline(
         notConfigured: payload.notConfigured,
       },
     };
-  const engineInput = await prepareEngineInput(ctx.db, payload, input);
+  const engineInput = await prepareEngineInput(ctx, payload, input);
   return {
     answer: {
       // Its today's-dollar figures come from the run's own price level.

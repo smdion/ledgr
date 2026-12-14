@@ -64,7 +64,7 @@ export async function computeRelocationFiProjection(
   const {
     accumulationOverrides: dbAccumulationOverrides,
     decumulationOverrides: dbDecumulationOverrides,
-  } = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
+  } = await resolveProjectionOverrides(ctx, {}, settingNotes);
 
   const currentProfile = currentData.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,

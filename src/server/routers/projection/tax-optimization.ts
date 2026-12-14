@@ -85,7 +85,7 @@ async function runProjection(
   if (payload.notConfigured) return payload.notConfigured;
 
   const { distributionTaxRates } = payload;
-  const resolved = await prepareEngineInput(ctx.db, payload, input);
+  const resolved = await prepareEngineInput(ctx, payload, input);
   const engineInput = {
     ...resolved,
     // The what-if's fields win over the saved rows' (a saved later-year

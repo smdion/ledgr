@@ -62,7 +62,7 @@ export async function computeStrategyComparison(
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
   const settingNotes: string[] = [];
-  const saved = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
+  const saved = await resolveProjectionOverrides(ctx, {}, settingNotes);
   const [{ payload }, simulation] = await Promise.all([
     prepareProjectionRun(ctx, {
       selection: input?.selection,
@@ -268,7 +268,7 @@ export async function analyzeStrategy(
 ) {
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
-  const saved = await resolveProjectionOverrides(ctx.db, {});
+  const saved = await resolveProjectionOverrides(ctx, {});
   const [{ profiles, data, payload }, simulation] = await Promise.all([
     prepareProjectionRun(ctx, {
       selection: input?.selection,

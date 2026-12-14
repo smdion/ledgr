@@ -16,9 +16,21 @@ import {
   resolveProjectionOverrides,
 } from "@/server/services/projection/projection-run";
 import { retirementRouter } from "@/server/routers/retirement";
+import {
+  createReadMemo,
+  createRequestScope,
+  type ReadMemo,
+} from "@/server/data/request-scope";
+import type { Db } from "@/lib/db";
 
 const createTestCaller = createTestCallerFor({
   retirement: retirementRouter,
+});
+
+/** A call's db and scope, as a procedure gets them (no memo: every read runs). */
+const requestCtx = (db: Db, memo?: ReadMemo) => ({
+  db,
+  scope: createRequestScope(db, new Date(), undefined, memo),
 });
 
 const SETTINGS = {
@@ -56,7 +68,7 @@ describe("prepareEngineInput", () => {
   afterAll(() => ctx.cleanup());
 
   it("spreads the base, then the resolved defaults, then both override lists", async () => {
-    const out = await prepareEngineInput(ctx.rawDb, payload, {
+    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
       decumulationDefaults: NO_CLIENT,
     });
     expect(Object.keys(out)).toEqual([
@@ -72,7 +84,7 @@ describe("prepareEngineInput", () => {
   });
 
   it("reads the saved rows when the caller sends none", async () => {
-    const out = await prepareEngineInput(ctx.rawDb, payload, {
+    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
       decumulationDefaults: NO_CLIENT,
     });
     expect(out.accumulationOverrides).toEqual(SAVED);
@@ -85,7 +97,7 @@ describe("prepareEngineInput", () => {
       withdrawalRoutingMode: "percentage" as const,
       withdrawalTaxPreference: {},
     };
-    const out = await prepareEngineInput(ctx.rawDb, payload, {
+    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
       decumulationDefaults: client,
       accumulationOverrides: sent,
     });
@@ -97,7 +109,7 @@ describe("prepareEngineInput", () => {
     const brokerageWithdrawals = [
       { id: "w", year: 2030, amount: 20_000, label: "Invented" },
     ];
-    const out = await prepareEngineInput(ctx.rawDb, payload, {
+    const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {
       decumulationDefaults: NO_CLIENT,
       brokerageWithdrawals,
     });
@@ -176,7 +188,7 @@ describe('the saved "Changes by year" with per-category fields', () => {
         overrides: decumulation,
       });
       const out = await prepareEngineInput(
-        ctx.rawDb,
+        requestCtx(ctx.rawDb),
         {
           settings: SETTINGS,
           distributionTaxRates: RATES,
@@ -209,8 +221,8 @@ describe("resolveProjectionOverrides", () => {
         overrideType: "accumulation",
         overrides: SAVED,
       });
-      const first = await resolveProjectionOverrides(ctx.rawDb, {});
-      await resolveProjectionOverrides(ctx.rawDb, {});
+      const first = await resolveProjectionOverrides(requestCtx(ctx.rawDb), {});
+      await resolveProjectionOverrides(requestCtx(ctx.rawDb), {});
       expect(first).toEqual({
         accumulationOverrides: SAVED,
         decumulationOverrides: [],
@@ -264,7 +276,11 @@ describe("resolveProjectionOverrides, one refused part of a saved set", () => {
         })
         .run();
       const notes: string[] = [];
-      const read = await resolveProjectionOverrides(ctx.rawDb, {}, notes);
+      const read = await resolveProjectionOverrides(
+        requestCtx(ctx.rawDb),
+        {},
+        notes,
+      );
       expect(read.decumulationOverrides).toEqual([
         { year: 2040, rothConversionTarget: 0.1 },
         { year: 2041 },
@@ -305,7 +321,11 @@ describe("resolveProjectionOverrides, one refused part of a saved accumulation s
         })
         .run();
       const notes: string[] = [];
-      const read = await resolveProjectionOverrides(ctx.rawDb, {}, notes);
+      const read = await resolveProjectionOverrides(
+        requestCtx(ctx.rawDb),
+        {},
+        notes,
+      );
       expect(read.accumulationOverrides).toEqual([
         { year: 2031, accountSplits: { "401k": 1 } },
         { year: 2033, contributionRate: 0.2 },
@@ -314,6 +334,29 @@ describe("resolveProjectionOverrides, one refused part of a saved accumulation s
         expect.stringMatching(/2031.*routing mode.*"x"/),
         expect.stringMatching(/"reset":"yes".*its year, or its reset/),
       ]);
+    } finally {
+      vi.restoreAllMocks();
+      ctx.cleanup();
+    }
+  });
+});
+
+describe("resolveProjectionOverrides, one request", () => {
+  it("reads each saved set once however many plan readings resolve it", async () => {
+    const ctx = await createTestCaller();
+    try {
+      await ctx.caller.retirement.projectionOverrides.save({
+        overrideType: "accumulation",
+        overrides: SAVED,
+      });
+      const request = requestCtx(ctx.rawDb, createReadMemo());
+      const select = vi.spyOn(ctx.rawDb, "select");
+      const first = await resolveProjectionOverrides(request, {});
+      const second = await resolveProjectionOverrides(request, {});
+      // One read for both kinds, not one per kind and call.
+      expect(select).toHaveBeenCalledTimes(1);
+      expect(second).toEqual(first);
+      expect(first.accumulationOverrides).toEqual(SAVED);
     } finally {
       vi.restoreAllMocks();
       ctx.cleanup();

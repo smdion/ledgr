@@ -38,7 +38,7 @@ export const stressTestRouter = createTRPCRouter({
 
       // The shared builder resolves the household's real routing, RMD/QCD and
       // strategy settings; each stress scenario overrides only `withdrawalRate`.
-      const resolved = await prepareEngineInput(ctx.db, payload, {
+      const resolved = await prepareEngineInput(ctx, payload, {
         decumulationDefaults: { withdrawalTaxPreference: {} },
       });
       const scenarios = runStressTestScenarios({

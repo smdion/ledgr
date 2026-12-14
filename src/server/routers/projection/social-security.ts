@@ -64,7 +64,7 @@ export const socialSecurityRouter = createTRPCRouter({
       }
 
       const { perPersonSettings } = payload;
-      const engineInput = await prepareEngineInput(ctx.db, payload, input);
+      const engineInput = await prepareEngineInput(ctx, payload, input);
 
       // Multi-person: rebuild every candidate's FULL entries array via the shared helper,
       // since spousal top-ups depend on this person's claiming age. Single-person uses
