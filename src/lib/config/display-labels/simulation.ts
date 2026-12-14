@@ -20,7 +20,7 @@ export const OUTCOME_DISTRIBUTION = {
     `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
   withdrawalRow: {
     label: "First retirement year's withdrawal (p25–p75, today's $)",
-    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts at the same figure.",
+    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts from your budget.",
   },
 } as const;
 
