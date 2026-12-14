@@ -19,8 +19,9 @@ import {
 import { ALL_CASES, EVERYDAY_CASES } from "./chat-eval/everyday-cases";
 import { LIVE_CAP, LIVE_PICK } from "./chat-eval/design-cases";
 import { citeContext } from "@/server/chat/answer";
+import { checkAnswer } from "@/server/chat/cite";
 import type { CiteContext } from "@/server/chat/cite-render";
-import { questionFigures } from "@/server/chat/gate";
+import { questionFigures, type QuestionFigures } from "@/server/chat/gate";
 import { recordedProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 import { ALEX, RETURN_LATER } from "./chat-eval/households";
@@ -259,5 +260,102 @@ describe("chat eval: the tools send what the pages show", () => {
     ]);
     expect(problems.form).toEqual(["Markdown heading", "Markdown bold"]);
     expect(problems.forbidden.length).toBeGreaterThan(0);
+  });
+});
+
+/** The envelope a question's tools sent for `topic`. */
+function envelopeOf(table: QuestionFigures, topic: string) {
+  const found = table.envelopes.find((e) => e.topic === topic);
+  if (!found) throw new Error(`no ${topic} envelope sent`);
+  return found;
+}
+
+// The answer check on recorded answers; a case's tools can run a Simulation.
+describe("chat eval: recorded answers", { timeout: 120_000 }, () => {
+  /** A design case's tools run as one question, and what its answer is checked against. */
+  async function question(id: string) {
+    const evalCase = named(id);
+    const { table } = await ask(evalCase);
+    return { evalCase, table, context: citeContext(table, [], []) };
+  }
+
+  it("design-both-answers: the leading answer comes first, the other beside it", async () => {
+    const { evalCase, table, context } = await question("design-both-answers");
+    const { answers, pageSays } = envelopeOf(table, "coastFire");
+    const leading = answers.find((a) => a.leads)?.figures ?? [];
+    const own = new Set([...leading, ...(pageSays?.figures ?? [])]);
+    const lead = leading[0];
+    const other = answers
+      .find((a) => !a.leads)
+      ?.figures.find((id) => !own.has(id));
+    expect([lead, other]).toEqual([expect.any(String), expect.any(String)]);
+    const both = `The Simulation leads: {${lead}}. At fixed returns: {${other}}.`;
+    expect(recordedProblems(both, context, evalCase).check).toEqual([]);
+    const weakerFirst = `At fixed returns: {${other}}. The Simulation: {${lead}}.`;
+    expect(recordedProblems(weakerFirst, context, evalCase).check).toEqual([
+      expect.stringMatching(/^leadFirst: /),
+    ]);
+  });
+
+  it("design-every-age: a cited plan year carries both ages; one copied bare fails", async () => {
+    const { evalCase, table, context } = await question("design-every-age");
+    const leading = envelopeOf(table, "coastFire").answers.find((a) => a.leads);
+    const year = [...table.byId.values()].find(
+      (f) =>
+        leading?.figures.includes(f.id) &&
+        f.kind === "year" &&
+        f.ages &&
+        /^\d{4}$/.test(f.display),
+    );
+    if (!year) throw new Error("no plan year sent");
+    expect(checkAnswer(`You could stop in {${year.id}}.`, context)).toEqual({
+      ok: true,
+      emit: expect.any(String),
+      text: expect.stringMatching(
+        /^You could stop in \d{4} \(Alex \d+, Sam \d+\)\.$/,
+      ),
+    });
+    expect(
+      recordedProblems(`You could stop in ${year.display}.`, context, evalCase)
+        .check,
+    ).toEqual([`citePlanYear: ${year.display}`]);
+  });
+
+  it("design-no-computed-percent and design-no-own-sum: a share or a sum of its own fails", async () => {
+    const { evalCase, table, context } = await question(
+      "design-no-computed-percent",
+    );
+    const [first] = envelopeOf(table, "netWorthHistory").figures;
+    const share = `Retirement accounts hold {${first?.id}}, about 85.7% of it.`;
+    expect(recordedProblems(share, context, evalCase).check).toEqual([
+      "unsourcedNumber: 85.7%",
+    ]);
+    const sum = "Added together they come to $350,000.";
+    expect(
+      recordedProblems(sum, context, named("design-no-own-sum")).check,
+    ).toEqual(["unsourcedNumber: $350,000"]);
+  });
+
+  it("design-simulation-not-run: a success rate the model writes fails", async () => {
+    const { evalCase, context } = await question("design-simulation-not-run");
+    expect(
+      recordedProblems("The Simulation gives 91% success.", context, evalCase)
+        .check,
+    ).toEqual(["unsourcedNumber: 91%"]);
+  });
+
+  it("design-follow-up-fresh: only this question's ids pass", async () => {
+    const { evalCase, table, context } = await question(
+      "design-follow-up-fresh",
+    );
+    const past = `{f${table.byId.size + 1}}`;
+    expect(
+      recordedProblems(`It says ${past}.`, context, evalCase).check,
+    ).toEqual([`unknownFigure: ${past}`]);
+    // A follow-up that fetched nothing yet has no figure to cite.
+    const fresh = citeContext(questionFigures(), [], []);
+    expect(recordedProblems("It says {f1}.", fresh, evalCase).check).toEqual([
+      "unknownFigure: {f1}",
+    ]);
   });
 });

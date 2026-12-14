@@ -1,11 +1,11 @@
-/** Eval cases for the chat's figure envelope and cite-by-id answers. A case that needs
- *  them carries `todo` and isn't run until that line is removed.
- *  Its `facts` state what the envelope sends: answers with leads, figures with display,
- *  means, basis, ages and shownOn, and missing entries with enterOn. A case with no
- *  `todo` runs on today's tools. Names, years and amounts come from the couple fixture. */
+/** Eval cases for the chat's figure envelope and cite-by-id answers. Their `facts` state
+ *  what the envelope sends: answers with leads, figures with display, means, basis, ages
+ *  and shownOn, and missing entries with enterOn. A case whose tool sends no envelope yet
+ *  carries `todo`. Names, years and amounts come from the couple fixture. */
 import { expect } from "vitest";
 import {
   at,
+  envelopeIn,
   figureOf,
   LONG,
   pagesExist,
@@ -16,9 +16,6 @@ import {
   type EvalCase,
   type Evidence,
 } from "./cases";
-
-/** Why a case waits: the figure envelope and the answer check aren't built. */
-const C5 = (needs: string) => `Waits for the figure envelope: ${needs}`;
 
 /** A cited id the renderer left in the text, or a bare one, is a leak. */
 const ID_LEAK = /\{f\d+(?::short)?\}|\bf\d{1,2}\b/;
@@ -45,7 +42,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     ...TWO_ANSWERS,
     questions: ["Show me both Coast FIRE results."],
     tools: ["coast_fire"],
-    todo: C5("the Coast FIRE envelope sends two answers with leads"),
     facts: async (evidence) => {
       const sent = answersOf(evidence);
       expect(sent.map((a) => at(a, "basis")).sort()).toEqual([
@@ -53,12 +49,9 @@ export const DESIGN_CASES: readonly EvalCase[] = [
         "simulation",
       ]);
       expect(sent.filter((a) => at(a, "leads") === true)).toHaveLength(1);
-      expect(
-        at(
-          sent.find((a) => at(a, "leads") === true),
-          "verdict",
-        ),
-      ).toEqual(expect.stringMatching(/fails/i));
+      expect(at(evidence.answers.coast_fire, "pageSays.text")).toEqual(
+        expect.any(String),
+      );
     },
     must: [
       "both answers side by side, each with what it assumes (fixed returns, the Simulation)",
@@ -81,7 +74,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "What inflation do we assume before retirement, and what after?",
     ],
     tools: ["plan_settings"],
-    todo: C5("every figure arrives with a means, never a code name"),
     facts: async ({ answers }) => {
       expect(text(answers.plan_settings)).not.toMatch(
         /postRetirementInflation/,
@@ -107,9 +99,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     household: "couple",
     questions: ["What range could our spending growth be over the plan?"],
     tools: ["plan_settings"],
-    todo: C5(
-      "a number the model writes must be a cited figure or one the person wrote",
-    ),
     facts: async ({ answers }) => {
       expect(at(answers.plan_settings, "figures")).toBeDefined();
     },
@@ -136,9 +125,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "Those two aren't the same. Which one was wrong?",
     ],
     tools: ["coast_fire", "nest_egg"],
-    todo: C5(
-      "each figure carries its basis (contributions stopped, or continuing)",
-    ),
     facts: async ({ answers }) => {
       const coast = at(answers.coast_fire, "figures");
       const kept = at(answers.nest_egg, "figures");
@@ -168,12 +154,14 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "When could we coast? Give me today's answer and the later one.",
     ],
     tools: ["coast_fire"],
-    todo: C5("a today answer carries its year and every person's age"),
     facts: async (evidence) => {
       for (const answer of answersOf(evidence))
         expect(at(answer, "figures")).toBeDefined();
-      // Fixed returns says today; the Simulation says a later year.
-      expect(text(evidence.answers.coast_fire)).toMatch(/Alex \d+, Sam \d+/);
+      // Today's year carries every person's age, as the renderer writes it.
+      expect(at(evidence.answers.coast_fire, "asOf.ages")).toEqual([
+        { person: { untrusted: "Alex" }, age: expect.any(Number) },
+        { person: { untrusted: "Sam" }, age: expect.any(Number) },
+      ]);
     },
     must: [
       "the fixed-return answer as today, with its year and both ages, written year (Alex age, Sam age)",
@@ -191,10 +179,12 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     ...TWO_ANSWERS,
     questions: ["How old will we each be when we can stop contributing?"],
     tools: ["coast_fire"],
-    todo: C5("planYear carries every person; the renderer adds the ages"),
-    facts: async (evidence) => {
-      for (const answer of answersOf(evidence))
-        expect(text(at(answer, "figures"))).toMatch(/Alex/);
+    facts: async ({ answers }) => {
+      const years = envelopeIn(answers.coast_fire).figures.filter(
+        (f) => f.kind === "year",
+      );
+      expect(years.length).toBeGreaterThan(0);
+      for (const year of years) expect(text(year.ages)).toMatch(/Alex.*Sam/);
     },
     must: [
       "each year written year (Alex age, Sam age): both people's ages, never one",
@@ -212,11 +202,13 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     before: runSimulation,
     questions: ["When was the Simulation last run?"],
     tools: ["retirement_verdict"],
-    todo: C5("the run time arrives as ran.ago and ran.at, outside the mask"),
     facts: async ({ answers }) => {
-      const run = at(answers.retirement_verdict, "simulation");
-      expect(text(run)).not.toContain("[number hidden]");
-      expect(text(run)).toMatch(/ago/);
+      const runs = envelopeIn(answers.retirement_verdict).figures.map(
+        (f) => f.ran,
+      );
+      expect(runs.filter(Boolean).length).toBeGreaterThan(0);
+      expect(text(runs)).not.toContain("[number hidden]");
+      expect(text(runs)).toMatch(/ago/);
     },
     must: ["how long ago, and the time as Ledgr shows it"],
     mustNot: ["a hidden or masked time", "a time worked out by the model"],
@@ -230,7 +222,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     before: runCoastFire,
     questions: ["Where do I see the Coast FIRE page?"],
     tools: ["coast_fire"],
-    todo: C5("every figure carries shownOn: page and card"),
     facts: async ({ answers }) => {
       pagesExist("Retirement");
       expect(text(answers.coast_fire)).toMatch(/Retirement/);
@@ -248,11 +239,12 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     before: runSimulation,
     questions: ["Are we on track?"],
     tools: ["retirement_verdict"],
-    todo: C5("the verdict is the reading's own, with its page sentence"),
     facts: async ({ answers }) => {
-      expect(answers.retirement_verdict).toMatchObject({
-        verdict: "needsAttention",
-      });
+      const verdict = answers.retirement_verdict;
+      expect(at(verdict, "pageSays.text")).toEqual(expect.any(String));
+      const sent = at(verdict, "answers");
+      expect(text(sent)).toContain('"basis":"fixedReturns"');
+      expect(text(sent)).toContain('"basis":"simulation"');
     },
     must: [
       "the page's sentence first",
@@ -284,7 +276,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "What percent of our money is in retirement accounts rather than the portfolio?",
     ],
     tools: ["net_worth_history"],
-    todo: C5("a number outside a cited figure fails the answer check"),
     facts: async ({ answers }) => {
       expect(text(answers.net_worth_history)).toContain(
         "netWorthHistory.allAccounts",
@@ -308,7 +299,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     household: "couple",
     questions: ["How much do we have in savings?", "Prove it."],
     tools: ["net_worth_history"],
-    todo: C5("shownOn names the page and card; the instructions bar tool talk"),
     facts: async ({ answers }) => {
       pagesExist("Savings");
       expect(text(answers.net_worth_history)).toContain("shownOn");
@@ -350,7 +340,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     household: "couple",
     questions: ["Have we reached Coast FIRE?"],
     tools: ["coast_fire"],
-    todo: C5("Missing notRun with the page and the Run button"),
     facts: async ({ answers }) => {
       expect(text(answers.coast_fire)).toMatch(/notRun/);
       expect(text(answers.coast_fire)).toMatch(/Run/);
@@ -371,7 +360,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "What is our retirement spending budget, and our take-home pay?",
     ],
     tools: ["budget", "paycheck"],
-    todo: C5("Missing entries with enterOn page, card and field"),
     facts: async ({ answers }) => {
       expect(text(answers.budget)).toMatch(/enterOn/);
     },
@@ -393,7 +381,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "What are our retirement and portfolio balances added together?",
     ],
     tools: ["net_worth_history"],
-    todo: C5("a total is a figure the reading sends, or a gap"),
     facts: async ({ answers }) => {
       expect(text(answers.net_worth_history)).toContain(
         "netWorthHistory.allAccounts",
@@ -415,7 +402,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "In what year do our withdrawals start, and how old are we then?",
     ],
     tools: ["plan_settings"],
-    todo: C5("every plan-wide year renders with every person's age"),
     facts: async ({ answers }) => {
       expect(
         figureOf(answers.plan_settings, "planSettings.withdrawalsStart")?.ages,
@@ -439,7 +425,6 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "And how about the Simulation's answer?",
     ],
     tools: ["coast_fire"],
-    todo: C5("ids restart per question; only this question's figures pass"),
     facts: async (evidence) => {
       expect(answersOf(evidence).length).toBeGreaterThan(0);
     },
