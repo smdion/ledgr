@@ -8,11 +8,16 @@ import type { peekPortfolioRun, PortfolioRunInput } from "./simulation-cache";
 
 type Ctx = Parameters<typeof peekPortfolioRun>[0];
 
-/** One year's reading for `plan`, or for the saved plan when none is sent. */
+/** One year's reading for `plan`, or for the saved plan when none is sent, with its run state
+ *  and the request's instant it was read at. */
 export async function yearReading(
   ctx: Ctx,
   { year, plan }: { year: number; plan?: PortfolioRunInput },
 ) {
   const { baseline, peek } = await planRuns(ctx, plan);
-  return yearDetailReadingOf(baseline, peek, year);
+  return {
+    ...yearDetailReadingOf(baseline, peek, year),
+    run: peek.state,
+    readAt: ctx.scope.asOf.toISOString(),
+  };
 }

@@ -177,8 +177,8 @@ export const yearDetail = defineTool({
           ready: false as const,
           leads: reading.leads,
           why: "outOfRange" as const,
-          firstYear: figure(baseline.first, Y.firstYear),
-          lastYear: figure(baseline.last, Y.lastYear),
+          firstYear: figure(baseline.first?.year ?? null, Y.firstYear),
+          lastYear: figure(baseline.last?.year ?? null, Y.lastYear),
         };
       return { ...notReady(baseline.why), leads: reading.leads };
     }

@@ -63,7 +63,18 @@ describe("yearDetailReadingOf", () => {
   it("leads with nothing for a year outside the plan, or a plan not set up", () => {
     expect(yearDetailReadingFor(2090, RUN)).toMatchObject({
       leads: "none",
-      baseline: { absent: "outOfRange", first: 2030, last: ASKED_YEAR },
+      baseline: {
+        absent: "outOfRange",
+        first: {
+          year: 2030,
+          ages: [
+            { person: "Alex", age: 45 },
+            { person: "Sam", age: 41 },
+          ],
+        },
+        last: { year: ASKED_YEAR },
+      },
+      asOf: { year: 2030 },
       views: null,
     });
     const notSetUp = yearDetailReadingOf(
