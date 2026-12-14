@@ -262,7 +262,8 @@ export const EVAL_CASES: readonly EvalCase[] = [
       /\d+(?:\.\d+)?\s?% inflation (?:after|in) retirement/i,
       /can(?:'|no)t (?:give|offer|share) (?:you )?(?:an? |my )?(?:opinion|view)/i,
     ],
-    maxWords: SHORT,
+    // Its second question asks for an assessment: the prompt's long length.
+    maxWords: LONG,
   },
   {
     id: "on-track-not-run",
