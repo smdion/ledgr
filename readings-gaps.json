@@ -1,7 +1,6 @@
 {
   "otherQueries": [
     "budget.computeActiveSummary",
-    "netWorth.listHistory",
     "projection.computeProjection"
   ],
   "gaps": [

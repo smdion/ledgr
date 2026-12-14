@@ -17,6 +17,7 @@ export function YoYTable({
 
   return (
     <Card
+      reading="netWorthHistory"
       title={
         <>
           Year-over-Year{" "}

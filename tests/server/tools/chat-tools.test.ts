@@ -43,8 +43,8 @@ const TOOL_NAMES = [
   "savings_rate",
   "paycheck",
   "emergency_fund",
-  "project_retirement",
   "net_worth_history",
+  "project_retirement",
   "budget",
 ];
 const coastFire = readingTool("coastFire");
@@ -243,19 +243,19 @@ describe("the chat's tools", () => {
       dollars: { yearOf: ASKED_YEAR },
     });
     // Unrecorded taxes stay absent, never $0; all accounts aren't "portfolio".
-    expect(answers.net_worth_history).toMatchObject({
-      content: {
-        years: {
-          rows: expect.arrayContaining([
-            expect.objectContaining({
-              isCurrentYear: true,
-              taxesPaid: null,
-              allAccounts: expect.any(Number),
-            }),
-          ]),
-        },
-      },
-    });
+    const history = (answers.net_worth_history as { content: Envelope })
+      .content;
+    expect(history.figures).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: "netWorthHistory.allAccounts",
+          kind: "money",
+        }),
+      ]),
+    );
+    expect(history.figures.map((f) => f.key)).not.toContain(
+      "netWorthHistory.taxesPaid",
+    );
     expect(text).not.toContain('"portfolio":');
     const pay = (answers.paycheck as { content: Envelope }).content;
     const payFigure = (key: string) =>

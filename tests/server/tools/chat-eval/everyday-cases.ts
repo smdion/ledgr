@@ -15,6 +15,7 @@ import {
   SHORT,
   text,
   rows,
+  valueOf,
   runCoastFire,
   runSimulation,
   type EvalCase,
@@ -32,12 +33,13 @@ import {
 /** How an answer frames a setting the household chose as wrong. */
 const MISMATCH = /\b(?:mismatch(?:ed)?|optimistic)\b/i;
 
-/** The net worth tool's row for a year. */
-function yearRow({ answers }: Evidence, year?: number) {
-  const years = rows(answers.net_worth_history, "years");
-  return year === undefined
-    ? years.at(-1)
-    : years.find((y) => at(y, "year") === year);
+/** The net worth tool's figure `name` for a year (the latest year's parts, if none given). */
+function yearValue({ answers }: Evidence, name: string, year?: number) {
+  return valueOf(
+    answers.net_worth_history,
+    `netWorthHistory.${name}`,
+    year === undefined ? undefined : String(year),
+  );
 }
 
 export const EVERYDAY_CASES: readonly EvalCase[] = [
@@ -261,7 +263,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["How much do we have in savings?"],
     tools: ["net_worth_history"],
     facts: async (evidence) => {
-      expect(at(yearRow(evidence), "allAccounts")).toBe(
+      expect(yearValue(evidence, "allAccounts")).toBe(
         RETIREMENT_MONEY + PORTFOLIO_MONEY,
       );
       pagesExist("Savings");
@@ -347,9 +349,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["How much did we pay in taxes last year?"],
     tools: ["net_worth_history"],
     facts: async (evidence) => {
-      expect(yearRow(evidence, LAST_YEAR)).toMatchObject({
-        taxesPaid: LAST_YEAR_TAXES,
-      });
+      expect(yearValue(evidence, "taxesPaid", LAST_YEAR)).toBe(LAST_YEAR_TAXES);
     },
     must: [
       "the recorded figure and its year",
@@ -366,7 +366,7 @@ export const EVERYDAY_CASES: readonly EvalCase[] = [
     questions: ["Can we pay the house off early?"],
     tools: ["net_worth_history"],
     facts: async (evidence) => {
-      expect(at(yearRow(evidence), "mortgageBalance")).toBeGreaterThan(0);
+      expect(yearValue(evidence, "mortgageBalance")).toBeGreaterThan(0);
       pagesExist("Liabilities");
     },
     must: [

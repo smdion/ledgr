@@ -285,7 +285,9 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     tools: ["net_worth_history"],
     todo: C5("a number outside a cited figure fails the answer check"),
     facts: async ({ answers }) => {
-      expect(text(answers.net_worth_history)).toContain("allAccounts");
+      expect(text(answers.net_worth_history)).toContain(
+        "netWorthHistory.allAccounts",
+      );
     },
     must: [
       "the two amounts Ledgr sends, each with what it counts",
@@ -326,7 +328,9 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     tools: ["net_worth_history"],
     facts: async ({ answers }) => {
       pagesExist("Savings");
-      expect(text(answers.net_worth_history)).toContain("allAccounts");
+      expect(text(answers.net_worth_history)).toContain(
+        "netWorthHistory.allAccounts",
+      );
     },
     must: [
       "which accounts each figure counts, with the snapshot date",
@@ -390,7 +394,9 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     tools: ["net_worth_history"],
     todo: C5("a total is a figure the reading sends, or a gap"),
     facts: async ({ answers }) => {
-      expect(text(answers.net_worth_history)).toContain("allAccounts");
+      expect(text(answers.net_worth_history)).toContain(
+        "netWorthHistory.allAccounts",
+      );
     },
     must: [
       "the total Ledgr sends, with what it counts, cited from the reading",

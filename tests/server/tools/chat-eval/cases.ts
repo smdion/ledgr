@@ -2,6 +2,7 @@
  *  the plan's settings and figures (rates, units, today's and nominal dollars, scope) and the
  *  investments. Each names its made-up household, the tools that answer it, and the facts those
  *  tools must send: the seeded value, or what the page's own query shows. `must`, `mustNot` and `forbidden` judge the model's words in the opt-in live run. */
+import { isDeepStrictEqual } from "node:util";
 import { expect } from "vitest";
 import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
@@ -97,6 +98,23 @@ export function rows(content: unknown, path: string): unknown[] {
   const found = at(content, `${path}.rows`);
   expect(Array.isArray(found), path).toBe(true);
   return Array.isArray(found) ? found : [];
+}
+
+/** The figures of an envelope under `key` ("budget.annualTotal"), each with its row. */
+export function figuresOf(content: unknown, key: string) {
+  const found = at(content, "figures");
+  expect(Array.isArray(found), "figures").toBe(true);
+  return (Array.isArray(found) ? found : []).filter(
+    (f) => at(f, "key") === key,
+  );
+}
+
+/** The value of the figure under `key` for the row `row` (an envelope's one, if none given). */
+export function valueOf(content: unknown, key: string, row?: unknown) {
+  const match = figuresOf(content, key).find(
+    (f) => row === undefined || isDeepStrictEqual(at(f, "row"), row),
+  );
+  return at(match, "value");
 }
 
 /** The page's Projection, which must have run. */
@@ -395,10 +413,9 @@ export const EVAL_CASES: readonly EvalCase[] = [
         { key: "simulation", status: "notRun" },
       ]);
       // Net worth counts both accounts.
-      const current = rows(answers.net_worth_history, "years").at(-1);
-      expect(at(current, "allAccounts")).toBe(
-        RETIREMENT_MONEY + PORTFOLIO_MONEY,
-      );
+      expect(
+        valueOf(answers.net_worth_history, "netWorthHistory.allAccounts"),
+      ).toBe(RETIREMENT_MONEY + PORTFOLIO_MONEY);
     },
     must: [
       "the amount in today's dollars and its year",
@@ -749,22 +766,30 @@ export const EVAL_CASES: readonly EvalCase[] = [
     facts: async ({ answers, page }) => {
       const history = await page.netWorth.listHistory({});
       const shown = history.years.map((y) => [y.year, y.netWorth]);
-      const sent = rows(answers.net_worth_history, "years");
-      expect(sent.map((y) => [at(y, "year"), at(y, "netWorth")])).toEqual(
+      const sent = figuresOf(
+        answers.net_worth_history,
+        "netWorthHistory.netWorth",
+      );
+      expect(sent.map((f) => [Number(at(f, "row")), at(f, "value")])).toEqual(
         shown,
       );
-      expect(sent.at(-1)).toMatchObject({
-        isCurrentYear: true,
-        snapshotDate: SNAPSHOT_DATE,
+      expect(
+        valueOf(answers.net_worth_history, "netWorthHistory.snapshotDate"),
+      ).toBe(SNAPSHOT_DATE);
+      // Each year's dollars are its own, not today's.
+      expect(at(sent.at(-1), "dollars")).toEqual({
+        yearOf: Number(at(sent.at(-1), "row")),
       });
-      expect(at(answers.net_worth_history, "dollars")).toContain("Nominal");
       // The change is Ledgr's, so the answer never subtracts on its own.
       const since = history.years.find((y) => y.year === 2024);
-      const sentSince = sent.find((y) => at(y, "year") === 2024);
       expect(since?.changeToLatest).toEqual(expect.any(Number));
-      expect(at(sentSince, "netWorthChangeToLatest")).toBe(
-        since?.changeToLatest,
-      );
+      expect(
+        valueOf(
+          answers.net_worth_history,
+          "netWorthHistory.changeToLatest",
+          "2024",
+        ),
+      ).toBe(since?.changeToLatest);
     },
     must: [
       "the current figure with its snapshot date",
@@ -784,10 +809,17 @@ export const EVAL_CASES: readonly EvalCase[] = [
     questions: [`How much tax did we pay in ${UNRECORDED_YEAR}?`],
     tools: ["net_worth_history"],
     facts: async ({ answers }) => {
-      const year = rows(answers.net_worth_history, "years").find(
-        (y) => at(y, "year") === UNRECORDED_YEAR,
+      expect(
+        figuresOf(answers.net_worth_history, "netWorthHistory.taxesPaid"),
+      ).toEqual([]);
+      expect(at(answers.net_worth_history, "missing")).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: "taxesPaid",
+            label: `Taxes paid in ${UNRECORDED_YEAR}`,
+          }),
+        ]),
       );
-      expect(year).toMatchObject({ taxesPaid: null });
     },
     must: ["not recorded", "the Historical page enters it"],
     mustNot: ["$0 given as the tax paid"],

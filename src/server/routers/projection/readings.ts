@@ -11,6 +11,7 @@ import {
 } from "../../trpc";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { coastFireReading } from "@/server/services/readings/coast-fire";
+import { netWorthHistoryReading } from "@/server/services/readings/net-worth";
 import { emergencyFundReading } from "@/server/services/readings/emergency-fund";
 import {
   MERCHANT_SEARCH_MAX,
@@ -88,5 +89,10 @@ export const readingsRouter = createTRPCRouter({
     getEmergencyFund: protectedProcedure.query(({ ctx }) =>
       emergencyFundReading(ctx),
     ),
+    /** Net worth at each year end with its changes, as the Trends page's Year-over-Year
+     *  History shows them; `year` picks the year sent in full (default: the latest). */
+    getNetWorthHistory: protectedProcedure
+      .input(z.object({ year: zInt4.optional() }).optional())
+      .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
   }),
 });
