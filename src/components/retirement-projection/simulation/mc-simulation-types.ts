@@ -1,3 +1,4 @@
+import type { DollarBasis } from "@/lib/config/enum-values";
 import type { RouterInputs, RouterOutputs } from "@/lib/trpc";
 
 /** The inputs computeSimulation reports it ran with. */
@@ -11,10 +12,9 @@ export type AssetClassOverride = NonNullable<
   RouterInputs["projection"]["computeSimulation"]["assetClassOverrides"]
 >[number];
 
-/** In the dollars the page shows (`simulationDollars` — today's are the
- *  Simulation's per-trial deflation), so nothing here is deflated again. */
+/** In the dollars the page shows (`simulationDollars`), so nothing here is deflated again. */
 export type OutcomeDistribution = {
-  successRate: number;
+  dollarMode: DollarBasis;
   medianEndBalance: number;
   p5EndBalance: number;
   terminalBalance: {

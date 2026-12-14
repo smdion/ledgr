@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/lib/utils/format";
-import { FIRST_YEAR_WITHDRAWAL_ROW } from "@/lib/config/display-labels";
+import { OUTCOME_DISTRIBUTION } from "@/lib/config/display-labels";
 import type { OutcomeDistribution } from "./mc-simulation-types";
 import { AssumptionRow } from "./assumption-row";
 
@@ -15,7 +15,7 @@ export function OutcomeDistributionPanel({
       {outcomeDistribution && (
         <div className="overflow-hidden rounded-lg border">
           <div className="bg-surface-sunken text-secondary px-4 py-3 text-sm font-medium">
-            Outcome Distribution
+            {OUTCOME_DISTRIBUTION.title(outcomeDistribution.dollarMode)}
           </div>
           <div className="text-muted space-y-2 px-4 py-4 text-sm">
             <AssumptionRow
@@ -30,7 +30,7 @@ export function OutcomeDistributionPanel({
               tip="Only 5% of scenarios end worse than this. If this is $0, a meaningful number of simulations fully depleted."
             />
             <AssumptionRow
-              {...FIRST_YEAR_WITHDRAWAL_ROW}
+              {...OUTCOME_DISTRIBUTION.withdrawalRow}
               value={`${formatCurrency(outcomeDistribution.sustainableWithdrawalPV.p25)} – ${formatCurrency(outcomeDistribution.sustainableWithdrawalPV.p75)}`}
             />
             <div className="border-subtle mt-2 border-t pt-2">

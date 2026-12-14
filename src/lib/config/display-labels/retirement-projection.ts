@@ -6,6 +6,7 @@ import {
   SHORTFALL_MATERIALITY,
   SIMULATION_DEFAULT_TRIALS,
 } from "@/lib/constants";
+import type { DollarBasis } from "@/lib/config/enum-values";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
@@ -177,11 +178,15 @@ export const CHART_LENSES = {
     "Draws three real Simulation runs: one ending near the bottom 10% of runs, the middle one and one near the top 10%. Each is one possible path, not a forecast. Point at a legend entry to pick one out.",
 } as const;
 
-/** The Outcome Distribution's withdrawal range: always today's dollars, whatever the page's
- *  dollar switch says. */
-export const FIRST_YEAR_WITHDRAWAL_ROW = {
-  label: "First retirement year's withdrawal (p25–p75, today's $)",
-  tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts at the same figure.",
+/** The Simulation panel's Outcome Distribution: its title names the page's dollar basis; the
+ *  withdrawal range is always today's dollars, whatever the dollar switch says. */
+export const OUTCOME_DISTRIBUTION = {
+  title: (basis: DollarBasis) =>
+    `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
+  withdrawalRow: {
+    label: "First retirement year's withdrawal (p25–p75, today's $)",
+    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts at the same figure.",
+  },
 } as const;
 
 /** Names the share of Simulation runs whose return in a year was below zero. */

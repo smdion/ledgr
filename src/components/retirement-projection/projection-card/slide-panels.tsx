@@ -109,7 +109,7 @@ export function ProjectionSlidePanels({
               })
             }
             outcomeDistribution={{
-              successRate: mcQuery.data.result.successRate,
+              dollarMode,
               ...simulationDollars(mcQuery.data.result, dollarMode),
               sustainableWithdrawalPV:
                 mcQuery.data.result.distributions.sustainableWithdrawalPV,
