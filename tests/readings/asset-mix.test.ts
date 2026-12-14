@@ -1,15 +1,18 @@
 /**
  * The asset mix reading is what Benchmarks' "Your mix vs your target" card shows (the card words
- * the overview's `mix`), and the asset_mix tool carries its lead, verdict and sentence, with the
- * page's shares, targets and drift as they stand.
+ * the overview's `mix`), and the asset_mix envelope carries its verdict, sentence and rows, with
+ * the page's shares, targets and drift as they stand. A typed asset class name never goes out
+ * inside Ledgr's own words.
  */
 import "../routers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
+import { REBALANCE_BANDS } from "@/lib/config/milestones";
 import { eq } from "drizzle-orm";
 import { chatTools } from "@/server/tools";
-import { assetMix } from "@/server/tools/asset-mix-tool";
+import { readingTool } from "@/server/tools/reading-tools";
+import type { Envelope } from "@/server/readings/envelope";
 import {
   createViewerSessionWithPermissions,
   viewerSession,
@@ -17,8 +20,9 @@ import {
 import { createTestCaller } from "../routers/setup-app";
 import { investor } from "../server/tools/chat-eval/households";
 import { unexplainedFigures } from "../server/tools/figure-meanings";
-import { contractBreaks, shapedBy } from "./contract";
+import { shapedBy } from "./contract";
 
+const assetMix = readingTool("assetMix");
 const session = createViewerSessionWithPermissions(["portfolio"]);
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -45,38 +49,65 @@ describe("asset_mix meets the reading contract", () => {
       totals: { known: 100_000, unknown: 0, knownShare: 1 },
       suggestion: expect.stringMatching(/sell Example Stocks; buy .*Bonds/),
     });
-    const stocks = reading.lines.find(
-      (l) => l.kind === "category" && l.bucket === "us_equity",
+    const envelope = (await shapedBy(assetMix, reading)) as Envelope;
+    expect(envelope.topic).toBe("assetMix");
+    // The class names are typed text: only the notes carry them, never Ledgr's own words.
+    const ledgrWords = JSON.stringify([
+      envelope.pageSays,
+      envelope.answers,
+      envelope.leavesOut,
+      envelope.missing,
+    ]);
+    expect(ledgrWords).not.toContain("Example Stocks");
+    expect(envelope.pageSays?.text).toMatch(/asset class \d/);
+    expect(envelope.answers[0]?.verdict).toMatch(
+      /sell asset class \d; buy .*asset class \d/,
     );
-    expect(stocks).toMatchObject({ share: 0.9, targetPct: 0.6 });
-    expect(stocks?.drift).toBeCloseTo(0.3, 10);
-
-    const shaped = await shapedBy(assetMix, reading);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(unexplainedFigures(shaped)).toEqual([]);
-    expect(shaped).toMatchObject({
-      suggestion: reading.suggestion,
-      target: { source: { value: "current" } },
-      accounts: { counted: { rows: [{ total: 100_000 }] } },
-    });
+    expect(envelope.notes.map((n) => n.untrusted)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^asset class \d is named: Example Stocks$/),
+      ]),
+    );
+    const display = (key: string) =>
+      envelope.figures.filter((f) => f.key === key).map((f) => f.display);
+    expect(display("assetMix.rowShare")).toContain("90.0%");
+    expect(display("assetMix.rowTarget")).toContain("60%");
+    expect(display("assetMix.rowDrift")).toContain("+30.0%");
+    expect(unexplainedFigures(envelope)).toEqual([]);
   });
 
-  it("with no target anywhere, says so rather than a drift", async () => {
+  it("writes the rebalancing band from REBALANCE_BANDS", async () => {
+    const { caller } = await investorPages();
+    const envelope = (await shapedBy(
+      assetMix,
+      await caller.projection.readings.getAssetMix(),
+    )) as Envelope;
+    const outside = envelope.figures.find(
+      (f) => f.key === "assetMix.rowOutside",
+    );
+    expect(outside?.means).toContain(
+      `${Math.round(REBALANCE_BANDS.absolute * 100)} points`,
+    );
+    expect(outside?.means).toContain(
+      `${Math.round(REBALANCE_BANDS.relative * 100)}%`,
+    );
+  });
+
+  it("with no target anywhere, says it is missing rather than a drift", async () => {
     const { caller, db } = await investorPages();
     db.delete(schema.appSettings)
       .where(eq(schema.appSettings.key, SK_CURRENT_GLIDE_PATH))
       .run();
     db.delete(schema.glidePathAllocations).run();
     const reading = await caller.projection.readings.getAssetMix();
-    expect(reading).toMatchObject({
-      leads: "none",
-      verdict: { kind: "noTarget" },
-      sentence: "No target allocation set",
-      suggestion: null,
-    });
-    expect(reading.lines.every((l) => l.drift === null)).toBe(true);
-    const shaped = await shapedBy(assetMix, reading);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
+    const envelope = (await shapedBy(assetMix, reading)) as Envelope;
+    expect(envelope.pageSays?.text).toBe("No target allocation set");
+    expect(envelope.missing).toMatchObject([
+      { key: "targetMix", status: "notSetUp" },
+    ]);
+    expect(envelope.figures.some((f) => f.key === "assetMix.rowDrift")).toBe(
+      false,
+    );
   });
 
   it("is refused to a viewer who can't see Benchmarks", async () => {

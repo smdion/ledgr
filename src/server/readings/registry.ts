@@ -4,6 +4,7 @@
  * The UI never imports it (check:layers, "ui-never-imports-server").
  */
 import type { ReadingEntry } from "./define";
+import { assetMix } from "./entries/asset-mix";
 import { budget } from "./entries/budget";
 import { coastFire } from "./entries/coast-fire";
 import { emergencyFund } from "./entries/emergency-fund";
@@ -26,4 +27,5 @@ export const READINGS: readonly ReadingEntry[] = [
   netWorthHistory,
   budget,
   merchantSpending,
+  assetMix,
 ];

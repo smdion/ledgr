@@ -304,7 +304,7 @@ function AllocationCard({ data }: { data: Overview }) {
   const funds = combineHoldings(data.accounts);
   return (
     <Card title="Your mix vs your target">
-      <p className="text-caption text-faint mb-3">
+      <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
           ? `, next to ${data.targetSource === "current" ? "your target mix today" : "the retirement simulation's glide path"} for age ${data.age}`

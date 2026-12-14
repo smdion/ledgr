@@ -153,4 +153,29 @@ describe("assetMixReadingOf", () => {
       verdict: { kind: "noTarget" },
     });
   });
+
+  it("words the sentence, step and note with no typed class name, and lists every class", () => {
+    // Class names that match the sentence's own words, digits and a class no category reaches.
+    const o = overview({ us: 90, usBond: 10, intlBond: 0 });
+    o.allocation.rows[0]!.name = "over";
+    o.allocation.rows[1]!.name = "1";
+    o.allocation.rows.push({
+      assetClassId: 3,
+      name: "Cash",
+      buckets: [],
+      value: 0,
+      targetPct: 0.1,
+    });
+    const r = assetMixReadingOf(o);
+    expect(r.verdict.kind).toBe("outsideBands");
+    const said = JSON.stringify(r.unnamed);
+    expect(said).toContain("asset class 1");
+    expect(said).toContain("asset class 3");
+    expect(said).not.toContain("Cash");
+    expect(r.classes.map((c) => [c.number, c.name, c.outsideBand])).toEqual([
+      [1, "over", true],
+      [2, "1", true],
+      [3, "Cash", true],
+    ]);
+  });
 });

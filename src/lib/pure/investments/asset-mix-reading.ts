@@ -151,12 +151,34 @@ function valuedBetween(o: AssetMixOverview) {
   return { from: days[0]!, to: days.at(-1)! };
 }
 
+/** One asset class, numbered in the allocation's order: the name is what a person typed. */
+export type ClassRow = Compared & {
+  number: number;
+  assetClassId: number;
+  name: string;
+  buckets: readonly CompositionBucket[];
+};
+
+const rebalanceOf = (o: Parameters<typeof milestoneHoldings>[0]) =>
+  investing({ holdings: milestoneHoldings(o) }).find(
+    (r) => r.id === "rebalance",
+  )!;
+
 export function assetMixReadingOf(o: AssetMixOverview) {
   const { total, unknown, unmapped } = o.allocation;
   const known = total - unknown;
-  const rebalance = investing({ holdings: milestoneHoldings(o) }).find(
-    (r) => r.id === "rebalance",
-  )!;
+  const rebalance = rebalanceOf(o);
+  // The same check with each class named "asset class N": words with no typed name in them.
+  const unnamed = rebalanceOf({
+    ...o,
+    allocation: {
+      ...o.allocation,
+      rows: o.allocation.rows.map((r, i) => ({
+        ...r,
+        name: `asset class ${i + 1}`,
+      })),
+    },
+  });
   const hasTarget = o.allocation.rows.some((r) => r.targetPct !== null);
   return {
     topic: "assetMix" as const,
@@ -184,6 +206,20 @@ export function assetMixReadingOf(o: AssetMixOverview) {
       inNoAssetClass: sumBy(unmapped, (u) => u.value),
     },
     lines: mixLines(o.allocation, known),
+    /** Every active asset class, with the ones no fund category reaches. */
+    classes: o.allocation.rows.map((r, i): ClassRow => ({
+      number: i + 1,
+      assetClassId: r.assetClassId,
+      name: r.name,
+      buckets: r.buckets,
+      ...compared(r.value, known, r.targetPct),
+    })),
+    /** The headline, next step and note with every class named "asset class N". */
+    unnamed: {
+      sentence: unnamed.headline,
+      suggestion: unnamed.nextStep,
+      note: unnamed.note,
+    },
     valuedBetween: valuedBetween(o),
     accounts: {
       counted: o.accounts.map((a) => ({ label: a.label, total: a.total })),

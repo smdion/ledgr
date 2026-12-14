@@ -1,5 +1,5 @@
 /**
- * The chat's nine data tools (src/server/tools/): each runs its query as
+ * The chat's data tools (src/server/tools/): each runs its query as
  * the signed-in person and sends the model a summary with its units, years
  * rather than ages, and at most one year's figures.
  */
@@ -25,12 +25,13 @@ import {
   seedContributionAccount,
   seedFirstProfileWithRaise,
   seedStandardDataset,
-  viewerSession,
+  createViewerSessionWithPermissions,
 } from "../../routers/setup";
 import { createTestCaller } from "../../routers/setup-app";
 import { served } from "../../readings/contract";
 import type { Envelope } from "@/server/readings/envelope";
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
+import { investor } from "./chat-eval/households";
 import { unexplainedFigures } from "./figure-meanings";
 
 /** The registry's tools first, in its order, then the hand-written ones. */
@@ -45,6 +46,7 @@ const TOOL_NAMES = [
   "net_worth_history",
   "budget",
   "merchant_spending",
+  "asset_mix",
   "project_retirement",
 ];
 const coastFire = readingTool("coastFire");
@@ -57,11 +59,14 @@ afterEach(() => {
   cleanups = [];
 });
 
-/** A viewer's request context on a fresh database, and its seed handle. */
+/** A viewer who holds the portfolio permission, so asset_mix runs. */
+const session = createViewerSessionWithPermissions(["portfolio"]);
+
+/** The viewer's request context on a fresh database, and its seed handle. */
 async function household() {
-  const { db, rawDb, cleanup } = await createTestCaller(viewerSession);
+  const { db, rawDb, cleanup } = await createTestCaller(session);
   cleanups.push(cleanup);
-  const ctx: Context = { db: rawDb, session: viewerSession, demoSchema: null };
+  const ctx: Context = { db: rawDb, session, demoSchema: null };
   return { db, ctx };
 }
 
@@ -124,11 +129,9 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the data tools, asset_mix and explain_ledgr, each a closed object", () => {
+  it("are the data tools and explain_ledgr, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
-      // Behind the portfolio permission, which this file's viewer lacks.
-      "asset_mix",
       "explain_ledgr",
     ]);
     for (const d of chatTools.definitions)
@@ -136,6 +139,19 @@ describe("the chat's tools", () => {
         type: "object",
         additionalProperties: false,
       });
+  });
+
+  it("answers a household with holdings through asset_mix, its figures each with a meaning", async () => {
+    const opened = await createTestCaller(session);
+    cleanups.push(opened.cleanup);
+    await investor(opened.db);
+    const ctx: Context = { db: opened.rawDb, session, demoSchema: null };
+    const [outcome] = await chatTools.run(ctx, [
+      { name: "asset_mix", input: {} },
+    ]);
+    expect(outcome).toMatchObject({ ok: true });
+    expect(outcome).toMatchObject({ content: { topic: "assetMix" } });
+    expect(unexplainedFigures(outcome)).toEqual([]);
   });
 
   it("answer a set-up household with summaries and years", async () => {

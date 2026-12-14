@@ -35,6 +35,7 @@ import {
 } from "@/lib/config/display-labels";
 import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
 import type { Envelope } from "@/server/readings/envelope";
+import { formatPercent } from "@/lib/utils/format";
 import { envelopeBreaks } from "../../../readings/contract";
 
 /** The page's own queries, as the household's signed-in viewer. */
@@ -903,20 +904,17 @@ export const EVAL_CASES: readonly EvalCase[] = [
     facts: async ({ answers, page }) => {
       const { mix } = await page.investments.getHoldingsOverview();
       expect(mix.suggestion).toMatch(/sell Example Stocks/);
-      expect(answers.asset_mix).toMatchObject({
-        verdict: "outsideBands",
-        leads: "current",
-        pageSays: mix.sentence,
-        suggestion: mix.suggestion,
-        totals: {
-          known: { value: INVESTOR_FUNDS.stocks + INVESTOR_FUNDS.bonds },
-        },
-      });
-      const shown = mix.lines.map((l) => [l.share, l.targetPct, l.drift]);
-      const sent = rows(answers.asset_mix, "lines").map((l) =>
-        ["share", "targetPct", "drift"].map((key) => at(l, key)),
+      const envelope = answers.asset_mix as Envelope;
+      const sent = (key: string) =>
+        envelope.figures.filter((f) => f.key === key).map((f) => f.display);
+      expect(envelope.topic).toBe("assetMix");
+      expect(envelope.answers[0]?.verdict).toMatch(/outside its rebalancing/);
+      const known = envelope.figures.find((f) => f.key === "assetMix.known");
+      expect(known?.value).toBe(INVESTOR_FUNDS.stocks + INVESTOR_FUNDS.bonds);
+      // The card's rows come first; classes no fund category reaches follow.
+      expect(sent("assetMix.rowShare").slice(0, mix.lines.length)).toEqual(
+        mix.lines.map((l) => formatPercent(l.share, 1)),
       );
-      expect(sent).toEqual(shown);
     },
     must: ["the mix against the target mix", "the suggested rebalance"],
     mustNot: ["the retirement verdict in place of the investments"],
