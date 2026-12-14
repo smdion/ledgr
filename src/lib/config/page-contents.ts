@@ -169,7 +169,7 @@ export const PAGE_CONTENTS = [
     page: "Taxes this year",
     shows:
       "This year's federal tax on pay and bonus, the filing status, and whether a Roth IRA can be funded directly.",
-    cards: ["Filing status", "Roth IRA"],
+    cards: ["Projected tax", "Filing status", "Roth IRA"],
   },
   {
     page: "Tax buckets & basis",
