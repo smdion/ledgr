@@ -34,9 +34,4 @@ export const SIMULATION_MEANINGS = {
     glossary: "Success rate",
     calculation: "SIM-09",
   },
-  ranAt: {
-    label: "Simulation run at",
-    means:
-      "When this run was made (UTC). It is read only while today's saved settings still match it.",
-  },
 } satisfies Record<string, Meaning>;
