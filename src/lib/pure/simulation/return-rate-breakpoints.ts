@@ -26,6 +26,19 @@ export function returnRateAtAge(
   return rate;
 }
 
+/** The engine's per-age rates (`{ label: "Age 39", rate }`) as an age → rate map: the
+ *  breakpoints `returnRateAtAge` reads. A label with no number is skipped. */
+export function returnRatesByAge(
+  returnRates: readonly { label: string; rate: number }[],
+): Map<number, number> {
+  const byAge = new Map<number, number>();
+  for (const r of returnRates) {
+    const ageMatch = r.label.match(/(\d+)/);
+    if (ageMatch) byAge.set(Number(ageMatch[1]), r.rate);
+  }
+  return byAge;
+}
+
 /** Ids of rows whose rate equals the previous breakpoint's (rates compared
  *  at the column's precision, decimal(8,6)). */
 export function redundantReturnRateIds(

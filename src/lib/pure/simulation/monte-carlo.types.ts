@@ -109,6 +109,11 @@ export type MonteCarloInput = {
   returnClampMin?: number;
   /** Max return clamp per year (default 1.0 = max 100% gain). */
   returnClampMax?: number;
+
+  /** Centre the returns on whatever `engineInput.returnRates` holds (the caller must pass the
+   *  household's table there): each year's blended draw is scaled so a typical run compounds at
+   *  that rate (return-centre.ts). Absent = the asset classes' own returns. */
+  centreOnReturnRates?: boolean;
 };
 
 /** Full result from a Monte Carlo simulation. */
@@ -195,6 +200,8 @@ export type TrialSetup = {
   seed: number;
   clampMin: number;
   clampMax: number;
+  /** Each year's scale on the blended gross return, by year index; absent = uncentred. */
+  returnScales?: number[];
   strategyUsesRaise: boolean;
   correlationMatrix: number[][];
   choleskyL: number[][];

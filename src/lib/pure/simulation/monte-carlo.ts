@@ -10,6 +10,7 @@ import {
   type GlidePathEntry,
 } from "./random";
 import { correlationWarnings } from "./correlation-pairs";
+import { planReturnScales } from "./return-centre";
 import {
   SIMULATION_NOT_CONFIGURED_MESSAGE,
   type SimulationNotConfigured,
@@ -198,8 +199,7 @@ export function trialSetup(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
   ).spendingRule;
 
-  // Nothing to draw returns from, or correlations no returns can have. (A mix
-  // off 100% is refused by the routers, which check the household's own glide path.)
+  // Nothing to draw returns from, or correlations no returns can have (the routers refuse a mix off 100%).
   const notConfigured = simulationNotConfigured(
     null,
     assetClasses,
@@ -210,7 +210,6 @@ export function trialSetup(
     throw new SimulationNotConfiguredError(notConfigured);
 
   warnings.push(...correlationWarnings(assetClasses, correlations));
-
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
   const choleskyL = choleskyDecomposition(correlationMatrix);
 
@@ -223,6 +222,7 @@ export function trialSetup(
     seed: input.seed,
     clampMin,
     clampMax,
+    returnScales: planReturnScales(input, correlationMatrix),
     strategyUsesRaise: laterYears === "raise",
     correlationMatrix,
     choleskyL,

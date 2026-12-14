@@ -1,5 +1,5 @@
 /** What the Simulation's trials add up to: percentiles, bands and rates. */
-import { blendedReturnStats } from "./random";
+import { trialYearStats } from "./return-centre";
 import type {
   MiddleHalf,
   MonteCarloPercentileBand,
@@ -61,12 +61,7 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
   const gkAnchorRange = anchors && { p25: anchors.p25, p75: anchors.p75 };
 
   const assumptionsFor = (yearIndex: number) => {
-    const stats = blendedReturnStats(
-      setup.assetClasses,
-      setup.correlationMatrix,
-      setup.glidePath,
-      startAge + yearIndex,
-    );
+    const stats = trialYearStats(setup, yearIndex, startAge + yearIndex);
     const returns = records.returnsByYear[yearIndex] ?? [];
     const drawnReturn = middleHalf(returns);
     if (!stats || !drawnReturn) return {};

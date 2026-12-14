@@ -1,0 +1,350 @@
+/**
+ * Centring the Simulation's returns on the household's return table: a typical run compounds at
+ * the table's rate, and the draws keep their volatility and correlations.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  buildCorrelationMatrix,
+  blendedReturnStats,
+  choleskyDecomposition,
+  createPRNG,
+  geometricMean,
+  sampleBlendedReturn,
+} from "@/lib/pure/simulation/random";
+import {
+  centredReturn,
+  centredReturnScales,
+  centredStats,
+} from "@/lib/pure/simulation/return-centre";
+import {
+  calculateMonteCarlo,
+  trialSetup,
+} from "@/lib/pure/simulation/monte-carlo";
+import { runTrials } from "@/lib/pure/simulation/trial-run";
+import { yearReturnRanges } from "@/lib/pure/simulation/year-return-range";
+import {
+  ASSET_CLASSES,
+  CORRELATIONS,
+  CURRENT_GLIDE_PATH,
+  makeMCInput,
+  makeTrinityInput,
+  trinityHorizon,
+} from "../../benchmarks/benchmark-helpers";
+
+const AGES = Array.from({ length: 61 }, (_, i) => 35 + i);
+const corr = buildCorrelationMatrix(ASSET_CLASSES, CORRELATIONS);
+
+/** Four bands, as the household's table reads: a rate from each age. */
+const FOUR_BANDS = [
+  { label: "Age 35", rate: 0.07 },
+  { label: "Age 50", rate: 0.065 },
+  { label: "Age 60", rate: 0.06 },
+  { label: "Age 70", rate: 0.055 },
+];
+const tableAt = (age: number) =>
+  [...FOUR_BANDS].reverse().find((r) => Number(r.label.slice(4)) <= age)!.rate;
+
+const scalesFor = (
+  returnRates: { label: string; rate: number }[],
+  ages: readonly number[] = AGES,
+) =>
+  centredReturnScales({
+    ages,
+    assetClasses: ASSET_CLASSES,
+    correlationMatrix: corr,
+    glidePath: CURRENT_GLIDE_PATH,
+    returnRates,
+  });
+
+describe("centredReturnScales and centredStats", () => {
+  it("the centred mix's median compounding rate is the table's rate at every age", () => {
+    const scales = scalesFor(FOUR_BANDS);
+    AGES.forEach((age, i) => {
+      const base = blendedReturnStats(
+        ASSET_CLASSES,
+        corr,
+        CURRENT_GLIDE_PATH,
+        age,
+      )!;
+      const centred = centredStats(base, scales[i]!);
+      const median = geometricMean(centred.expectedReturn, centred.volatility);
+      expect(median).toBeCloseTo(tableAt(age), 12);
+      // Relative volatility is unchanged: V / (1 + E).
+      expect(centred.volatility / (1 + centred.expectedReturn)).toBeCloseTo(
+        base.volatility / (1 + base.expectedReturn),
+        12,
+      );
+    });
+  });
+
+  it("a table equal to the mix's own median rate gives a scale of 1", () => {
+    const own = AGES.map((age) => {
+      const s = blendedReturnStats(
+        ASSET_CLASSES,
+        corr,
+        CURRENT_GLIDE_PATH,
+        age,
+      )!;
+      return {
+        label: `Age ${age}`,
+        rate: geometricMean(s.expectedReturn, s.volatility),
+      };
+    });
+    for (const k of scalesFor(own)) expect(k).toBeCloseTo(1, 12);
+  });
+
+  it("a flat rate gives a scale that moves with the mix", () => {
+    const scales = scalesFor([{ label: "Age 35", rate: 0.07 }]);
+    expect(new Set(scales.map((k) => k.toFixed(4))).size).toBeGreaterThan(1);
+    expect(scales.every((k) => k > 0.97 && k < 1.03)).toBe(true);
+  });
+
+  it("past the table's last age the last rate holds", () => {
+    const short = scalesFor([{ label: "Age 35", rate: 0.05 }], [90, 95]);
+    const long = scalesFor(
+      [
+        { label: "Age 35", rate: 0.05 },
+        { label: "Age 40", rate: 0.05 },
+      ],
+      [90, 95],
+    );
+    expect(short).toEqual(long);
+  });
+
+  it("an age below the table's first rate stays uncentred", () => {
+    expect(scalesFor([{ label: "Age 50", rate: 0.05 }], [40])).toEqual([1]);
+  });
+
+  it("a low table stays finite and keeps the class gaps (k below 1, above 0)", () => {
+    const [k] = scalesFor([{ label: "Age 35", rate: 0.02 }], [85]);
+    expect(k).toBeGreaterThan(0.9);
+    expect(k).toBeLessThan(1);
+    // Same log shift on every class: the gaps in log terms stay.
+    const gap = (mean: number) => Math.log(1 + mean);
+    const stocks = ASSET_CLASSES[0]!.meanReturn;
+    const cash = ASSET_CLASSES[4]!.meanReturn;
+    const shifted = (m: number) => Math.log(k! * (1 + m));
+    expect(shifted(stocks) - shifted(cash)).toBeCloseTo(
+      gap(stocks) - gap(cash),
+      12,
+    );
+  });
+
+  it("a rate of -100% or below holds the scale at 0, never NaN", () => {
+    for (const rate of [-1, -1.5])
+      expect(scalesFor([{ label: "Age 35", rate }], [40, 80])).toEqual([0, 0]);
+    expect(centredReturn(0.12, 0)).toBe(-1);
+  });
+
+  it("a scale of exactly 1 returns the draw as it is", () => {
+    expect(centredReturn(0.123456789, 1)).toBe(0.123456789);
+  });
+});
+
+describe("centred draws", () => {
+  const choleskyL = choleskyDecomposition(corr);
+  const age = 45;
+  const rate = 0.065;
+  const [scale] = scalesFor([{ label: "Age 35", rate }], [age]);
+
+  it("the same seed gives draws shifted by exactly ln k in log terms", () => {
+    const a = createPRNG(7);
+    const b = createPRNG(7);
+    for (let i = 0; i < 200; i++) {
+      const raw = sampleBlendedReturn(
+        a,
+        ASSET_CLASSES,
+        choleskyL,
+        CURRENT_GLIDE_PATH,
+        age,
+      );
+      const centred = centredReturn(
+        sampleBlendedReturn(
+          b,
+          ASSET_CLASSES,
+          choleskyL,
+          CURRENT_GLIDE_PATH,
+          age,
+        ),
+        scale!,
+      );
+      expect(Math.log(1 + centred) - Math.log(1 + raw)).toBeCloseTo(
+        Math.log(scale!),
+        12,
+      );
+    }
+  });
+
+  it("a typical year compounds at the table's rate (mean of ln(1 + R) within 0.3 points)", () => {
+    const rng = createPRNG(11);
+    let sum = 0;
+    const n = 20_000;
+    for (let i = 0; i < n; i++)
+      sum += Math.log(
+        1 +
+          centredReturn(
+            sampleBlendedReturn(
+              rng,
+              ASSET_CLASSES,
+              choleskyL,
+              CURRENT_GLIDE_PATH,
+              age,
+            ),
+            scale!,
+          ),
+      );
+    expect(Math.abs(sum / n - Math.log(1 + rate))).toBeLessThan(0.003);
+  });
+
+  it("the median run's annualised return over 10 and 20 years is the table's rate (within 0.2 points)", () => {
+    const flat = [{ label: "Age 35", rate: 0.06 }];
+    const ages = Array.from({ length: 20 }, (_, i) => 35 + i);
+    const scales = scalesFor(flat, ages);
+    const rng = createPRNG(5);
+    const paths = Array.from({ length: 3000 }, () =>
+      ages.map((a, i) =>
+        Math.log(
+          1 +
+            centredReturn(
+              sampleBlendedReturn(
+                rng,
+                ASSET_CLASSES,
+                choleskyL,
+                CURRENT_GLIDE_PATH,
+                a,
+              ),
+              scales[i]!,
+            ),
+        ),
+      ),
+    );
+    for (const years of [10, 20]) {
+      const annual = paths
+        .map((p) => p.slice(0, years).reduce((s, x) => s + x, 0) / years)
+        .sort((x, y) => x - y);
+      const medianRate = Math.exp(annual[Math.floor(annual.length / 2)]!) - 1;
+      expect(Math.abs(medianRate - 0.06)).toBeLessThan(0.003);
+    }
+  });
+
+  it("a glide-path age whose weights sum to 99.95% stays exact", () => {
+    const off = [{ age: 35, allocations: { 1: 0.6, 2: 0.3, 3: 0.0995 } }];
+    const [k] = centredReturnScales({
+      ages: [40],
+      assetClasses: ASSET_CLASSES,
+      correlationMatrix: corr,
+      glidePath: off,
+      returnRates: [{ label: "Age 35", rate: 0.05 }],
+    });
+    const base = blendedReturnStats(ASSET_CLASSES, corr, off, 40)!;
+    const c = centredStats(base, k!);
+    expect(geometricMean(c.expectedReturn, c.volatility)).toBeCloseTo(0.05, 12);
+  });
+
+  it("the year return range moves with the scale and stays ordered", () => {
+    const common = {
+      ages: [age],
+      assetClasses: ASSET_CLASSES,
+      correlations: CORRELATIONS,
+      glidePath: CURRENT_GLIDE_PATH,
+      clampMin: -0.5,
+      clampMax: 1,
+    };
+    const plain = yearReturnRanges(common)[0]!;
+    const centred = yearReturnRanges({
+      ...common,
+      returnRates: [{ label: "Age 35", rate }],
+    })[0]!;
+    expect(centred.low).toBeCloseTo(scale! * (1 + plain.low) - 1, 12);
+    expect(centred.high).toBeCloseTo(scale! * (1 + plain.high) - 1, 12);
+  });
+});
+
+describe("the flag on the Simulation's input", () => {
+  const horizon = trinityHorizon(30);
+  const engineInput = makeTrinityInput({
+    currentAge: 35,
+    ...horizon,
+    returnRates: AGES.map((age) => ({
+      label: `Age ${age}`,
+      rate: tableAt(age),
+    })),
+  });
+  const base = makeMCInput(engineInput, { numTrials: 30 });
+  const draws = (centre: boolean | undefined) =>
+    runTrials(
+      trialSetup({ ...base, centreOnReturnRates: centre }, []),
+      undefined,
+    ).returnsByYear;
+
+  it("absent and false are the uncentred run, draw for draw", () => {
+    expect(draws(undefined)).toEqual(draws(false));
+    expect(trialSetup(base, []).returnScales).toBeUndefined();
+    expect(
+      calculateMonteCarlo({ ...base, centreOnReturnRates: false }).successRate,
+    ).toBe(calculateMonteCarlo(base).successRate);
+  });
+
+  it("centred, every unclamped draw sits at ln k from the uncentred one", () => {
+    const setup = trialSetup({ ...base, centreOnReturnRates: true }, []);
+    const plain = draws(undefined);
+    const centred = draws(true);
+    expect(setup.returnScales).toHaveLength(plain.length);
+    plain.forEach((year, yi) =>
+      year.forEach((raw, t) => {
+        if (raw <= setup.clampMin || raw >= setup.clampMax) return;
+        expect(Math.log(1 + centred[yi]![t]!) - Math.log(1 + raw)).toBeCloseTo(
+          Math.log(setup.returnScales![yi]!),
+          12,
+        );
+      }),
+    );
+  });
+
+  it("a table at or below -100% puts every year on the clamp floor", () => {
+    const low = makeMCInput(
+      makeTrinityInput({
+        currentAge: 35,
+        ...horizon,
+        returnRates: [{ label: "Age 35", rate: -1.5 }],
+      }),
+      { numTrials: 5 },
+    );
+    const years = runTrials(
+      trialSetup({ ...low, centreOnReturnRates: true }, []),
+      undefined,
+    ).returnsByYear;
+    for (const year of years) for (const r of year) expect(r).toBe(-0.5);
+  });
+
+  it("the bands' assumptions carry the centred mean and deviation", () => {
+    const plain = calculateMonteCarlo(base).percentileBands[0]!.assumptions!;
+    const centred = calculateMonteCarlo({ ...base, centreOnReturnRates: true })
+      .percentileBands[0]!.assumptions!;
+    const k = trialSetup({ ...base, centreOnReturnRates: true }, [])
+      .returnScales![0]!;
+    expect(centred.volatility).toBeCloseTo(k * plain.volatility, 12);
+    expect(1 + centred.expectedReturn).toBeCloseTo(
+      k * (1 + plain.expectedReturn),
+      12,
+    );
+  });
+
+  it("more volatile classes widen the spread and keep the typical run's rate", () => {
+    const wide = makeMCInput(engineInput, {
+      numTrials: 30,
+      assetClasses: ASSET_CLASSES.map((c) => ({
+        ...c,
+        stdDev: c.stdDev * 1.15,
+      })),
+    });
+    const a = calculateMonteCarlo({ ...base, centreOnReturnRates: true })
+      .percentileBands[0]!.assumptions!;
+    const b = calculateMonteCarlo({ ...wide, centreOnReturnRates: true })
+      .percentileBands[0]!.assumptions!;
+    expect(b.volatility).toBeGreaterThan(a.volatility);
+    const gb = geometricMean(b.expectedReturn, b.volatility);
+    const ga = geometricMean(a.expectedReturn, a.volatility);
+    expect(gb).toBeCloseTo(ga, 12);
+  });
+});

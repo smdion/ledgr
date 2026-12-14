@@ -74,7 +74,6 @@ const UNTESTED_KNOWN = [
   "paycheck/bonus-check.ts",
   "paycheck/check-withholding.ts",
   "paycheck/input-warnings.ts",
-  "simulation/trial-run.ts",
 ];
 
 function* walk(

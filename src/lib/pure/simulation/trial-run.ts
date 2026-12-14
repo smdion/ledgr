@@ -10,7 +10,8 @@ import {
 } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
-import { createPRNG, sampleBlendedReturn, sampleNormalMeanStd } from "./random";
+import { createPRNG, sampleNormalMeanStd } from "./random";
+import { trialYearReturn } from "./return-centre";
 import type { TrialRange, TrialSetup } from "./monte-carlo.types";
 import type { ProjectionInput } from "../engine/types";
 import { roundToCents, safeDivide } from "../../utils/math";
@@ -98,19 +99,7 @@ export function runTrials(
     const trialReturnRates: { label: string; rate: number }[] = [];
     for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
       const age = startAge + yearIndex;
-      // Correlated log-normal draws, centered on the asset class means and
-      // blended by this age's glide path.
-      let annualReturn = sampleBlendedReturn(
-        rng,
-        setup.assetClasses,
-        setup.choleskyL,
-        setup.glidePath,
-        age,
-      );
-
-      // Clamp extreme returns (prevent unrealistic scenarios)
-      annualReturn = Math.max(annualReturn, setup.clampMin);
-      annualReturn = Math.min(annualReturn, setup.clampMax);
+      const annualReturn = trialYearReturn(rng, setup, yearIndex, age);
 
       trialReturnRates.push({ label: `Age ${age}`, rate: annualReturn });
       returnsByYear[yearIndex]!.push(annualReturn);

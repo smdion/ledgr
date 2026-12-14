@@ -19,6 +19,7 @@ import { getRmdStartAge } from "../../../config/rmd-tables";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import type { BrokerageGoal, ProjectionContext } from "./types";
 import { hasPerPersonSalary } from "./other-wages";
+import { returnRatesByAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { EnginePart } from "../../accounts/account-balances.types";
 
 // ---------------------------------------------------------------------------
@@ -106,12 +107,7 @@ export function buildProjectionContext(
   }
 
   // Build return rate map (age -> rate)
-  const returnRateMap = new Map<number, number>();
-  for (const r of input.returnRates) {
-    // Extract age from label like "Age 39"
-    const ageMatch = r.label.match(/(\d+)/);
-    if (ageMatch) returnRateMap.set(Number(ageMatch[1]), r.rate);
-  }
+  const returnRateMap = returnRatesByAge(input.returnRates);
 
   const yearsToProject = Math.max(
     0,
