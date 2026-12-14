@@ -231,7 +231,7 @@ Portfolio snapshots are more granular than performance accounts — multiple sna
 
 A sub-account is a snapshot row's identity — tracked account + tax type + kind (`subType`) + owner — built by `snapshotAccountKey()` (`lib/pure/accounts/portfolio.ts`). There is no sub-account table: sub-accounts exist only as snapshot rows, and the key is how a row is recognised across snapshots (e.g. carrying forward "inactive"). The owner is part of it because a joint account holds each person's money separately (two people's Roth rows in one joint IRA are two sub-accounts). The free-text `label` is display-only and not part of it.
 
-An account that SimpleFIN re-reports under a new id keeps its row (links, sub-account, inclusion, history). It is adopted, or an unlinked duplicate is merged into it. This happens only with a unique same-institution, same-name match, and only after the old row has gone unreported for 24 hours, so a silent drop never merges two accounts irreversibly. SimpleFIN settings also offers "merge into" on a new unlinked account that has candidates; the user's choice merges at once, and the automatic merge is the fallback.
+An account that SimpleFIN re-reports under a new id keeps its row (links, sub-account, inclusion, history). It is adopted, or an unlinked duplicate is merged into it. This happens only with a unique same-institution, same-name match, and only after the old row has gone unreported for 24 hours, so a silent drop never merges two accounts irreversibly. SimpleFIN settings also offers "merge into" on a new unlinked account that has candidates; the user's choice merges at once (ambiguous matches are listed there too), and the automatic merge is the fallback.
 
 Institutions report sub-accounts as separate accounts (Vanguard: one Roth IRA, Traditional IRA and Rollover IRA per person). A SimpleFIN account therefore links to a tracked account and, optionally, one of its sub-accounts (`simplefin_accounts.linked_sub_key`; null = the whole account, e.g. a workplace plan that reports every tax bucket as one account). Links are suggested from institution + account kind (`lib/config/simplefin-account-kinds.ts`) + balance closeness, assigned to minimise the total balance gap, never taking an already-linked sub-account, and only applied when the household confirms. A link whose sub-account leaves the latest snapshot is kept, flagged, and counts for the whole account meanwhile.
 
@@ -1152,26 +1152,27 @@ Each account type has a default `parentCategory` in `ACCOUNT_TYPE_CONFIG` (broke
 
 #### Performance page display categories
 
-The Performance page uses a **separate grouping** based on `accountType` from the `performance_accounts` master table — not `parentCategory`. This groups accounts by what they _are_, not their goal:
+The Performance page's tabs follow each account's own parent category. Money of one parent category is never counted as another's. The type tabs group by what an account is (`accountType` from the `performance_accounts` master table), and the **Retirement** rollup counts each account by its stored `parentCategory` (Portfolio is every account):
 
-| Display Category | Account Types                                                | Derived From                |
-| ---------------- | ------------------------------------------------------------ | --------------------------- |
-| **Brokerage**    | All brokerage accounts (Long Term, Retirement, ESPP)         | `accountType = 'brokerage'` |
-| **HSA**          | All HSA accounts                                             | `accountType = 'hsa'`       |
-| **Retirement**   | 401k, 403b, IRA                                              | Everything else             |
-| **Portfolio**    | All accounts combined (a display label, not Portfolio money) | Sum of all categories       |
+| Display Category | Account Types                                                | Derived From                                     |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| **Brokerage**    | All brokerage accounts (Long Term, Retirement, ESPP)         | `accountType = 'brokerage'`                      |
+| **HSA**          | All HSA accounts                                             | `accountType = 'hsa'`                            |
+| **401k/IRA**     | 401k, 403b, IRA                                              | Everything else                                  |
+| **Retirement**   | Accounts whose parent category is Retirement, of any type    | `isRetirementParent(parentCategory)`             |
+| **Portfolio**    | All accounts combined (a display label, not Portfolio money) | Sum of all categories (tab named "All accounts") |
 
-This mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-labels/performance.ts`). Annual rollup rows (`annual_performance.category`) and account filtering both use this grouping. Every `account_performance` row reads its account through `performanceAccountId` (`resolveMaster`, `lib/pure/investments/annual-rollups.ts`); a row with none, or naming a missing account, throws. A row's stored `parentCategory` is its account's: the stored-JSON migration copied it, and every writer keeps the two equal.
+The type mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-labels/performance.ts`). Annual rollup rows (`annual_performance.category`) and account filtering use these groupings. A Portfolio-parented 401k, IRA or HSA therefore never counts in the Retirement rollup. Every `account_performance` row reads its account through `performanceAccountId` (`resolveMaster`, `lib/pure/investments/annual-rollups.ts`); a row with none, or naming a missing account, throws. A row's stored `parentCategory` is its account's: the stored-JSON migration copied it, and every writer keeps the two equal.
 
 **Where numbers appear:**
 
 - **All accounts:** Net Worth page, Net Worth dashboard card, Portfolio page, Performance page
 - **Retirement-only:** Retirement page, Retirement dashboard card, contribution engine projections
-- **By account type:** Performance page tabs, Historical page `portfolioByType` breakdown
+- **By account type:** the Performance page's type tabs, Historical page `portfolioByType` breakdown. **By parent category:** the Performance page's Retirement rollup.
 
 **Data freshness:** Balance snapshot and performance data are updated manually at different times. A global sidebar indicator shows when each was last updated. Totals may differ between pages because of stale data — this is expected and visible.
 
-**User-editable:** `parentCategory` is editable per account on the Portfolio page (its account settings). Users assign each account's "goal" (Retirement or Portfolio). This affects contribution engine routing and retirement projections, but does **not** affect Performance page tab grouping (which uses `accountType`).
+**User-editable:** `parentCategory` is editable per account on the Portfolio page (its account settings). Users assign each account's "goal" (Retirement or Portfolio). This affects contribution engine routing and retirement projections, and the Performance page's Retirement rollup. It does **not** change which type tab (Brokerage, HSA, 401k/IRA) an account sits in.
 
 ---
 
