@@ -16,6 +16,9 @@ export function GlidePathTable({
   inputs,
   setDraftGlidePath,
 }: GlidePathTableProps) {
+  // The one row the current age falls under: the last at or below it, else the first.
+  const ages = inputs.glidePath.map((g) => g.age);
+  const nowAge = ages.filter((a) => a <= inputs.currentAge).at(-1) ?? ages[0];
   return (
     <div className="overflow-x-auto">
       <table className="text-label w-full border-collapse">
@@ -67,11 +70,7 @@ export function GlidePathTable({
                 </tr>
               ))
             : inputs.glidePath.map((gp) => {
-                const isCurrentAge =
-                  gp.age <=
-                    inputs.currentAge +
-                      (inputs.glidePath.find((g) => g.age > inputs.currentAge)
-                        ?.age ?? gp.age) && gp.age >= inputs.currentAge;
+                const isCurrentAge = gp.age === nowAge;
                 return (
                   <tr
                     key={gp.age}
