@@ -34,9 +34,17 @@ export type FigureId = `f${number}`;
 export type Basis =
   "fixedReturns" | "simulation" | "recorded" | "setting" | "budget" | "general";
 export type PersonAge = { person: Untrusted; age: number };
-/** A name a figure belongs to: typed by a person, or Ledgr's own ("Joint"). */
-export type Of = Untrusted | LedgrText;
+/** What a figure belongs to, and its name: typed by a person, or Ledgr's own ("Joint accounts"). */
+export type Of = {
+  kind: "person" | "joint" | "account" | "deduction" | "employer";
+  name: Untrusted | LedgrText;
+};
 type Where = { page: LedgrText; card: LedgrText };
+type ShownOn = { page: string; card: string };
+const whereOf = ({ page, card }: ShownOn): Where => ({
+  page: ledgr(page),
+  card: ledgr(card),
+});
 
 type Kind =
   "money" | "rate" | "year" | "age" | "count" | "date" | "yesNo" | "text";
@@ -100,6 +108,8 @@ export type FigureSpec = {
   basis: Basis;
   dollars?: Dollars;
   scope?: string;
+  /** Its page and card, when not the reading's. */
+  shownOn?: ShownOn;
 };
 
 /** A {fN} in a page sentence. */
@@ -127,7 +137,7 @@ export function isEnvelope(value: unknown): value is Envelope {
 }
 
 export type EnvelopeContext = {
-  shownOn: { page: string; card: string };
+  shownOn: ShownOn;
   /** The request's instant: a run's "ago" counts from it. A reading with a run sends it. */
   now?: Date;
   /** The Simulation run the reading's Simulation figures come from. */
@@ -140,7 +150,7 @@ function figureBuilder<Name extends string>(
   specs: Record<Name, FigureSpec>,
   { shownOn, now, run }: EnvelopeContext,
 ) {
-  const where = { page: ledgr(shownOn.page), card: ledgr(shownOn.card) };
+  const where = whereOf(shownOn);
   const ran =
     run?.status === "ran" && now
       ? {
@@ -153,7 +163,7 @@ function figureBuilder<Name extends string>(
   const add =
     <V extends Figure["value"]>(kind: Kind, display: (value: V) => string) =>
     (name: Name, value: V, ages?: PersonAge[], inYear?: number): FigureId => {
-      const { meaning, basis, scope } = specs[name];
+      const { meaning, basis, scope, shownOn: own } = specs[name];
       const dollars =
         inYear === undefined
           ? (specs[name].dollars ?? null)
@@ -173,7 +183,7 @@ function figureBuilder<Name extends string>(
         ...(of.length > 0 && { of }),
         ...(basis === "simulation" && ran && { ran }),
         ...(ages && { ages }),
-        shownOn: where,
+        shownOn: own ? whereOf(own) : where,
         ...(meaning.calculation && { calculation: ledgr(meaning.calculation) }),
       });
       return id;
@@ -183,9 +193,9 @@ function figureBuilder<Name extends string>(
   return {
     figures,
     /** The figures `build` adds belong to `name`, inside any outer one. */
-    within<T>(name: Of, build: () => T): T {
+    within<T>(kind: Of["kind"], name: Of["name"], build: () => T): T {
       const outer = of;
-      of = [...outer, name];
+      of = [...outer, { kind, name }];
       try {
         return build();
       } finally {

@@ -33,10 +33,15 @@ const money = (meaning: Meaning): FigureSpec => ({
   ...setting(meaning),
   dollars: { today: true },
 });
+/** The filing status has its own card on the Taxes page. */
+const filing = (spec: FigureSpec): FigureSpec => ({
+  ...spec,
+  shownOn: { page: "Taxes this year", card: "Filing status" },
+});
 const SPECS = {
   taxYear: setting(P.taxYear),
-  filingStatus: setting(P.filingStatus),
-  noFilingStatus: setting(P.noFilingStatus),
+  filingStatus: filing(setting(P.filingStatus)),
+  noFilingStatus: filing(setting(P.noFilingStatus)),
   incomeGross: money(P.incomeGross),
   federalWages: money(P.federalWages),
   taxableIncome: money(P.taxableIncome),
@@ -78,7 +83,9 @@ function perCheck(f: F, check: NonNullable<Person["paycheck"]>): FigureId[] {
     lines: readonly { name: string; amount: number }[],
   ) =>
     lines.flatMap((d) =>
-      f.within(untrusted(d.name, LABEL_LIMIT), () => [f.money(name, d.amount)]),
+      f.within("deduction", untrusted(d.name, LABEL_LIMIT), () => [
+        f.money(name, d.amount),
+      ]),
     );
   return [
     f.text("payFrequency", ledgr(check.payFrequencyLabel)),
@@ -99,7 +106,7 @@ function year(f: F, p: Person): FigureId[] {
   const e = p.earnings;
   const next = "upcomingJob" in p ? p.upcomingJob : null;
   const employer = (name: string, build: () => FigureId) =>
-    f.within(untrusted(name, LABEL_LIMIT), build);
+    f.within("employer", untrusted(name, LABEL_LIMIT), build);
   return [
     ...(e
       ? [
@@ -155,7 +162,7 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
   const { contributions } = r;
   const person = (p: Person) => {
     const own = contributions.people.find((c) => c.personId === p.person.id);
-    return f.within(untrusted(p.person.name, LABEL_LIMIT), () => [
+    return f.within("person", untrusted(p.person.name, LABEL_LIMIT), () => [
       f.money("salary", p.salary),
       ...(p.paycheck ? perCheck(f, p.paycheck) : []),
       ...year(f, p),
@@ -196,7 +203,7 @@ export const paycheck = defineReading({
   tool: {
     name: "paycheck",
     answers:
-      "Call this for pay, contributions and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, each deduction, take-home), their pay for the whole tax year, each person's contributions per account (paid through payroll and outside it, employer match) as the Contributions page shows them, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. A figure's `of` names the person, then the account or deduction, it belongs to.",
+      "Call this for pay, contributions and this year's tax: each person's regular paycheck under the active Salary and Contribution profiles (gross, withholding, each deduction, take-home), their pay for the whole tax year, each person's contributions per account (paid through payroll and outside it, employer match) as the Contributions page shows them, and the household's federal income tax, Social Security and Medicare tax. Federal only: state and local income tax are not modelled. A figure's `of` lists what it belongs to, outermost first, each with its kind: a person or the joint accounts, then an account, a deduction or an employer.",
     notFor:
       "It doesn't give the savings rate (savings_rate does), a past paycheck, or what-if pay.",
     input: z.strictObject({}),

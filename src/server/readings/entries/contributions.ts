@@ -10,14 +10,20 @@ import { ledgr } from "@/server/readings/ledgr-text";
 import { CONTRIBUTION_MEANINGS as M } from "@/server/readings/meanings/contributions";
 import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
 
+const shownOn = { page: "Paycheck", card: "Household Contribution Snapshot" };
 const money = (meaning: FigureSpec["meaning"]): FigureSpec => ({
   meaning,
   basis: "setting",
   dollars: { today: true },
+  shownOn,
 });
 
 export const CONTRIBUTION_SPECS = {
-  contributionsCounted: { meaning: M.contributionsCounted, basis: "setting" },
+  contributionsCounted: {
+    meaning: M.contributionsCounted,
+    basis: "setting",
+    shownOn,
+  },
   employee: money(M.employee),
   throughPayroll: money(M.throughPayroll),
   outsidePayroll: money(M.outsidePayroll),
@@ -36,7 +42,7 @@ type Group = Pick<
 /** Each account's figures under its label, then the totals. */
 function groupFigures(f: F, group: Group): FigureId[] {
   const accounts = group.accounts.flatMap((a) =>
-    f.within(untrusted(a.label, LABEL_LIMIT), () => [
+    f.within("account", untrusted(a.label, LABEL_LIMIT), () => [
       f.money("employee", a.employee),
       f.money("throughPayroll", a.throughPayroll),
       f.money("outsidePayroll", a.outsidePayroll),
@@ -67,4 +73,4 @@ export const jointContributions = (
 ): FigureId[] =>
   joint.accounts.length === 0
     ? []
-    : f.within(ledgr("Joint accounts"), () => groupFigures(f, joint));
+    : f.within("joint", ledgr("Joint accounts"), () => groupFigures(f, joint));

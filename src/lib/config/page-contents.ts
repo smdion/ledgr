@@ -20,7 +20,12 @@ export const PAGE_CONTENTS = [
     page: "Paycheck",
     shows:
       "Each person's paycheck from gross pay to take-home, with withholding and bonus.",
-    cards: ["Pay stub (one check)", "Withholding (W-4)", "Bonus"],
+    cards: [
+      "Pay stub (one check)",
+      "Withholding (W-4)",
+      "Bonus",
+      "Household Contribution Snapshot",
+    ],
   },
   {
     page: "Contributions",

@@ -39,7 +39,10 @@ function gatedEnvelope(envelope: Envelope, table: QuestionFigures): Envelope {
     id: shift(figure.id),
     ...(figure.ages && { ages: maskedAges(figure.ages) }),
     ...(figure.of && {
-      of: figure.of.map((o) => (typeof o === "string" ? o : masked(o))),
+      of: figure.of.map(({ kind, name }) => ({
+        kind,
+        name: typeof name === "string" ? name : masked(name),
+      })),
     }),
   }));
   for (const figure of figures) table.byId.set(figure.id, figure);

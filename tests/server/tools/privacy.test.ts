@@ -212,7 +212,7 @@ describe("the five tools' household text", () => {
         figures: expect.arrayContaining([
           expect.objectContaining({
             key: "paycheck.salary",
-            of: [{ untrusted: `Alex ${HIDDEN}` }],
+            of: [{ kind: "person", name: { untrusted: `Alex ${HIDDEN}` } }],
           }),
         ]),
       },

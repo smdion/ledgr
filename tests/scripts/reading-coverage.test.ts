@@ -51,6 +51,14 @@ describe("coverageProblems", () => {
     );
   });
 
+  it("fails a figure whose own card PAGE_CONTENTS doesn't list", () => {
+    const shownOn = { page: "Retirement", card: "Nowhere" };
+    const entry = { ...coast, figures: { stopYear: { shownOn }, other: {} } };
+    expect(problems({ entries: [entry] })).toEqual([
+      'coastFire.stopYear: "Retirement" › "Nowhere" isn\'t a page and card in PAGE_CONTENTS',
+    ]);
+  });
+
   it("fails an entry without a marker, and a marker naming no entry", () => {
     expect(problems({ markers: [] })).toEqual([
       'coastFire: no card carries reading="coastFire"; mark the Coast FIRE card',

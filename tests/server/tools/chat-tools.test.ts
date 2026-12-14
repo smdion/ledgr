@@ -260,7 +260,13 @@ describe("the chat's tools", () => {
     const pay = (answers.paycheck as { content: Envelope }).content;
     const payFigure = (key: string) =>
       pay.figures.find((f) => f.key === `paycheck.${key}`);
-    expect(payFigure("netPay")?.of).toEqual([{ untrusted: "Test Person" }]);
+    expect(payFigure("netPay")?.of).toEqual([
+      { kind: "person", name: { untrusted: "Test Person" } },
+    ]);
+    expect(payFigure("filingStatus")?.shownOn).toEqual({
+      page: "Taxes this year",
+      card: "Filing status",
+    });
     expect(payFigure("federalAndFicaTax")?.means).toContain("state and local");
     expect(payFigure("federalEffectiveRate")?.means).toContain(
       "FICA is left out",

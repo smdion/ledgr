@@ -30,7 +30,9 @@ const sent = (envelope: Envelope, name: string) =>
   envelope.figures
     .filter((f) => f.key === `paycheck.${name}`)
     .map((f) => ({
-      of: (f.of ?? []).map((o) => (typeof o === "string" ? o : o.untrusted)),
+      of: (f.of ?? []).map(({ name }) =>
+        typeof name === "string" ? name : name.untrusted,
+      ),
       value: f.value,
     }));
 

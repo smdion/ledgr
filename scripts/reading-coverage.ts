@@ -15,7 +15,13 @@ import ts from "typescript";
 /** The pages and their cards, as PAGE_CONTENTS lists them. */
 export type Page = { page: string; cards: readonly string[] };
 /** What check:readings reads of a registry entry. */
-export type Entry = { key: string; shownOn: { page: string; card: string } };
+type Where = { page: string; card: string };
+/** A registry entry's card, and each figure's own card where it has one. */
+export type Entry = {
+  key: string;
+  shownOn: Where;
+  figures?: Readonly<Record<string, { shownOn?: Where }>>;
+};
 /** A `reading` marker in a page's source, with its element's literal label. */
 export type Marker = { file: string; key: string; label?: string };
 type GapPages = { topic: string; page: string; alsoOn?: readonly string[] };
@@ -87,12 +93,15 @@ export function coverageProblems({
   const errors: string[] = [];
   const byPage = new Map(pages.map((p) => [p.page, p.cards]));
   const keys = new Set(entries.map((e) => e.key));
-  for (const { key, shownOn } of entries) {
-    const cards = byPage.get(shownOn.page);
-    if (!cards?.includes(shownOn.card))
-      errors.push(
-        `${key}: "${shownOn.page}" › "${shownOn.card}" isn't a page and card in PAGE_CONTENTS`,
-      );
+  for (const { key, shownOn, figures = {} } of entries) {
+    const placed = Object.entries(figures).flatMap(([name, f]) =>
+      f.shownOn ? [{ name: `${key}.${name}`, where: f.shownOn }] : [],
+    );
+    for (const { name, where } of [{ name: key, where: shownOn }, ...placed])
+      if (!byPage.get(where.page)?.includes(where.card))
+        errors.push(
+          `${name}: "${where.page}" › "${where.card}" isn't a page and card in PAGE_CONTENTS`,
+        );
     const own = markers.filter((m) => m.key === key);
     if (own.length === 0)
       errors.push(

@@ -114,8 +114,10 @@ describe("the gate", () => {
   it("names whose a figure is, outermost first, and masks the typed names", () => {
     const envelope = envelopeOf("sample", SPECS, { shownOn: where }, (f) => {
       // Unmasked as built, so the gate's own mask is what's tested.
-      const figures = f.within({ untrusted: "Sam 1234567" }, () =>
-        f.within(ledgr("Joint accounts"), () => [f.money("balance", 5)]),
+      const figures = f.within("person", { untrusted: "Sam 1234567" }, () =>
+        f.within("joint", ledgr("Joint accounts"), () => [
+          f.money("balance", 5),
+        ]),
       );
       return {
         asOf: null,
@@ -135,8 +137,8 @@ describe("the gate", () => {
     expect(outside.figures[0]?.of).toBeUndefined();
     const sent = gated(envelope, questionFigures()) as Envelope;
     expect(sent.figures[0]?.of).toEqual([
-      { untrusted: "Sam [number hidden]" },
-      "Joint accounts",
+      { kind: "person", name: { untrusted: "Sam [number hidden]" } },
+      { kind: "joint", name: "Joint accounts" },
     ]);
   });
 

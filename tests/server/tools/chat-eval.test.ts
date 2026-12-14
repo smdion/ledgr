@@ -191,7 +191,10 @@ describe("chat eval: the tools send what the pages show", () => {
     );
     expect(sent.map((f) => ({ of: f.of, amount: f.value }))).toEqual(
       shown.map(({ name, amount }) => ({
-        of: [{ untrusted: alex?.person.name }, { untrusted: name }],
+        of: [
+          { kind: "person", name: { untrusted: alex?.person.name } },
+          { kind: "deduction", name: { untrusted: name } },
+        ],
         amount,
       })),
     );

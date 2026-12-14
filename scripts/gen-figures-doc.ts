@@ -56,15 +56,16 @@ export function figuresDoc({
   const ids = calculationIds(calculations);
   const problems: string[] = [];
   const figureRows = READINGS.flatMap((entry) =>
-    Object.entries(entry.figures).map(([name, { meaning }]) => {
+    Object.entries(entry.figures).map(([name, { meaning, shownOn }]) => {
       const id = meaning.calculation;
+      const where = shownOn ?? entry.shownOn;
       if (!id || !ids.has(id))
         problems.push(
           `${entry.key}.${name}: its CALCULATIONS.md row (${id ?? "none"}) doesn't exist`,
         );
       return [
-        entry.shownOn.page,
-        entry.shownOn.card,
+        where.page,
+        where.card,
         meaning.label,
         meaning.means,
         `${entry.key}.${name}`,

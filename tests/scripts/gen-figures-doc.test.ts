@@ -19,13 +19,17 @@ describe("figuresDoc", () => {
       lists,
     });
     expect(problems).toEqual([]);
-    for (const { shownOn, figures } of READINGS) {
-      const start = `| ${shownOn.page} | ${shownOn.card} |`;
-      const rows = text
-        .split("\n")
-        .filter((line) => line.replace(/ +\|/g, " |").startsWith(start));
-      expect(rows).toHaveLength(Object.keys(figures).length);
-    }
+    for (const { key, shownOn, figures } of READINGS)
+      for (const [name, spec] of Object.entries(figures)) {
+        const where = spec.shownOn ?? shownOn;
+        const start = `| ${where.page} | ${where.card} |`;
+        const rows = text
+          .split("\n")
+          .map((line) => line.replace(/ +\|/g, " |"))
+          .filter((line) => line.includes(`| ${key}.${name} |`));
+        expect(rows, `${key}.${name}`).toHaveLength(1);
+        expect(rows[0]?.startsWith(start), `${key}.${name}`).toBe(true);
+      }
     expect(text).toMatch(/^\| year +\| `projection\.readings\.getYear` \|$/m);
     expect(text).toMatch(
       /^\| Taxes this year \| +\| Tax figures \| taxes \|$/m,
