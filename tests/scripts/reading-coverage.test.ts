@@ -4,10 +4,9 @@ import {
   coverageProblems,
   markersIn,
   readMarkers,
-  REPORT_PAGE,
   type Entry,
 } from "../../scripts/reading-coverage";
-import { PAGE_CONTENTS } from "@/lib/config/page-contents";
+import { PAGE_CONTENTS, REPORT_PAGE } from "@/lib/config/page-contents";
 import { READINGS } from "@/server/readings/registry";
 import readingGaps from "../../readings-gaps.json";
 

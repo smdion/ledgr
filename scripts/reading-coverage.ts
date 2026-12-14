@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { REPORT_PAGE } from "../src/lib/config/page-contents";
 
 /** The pages and their cards, as PAGE_CONTENTS lists them. */
 export type Page = { page: string; cards: readonly string[] };
@@ -26,9 +27,6 @@ export type Entry = {
 /** A `reading` marker in a page's source, with its element's literal label. */
 export type Marker = { file: string; key: string; label?: string };
 type GapPages = { topic: string; page: string; alsoOn?: readonly string[] };
-
-/** A gap's page that isn't a sidebar page. */
-export const REPORT_PAGE = "printed report";
 
 const MARKER_ATTRIBUTES = new Set(["reading", "data-reading"]);
 

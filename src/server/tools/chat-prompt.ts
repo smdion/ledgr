@@ -3,7 +3,11 @@
 import readingGaps from "../../../readings-gaps.json";
 import docs from "./generated/chat-docs.json";
 import { untrusted, LABEL_LIMIT } from "./privacy";
-import { PAGE_CONTENTS, type LedgrPage } from "@/lib/config/page-contents";
+import {
+  PAGE_CONTENTS,
+  REPORT_PAGE,
+  type LedgrPage,
+} from "@/lib/config/page-contents";
 import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
 
 /** docs/GLOSSARY.md's household sections (scripts/gen-chat-docs.ts). */
@@ -19,7 +23,7 @@ type Gap = { page: string; alsoOn?: string[]; headline: string };
 /** The pages, then what the chat can't read yet on each (readings-gaps.json, which
  *  check:readings holds to the registry), in the sidebar's order, the printed report last. */
 export function pageList(gaps: readonly Gap[]): string {
-  const order = [...LEDGR_PAGES, "printed report"];
+  const order = [...LEDGR_PAGES, REPORT_PAGE];
   const lines = order.flatMap((page) => {
     const missing = gaps
       .filter((g) => g.page === page || g.alsoOn?.includes(page))

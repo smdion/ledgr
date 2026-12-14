@@ -261,6 +261,9 @@ export const PAGE_CONTENTS = [
 /** A page's name as the sidebar and Help show it. */
 export type LedgrPage = (typeof PAGE_CONTENTS)[number]["page"];
 
+/** The printed report's name where a page's would go: not a sidebar page. */
+export const REPORT_PAGE = "printed report";
+
 /** A page's cards as the sentence after what it shows; empty with none. */
 export function cardsSentence(cards: readonly string[]): string {
   return cards.length > 0 ? ` Cards: ${cards.join(", ")}.` : "";

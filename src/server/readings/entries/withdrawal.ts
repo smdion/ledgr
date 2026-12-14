@@ -1,6 +1,7 @@
 /** The withdrawal reading: year 1's withdrawal at fixed returns, and the Simulation's median of
  *  it. Two figures, not two answers to one question. */
 import { z } from "zod/v4";
+import { REPORT_PAGE } from "@/lib/config/page-contents";
 import { WITHDRAWAL_ABSENT } from "@/lib/config/display-labels/withdrawal";
 import type { Missing, RunState } from "@/lib/pure/readings/reading-state";
 import type { WithdrawalReading } from "@/lib/pure/retirement/withdrawal-reading";
@@ -30,7 +31,7 @@ const SPECS = {
     meaning: W.simulatedMedian,
     basis: "simulation",
     dollars: today,
-    shownOn: { page: "printed report", card: "Executive Summary" },
+    shownOn: { page: REPORT_PAGE, card: "Executive Summary" },
   },
 } as const;
 
