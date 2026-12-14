@@ -12,10 +12,12 @@ import {
 } from "./cite-render";
 import {
   isListMarker,
+  numberKind,
   numberTokens,
   sameNumber,
   streamCut,
   stripMarkdown,
+  type NumberKind,
   type NumberToken,
 } from "./cite-scan";
 
@@ -26,8 +28,14 @@ export type CheckRule =
   | "leadFirst"
   | "estimateFigures";
 
-/** A failed check: `said` (the model's own words) is for the regenerate note only. */
-export type CheckFailure = { rule: CheckRule; keys: string[]; said: string };
+/** A failed check: `said` (the model's own words) is for the regenerate note only;
+ *  `number` is an unsourced number's kind, for the log. */
+export type CheckFailure = {
+  rule: CheckRule;
+  keys: string[];
+  said: string;
+  number?: NumberKind;
+};
 
 type Prepared = {
   byId: Map<string, CitableFigure>;
@@ -36,6 +44,8 @@ type Prepared = {
   trails: Map<string, string[]>;
   household: NumberToken[];
   explain: NumberToken[];
+  /** The people the plan years' ages name. */
+  people: string[];
 };
 
 function addTo(map: Map<string, string[]>, id: string, reading: string) {
@@ -71,6 +81,13 @@ function prepare(context: CiteContext): Prepared {
     ...roles(context.readings),
     household: context.householdText.flatMap(numberTokens),
     explain: context.explainText.flatMap(numberTokens),
+    people: [
+      ...new Set(
+        context.figures.flatMap(
+          (f) => f.planYear?.ages.map((a) => a.person) ?? [],
+        ),
+      ),
+    ],
   };
 }
 
@@ -126,7 +143,8 @@ function judgeNumber(
   const said = token.text;
   if (copied.length > 0)
     return { rule: "citePlanYear", keys: copied.map((f) => f.key), said };
-  return { rule: "unsourcedNumber", keys: [], said };
+  const number = numberKind(scan, token, p.people);
+  return { rule: "unsourcedNumber", keys: [], said, number };
 }
 
 /** The lead check: a figure only a weaker answer has comes after its reading's lead. */
@@ -267,8 +285,8 @@ export function checkAnswer(answer: string, context: CiteContext): FinalStep {
 }
 
 /** What of a failure the log gets: never the text or a value. */
-export function failureForLog(failure: CheckFailure) {
-  return { rule: failure.rule, keys: failure.keys };
+export function failureForLog({ rule, keys, number }: CheckFailure) {
+  return { rule, keys, ...(number && { number }) };
 }
 
 /** The note the regenerated round gets, naming what failed. */

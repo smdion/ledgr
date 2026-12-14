@@ -150,6 +150,7 @@ describe("what passes", () => {
       rule: "unsourcedNumber",
       keys: [],
       said: "12%",
+      number: "percent",
     });
   });
 
@@ -274,7 +275,12 @@ describe("streaming", () => {
     expect(answer.push("You have $9 left. More").ok).toBe(false);
     expect(answer.push(" text")).toEqual({
       ok: false,
-      failure: { rule: "unsourcedNumber", keys: [], said: "$9" },
+      failure: {
+        rule: "unsourcedNumber",
+        keys: [],
+        said: "$9",
+        number: "dollar",
+      },
     });
   });
 
@@ -303,6 +309,30 @@ describe("failure output", () => {
       rule: "citePlanYear",
       keys: ["coastFire.simulation.stopYear"],
     });
+  });
+
+  it("logs an unsourced number's kind, never its value", () => {
+    const kinds = [
+      ["You'd have $2.1 million.", "dollar"],
+      ["About 72% of trials pass.", "percent"],
+      ["The plan starts in 2025.", "year"],
+      ["Alex would be 40 then.", "age"],
+      ["You would be age 40 then.", "age"],
+      ["Year 1 of the withdrawal.", "count"],
+      ["Ledgr has 98 calculations.", "count"],
+      ["Inflation runs 2.50% a year.", "percent"],
+      ["That is seventy pages.", "words"],
+    ] as const;
+    const context = { ...CONTEXT, explainText: [] };
+    for (const [answer, number] of kinds) {
+      const step = check(answer, context);
+      if (step.ok) throw new Error(`expected a failure: ${answer}`);
+      expect(failureForLog(step.failure), answer).toEqual({
+        rule: "unsourcedNumber",
+        keys: [],
+        number,
+      });
+    }
   });
 
   it("names what failed in the regenerate note", () => {

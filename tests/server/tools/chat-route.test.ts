@@ -422,6 +422,7 @@ describe("POST /api/chat answers", () => {
       passed: false,
       rule: "unsourcedNumber",
       keys: [],
+      number: "dollar",
     });
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/Rent|2,000|12%/);
   });

@@ -79,6 +79,32 @@ export function numberTokens(text: string): NumberToken[] {
   return [...digits, ...words].sort((a, b) => a.start - b.start);
 }
 
+/** What a number writes, for the log: never its value. */
+export type NumberKind =
+  "dollar" | "percent" | "year" | "age" | "count" | "words";
+
+const IS = "(?:\\s+(?:is|was|turns|will be|would be))?";
+
+/** `token`'s kind, from the text before it (streaming hasn't the rest): an age follows
+ *  "age" or a person's name. */
+export function numberKind(
+  text: string,
+  token: NumberToken,
+  people: readonly string[],
+): NumberKind {
+  if (token.value === null) return "words";
+  if (token.text.startsWith("$")) return "dollar";
+  if (token.percent) return "percent";
+  const before = text.slice(0, token.start);
+  const named = people.map(escape).join("|");
+  if (
+    /\bage[ds]?\s*$/i.test(before) ||
+    (named && new RegExp(`\\b(?:${named})${IS}\\W{0,2}$`).test(before))
+  )
+    return "age";
+  return /^\d{4}$/.test(token.text) ? "year" : "count";
+}
+
 const phrase = (text: string) => text.toLowerCase().replace(/[\s-]+/g, " ");
 
 /** Whether two tokens write the same number: digits by value and percent, words by phrase. */
