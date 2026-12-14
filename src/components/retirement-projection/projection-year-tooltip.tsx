@@ -114,7 +114,7 @@ function FlowLines(props: {
       {f.withdrawal > 0 && (
         <Row
           className={tipColorClass.blue}
-          label="Portfolio withdrawal"
+          label={L.withdrawal}
           value={`${formatCurrency(f.withdrawal)}/yr`}
         />
       )}

@@ -20,7 +20,7 @@ export function balanceSummary(
   for (const s of segments) add(s.label, s.key);
   if (typeof last?.mc_p50 === "number")
     values.push([YEAR_READING_LABELS.simMedian, formatCurrency(last.mc_p50)]);
-  add("Portfolio withdrawal", "_totalWithdrawal", "/yr");
+  add(YEAR_READING_LABELS.withdrawal, "_totalWithdrawal", "/yr");
   add("Social Security", "_ssIncome", "/yr");
   return seriesSummary(
     "Balance projection",

@@ -6,6 +6,7 @@ import {
   SHORTFALL_MATERIALITY,
   SIMULATION_DEFAULT_TRIALS,
 } from "@/lib/constants";
+import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
@@ -149,6 +150,7 @@ export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
  *  "Your rate" is the plan's rate; "Sim. median" is the Simulation's median draw that year. */
 export const YEAR_READING_LABELS = {
   simMedian: "Sim. median",
+  withdrawal: YEAR_WITHDRAWAL_LABEL,
   fixedReturnPlan: FIXED_RETURN_PLAN,
   yourRate: "Your rate",
   rates: {

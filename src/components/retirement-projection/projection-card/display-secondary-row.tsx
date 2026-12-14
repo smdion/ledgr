@@ -81,7 +81,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
           helpTip={
             <HelpTip
               maxWidth={320}
-              text="Shows total portfolio withdrawal and Social Security income for each retirement year, on their own axis to the right — separate from the account balances the bars show. Both are your strategy's real computed numbers, not estimates."
+              text="Shows the year's withdrawal from retirement accounts, before tax, and Social Security income for each retirement year. Both are on their own axis to the right, separate from the account balances the bars show. They are your strategy's real computed numbers, not estimates."
             />
           }
         >

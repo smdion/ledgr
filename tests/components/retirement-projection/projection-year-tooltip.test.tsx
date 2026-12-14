@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ProjectionYearTooltip } from "@/components/retirement-projection/projection-year-tooltip";
+import { YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import type { YearReading } from "@/lib/pure/retirement/year-reading";
 
 const reading: YearReading = {
@@ -37,6 +38,35 @@ describe("ProjectionYearTooltip", () => {
   it("heads the box with the year and every person's age", () => {
     tooltip(false);
     expect(screen.getByText("2040 (Alex 60, Sam 57)")).toBeInTheDocument();
+  });
+});
+
+describe("ProjectionYearTooltip withdrawal line", () => {
+  it("names the year's draw from retirement accounts as the withdrawal reading does", () => {
+    render(
+      <ProjectionYearTooltip
+        reading={{
+          ...reading,
+          flows: {
+            withdrawal: 40_000,
+            socialSecurity: 0,
+            socialSecurityStarts: false,
+            rmd: 0,
+            rmdStarts: false,
+            qcd: 0,
+            rmdShortfall: 0,
+            unmetNeed: null,
+            strategyAction: null,
+          },
+        }}
+        showRuns={false}
+        reinvested={[]}
+        routingNote={null}
+        strategyEvent={undefined}
+      />,
+    );
+    expect(screen.getByText(YEAR_WITHDRAWAL_LABEL)).toBeInTheDocument();
+    expect(screen.queryByText("Portfolio withdrawal")).not.toBeInTheDocument();
   });
 });
 

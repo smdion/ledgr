@@ -133,7 +133,7 @@ export const YEAR_MEANINGS = {
     "Spending that wasn't covered: the household chose not to withdraw for it.",
   ),
   withdrawal: money(
-    "Withdrawal (before tax)",
+    L.withdrawal,
     "This year's withdrawal from retirement accounts, before tax.",
   ),
   socialSecurity: money(

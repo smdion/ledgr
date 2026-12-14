@@ -450,7 +450,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               ))}
 
             {/* Decumulation-year income overlay on the right-hand axis: total
-                portfolio withdrawal and Social Security as two lines, not
+                withdrawal and Social Security as two lines, not
                 stacked, since they come from different sources. */}
             {showIncomeOverlay && (
               <>
@@ -458,7 +458,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   type="monotone"
                   yAxisId="income"
                   dataKey="_totalWithdrawal"
-                  name="Portfolio withdrawal"
+                  name={YEAR_READING_LABELS.withdrawal}
                   stroke={c.withdrawalFlow}
                   strokeWidth={2}
                   dot={false}
