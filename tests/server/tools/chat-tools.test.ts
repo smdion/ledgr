@@ -42,6 +42,7 @@ const TOOL_NAMES = [
   "year_detail",
   "savings_rate",
   "paycheck",
+  "emergency_fund",
   "project_retirement",
   "net_worth_history",
   "budget",
@@ -115,13 +116,12 @@ async function callAll(ctx: Context) {
 }
 
 describe("the chat's tools", () => {
-  it("are the nine data tools, merchant_spending, asset_mix, emergency_fund and explain_ledgr, each a closed object", () => {
+  it("are the data tools, merchant_spending, asset_mix and explain_ledgr, each a closed object", () => {
     expect(chatTools.definitions.map((d) => d.name)).toEqual([
       ...TOOL_NAMES,
       "merchant_spending",
       // Behind the portfolio permission, which this file's viewer lacks.
       "asset_mix",
-      "emergency_fund",
       "explain_ledgr",
     ]);
     for (const d of chatTools.definitions)

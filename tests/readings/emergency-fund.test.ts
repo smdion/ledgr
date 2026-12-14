@@ -10,7 +10,8 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { emergencyFund as checkupRow } from "@/lib/pure/advice/milestones/habits";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { checkupMonthsOf } from "@/lib/pure/savings/efund";
-import { emergencyFund } from "@/server/tools/emergency-fund-tool";
+import { readingTool } from "@/server/tools/reading-tools";
+import type { Envelope } from "@/server/readings/envelope";
 import {
   seedAppSetting,
   seedSavingsGoal,
@@ -22,8 +23,9 @@ import {
   PORTFOLIO_MONEY,
   RETIREMENT_MONEY,
 } from "../server/tools/chat-eval/households";
-import { unexplainedFigures } from "../server/tools/figure-meanings";
-import { contractBreaks, shapedBy } from "./contract";
+import { shapedBy } from "./contract";
+
+const emergencyFund = readingTool("emergencyFund");
 
 /** The couple's essentials a month in the active column, Dining marked not essential. */
 const ESSENTIALS = 2000 + 600;
@@ -133,17 +135,36 @@ describe("emergency_fund meets the reading contract", () => {
       expect.objectContaining({ name: "Example Trip", current: 1000 }),
     ]);
 
-    const shaped = await shapedBy(emergencyFund, reading);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(unexplainedFigures(shaped)).toEqual([]);
-    expect(shaped).toMatchObject({
-      nextStep: reading.nextStep,
-      emergencyFund: {
-        currentMonths: { value: FUND / ESSENTIALS },
-        repaidMonths: { value: 3 },
-      },
-      portfolio: { total: { value: PORTFOLIO_MONEY } },
+    const envelope = (await shapedBy(emergencyFund, reading)) as Envelope;
+    const one = (key: string) =>
+      envelope.figures.find((f) => f.key === `emergencyFund.${key}`);
+    // Its sentence is the Checkup's, each number a figure; the answer leads.
+    expect(envelope.pageSays?.text).toBe(reading.sentence);
+    expect(envelope.answers[0]).toMatchObject({
+      basis: "recorded",
+      leads: true,
     });
+    expect(one("currentMonths")?.value).toBe(FUND / ESSENTIALS);
+    expect(one("repaidMonths")?.value).toBe(3);
+    // Each group keeps its own scope and its snapshot's day; the total is Tax Buckets'.
+    expect(one("portfolioTotal")).toMatchObject({
+      value: PORTFOLIO_MONEY,
+      scope: expect.stringContaining("Portfolio money only"),
+      dollars: { recordedOn: reading.snapshotDate },
+    });
+    expect(one("retirementTotal")).toMatchObject({
+      value: taxBuckets.householdTotal,
+      scope: expect.stringContaining("Retirement money only"),
+    });
+    expect(one("cash")).toMatchObject({
+      value: CASH,
+      scope: expect.stringContaining("Cash only"),
+    });
+    expect(
+      envelope.figures
+        .filter((f) => f.key === "emergencyFund.goalBalance")
+        .map((f) => [f.row, f.value]),
+    ).toEqual([[{ untrusted: "Example Trip" }, 1000]]);
   });
 
   it("with no emergency fund goal, says to set one up and has no months", async () => {
@@ -157,8 +178,16 @@ describe("emergency_fund meets the reading contract", () => {
       emergencyFund: null,
       cash: { amount: CASH },
     });
-    const shaped = await shapedBy(emergencyFund, reading);
-    expect(contractBreaks(reading, shaped)).toEqual([]);
-    expect(unexplainedFigures(shaped)).toEqual([]);
+    const envelope = (await shapedBy(emergencyFund, reading)) as Envelope;
+    expect(envelope.answers[0]?.leads).toBe(false);
+    expect(envelope.pageSays?.text).toBe("Set up an emergency fund goal");
+    expect(envelope.missing).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "emergencyFund", status: "notSetUp" }),
+      ]),
+    );
+    expect(
+      envelope.figures.filter((f) => f.key.startsWith("emergencyFund.fund")),
+    ).toEqual([]);
   });
 });

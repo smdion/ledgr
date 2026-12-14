@@ -104,6 +104,7 @@ export function SummaryCards({
       </Card>
       {efund && (
         <Card
+          reading="emergencyFund"
           title={
             <>
               Emergency Fund

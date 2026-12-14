@@ -15,6 +15,8 @@ type CardProps = {
   headerRight?: ReactNode;
   /** Initial open state when collapsible. Defaults to true. */
   isDefaultOpen?: boolean;
+  /** The readings registry's key for what this card shows (check:readings). */
+  reading?: string;
 } & (
   | {
       /** Where the card goes: its title is the link, and a click anywhere
@@ -81,6 +83,7 @@ export function Card({
   headerRight,
   isCollapsible = false,
   isDefaultOpen = true,
+  reading,
 }: CardProps) {
   const [isOpen, setIsOpen] = useState(isDefaultOpen);
   const router = useRouter();
@@ -139,6 +142,7 @@ export function Card({
       // keyboard and screen-reader path.
       <div
         role="presentation"
+        data-reading={reading}
         className={`${sharedClassName} cursor-pointer`}
         onClick={(e) => {
           if (!isCardSurfaceClick(e)) return;
@@ -153,7 +157,11 @@ export function Card({
       </div>
     );
   }
-  return <div className={sharedClassName}>{content}</div>;
+  return (
+    <div data-reading={reading} className={sharedClassName}>
+      {content}
+    </div>
+  );
 }
 
 type MetricProps = {

@@ -2642,7 +2642,7 @@
         "authority": "Arithmetic over HH-33, HH-32, RET-27 and RET-19; the verdict and sentence are the Financial Checkup's",
         "status": "Arithmetic",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Retirement and Portfolio money come from the latest snapshot, so they can be older than cash. Tax owed on an early draw is not worked out"
+        "gaps": "Retirement's total and access split come from Tax Buckets' accounts today. Its tax-bucket split and Portfolio come from the latest snapshot, so they can be older than cash. Tax owed on an early draw is not worked out"
       }
     ],
     "notModelled": [

@@ -4,7 +4,6 @@ import { assetMix } from "./asset-mix-tool";
 import { budget } from "./budget-tool";
 import { explainLedgrTool } from "./explain-ledgr";
 import { netWorthHistory } from "./net-worth-tool";
-import { emergencyFund } from "./emergency-fund-tool";
 import { projectRetirement } from "./project-retirement-tool";
 import { readingTools } from "./reading-tools";
 import { createToolRegistry } from "./registry";
@@ -17,7 +16,6 @@ export const chatTools = createToolRegistry([
   budget,
   merchantSpending,
   assetMix,
-  emergencyFund,
   // Tools that read no reading (procedure null) sit here, after the generated ones.
   explainLedgrTool,
 ]);
