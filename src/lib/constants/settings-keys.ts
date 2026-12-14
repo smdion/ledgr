@@ -51,6 +51,9 @@ export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 /** Simulation preset the Retirement page's Simulation and strategy comparison use; unset = Default. */
 export const SK_SIMULATION_PRESET = "simulation_preset";
 
+/** What the Simulation's typical run compounds at ("table" or "preset"); unset = the return table. */
+export const SK_SIMULATION_RETURN_CENTRE = "simulation_return_centre";
+
 /** The table the admin's Data Browser shows; unset = none picked. */
 export const SK_DATA_BROWSER_TABLE = "data_browser_table";
 

@@ -137,7 +137,9 @@ function rosyReturn(
       `the plan's ${formatPercent(inflation, 1)} inflation: above ${line}. ` +
       `Since 1928, US stocks have returned about 7% a year after inflation, ` +
       `and a mix with bonds less. More than ${line} after inflation, held ` +
-      `for years, assumes a portfolio that is mostly stocks. Run the ` +
+      `for years, assumes a portfolio that is mostly stocks. The Simulation ` +
+      `is centred on this table by default, so its success rate rests on it ` +
+      `too. Run the ` +
       `Conservative Stress Test to see how the projection holds up if ` +
       `returns are lower.`,
   };

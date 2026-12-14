@@ -69,7 +69,7 @@ export function ScenarioInputs({
         <InflationRiskRow inputs={inputs} {...inflationRiskEdit} />
         <SpendingRaiseRow inputs={inputs} />
         <AssumptionRow
-          {...blendedReturnRow(inputs.blendedMedianRate)}
+          {...blendedReturnRow(inputs)}
           value={formatPercent(inputs.blendedReturn, 1)}
         />
         <AssumptionRow

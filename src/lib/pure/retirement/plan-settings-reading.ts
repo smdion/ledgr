@@ -8,6 +8,7 @@ import {
   runningStrategyConfig,
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
+import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
@@ -64,6 +65,7 @@ export type PlanSettingsPeek = {
   inputs: {
     /** The name the Simulation card shows for the preset. */
     presetLabel: string;
+    returnCentre: SimulationReturnCentre;
     assetClasses: readonly { id: number; name: string }[];
     currentAllocation: Readonly<Record<number, number>>;
     blendedReturn: number;
@@ -83,6 +85,7 @@ function simulationOf(inputs: NonNullable<PlanSettingsPeek["inputs"]>) {
   });
   return {
     presetLabel: inputs.presetLabel,
+    returnCentre: inputs.returnCentre,
     mix,
     blendedReturn: inputs.blendedReturn,
     blendedVolatility: inputs.blendedVol,

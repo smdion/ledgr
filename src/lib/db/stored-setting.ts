@@ -8,6 +8,7 @@ import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
+import { SIMULATION_RETURN_CENTRES } from "@/lib/constants/simulation-return-centre";
 import {
   SK_CHAT_ALLOWED_MODELS,
   SK_CHAT_EFFORT,
@@ -15,6 +16,7 @@ import {
   SK_DATA_BROWSER_TABLE,
   SK_ONBOARDING_COMPLETED,
   SK_SIMULATION_PRESET,
+  SK_SIMULATION_RETURN_CENTRE,
 } from "@/lib/constants/settings-keys";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
@@ -58,6 +60,7 @@ export function readStoredSetting<S extends z.ZodType>(
 /** The settings that hold one value of a closed set: their writer's shape. */
 export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
   [SK_SIMULATION_PRESET]: z.enum(SIMULATION_PRESET_KEYS),
+  [SK_SIMULATION_RETURN_CENTRE]: z.enum(SIMULATION_RETURN_CENTRES),
   [SK_DATA_BROWSER_TABLE]: z.enum(KNOWN_TABLE_NAMES),
 };
 

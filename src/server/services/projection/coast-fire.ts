@@ -96,8 +96,7 @@ export async function computeCoastFireSimulation(
   );
   const inflationRisk = simulation.effectiveInflationRisk;
 
-  // The probe seed is a fixed constant, so the whole search is a pure function
-  // of its inputs and this cache stores no seed.
+  // The probe seed is fixed, so the search is a pure function of these inputs.
   const inputHash = hashEngineInput("coastFireMc", {
     engineInput,
     mcAssetClasses,
@@ -107,9 +106,9 @@ export async function computeCoastFireSimulation(
     returnClampMin,
     returnClampMax,
     inflationRisk,
+    centreOnReturnRates: true,
   });
-  // peekOnly always reads the real cache regardless of forceRefresh, as
-  // the Simulation's run does (services/simulation/monte-carlo-projection.ts).
+  // peekOnly always reads the real cache, as the Simulation's run does.
   const cached =
     input.forceRefresh && !input.peekOnly
       ? null
@@ -143,6 +142,7 @@ export async function computeCoastFireSimulation(
       correlations: mcCorrelations,
       glidePath: mcGlidePath,
       inflationRisk,
+      centreOnReturnRates: true,
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,

@@ -5058,11 +5058,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5139,11 +5134,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5155,6 +5145,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5198,11 +5193,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5279,11 +5269,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5295,6 +5280,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5338,11 +5328,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5419,11 +5404,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5435,6 +5415,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5478,11 +5463,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5559,11 +5539,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5575,6 +5550,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5618,11 +5598,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5699,11 +5674,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5715,6 +5685,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5773,6 +5748,7 @@
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
    "presetLabel": "Default",
+   "returnCentre": "table",
    "taxMode": "advanced",
    "withdrawalStrategy": "rmd_spending"
   }

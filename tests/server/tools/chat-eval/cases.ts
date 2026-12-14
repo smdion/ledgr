@@ -563,7 +563,8 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "coast-fire",
     household: "couple",
     before: runCoastFire,
-    retirementMoney: 600_000,
+    // Centred on the return table, 600,000 fails the Simulation's bar for stopping today.
+    retirementMoney: 1_200_000,
     questions: ["Have we reached Coast FIRE?"],
     tools: ["coast_fire"],
     facts: async ({ answers, page }) => {

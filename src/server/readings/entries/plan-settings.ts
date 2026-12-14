@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import {
   PLAN_SETTINGS_MEANINGS as M,
+  RETURN_CENTRE_LABELS,
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
@@ -65,6 +66,7 @@ const SPECS = {
   }),
   budgetYearOneNominal: fixed(M.retirementBudgetYear1Nominal),
   preset: simulated(M.preset),
+  returnCentre: simulated(M.returnCentre),
   mixWeight: simulated(M.mixWeight),
   blendedReturn: simulated(M.blendedReturn),
   blendedVolatility: simulated(M.blendedVolatility),
@@ -164,6 +166,7 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
     leads: false,
     figures: [
       f.text("preset", ledgr(s.presetLabel)),
+      f.text("returnCentre", ledgr(RETURN_CENTRE_LABELS[s.returnCentre])),
       ...s.mix.map((c) =>
         f.rate("mixWeight", c.weight, { row: untrusted(c.name, LABEL_LIMIT) }),
       ),
@@ -203,7 +206,7 @@ export const planSettings = defineReading({
   tool: {
     name: "plan_settings",
     answers:
-      "Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, mix, blended return, volatility and inflation spread. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.",
+      "Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, what its returns centre on, mix, blended return, volatility and inflation spread. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.",
     notFor:
       "It says nothing about whether the plan is on track (retirement_verdict does) or the nest egg (nest_egg does).",
     input: z.strictObject({}),

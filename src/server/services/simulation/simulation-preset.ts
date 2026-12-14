@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import {
   SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
   SK_SIMULATION_PRESET,
+  SK_SIMULATION_RETURN_CENTRE,
 } from "@/lib/constants/settings-keys";
 import * as schema from "@/lib/db/schema";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
@@ -17,6 +18,11 @@ import {
   SIMULATION_RETURN_CLAMP_MIN,
   type SimulationPresetKey,
 } from "@/lib/constants";
+import {
+  DEFAULT_RETURN_CENTRE,
+  SIMULATION_RETURN_CENTRES,
+  type SimulationReturnCentre,
+} from "@/lib/constants/simulation-return-centre";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
@@ -51,6 +57,17 @@ export function savedPresetKey(
   return presetKey.safeParse(saved).data ?? DEFAULT_SIMULATION.preset;
 }
 const presetKey = z.enum(SIMULATION_PRESET_KEYS);
+
+/** What the Simulation centres on, from app_settings rows already read: the household's saved
+ *  choice, the return table when none is saved or this version doesn't know it. */
+export function savedReturnCentre(
+  rows: readonly { key: string; value: unknown }[],
+): SimulationReturnCentre {
+  const row = rows.find((r) => r.key === SK_SIMULATION_RETURN_CENTRE);
+  const saved = row && readStoredSetting(row.key, row.value, returnCentre);
+  return returnCentre.safeParse(saved).data ?? DEFAULT_RETURN_CENTRE;
+}
+const returnCentre = z.enum(SIMULATION_RETURN_CENTRES);
 
 /** The household's saved asset-class changes; `[]` when none. */
 export async function loadSavedAssetOverrides(

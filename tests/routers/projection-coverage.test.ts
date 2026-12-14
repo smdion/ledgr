@@ -662,6 +662,7 @@ describe("projection router — computeSimulation", () => {
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
         preset: "custom",
+        returnCentre: "preset",
         taxMode: "simple",
         seed: 42,
       });
@@ -697,6 +698,7 @@ describe("projection router — computeSimulation", () => {
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
         preset: "custom",
+        returnCentre: "preset",
         taxMode: "simple",
         seed: 42,
       });
@@ -705,6 +707,51 @@ describe("projection router — computeSimulation", () => {
       expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
       expect(shown.blendedReturn).toBeCloseTo(0.084571, 5);
       expect(shown.blendedVol).toBeCloseTo(0.13153, 4);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("centred, a typical run compounds at the household's return table, and the saved choice is the default", async () => {
+    // The table holds 7% at 35 and 5% from 65. Centred, the line runs on it, and the shown
+    // return is the preset mix moved so that its compounding rate is the table's 7% at 35.
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      const run = {
+        numTrials: 100,
+        preset: "custom",
+        taxMode: "simple",
+        seed: 42,
+      } as const;
+      const response = await caller.projection.computeSimulation({
+        ...run,
+        returnCentre: "table",
+      });
+      const shown = response.simulationInputs!;
+      expect(shown.returnCentre).toBe("table");
+      expect(shown.blendedMedianRate).toBeCloseTo(0.07, 6);
+      const retired =
+        response.result!.deterministicProjection.projectionByYear.filter(
+          (y) => y.age >= 65,
+        );
+      for (const y of retired) expect(y.returnRate).toBeCloseTo(0.05, 6);
+      // Nothing saved: the same run as the explicit table.
+      const unsaved = await caller.projection.computeSimulation(run);
+      expect(unsaved.simulationInputs!.returnCentre).toBe("table");
+      expect(unsaved.result!.successRate).toBe(response.result!.successRate);
+      const uncentred = await caller.projection.computeSimulation({
+        ...run,
+        returnCentre: "preset",
+      });
+      expect(uncentred.simulationInputs!.returnCentre).toBe("preset");
+      expect(uncentred.simulationInputs!.blendedReturn).not.toBeCloseTo(
+        shown.blendedReturn,
+        3,
+      );
     } finally {
       cleanup();
     }

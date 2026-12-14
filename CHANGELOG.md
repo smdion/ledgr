@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The Simulation now centres on your return table.** A typical run compounds at the table's rate at each age, as the fixed-return plan does. The preset sets only how much returns swing. Success rates, Coast FIRE ages, strategy comparisons and the plan verdict move on every install. A table below the preset's own returns lowers them, and a table above raises them. To keep the old behavior, pick "Preset's" under Returns in the Simulation settings. Coast FIRE is always centred.
 - **The retirement forecast at fixed returns is now called "Fixed-return plan".** Screens, help and chat called it "Baseline". No figure changes.
 
 ### Fixed

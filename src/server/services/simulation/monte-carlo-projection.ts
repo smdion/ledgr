@@ -2,6 +2,7 @@ import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import type { SimulationPresetKey } from "@/lib/constants";
+import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 import type {
   decumulationDefaultsInputSchema,
@@ -13,19 +14,22 @@ import {
   presetAssetClasses,
   loadSavedAssetOverrides,
   savedPresetKey,
+  savedReturnCentre,
 } from "@/server/services/simulation/simulation-preset";
-import { TRPCError } from "@trpc/server";
+import {
+  assertActiveAssetClasses,
+  dbAssetClassesOf,
+} from "./asset-class-overrides";
 import {
   calculateMonteCarlo,
   simulationNotConfigured,
 } from "@/lib/pure/simulation/monte-carlo";
 import { runPageSimulation } from "@/server/services/simulation/shared-simulation-run";
 import {
-  blendedReturnStats,
-  buildCorrelationMatrix,
   geometricMean,
   interpolateAllocations,
 } from "@/lib/pure/simulation/random";
+import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
@@ -51,6 +55,7 @@ export async function computeMonteCarloProjection(
     numTrials: number;
     seed?: number;
     preset?: SimulationPresetKey; // none: the saved one, as the Retirement page runs
+    returnCentre?: SimulationReturnCentre; // none: the saved one
     taxMode: "simple" | "advanced";
     selection?: ProfileSelection;
     assetClassOverrides?: {
@@ -126,19 +131,10 @@ export async function computeMonteCarloProjection(
   const presetKey = input.preset ?? savedPresetKey(data.allAppSettings);
   const preset = await loadSimulationPreset(ctx.db, presetKey);
 
-  // Validate asset class override IDs match DB
-  if (input.assetClassOverrides) {
-    const activeIds = new Set(baseSimulationAssetClasses.map((ac) => ac.id));
-    for (const override of input.assetClassOverrides) {
-      if (!activeIds.has(override.id)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message:
-            "One of the asset classes you changed is no longer active — reload and try again.",
-        });
-      }
-    }
-  }
+  assertActiveAssetClasses(
+    baseSimulationAssetClasses,
+    input.assetClassOverrides,
+  );
 
   const mcAssetClasses = presetAssetClasses(
     baseSimulationAssetClasses,
@@ -163,14 +159,19 @@ export async function computeMonteCarloProjection(
 
   const { returnClampMin, returnClampMax } = preset;
 
-  // The fixed-return line compounds at the mix's median rate (portfolioMedianRate), so it
-  // tracks the trials' median. simInput's ages are the household's in either tax mode.
+  // Centred, a typical run compounds at the household's table, as the fixed-return line does.
+  // Uncentred, that line compounds at the mix's median rate (portfolioMedianRate), so it tracks
+  // the trials' median. simInput's ages are the household's in either tax mode.
+  const returnCentre =
+    input.returnCentre ?? savedReturnCentre(data.allAppSettings);
+  const centred = returnCentre === "table";
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
     mcGlidePath,
     mcAssetClasses,
     mcCorrelations,
+    centred,
   );
 
   // Cache key covers every trial input plus an explicit client seed's value: the same
@@ -184,6 +185,7 @@ export async function computeMonteCarloProjection(
     inflationRisk: effectiveInflationRisk,
     returnClampMin,
     returnClampMax,
+    centreOnReturnRates: centred,
     explicitSeed: input.seed ?? null,
   });
   // peekOnly always reads the cache, even with forceRefresh: it never runs trials.
@@ -222,6 +224,7 @@ export async function computeMonteCarloProjection(
         inflationRisk: effectiveInflationRisk,
         returnClampMin,
         returnClampMax,
+        centreOnReturnRates: centred,
       },
       input,
     ));
@@ -229,20 +232,14 @@ export async function computeMonteCarloProjection(
 
   // Today's mix, and what a trial draws at today's age (a configured run is never null).
   const currentAllocation = interpolateAllocations(mcGlidePath, age);
-  const shown = blendedReturnStats(
-    mcAssetClasses,
-    buildCorrelationMatrix(mcAssetClasses, mcCorrelations),
-    mcGlidePath,
+  const shown = shownReturnStats({
     age,
-  )!;
-
-  // Build DB (raw) asset class values for comparison
-  const dbAssetClasses = baseSimulationAssetClasses.map((ac) => ({
-    id: ac.id,
-    name: ac.name,
-    meanReturn: ac.meanReturn,
-    stdDev: ac.stdDev,
-  }));
+    assetClasses: mcAssetClasses,
+    correlations: mcCorrelations,
+    glidePath: mcGlidePath,
+    returnRates: mcEngineInput.returnRates,
+    centred,
+  });
 
   return {
     result,
@@ -273,11 +270,12 @@ export async function computeMonteCarloProjection(
       postRetirementInflationRate: retirementSpendingGrowth(mcEngineInput),
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
-      dbAssetClasses,
+      dbAssetClasses: dbAssetClassesOf(baseSimulationAssetClasses),
       currentAllocation: currentAllocation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: presetKey,
+      returnCentre,
       presetLabel: preset.label,
       presetDescription:
         preset.description ?? "Raw DB values — no preset adjustments applied",

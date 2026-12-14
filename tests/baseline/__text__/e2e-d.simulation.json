@@ -10348,6 +10348,12 @@
      {
       "category": "ira",
       "subType": "roth"
+     },
+     {
+      "category": "brokerage"
+     },
+     {
+      "category": "hsa"
      }
     ],
     "holdsRealAccount": true,
@@ -11639,6 +11645,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -11854,6 +11861,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -12069,6 +12077,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -12284,6 +12293,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -12493,6 +12503,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -12704,6 +12715,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -12915,6 +12927,646 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": true,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "locked"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": true,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "locked"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": true,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "locked"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -13099,2393 +13751,6 @@
       "slots": [
        {
         "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": true,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "locked"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": true,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "locked"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": true,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "locked"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "ira"
        },
@@ -15519,440 +13784,7 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam IRA (Schwab)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Alex IRA (Schwab)",
-        "ownerName": "Alex",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sam HSA (Fidelity)",
-        "ownerName": "Sam",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -15998,15 +13830,6 @@
        },
        {
         "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
        }
       ],
       "individualAccountBalances": [
@@ -16182,6 +14005,879 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "discretionaryTierBreakdown": [
+       {
+        "source": "brokerage"
+       }
+      ],
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "discretionaryTierBreakdown": [
+       {
+        "source": "brokerage"
+       }
+      ],
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "discretionaryTierBreakdown": [
+       {
+        "source": "brokerage"
+       }
+      ],
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "discretionaryTierBreakdown": [
+       {
+        "source": "brokerage"
+       }
+      ],
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -16226,13 +14922,13 @@
         "source": "brokerage"
        },
        {
-        "source": "brokerage"
+        "source": "hsa"
        },
        {
-        "source": "brokerage"
+        "source": "hsa"
        },
        {
-        "source": "brokerage"
+        "source": "hsa"
        }
       ],
       "individualAccountBalances": [
@@ -16381,6 +15077,11 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -16392,11 +15093,6 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
        }
       ],
       "spendingSource": "budget",
@@ -16408,6 +15104,7 @@
         "personName": "Alex"
        }
       ],
+      "strategyAction": "floor_applied",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -16449,16 +15146,7 @@
       },
       "discretionaryTierBreakdown": [
        {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
+        "source": "hsa"
        }
       ],
       "individualAccountBalances": [
@@ -16602,7 +15290,7 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
+        "category": "hsa"
        },
        {
         "cappedByAccount": false,
@@ -16622,7 +15310,7 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "hsa"
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -16634,7 +15322,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -16673,20 +15362,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -16828,11 +15503,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -16849,6 +15519,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -16860,7 +15535,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -16899,20 +15575,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -17054,11 +15716,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -17075,6 +15732,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -17086,7 +15748,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -17125,20 +15788,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -17280,11 +15929,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -17301,6 +15945,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -17312,7 +15961,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -17351,20 +16001,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -17506,11 +16142,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -17527,6 +16158,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -17538,7 +16174,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -17577,20 +16214,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -17732,11 +16355,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -17753,6 +16371,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -17764,7 +16387,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -17803,20 +16427,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -17958,11 +16568,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -17979,6 +16584,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -17990,7 +16600,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -18029,20 +16640,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -18184,11 +16781,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -18205,6 +16797,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -18216,7 +16813,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -18255,24 +16853,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -18414,11 +16994,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -18435,6 +17010,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -18446,7 +17026,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -18485,24 +17066,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -18644,11 +17207,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -18665,6 +17223,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -18676,7 +17239,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -18715,24 +17279,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -18874,11 +17420,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -18895,6 +17436,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -18906,7 +17452,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -18945,24 +17492,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -19104,11 +17633,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19125,6 +17649,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19136,7 +17665,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -19175,24 +17705,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -19334,11 +17846,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19355,6 +17862,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19366,7 +17878,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -19405,24 +17918,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -19564,11 +18059,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19585,6 +18075,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19596,7 +18091,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -19635,24 +18131,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -19794,11 +18272,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19815,6 +18288,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19826,7 +18304,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -19865,24 +18344,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -20024,11 +18485,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20045,6 +18501,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20056,7 +18517,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -20095,24 +18557,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -20254,11 +18698,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20275,6 +18714,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20286,7 +18730,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -20325,24 +18770,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -20484,11 +18911,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20505,6 +18927,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20516,7 +18943,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -20555,24 +18983,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -20714,11 +19124,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20735,6 +19140,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20746,7 +19156,8 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      },
      {
@@ -20785,24 +19196,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -20944,8 +19337,216 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
+        "category": "401k"
        },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
@@ -20965,6 +19566,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20976,7 +19582,1073 @@
         "personName": "Alex"
        }
       ],
-      "unmetNeedMaterial": false,
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam IRA (Schwab)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Alex IRA (Schwab)",
+        "ownerName": "Alex",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Sam HSA (Fidelity)",
+        "ownerName": "Sam",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Sam"
+       },
+       {
+        "personName": "Alex"
+       }
+      ],
+      "strategyAction": "floor_applied",
+      "unmetNeedMaterial": true,
       "withdrawalSized": true
      }
     ],
@@ -21032,6 +20704,7 @@
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
    "presetLabel": "Default",
+   "returnCentre": "table",
    "taxMode": "advanced",
    "withdrawalStrategy": "endowment"
   }

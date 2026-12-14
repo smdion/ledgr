@@ -173,7 +173,7 @@
     "src/components/retirement-projection/simulation/mc-glide-path-section.tsx": 85,
     "src/components/retirement-projection/simulation/mc-glide-path.tsx": 105,
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
-    "src/components/retirement-projection/simulation/mc-preset-multipliers.tsx": 32,
+    "src/components/retirement-projection/simulation/mc-preset-multipliers.tsx": 30,
     "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 135,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 84,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 157,
@@ -382,10 +382,10 @@
     "src/server/routers/performance/summary.ts": 12,
     "src/server/routers/projection/_shared.ts": 12,
     "src/server/routers/projection/coast-fire.ts": 57,
-    "src/server/routers/projection/monte-carlo.ts": 164,
+    "src/server/routers/projection/monte-carlo.ts": 163,
     "src/server/routers/projection/relocation.ts": 77,
     "src/server/routers/projection/scenarios.ts": 19,
-    "src/server/routers/projection/strategy.ts": 79,
+    "src/server/routers/projection/strategy.ts": 63,
     "src/server/routers/projection/tax-optimization.ts": 433,
     "src/server/routers/retirement/index.ts": 15,
     "src/server/routers/salary-profiles.ts": 286,
@@ -433,10 +433,10 @@
     "src/server/services/projection/projection-cache.ts": 183,
     "src/server/services/projection/relocation-analysis.ts": 360,
     "src/server/services/projection/relocation-projection.ts": 356,
-    "src/server/services/projection/strategy-analysis.ts": 608,
+    "src/server/services/projection/strategy-analysis.ts": 582,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 111,
-    "src/server/services/simulation/monte-carlo-projection.ts": 305,
+    "src/server/services/simulation/monte-carlo-projection.ts": 303,
     "src/server/services/simulation/simulation-engine-input.ts": 35,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -1044,14 +1044,14 @@
       "computeRelocationFiProjection": 325
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 322,
-      "computeStrategyComparison": 209
+      "analyzeStrategy": 318,
+      "computeStrategyComparison": 206
     },
     "src/server/services/savings/summary.ts": {
       "computeSavingsSummary": 309
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 258
+      "computeMonteCarloProjection": 252
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

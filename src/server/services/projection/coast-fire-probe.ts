@@ -113,6 +113,7 @@ export async function computeCoastFireProbe(
     returnClampMin,
     returnClampMax,
     inflationRisk,
+    centreOnReturnRates: true,
     probeAge: input.probeAge,
   });
   const cached = await readProjectionCache<CoastFireProbeResult>(
@@ -144,6 +145,7 @@ export async function computeCoastFireProbe(
       correlations: mcCorrelations,
       glidePath: mcGlidePath,
       inflationRisk,
+      centreOnReturnRates: true,
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
   );

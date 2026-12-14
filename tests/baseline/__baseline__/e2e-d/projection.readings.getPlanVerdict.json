@@ -1,1 +1,1 @@
-{"asOf":{"age":50,"year":2026},"baseline":{"endYear":2073,"failure":{"ages":[{"age":72},{"age":70}],"year":2048}},"simulated":{"bar":0.9,"successRate":1},"today":{"ages":[{"age":50},{"age":48}],"year":2026}}
+{"asOf":{"age":50,"year":2026},"baseline":{"endYear":2073,"failure":{"ages":[{"age":72},{"age":70}],"year":2048}},"simulated":{"bar":0.9,"failure":{"ages":[{"age":74},{"age":72}],"year":2050},"successRate":0},"today":{"ages":[{"age":50},{"age":48}],"year":2026}}

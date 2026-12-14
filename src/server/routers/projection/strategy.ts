@@ -3,10 +3,9 @@
  * procedures build decumulation defaults via `buildDecumulationDefaults` (projection-run.ts) and
  * override only the compared variable (withdrawalStrategy + strategyParams per candidate).
  */
-import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zId } from "@/lib/utils/zod-fields";
+import { strategyScopeInput } from "./simulation-choice-input";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -15,7 +14,6 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
-import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { upsertSetting } from "@/server/data/settings";
 import {
   computeStrategyComparison,
@@ -33,11 +31,7 @@ export const strategyRouter = createTRPCRouter({
     .input(
       z
         .strictObject({
-          /** Simulation preset (the page's selector); the Default preset
-           *  when absent. */
-          preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
-          selection: profileSelectionSchema.optional(),
-          snapshotId: zId.optional(),
+          ...strategyScopeInput,
           /** Bypass the projection cache and force a fresh comparison — the explicit "Refresh" action, not the default query path. */
           forceRefresh: z.boolean().optional(),
         })
@@ -48,17 +42,7 @@ export const strategyRouter = createTRPCRouter({
   /** Analyze the active strategy — run what-if MC scenarios and return ranked recommendations. */
   computeStrategyAnalysis: protectedProcedure
     .use(expensiveRateLimitMiddleware)
-    .input(
-      z
-        .strictObject({
-          /** Simulation preset (the page's selector); the Default preset
-           *  when absent. */
-          preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
-          selection: profileSelectionSchema.optional(),
-          snapshotId: zId.optional(),
-        })
-        .optional(),
-    )
+    .input(z.strictObject(strategyScopeInput).optional())
     .query(({ ctx, input }) => analyzeStrategy(ctx, input)),
 
   /** Persist MC asset class return/volatility overrides to appSettings. */

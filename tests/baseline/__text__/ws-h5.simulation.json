@@ -4820,12 +4820,17 @@
     }
    },
    "retired": true,
-   "status": "already_coast"
+   "status": "unreachable"
   }
  },
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
+    "accountDepletions": [
+     {
+      "category": "brokerage"
+     }
+    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
@@ -7659,7 +7664,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -7768,7 +7773,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -7877,7 +7882,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -7986,7 +7991,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8095,7 +8100,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8204,7 +8209,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8313,7 +8318,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8422,7 +8427,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8531,7 +8536,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8640,7 +8645,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8749,7 +8754,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8858,7 +8863,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -8967,7 +8972,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -9076,7 +9081,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -9185,7 +9190,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -9294,7 +9299,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -9403,7 +9408,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -9512,7 +9517,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      },
      {
@@ -9621,7 +9626,7 @@
        }
       ],
       "spendingSource": "budget",
-      "unmetNeedMaterial": false,
+      "unmetNeedMaterial": true,
       "withdrawalSized": false
      }
     ],
@@ -9675,6 +9680,7 @@
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
    "presetLabel": "Default",
+   "returnCentre": "table",
    "taxMode": "advanced",
    "withdrawalStrategy": "fixed"
   }

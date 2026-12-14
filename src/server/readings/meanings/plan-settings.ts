@@ -2,6 +2,7 @@
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
+import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { Meaning } from "@/server/tools/figures";
 
 const TODAY =
@@ -114,6 +115,12 @@ export const PLAN_SETTINGS_MEANINGS = {
       "The Simulation's preset: how its asset classes' returns and volatility are set. Custom is the household's own values.",
     calculation: "SIM-16",
   },
+  returnCentre: {
+    label: "Simulation returns",
+    means:
+      "What a typical Simulation run compounds at. Your table: the return table's rate at each age, as the fixed-return plan does, with the preset setting only how much returns swing. Preset's: the preset's own asset-class returns.",
+    calculation: "SIM-28",
+  },
   mixWeight: {
     label: "Current allocation",
     means:
@@ -123,7 +130,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   blendedReturn: {
     label: "Blended Return",
     means:
-      "The average yearly return of today's mix: its asset classes' returns, weighted by the glide path. A typical run compounds below it, because yearly swings cost growth.",
+      "The average yearly return of today's mix: its asset classes' returns, weighted by the glide path (moved to your return table's level when the Simulation is centred on it). A typical run compounds below it, because yearly swings cost growth.",
     calculation: "SIM-18",
   },
   blendedVolatility: {
@@ -145,6 +152,12 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-07",
   },
 } satisfies Record<string, Meaning>;
+
+/** The two choices as the Retirement page's Returns control names them. */
+export const RETURN_CENTRE_LABELS: Record<SimulationReturnCentre, string> = {
+  table: "Your table",
+  preset: "Preset's",
+};
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "Year 1 spends the Retirement budget.",

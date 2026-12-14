@@ -6049,6 +6049,12 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
+    "accountDepletions": [
+     {
+      "category": "401k",
+      "subType": "traditional"
+     }
+    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
@@ -8691,9 +8697,6 @@
       "rmdByPerson": [
        {
         "personName": "Robin"
-       },
-       {
-        "personName": "Quinn"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -8723,12 +8726,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "401k"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "401k"
        },
        {
         "cappedByAccount": false,
@@ -8876,9 +8879,6 @@
       "rmdByPerson": [
        {
         "personName": "Robin"
-       },
-       {
-        "personName": "Quinn"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -8908,12 +8908,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "401k"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "401k"
        },
        {
         "cappedByAccount": false,
@@ -8994,6 +8994,7 @@
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
    "presetLabel": "Default",
+   "returnCentre": "table",
    "taxMode": "advanced",
    "withdrawalStrategy": "fixed"
   }

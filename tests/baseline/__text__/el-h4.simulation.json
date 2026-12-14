@@ -4428,12 +4428,22 @@
     }
    },
    "retired": true,
-   "status": "already_coast"
+   "status": "unreachable"
   }
  },
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
+    "accountDepletions": [
+     {
+      "category": "ira",
+      "subType": "traditional"
+     },
+     {
+      "category": "ira",
+      "subType": "roth"
+     }
+    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
@@ -8630,11 +8640,6 @@
         "structure": "roth_traditional"
        }
       },
-      "rmdByPerson": [
-       {
-        "personName": "Rowan"
-       }
-      ],
       "rmdOverrodeRouting": false,
       "sliceTotals": [
        {
@@ -8657,17 +8662,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -8787,11 +8792,6 @@
         "structure": "roth_traditional"
        }
       },
-      "rmdByPerson": [
-       {
-        "personName": "Rowan"
-       }
-      ],
       "rmdOverrodeRouting": false,
       "sliceTotals": [
        {
@@ -8814,17 +8814,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -8893,6 +8893,7 @@
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
    "presetLabel": "Default",
+   "returnCentre": "table",
    "taxMode": "advanced",
    "withdrawalStrategy": "fixed"
   }

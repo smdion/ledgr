@@ -1,12 +1,15 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import type { SimulationPresetKey } from "@/lib/constants";
-import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
+import {
+  compareSimulation,
+  isCentred,
+  type StrategyScope,
+} from "./strategy-compare-run";
 import {
   planEndAge as planEndAgeOf,
   planRetirementAge as planRetirementAgeOf,
 } from "@/lib/pure/household/household-timeline";
-import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
+import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -14,7 +17,6 @@ import { rankStrategyLevers } from "@/lib/pure/retirement/strategy-levers";
 import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
@@ -53,37 +55,9 @@ function average(values: readonly number[]): number {
   return safeDivide(total, values.length, 0);
 }
 
-/** A strategy's compared run: 200 trials on the comparison seed, behind the page's own Simulation. */
-const compareSimulation = (
-  engineInput: MonteCarloInput["engineInput"],
-  simulation: Awaited<ReturnType<typeof buildSimulationInputs>>,
-  signal: AbortSignal | undefined,
-) =>
-  runMonteCarloOffThread(
-    {
-      engineInput,
-      numTrials: 200,
-      seed: COMPARISON_SEED,
-      assetClasses: simulation.mcAssetClasses,
-      correlations: simulation.mcCorrelations,
-      glidePath: simulation.mcGlidePath,
-      inflationRisk: simulation.effectiveInflationRisk,
-      returnClampMin: simulation.preset!.returnClampMin,
-      returnClampMax: simulation.preset!.returnClampMax,
-    },
-    { priority: "comparison", signal },
-  );
-
 export async function computeStrategyComparison(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
-  input:
-    | {
-        preset?: SimulationPresetKey;
-        selection?: ProfileSelection;
-        snapshotId?: number;
-        forceRefresh?: boolean;
-      }
-    | undefined,
+  input: (StrategyScope & { forceRefresh?: boolean }) | undefined,
 ) {
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
@@ -96,6 +70,7 @@ export async function computeStrategyComparison(
     }),
     buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
   ]);
+  const centred = isCentred(input?.returnCentre);
   const {
     mcAssetClasses,
     mcCorrelations,
@@ -121,6 +96,7 @@ export async function computeStrategyComparison(
     mcGlidePath,
     mcAssetClasses,
     mcCorrelations,
+    centred,
   );
   // No runnable Simulation: strategies show without Success or Stability.
   const hasMcData = notConfigured === null;
@@ -169,6 +145,7 @@ export async function computeStrategyComparison(
     inflationRisk: effectiveInflationRisk,
     returnClampMin: preset!.returnClampMin,
     returnClampMax: preset!.returnClampMax,
+    centreOnReturnRates: centred,
   });
   const cached = input?.forceRefresh
     ? null
@@ -216,6 +193,7 @@ export async function computeStrategyComparison(
           const mcResult = await compareSimulation(
             { ...mcBaseEngineInput, decumulationDefaults, ...saved },
             simulation,
+            centred,
             ctx.signal,
           );
           successRate = mcResult.successRate;
@@ -286,13 +264,7 @@ export async function computeStrategyComparison(
 
 export async function analyzeStrategy(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
-  input:
-    | {
-        preset?: SimulationPresetKey;
-        selection?: ProfileSelection;
-        snapshotId?: number;
-      }
-    | undefined,
+  input: StrategyScope | undefined,
 ) {
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
@@ -306,6 +278,7 @@ export async function analyzeStrategy(
   ]);
   const { mcAssetClasses, mcCorrelations, mcGlidePath, notConfigured } =
     simulation;
+  const centred = isCentred(input?.returnCentre);
 
   if (!payload)
     return {
@@ -339,6 +312,7 @@ export async function analyzeStrategy(
       mcGlidePath,
       mcAssetClasses,
       mcCorrelations,
+      centred,
     )),
     ...saved,
     // buildDecumulationDefaults already resolves the active strategy and its
@@ -352,7 +326,7 @@ export async function analyzeStrategy(
 
   // --- Run baseline MC ---
   const compare = (engineInput: MonteCarloInput["engineInput"]) =>
-    compareSimulation(engineInput, simulation, ctx.signal);
+    compareSimulation(engineInput, simulation, centred, ctx.signal);
   const baselineSimulation = await compare(simulationBaseEngineInput);
   const baseline = {
     successRate: baselineSimulation.successRate,

@@ -3,8 +3,8 @@
  * (`updateGlidePathAllocations`, `updateClampBounds`).
  */
 import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
-import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { simulationChoiceInput } from "./simulation-choice-input";
 import { z } from "zod/v4";
 import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import {
@@ -39,8 +39,7 @@ export const simulationInputSchema = z.strictObject({
     .max(10000)
     .default(DEFAULT_SIMULATION.numTrials),
   seed: z.number().int().optional(),
-  /** Simulation preset: controls return assumptions, volatility, inflation risk, and trial count. */
-  preset: z.enum(SIMULATION_PRESET_KEYS).default(DEFAULT_SIMULATION.preset),
+  ...simulationChoiceInput,
   /** Tax mode: 'simple' collapses to single tax-free balance (cFIREsim-comparable), 'advanced' uses full multi-account tax engine. */
   taxMode: z.enum(["simple", "advanced"]).default(DEFAULT_SIMULATION.taxMode),
   selection: profileSelectionSchema.optional(),
