@@ -169,6 +169,19 @@ describe("plan_settings meets the reading contract", () => {
     );
   });
 
+  it("carries the run's notes and the Projection's warnings as notes, in that order", async () => {
+    const warned = {
+      ...baseline,
+      notes: ["A setup note"],
+      warnings: ["A Projection warning"],
+    } as unknown as PlanSettingsBaseline;
+    const reading = planSettingsReadingOf(warned, peek);
+    const envelope = await envelopeFor(reading);
+    expect(envelopeBreaks(reading, envelope)).toEqual([]);
+    expect(reading.notes).toEqual(["A setup note", "A Projection warning"]);
+    expect(envelope.notes).toHaveLength(2);
+  });
+
   it("with no return rate, names the Projection's setup only: the Simulation has no inputs", async () => {
     const reading = planSettingsReadingOf(
       { result: null, notConfigured: "no_return_rate" },

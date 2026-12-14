@@ -203,7 +203,7 @@ export const planSettings = defineReading({
   tool: {
     name: "plan_settings",
     answers:
-      "Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, mix, blended return, volatility and inflation spread. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget.",
+      "Call this for the settings today's saved plan runs on: when withdrawals start and each person retires, salary raises, inflation, the spending raise, the return rates and return table, the withdrawal strategy and its settings, the filing status, and the Simulation's preset, mix, blended return, volatility and inflation spread. It also has the year Retirement money runs out at fixed returns, each account emptied, and the first retirement year's Retirement budget. Its notes are the warnings the Retirement page shows for the plan.",
     notFor:
       "It says nothing about whether the plan is on track (retirement_verdict does) or the nest egg (nest_egg does).",
     input: z.strictObject({}),

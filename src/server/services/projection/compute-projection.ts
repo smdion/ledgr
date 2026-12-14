@@ -42,6 +42,44 @@ export const computeProjectionInputSchema = z.strictObject({
   forceRefresh: z.boolean().optional(),
 });
 
+type Payload = NonNullable<
+  Awaited<ReturnType<typeof prepareProjectionRun>>["payload"]
+>;
+
+/** The warnings the Retirement page shows for a fixed-return run: what the payload's silent
+ *  fallbacks did, then the engine's, then a missing contribution account. The query and the
+ *  plan readings both read them here. */
+export function projectionWarnings(
+  {
+    activeContribs,
+    noContribData,
+    portfolioTotal,
+  }: Pick<Payload, "activeContribs" | "noContribData" | "portfolioTotal">,
+  engineWarnings: readonly string[],
+): string[] {
+  const unset = activeContribs.filter(
+    (c) => c.contributionValue === null || c.contributionValue === undefined, // from a cast stored entry: null is reachable
+  ).length;
+  return [
+    ...(unset > 0
+      ? [
+          `${unset} contribution account(s) have no contribution value set — defaulting to $0`,
+        ]
+      : []),
+    ...(portfolioTotal === 0
+      ? [
+          "No portfolio snapshot available — all starting balances default to $0",
+        ]
+      : []),
+    ...engineWarnings,
+    ...(noContribData
+      ? [
+          "No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page.",
+        ]
+      : []),
+  ];
+}
+
 export async function computeProjection({
   ctx,
   input,
@@ -58,24 +96,7 @@ export async function computeProjection({
   if (payload.notConfigured)
     return { result: null, notConfigured: payload.notConfigured };
 
-  const { activeContribs, noContribData, portfolioTotal, baseEngineInput } =
-    payload;
-
-  // Warnings for silent fallbacks
-  const routerWarnings: string[] = [];
-  const nullContributionAccounts = activeContribs.filter(
-    (c) => c.contributionValue === null || c.contributionValue === undefined, // from a cast stored entry: null is reachable
-  );
-  if (nullContributionAccounts.length > 0) {
-    routerWarnings.push(
-      `${nullContributionAccounts.length} contribution account(s) have no contribution value set — defaulting to $0`,
-    );
-  }
-  if (portfolioTotal === 0) {
-    routerWarnings.push(
-      "No portfolio snapshot available — all starting balances default to $0",
-    );
-  }
+  const { baseEngineInput } = payload;
 
   // With coastFireOverrideAge, add a ProfileSwitch zeroing contributions + match from
   // the coast year, merged with the user's pre-coast switches (buildCoastFireProfileSwitches).
@@ -91,20 +112,15 @@ export async function computeProjection({
     ...(await prepareEngineInput(ctx.db, payload, input)),
     profileSwitches: profileSwitchesForEngine,
   };
-  const result = await projectionResultFor(
+  const ran = await projectionResultFor(
     ctx.db,
     engineInput,
     input.forceRefresh,
   );
-
-  if (routerWarnings.length > 0) {
-    result.warnings.unshift(...routerWarnings);
-  }
-  if (noContribData) {
-    result.warnings.push(
-      "No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page.",
-    );
-  }
+  const result = {
+    ...ran,
+    warnings: projectionWarnings(payload, ran.warnings),
+  };
 
   return { result, ...projectionMetadata(data, payload) };
 }

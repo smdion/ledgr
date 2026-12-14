@@ -35,8 +35,11 @@ type Person = PlanPerson & {
 };
 
 /** The Projection at fixed returns with its settings, people and return table, or why it isn't
- *  set up; and the run's notes (the page's own words). */
-export type PlanSettingsBaseline = { notes?: readonly string[] } & (
+ *  set up; the run's notes and the Projection's warnings (the page's own words). */
+export type PlanSettingsBaseline = {
+  notes?: readonly string[];
+  warnings?: readonly string[];
+} & (
   | {
       result: Pick<
         ProjectionResult,
@@ -97,7 +100,7 @@ export function planSettingsReadingOf(
     !peek.inputs && peek.notConfigured
       ? { absent: "notConfigured" as const, why: peek.notConfigured }
       : null;
-  const notes = baseline.notes ?? [];
+  const notes = [...(baseline.notes ?? []), ...(baseline.warnings ?? [])];
   const years = baseline.result?.projectionByYear ?? [];
   const first = years[0];
   const common = {

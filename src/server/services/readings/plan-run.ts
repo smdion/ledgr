@@ -10,6 +10,7 @@ import {
   returnRateSummary,
 } from "@/server/services/projection/projection-metadata";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
+import { projectionWarnings } from "@/server/services/projection/compute-projection";
 import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { savedPlanInput } from "./saved-plan-input";
 import {
@@ -32,9 +33,11 @@ async function runBaseline(ctx: Ctx, input: PortfolioRunInput) {
   if (payload.notConfigured)
     return { result: null, notes, notConfigured: payload.notConfigured };
   const engineInput = await prepareEngineInput(ctx.db, payload, input);
+  const result = await projectionResultFor(ctx.db, engineInput);
   return {
     notes,
-    result: await projectionResultFor(ctx.db, engineInput),
+    warnings: projectionWarnings(payload, result.warnings),
+    result,
     settings: projectionSettings(payload),
     perPersonSettings: payload.perPersonSettings,
     returnRates: returnRateSummary(
