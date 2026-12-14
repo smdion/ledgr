@@ -3,7 +3,7 @@ import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal
 import type { Meaning } from "@/server/tools/figures";
 
 const YEAR_ONE =
-  "Year 1's withdrawal from retirement accounts, before tax: the first retirement year's spending less Social Security, plus the tax on the withdrawal, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails.";
+  "Year 1's withdrawal from retirement accounts, before tax: the first retirement year's spending less Social Security, plus the tax on the withdrawal, as a whole year's amount. Not a safe-withdrawal-rate figure; given even when the plan fails. Year 1 only: under a strategy whose spending varies, later years' withdrawals differ.";
 
 export const WITHDRAWAL_MEANINGS = {
   yearOne: {
