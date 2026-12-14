@@ -7,6 +7,7 @@ import { SpendingRaiseRow } from "./simulation-raise";
 import { ScenarioYears } from "./scenario-years";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
+import { blendedReturnRow } from "@/lib/config/display-labels";
 import { YOUR_INFLATION_ROW } from "@/lib/config/display-labels/simulation";
 
 export type ScenarioInputsProps = {
@@ -68,9 +69,8 @@ export function ScenarioInputs({
         <InflationRiskRow inputs={inputs} {...inflationRiskEdit} />
         <SpendingRaiseRow inputs={inputs} />
         <AssumptionRow
-          label="Blended Return"
+          {...blendedReturnRow(inputs.blendedMedianRate)}
           value={formatPercent(inputs.blendedReturn, 1)}
-          tip="Weighted average expected return across all asset classes based on this year's allocation on the simulation's glide path. Typical range: 5-10% (bonds-heavy to equity-heavy)."
         />
         <AssumptionRow
           label="Blended Volatility"

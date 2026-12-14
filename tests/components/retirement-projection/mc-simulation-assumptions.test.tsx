@@ -61,6 +61,7 @@ function baseInputs(
     presetLabel: "Default",
     presetDescription: "Baseline assumptions",
     blendedReturn: 0.08,
+    blendedMedianRate: 0.075,
     blendedVol: 0.15,
     inflationRisk: { stdDev: 0.01 },
     postRetirementInflationRate: 0.03,

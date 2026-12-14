@@ -23,6 +23,7 @@ import { runPageSimulation } from "@/server/services/simulation/shared-simulatio
 import {
   blendedReturnStats,
   buildCorrelationMatrix,
+  geometricMean,
   interpolateAllocations,
 } from "@/lib/pure/simulation/random";
 import { simulationEngineInput } from "./simulation-engine-input";
@@ -172,9 +173,8 @@ export async function computeMonteCarloProjection(
     mcCorrelations,
   );
 
-  // Cache key covers every trial input plus an explicit client seed's value, so
-  // identical explicit-seed requests hit cache and an unseeded request reuses the
-  // seed the cache already minted.
+  // Cache key covers every trial input plus an explicit client seed's value: the same
+  // explicit seed hits cache, and an unseeded request reuses the seed already minted.
   const simulationInputHash = hashEngineInput("monteCarlo", {
     mcEngineInput,
     numTrials: input.numTrials,
@@ -186,8 +186,7 @@ export async function computeMonteCarloProjection(
     returnClampMax,
     explicitSeed: input.seed ?? null,
   });
-  // peekOnly always reads the cache, even with forceRefresh: it promises never to
-  // run trials, so it wins over the contradictory force flag.
+  // peekOnly always reads the cache, even with forceRefresh: it never runs trials.
   const simulationCached =
     input.forceRefresh && !input.peekOnly
       ? null
@@ -283,6 +282,7 @@ export async function computeMonteCarloProjection(
       presetDescription:
         preset.description ?? "Raw DB values — no preset adjustments applied",
       blendedReturn: shown.expectedReturn,
+      blendedMedianRate: geometricMean(shown.expectedReturn, shown.volatility),
       blendedVol: shown.volatility,
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),

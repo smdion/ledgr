@@ -189,6 +189,13 @@ export const OUTCOME_DISTRIBUTION = {
   },
 } as const;
 
+/** The Assumptions panel's Blended Return row: the average yearly return, and the rate a
+ *  typical run compounds at (rates are fractions). */
+export const blendedReturnRow = (medianRate: number) => ({
+  label: "Blended Return",
+  tip: `The average yearly return of this year's mix: its asset classes' returns, weighted by the Simulation's glide path. A typical run compounds at about ${formatPercent(medianRate, 1)} a year, below the average, because yearly swings cost growth. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).`,
+});
+
 /** Under Guardrails the Assumptions panel's "Initial Withdrawal Rate" shows the range the runs
  *  anchored on (rates are fractions), in place of the setting no strategy reads. */
 export const anchorRateRow = (range: { p25: number; p75: number }) => ({
