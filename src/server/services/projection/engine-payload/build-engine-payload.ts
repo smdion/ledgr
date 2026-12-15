@@ -12,6 +12,10 @@ import {
   planEndAge,
   planRetirementAge,
 } from "@/lib/pure/household/household-timeline";
+import {
+  loadGrowthModel,
+  planGrowth,
+} from "@/server/services/simulation/growth-model";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {
   classifyAssetClasses,
@@ -98,7 +102,6 @@ export async function buildEnginePayload(
     retProfiles,
     retProfilePeople,
     retScenarios,
-    returnRates,
     allContribsRaw,
     allLimits,
     salaryOverrideRows,
@@ -113,7 +116,6 @@ export async function buildEnginePayload(
     allTaxParams,
     brokerageGoalRows,
     allAppSettings,
-    defaultPreset,
     classBucketRows,
   } = data;
 
@@ -211,6 +213,8 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
+  const growthModel = await loadGrowthModel(db, activeProfileId);
+  const growth = planGrowth(growthModel, planDates);
   const paycheckData = await payloadPaycheckData(db, asOfDate, data.readUnder);
   const years = payloadJobYears(
     activeJobs,
@@ -348,13 +352,7 @@ export async function buildEnginePayload(
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
-  // Return rates from the floor (highest age ≤ current age): the starting year has one.
-  const floorRate = returnRates
-    .filter((r) => r.age <= age)
-    .sort((a, b) => b.age - a.age)[0];
-  const relevantReturnRates = returnRates
-    .filter((r) => r.age >= age || (floorRate && r.age === floorRate.age))
-    .map((r) => ({ label: `Age ${r.age}`, rate: toNumber(r.rateOfReturn) }));
+  inputWarnings.push(...growthModel.unreadable);
 
   // Expenses — phase-based budget columns
   const selectedScenario = retScenarios.find((s) => s.isSelected);
@@ -647,7 +645,7 @@ export async function buildEnginePayload(
     postRetirementRaise: settings.postRetirementInflation
       ? toNumber(settings.postRetirementInflation)
       : undefined,
-    returnRates: relevantReturnRates,
+    returnRates: growth.rates,
     // The household person's own values; with 2+ people the engine reads
     // socialSecurityEntries instead.
     socialSecurityAnnual:
@@ -675,7 +673,7 @@ export async function buildEnginePayload(
     perPersonBirthYears: enginePeople.map((p) => p.birthYear),
     stockShareByAge:
       stockShareByAge(
-        defaultPreset.glidePath,
+        growthModel.mix,
         classifyAssetClasses(classBucketRows),
         age,
         planEndAge(planDates),
@@ -724,9 +722,10 @@ export async function buildEnginePayload(
     rothConversionPresets: [0, ...bracketData.map((b) => b.rate)]
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
-    relevantReturnRates,
-    /** No return rate covers the current age: projections can't run. */
-    notConfigured: floorRate ? null : ("no_return_rate" as const),
+    relevantReturnRates: growth.rates,
+    /** No growth rate covers the current age: projections can't run. */
+    notConfigured: growth.ready ? null : ("no_return_rate" as const),
+    growthModel,
     displayContribRate,
     noContribData,
     totalRealContrib,

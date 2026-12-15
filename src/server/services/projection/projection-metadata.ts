@@ -278,7 +278,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
   // warnings. Implementation lives in accumulation-order.ts and stock-share.ts.
   const accumulationOrder = buildAccumulationOrder(activeContribs);
   const currentStockAllocationPercent = computeCurrentStockAllocationPercent(
-    data,
+    { mix: payload.growthModel.mix, classBucketRows: data.classBucketRows },
     age,
   );
   // portfolioAccountLabel wants id → name, for the contributionSpecs

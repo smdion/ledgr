@@ -249,6 +249,12 @@ export function hasGrowthRate(model: GrowthModel, plan: PlanYears): boolean {
     : tableFloor(model, plan) !== undefined;
 }
 
+/** The plan's rates, and whether the choice has one today (else the projection can't run). */
+export const planGrowth = (model: GrowthModel, plan: PlanYears) => ({
+  rates: planGrowthRates(model, plan) ?? [],
+  ready: hasGrowthRate(model, plan),
+});
+
 /** The model as the growth-model screens read it (`profileGrowthModelSchema`'s `rates` and
  *  `mixIssue`). */
 export function growthModelView(model: GrowthModel, plan: PlanYears) {

@@ -13,6 +13,7 @@ import {
   presetAssetClasses,
 } from "@/server/services/simulation/simulation-preset";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
+import { loadGrowthModel } from "@/server/services/simulation/growth-model";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 
 const createTestCaller = createTestCallerFor({});
@@ -154,12 +155,11 @@ describe("simulation presets", () => {
     expect(b!.meanReturn).toBe(0.02);
   });
 
-  it("the glide-path check reads the Default preset, not Custom's table", async () => {
+  it("the glide-path check reads the profile's mix (Moderate with no profile), not Custom's table", async () => {
+    const { classBucketRows } = await fetchRetirementData(ctx.rawDb);
+    const { mix } = await loadGrowthModel(ctx.rawDb, null);
     expect(
-      computeCurrentStockAllocationPercent(
-        await fetchRetirementData(ctx.rawDb),
-        60,
-      ),
+      computeCurrentStockAllocationPercent({ mix, classBucketRows }, 60),
     ).toBeCloseTo(60, 1);
   });
 });

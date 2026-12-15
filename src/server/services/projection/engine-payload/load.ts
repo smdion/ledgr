@@ -7,8 +7,6 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
 import { getRunSnapshot } from "@/server/data/run-snapshot";
-import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
-import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -37,10 +35,6 @@ export async function fetchRetirementData(
       .orderBy(asc(schema.retirementProfiles.id)),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
     retScenarios: db.select().from(schema.retirementScenarios),
-    returnRates: db
-      .select()
-      .from(schema.returnRateTable)
-      .orderBy(asc(schema.returnRateTable.age)),
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),
@@ -86,9 +80,6 @@ export async function fetchRetirementData(
       })
       .from(schema.contributionAccounts),
     accountBasisRows: db.select().from(schema.accountBasis),
-    // The Moderate preset's glide path and stock classes, for VPW's stock
-    // share; a Simulation run replaces this with its own preset's.
-    defaultPreset: loadSimulationPreset(db, DEFAULT_SIMULATION.preset),
     classBucketRows: db.select().from(schema.assetClassBuckets),
   };
   // Every read starts now, together; each is awaited by its name.

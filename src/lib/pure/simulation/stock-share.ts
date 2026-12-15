@@ -75,11 +75,11 @@ export function stockShareByAge(
 }
 
 /** Projection Health's stock allocation: the percent (one decimal) of stocks in
- *  the Moderate preset's glide path at `currentAge`, by the share VPW uses.
+ *  the profile's glide path at `currentAge`, by the share VPW uses.
  *  Null without a glide path or a mapped class (no glide-path warning). */
 export function computeCurrentStockAllocationPercent(
   data: {
-    defaultPreset: { glidePath: GlidePathEntry[] };
+    mix: GlidePathEntry[];
     classBucketRows: readonly {
       assetClassId: number;
       bucket: CompositionBucket;
@@ -88,7 +88,7 @@ export function computeCurrentStockAllocationPercent(
   currentAge: number,
 ): number | null {
   const share = stockShareByAge(
-    data.defaultPreset.glidePath,
+    data.mix,
     classifyAssetClasses(data.classBucketRows),
     currentAge,
     currentAge,
