@@ -1,6 +1,6 @@
 // Copies a Retirement Profile's per-person rows: one person's into a profile
-// (addPersonToRetirementProfile), or every person's into a new profile
-// (profile-lifecycle's duplicateProfile for the retirement kind).
+// (addPersonToRetirementProfile), or every person's, its budget changes and its
+// Custom glide path into a new profile (duplicateProfile's retirement kind).
 import { asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -133,6 +133,17 @@ export function duplicateRetirementProfile(
       await tx.insert(schema.retirementBudgetChanges).values(
         changes.map(({ id: _, ...c }) => ({
           ...c,
+          profileId: newProfile.id,
+        })),
+      );
+    // The copy keeps the source's glide path pick and growth choice (its columns), and its own
+    // copy of the Custom rows.
+    const g = schema.retirementProfileGlidePaths;
+    const custom = await tx.select().from(g).where(eq(g.profileId, source.id));
+    if (custom.length > 0)
+      await tx.insert(g).values(
+        custom.map(({ id: _, ...row }) => ({
+          ...row,
           profileId: newProfile.id,
         })),
       );
