@@ -7,7 +7,7 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useFocusedState } from "@/lib/hooks/use-focus";
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ComponentProps } from "react";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import dynamic from "next/dynamic";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
@@ -61,18 +61,20 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   );
 }
 
-/** The growth card for the active profile; none while no profile is chosen. */
-function ActiveProfileGrowth({
-  profile,
-}: {
-  profile: { id: number; name: string } | undefined;
-}) {
-  if (!profile) return null;
+/** The assumptions band, then the active profile's growth card (none while no profile is
+ *  chosen). */
+function ProfileBand(props: ComponentProps<typeof AssumptionsBand>) {
+  const profile = props.profiles.find((p) => p.id === props.activeProfileId);
   return (
-    <ProfileGrowth
-      retirementProfileId={profile.id}
-      profileName={profile.name}
-    />
+    <>
+      <AssumptionsBand {...props} />
+      {profile && (
+        <ProfileGrowth
+          retirementProfileId={profile.id}
+          profileName={profile.name}
+        />
+      )}
+    </>
   );
 }
 
@@ -279,7 +281,7 @@ export function RetirementContent() {
         )
       ) : (
         <>
-          <AssumptionsBand
+          <ProfileBand
             settings={settings}
             perPersonSettings={perPersonSettings}
             profiles={retirementProfiles}
@@ -289,11 +291,6 @@ export function RetirementContent() {
               utils.projection.invalidate();
             }}
             admin={admin}
-          />
-          <ActiveProfileGrowth
-            profile={retirementProfiles.find(
-              (p) => p.id === effectiveRetirementProfileId,
-            )}
           />
 
           {/* Contribution / Distribution Engine — primary view */}
