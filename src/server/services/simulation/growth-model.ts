@@ -4,6 +4,7 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
 import {
   DEFAULT_GROWTH_CHOICE,
@@ -59,7 +60,7 @@ export type GrowthModel = {
   /** The pick: a stored key this version doesn't know reads as `default`. */
   glidePath: GlidePathKey;
   growth: GrowthChoice;
-  /** The pick's name as stored (`mc_presets.label`; "Custom" for Custom). */
+  /** The pick's name, by its key (SIMULATION_PRESET_LABELS); the name a row stores is not read. */
   label: string;
   /** The system glide path's stored description; null for Custom or a missing row. */
   description: string | null;
@@ -114,10 +115,10 @@ export function readPick(
 async function loadSystemMix(db: Db, key: Exclude<GlidePathKey, "custom">) {
   const p = schema.simulationPresets;
   const row = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
-  if (!row) return { found: false, label: key, description: null, rows: [] };
+  if (!row) return { found: false, description: null, rows: [] };
   const g = schema.simulationPresetGlidePaths;
   const rows = await db.select().from(g).where(eq(g.presetId, row.id));
-  return { found: true, label: row.label, description: row.description, rows };
+  return { found: true, description: row.description, rows };
 }
 
 async function loadCustomMix(db: Db, profileId: number | null) {
@@ -169,7 +170,6 @@ export async function loadGrowthModel(
     pick.glidePath === "custom"
       ? {
           found: true,
-          label: "Custom",
           description: null,
           rows: await loadCustomMix(db, profile?.id ?? null),
         }
@@ -189,7 +189,7 @@ export async function loadGrowthModel(
     profileId: profile?.id ?? null,
     glidePath: pick.glidePath,
     growth: pick.growth,
-    label: mixRows.label,
+    label: SIMULATION_PRESET_LABELS[pick.glidePath],
     description: mixRows.description,
     found: mixRows.found,
     mix,

@@ -106,6 +106,17 @@ describe("glide paths by key", () => {
     }
   });
 
+  it("a glide path's name is Ledgr's for its key, whatever name its row stores", async () => {
+    const name = async (
+      key: "aggressive" | "default" | "conservative" | "custom",
+    ) => (await loadGrowthModel(ctx.rawDb, null, key)).label;
+    // The row above stores "default" as its name; a stored name is never shown.
+    expect(await name("default")).toBe("Moderate");
+    expect(await name("conservative")).toBe("Conservative");
+    expect(await name("aggressive")).toBe("Aggressive");
+    expect(await name("custom")).toBe("Custom");
+  });
+
   it("a run's change beats the saved one, which beats the table", () => {
     const saved = [
       { id: stocks, meanReturn: 0.08 },
