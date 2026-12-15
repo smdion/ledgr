@@ -1,6 +1,6 @@
 /** The chat's answer renderer: a cite ("{f4}", "{f4:short}") as its page writes it. A first
- *  mention adds every person's age to a plan year, less an age the answer already wrote, and
- *  the dollars to an amount, a snapshot's day once per answer. cite.ts checks what the model wrote itself. */
+ *  mention adds the ages the answer lacks to a plan year, and the dollars to an amount (a
+ *  snapshot's day when it changes). cite.ts checks what the model wrote itself. */
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
@@ -168,13 +168,14 @@ export function splitParts(
   return { parts, cut: text.length };
 }
 
-/** What one reply has already written: plan years, amounts by figure id, snapshot days. */
+/** What one reply has already written: plan years, amounts by figure id, the snapshot day last written. */
 type Mentioned = {
   years: Set<number>;
   /** A person's age in a plan year, "year person", written by an age cite. */
   ages: Set<string>;
   amounts: Set<string>;
-  days: Set<string>;
+  /** The snapshot day written last. */
+  lastDay?: string;
 };
 const ageKey = ({ year, person }: { year: number; person: string }) =>
   `${year} ${person}`;
@@ -182,7 +183,6 @@ const newMentioned = (): Mentioned => ({
   years: new Set(),
   ages: new Set(),
   amounts: new Set(),
-  days: new Set(),
 });
 
 function renderCite(
@@ -208,14 +208,15 @@ function renderCite(
     written = written === String(plan.year) ? label : `${written}, ${label}`;
   }
   const { dollars } = figure;
-  if (dollars && !mentioned.amounts.has(figure.id)) {
-    mentioned.amounts.add(figure.id);
-    // A snapshot's day is said once: every later amount from it shares it.
-    const day = "recordedOn" in dollars ? dollars.recordedOn : undefined;
-    if (!day || !mentioned.days.has(day))
-      written = withDollars(figure, written);
-    if (day) mentioned.days.add(day);
-  }
+  // A snapshot's day is said when it changes, on a repeat too: a bare amount reads as the
+  // day just written.
+  const day =
+    dollars && "recordedOn" in dollars ? dollars.recordedOn : undefined;
+  const first = !mentioned.amounts.has(figure.id);
+  mentioned.amounts.add(figure.id);
+  if (day ? day !== mentioned.lastDay : dollars && first)
+    written = withDollars(figure, written);
+  if (day) mentioned.lastDay = day;
   return written;
 }
 

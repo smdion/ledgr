@@ -116,6 +116,67 @@ describe("rendering", () => {
     );
   });
 
+  describe("a snapshot's day", () => {
+    const amount = (n: number, display: string, recordedOn: string) => ({
+      id: `f${n}`,
+      key: "savings.balance",
+      label: "Balance",
+      display,
+      dollars: { recordedOn },
+    });
+    const days: CiteContext = {
+      ...CONTEXT,
+      figures: [
+        ...CONTEXT.figures,
+        amount(30, "$100", "2025-01-15"),
+        amount(31, "$200", "2025-01-15"),
+        amount(32, "$300", "2024-12-31"),
+        amount(33, "$400", "2025-01-15"),
+      ],
+    };
+
+    it("is written at the first amount only when the amounts share it", () => {
+      expect(text(check("{f30}, then {f31}.", days))).toBe(
+        "$100 as recorded on Jan 15, 2025, then $200.",
+      );
+    });
+
+    it("is written again at an amount from another day", () => {
+      expect(text(check("{f30}, then {f32}.", days))).toBe(
+        "$100 as recorded on Jan 15, 2025, then $300 as recorded on Dec 31, 2024.",
+      );
+    });
+
+    it("follows the day last written when the days alternate", () => {
+      expect(text(check("{f30}, {f31}, {f32}, {f33}, {f31}.", days))).toBe(
+        "$100 as recorded on Jan 15, 2025, $200, $300 as recorded on Dec 31, 2024, $400 as recorded on Jan 15, 2025, $200.",
+      );
+    });
+  });
+
+  describe("a snapshot amount cited again", () => {
+    it("says its day again when the day just written is another", () => {
+      const amount = (n: number, display: string, recordedOn: string) => ({
+        id: `f${n}`,
+        key: "savings.balance",
+        label: "Balance",
+        display,
+        dollars: { recordedOn },
+      });
+      const context: CiteContext = {
+        ...CONTEXT,
+        figures: [
+          ...CONTEXT.figures,
+          amount(30, "$300", "2024-12-31"),
+          amount(31, "$400", "2025-01-15"),
+        ],
+      };
+      expect(text(check("{f30}, {f31}, {f30}, {f30}.", context))).toBe(
+        "$300 as recorded on Dec 31, 2024, $400 as recorded on Jan 15, 2025, $300 as recorded on Dec 31, 2024, $300.",
+      );
+    });
+  });
+
   describe("a person's age in a plan year", () => {
     const age = (n: number, person: string, years: number) => ({
       id: `f${n}`,

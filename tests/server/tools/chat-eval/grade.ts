@@ -33,10 +33,10 @@ function ageTwice(answer: string): string | undefined {
   }
 }
 
-/** A snapshot's day written more than once. */
+/** A snapshot's day written again right after itself: only a change of day is said again. */
 function dayTwice(answer: string): string | undefined {
   const days: string[] = answer.match(SNAPSHOT_DAY) ?? [];
-  return days.find((day, i) => days.indexOf(day) !== i);
+  return days.find((day, i) => i > 0 && days[i - 1] === day);
 }
 
 const words = (text: string) =>

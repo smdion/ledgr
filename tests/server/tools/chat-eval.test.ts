@@ -159,6 +159,12 @@ describe("chat eval: the tools send what the pages show", () => {
         "From 2030 (Alex 45, Sam 43) to 2032 (Alex 47, Sam 45), at $45,000.00 as recorded on Jan 15, 2025 and $30,000.00 as recorded on Feb 1, 2025 (both in the Portfolio snapshot).",
       ),
     ).toEqual([]);
+    // A day said again after another day, because the day changed, is not written twice.
+    expect(
+      form(
+        "$300,000.00 as recorded on Jan 15, 2025, $40,000.00 as recorded on Dec 31, 2024 and $50,000.00 as recorded on Jan 15, 2025.",
+      ),
+    ).toEqual([]);
   });
 
   it("savings: amounts from one snapshot say its day once", () => {
