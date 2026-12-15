@@ -676,9 +676,9 @@ describe("ProjectionChart", () => {
       }),
     );
     const runLabels = [
-      "Run near the bottom tenth",
-      "Middle run",
-      "Run near the top tenth",
+      "Example run: near the bottom tenth",
+      "Example run: ends in the middle",
+      "Example run: near the top tenth",
     ];
     const renderChart = async (showExampleRuns: boolean) => {
       const { ProjectionChart } =

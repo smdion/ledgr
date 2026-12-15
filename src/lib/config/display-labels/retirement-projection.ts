@@ -187,9 +187,9 @@ export const YEAR_READING_LABELS = {
     spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
   },
   exampleRuns: {
-    low: "Run near the bottom tenth",
-    middle: "Middle run",
-    high: "Run near the top tenth",
+    low: "Example run: near the bottom tenth",
+    middle: "Example run: ends in the middle",
+    high: "Example run: near the top tenth",
   },
 } as const;
 

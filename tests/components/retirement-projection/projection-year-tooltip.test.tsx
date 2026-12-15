@@ -73,7 +73,9 @@ describe("ProjectionYearTooltip withdrawal line", () => {
 describe("ProjectionYearTooltip example runs", () => {
   it("with the switch on, the year box adds the three runs' balances", () => {
     tooltip(true);
-    expect(screen.getByText("Run near the bottom tenth")).toBeInTheDocument();
+    expect(
+      screen.getByText("Example run: near the bottom tenth"),
+    ).toBeInTheDocument();
     expect(screen.getByText("$610,000.00")).toBeInTheDocument();
     expect(screen.getByText("$990,000.00")).toBeInTheDocument();
     expect(screen.getByText("$1,480,000.00")).toBeInTheDocument();
@@ -81,7 +83,9 @@ describe("ProjectionYearTooltip example runs", () => {
 
   it("with the switch off, it leaves them out", () => {
     tooltip(false);
-    expect(screen.queryByText("Middle run")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Example run: ends in the middle"),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("$990,000.00")).not.toBeInTheDocument();
   });
 });
