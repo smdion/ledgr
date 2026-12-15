@@ -1,6 +1,6 @@
 /** The toolbar's simulation settings: preset, trials and tax mode. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { PRESET_SCOPE_NOTE } from "@/lib/config/display-labels";
+import { RETURNS_PILLS_NOTE } from "@/lib/config/display-labels/simulation";
 import { PillBtn, LabeledPillGroup, LabeledSelect } from "../pill-btn";
 import {
   PresetHelpTip,
@@ -44,7 +44,7 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
         />
       </LabeledPillGroup>
       <span className="text-caption text-faint basis-full">
-        {PRESET_SCOPE_NOTE}
+        {RETURNS_PILLS_NOTE}
       </span>
       <LabeledSelect
         label="Trials"

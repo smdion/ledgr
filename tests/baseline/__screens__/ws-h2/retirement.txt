@@ -68,7 +68,7 @@ Preset?
 Returns?
 Your table
 Preset's
-Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on Moderate (Coast FIRE is centred on your table).
+These choices set the Simulation and the strategy comparison. The fixed-return plan always runs on your return table. Coast FIRE always runs the Moderate preset, centred on your table. The glide-path check reads no returns.
 Trials
 [500]
 Tax Mode?

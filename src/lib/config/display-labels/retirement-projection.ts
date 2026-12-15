@@ -244,9 +244,6 @@ export const FIXED_RETURN_RATE_NOTE = {
   simulationLine: " (median rate)",
 } as const;
 
-/** Under the preset select: what the preset sets, and what stays on the Moderate preset. */
-export const PRESET_SCOPE_NOTE = `Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on ${SIMULATION_PRESET_LABELS.default} (Coast FIRE is centred on your table).`;
-
 /** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
 export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";
 /** A year's budget line when it spends a figure typed for an earlier year of its phase. */

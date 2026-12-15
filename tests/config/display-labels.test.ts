@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 import {
   GROWTH_RATE_TODAY,
   growthRateToday,
+  SIMULATION_PRESET_LABELS,
   unresolvedLumpSumNote,
   wealthScoreTier,
   withHsaCoverage,
@@ -15,6 +16,7 @@ import {
 import {
   BLENDED_RETURN_TILE,
   blendedReturnRow,
+  RETURNS_PILLS_NOTE,
 } from "@/lib/config/display-labels/simulation";
 import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
@@ -186,6 +188,21 @@ describe("the Simulation's blended return says it is today's", () => {
     expect(PLAN_SETTINGS_MEANINGS.blendedReturn.means).toBe(
       GROWTH_RATE_TODAY.means,
     );
+  });
+});
+
+describe("the note under the Returns pills", () => {
+  it("names what the pills set and what they leave alone, in short sentences", () => {
+    expect(RETURNS_PILLS_NOTE).toContain("strategy comparison");
+    expect(RETURNS_PILLS_NOTE).toContain("fixed-return plan");
+    expect(RETURNS_PILLS_NOTE).toContain("Coast FIRE");
+    expect(RETURNS_PILLS_NOTE).not.toContain("stay on Default");
+    expect(RETURNS_PILLS_NOTE).toContain(
+      `runs the ${SIMULATION_PRESET_LABELS.default} preset`,
+    );
+    for (const sentence of RETURNS_PILLS_NOTE.split(". ")) {
+      expect(sentence.split(" ").length).toBeLessThanOrEqual(25);
+    }
   });
 });
 
