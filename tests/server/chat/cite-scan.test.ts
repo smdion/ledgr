@@ -29,8 +29,9 @@ describe("numberTokens", () => {
     expect(texts("someone often pays tenants")).toEqual([]);
   });
 
-  it("reads account-type names and the W-2 as words, not numbers", () => {
+  it("reads account-type names and the tax terms as words, not numbers", () => {
     expect(texts("Your 401(k), 401k, 403(b), 403B and a W-2.")).toEqual([]);
+    expect(texts("The W-4 and the rule at 59½, before 59½.")).toEqual([]);
     expect(texts("A 457(b) and a 529 plan")).toEqual(["457", "529"]);
   });
 

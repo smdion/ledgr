@@ -20,12 +20,14 @@ const NUMBERISH_WORD = new RegExp(`^(?:${ANY_WORD}|percent)$`, "i");
 const DIGITS =
   /\$?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?(?:%|percent\b|thousand\b|million\b|billion\b|trillion\b)|[km]\b)?/gi;
 const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Names that hold digits but state no figure: account types' keywords ("401(k)") and
- *  the W-2 form. */
+/** Names that hold digits but state no figure: account types' keywords ("401(k)"), the
+ *  W-2 and W-4 forms, and the statute's age 59½. */
 function terms(): RegExp {
   const names = [
     ...getAllCategories().flatMap((c) => getAccountTypeConfig(c).keywords),
     "W-2",
+    "W-4",
+    "59½",
   ].filter((name) => /\d/.test(name));
   names.sort((a, b) => b.length - a.length);
   return new RegExp(`\\b(?:${names.map(escape).join("|")})`, "gi");
