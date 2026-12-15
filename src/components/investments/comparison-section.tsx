@@ -118,7 +118,7 @@ export function ComparisonSection() {
     DEFAULT_BENCHMARK_KEY,
   );
 
-  // What the Simulation expects of a single year, for the years shown.
+  // What the Simulation expects of a single year on the active profile's glide path.
   const fullYears = (data?.years ?? [])
     .filter((y) => !y.partial)
     .map((y) => y.year);
@@ -305,7 +305,7 @@ export function ComparisonSection() {
             {plan.presetLabel && (
               <th
                 className="py-1 text-right font-medium"
-                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} preset), at your age that year. It uses the preset's mix and today's assumptions, not your actual holdings then.`}
+                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} glide path), at your age that year. It uses that glide path's mix and today's assumptions, not your actual holdings then.`}
               >
                 Plan&apos;s range
               </th>

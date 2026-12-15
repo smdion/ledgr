@@ -9,6 +9,7 @@ import { FocusTarget } from "@/components/ui/focus-target";
 import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { useState } from "react";
 import Link from "next/link";
+import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 import { ChevronRight } from "lucide-react";
 import { BalancedColumns } from "@/components/ui/balanced-columns";
 import {
@@ -301,20 +302,13 @@ function AllocationCard({ data }: { data: Overview }) {
       <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
-          ? `, next to the ${data.targetGlidePath.label} glide path for age ${data.age}`
+          ? `, next to your ${data.targetGlidePath.label} glide path for age ${data.age}`
           : ""}
-        .
-        {data.targetGlidePath.mixIssue !== "none" && (
-          <>
-            {" "}
-            <span className="text-amber-600">
-              Your Retirement Profile&apos;s glide path can&apos;t be used yet,
-              so there is no target.
-            </span>
-          </>
-        )}{" "}
-        Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of your
-        money whose mix is known.
+        . Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of
+        your money whose mix is known.{" "}
+        <Link href={GROWTH_CARD_HREF} className="text-blue-600 hover:underline">
+          Edit the glide path
+        </Link>
       </p>
       <div className="space-y-2">
         {mix.lines.map((c) =>
@@ -471,18 +465,16 @@ function GlidePathCard({ data }: { data: Overview }) {
       : null;
   if (data.glidePath.length === 0) return null;
   return (
-    <Card title={`Glide path: ${data.targetGlidePath.label}`}>
+    <Card title={`${data.targetGlidePath.label} glide path`}>
       <p className="text-caption text-faint mb-2">
-        The target mix by age that your mix is compared with: your Retirement
-        Profile&apos;s glide path. Your stocks are the bottom two bands —
-        compare the top of them (where the blues meet the green) with the dashed
-        line: Vanguard&apos;s target-date stock share, shifted to your
-        retirement age. Above the line, you hold more stock than Vanguard would;
-        below it, less.{" "}
-        <Link href="/retirement" className="text-blue-600 hover:underline">
-          Change it on Retirement
+        Your active retirement profile&apos;s mix by age, which your mix is
+        compared with. Your stocks are the bottom two bands — compare the top of
+        them (where the blues meet the green) with the dashed line:
+        Vanguard&apos;s target-date stock share, shifted to your retirement age.
+        Above the line, you hold more stock than Vanguard would; below it, less.{" "}
+        <Link href={GROWTH_CARD_HREF} className="text-blue-600 hover:underline">
+          Edit the glide path
         </Link>
-        .
       </p>
       <GlidePathChart
         path={data.glidePath}

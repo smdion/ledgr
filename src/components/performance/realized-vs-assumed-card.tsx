@@ -5,7 +5,6 @@
  * projections assume for your ages. Display only — the projections keep
  * their own assumptions. Renders nothing without data.
  */
-import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -14,14 +13,11 @@ import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
+import { useActiveGrowthModel } from "@/lib/hooks/use-active-growth-model";
 
 export function RealizedVsAssumedCard() {
-  const [retirementProfileId] = useActiveRetirementProfile();
   const { data: perf } = trpc.performance.computeSummary.useQuery();
-  const { data: model } = trpc.growthModel.get.useQuery(
-    retirementProfileId === null ? skipToken : { retirementProfileId },
-  );
+  const { data: model } = useActiveGrowthModel();
   const { data: people } = trpc.people.list.useQuery();
   if (!perf || !model || !people) return null;
   const rates = model.rates.points;
