@@ -28,6 +28,7 @@ import type {
 } from "./accumulation";
 import type { AccumulationSlot, DecumulationSlot } from "./routing";
 import type { BracketRoom } from "../withdrawal-routing/bracket-room";
+import type { RouteResult } from "../withdrawal-routing/types";
 import type { ContributionSpec, ProfileSwitch } from "./contribution-spec";
 import type {
   DecumulationDefaults,
@@ -412,13 +413,7 @@ export type EngineDecumulationYear = YearRowBase & {
   standardDeduction?: number;
   /** How the need beyond Traditional's bracket-fill target was sourced, in draw order, at each
    *  tier's cost (`RouteResult.tierBreakdown`). bracket_filling only; else undefined/empty. */
-  discretionaryTierBreakdown?: {
-    source: "roth" | "brokerage" | "hsa";
-    costRate: number;
-    amount: number;
-    /** Brokerage: `costRate` includes the 3.8% Medicare surtax. */
-    includesNiit?: true;
-  }[];
+  discretionaryTierBreakdown?: RouteResult["tierBreakdown"];
   /** The two zero-cost tiers' capacity this year before ordering or drawing, visible even when
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;

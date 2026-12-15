@@ -44,12 +44,21 @@ describe("formatDiscretionaryTierBreakdown / formatRmdDivisorDetail (moved, unch
 });
 
 describe("formatDiscretionaryTierBreakdown — 'why this rate' explanations (found live, 2026-08-31: a household asked why Roth showed as cheaper than Brokerage)", () => {
-  it("explains a $0-cost Roth entry as either tax-free basis OR 0%-bracket growth, not a flat claim of either", () => {
+  it("words an untaxed $0-cost Roth entry as tax-free, growth included once qualified (IRC 408A(d)), with no 0% claim", () => {
+    const result = formatDiscretionaryTierBreakdown([
+      { source: "roth", costRate: 0, amount: 1000, untaxed: true },
+    ])!;
+    expect(result).toMatch(/tax-free: already-taxed Roth contributions/i);
+    expect(result).toMatch(/growth too once the owner is 59½/i);
+    expect(result).not.toMatch(/0%/);
+  });
+
+  it("words a taxed $0-cost Roth entry as growth taxed at a 0% rate, not as tax-free", () => {
     const result = formatDiscretionaryTierBreakdown([
       { source: "roth", costRate: 0, amount: 1000 },
     ])!;
-    expect(result).toMatch(/already-taxed Roth contributions/i);
-    expect(result).toMatch(/Roth growth taxed at your current 0% bracket/i);
+    expect(result).toMatch(/Roth growth taxed at your current 0% rate/i);
+    expect(result).not.toMatch(/tax-free/i);
   });
 
   it("explains a $0-cost Brokerage entry as the 0% capital-gains room, not ambiguous like Roth", () => {

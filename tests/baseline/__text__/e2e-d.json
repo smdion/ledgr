@@ -3267,7 +3267,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -3485,7 +3486,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     },
     {
      "source": "brokerage"

@@ -25,13 +25,11 @@ import {
   drawsGains,
   gainShareOf,
   socialSecurityInclusionAt,
-} from "./draw-position";
-import type {
-  DrawPart,
-  DrawPosition,
-  DrawSources,
-  DrawState,
-  WithdrawalSourceKind,
+  type DrawPart,
+  type DrawPosition,
+  type DrawSources,
+  type DrawState,
+  type WithdrawalSourceKind,
 } from "./draw-position";
 
 /**
@@ -111,6 +109,7 @@ export type DrawSegment = {
   marginalCost: number;
   /** `marginalCost` includes the 3.8% NIIT. */
   includesNiit?: true;
+  untaxed?: true;
 };
 
 const PART_SOURCE: Record<DrawPart, WithdrawalSourceKind> = {
@@ -150,7 +149,7 @@ function priceAt(at: DrawState, part: DrawPart, position: () => DrawPosition) {
   const inclusion = socialSecurityInclusionAt(at);
   const move = dollarMove(at, part, inclusion.rate);
   if (move.ordinary === 0 && move.gains === 0)
-    return { cost: 0, includesNiit: false, reach: Infinity };
+    return { cost: 0, includesNiit: false, untaxed: true, reach: Infinity };
   const { ordinary, toOrdinaryTop, stack: s } = position();
   let reach = reachAt(toOrdinaryTop, move.ordinary);
   if (!s) {
@@ -158,7 +157,7 @@ function priceAt(at: DrawState, part: DrawPart, position: () => DrawPosition) {
       ? gainShareOf(at) * ordinary.rate
       : move.ordinary * ordinary.rate;
     if (drawsGains(part)) reach = Infinity;
-    return { cost, includesNiit: false, reach };
+    return { cost, includesNiit: false, untaxed: false, reach };
   }
   const niit = s.niitOn
     ? NIIT_RATE * (s.magiBinds ? move.magi : move.gains)
@@ -190,7 +189,7 @@ function priceAt(at: DrawState, part: DrawPart, position: () => DrawPosition) {
   const cost = capped
     ? move.ordinary * ordinary.rate + slopeAsOrdinary + niit
     : move.ordinary * (ordinary.rate + pushed) + move.gains * gainsRate + niit;
-  return { cost, includesNiit: niit > 0, reach };
+  return { cost, includesNiit: niit > 0, untaxed: false, reach };
 }
 
 /** Draws `need` from the source whose next dollar costs least, to the next cost
@@ -223,7 +222,7 @@ export function walkDiscretionaryDraw(
       const order = priceOf(p).cost <= 1e-12 ? freeOrder : PRICED;
       return order.indexOf(p) < order.indexOf(best) ? p : best;
     });
-    const { cost: marginalCost, includesNiit, reach } = priceOf(part);
+    const { cost: marginalCost, includesNiit, untaxed, reach } = priceOf(part);
     if (!(reach > 0)) break;
     const amount = Math.min(left[part], rest, reach);
     const prev = segments.at(-1);
@@ -240,6 +239,7 @@ export function walkDiscretionaryDraw(
         amount,
         marginalCost,
         ...(includesNiit && { includesNiit: true as const }),
+        ...(untaxed && { untaxed: true as const }),
       });
     left[part] -= amount;
     rest -= amount;

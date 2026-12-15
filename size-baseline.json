@@ -314,15 +314,15 @@
     "src/lib/pure/engine/types/accumulation.ts": 117,
     "src/lib/pure/engine/types/contribution-spec.ts": 93,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 567,
+    "src/lib/pure/engine/types/projection-result.ts": 562,
     "src/lib/pure/engine/types/routing.ts": 81,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 309,
-    "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
+    "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 443,
     "src/lib/pure/engine/withdrawal-routing/caps.ts": 49,
     "src/lib/pure/engine/withdrawal-routing/index.ts": 266,
     "src/lib/pure/engine/withdrawal-routing/percentage.ts": 200,
     "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": 55,
-    "src/lib/pure/engine/withdrawal-routing/types.ts": 73,
+    "src/lib/pure/engine/withdrawal-routing/types.ts": 72,
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 151,
     "src/lib/pure/engine/withdrawal-solver.ts": 117,
     "src/lib/pure/engine/withdrawal-trial.ts": 210,
@@ -963,7 +963,7 @@
       "enforceOwnerRmds": 152
     },
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
-      "routeWithdrawalsBracketFilling": 403
+      "routeWithdrawalsBracketFilling": 402
     },
     "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
       "routeWithdrawalsPercentage": 177

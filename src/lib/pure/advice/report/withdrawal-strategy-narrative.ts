@@ -17,17 +17,20 @@ const TIER_SOURCE_LABEL: Record<WithdrawalSourceKind, string> = {
   hsa: "HSA",
 };
 
-/** A tier's `costRate` as tax per dollar withdrawn (Roth basis free; it counts gains
- *  pushed up, the 3.8% surtax and the benefits made taxable). `source` can't tell Roth
- *  basis from growth, so a $0-cost Roth entry names both possibilities. */
+/** A tier's `costRate` as tax per dollar withdrawn (gains pushed up, the 3.8% surtax and
+ *  benefits made taxable included). A $0 Roth entry is `untaxed` (tax-free, IRC § 408A(d))
+ *  or Roth growth taxed at a 0% rate; the draw says which. */
 function describeTierRate(
   source: WithdrawalSourceKind,
   costRate: number,
   includesNiit: boolean,
+  untaxed: boolean,
 ): string {
   if (roundedCents(costRate) === 0) {
     if (source === "roth") {
-      return "cheapest available — already-taxed Roth contributions are always tax-free, or this is Roth growth taxed at your current 0% bracket";
+      return untaxed
+        ? "cheapest available — tax-free: already-taxed Roth contributions, and growth too once the owner is 59½ and the Roth is 5 years old"
+        : "cheapest available — Roth growth taxed at your current 0% rate";
     }
     // lint-violation-ok: `source` is a `WithdrawalSourceKind`, not
     // an AccountCategory; the strings overlap, so no account-types.ts
@@ -69,6 +72,7 @@ export function formatDiscretionaryTierBreakdown(
         costRate: number;
         amount: number;
         includesNiit?: true;
+        untaxed?: true;
       }[]
     | undefined,
 ): string | undefined {
@@ -78,7 +82,12 @@ export function formatDiscretionaryTierBreakdown(
   const parts = breakdown
     .filter((t) => Number.isFinite(t.costRate))
     .map((t) => {
-      const rate = describeTierRate(t.source, t.costRate, !!t.includesNiit);
+      const rate = describeTierRate(
+        t.source,
+        t.costRate,
+        !!t.includesNiit,
+        !!t.untaxed,
+      );
       return `${formatCurrency(t.amount)} ${TIER_SOURCE_LABEL[t.source]} (${rate})`;
     });
   if (parts.length === 0) return undefined;

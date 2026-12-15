@@ -2,9 +2,11 @@
 import type { DecumulationSlot } from "../types/routing";
 import type { BracketRoom } from "./bracket-room";
 import type { WithholdingBracket } from "../tax-estimation";
-import type { WithdrawalSourceKind } from "../draw-position";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import type { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
+import type {
+  deriveBasisRankingInputs,
+  DrawSegment,
+} from "../withdrawal-cost-ranking";
 
 type BasisRankingInputs = ReturnType<typeof deriveBasisRankingInputs>;
 
@@ -58,13 +60,10 @@ export type RouteResult = {
   /** bracket_filling only: drawn tiers (amount > 0) beyond the Traditional
    *  target, in draw order at their cost: `walkDiscretionaryDraw`'s segments.
    *  Feeds the "why was this account used" explanation. */
-  tierBreakdown?: {
-    source: WithdrawalSourceKind;
+  tierBreakdown?: (Pick<DrawSegment, "source" | "untaxed" | "includesNiit"> & {
     costRate: number;
     amount: number;
-    /** See `DrawSegment.includesNiit`. */
-    includesNiit?: true;
-  }[];
+  })[];
   /** Both free tiers' capacity before any draw, from `freeDrawCapacities`, so
    *  room the year never reached still shows. bracket_filling only, like
    *  `tierBreakdown`. */
