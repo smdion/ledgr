@@ -22,6 +22,8 @@ import {
   W4_FILING_STATUS_VALUES,
 } from "@/lib/config/filing-status";
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
+import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
+import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import {
   ACCOUNT_OWNERSHIP_VALUES,
@@ -105,6 +107,11 @@ export function closedSetColumns(): ClosedSetColumn[] {
         filingStatus: RETURN_FILING_STATUS_VALUES,
       },
       ["withdrawalStrategy", "withdrawalRoutingMode"],
+    ),
+    ...columnsOf(
+      s.retirementProfiles,
+      { glidePath: SIMULATION_PRESET_KEYS, growth: GROWTH_CHOICES },
+      ["glidePath", "growth"],
     ),
     ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }, [
       "targetMode",

@@ -11,6 +11,7 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { decimal } from "../pg-decimal";
+import { retirementProfiles } from "./retirement-profiles";
 import type { CompositionBucket } from "@/lib/config/enum-values";
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -80,6 +81,34 @@ export const glidePathAllocations = pgTable(
   (table) => [
     uniqueIndex("glide_path_age_class_idx").on(table.age, table.assetClassId),
     index("glide_path_asset_class_idx").on(table.assetClassId),
+  ],
+);
+
+/**
+ * A Retirement Profile's own Custom glide path (`retirement_profiles.glide_path = 'custom'`).
+ * The rows are the mix by age; deleting the profile or an asset class deletes them.
+ */
+export const retirementProfileGlidePaths = pgTable(
+  "retirement_profile_glide_paths",
+  {
+    id: serial("id").primaryKey(),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => retirementProfiles.id, { onDelete: "cascade" }),
+    age: integer("age").notNull(),
+    assetClassId: integer("asset_class_id")
+      .notNull()
+      .references(() => assetClassParams.id, { onDelete: "cascade" }),
+    allocation: decimal("allocation", { precision: 12, scale: 6 }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("retirement_profile_gp_idx").on(
+      table.profileId,
+      table.age,
+      table.assetClassId,
+    ),
+    index("retirement_profile_gp_profile_idx").on(table.profileId),
+    index("retirement_profile_gp_asset_class_idx").on(table.assetClassId),
   ],
 );
 

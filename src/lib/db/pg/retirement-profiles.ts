@@ -4,6 +4,7 @@ import {
   pgTable,
   serial,
   text,
+  varchar,
   integer,
   boolean,
   timestamp,
@@ -13,6 +14,8 @@ import {
 import { decimal } from "../pg-decimal";
 import { people } from "./people";
 import { budgetProfiles } from "./budget";
+import type { SimulationPresetKey } from "@/lib/constants";
+import type { GrowthChoice } from "@/lib/constants/growth-choice";
 
 /**
  * Retirement Profiles: a thin parent like contribution/salary profiles; the assumptions stay
@@ -41,6 +44,19 @@ export const retirementProfiles = pgTable(
       precision: 14,
       scale: 2,
     }),
+    /** The profile's one glide path: a system one (`aggressive`, `default` = Moderate,
+     *  `conservative`, in `mc_preset_glide_paths`) or `custom` (its own rows in
+     *  `retirement_profile_glide_paths`). Closed set: SIMULATION_PRESET_KEYS. */
+    glidePath: varchar("glide_path", { length: 20 })
+      .notNull()
+      .default("default")
+      .$type<SimulationPresetKey>(),
+    /** What the profile grows at: `table` (the household's return % table) or `mix` (the glide
+     *  path's own rate). Closed set: GROWTH_CHOICES. */
+    growth: varchar("growth", { length: 10 })
+      .notNull()
+      .default("table")
+      .$type<GrowthChoice>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

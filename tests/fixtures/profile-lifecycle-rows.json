@@ -1915,6 +1915,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
@@ -2103,6 +2105,8 @@
           "taxParamsYear": null,
           "retirementBudgetProfileId": null,
           "retirementBudgetColumn": null,
+          "glidePath": "default",
+          "growth": "table",
           "retirementBudgetAmount": null,
           "createdAt": "<timestamp>"
         }
@@ -2116,6 +2120,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
@@ -2126,6 +2132,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
@@ -2373,6 +2381,8 @@
           "taxParamsYear": null,
           "retirementBudgetProfileId": null,
           "retirementBudgetColumn": null,
+          "glidePath": "default",
+          "growth": "table",
           "retirementBudgetAmount": null,
           "createdAt": "<timestamp>"
         }
@@ -2386,6 +2396,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
@@ -2396,6 +2408,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
@@ -2406,6 +2420,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
@@ -2901,6 +2917,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
@@ -2911,6 +2929,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
@@ -3272,6 +3292,8 @@
             "taxParamsYear": null,
             "retirementBudgetProfileId": null,
             "retirementBudgetColumn": null,
+            "glidePath": "default",
+            "growth": "table",
             "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }

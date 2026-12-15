@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**85 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**86 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0034_v0113_sqlite_json_quote`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0035_v0113_growth_model`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -45,6 +45,7 @@
 | 0032 | v0112_part_d                   | yes        | yes    |
 | 0033 | v0113_year_adjustment_budget   | yes        | yes    |
 | 0034 | v0113_sqlite_json_quote        | yes        | yes    |
+| 0035 | v0113_growth_model             | yes        | yes    |
 
 ## Relations
 
@@ -625,6 +626,13 @@ erDiagram
     text created_by
     text updated_by
   }
+  retirement_profile_glide_paths {
+    serial id PK
+    integer profile_id FK
+    integer age
+    integer asset_class_id FK
+    numeric_12_6 allocation
+  }
   retirement_profile_people {
     serial id PK
     integer profile_id FK
@@ -645,6 +653,8 @@ erDiagram
     integer retirement_budget_profile_id FK
     integer retirement_budget_column
     numeric_14_2 retirement_budget_amount
+    varchar_20 glide_path
+    varchar_10 growth
     timestamptz created_at
   }
   retirement_salary_overrides {
@@ -1027,6 +1037,8 @@ erDiagram
   property_taxes }o--|| mortgage_loans : "loan_id"
   retirement_budget_changes }o--|| retirement_profiles : "profile_id"
   retirement_budget_overrides }o--|| people : "person_id"
+  retirement_profile_glide_paths }o--|| retirement_profiles : "profile_id"
+  retirement_profile_glide_paths }o--|| asset_class_params : "asset_class_id"
   retirement_profile_people }o--|| retirement_profiles : "profile_id"
   retirement_profile_people }o--|| people : "person_id"
   retirement_profiles }o--o| budget_profiles : "retirement_budget_profile_id"
@@ -1885,6 +1897,18 @@ erDiagram
 
 - Unique: (person_id, projection_year)
 
+### retirement_profile_glide_paths
+
+| Column         | Type           | Not null | Default | Notes                                           |
+| -------------- | -------------- | -------- | ------- | ----------------------------------------------- |
+| id             | serial         | yes      |         | PK                                              |
+| profile_id     | integer        | yes      |         | FK → retirement_profiles.id (on delete cascade) |
+| age            | integer        | yes      |         |                                                 |
+| asset_class_id | integer        | yes      |         | FK → asset_class_params.id (on delete cascade)  |
+| allocation     | numeric(12, 6) | yes      |         |                                                 |
+
+- Unique: (profile_id, age, asset_class_id)
+
 ### retirement_profile_people
 
 | Column                  | Type           | Not null | Default | Notes                                           |
@@ -1904,16 +1928,18 @@ erDiagram
 
 ### retirement_profiles
 
-| Column                       | Type                     | Not null | Default | Notes                                        |
-| ---------------------------- | ------------------------ | -------- | ------- | -------------------------------------------- |
-| id                           | serial                   | yes      |         | PK                                           |
-| name                         | text                     | yes      |         | unique                                       |
-| description                  | text                     |          |         |                                              |
-| tax_params_year              | integer                  |          |         |                                              |
-| retirement_budget_profile_id | integer                  |          |         | FK → budget_profiles.id (on delete set null) |
-| retirement_budget_column     | integer                  |          |         |                                              |
-| retirement_budget_amount     | numeric(14, 2)           |          |         |                                              |
-| created_at                   | timestamp with time zone | yes      | `now()` |                                              |
+| Column                       | Type                     | Not null | Default     | Notes                                        |
+| ---------------------------- | ------------------------ | -------- | ----------- | -------------------------------------------- |
+| id                           | serial                   | yes      |             | PK                                           |
+| name                         | text                     | yes      |             | unique                                       |
+| description                  | text                     |          |             |                                              |
+| tax_params_year              | integer                  |          |             |                                              |
+| retirement_budget_profile_id | integer                  |          |             | FK → budget_profiles.id (on delete set null) |
+| retirement_budget_column     | integer                  |          |             |                                              |
+| retirement_budget_amount     | numeric(14, 2)           |          |             |                                              |
+| glide_path                   | varchar(20)              | yes      | `'default'` |                                              |
+| growth                       | varchar(10)              | yes      | `'table'`   |                                              |
+| created_at                   | timestamp with time zone | yes      | `now()`     |                                              |
 
 ### retirement_salary_overrides
 

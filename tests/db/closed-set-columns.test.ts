@@ -70,6 +70,8 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "performanceAccounts.retirementBehavior": "checked",
   "performanceAccounts.contributionScaling": "checked",
   "portfolioAccounts.taxType": "checked",
+  "retirementProfiles.glidePath": "checked",
+  "retirementProfiles.growth": "checked",
   "retirementSettings.filingStatus": "checked",
   "savingsGoalCategoryLinks.service": "checked",
   "taxBrackets.filingStatus": "checked",
@@ -134,6 +136,8 @@ describe("the closed-set table", () => {
     ).toEqual([
       "retirement_settings.withdrawal_strategy=fixed",
       "retirement_settings.withdrawal_routing_mode=bracket_filling",
+      "retirement_profiles.glide_path=default",
+      "retirement_profiles.growth=table",
       "savings_goals.target_mode=fixed",
       "contribution_accounts.parent_category=Retirement",
       "portfolio_accounts.parent_category=Retirement",

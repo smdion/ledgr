@@ -74,6 +74,8 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "asset_class_correlations", tier: 1, scope: "household" },
   { name: "asset_class_buckets", tier: 1, scope: "household" }, // FK into asset_class_params
   { name: "glide_path_allocations", tier: 1, scope: "household" },
+  // FKs retirement_profiles (tier 0) and asset_class_params (tier 0).
+  { name: "retirement_profile_glide_paths", tier: 1, scope: "household" },
   { name: "brokerage_planned_transactions", tier: 1, scope: "household" },
   { name: "annual_performance", tier: 1, scope: "household" },
   { name: "property_taxes", tier: 1, scope: "household" },
