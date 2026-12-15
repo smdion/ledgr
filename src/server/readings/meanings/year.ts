@@ -5,6 +5,7 @@ import {
   UNMET_PART_LABEL,
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels";
+import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 import type { Meaning } from "@/server/tools/figures";
 import { PLAN_SETTINGS_MEANINGS as M } from "./plan-settings";
@@ -19,7 +20,7 @@ const money = (label: string, means: string, glossary?: string): Meaning => ({
   calculation: "ENG-45",
 });
 /** The band the Retirement page shows: its name, and the share of runs each edge leaves out. */
-export const BAND = L.bands[RETIREMENT_PAGE_BAND];
+export const BAND = SIMULATION_BANDS[RETIREMENT_PAGE_BAND];
 const sim = (label: string) => `${label}, ${L.simMedian}`;
 const plan = (label: string) => `${label}, ${L.yourRate}`;
 const GAP = "A paycheck is gone";

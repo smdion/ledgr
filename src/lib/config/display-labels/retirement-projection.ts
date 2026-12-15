@@ -7,7 +7,6 @@ import {
   SIMULATION_DEFAULT_TRIALS,
 } from "@/lib/constants";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
-import { SIMULATION_BANDS } from "./simulation-runs";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
@@ -160,7 +159,6 @@ export const YEAR_READING_LABELS = {
     salaryRaise: RAISE_WORDS.salary,
     spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
   },
-  bands: SIMULATION_BANDS,
   exampleRuns: {
     low: "Run near the bottom tenth",
     middle: "Middle run",

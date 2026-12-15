@@ -8,6 +8,7 @@ import {
   chartLinePalette,
 } from "@/lib/utils/colors";
 import { taxTypeLabel, YEAR_READING_LABELS } from "@/lib/config/display-labels";
+import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { compactCurrency } from "@/lib/utils/format";
 import { formatDiscretionaryTierBreakdown } from "./projection-display";
@@ -42,9 +43,8 @@ import { ProjectionYearTooltip } from "./projection-year-tooltip";
 import { useState } from "react";
 import * as Example from "./example-run-lines";
 
-// The sporadic per-strategy spending adjustments worth marking, read by both
-// the chart-data pinning pass and the marker/tooltip build. RMD-Based and
-// Spending-Decline act every year, so they are not events.
+// The sporadic strategy spending adjustments worth marking, for the chart-data pinning pass and
+// the marker/tooltip build. RMD-Based and Spending-Decline act every year: not events.
 const STRATEGY_EVENT_KEYS = [
   "increase",
   "decrease",
@@ -137,7 +137,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     }))
     .filter((seg) => visibleColumns.balanceAccounts.has(seg.key));
 
-  // The band drawn; with the band off, the year box still names the middle 50%.
+  // The band drawn; with the band off, the year box still names the middle half of runs.
   const shownBand = fanBandRange === "off" ? "p25-p75" : fanBandRange;
   const readingByYear = new Map<number, YearReading>();
   const routingNoteByYear = new Map<number, string | null>();
@@ -627,7 +627,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   opacity: 0.3,
                 }}
               />{" "}
-              {YEAR_READING_LABELS.bands["p25-p75"].name}
+              {SIMULATION_BAND_NAMES["p25-p75"]}
             </span>
             {shownBand !== "p25-p75" && (
               <span className="flex items-center gap-1">
@@ -641,7 +641,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     opacity: fanBandRange === "p5-p95" ? 0.6 : 0.5,
                   }}
                 />{" "}
-                {YEAR_READING_LABELS.bands[shownBand].name}
+                {SIMULATION_BAND_NAMES[shownBand]}
               </span>
             )}
           </>

@@ -8,6 +8,7 @@ import {
   UNMET_PART_LINE,
   YEAR_READING_LABELS as L,
 } from "@/lib/config/display-labels";
+import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import { salaryRaisesLabel } from "@/lib/pure/household/raise-rates";
 import type { YearRate, YearReading } from "@/lib/pure/retirement/year-reading";
 import { TOOLTIP_SURFACE_CLASSES } from "@/components/ui/tooltip";
@@ -216,7 +217,7 @@ export function ProjectionYearTooltip(props: {
           />
           <Row
             className={`${purple}/70`}
-            label={L.bands[sim.band.range].name}
+            label={SIMULATION_BAND_NAMES[sim.band.range]}
             value={`${formatCurrency(sim.band.low)} – ${formatCurrency(sim.band.high)}`}
           />
           {runs &&
