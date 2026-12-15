@@ -388,4 +388,35 @@ describe("failure output", () => {
     );
     expect(said).not.toMatch(/no page sentence/);
   });
+
+  it("names which item each line is, writes a repeated page once, and counts what it leaves out", () => {
+    const item = (n: number) => ({
+      id: `f1${n}`,
+      key: "budget.itemAmount",
+      label: "Item amount",
+      display: `$${n}00`,
+      of: ["Household", `Item ${n}`],
+    });
+    const context: CiteContext = {
+      ...CONTEXT,
+      figures: Array.from({ length: 8 }, (_, i) => item(i + 1)),
+      readings: [
+        {
+          reading: "budget",
+          answers: [
+            {
+              leads: true,
+              figures: Array.from({ length: 8 }, (_, i) => `f1${i + 1}`),
+            },
+          ],
+          shownOn: { page: "Budget", card: "Budget" },
+        },
+      ],
+    };
+    const lines = fallbackAnswer(context).split("\n\n").slice(1);
+    expect(lines).toHaveLength(7);
+    expect(lines[0]).toBe("Item amount (Household, Item 1): $100 (Budget)");
+    expect(lines[5]).toBe("Item amount (Household, Item 6): $600 (Budget)");
+    expect(lines[6]).toBe("and 2 more on Budget");
+  });
 });

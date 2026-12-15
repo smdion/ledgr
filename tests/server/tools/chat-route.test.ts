@@ -441,7 +441,9 @@ describe("POST /api/chat answers", () => {
     );
     // Ledgr's own figures are listed with their labels; the model's $2,100 never is.
     expect(JSON.stringify(body)).not.toMatch(/2,100/);
-    expect(JSON.stringify(body)).toMatch(/Essential item amount: \$2,000/);
+    expect(JSON.stringify(body)).toMatch(
+      /Essential item amount( \([^)]*\))?: \$2,000/,
+    );
     expect(JSON.stringify(body)).not.toMatch(/no page sentence/);
   });
 
