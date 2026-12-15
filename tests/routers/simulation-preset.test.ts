@@ -103,6 +103,17 @@ describe("simulation presets", () => {
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.3);
   });
 
+  it("a preset's name is Ledgr's for its key, whatever name its row stores", async () => {
+    const name = async (
+      key: "aggressive" | "default" | "conservative" | "custom",
+    ) => (await loadSimulationPreset(ctx.rawDb, key)).label;
+    // The rows above store each key as their name; a stored name is never shown.
+    expect(await name("default")).toBe("Moderate");
+    expect(await name("conservative")).toBe("Conservative");
+    expect(await name("aggressive")).toBe("Aggressive");
+    expect(await name("custom")).toBe("Custom");
+  });
+
   it("a preset with no row isn't found", async () => {
     const p = await loadSimulationPreset(ctx.rawDb, "aggressive");
     expect(p.found).toBe(false);

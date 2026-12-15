@@ -15,7 +15,7 @@ export const simulationChoiceInput = {
 };
 
 /** What the strategy comparison and analysis both take: the page's Simulation choices (an absent
- *  preset reads Default, an absent return centre the return table) and the plan. */
+ *  preset reads Moderate, an absent return centre the return table) and the plan. */
 export const strategyScopeInput = {
   preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
   returnCentre: returnCentreInput,

@@ -10,6 +10,7 @@ import {
   SK_SIMULATION_RETURN_CENTRE,
 } from "@/lib/constants/settings-keys";
 import * as schema from "@/lib/db/schema";
+import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import {
   DEFAULT_SIMULATION,
@@ -134,7 +135,7 @@ export async function loadSimulationPreset(
     key,
     isCustom,
     found: isCustom || presetRow !== undefined,
-    label: presetRow?.label ?? "Custom",
+    label: SIMULATION_PRESET_LABELS[key],
     description: presetRow?.description ?? null,
     returnMultiplier: presetRow ? toNumber(presetRow.returnMultiplier) : 1,
     volMultiplier: presetRow ? toNumber(presetRow.volMultiplier) : 1,

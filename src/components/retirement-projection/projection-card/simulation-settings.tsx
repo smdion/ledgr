@@ -1,7 +1,12 @@
 /** The toolbar's simulation settings: preset, trials and tax mode. */
 import { HelpTip } from "@/components/ui/help-tip";
+import { PRESET_SCOPE_NOTE } from "@/lib/config/display-labels";
 import { PillBtn, LabeledPillGroup, LabeledSelect } from "../pill-btn";
-import { PresetHelpTip, ReturnsHelpTip } from "./preset-help-tip";
+import {
+  PresetHelpTip,
+  PresetOptions,
+  ReturnsHelpTip,
+} from "./preset-help-tip";
 import type { ProjectionState } from "../projection-table-types";
 
 export function SimulationSettings({ state }: { state: ProjectionState }) {
@@ -24,10 +29,7 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
         title="Simulation preset"
         helpTip={<PresetHelpTip />}
       >
-        <option value="aggressive">Aggressive</option>
-        <option value="default">Default</option>
-        <option value="conservative">Conservative</option>
-        <option value="custom">Custom</option>
+        <PresetOptions />
       </LabeledSelect>
       <LabeledPillGroup label="Returns" helpTip={<ReturnsHelpTip />}>
         <PillBtn
@@ -42,9 +44,7 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
         />
       </LabeledPillGroup>
       <span className="text-caption text-faint basis-full">
-        Sets the Simulation and strategy comparison. The year-by-year
-        projection, Coast FIRE and the glide-path check stay on Default (Coast
-        FIRE is centred on your table).
+        {PRESET_SCOPE_NOTE}
       </span>
       <LabeledSelect
         label="Trials"

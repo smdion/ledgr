@@ -5,14 +5,25 @@ import {
   DEFAULT_SIMULATION_INFLATION_RISK,
   SHORTFALL_MATERIALITY,
   SIMULATION_DEFAULT_TRIALS,
+  type SimulationPresetKey,
 } from "@/lib/constants";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
+/** Each Simulation preset's name, by its stored key. Every surface reads these, never the name a
+ *  preset's row stores. */
+export const SIMULATION_PRESET_LABELS = {
+  aggressive: "Aggressive",
+  default: "Moderate",
+  conservative: "Conservative",
+  custom: "Custom",
+} as const satisfies Record<SimulationPresetKey, string>;
+
 /** The Simulation's figures the methodology pages state, read from the constants that set
  *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
 export const SIMULATION_METHOD_FIGURES = {
+  presets: SIMULATION_PRESET_LABELS,
   trials: String(SIMULATION_DEFAULT_TRIALS),
   inflationSpread: `${Math.round(DEFAULT_SIMULATION_INFLATION_RISK.stdDev * 1000) / 10}%`,
   shortfallFloor: `$${SHORTFALL_MATERIALITY.minimum} or ${Math.round(SHORTFALL_MATERIALITY.shareOfNeed * 100)}% of the year's need`,
@@ -222,6 +233,9 @@ export const FIXED_RETURN_RATE_NOTE = {
   storedRates: "",
   simulationLine: " (median rate)",
 } as const;
+
+/** Under the preset select: what the preset sets, and what stays on the Moderate preset. */
+export const PRESET_SCOPE_NOTE = `Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on ${SIMULATION_PRESET_LABELS.default} (Coast FIRE is centred on your table).`;
 
 /** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
 export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";

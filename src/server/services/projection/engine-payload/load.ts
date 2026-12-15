@@ -86,7 +86,7 @@ export async function fetchRetirementData(
       })
       .from(schema.contributionAccounts),
     accountBasisRows: db.select().from(schema.accountBasis),
-    // The Default preset's glide path and stock classes, for VPW's stock
+    // The Moderate preset's glide path and stock classes, for VPW's stock
     // share; a Simulation run replaces this with its own preset's.
     defaultPreset: loadSimulationPreset(db, DEFAULT_SIMULATION.preset),
     classBucketRows: db.select().from(schema.assetClassBuckets),

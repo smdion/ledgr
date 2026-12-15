@@ -4,6 +4,7 @@ import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
 import { ReturnSamplingText } from "./return-sampling-text";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels";
+const { presets } = SIMULATION_METHOD_FIGURES;
 
 export function MethodologyContent() {
   return (
@@ -75,21 +76,21 @@ export function MethodologyContent() {
         <h4 className="text-secondary mt-4 font-semibold">The three presets</h4>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            <strong>Aggressive</strong> — Full historical returns (Ibbotson
-            SBBI), slightly reduced volatility (0.9x), high equity allocation
-            (95% at 25 down to 35% at 85). Optimistic scenario.
+            <strong>{presets.aggressive}</strong> — Full historical returns
+            (Ibbotson SBBI), slightly reduced volatility (0.9x), high equity
+            allocation (95% at 25 down to 35% at 85). Optimistic scenario.
           </li>
           <li>
-            <strong>Default</strong> — Historical returns with standard
-            volatility. Hybrid FIRE glide path: Vanguard TDF pacing during
-            accumulation, then a 50% equity floor in retirement (per Big ERN and
-            Kitces rising equity research for early retirees).
+            <strong>{presets.default}</strong> — Historical returns with
+            standard volatility. Hybrid FIRE glide path: Vanguard TDF pacing
+            during accumulation, then a 50% equity floor in retirement (per Big
+            ERN and Kitces rising equity research for early retirees).
           </li>
           <li>
-            <strong>Conservative</strong> — Forward-looking return estimates
-            (~5% nominal equity from Vanguard VCMM / JP Morgan LTCMA), +15%
-            volatility for regime uncertainty, a wider inflation spread (1.5%
-            std dev), heavy bonds. Stress-test scenario.
+            <strong>{presets.conservative}</strong> — Forward-looking return
+            estimates (~5% nominal equity from Vanguard VCMM / JP Morgan LTCMA),
+            +15% volatility for regime uncertainty, a wider inflation spread
+            (1.5% std dev), heavy bonds. Stress-test scenario.
           </li>
         </ul>
 
@@ -166,10 +167,9 @@ export function MethodologyContent() {
         <p>
           Inflation is not fixed — each year draws from a normal distribution
           centred on your plan&apos;s inflation rates, with a{" "}
-          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default. The
-          Conservative preset widens the spread to 1.5%. Returns are nominal:
-          they don&apos;t rise with your inflation rates, so a higher rate
-          raises spending but not returns.
+          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default (1.5%
+          under {presets.conservative}). Returns are nominal, so a higher
+          inflation rate raises spending but not returns.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

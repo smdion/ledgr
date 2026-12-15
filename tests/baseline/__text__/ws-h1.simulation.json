@@ -31684,7 +31684,7 @@
    "hasAssetClassOverrides": false,
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
-   "presetLabel": "Default",
+   "presetLabel": "Moderate",
    "returnCentre": "table",
    "taxMode": "advanced",
    "withdrawalStrategy": "forgo_inflation_after_loss"
