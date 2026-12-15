@@ -156,7 +156,7 @@
     "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 87,
     "src/components/retirement-projection/projection-card/report-controls.tsx": 85,
     "src/components/retirement-projection/projection-card/simulation-settings.tsx": 99,
-    "src/components/retirement-projection/projection-card/slide-panels.tsx": 123,
+    "src/components/retirement-projection/projection-card/slide-panels.tsx": 121,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
@@ -195,7 +195,7 @@
     "src/components/retirement-projection/table/projection-table.tsx": 422,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 537,
-    "src/components/retirement-projection/use-projection-queries.ts": 767,
+    "src/components/retirement-projection/use-projection-queries.ts": 760,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 287,
     "src/components/retirement/assumptions-band.tsx": 359,
@@ -382,7 +382,7 @@
     "src/server/routers/performance/summary.ts": 12,
     "src/server/routers/projection/_shared.ts": 12,
     "src/server/routers/projection/coast-fire.ts": 57,
-    "src/server/routers/projection/monte-carlo.ts": 163,
+    "src/server/routers/projection/monte-carlo.ts": 122,
     "src/server/routers/projection/relocation.ts": 77,
     "src/server/routers/projection/scenarios.ts": 19,
     "src/server/routers/projection/strategy.ts": 63,
@@ -392,7 +392,7 @@
     "src/server/routers/savings/api-sync.ts": 15,
     "src/server/routers/savings/index.ts": 28,
     "src/server/routers/savings/profile-allocations.ts": 330,
-    "src/server/routers/settings/admin.ts": 383,
+    "src/server/routers/settings/admin.ts": 359,
     "src/server/routers/settings/tax-limits.ts": 637,
     "src/server/routers/simplefin/accounts.ts": 80,
     "src/server/routers/simplefin/index.ts": 16,
@@ -771,7 +771,7 @@
       "useProjectionFormState": 266
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 728
+      "useProjectionQueries": 721
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 241

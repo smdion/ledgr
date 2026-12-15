@@ -1,9 +1,9 @@
 /**
  * Projection router integration tests.
  *
- * Covers MC user preset CRUD, return-rate table upserts, glide-path allocation
- * replace, clamp bounds, inflation risk, asset-class overrides, inflation
- * overrides, and a best-effort computeProjection smoke test.
+ * Covers MC user preset CRUD, return-rate table upserts, clamp bounds,
+ * inflation risk, asset-class overrides, inflation overrides, and a
+ * best-effort computeProjection smoke test.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -17,7 +17,6 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
-import { clearSimulationPresets } from "../helpers/db-harness";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 
@@ -30,152 +29,6 @@ vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
   cacheGet: vi.fn().mockResolvedValue(null),
 }));
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** Two asset class rows (in place of the shipped ones) so glide path FK
- *  references work. */
-function seedAssetClasses(db: BetterSQLite3Database<typeof sqliteSchema>) {
-  clearSimulationPresets(db);
-  db.insert(schema.assetClassParams)
-    .values({
-      id: 1,
-      name: "Stocks",
-      meanReturn: "0.10",
-      stdDev: "0.18",
-      sortOrder: 1,
-    })
-    .run();
-  db.insert(schema.assetClassParams)
-    .values({
-      id: 2,
-      name: "Bonds",
-      meanReturn: "0.04",
-      stdDev: "0.06",
-      sortOrder: 2,
-    })
-    .run();
-}
-
-// ---------------------------------------------------------------------------
-// updateGlidePathAllocations
-// ---------------------------------------------------------------------------
-
-describe("projection router — updateGlidePathAllocations", () => {
-  it("replaces glide path with new entries and returns row count", async () => {
-    const { caller: c, db: testDb, cleanup } = await createTestCaller();
-    try {
-      seedAssetClasses(testDb);
-      const result = await c.projection.updateGlidePathAllocations({
-        entries: [
-          { age: 30, allocations: { 1: 0.8, 2: 0.2 } },
-          { age: 50, allocations: { 1: 0.5, 2: 0.5 } },
-          { age: 65, allocations: { 1: 0.2, 2: 0.8 } },
-        ],
-      });
-      // 3 entries × 2 asset classes = 6 rows
-      expect(result.updated).toBe(6);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("refuses an allocation its column can't hold, on both databases", async () => {
-    const { caller: c, db: testDb, cleanup } = await createTestCaller();
-    try {
-      seedAssetClasses(testDb);
-      // allocation is numeric(12,6): six digits before the point.
-      for (const share of [1e6, -1e6])
-        await expect(
-          c.projection.updateGlidePathAllocations({
-            entries: [{ age: 30, allocations: { 1: share } }],
-          }),
-        ).rejects.toThrow(/at most 6 digits before the decimal point/);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("a save that fails keeps the saved glide path", async () => {
-    const { caller: c, db: testDb, cleanup } = await createTestCaller();
-    try {
-      seedAssetClasses(testDb);
-      await c.projection.updateGlidePathAllocations({
-        entries: [{ age: 40, allocations: { 1: 0.7, 2: 0.3 } }],
-      });
-      // No asset class 99: the insert breaks its foreign key.
-      await expect(
-        c.projection.updateGlidePathAllocations({
-          entries: [{ age: 40, allocations: { 1: 0.5, 99: 0.5 } }],
-        }),
-      ).rejects.toThrow();
-      const kept = testDb.select().from(schema.glidePathAllocations).all();
-      expect(kept.map((r) => [r.assetClassId, r.allocation]).sort()).toEqual([
-        [1, "0.7"],
-        [2, "0.3"],
-      ]);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("clears the glide path when called with empty entries", async () => {
-    const { caller: c, db: testDb, cleanup } = await createTestCaller();
-    try {
-      seedAssetClasses(testDb);
-      // First seed some data
-      await c.projection.updateGlidePathAllocations({
-        entries: [{ age: 30, allocations: { 1: 1.0 } }],
-      });
-      // Now clear it
-      const result = await c.projection.updateGlidePathAllocations({
-        entries: [],
-      });
-      expect(result.updated).toBe(0);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("replaces (delete+insert) existing allocations on second call", async () => {
-    const { caller: c, db: testDb, cleanup } = await createTestCaller();
-    try {
-      seedAssetClasses(testDb);
-      await c.projection.updateGlidePathAllocations({
-        entries: [{ age: 40, allocations: { 1: 0.7, 2: 0.3 } }],
-      });
-      // Replace with different allocations — should not throw a unique-constraint error
-      const result = await c.projection.updateGlidePathAllocations({
-        entries: [{ age: 40, allocations: { 1: 0.6, 2: 0.4 } }],
-      });
-      expect(result.updated).toBe(2);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("ignores non-numeric asset class keys", async () => {
-    const { caller: c, db: testDb, cleanup } = await createTestCaller();
-    try {
-      seedAssetClasses(testDb);
-      const result = await c.projection.updateGlidePathAllocations({
-        entries: [
-          {
-            age: 30,
-            // "bad" key is NaN → skipped, "1" is valid
-            allocations: { bad: 0.5, "1": 0.5 } as Record<string, number>,
-          },
-        ],
-      });
-      // Only the valid numeric key produces a row
-      expect(result.updated).toBe(1);
-    } finally {
-      cleanup();
-    }
-  });
-});
 
 // ---------------------------------------------------------------------------
 // updateClampBounds

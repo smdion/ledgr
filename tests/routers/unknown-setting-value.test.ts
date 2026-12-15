@@ -1,15 +1,13 @@
 /** A closed-set setting holding a value this version doesn't know (a newer
  *  Ledgr's backup, restored) is listed as unset, so every page reads its
  *  default instead of sending the value on to a query that refuses it. The
- *  stored value stays, and the read logs it once. Invented values only. */
+ *  stored value stays, and the read logs it once. A retired preset setting
+ *  is converted on restore. Invented values only. */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import {
-  SK_DATA_BROWSER_TABLE,
-  SK_SIMULATION_PRESET,
-} from "@/lib/constants/settings-keys";
+import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
 import { adminSession, createTestCallerFor } from "./setup";
 import { settingsRouter } from "@/server/routers/settings";
 import { versionRouter } from "@/server/routers/version";
@@ -21,13 +19,15 @@ const createTestCaller = createTestCallerFor({
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
+/** The preset setting the move to one glide path per profile retired. */
+const RETIRED_PRESET_KEY = "simulation_preset";
 const NEWER_PRESET = "a-newer-ledgr-preset";
 
 afterEach(() => vi.restoreAllMocks());
 
 function storePreset(db: Ctx["db"], value: string) {
   db.insert(schema.appSettings)
-    .values({ key: SK_SIMULATION_PRESET, value })
+    .values({ key: RETIRED_PRESET_KEY, value })
     .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
     .run();
 }
@@ -36,40 +36,11 @@ function storedPreset(db: Ctx["db"]): unknown {
   return db
     .select({ value: schema.appSettings.value })
     .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, SK_SIMULATION_PRESET))
+    .where(eq(schema.appSettings.key, RETIRED_PRESET_KEY))
     .get()?.value;
 }
 
-async function listedPreset(caller: Ctx["caller"]) {
-  const rows = await caller.settings.appSettings.list();
-  return rows.find((r) => r.key === SK_SIMULATION_PRESET)?.value;
-}
-
-describe("a closed-set setting with a value this version doesn't know", () => {
-  it("lists a known preset as stored", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      storePreset(db, "conservative");
-      expect(await listedPreset(caller)).toBe("conservative");
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("lists an unknown preset as unset, stored and logged", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    const logged = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      storePreset(db, NEWER_PRESET);
-      expect(await listedPreset(caller)).toBeUndefined();
-      expect(storedPreset(db)).toBe(NEWER_PRESET);
-      const events = logged.mock.calls.map((c) => String(c[0]));
-      expect(events.some((e) => e.includes(SK_SIMULATION_PRESET))).toBe(true);
-    } finally {
-      cleanup();
-    }
-  });
-
+describe("a retired preset setting with a value this version doesn't know", () => {
   it("a restore converts it: the setting goes, and the household is told the value", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -78,7 +49,6 @@ describe("a closed-set setting with a value this version doesn't know", () => {
       storePreset(db, "conservative");
       await caller.version.restore({ id: version.id });
       expect(storedPreset(db)).toBeUndefined();
-      expect(await listedPreset(caller)).toBeUndefined();
       const merge = db
         .select({ value: schema.appSettings.value })
         .from(schema.appSettings)
@@ -100,8 +70,9 @@ describe("the Data Browser's table, a closed set of the tables it lists", () => 
     return rows.find((r) => r.key === SK_DATA_BROWSER_TABLE)?.value;
   }
 
-  it("lists a table it lists as stored, and a newer Ledgr's table as unset", async () => {
+  it("lists a table it lists as stored, and a newer Ledgr's table as unset, stored and logged", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
+    const logged = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       await caller.settings.appSettings.upsert({
         key: SK_DATA_BROWSER_TABLE,
@@ -113,6 +84,15 @@ describe("the Data Browser's table, a closed set of the tables it lists", () => 
         .where(eq(schema.appSettings.key, SK_DATA_BROWSER_TABLE))
         .run();
       expect(await listedTable(caller)).toBeUndefined();
+      expect(
+        db
+          .select({ value: schema.appSettings.value })
+          .from(schema.appSettings)
+          .where(eq(schema.appSettings.key, SK_DATA_BROWSER_TABLE))
+          .get()?.value,
+      ).toBe("a_newer_ledgr_table");
+      const events = logged.mock.calls.map((c) => String(c[0]));
+      expect(events.some((e) => e.includes(SK_DATA_BROWSER_TABLE))).toBe(true);
       await expect(
         caller.settings.appSettings.upsert({
           key: SK_DATA_BROWSER_TABLE,

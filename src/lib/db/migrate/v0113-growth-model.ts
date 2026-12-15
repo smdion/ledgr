@@ -12,8 +12,8 @@ export const GROWTH_MODEL_TAG = "0035_v0113_growth_model";
 /** The app setting that holds what the household is told, and the mixes set aside. */
 export const GROWTH_MODEL_MERGE_KEY = "growth_model_merge";
 
-/** The app settings the tag retires: deleted once converted. */
-const GROWTH_MODEL_RETIRED_KEYS = [
+/** The app settings the tag retires: deleted once converted, and refused by a setting write. */
+export const GROWTH_MODEL_RETIRED_KEYS = [
   "simulation_preset",
   "simulation_return_centre",
   "current_glide_path",

@@ -204,7 +204,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     setWithdrawalSplits: vi.fn(),
     withdrawalTaxPref: {},
     setWithdrawalTaxPref: vi.fn(),
-    updateGlidePath: { mutate: vi.fn() },
     updateInflationRisk: { mutate: vi.fn() },
     updateClampBounds: { mutate: vi.fn() },
     updateAssetClassOverrides: { mutate: vi.fn() },

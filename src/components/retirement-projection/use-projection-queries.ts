@@ -1,4 +1,4 @@
-/** Data fetching and mutations for the projection card — deterministic engine query, Monte Carlo queries with prefetch, salary/budget override CRUD, and glide-path mutations. */
+/** Data fetching and mutations for the projection card — deterministic engine query, Monte Carlo queries with prefetch, salary/budget override CRUD, and the Simulation's assumption mutations. */
 import { useMemo, useEffect, useReducer, useRef, useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
@@ -220,12 +220,6 @@ export function useProjectionQueries(
     utils.projection.computeSimulation.invalidate();
     utils.projection.computeStrategyComparison.invalidate();
   };
-  // The glide path also sets the stock share VPW sizes by — every
-  // projection reads it, not just the Simulation.
-  const updateGlidePath =
-    trpc.projection.updateGlidePathAllocations.useMutation({
-      onSuccess: invalidateEngine,
-    });
   const updateClampBounds = trpc.projection.updateClampBounds.useMutation({
     onSuccess: invalidateSimulation,
   });
@@ -755,7 +749,6 @@ export function useProjectionQueries(
     deleteBudgetOverride,
     saveProjectionOverrides,
     clearProjectionOverrides,
-    updateGlidePath,
     updateClampBounds,
     updateAssetClassOverrides,
     updateInflationOverrides,

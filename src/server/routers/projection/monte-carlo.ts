@@ -1,12 +1,11 @@
 /**
- * `computeSimulation` plus the mutations that edit its input tables
- * (`updateGlidePathAllocations`, `updateClampBounds`).
+ * `computeSimulation` plus the mutation that edits its clamp (`updateClampBounds`).
  */
 import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { simulationChoiceInput } from "./simulation-choice-input";
 import { z } from "zod/v4";
-import { zId, zInt4 } from "@/lib/utils/zod-fields";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -14,8 +13,6 @@ import {
   adminProcedure,
   expensiveRateLimitMiddleware,
 } from "../../trpc";
-import * as schema from "@/lib/db/schema";
-import { fitsColumn } from "@/lib/db/column-bounds";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { getMonteCarloProgress } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
@@ -27,8 +24,6 @@ import { clearProjectionCache } from "@/server/services/projection/projection-ca
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { upsertSetting } from "@/server/data/settings";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
-
-const share = fitsColumn(schema.glidePathAllocations.allocation);
 
 /** computeSimulation's input; the readings' plan input is built from it (readings.ts). */
 export const simulationInputSchema = z.strictObject({
@@ -96,42 +91,6 @@ export const monteCarloRouter = createTRPCRouter({
     }),
 
   // --- Mutations for editing projection assumptions ---
-
-  /** Replace the Custom Simulation preset's glide path (each age's mix by asset class); returns the rows written. */
-  updateGlidePathAllocations: scenarioProcedure
-    .input(
-      z.object({
-        entries: z.array(
-          z.object({
-            age: zInt4,
-            allocations: z.record(z.string(), z.number().refine(...share)),
-          }),
-        ),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const rows: { age: number; assetClassId: number; allocation: string }[] =
-        [];
-      for (const entry of input.entries) {
-        for (const [idStr, allocation] of Object.entries(entry.allocations)) {
-          const assetClassId = parseInt(idStr, 10);
-          if (!isNaN(assetClassId)) {
-            rows.push({
-              age: entry.age,
-              assetClassId,
-              allocation: String(allocation),
-            });
-          }
-        }
-      }
-      // One transaction: a failed insert keeps the saved glide path.
-      await ctx.db.transaction(async (tx) => {
-        await tx.delete(schema.glidePathAllocations);
-        if (rows.length > 0)
-          await tx.insert(schema.glidePathAllocations).values(rows);
-      });
-      return { updated: rows.length };
-    }),
 
   /** Save the Custom Simulation preset's bounds on a year's return, as a setting (Custom has no preset row). */
   updateClampBounds: scenarioProcedure

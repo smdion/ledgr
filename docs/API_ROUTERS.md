@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**435 procedures across 33 routers.**
+**434 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -336,7 +336,6 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `projection.relocationScenarios.save`            | mutation | `adminProcedure`     | `projection/relocation.ts`                   | Save a Relocation comparison: a new one, or the one `id` names; returns the row.                                                                                                                                                                                                       |
 | `projection.updateAssetClassOverrides`           | mutation | `scenarioProcedure`  | `projection/strategy.ts`                     | Persist MC asset class return/volatility overrides to appSettings.                                                                                                                                                                                                                     |
 | `projection.updateClampBounds`                   | mutation | `scenarioProcedure`  | `projection/monte-carlo.ts`                  | Save the Custom Simulation preset's bounds on a year's return, as a setting (Custom has no preset row).                                                                                                                                                                                |
-| `projection.updateGlidePathAllocations`          | mutation | `scenarioProcedure`  | `projection/monte-carlo.ts`                  | Replace the Custom Simulation preset's glide path (each age's mix by asset class); returns the rows written.                                                                                                                                                                           |
 | `projection.updateInflationOverrides`            | mutation | `scenarioProcedure`  | `projection/presets.ts`                      | Persist MC stochastic inflation overrides to appSettings.                                                                                                                                                                                                                              |
 
 ## `retirement`

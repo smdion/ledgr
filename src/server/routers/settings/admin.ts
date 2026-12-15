@@ -1,9 +1,5 @@
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { z } from "zod/v4";
-import {
-  parseCurrentGlidePath,
-  unknownAssetClassIds,
-} from "@/lib/pure/simulation/current-glide-path";
 import { TRPCError } from "@trpc/server";
 import { eq, asc, desc } from "drizzle-orm";
 import {
@@ -22,13 +18,11 @@ import {
   SK_MILESTONE_CUSTOM_GOALS,
   SK_MILESTONE_SAVINGS_TARGET_SOURCE,
   SK_RECOMMENDATION_DISMISSALS,
-  SK_CURRENT_GLIDE_PATH,
   SK_ROTH_IRA_DIRECT_MARGIN,
   SK_HSA_CASH_BUFFER,
   SK_TAX_FILING_STATUS,
   SK_CHAT_USAGE,
 } from "@/lib/constants/settings-keys";
-import { currentGlidePathSchema } from "@/lib/pure/simulation/current-glide-path";
 import {
   dismissalIdSchema,
   dismissalSchema,
@@ -79,7 +73,6 @@ const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_MILESTONE_CHECKPOINT_SOURCE]: checkpointSourceSchema,
   [SK_MILESTONE_SAVINGS_TARGET_SOURCE]: savingsTargetSourceSchema,
   [SK_RECOMMENDATION_DISMISSALS]: dismissalsSchema,
-  [SK_CURRENT_GLIDE_PATH]: currentGlidePathSchema,
   [SK_ROTH_IRA_DIRECT_MARGIN]: zMoneyNumber.min(0).multipleOf(0.01),
   [SK_HSA_CASH_BUFFER]: zMoneyNumber.min(0).multipleOf(0.01),
 };
@@ -205,23 +198,6 @@ export const adminProcedures = {
             throw new TRPCError({
               code: "BAD_REQUEST",
               message: `Invalid ${input.key}: ${parsed.error.issues[0]?.message ?? "bad value"}`,
-            });
-        }
-        if (input.key === SK_CURRENT_GLIDE_PATH && input.value != null) {
-          const active = await ctx.db
-            .select({ id: schema.assetClassParams.id })
-            .from(schema.assetClassParams)
-            .where(eq(schema.assetClassParams.isActive, true));
-          const path = parseCurrentGlidePath(input.value);
-          if (
-            path &&
-            unknownAssetClassIds(path, new Set(active.map((c) => c.id)))
-              .length > 0
-          )
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message:
-                "The glide path uses an asset class that doesn't exist (or is turned off)",
             });
         }
         if (input.value === null) {

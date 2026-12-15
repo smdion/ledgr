@@ -194,21 +194,15 @@ describe("settings.appSettings", () => {
       expect(saved?.value).toEqual(value);
     });
 
-    it("validates the current glide path on write", async () => {
-      await expect(
-        caller.settings.appSettings.upsert({
-          key: "current_glide_path",
-          value: [{ age: 40, allocations: { "1": 0.5 } }],
-        }),
-      ).rejects.toThrow(/Invalid current_glide_path/);
-    });
-
     it.each([
       "retirement_dec_budget_profile_id",
       "retirement_decumulation_budget_column",
       "retirement_dec_expense_override",
       "retirement_budget_changes_copied",
       "bonus_destinations",
+      "simulation_preset",
+      "simulation_return_centre",
+      "current_glide_path",
     ])(
       "refuses %s, a key the restore's data steps read and remove",
       async (key) => {

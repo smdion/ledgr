@@ -46,7 +46,6 @@ export function ProjectionSlidePanels({
     updateAssetClassOverrides,
     simulationAssetClassOverrides,
     fanBandRange,
-    updateGlidePath,
     updateInflationOverrides,
     updateClampBounds,
   } = state;
@@ -97,7 +96,6 @@ export function ProjectionSlidePanels({
             }}
             assetClassOverrides={simulationAssetClassOverrides}
             fanBandRange={fanBandRange}
-            onGlidePathChange={(entries) => updateGlidePath.mutate({ entries })}
             onInflationRiskChange={(stdDev) =>
               updateInflationOverrides.mutate({ stdDev })
             }

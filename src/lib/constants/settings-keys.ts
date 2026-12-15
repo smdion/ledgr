@@ -48,12 +48,6 @@ export const SK_TAX_FILING_STATUS = "tax_filing_status";
 /** Dollars of HSA cash to keep uninvested; unset = the year's HDHP minimum deductible for the coverage. */
 export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 
-/** Simulation preset the Retirement page's Simulation and strategy comparison use; unset = Default. */
-export const SK_SIMULATION_PRESET = "simulation_preset";
-
-/** What the Simulation's typical run compounds at ("table" or "preset"); unset = the return table. */
-export const SK_SIMULATION_RETURN_CENTRE = "simulation_return_centre";
-
 /** The table the admin's Data Browser shows; unset = none picked. */
 export const SK_DATA_BROWSER_TABLE = "data_browser_table";
 
@@ -75,10 +69,6 @@ export const SK_MILESTONE_CHECKLIST = "milestone_checklist";
 export const SK_MILESTONE_FIRST_REACHED = "milestone_first_reached";
 /** "moneyGuy" | "fidelity" — which income-multiple checkpoints to follow. */
 export const SK_MILESTONE_CHECKPOINT_SOURCE = "milestone_checkpoint_source";
-/** The household's own target mix by age for what it holds today —
- *  separate from the retirement simulation's glide path (validated:
- *  currentGlidePathSchema). */
-export const SK_CURRENT_GLIDE_PATH = "current_glide_path";
 /** Dismissed/snoozed recommendations (validated: dismissalsSchema). */
 export const SK_RECOMMENDATION_DISMISSALS = "recommendation_dismissals";
 /** "moneyGuy" | "personalFinance" — which savings-rate rule to follow. */
@@ -143,7 +133,6 @@ export const DATA_SETTING_KEYS: readonly string[] = [
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CUSTOM_GOALS,
   SK_RECOMMENDATION_DISMISSALS,
-  SK_CURRENT_GLIDE_PATH,
   "mc_asset_class_overrides", // asset-class ids, emptied with the classes
   "active_budget_api",
   "current_other_liabilities",
