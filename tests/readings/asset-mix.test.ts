@@ -7,9 +7,7 @@
 import "../routers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
 import { REBALANCE_BANDS } from "@/lib/config/milestones";
-import { eq } from "drizzle-orm";
 import { chatTools } from "@/server/tools";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
@@ -44,7 +42,10 @@ describe("asset_mix meets the reading contract", () => {
     const page = await caller.investments.getHoldingsOverview();
     expect(reading).toEqual(page.mix);
     expect(reading).toMatchObject({
-      leads: "current",
+      leads: "glidePath",
+      target: {
+        glidePath: { key: "custom", label: "Custom", mixIssue: "none" },
+      },
       verdict: { kind: "outsideBands" },
       totals: { known: 100_000, unknown: 0, knownShare: 1 },
       suggestion: expect.stringMatching(/sell Example Stocks; buy .*Bonds/),
@@ -102,17 +103,23 @@ describe("asset_mix meets the reading contract", () => {
     );
   });
 
-  it("with no target anywhere, says it is missing rather than a drift", async () => {
+  it("with a profile glide path that can't be used, says the target is missing rather than a drift", async () => {
     const { caller, db } = await investorPages();
-    db.delete(schema.appSettings)
-      .where(eq(schema.appSettings.key, SK_CURRENT_GLIDE_PATH))
-      .run();
-    db.delete(schema.glidePathAllocations).run();
+    db.delete(schema.retirementProfileGlidePaths).run();
     const reading = await caller.projection.readings.getAssetMix();
+    expect(reading).toMatchObject({
+      leads: "none",
+      verdict: { kind: "noTarget" },
+      target: { glidePath: { key: "custom", mixIssue: "no_rows" } },
+    });
     const envelope = (await shapedBy(assetMix, reading)) as Envelope;
     expect(envelope.pageSays?.text).toBe("No target allocation set");
     expect(envelope.missing).toMatchObject([
-      { key: "targetMix", status: "notSetUp" },
+      {
+        key: "targetMix",
+        status: "notSetUp",
+        enterOn: { page: "Retirement", card: "Simulation Assumptions" },
+      },
     ]);
     expect(envelope.figures.some((f) => f.key === "assetMix.rowDrift")).toBe(
       false,

@@ -32,11 +32,8 @@ import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { getMarkedPrimaryPerson } from "@/server/data/people";
-import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
-import {
-  parseCurrentGlidePath,
-  unknownAssetClassIds,
-} from "@/lib/pure/simulation/current-glide-path";
+import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { loadGrowthModel } from "@/server/services/simulation/growth-model";
 import type { Db } from "@/lib/db";
 
 /**
@@ -57,74 +54,28 @@ async function loadBucketLinks(
 }
 
 /**
- * Target allocation by asset class for the primary person's age: the
- * household's current glide path when it has set one, otherwise the
- * retirement simulation's glide path (the engine's own interpolation).
+ * Target allocation by asset class for the primary person's age: the active Retirement
+ * Profile's glide path (the engine's own interpolation). A mix that can't be used gives no
+ * target; `glidePath.mixIssue` says why.
  */
-async function targetByAssetClass(
-  db: Db,
-  asOf: Date,
-): Promise<{
-  age: number | null;
-  target: Record<number, number>;
-  source: "current" | "retirement";
-  /** The glide path the target comes from (for charting). */
-  glidePath: { age: number; allocations: Record<number, number> }[];
-  currentGlidePath:
-    { age: number; allocations: Record<number, number> }[] | null;
-  /** The saved current glide path names a missing asset class, so the
-   *  target falls back to the retirement glide path. */
-  currentGlidePathStale: boolean;
-}> {
-  const [person, rows, [currentRow], activeClasses] = await Promise.all([
+async function targetByAssetClass(db: Db, asOf: Date) {
+  const [person, model] = await Promise.all([
     getMarkedPrimaryPerson(db),
-    db.select().from(schema.glidePathAllocations),
-    db
-      .select({ value: schema.appSettings.value })
-      .from(schema.appSettings)
-      .where(eq(schema.appSettings.key, SK_CURRENT_GLIDE_PATH))
-      .limit(1),
-    db
-      .select({ id: schema.assetClassParams.id })
-      .from(schema.assetClassParams)
-      .where(eq(schema.assetClassParams.isActive, true)),
+    resolveRetirementProfileId(db).then((id) => loadGrowthModel(db, id)),
   ]);
-  const currentGlidePath = parseCurrentGlidePath(currentRow?.value ?? null);
-  const currentGlidePathStale =
-    currentGlidePath !== null &&
-    unknownAssetClassIds(
-      currentGlidePath,
-      new Set(activeClasses.map((c) => c.id)),
-    ).length > 0;
-  const usable = currentGlidePathStale ? null : currentGlidePath;
-  const source = usable ? "current" : "retirement";
-  const byAge = new Map<number, Record<number, number>>();
-  for (const r of rows) {
-    const a = byAge.get(r.age) ?? {};
-    a[r.assetClassId] = Number(r.allocation);
-    byAge.set(r.age, a);
-  }
-  const retirementPath = [...byAge.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([gpAge, allocations]) => ({ age: gpAge, allocations }));
-  const glidePath = usable ?? retirementPath;
-  if (!person)
-    return {
-      age: null,
-      target: {},
-      source,
-      glidePath,
-      currentGlidePath,
-      currentGlidePathStale,
-    };
-  const age = ageOnDate(person.dateOfBirth, asOf);
+  const pick = {
+    key: model.glidePath,
+    label: model.label,
+    mixIssue: model.mixIssue,
+  };
+  const usable = model.mixIssue === "none" ? model.mix : [];
+  const age = person ? ageOnDate(person.dateOfBirth, asOf) : null;
   return {
     age,
-    target: interpolateAllocations(glidePath, age),
-    source,
-    glidePath,
-    currentGlidePath,
-    currentGlidePathStale,
+    target: age === null ? {} : interpolateAllocations(usable, age),
+    /** The glide path the target comes from (for charting); empty when it can't be used. */
+    glidePath: usable,
+    pick,
   };
 }
 
@@ -289,12 +240,9 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
   return {
     secConnected: sec !== null,
     age: target.age,
-    /** Where the targets come from: the household's current glide path, or
-     *  (unset) the retirement simulation's. */
-    targetSource: target.source,
     glidePath: target.glidePath,
-    currentGlidePath: target.currentGlidePath,
-    currentGlidePathStale: target.currentGlidePathStale,
+    /** The active Retirement Profile's glide path the targets come from. */
+    targetGlidePath: target.pick,
     /** SimpleFIN accounts with holdings that aren't linked to a Ledgr
      *  account — left out of everything below. */
     unlinkedAccounts: [...unlinkedTotals.entries()]

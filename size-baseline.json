@@ -66,7 +66,7 @@
     "src/components/historical/cells.tsx": 667,
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 522,
-    "src/components/investments/holdings-section.tsx": 756,
+    "src/components/investments/holdings-section.tsx": 723,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 864,
@@ -615,9 +615,6 @@
     "src/components/investments/comparison-section.tsx": {
       "ComparisonSection": 279
     },
-    "src/components/investments/current-glide-path-editor.tsx": {
-      "CurrentGlidePathEditor": 214
-    },
     "src/components/investments/glide-path-chart.tsx": {
       "GlidePathChart": 185
     },
@@ -625,7 +622,7 @@
       "PeriodForm": 200
     },
     "src/components/investments/holdings-section.tsx": {
-      "AllocationCard": 187,
+      "AllocationCard": 159,
       "HoldingsSection": 160
     },
     "src/components/layout/data-freshness.tsx": {

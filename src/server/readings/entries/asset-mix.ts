@@ -19,11 +19,8 @@ import type {
   FigureBuilder,
   FigureId,
 } from "@/server/readings/envelope";
-import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
-import {
-  ASSET_MIX_MEANINGS as M,
-  TARGET_SOURCE_SAYS,
-} from "@/server/readings/meanings/asset-mix";
+import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
+import { ASSET_MIX_MEANINGS as M } from "@/server/readings/meanings/asset-mix";
 
 const SHOWN_ON = { page: "Benchmarks", card: "Your mix vs your target" };
 const CARD = {
@@ -33,8 +30,8 @@ const CARD = {
 
 const today = { today: true } as const;
 const SPECS = {
-  targetSource: { meaning: M.targetSource, basis: "setting" },
-  staleTarget: { meaning: M.staleTarget, basis: "setting" },
+  glidePath: { meaning: M.glidePath, basis: "setting" },
+  glidePathUsable: { meaning: M.glidePathUsable, basis: "setting" },
   total: { meaning: M.total, basis: "recorded", dollars: today },
   known: { meaning: M.known, basis: "recorded", dollars: today },
   unknown: { meaning: M.unknown, basis: "recorded", dollars: today },
@@ -64,7 +61,8 @@ type F = FigureBuilder<keyof typeof SPECS>;
 const VERDICT_SAYS: Record<AssetMixVerdict, string> = {
   withinBands: "Every asset class is within its rebalancing band.",
   outsideBands: "At least one asset class is outside its rebalancing band.",
-  noTarget: "No target mix is set, so there is nothing to rebalance toward.",
+  noTarget:
+    "The active Retirement Profile's glide path gives no target today (it can't be used, or no primary person has an age), so there is nothing to rebalance toward.",
   notEnoughKnown:
     "Too little of the money has a known fund mix to judge: suggest no trades.",
   noHoldings: "No linked fund holdings are counted yet.",
@@ -96,7 +94,15 @@ function missingOf(verdict: AssetMixVerdict): Missing<LedgrText>[] {
       "What you hold now",
     );
   if (verdict === "noTarget")
-    return mix("targetMix", "Target mix", "notSetUp", VERDICT_SAYS.noTarget);
+    return [
+      {
+        key: "targetMix",
+        label: ledgr("Target mix"),
+        status: "notSetUp",
+        says: ledgr(VERDICT_SAYS.noTarget),
+        enterOn: where("Retirement", "Simulation Assumptions"),
+      },
+    ];
   if (verdict === "notEnoughKnown")
     return mix(
       "knownMix",
@@ -190,12 +196,8 @@ function mixAnswer(r: AssetMixReading, f: F, said: FigureId[]): Answer {
     f.money("inNoAssetClass", totals.inNoAssetClass),
     f.count("unvalued", accounts.unvaluedHoldings),
     ...said,
-    ...(r.leads === "none"
-      ? []
-      : [
-          f.text("targetSource", ledgr(TARGET_SOURCE_SAYS[target.source])),
-          f.yesNo("staleTarget", target.currentTargetStale),
-        ]),
+    f.text("glidePath", ledgr(target.glidePath.label)),
+    f.yesNo("glidePathUsable", target.glidePath.mixIssue === "none"),
     ...(valuedBetween
       ? [
           f.date("valuedFrom", valuedBetween.from),

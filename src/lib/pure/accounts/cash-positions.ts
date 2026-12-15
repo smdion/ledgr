@@ -1,6 +1,6 @@
 /**
  * Uninvested cash per account (holdings' cash plus money outside any position), judged for
- * cash drag against the current glide path's cash target, or for HSAs against a cash buffer.
+ * cash drag against the target mix's cash target, or for HSAs against a cash buffer.
  * Only accounts that report holdings are judged.
  */
 import {
@@ -49,8 +49,8 @@ function cashIn(a: CashAccountInput, buckets: ReadonlySet<CompositionBucket>) {
 
 export function judgeCashDrag(args: {
   accounts: readonly CashAccountInput[];
-  /** The current glide path's target for the class cash counts toward, and
-   *  the buckets that class takes. null = no current glide path. */
+  /** The target mix's target for the class cash counts toward, and the
+   *  buckets that class takes. null = the mix gives cash no target. */
   cashClass: {
     targetShare: number;
     buckets: readonly CompositionBucket[];
@@ -126,10 +126,9 @@ export function resolveHsaCashBuffer(
   );
 }
 
-/** The current glide path's cash class and target for judgeCashDrag; null unless the
- *  target comes from the household's current glide path. */
+/** The target mix's cash class and its target for judgeCashDrag (the active Retirement
+ *  Profile's glide path at today's age); null when the mix gives cash no target. */
 export function currentCashClass(overview: {
-  targetSource: string;
   allocation: {
     categories: readonly {
       bucket: CompositionBucket;
@@ -142,7 +141,6 @@ export function currentCashClass(overview: {
     }[];
   };
 }): { targetShare: number; buckets: readonly CompositionBucket[] } | null {
-  if (overview.targetSource !== "current") return null;
   const classId =
     overview.allocation.categories.find((c) => c.bucket === "cash")
       ?.assetClassId ?? null;

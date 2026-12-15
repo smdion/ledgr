@@ -1031,17 +1031,6 @@
       "count": 1
     }
   },
-  "src/components/investments/current-glide-path-editor.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/investments/fund-holding-row.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
@@ -1080,7 +1069,7 @@
       "count": 2
     },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 4
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

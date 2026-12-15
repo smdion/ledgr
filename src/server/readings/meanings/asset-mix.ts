@@ -14,26 +14,18 @@ const RELATIVE_FROM = formatPercent(REBALANCE_BANDS.relativeMinTarget, 0);
 /** The CALCULATIONS.md row of the asset mix. */
 const ROW = "HH-72";
 
-/** Where a target comes from, in words. */
-export const TARGET_SOURCE_SAYS = {
-  current:
-    "The household's own target mix today, set on Benchmarks, read at the primary person's age.",
-  retirement:
-    "The retirement Simulation's glide path, read at the primary person's age because no target mix today is set (or it names a removed asset class).",
-} as const;
-
 export const ASSET_MIX_MEANINGS = {
-  targetSource: {
+  glidePath: {
     label: "Target from",
     means:
-      "Where the target comes from: the household's target mix today, or else the retirement Simulation's glide path. The household's target mix is its own choice: never call its difference from the glide path a mismatch.",
+      "The active Retirement Profile's glide path, by its name: the mix by age the target is read from, at the primary person's age. The Simulation runs on the same glide path.",
     glossary: "Target mix",
     calculation: ROW,
   },
-  staleTarget: {
-    label: "Target mix today names a removed class",
+  glidePathUsable: {
+    label: "Glide path can be used",
     means:
-      "Yes: the household's target mix today names an asset class that no longer exists, so the retirement Simulation's glide path is read until it is edited.",
+      "No: the profile's glide path has no rows, an age that doesn't add up to 100%, or a removed asset class, so it gives no target until it is fixed.",
     calculation: ROW,
   },
   total: {

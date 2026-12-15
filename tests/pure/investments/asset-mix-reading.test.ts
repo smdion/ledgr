@@ -14,8 +14,7 @@ function overview(
     values.us + values.usBond + values.intlBond + (values.other ?? 0);
   return {
     age: 40,
-    targetSource: "current",
-    currentGlidePathStale: false,
+    targetGlidePath: { key: "default", label: "Moderate", mixIssue: "none" },
     allocation: {
       total: known + unknown,
       unknown,
@@ -106,7 +105,7 @@ describe("assetMixReadingOf", () => {
       outsideBand: false,
     });
     expect(r).toMatchObject({
-      leads: "current",
+      leads: "glidePath",
       verdict: { kind: "outsideBands" },
       sentence: expect.stringContaining("outside the rebalancing band"),
       suggestion: expect.stringContaining("sell Stocks"),

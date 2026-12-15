@@ -22,10 +22,8 @@ import {
 } from "./fund-holding-row";
 import type { MixLine } from "@/lib/pure/investments/asset-mix-reading";
 import { TickerLink } from "./ticker-link";
-import { CurrentGlidePathEditor } from "./current-glide-path-editor";
 import { GlidePathChart, type GlidePathClass } from "./glide-path-chart";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { useUser, isAdmin } from "@/lib/context/user-context";
 import { paysMedical } from "@/lib/config/account-types";
 import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
@@ -299,55 +297,27 @@ function AllocationCard({ data }: { data: Overview }) {
   );
   const noCategory = rows.filter((r) => r.buckets.length === 0);
   const [open, setOpen] = useState<CompositionBucket | null>(null);
-  const [editingPath, setEditingPath] = useState(false);
-  const canEditPath = isAdmin(useUser());
   const funds = combineHoldings(data.accounts);
   return (
     <Card title="Your mix vs your target">
       <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
-          ? `, next to ${data.targetSource === "current" ? "your target mix today" : "the retirement simulation's glide path"} for age ${data.age}`
+          ? `, next to the ${data.targetGlidePath.label} glide path for age ${data.age}`
           : ""}
         .
-        {data.currentGlidePathStale && (
+        {data.targetGlidePath.mixIssue !== "none" && (
           <>
             {" "}
             <span className="text-amber-600">
-              Your target mix today uses an asset class that no longer exists,
-              so the retirement simulation&apos;s glide path is used until you
-              edit it.
+              Your Retirement Profile&apos;s glide path can&apos;t be used yet,
+              so there is no target.
             </span>
           </>
         )}{" "}
         Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of your
-        money whose mix is known.{" "}
-        {canEditPath && !editingPath && (
-          <button
-            type="button"
-            className="text-blue-600 hover:underline"
-            onClick={() => setEditingPath(true)}
-          >
-            {data.targetSource === "current"
-              ? "Edit your target mix today"
-              : "Set a target mix today"}
-          </button>
-        )}
+        money whose mix is known.
       </p>
-      {editingPath && (
-        <CurrentGlidePathEditor
-          classes={rows.map((r) => ({
-            assetClassId: r.assetClassId,
-            name: r.name,
-          }))}
-          currentGlidePath={data.currentGlidePath}
-          age={data.age}
-          todaysTarget={Object.fromEntries(
-            rows.map((r) => [r.assetClassId, r.targetPct]),
-          )}
-          onClose={() => setEditingPath(false)}
-        />
-      )}
       <div className="space-y-2">
         {mix.lines.map((c) =>
           c.kind === "category" ? (
@@ -514,10 +484,7 @@ function GlidePathCard({ data }: { data: Overview }) {
       ? null
       : (presets?.find((p) => p.key === choice) ?? null);
   const path = preset ? preset.glidePath : data.glidePath;
-  const targetTitle =
-    data.targetSource === "current"
-      ? "Your target mix today"
-      : "Glide path (from the retirement simulation)";
+  const targetTitle = `Glide path: ${data.targetGlidePath.label}`;
   const activeLabel = presets?.find((p) => p.key === active)?.label;
   return (
     <Card

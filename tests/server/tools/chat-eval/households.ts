@@ -1,11 +1,11 @@
 /** The chat eval's made-up households, each seeded into an empty test database. The values
  *  the eval's expected facts come from are exported beside the seeding. */
+import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
-  SK_CURRENT_GLIDE_PATH,
 } from "@/lib/constants/settings-keys";
 import {
   seedAppSetting,
@@ -231,7 +231,7 @@ export async function coupleWithRecords(db: Db) {
 
 /** The investor's two funds, each all one category, in the 401(k). */
 export const INVESTOR_FUNDS = { stocks: 90_000, bonds: 10_000 };
-/** The investor's target mix today: stocks' share at every age (bonds hold the rest). */
+/** The investor's target mix: stocks' share at every age (bonds hold the rest). */
 const INVESTOR_STOCK_TARGET = 0.6;
 
 /** An asset class counting `bucket`, and one fund all in it held in `simplefinId`. */
@@ -287,7 +287,7 @@ function heldClass(
   return classId;
 }
 
-/** The couple, with its 401(k)'s funds fed and a target mix today it is off: the asset mix
+/** The couple, with its 401(k)'s funds fed and a profile glide path it is off: the asset mix
  *  reading's contract household. */
 export async function investor(db: Db) {
   await couple(db);
@@ -322,10 +322,29 @@ export async function investor(db: Db) {
     [stocks]: INVESTOR_STOCK_TARGET,
     [bonds]: 1 - INVESTOR_STOCK_TARGET,
   };
-  seedAppSetting(db, SK_CURRENT_GLIDE_PATH, [
-    { age: 20, allocations: mix },
-    { age: 90, allocations: mix },
-  ]);
+  // The target: the retirement profile's own Custom glide path, flat across ages.
+  const [profile] = db
+    .select({ id: schema.retirementProfiles.id })
+    .from(schema.retirementProfiles)
+    .orderBy(schema.retirementProfiles.id)
+    .limit(1)
+    .all();
+  db.update(schema.retirementProfiles)
+    .set({ glidePath: "custom" })
+    .where(eq(schema.retirementProfiles.id, profile!.id))
+    .run();
+  db.insert(schema.retirementProfileGlidePaths)
+    .values(
+      [20, 90].flatMap((age) =>
+        Object.entries(mix).map(([classId, share]) => ({
+          profileId: profile!.id,
+          age,
+          assetClassId: Number(classId),
+          allocation: String(share),
+        })),
+      ),
+    )
+    .run();
 }
 
 /** One earner on Vanguard Dynamic: the stored Spending raise drives nothing. */

@@ -5,6 +5,8 @@
  */
 import type { CompositionBucket } from "@/lib/config/enum-values";
 import { investing } from "@/lib/pure/advice/milestones/investing";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
+import type { MixIssue } from "@/lib/pure/simulation/growth-model";
 import {
   outsideClasses,
   outsideRebalanceBand,
@@ -18,8 +20,8 @@ type HoldingsOverview = Parameters<typeof milestoneHoldings>[0];
 /** The parts of the holdings overview the reading reads. */
 export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
   age: number | null;
-  targetSource: "current" | "retirement";
-  currentGlidePathStale: boolean;
+  /** The active Retirement Profile's glide path the target comes from. */
+  targetGlidePath: { key: GlidePathKey; label: string; mixIssue: MixIssue };
   allocation: {
     total: number;
     unknown: number;
@@ -185,8 +187,8 @@ export function assetMixReadingOf(o: AssetMixOverview) {
   const hasTarget = o.allocation.rows.some((r) => r.targetPct !== null);
   return {
     topic: "assetMix" as const,
-    /** Where the target comes from; "none" when there is no target. */
-    leads: hasTarget ? o.targetSource : ("none" as const),
+    /** The target comes from the profile's glide path; "none" when there is no target. */
+    leads: hasTarget ? ("glidePath" as const) : ("none" as const),
     verdict: { kind: verdictKind(o, rebalance.status) },
     when: null,
     /** The rebalance milestone's headline, as Milestones shows it. */
@@ -196,10 +198,9 @@ export function assetMixReadingOf(o: AssetMixOverview) {
     moveTotal: rebalance.impact?.amount ?? null,
     note: rebalance.note,
     target: {
-      source: o.targetSource,
+      glidePath: o.targetGlidePath,
       /** The primary person's age the target is read at. */
       age: o.age,
-      currentTargetStale: o.currentGlidePathStale,
     },
     totals: {
       total,
