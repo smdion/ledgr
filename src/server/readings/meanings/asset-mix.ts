@@ -121,4 +121,21 @@ export const ASSET_MIX_MEANINGS = {
     means: `Yes when the row is off target by more than ${POINTS}, or by more than ${RELATIVE} of a target of ${RELATIVE_FROM} or more (the Milestones rebalance check). No with no target. When the mix known is too small to judge, it covers only the money whose mix is known: suggest no trades from it.`,
     calculation: ROW,
   },
+  outsideCount: {
+    label: "Asset classes outside the band",
+    means:
+      "How many asset classes the Milestones rebalance check finds outside the rebalancing band.",
+    calculation: ROW,
+  },
+  outsideClass: {
+    label: "Asset class outside the band",
+    means: "An asset class the rebalance check finds outside its band.",
+    calculation: ROW,
+  },
+  outsideGap: {
+    label: "Gap to target",
+    means:
+      "How far that asset class is from its target, in percentage points, as the page words it: the sentence says over or under.",
+    calculation: ROW,
+  },
 } satisfies Record<string, Meaning>;

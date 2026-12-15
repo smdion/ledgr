@@ -11,6 +11,7 @@ import {
 
 export {
   formatPercent,
+  formatPoints,
   formatSuccessPercent,
   successPercentPoints,
 } from "@/lib/utils/percent";

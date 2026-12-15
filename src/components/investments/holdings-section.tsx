@@ -36,6 +36,7 @@ import {
   formatCurrency,
   formatNumber,
   formatPercent,
+  formatPoints,
 } from "@/lib/utils/format";
 import { isPrivacyMode } from "@/lib/utils/privacy-mode";
 import {
@@ -195,14 +196,13 @@ function AccountHeader({
   );
 }
 
-/** "+1.2%" in amber when the line is outside the 5/25 rebalance band, faint otherwise. */
+/** "+1.2 pts" in amber when the line is outside the 5/25 rebalance band, faint otherwise. */
 function Drift({ drift, outside }: { drift: number; outside: boolean }) {
   if (Math.abs(drift) < NEGLIGIBLE_SHARE) return null;
   return (
     <span className={outside ? "text-amber-600" : "text-faint"}>
       {" "}
-      ({drift > 0 ? "+" : ""}
-      {formatPercent(drift, 1)})
+      ({formatPoints(drift, true)})
     </span>
   );
 }

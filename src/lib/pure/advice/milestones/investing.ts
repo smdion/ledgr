@@ -10,11 +10,16 @@ import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import {
   compactCurrency,
   formatCurrency,
-  formatNumber,
   formatPercent,
 } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 import { sumBy } from "@/lib/utils/math";
+import {
+  REBALANCE_TEXT,
+  outsideClasses,
+  outsideRebalanceBand,
+  rebalanceHeadline,
+} from "@/lib/pure/investments/rebalance-words";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   MilestoneInput,
@@ -33,17 +38,6 @@ export function classesUnderTarget(
         outsideRebalanceBand(c.share, c.targetShare),
     )
     .map((c) => c.name);
-}
-
-/** The 5/25 band (REBALANCE_BANDS): off by more than 5 points, or by more than 25% of a target
- *  of at least 5%. The one band rule: the rebalance milestone, cash drag and the asset mix read it. */
-export function outsideRebalanceBand(share: number, target: number): boolean {
-  const gap = Math.abs(share - target);
-  return (
-    gap > REBALANCE_BANDS.absolute ||
-    (target >= REBALANCE_BANDS.relativeMinTarget &&
-      gap > REBALANCE_BANDS.relative * target)
-  );
 }
 
 export function investing(
@@ -68,9 +62,7 @@ export function investing(
       }),
     );
   } else {
-    const off = targeted.filter((c) =>
-      outsideRebalanceBand(c.share, c.targetShare!),
-    );
+    const off = outsideClasses(targeted);
     // The bands decide when; the targets decide what: once any class is
     // outside its band, every class moves back to its target (Bogleheads
     // rebalance to the target mix, not just the class that tripped).
@@ -116,19 +108,13 @@ export function investing(
           : under.length
             ? `Add about ${compactCurrency(underTotal)}: ${list(under)}`
             : null;
-    const gaps = off
-      .map((c) => {
-        const gap = c.share - c.targetShare!;
-        return `${c.name} ${formatNumber(Math.abs(gap) * 100, 1)} pts ${gap > 0 ? "over" : "under"} target`;
-      })
-      .join(" · ");
     out.push(
       result("rebalance", {
         status: off.length === 0 ? "reached" : "behind",
         headline:
           off.length === 0
             ? "Every class within its band"
-            : `${off.length} asset class${off.length === 1 ? "" : "es"} outside the rebalancing band: ${gaps}`,
+            : rebalanceHeadline(off, REBALANCE_TEXT),
         note:
           [
             h.unlinkedValue > 0

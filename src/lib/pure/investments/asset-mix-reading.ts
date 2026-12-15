@@ -4,10 +4,11 @@
  * and the chat word it; neither works out a mix share or a drift.
  */
 import type { CompositionBucket } from "@/lib/config/enum-values";
+import { investing } from "@/lib/pure/advice/milestones/investing";
 import {
-  investing,
+  outsideClasses,
   outsideRebalanceBand,
-} from "@/lib/pure/advice/milestones/investing";
+} from "@/lib/pure/investments/rebalance-words";
 import { milestoneHoldings } from "@/lib/pure/advice/milestones/input";
 import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 import { safeDivide, sumBy } from "@/lib/utils/math";
@@ -169,7 +170,7 @@ export function assetMixReadingOf(o: AssetMixOverview) {
   const known = total - unknown;
   const rebalance = rebalanceOf(o);
   // The same check with each class named "asset class N": words with no typed name in them.
-  const unnamed = rebalanceOf({
+  const unnamedOverview = {
     ...o,
     allocation: {
       ...o.allocation,
@@ -178,7 +179,9 @@ export function assetMixReadingOf(o: AssetMixOverview) {
         name: `asset class ${i + 1}`,
       })),
     },
-  });
+  };
+  const unnamed = rebalanceOf(unnamedOverview);
+  const unnamedHoldings = milestoneHoldings(unnamedOverview);
   const hasTarget = o.allocation.rows.some((r) => r.targetPct !== null);
   return {
     topic: "assetMix" as const,
@@ -217,6 +220,11 @@ export function assetMixReadingOf(o: AssetMixOverview) {
     /** The headline, next step and note with every class named "asset class N". */
     unnamed: {
       sentence: unnamed.headline,
+      /** The classes the sentence names, each with its gap: the sentence's numbers. */
+      outside:
+        unnamed.status === "behind" && unnamedHoldings
+          ? outsideClasses(unnamedHoldings.classes)
+          : [],
       suggestion: unnamed.nextStep,
       note: unnamed.note,
     },

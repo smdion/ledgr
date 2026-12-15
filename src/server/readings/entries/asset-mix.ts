@@ -7,7 +7,11 @@ import type {
   MixLine,
 } from "@/lib/pure/investments/asset-mix-reading";
 import type { Missing } from "@/lib/pure/readings/reading-state";
-import { formatPercent } from "@/lib/utils/format";
+import { formatPercent, formatPoints } from "@/lib/utils/format";
+import {
+  REBALANCE_TEXT,
+  rebalanceHeadline,
+} from "@/lib/pure/investments/rebalance-words";
 import { defineReading } from "@/server/readings/define";
 import type {
   Answer,
@@ -50,6 +54,9 @@ const SPECS = {
   rowTarget: { meaning: M.rowTarget, basis: "setting" },
   rowDrift: { meaning: M.rowDrift, basis: "recorded" },
   rowOutside: { meaning: M.rowOutside, basis: "recorded" },
+  outsideCount: { meaning: M.outsideCount, basis: "recorded" },
+  outsideClass: { meaning: M.outsideClass, basis: "recorded" },
+  outsideGap: { meaning: M.outsideGap, basis: "recorded" },
 } as const;
 type F = FigureBuilder<keyof typeof SPECS>;
 
@@ -126,14 +133,7 @@ function rowAnswer(
         : [f.text("rowTarget", ledgr(formatPercent(line.targetPct, 0)))]),
       ...(line.drift === null
         ? []
-        : [
-            f.text(
-              "rowDrift",
-              ledgr(
-                `${line.drift > 0 ? "+" : ""}${formatPercent(line.drift, 1)}`,
-              ),
-            ),
-          ]),
+        : [f.text("rowDrift", ledgr(formatPoints(line.drift, true)))]),
       f.yesNo("rowOutside", line.outsideBand),
     ],
   };
@@ -179,7 +179,7 @@ function rowAnswers(r: AssetMixReading, f: F): Answer[] {
 }
 
 /** The whole-mix answer: the verdict and step, then the totals and where the target comes from. */
-function mixAnswer(r: AssetMixReading, f: F): Answer {
+function mixAnswer(r: AssetMixReading, f: F, said: FigureId[]): Answer {
   const { totals, accounts, target, valuedBetween, moveTotal } = r;
   const step = r.unnamed.suggestion ? ` ${r.unnamed.suggestion}` : "";
   const figures: FigureId[] = [
@@ -189,6 +189,7 @@ function mixAnswer(r: AssetMixReading, f: F): Answer {
     f.rate("knownShare", totals.knownShare),
     f.money("inNoAssetClass", totals.inNoAssetClass),
     f.count("unvalued", accounts.unvaluedHoldings),
+    ...said,
     ...(r.leads === "none"
       ? []
       : [
@@ -211,16 +212,37 @@ function mixAnswer(r: AssetMixReading, f: F): Answer {
   };
 }
 
+/** The page's rebalance sentence with its count, classes and gaps cited as figures. */
+function pageSaysOf(r: AssetMixReading, f: F) {
+  const { outside, sentence } = r.unnamed;
+  if (outside.length === 0) return { template: ledgr(sentence), figures: [] };
+  const cited: FigureId[] = [];
+  const cite = (id: FigureId) => {
+    cited.push(id);
+    return `{${id}}`;
+  };
+  const template = rebalanceHeadline(outside, {
+    count: (n) => cite(f.count("outsideCount", n)),
+    name: (name) => cite(f.text("outsideClass", ledgr(name))),
+    gap: (share) =>
+      cite(f.text("outsideGap", ledgr(REBALANCE_TEXT.gap(share)))),
+  });
+  return { template: ledgr(template), figures: cited };
+}
+
 function assetMixParts(r: AssetMixReading, f: F): EnvelopeParts {
   const empty = r.verdict.kind === "noHoldings";
+  const pageSays = pageSaysOf(r, f);
   // Ledgr's words name a class "asset class N"; the typed names go out as untrusted notes only.
   return {
     asOf: null,
-    pageSays: { template: ledgr(r.unnamed.sentence), figures: [] },
+    pageSays,
     scope: ledgr(
       "The counted accounts' fund holdings, as Benchmarks shows them: SimpleFIN accounts not linked to a Ledgr account are left out so no money counts twice.",
     ),
-    answers: empty ? [] : [mixAnswer(r, f), ...rowAnswers(r, f)],
+    answers: empty
+      ? []
+      : [mixAnswer(r, f, pageSays.figures), ...rowAnswers(r, f)],
     missing: missingOf(r.verdict.kind),
     notes: r.classes.map((c) => `${classWords(c.number)} is named: ${c.name}`),
     leavesOut: [

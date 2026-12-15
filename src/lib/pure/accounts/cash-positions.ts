@@ -17,7 +17,7 @@ import {
   portfolioBuckets,
   type ValuedHolding,
 } from "@/lib/pure/investments/fund-facts";
-import { outsideRebalanceBand } from "@/lib/pure/advice/milestones/investing";
+import { outsideRebalanceBand } from "@/lib/pure/investments/rebalance-words";
 
 export type CashAccountInput = {
   simplefinAccountId: number;

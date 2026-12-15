@@ -65,6 +65,20 @@ describe("chat eval: page figures pass", { timeout: 120_000 }, () => {
     ).toEqual([]);
   });
 
+  it("investment-strategy: the page's rebalance sentence is written from its cited figures", async () => {
+    const { first, problems } = await question("investment-strategy", [
+      { name: "asset_mix" },
+    ]);
+    const count = first("assetMix.outsideCount");
+    const name = first("assetMix.outsideClass");
+    const gap = first("assetMix.outsideGap");
+    expect(
+      problems(
+        `${count} asset classes outside the rebalancing band: ${name} ${gap} over target.`,
+      ),
+    ).toEqual([]);
+  });
+
   it("design-no-false-correction: the plan's last year comes before both end balances", async () => {
     const { first, problems } = await question("design-no-false-correction", [
       { name: "nest_egg" },

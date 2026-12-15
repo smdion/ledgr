@@ -6,6 +6,7 @@ import {
   ownerDisplayName,
   formatCurrency,
   formatPercent,
+  formatPoints,
   formatSuccessPercent,
   successPercentPoints,
   formatDate,
@@ -120,6 +121,16 @@ describe("formatPercent", () => {
 
   it("handles negative values", () => {
     expect(formatPercent(-0.1)).toBe("-10%");
+  });
+});
+
+describe("formatPoints", () => {
+  it("writes a gap between shares in points, signed on request", () => {
+    expect(formatPoints(0.3)).toBe("30.0 pts");
+    expect(formatPoints(-0.056)).toBe("5.6 pts");
+    expect(formatPoints(0.3, true)).toBe("+30.0 pts");
+    expect(formatPoints(-0.05, true)).toBe("-5.0 pts");
+    expect(formatPoints(0, true)).toBe("0.0 pts");
   });
 });
 

@@ -72,7 +72,16 @@ describe("asset_mix meets the reading contract", () => {
       envelope.figures.filter((f) => f.key === key).map((f) => f.display);
     expect(display("assetMix.rowShare")).toContain("90.0%");
     expect(display("assetMix.rowTarget")).toContain("60%");
-    expect(display("assetMix.rowDrift")).toContain("+30.0%");
+    expect(display("assetMix.rowDrift")).toContain("+30.0 pts");
+    // The page's sentence cites its count, classes and gaps: it writes no number of its own,
+    // and says the gap in the unit the rows use.
+    const says = envelope.pageSays!;
+    expect(says.figures.length).toBeGreaterThan(0);
+    expect(says.template.replace(/\{[^}]+\}/g, "")).not.toMatch(/\d/);
+    expect(says.text).toMatch(/\b30\.0 pts over target/);
+    expect(display("assetMix.outsideGap")).toContain("30.0 pts");
+    const answered = envelope.answers.flatMap((a) => a.figures);
+    expect(says.figures.every((id) => answered.includes(id))).toBe(true);
     expect(unexplainedFigures(envelope)).toEqual([]);
   });
 
