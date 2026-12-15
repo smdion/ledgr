@@ -64,6 +64,12 @@ export const GLIDE_PATH_LABELS: Record<SimulationPresetKey, string> = {
   custom: "Custom",
 };
 
+/** What a profile grows at, by stored choice. */
+export const GROWTH_CHOICE_LABELS: Record<GrowthChoice, string> = {
+  table: "Fixed rates",
+  mix: "From your glide path",
+};
+
 /** Under Guardrails "Initial Withdrawal Rate" shows the range the runs anchored on (rates are
  *  fractions), in place of the setting no strategy reads. */
 export const anchorRateRow = (range: { p25: number; p75: number }) => ({
