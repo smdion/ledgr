@@ -198,6 +198,12 @@ retirement_budget_overrides: foreign key (person_id) references people(id) on de
 retirement_budget_overrides: index retirement_budget_overrides_person_id_idx (person_id)
 retirement_budget_overrides: primary key (id)
 retirement_budget_overrides: unique index retirement_budget_overrides_person_year_idx (person_id, projection_year)
+retirement_profile_glide_paths: foreign key (asset_class_id) references asset_class_params(id) on delete cascade on update no action
+retirement_profile_glide_paths: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
+retirement_profile_glide_paths: index retirement_profile_gp_asset_class_idx (asset_class_id)
+retirement_profile_glide_paths: index retirement_profile_gp_profile_idx (profile_id)
+retirement_profile_glide_paths: primary key (id)
+retirement_profile_glide_paths: unique index retirement_profile_gp_idx (profile_id, age, asset_class_id)
 retirement_profile_people: foreign key (person_id) references people(id) on delete cascade on update no action
 retirement_profile_people: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_profile_people: index retirement_profile_people_person_id_idx (person_id)
