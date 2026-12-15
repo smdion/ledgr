@@ -85,8 +85,8 @@ function FirstSettingsForm({ personId }: { personId: number }) {
             personId,
             retirementAge: Number(values.retirementAge),
             endAge: Number(values.endAge),
-            // Every row stores one; no projection reads it (returns come from
-            // the Return Rates table).
+            // Every row stores one; no projection reads it (growth comes from
+            // the profile's growth model).
             returnAfterRetirement: String(DEFAULT_RETURN_RATE),
             annualInflation,
             // Blank is left out: the server saves a new row's $0.

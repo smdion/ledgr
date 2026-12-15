@@ -158,6 +158,7 @@ export function GrowthRatesEditor({
             what="the growth rates"
             usedBy={rates.usedBy}
             disabled={rates.isShipped || pending}
+            pending={pending}
             onReset={onReset}
           />
         </div>

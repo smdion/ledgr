@@ -4,6 +4,9 @@ import { render, screen } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
+vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
+  useActiveRetirementProfile: () => [1, () => undefined, false],
+}));
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -36,7 +39,9 @@ beforeEach(() => {
       annualRow("Retirement", 2020, 0.9),
     ],
   });
-  setQuery("retirement.returnRates.list", [{ age: 30, rateOfReturn: "0.08" }]);
+  setQuery("growthModel.get", {
+    rates: { points: [{ age: 30, rate: "0.08" }] },
+  });
   setQuery("people.list", [{ id: 1, dateOfBirth: "1985-01-01" }]);
 });
 

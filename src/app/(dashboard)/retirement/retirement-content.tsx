@@ -44,6 +44,7 @@ const WithdrawalComparisonCard = dynamic(
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
+import { ProfileGrowth } from "@/components/growth/profile-growth";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
 import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
 
@@ -57,6 +58,21 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
     >
       {UNREADABLE_SNAPSHOT_NOTE}
     </p>
+  );
+}
+
+/** The growth card for the active profile; none while no profile is chosen. */
+function ActiveProfileGrowth({
+  profile,
+}: {
+  profile: { id: number; name: string } | undefined;
+}) {
+  if (!profile) return null;
+  return (
+    <ProfileGrowth
+      retirementProfileId={profile.id}
+      profileName={profile.name}
+    />
   );
 }
 
@@ -273,6 +289,11 @@ export function RetirementContent() {
               utils.projection.invalidate();
             }}
             admin={admin}
+          />
+          <ActiveProfileGrowth
+            profile={retirementProfiles.find(
+              (p) => p.id === effectiveRetirementProfileId,
+            )}
           />
 
           {/* Contribution / Distribution Engine — primary view */}

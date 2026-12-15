@@ -36,20 +36,25 @@ export function nextRateId(draft: RateDraft): number {
   return Math.max(-1, ...draft.map((d) => d.id)) + 1;
 }
 
-/** The stored mix as editor rows. A class a row doesn't name starts empty, never 0. */
+/** The stored mix as editor rows. A class a row doesn't name starts at 0 only when the row's
+ *  named shares already add up to 100%; otherwise it starts empty, never a guessed 0. */
 export function mixDraft(
   rows: Rows,
   assetClasses: ProfileGrowthModel["assetClasses"],
 ): MixDraft {
-  return rows.map((row) => ({
-    age: row.age,
-    cells: Object.fromEntries(
-      assetClasses.map((ac) => {
-        const share = row.allocations.find((a) => a.assetClassId === ac.id);
-        return [ac.id, share ? fractionToPercentText(share.share) : ""];
-      }),
-    ),
-  }));
+  return rows.map((row) => {
+    const total = row.allocations.reduce((sum, a) => sum + a.share, 0);
+    const absent = Math.abs(total - 1) <= 1e-4 ? "0" : "";
+    return {
+      age: row.age,
+      cells: Object.fromEntries(
+        assetClasses.map((ac) => {
+          const share = row.allocations.find((a) => a.assetClassId === ac.id);
+          return [ac.id, share ? fractionToPercentText(share.share) : absent];
+        }),
+      ),
+    };
+  });
 }
 
 /** The editor's rows as a save's rows, or the first problem in words. A cleared cell is
@@ -94,9 +99,11 @@ export function rateDraftRows(
 ): { rows: { age: number; rate: string }[] } | { problem: string } {
   const rows: { age: number; rate: string }[] = [];
   for (const row of draft) {
-    const age = parseInt(row.age, 10);
+    const age = row.age.trim() === "" ? NaN : Number(row.age);
     const rate = percentTextToFraction(row.percent);
     if (isNaN(age)) return { problem: "Fill in every age." };
+    if (!Number.isInteger(age))
+      return { problem: `Age ${row.age}: use a whole number of years.` };
     if (rate === null) return { problem: `Age ${age}: fill in the rate.` };
     rows.push({ age, rate: String(rate) });
   }

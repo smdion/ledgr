@@ -863,8 +863,8 @@ export function HelpContent() {
             tax brackets by filing status.
           </li>
           <li>
-            <strong>Return Rates</strong> &mdash; Set expected market return
-            assumptions used in projections.
+            <strong>Growth and glide paths</strong> &mdash; The growth rate
+            table and the three glide paths every retirement profile picks from.
           </li>
           <li>
             <strong>Integrations</strong> &mdash; Connect YNAB or Actual Budget.

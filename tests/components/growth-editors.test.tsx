@@ -72,6 +72,19 @@ describe("growth drafts", () => {
       rows: [{ age: 20, rate: "0.07" }],
     });
   });
+
+  it("refuses an age that isn't a whole number, never rounding it", () => {
+    expect(rateDraftRows([{ id: 0, age: "3.5", percent: "7" }])).toEqual({
+      problem: "Age 3.5: use a whole number of years.",
+    });
+  });
+
+  it("starts a class a full row leaves out at 0, and one a short row leaves out empty", () => {
+    const three = [...assetClasses, { id: 3, name: "Cash", isActive: true }];
+    expect(mixDraft(rows, three)[0]?.cells[3]).toBe("0");
+    const short = [{ age: 30, allocations: [{ assetClassId: 1, share: 0.9 }] }];
+    expect(mixDraft(short, three)[0]?.cells[3]).toBe("");
+  });
 });
 
 describe("GlidePathMixEditor", () => {
@@ -123,6 +136,26 @@ describe("GlidePathMixEditor", () => {
     expect(screen.getByText(/for 2 profiles/)).toBeTruthy();
     fireEvent.click(screen.getByText("Confirm"));
     expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it("offers no reset without a profile count, and holds Confirm while a save is pending", () => {
+    const props = {
+      title: "Moderate glide path",
+      assetClasses,
+      rows,
+      editable: true,
+      isShipped: false,
+      onReset: vi.fn(),
+      onSave: vi.fn(),
+    };
+    const { rerender } = render(
+      <GlidePathMixEditor {...props} pending={false} />,
+    );
+    expect(screen.queryByText("Reset to shipped")).toBeNull();
+    rerender(<GlidePathMixEditor {...props} usedBy={1} pending={false} />);
+    fireEvent.click(screen.getByText("Reset to shipped"));
+    rerender(<GlidePathMixEditor {...props} usedBy={1} pending />);
+    expect(screen.getByText("Confirm").closest("button")).toBeDisabled();
   });
 });
 

@@ -232,12 +232,12 @@ export const PAGE_CONTENTS = [
   {
     page: "Settings",
     shows:
-      "The household, people and retirement settings, reference data such as tax brackets and return rates, and integrations.",
+      "The household, people and retirement settings, reference data such as tax brackets, the growth rates and the three glide paths, and integrations.",
     cards: [
       "General",
       "Reference Data",
       "Integrations",
-      "Return Rate Table",
+      "Growth rate",
       "Tax Brackets",
       "Contribution & Tax Limits",
     ],

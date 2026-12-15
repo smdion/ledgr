@@ -155,12 +155,13 @@ export function GlidePathMixEditor({
           {problem}
         </p>
       )}
-      {onReset && editable && !draft && (
+      {onReset && usedBy !== undefined && editable && !draft && (
         <div className="mt-1">
           <ResetToShipped
             what={title}
-            usedBy={usedBy ?? 0}
+            usedBy={usedBy}
             disabled={(isShipped ?? false) || pending}
+            pending={pending}
             onReset={onReset}
           />
         </div>

@@ -136,6 +136,7 @@ const NO_IDS: PageIds = {
   budgetProfile: null,
   contributionProfile: null,
   salaryProfile: null,
+  retirementProfile: null,
   year: 0,
   today: "",
 };
@@ -158,6 +159,11 @@ async function idsFrom(results: Map<string, unknown>): Promise<PageIds> {
     const id = storedRowId(settings.find((s) => s.key === key)?.value, null);
     return listed(pathName).some((p) => p.id === id) ? id : null;
   };
+  // A saved retirement id that names no profile reads as the lowest-id one, as the client reads it.
+  const retirementPath = "retirement.retirementProfiles.list";
+  const retirementIds = listed(retirementPath).map((p) => p.id);
+  const lowestRetirementId =
+    retirementIds.length > 0 ? Math.min(...retirementIds) : null;
   const now = new Date();
   return {
     budgetProfile:
@@ -170,6 +176,9 @@ async function idsFrom(results: Map<string, unknown>): Promise<PageIds> {
       keys.SK_ACTIVE_SALARY_PROFILE_ID,
       "salaryProfile.list",
     ),
+    retirementProfile:
+      activeOf(keys.SK_ACTIVE_RETIREMENT_PROFILE_ID, retirementPath) ??
+      lowestRetirementId,
     year: now.getFullYear(),
     today: now.toISOString().slice(0, 10),
   };

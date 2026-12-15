@@ -1,6 +1,6 @@
 "use client";
 
-import { GLIDE_PATH_LABELS } from "@/lib/config/display-labels/simulation";
+import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import type {
   GrowthRates,
   SystemGlidePath,
@@ -49,7 +49,7 @@ export function GrowthSettingsSection({
       {glidePaths.map((path) => (
         <GlidePathMixEditor
           key={path.key}
-          title={`${GLIDE_PATH_LABELS[path.key]} glide path`}
+          title={`${SIMULATION_PRESET_LABELS[path.key]} glide path`}
           assetClasses={path.assetClasses}
           rows={path.rows}
           editable={admin}

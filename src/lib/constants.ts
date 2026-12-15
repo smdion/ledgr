@@ -20,7 +20,7 @@ export const MONTHS_PER_YEAR = 12;
 export const DEFAULT_WITHDRAWAL_RATE = 0.04;
 
 // ---------------------------------------------------------------------------
-// Return Rates
+// Growth rates
 // ---------------------------------------------------------------------------
 
 /** Default nominal return rate fallback when no user-configured rate is available. */

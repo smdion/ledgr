@@ -28,6 +28,7 @@ const model: ProfileGrowthModel = {
     now: { table: "0.07", mix: "0.0733" },
     points: [],
   },
+  notes: [],
   revision: "r",
 };
 

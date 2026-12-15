@@ -64,16 +64,19 @@ export function EditBar({
   );
 }
 
-/** "Reset to shipped", asking first and naming how many profiles it reaches. */
+/** "Reset to shipped", asking first and naming how many profiles it reaches. Confirm waits
+ *  while a save is pending. */
 export function ResetToShipped({
   what,
   usedBy,
   disabled,
+  pending,
   onReset,
 }: {
   what: string;
   usedBy: number;
   disabled: boolean;
+  pending: boolean;
   onReset: () => void;
 }) {
   const [asking, setAsking] = useState(false);
@@ -97,6 +100,7 @@ export function ResetToShipped({
       <Button
         variant="ghost"
         size="sm"
+        disabled={pending}
         onClick={() => {
           onReset();
           setAsking(false);

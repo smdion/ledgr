@@ -5,6 +5,7 @@
  * projections assume for your ages. Display only — the projections keep
  * their own assumptions. Renders nothing without data.
  */
+import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -13,12 +14,17 @@ import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 
 export function RealizedVsAssumedCard() {
+  const [retirementProfileId] = useActiveRetirementProfile();
   const { data: perf } = trpc.performance.computeSummary.useQuery();
-  const { data: rates } = trpc.retirement.returnRates.list.useQuery();
+  const { data: model } = trpc.growthModel.get.useQuery(
+    retirementProfileId === null ? skipToken : { retirementProfileId },
+  );
   const { data: people } = trpc.people.list.useQuery();
-  if (!perf || !rates || !people) return null;
+  if (!perf || !model || !people) return null;
+  const rates = model.rates.points;
 
   const primary = getPrimaryPerson(people);
   const primaryYear = calendarYear(String(primary?.dateOfBirth ?? ""));
@@ -27,7 +33,7 @@ export function RealizedVsAssumedCard() {
       .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
       .map((r) => ({ ...r, returnPct: r.annualReturnPct })),
     primaryYear > 1900 ? primaryYear : null,
-    rates.map((r) => ({ age: r.age, rate: Number(r.rateOfReturn) })),
+    rates.map((r) => ({ age: r.age, rate: Number(r.rate) })),
     new Date().getFullYear(),
   );
   if (rows.length === 0 || realizedAnnual === null || assumedAnnual === null)
@@ -40,7 +46,7 @@ export function RealizedVsAssumedCard() {
       title={
         <>
           Realized vs assumed returns{" "}
-          <HelpTip text="Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year, from the return-rate table. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
+          <HelpTip text="Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year: the active retirement profile's growth rate. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
         </>
       }
       className="mt-6"

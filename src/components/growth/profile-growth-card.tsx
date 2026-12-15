@@ -1,14 +1,13 @@
 "use client";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import {
-  GLIDE_PATH_LABELS,
-  GROWTH_CHOICE_LABELS,
-} from "@/lib/config/display-labels/simulation";
+import { GROWTH_CHOICE_LABELS } from "@/lib/config/display-labels/simulation";
+import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { formatPercent } from "@/lib/utils/format";
+import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
 import type { MixSaveRows } from "./growth-draft";
 
@@ -20,7 +19,8 @@ export type ProfileGrowthCardProps = {
   pending: boolean;
   onPick: (glidePath: ProfileGrowthModel["glidePath"]) => void;
   onGrowth: (growth: ProfileGrowthModel["growth"]) => void;
-  onSaveCustom: (rows: MixSaveRows) => void;
+  /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
+  onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
 
 /** Retirement's card for the active profile's own choices: its glide path (one of the three,
@@ -37,7 +37,11 @@ export function ProfileGrowthCard({
   const isCustom = model.glidePath === "custom";
   const nowRate = model.rates.now[model.growth];
   return (
-    <section aria-label="Growth and glide path" className="space-y-3">
+    <section
+      id={GROWTH_CARD_ANCHOR}
+      aria-label="Growth and glide path"
+      className="space-y-3"
+    >
       <div>
         <div className="text-label text-muted mb-1 font-medium">Glide path</div>
         <SegmentedControl
@@ -46,7 +50,7 @@ export function ProfileGrowthCard({
           disabled={!editable || pending}
           options={SIMULATION_PRESET_KEYS.map((key) => ({
             value: key,
-            label: GLIDE_PATH_LABELS[key],
+            label: SIMULATION_PRESET_LABELS[key],
           }))}
           onChange={onPick}
         />
@@ -70,7 +74,7 @@ export function ProfileGrowthCard({
         />
       ) : (
         <GlidePathMixEditor
-          title={`${GLIDE_PATH_LABELS[model.glidePath]} glide path`}
+          title={`${SIMULATION_PRESET_LABELS[model.glidePath]} glide path`}
           assetClasses={model.assetClasses}
           rows={model.rows}
           editable={false}

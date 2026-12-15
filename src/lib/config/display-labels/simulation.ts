@@ -1,7 +1,6 @@
 // The Simulation panel's rows, apart from the display-labels index so the pages without the
 // panel don't bundle them.
 import type { DollarBasis } from "@/lib/config/enum-values";
-import type { SimulationPresetKey } from "@/lib/constants";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { formatPercent } from "@/lib/utils/percent";
 import {
@@ -55,14 +54,6 @@ export const BLENDED_RETURN_TILE = {
 /** The note under the toolbar's Returns pills: what they set, and what runs on the table
  *  whatever they say. The glide-path check reads no returns. */
 export const RETURNS_PILLS_NOTE = `These choices set the Simulation and the strategy comparison. The fixed-return plan always runs on your return table. Coast FIRE always runs the ${SIMULATION_PRESET_LABELS.default} preset, centred on your table. The glide-path check reads no returns.`;
-
-/** The glide path picks, by stored key (`default` is Moderate). */
-export const GLIDE_PATH_LABELS: Record<SimulationPresetKey, string> = {
-  aggressive: "Aggressive",
-  default: "Moderate",
-  conservative: "Conservative",
-  custom: "Custom",
-};
 
 /** What a profile grows at, by stored choice. */
 export const GROWTH_CHOICE_LABELS: Record<GrowthChoice, string> = {

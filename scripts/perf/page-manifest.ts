@@ -10,6 +10,8 @@ export interface PageIds {
   budgetProfile: number | null;
   contributionProfile: number | null;
   salaryProfile: number | null;
+  /** The active Retirement Profile, as useActiveRetirementProfile reads it. */
+  retirementProfile: number | null;
   year: number;
   /** YYYY-MM-DD. */
   today: string;
@@ -67,6 +69,12 @@ const targeting = ({ budgetProfile }: PageIds) =>
   budgetProfile != null ? { budgetProfileId: budgetProfile } : {};
 
 const taxYear = ({ year }: PageIds) => ({ taxYear: year });
+
+/** The active Retirement Profile's growth model, as its card and readers ask for it. */
+const growthModel = ({ retirementProfile }: PageIds) =>
+  retirementProfile != null
+    ? { retirementProfileId: retirementProfile }
+    : undefined;
 
 const call = (path: string, input?: ManifestCall["input"]): ManifestCall =>
   input ? { path, input } : { path };
@@ -239,6 +247,8 @@ export const PAGES: ManifestPage[] = [
       call("projection.readings.getNestEgg", selection),
       call("contribution.computeSummary", active),
       call("contribution.computeHighIncomeLine"),
+      call("growthModel.get", growthModel),
+      call("growthModel.getSetAside"),
     ],
     notOnLoad: {
       "projection.computeStrategyComparison": ON_DEMAND,
@@ -309,7 +319,7 @@ export const PAGES: ManifestPage[] = [
     prefetch: [call("performance.computeSummary")],
     calls: [
       call("performance.computeSummary"),
-      call("retirement.returnRates.list"),
+      call("growthModel.get", growthModel),
       call("people.list"),
       call("netWorth.portfolioSnapshots.getLatest"),
       call("investments.listPerformanceSuggestions", ({ year }) => ({ year })),
@@ -521,7 +531,8 @@ export const PAGES: ManifestPage[] = [
         "settings.taxDataSync.computePreview",
         "settings.getOidcStatus",
         "settings.rbacGroups.get",
-        "retirement.returnRates.list",
+        "growthRates.get",
+        "systemGlidePaths.list",
         "simplefin.getCollectionStats",
         "simplefin.listAccounts",
         "simplefin.listMatchableAccounts",

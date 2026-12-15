@@ -26,7 +26,7 @@ import { LABEL_LIMIT, untrusted } from "@/server/tools/privacy";
 
 const SHOWN_ON = { page: "Retirement", card: "Simulation Assumptions" };
 const PROJECTION = { page: "Retirement", card: "Retirement Projection" };
-const RETURN_TABLE = { page: "Settings", card: "Return Rate Table" };
+const RETURN_TABLE = { page: "Settings", card: "Growth rate" };
 const RECOMMENDATIONS = { page: "Recommendations", card: "What to do" };
 /** The Retirement page card whose Run button runs the Simulation. */
 const RUN_CARD = "Portfolio Survival";

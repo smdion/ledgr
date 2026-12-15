@@ -23,7 +23,7 @@ import { LtcgBracketsSettings } from "@/components/settings/ltcg-brackets";
 import { IrmaaBracketsSettings } from "@/components/settings/irmaa-brackets";
 import { FplByHouseholdSettings } from "@/components/settings/fpl-by-household";
 import { IrsLimitGrowthSetting } from "./irs-limit-growth";
-import { ReturnRatesSettings } from "@/components/settings/return-rates";
+import { GrowthSettings } from "@/components/growth/growth-settings";
 import { FixedByLaw } from "./fixed-by-law";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
@@ -76,7 +76,7 @@ export function TaxDataSettings() {
     SECTION_KEYS,
     usePersistedSetting<SectionKey>(SK_SETTINGS_TAX_DATA_SECTION, "limits"),
   );
-  // Return Rates and Fixed by law have no year axis.
+  // The growth section and Fixed by law have no year axis.
   const isYearSection = TAX_YEAR_SECTIONS.some((s) => s.key === section);
   // Years added via "+Year" that no table has a row for yet (not persisted;
   // a year with a row appears in the union below).
@@ -148,7 +148,7 @@ export function TaxDataSettings() {
       <div>
         {isYearSection && <TaxDataUpdates admin={admin} />}
 
-        {/* Return Rates has no year axis — the shared toggle doesn't
+        {/* The growth section has no year axis — the shared toggle doesn't
             apply there and would just be inert/confusing. */}
         {isYearSection && (
           <div className="mb-2 flex flex-col items-end gap-2">
@@ -237,7 +237,7 @@ export function TaxDataSettings() {
           <FplByHouseholdSettings year={activeYear} />
         </div>
         <div className={section === "returns" ? "" : "hidden"}>
-          <ReturnRatesSettings />
+          <GrowthSettings />
         </div>
         <div className={section === "law" ? "" : "hidden"}>
           <FixedByLaw />
