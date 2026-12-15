@@ -1,9 +1,13 @@
 // The withdrawal reading's words.
 
-/** The name of year 1's withdrawal from retirement accounts: the Dashboard row and the
- *  withdrawal reading both read it. */
+/** The name of year 1's withdrawal from retirement accounts: the Dashboard row, Compare
+ *  Plans and the withdrawal reading all read it. */
 export const SUSTAINABLE_WITHDRAWAL_LABEL =
   "Sustainable withdrawal (before tax)";
+
+/** What year 1's withdrawal is: before tax, in today's dollars, from the Retirement projection. */
+export const SUSTAINABLE_WITHDRAWAL_TIP =
+  "The first retirement year's withdrawal before tax, in today's dollars (from the Retirement projection).";
 
 /** The name of any one year's draw from retirement accounts: the Retirement chart's line and
  *  year box. "Portfolio" is non-retirement money, so it is not used here. */

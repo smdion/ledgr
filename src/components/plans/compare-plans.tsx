@@ -13,6 +13,10 @@ import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
+import {
+  SUSTAINABLE_WITHDRAWAL_LABEL,
+  SUSTAINABLE_WITHDRAWAL_TIP,
+} from "@/lib/config/display-labels/withdrawal";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { useConfirmApplyPlan, usePlans } from "@/lib/hooks/use-plans";
 import {
@@ -136,8 +140,8 @@ function PlanColumn({
         <FieldRow
           label={
             <>
-              Sustainable withdrawal
-              <HelpTip text="The first retirement year's withdrawal before tax, in today's dollars (from the Retirement projection)." />
+              {SUSTAINABLE_WITHDRAWAL_LABEL}
+              <HelpTip text={SUSTAINABLE_WITHDRAWAL_TIP} />
             </>
           }
         >

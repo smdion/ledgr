@@ -2,7 +2,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
+vi.mock("@/components/ui/help-tip", () => ({
+  HelpTip: ({ text }: { text: string }) => <span data-tip={text} />,
+}));
 
 vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
   usePlanEngineInput: () => ({
@@ -34,6 +36,10 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 
+import {
+  SUSTAINABLE_WITHDRAWAL_LABEL,
+  SUSTAINABLE_WITHDRAWAL_TIP,
+} from "@/lib/config/display-labels/withdrawal";
 import { ComparePlans } from "@/components/plans/compare-plans";
 import { queryCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
@@ -132,6 +138,20 @@ describe("ComparePlans", () => {
     render(<ComparePlans />);
     expect(screen.getByText("$64,000")).toBeInTheDocument();
     expect(screen.queryByText("$80,000")).not.toBeInTheDocument();
+  });
+  it("names year 1's withdrawal and its tip from the shared labels", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    figures();
+    const { container } = render(<ComparePlans />);
+    expect(screen.getByText(SUSTAINABLE_WITHDRAWAL_LABEL)).toBeInTheDocument();
+    expect(
+      container.querySelector(`[data-tip="${SUSTAINABLE_WITHDRAWAL_TIP}"]`),
+    ).not.toBeNull();
   });
   it("a Plan that falls short names every person's age that year on hover", () => {
     plans.mockReturnValue({
