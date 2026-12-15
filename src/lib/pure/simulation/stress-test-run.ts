@@ -1,6 +1,10 @@
 /** The stress test: the projection re-run at the conservative, baseline and optimistic scenarios. */
 
-import { planEndAge } from "@/lib/pure/household/household-timeline";
+import {
+  planEndAge,
+  planRetirementAge,
+} from "@/lib/pure/household/household-timeline";
+import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import {
   calculateProjection,
@@ -35,7 +39,7 @@ interface StressTestScenarioResult {
   inflationRate: number;
   salaryGrowthRate: number;
   withdrawalRate: number;
-  nestEggAtRetirement: number;
+  nestEggToday: number | null; // at retirement, at the scenario's inflation; null: no row then
   sustainableWithdrawal: number;
   /** First age the plan falls short (assessPlan), null if it holds. */
   failureAge: number | null;
@@ -80,19 +84,15 @@ export function runStressTestScenarios(
       salaryGrowthRate: scenario.salaryGrowthRate,
       salaryGrowthRateByPerson: undefined, // the scenario's rate, for everyone
       decumulationDefaults: scenarioDecumulationDefaults,
-      // The household's saved "Changes by year" (D6).
       accumulationOverrides: input.accumulationOverrides ?? [],
       decumulationOverrides: input.decumulationOverrides ?? [],
     } as ProjectionInput);
 
-    const retirementYear =
-      baseEngineInput.retirementYear <= baseEngineInput.asOfDate.getFullYear()
-        ? result.projectionByYear[0]
-        : result.projectionByYear.find(
-            (p) => p.year === baseEngineInput.retirementYear,
-          );
-    const nestEgg = retirementYear?.retirementBalance ?? 0;
-
+    const nestEgg = fixedNestEggAtRetirement(
+      result.projectionByYear,
+      planRetirementAge(baseEngineInput),
+      scenario.inflationRate,
+    );
     return {
       label: scenario.label,
       description: scenario.description,
@@ -100,7 +100,7 @@ export function runStressTestScenarios(
       inflationRate: scenario.inflationRate,
       salaryGrowthRate: scenario.salaryGrowthRate,
       withdrawalRate: scenario.withdrawalRate,
-      nestEggAtRetirement: roundToCents(nestEgg),
+      nestEggToday: nestEgg && roundToCents(nestEgg.today),
       sustainableWithdrawal: result.sustainableWithdrawal,
       failureAge: assessPlan(result).failureAge,
     };

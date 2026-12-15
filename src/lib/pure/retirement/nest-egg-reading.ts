@@ -76,6 +76,25 @@ function pointAt(
   };
 }
 
+/** The fixed-return nest egg at the retirement age (today's age once retired), in its year's
+ *  dollars and in today's, deflated from the run's first year at `annualInflation` as the
+ *  Retirement page deflates; null when the run has no row at that age. */
+export function fixedNestEggAtRetirement(
+  rows: readonly Pick<Row, "year" | "age" | "retirementBalance">[],
+  retirementAge: number,
+  annualInflation: number,
+) {
+  const first = rows[0];
+  const at = first && baselineNestEgg(rows, Math.max(retirementAge, first.age));
+  if (!first || !at) return null;
+  const deflator = runDeflator(first.year, annualInflation);
+  return {
+    year: at.year,
+    nominal: at.nominal,
+    today: toTodaysDollars(at.nominal, at.year, deflator),
+  };
+}
+
 export function nestEggReadingOf(baseline: NestEggBaseline, peek: NestEggPeek) {
   const run = peek.result;
   const simulated = run
@@ -115,12 +134,16 @@ export function nestEggReadingOf(baseline: NestEggBaseline, peek: NestEggPeek) {
   };
   // Already retired: today's money, at today's age.
   const targetAge = Math.max(settings.retirementAge, first.age);
-  const atAge = baselineNestEgg(rows, targetAge);
+  const atAge = fixedNestEggAtRetirement(
+    rows,
+    settings.retirementAge,
+    Number(settings.annualInflation),
+  );
   const retirement = pointAt(
     first,
     bands,
     targetAge,
-    atAge && both(atAge.nominal, atAge.year),
+    atAge && { today: atAge.today, nominal: atAge.nominal },
   );
   // The end balance is the last row's money in the page's view (retirement accounts only).
   const endRow = filterYearByParentCategory(last, RETIREMENT_PAGE_PARENT);

@@ -216,7 +216,7 @@ function StressTestPanel({
                 Withdrawal
               </th>
               <th scope="col" className="px-2 py-2 font-medium">
-                Nest egg
+                Nest egg (today&apos;s $)
               </th>
             </tr>
           </thead>
@@ -258,8 +258,8 @@ function StressTestPanel({
                       ? "…"
                       : stressError
                         ? "Error"
-                        : result
-                          ? formatCurrency(result.nestEggAtRetirement)
+                        : result?.nestEggToday != null
+                          ? formatCurrency(result.nestEggToday)
                           : "—"}
                   </td>
                 </tr>
@@ -268,9 +268,11 @@ function StressTestPanel({
           </tbody>
         </table>
         <p className="text-label text-faint mt-2 italic">
-          Conservative ≈ bottom-decile of historical 30-year outcomes. If your
-          plan only works in the baseline or optimistic case, consider lowering
-          your return rate or raising your withdrawal buffer.
+          Each nest egg is at retirement, in today&apos;s dollars at its own
+          row&apos;s inflation, as the Retirement page shows it. Conservative ≈
+          bottom-decile of historical 30-year outcomes. If your plan only works
+          in the baseline or optimistic case, consider lowering your return rate
+          or raising your withdrawal buffer.
         </p>
       </div>
     </div>

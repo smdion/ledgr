@@ -7,6 +7,7 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build minimal engine rows without every unrelated field */
 import { describe, it, expect } from "vitest";
 import {
+  fixedNestEggAtRetirement,
   nestEggReadingOf,
   type NestEggBaseline,
   type NestEggPeek,
@@ -179,5 +180,35 @@ describe("nestEggReadingOf", () => {
       atEnd: null,
       baseline: { absent: "notConfigured", why: "no_return_rate" },
     });
+  });
+});
+
+describe("fixedNestEggAtRetirement", () => {
+  const rows = [
+    { year: 2026, age: 40, retirementBalance: 100_000 },
+    { year: 2027, age: 41, retirementBalance: 110_000 },
+    { year: 2028, age: 42, retirementBalance: 121_000 },
+  ];
+
+  it("deflates the retirement age's balance from the first year at the given inflation", () => {
+    // 121,000 two years on at 10% a year is 100,000 in the first year's dollars.
+    expect(fixedNestEggAtRetirement(rows, 42, 0.1)).toEqual({
+      year: 2028,
+      nominal: 121_000,
+      today: expect.closeTo(100_000, 6),
+    });
+  });
+
+  it("is today's balance once retired", () => {
+    expect(fixedNestEggAtRetirement(rows, 35, 0.1)).toEqual({
+      year: 2026,
+      nominal: 100_000,
+      today: 100_000,
+    });
+  });
+
+  it("is missing, not $0, when the run has no row at the retirement age", () => {
+    expect(fixedNestEggAtRetirement(rows, 70, 0.1)).toBeNull();
+    expect(fixedNestEggAtRetirement([], 42, 0.1)).toBeNull();
   });
 });

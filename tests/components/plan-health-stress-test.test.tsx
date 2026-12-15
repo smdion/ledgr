@@ -95,6 +95,27 @@ describe("PlanHealthCard's stress test", () => {
     expect(queryCalls("projection.readings.getPlanSettings")).toEqual([viewed]);
   });
 
+  it("shows each scenario's nest egg in today's dollars, and a missing one as missing", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [
+        { label: "Long-run baseline", nestEggToday: 640_000 },
+        { label: "Optimistic baseline", nestEggToday: null },
+      ],
+      retirementAge: 65,
+      notes: [],
+    });
+    render(
+      <PlanHealthCard retirementHorizonYears={30} projectionInput={latest} />,
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Nest egg (today's $)" }),
+    ).toBeInTheDocument();
+    const row = (name: string) => screen.getByText(name).closest("tr");
+    expect(row("Long-run baseline")).toHaveTextContent("$640,000");
+    expect(row("Optimistic baseline")).not.toHaveTextContent("$0");
+    expect(row("Optimistic baseline")).toHaveTextContent("—");
+  });
+
   it("shows a missing nest egg as missing, never $0", () => {
     setQuery("projection.computeStressTest", {
       scenarios: [],

@@ -178,7 +178,7 @@ describe("runStressTestScenarios (M2)", () => {
       runStressTestScenarios({
         baseEngineInput: input,
         decumulationDefaults: makeDecumulationDefaults(),
-      }).map((r) => r.nestEggAtRetirement);
+      }).map((r) => r.nestEggToday);
     expect(
       nestEggs({ ...twoEarners, salaryGrowthRateByPerson: { 1: 0.09, 2: 0 } }),
     ).toEqual(nestEggs(twoEarners));
@@ -226,10 +226,8 @@ describe("runStressTestScenarios (M2)", () => {
     )!;
     const optimistic = results.find((r) => r.label === "Optimistic baseline")!;
     // 30 years compounding — optimistic (9%) should beat conservative (5%).
-    expect(optimistic.nestEggAtRetirement).toBeGreaterThan(
-      conservative.nestEggAtRetirement,
-    );
-    // sustainableWithdrawal no longer tracks nestEggAtRetirement here: for
+    expect(optimistic.nestEggToday).toBeGreaterThan(conservative.nestEggToday!);
+    // sustainableWithdrawal no longer tracks nestEggToday here: for
     // the "fixed" strategy under test,
     // sustainableWithdrawal is the strategy's actual first decumulation
     // year withdrawal, not a `balance × withdrawalRate` reference figure.
@@ -240,7 +238,7 @@ describe("runStressTestScenarios (M2)", () => {
     // lib/pure/simulation/stress-test.ts). Higher assumed inflation produces a bigger
     // nominal-dollar year-1 budget regardless of portfolio size, so
     // conservative's sustainableWithdrawal is correctly LARGER than
-    // optimistic's here — the opposite of nestEggAtRetirement's ordering,
+    // optimistic's here — the opposite of nestEggToday's ordering,
     // and no longer meaningfully comparable to it.
     expect(conservative.sustainableWithdrawal).toBeGreaterThan(
       optimistic.sustainableWithdrawal,
@@ -253,7 +251,7 @@ describe("runStressTestScenarios (M2)", () => {
       decumulationDefaults: makeDecumulationDefaults(),
     });
     for (const r of results) {
-      expect(r.nestEggAtRetirement).toBeGreaterThanOrEqual(0);
+      expect(r.nestEggToday).toBeGreaterThanOrEqual(0);
       expect(r.sustainableWithdrawal).toBeGreaterThanOrEqual(0);
     }
   });
@@ -274,7 +272,7 @@ describe("runStressTestScenarios (M2)", () => {
     });
     expect(results).toHaveLength(3);
     for (const r of results) {
-      expect(r.nestEggAtRetirement).toBeGreaterThanOrEqual(0);
+      expect(r.nestEggToday).toBeGreaterThanOrEqual(0);
     }
   });
 

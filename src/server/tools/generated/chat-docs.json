@@ -1931,7 +1931,7 @@
         "authority": "Ledgr's own rule. The flag's return line is 5% a year after inflation. That is about a stock-and-bond mix's long-run return after inflation. From 1928 to 2025, US stocks returned about 10.0% a year and 10-year Treasuries about 4.5% (Damodaran, NYU Stern). Inflation was about 3%",
         "status": "Ledgr's own rule; the return line Unverified (the inflation average not fetched; the mix is a weighted average of the two series, not a rebalanced one)",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Each scenario sets a withdrawal rate (3.5% or 4%) over the household's strategy defaults. The flag judges each band of the return table after the plan's inflation: (1 + return) ÷ (1 + inflation) − 1. It names the highest band only. A band that starts after the plan's end age is judged too. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation"
+        "gaps": "Each scenario sets a withdrawal rate (3.5% or 4%) over the household's strategy defaults. The flag judges each band of the return table after the plan's inflation: (1 + return) ÷ (1 + inflation) − 1. It names the highest band only. A band that starts after the plan's end age is judged too. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation. Each scenario's nest egg is the Retirement page's fixed-return figure at retirement, in today's dollars at that scenario's own inflation"
       },
       {
         "id": "SIM-21",
