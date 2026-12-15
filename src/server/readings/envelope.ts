@@ -79,7 +79,7 @@ export type Figure = {
 /** One answer a reading weighs: fixed returns, the Simulation, or the only one. */
 export type Answer = {
   basis: Basis;
-  /** The one the page puts first. */
+  /** The page's own answer, put first; false only for a weaker answer beside it. */
   leads: boolean;
   /** The reading's verdict for this answer, never the model's. */
   verdict?: LedgrText;

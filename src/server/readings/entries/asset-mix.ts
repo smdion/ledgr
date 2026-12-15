@@ -103,7 +103,7 @@ function missingOf(verdict: AssetMixVerdict): Missing<LedgrText>[] {
 /** A class's name in Ledgr's words: its number, which the notes tie to the typed name. */
 const classWords = (n: number | undefined) => `asset class ${n ?? "?"}`;
 
-/** One row, as an answer: its name, dollars, share, target, drift and band. */
+/** One row of the card's table, a leading answer: name, dollars, share, target, drift, band. */
 function rowAnswer(
   row: string,
   line: Pick<
@@ -115,7 +115,7 @@ function rowAnswer(
 ): Answer {
   return {
     basis: "recorded",
-    leads: false,
+    leads: true,
     ...(note !== undefined && { verdict: ledgr(note) }),
     figures: [
       f.text("row", ledgr(row)),

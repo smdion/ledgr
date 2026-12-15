@@ -1,0 +1,67 @@
+/**
+ * An answer that writes only figures a reading sends passes the answer check, in the order
+ * the page gives them. No model is called.
+ */
+import "../../routers/setup-mocks";
+import { describe, it, expect, afterEach } from "vitest";
+import { chatTools } from "@/server/tools";
+import { citeContext } from "@/server/chat/answer";
+import { questionFigures } from "@/server/chat/gate";
+import { ALL_CASES } from "./chat-eval/everyday-cases";
+import { recordedProblems } from "./chat-eval/grade";
+import { openCase } from "./chat-eval/harness";
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const c of cleanups) c();
+  cleanups = [];
+});
+
+type Call = { name: string; input?: Record<string, unknown> };
+
+/** A case's question with `calls` run: its figure ids by key, and the check of an answer. */
+async function question(caseId: string, calls: Call[]) {
+  const evalCase = ALL_CASES.find((c) => c.id === caseId);
+  if (!evalCase) throw new Error(`no eval case "${caseId}"`);
+  const { ctx, cleanup } = await openCase(evalCase);
+  cleanups.push(cleanup);
+  const table = questionFigures();
+  const outcomes = await chatTools.run(
+    ctx,
+    calls.map(({ name, input }) => ({ name, input: input ?? {} })),
+    table,
+  );
+  const explains = outcomes.flatMap((o, i) =>
+    o?.ok && calls[i]?.name === "explain_ledgr" ? [o.content] : [],
+  );
+  const context = citeContext(table, [], explains);
+  const figures = [...table.byId.values()];
+  /** The ids of the figures under `key`, in the order sent; with `row`, that row's only. */
+  const ids = (key: string, row?: string) =>
+    figures
+      .filter((f) => f.key === key && (row === undefined || f.row === row))
+      .map((f) => `{${f.id}}`);
+  const first = (key: string, row?: string) => {
+    const [id] = ids(key, row);
+    if (!id) throw new Error(`no ${key} sent`);
+    return id;
+  };
+  const problems = (answer: string) =>
+    recordedProblems(answer, context, evalCase).check;
+  return { first, problems, explains };
+}
+
+// A case's tools can run a Simulation.
+describe("chat eval: page figures pass", { timeout: 120_000 }, () => {
+  it("investment-strategy: a row of the mix comes with the mix's own answer", async () => {
+    const { first, problems } = await question("investment-strategy", [
+      { name: "asset_mix" },
+    ]);
+    const row = first("assetMix.row");
+    const value = first("assetMix.rowValue");
+    const move = first("assetMix.moveTotal");
+    expect(
+      problems(`${row} holds ${value}. Rebalancing moves about ${move}.`),
+    ).toEqual([]);
+  });
+});
