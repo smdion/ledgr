@@ -82,4 +82,19 @@ describe("chat eval: page figures pass", { timeout: 120_000 }, () => {
       `leadFirst: ${fixed}`,
     ]);
   });
+
+  it("taxes-last-year and net-worth: a year of the history is written as its row", async () => {
+    const taxes = await question("taxes-last-year", [
+      { name: "net_worth_history" },
+    ]);
+    const paid = taxes.first("netWorthHistory.taxesPaid", "2025");
+    expect(
+      taxes.problems(
+        `In 2025 you paid ${paid} in taxes. Taxes paid in 2024 aren't recorded.`,
+      ),
+    ).toEqual([]);
+    const worth = await question("net-worth", [{ name: "net_worth_history" }]);
+    const now = worth.first("netWorthHistory.netWorth", "2026");
+    expect(worth.problems(`Your net worth in 2026 is ${now}.`)).toEqual([]);
+  });
 });

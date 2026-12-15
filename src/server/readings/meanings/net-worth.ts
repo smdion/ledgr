@@ -7,6 +7,12 @@ const AT_YEAR_END =
 const OF_ROW = "The row is the year.";
 
 export const NET_WORTH_MEANINGS = {
+  year: {
+    label: "Year",
+    means:
+      "The year a row is for, as the Year column of the Trends page's Year-over-Year History writes it. The row's other figures are at that year's end.",
+    calculation: "HH-21",
+  },
   netWorth: {
     label: "Net worth",
     means: `Everything owned less everything owed, ${AT_YEAR_END}. The home counts at its estimated value, or its purchase price when no estimate is entered: net worth at market, not at cost basis. ${OF_ROW}`,

@@ -1,5 +1,6 @@
 /** The net worth reading: each year end's net worth and its change, and one year's every part. */
 import { z } from "zod/v4";
+import { planYear } from "@/lib/utils/plan-year";
 import type { Dollars, Missing } from "@/lib/pure/readings/reading-state";
 import {
   NET_WORTH_MEANINGS as M,
@@ -26,6 +27,7 @@ const spec = (meaning: Meaning): FigureSpec => ({
   scope: SCOPE,
 });
 const SPECS = {
+  year: spec(M.year),
   netWorth: spec(M.netWorth),
   change: spec(M.change),
   changePercent: spec(M.changePercent),
@@ -70,13 +72,14 @@ type Reading = {
 
 type Year = Reading["years"][number];
 
-/** The headline of every year, oldest first: its net worth and its change. */
+/** The headline of every year, oldest first: the year itself, its net worth and its change. */
 function headlines(years: readonly Year[], f: F): FigureId[] {
   return [...years]
     .sort((a, b) => a.year - b.year)
     .flatMap((y) => {
       const own = { row: ledgr(String(y.year)), dollars: dollarsOf(y) };
       return [
+        f.year("year", planYear(y.year, []), own.row),
         f.money("netWorth", y.netWorth, own),
         ...(y.change === null ? [] : [f.money("change", y.change, own)]),
         ...(y.changePercent === null
