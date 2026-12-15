@@ -104,6 +104,15 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(check).toEqual(["unsourcedNumber: $750"]);
   });
 
+  it("an answer can name the percentile rows without citing them", () => {
+    const { check } = recordedProblems(
+      "The table's 95th, 75th, 25th and 5th percentile rows show the spread.",
+      NO_FIGURES,
+      named("vacation"),
+    );
+    expect(check).toEqual([]);
+  });
+
   it("a unit the cite already writes, written again, fails the form check", () => {
     const nestEgg = {
       id: "f1",

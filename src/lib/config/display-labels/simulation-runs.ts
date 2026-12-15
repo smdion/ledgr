@@ -13,6 +13,15 @@ export const SIMULATION_RUN_LABELS = {
   notRun: "Simulated: not run yet",
 } as const;
 
+/** The Simulation range tooltip's percentile rows: the table cell writes them, and the chat's
+ *  answer check reads them as names, not figures. */
+export const PERCENTILE_ROW_NAMES = {
+  p95: "95th",
+  p75: "75th",
+  p25: "25th",
+  p5: "5th",
+} as const;
+
 /** The Simulation's bands by their percentiles, each named by the middle share of runs it
  *  holds. Every surface names a band here. */
 export const SIMULATION_BAND_NAMES = {

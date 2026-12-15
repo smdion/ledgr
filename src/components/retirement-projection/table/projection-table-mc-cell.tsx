@@ -3,6 +3,7 @@ import { rowTotal } from "@/lib/pure/retirement/row-total";
 import React from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { PERCENTILE_ROW_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import type {
   EngineYearProjection,
   EngineAccumulationYear,
@@ -96,20 +97,20 @@ export function renderSimulationCell(
         header: "Simulation Range",
         items: [
           {
-            label: "95th",
+            label: PERCENTILE_ROW_NAMES.p95,
             amount: band.p95,
           },
           {
-            label: "75th",
+            label: PERCENTILE_ROW_NAMES.p75,
             amount: band.p75,
           },
           { label: "Median", amount: simulationP50 },
           {
-            label: "25th",
+            label: PERCENTILE_ROW_NAMES.p25,
             amount: band.p25,
           },
           {
-            label: "5th",
+            label: PERCENTILE_ROW_NAMES.p5,
             amount: band.p5,
           },
         ],

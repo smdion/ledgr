@@ -35,6 +35,17 @@ describe("numberTokens", () => {
     expect(texts("A 457(b) and a 529 plan")).toEqual(["457", "529"]);
   });
 
+  it("reads the Simulation range's percentile row names as words, not numbers", () => {
+    expect(
+      texts("The 95th, 75th, 25th and 5th percentile rows, then 95th again."),
+    ).toEqual([]);
+    expect(texts("A 95% chance, and 15 or 105 of them")).toEqual([
+      "95%",
+      "15",
+      "105",
+    ]);
+  });
+
   it("reads k and m as a scale only when attached", () => {
     expect(texts("$5k, $2m, 10 m away")).toEqual(["$5k", "$2m", "10"]);
   });
