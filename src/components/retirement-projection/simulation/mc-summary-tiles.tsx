@@ -10,6 +10,7 @@ import {
   RAISE_WORDS,
   spendingRaiseText,
 } from "@/lib/config/display-labels";
+import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
 import {
   formatCurrency,
@@ -217,7 +218,9 @@ export function SimulationRunControls({
             <div className="text-xs font-semibold whitespace-nowrap tabular-nums">
               {formatRelativeTime(si.computedAt)}
             </div>
-            <div className="text-micro text-faint">last run</div>
+            <div className="text-micro text-faint">
+              {SIMULATION_RUN_LABELS.short}
+            </div>
           </div>
         )}
         <button

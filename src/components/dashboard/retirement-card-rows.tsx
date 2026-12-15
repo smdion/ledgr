@@ -80,7 +80,7 @@ export function renderLastRunRow(
   if (!lastRunAt) return null;
   return (
     <div className="flex justify-between">
-      <span className="text-muted">Last simulation run</span>
+      <span className="text-muted">{RETIREMENT_CARD_TEXT.lastRun}</span>
       <span className="text-faint">{formatRelativeTime(lastRunAt)}</span>
     </div>
   );

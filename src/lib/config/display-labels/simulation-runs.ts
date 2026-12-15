@@ -5,6 +5,14 @@
  *  chat both read it. */
 export const WORST_RUNS = "the worst tenth of Simulation runs";
 
+/** When the Simulation last ran, or that it hasn't: the Dashboard row, the Coast FIRE card,
+ *  the Simulation tiles (`short`, under the time) and the chat's Simulation readings read it. */
+export const SIMULATION_RUN_LABELS = {
+  lastRun: "Simulated, last run",
+  short: "last run",
+  notRun: "Simulated: not run yet",
+} as const;
+
 /** The Simulation's bands, each the middle share of its runs, keyed by their percentiles. The
  *  chart, its toggle and legend, the year box, the printed report and the chat name a band
  *  here: `name` in full, `share` on the toggle, `tail` the runs each edge leaves out. */

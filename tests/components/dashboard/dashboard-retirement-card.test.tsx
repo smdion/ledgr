@@ -183,7 +183,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
     expect(screen.getByText("92%").closest("a")?.getAttribute("href")).toBe(
       "/retirement?focus=planHealth",
     );
-    expect(screen.getByText("Last simulation run")).toBeInTheDocument();
+    expect(screen.getByText("Simulated, last run")).toBeInTheDocument();
     expect(screen.getByText("just now")).toBeInTheDocument();
   });
 
@@ -206,7 +206,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
     });
     render(<RetirementCard />);
     expect(screen.getByText("(simulated: 2041)")).toBeInTheDocument();
-    expect(screen.getByText("Last simulation run")).toBeInTheDocument();
+    expect(screen.getByText("Simulated, last run")).toBeInTheDocument();
   });
 
   it("puts year 1's withdrawal in today's dollars from the first year that spends", () => {

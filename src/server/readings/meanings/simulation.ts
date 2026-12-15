@@ -1,5 +1,6 @@
 /** What each figure of the chat's Simulation answers means, in the
  *  Retirement page's words. */
+import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import type { Meaning } from "@/server/tools/figures";
 
 export const SIMULATION_MEANINGS = {
@@ -29,9 +30,9 @@ export const SIMULATION_MEANINGS = {
     calculation: "SIM-09",
   },
   lastRun: {
-    label: "Simulated, last run",
+    label: SIMULATION_RUN_LABELS.lastRun,
     means:
-      "When the run these Simulation figures come from ran, as the Retirement page and the Dashboard write it: how long ago, or its date once it is more than a day old.",
+      "When the Simulation run behind these figures ran, as the Retirement page and the Dashboard write it. It reads how long ago, or its date once over a day old.",
   },
   bar: {
     label: "Ledgr's bar",

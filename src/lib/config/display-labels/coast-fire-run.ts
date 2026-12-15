@@ -7,6 +7,7 @@ import {
   RETIRED_PLAN_HOLDS,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
+import { SIMULATION_RUN_LABELS } from "./simulation-runs";
 
 /** The Coast FIRE scenario the Simulation's own answer draws: its age, today, not reachable,
  *  a retired plan passing or failing, or null before the run. The card's headline can differ. */
@@ -47,9 +48,9 @@ export const COAST_FIRE_RUN_LABELS = {
     already: "Already ✓",
     retiredPlanHolds: `${RETIRED_PLAN_HOLDS} ✓`,
   },
-  notRun: "Simulated: not run yet",
+  notRun: SIMULATION_RUN_LABELS.notRun,
   run: "Run",
-  lastRun: (ago: string) => `Simulated, last run ${ago}`,
+  lastRun: (ago: string) => `${SIMULATION_RUN_LABELS.lastRun} ${ago}`,
   scenario: (run: CoastFireScenarioRun, ageLabel: (age: number) => string) =>
     run === "today"
       ? "Coast FIRE today"
