@@ -803,6 +803,15 @@ describe("retirement.returnRates", () => {
         (await caller.retirement.returnRates.list()).map((r) => r.age),
       ).toEqual([30]);
     });
+
+    it("refuses to delete the last row, so an empty table means none was ever set", async () => {
+      const [only, ...rest] = await caller.retirement.returnRates.list();
+      expect(rest).toEqual([]);
+      await expect(
+        caller.retirement.returnRates.delete({ id: only!.id }),
+      ).rejects.toThrow(/at least one growth rate/);
+      expect(await caller.retirement.returnRates.list()).toHaveLength(1);
+    });
   });
 
   describe("auth", () => {

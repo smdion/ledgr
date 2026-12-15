@@ -150,11 +150,6 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
-      // The return-rate table starts empty (see the next case).
-      await admin.retirement.returnRates.upsert({
-        age: 18,
-        rateOfReturn: "0.06",
-      });
       const { result } = await admin.projection.computeCoastFireSimulation({});
       expect(result).not.toBeNull();
       expect(result!.probesRun).toBeGreaterThan(0);
@@ -163,28 +158,25 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
-    "projections say to set a return rate first when none is set",
+    "holds the shipped growth rates, so no projection asks to set a return rate first",
     async () => {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
-      // No rows ship: a typed state, never "No return rate configured".
-      expect(await admin.projection.computeProjection({})).toEqual({
-        result: null,
+      // Money Guy's Wealth Multiplier: 10% from age 0, 0.1 point lower each year from 21, 5.5% at 65.
+      expect(await install.count("return_rate_table")).toBe(46);
+      const rates = await admin.retirement.returnRates.list();
+      expect(rates.map((r) => [r.age, Number(r.rateOfReturn)])).toEqual(
+        expect.arrayContaining([
+          [0, 0.1],
+          [65, 0.055],
+        ]),
+      );
+      expect(await admin.projection.computeProjection({})).not.toMatchObject({
         notConfigured: "no_return_rate",
       });
-      expect(await admin.projection.computeCoastFire({})).toEqual({
-        result: null,
+      expect(await admin.projection.computeCoastFire({})).not.toMatchObject({
         notConfigured: "no_return_rate",
-        notes: [],
-      });
-      expect(
-        await admin.projection.computeCoastFireSimulation({}),
-      ).toMatchObject({
-        result: null,
-      });
-      expect(await admin.projection.computeSimulation({})).toMatchObject({
-        result: null,
       });
     },
     timeout,

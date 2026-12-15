@@ -29,6 +29,7 @@ const backup = (c: Case, text: boolean): Record<string, unknown[]> => ({
   })),
   glide_path_allocations: structuredClone(c.allocations),
   retirement_profiles: structuredClone(c.profiles),
+  ...(c.rates ? { return_rate_table: structuredClone(c.rates) } : {}),
   mc_presets: structuredClone(SYSTEM.mc_presets),
   mc_preset_glide_paths: structuredClone(SYSTEM.mc_preset_glide_paths),
 });
@@ -70,7 +71,11 @@ describe("the growth-model tag", () => {
     expect(tagConverters(TAG)).toEqual([GROWTH_MODEL_CONVERTER]);
     expect(GROWTH_MODEL_CONVERTER.runs).toBe("afterSql");
     expect(GROWTH_MODEL_CONVERTER.rowCounts).toEqual({
-      grows: ["retirement_profile_glide_paths", "app_settings"],
+      grows: [
+        "retirement_profile_glide_paths",
+        "app_settings",
+        "return_rate_table",
+      ],
       shrinks: ["app_settings", "glide_path_allocations"],
     });
   });

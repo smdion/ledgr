@@ -280,7 +280,7 @@ export async function seedProfile(
   // first Retirement profile, as a real install gets it.
   await seedRetirementSettings(db, profile, personRows, seededOn);
 
-  // 13. Return rate table
+  await db.delete(schema.returnRateTable); // 13. Return rate table, in place of the shipped rates
   for (const rr of profile.returnRates) {
     await db.insert(schema.returnRateTable).values({
       age: rr.age,

@@ -93,6 +93,14 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
         "SELECT value FROM app_settings WHERE key = 'growth_model_merge'",
       )
       .get() as { value: string };
+    const rates = db
+      .prepare(
+        "SELECT age, rate_of_return FROM return_rate_table WHERE age IN (0, 65) ORDER BY age",
+      )
+      .all();
+    const rateCount = db
+      .prepare("SELECT count(*) AS n FROM return_rate_table")
+      .get();
     const retired = db
       .prepare(
         "SELECT key FROM app_settings WHERE key IN ('simulation_preset', 'simulation_return_centre', 'current_glide_path')",
@@ -105,6 +113,8 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
       allocations,
       merge: parsedJson(merge.value),
       retired,
+      rates,
+      rateCount,
     };
   }
 
@@ -118,9 +128,15 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
       { profile_id: 2, n: 4 },
     ],
     allocations: { n: 0 },
+    // The empty table got Money Guy's rates: 10% from age 0, 5.5% from 65.
+    rates: [
+      { age: 0, rate_of_return: "0.100000" },
+      { age: 65, rate_of_return: "0.055000" },
+    ],
+    rateCount: { n: 46 },
     merge: {
       setAside: [{ source: "benchmarks", readable: true, rows: BENCHMARKS }],
-      notes: [{ kind: "centrePreset" }],
+      notes: [{ kind: "centrePreset" }, { kind: "ratesFilled" }],
     },
     retired: [],
   };

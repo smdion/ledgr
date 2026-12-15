@@ -1,6 +1,7 @@
 import { redundantReturnRateIds } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { eq, asc, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
+import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -68,12 +69,22 @@ export const returnRateProcedures = {
       }),
     ),
     /**
-     * Delete one breakpoint, then drop any that now repeats the rate before it.
+     * Delete one breakpoint, then drop any that now repeats the rate before it. The last row
+     * stays: an empty table means none was ever set, and the shipped rates fill it.
      */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
+          const rows = await tx
+            .select({ id: schema.returnRateTable.id })
+            .from(schema.returnRateTable);
+          if (rows.length === 1 && rows[0]!.id === input.id)
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message:
+                "Keep at least one growth rate. Change this row's rate instead.",
+            });
           await tx
             .delete(schema.returnRateTable)
             .where(eq(schema.returnRateTable.id, input.id));

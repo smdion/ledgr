@@ -80,6 +80,8 @@ export type Case = {
   settings: Row[];
   allocations: Row[];
   profiles: Row[];
+  /** The return rate table the backup holds; left out of a backup when absent. */
+  rates?: Row[];
   /** After the tag: each profile's glide_path. */
   glidePaths: string[];
   /** After the tag: Custom rows copied, per profile id. */
@@ -208,6 +210,39 @@ export const CASES: Case[] = [
     copied: {},
     keysLeft: ["growth_model_merge"],
     merge: { setAside: [], notes: [{ kind: "centrePreset" }] },
+  },
+  {
+    kind: "K7 an empty rate table on an install with a profile",
+    settings: [],
+    allocations: [],
+    rates: [],
+    profiles: [profile(1)],
+    glidePaths: ["default"],
+    copied: {},
+    keysLeft: ["growth_model_merge"],
+    merge: { setAside: [], notes: [{ kind: "ratesFilled" }] },
+  },
+  {
+    kind: "K7 a typed rate table is left alone",
+    settings: [],
+    allocations: [],
+    rates: [{ id: 1, age: 0, rate_of_return: "0.070000" }],
+    profiles: [profile(1)],
+    glidePaths: ["default"],
+    copied: {},
+    keysLeft: [],
+    merge: null,
+  },
+  {
+    kind: "K7 an empty rate table and no profile (a fresh install)",
+    settings: [],
+    allocations: [],
+    rates: [],
+    profiles: [],
+    glidePaths: [],
+    copied: {},
+    keysLeft: [],
+    merge: null,
   },
   {
     kind: "K8 Custom rows under a named preset are set aside",

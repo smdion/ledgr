@@ -89,6 +89,10 @@ async function seedHousehold(db: TestCtx["db"]) {
       endAge: 95,
     })
     .run();
+  // A typed growth rate: an empty table is filled with the shipped rates on import.
+  db.insert(sqliteSchema.returnRateTable)
+    .values({ age: 30, rateOfReturn: "0.070000" })
+    .run();
   // A structured JSON setting exercises jsonb encoding on the way through.
   db.insert(sqliteSchema.appSettings)
     .values({

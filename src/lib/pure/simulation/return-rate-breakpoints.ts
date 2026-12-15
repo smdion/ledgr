@@ -4,8 +4,8 @@
  */
 
 /** What the projection cards say when no breakpoint is at or below the
- *  household's current age (`notConfigured: "no_return_rate"`): none ship;
- *  the household sets them. */
+ *  household's current age (`notConfigured: "no_return_rate"`). The shipped rates start at age 0,
+ *  so only a table whose first row sits above that age reads so. */
 export const NO_RETURN_RATE_MESSAGE =
   "Set a return rate first: projections need an expected return from your current age on.";
 

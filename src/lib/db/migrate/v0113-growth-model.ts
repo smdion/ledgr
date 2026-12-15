@@ -40,7 +40,8 @@ type Mix = { age: number; allocations: Record<string, number> }[];
 type GrowthModelNote =
   | { kind: "customNoMix" }
   | { kind: "unknownPreset"; value: string }
-  | { kind: "centrePreset" };
+  | { kind: "centrePreset" }
+  | { kind: "ratesFilled" };
 
 /** A typed mix no profile took. `rows` is null when the stored value could not be read, which
  *  `stored` then holds as it was. */
@@ -215,10 +216,12 @@ export const GROWTH_MODEL_CONVERTER = {
     "retirement_profiles",
     "mc_presets",
     "mc_preset_glide_paths",
+    "return_rate_table",
   ],
   runs: "afterSql",
   rowCounts: {
-    grows: [PROFILE_ROWS, "app_settings"],
+    // The shipped rates fill an empty return rate table in the same start (reference data).
+    grows: [PROFILE_ROWS, "app_settings", "return_rate_table"],
     shrinks: ["app_settings", ALLOCATIONS],
   },
   convert: (tables: Tables) => {
@@ -228,7 +231,15 @@ export const GROWTH_MODEL_CONVERTER = {
       retired.includes(String(s["key"])),
     );
     const allocationRows = rowsOf(tables, ALLOCATIONS);
-    if (retiredRows.length === 0 && allocationRows.length === 0)
+    const held = priorMerge(
+      settings.find((s) => s["key"] === GROWTH_MODEL_MERGE_KEY),
+    );
+    // A table with no rate on an install with a profile: the shipped rates fill it next.
+    const ratesFilled =
+      tables["return_rate_table"]?.length === 0 &&
+      rowsOf(tables, "retirement_profiles").length > 0 &&
+      !held.notes.some((n) => isRow(n) && n["kind"] === "ratesFilled");
+    if (retiredRows.length === 0 && allocationRows.length === 0 && !ratesFilled)
       return { updates: [], notes: [] };
 
     const byKey = (key: string) => retiredRows.find((s) => s["key"] === key);
@@ -245,6 +256,7 @@ export const GROWTH_MODEL_CONVERTER = {
     if (choice.note) notes.push(choice.note);
     if (settingValue(byKey(CENTRE_KEY)) === "preset")
       notes.push({ kind: "centrePreset" });
+    if (ratesFilled) notes.push({ kind: "ratesFilled" });
 
     // Typed Custom rows no profile takes.
     if (customRows && (!choice.copyRows || !anyProfile))
@@ -314,10 +326,9 @@ export const GROWTH_MODEL_CONVERTER = {
 
     if (setAside.length > 0 || notes.length > 0) {
       const merge = settings.find((s) => s["key"] === GROWTH_MODEL_MERGE_KEY);
-      const prior = priorMerge(merge);
       const value = {
-        setAside: [...prior.setAside, ...setAside],
-        notes: [...prior.notes, ...notes],
+        setAside: [...held.setAside, ...setAside],
+        notes: [...held.notes, ...notes],
       };
       if (merge)
         updates.push({
