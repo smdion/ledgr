@@ -2921,17 +2921,6 @@
       "count": 2
     }
   },
-  "src/components/settings/return-rates.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/settings/simplefin-readded-prompt.tsx": {
     "ratchet/no-raw-button": {
       "count": 1

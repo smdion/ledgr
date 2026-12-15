@@ -887,9 +887,6 @@
     "src/components/settings/rbac-groups.tsx": {
       "RbacGroupsSettings": 213
     },
-    "src/components/settings/return-rates.tsx": {
-      "ReturnRatesSettings": 257
-    },
     "src/components/settings/tax-brackets.tsx": {
       "TaxBracketsSettings": 295
     },
