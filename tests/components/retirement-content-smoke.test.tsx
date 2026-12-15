@@ -213,9 +213,9 @@ describe("RetirementContent smoke", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Strategy Comparison" }),
     );
-    expect(screen.getByText(/Set a return rate first/)).toBeInTheDocument();
+    expect(screen.getByText(/Set a growth rate first/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Set return rates" }),
+      screen.getByRole("link", { name: "Set growth rates" }),
     ).toHaveAttribute("href", expect.stringContaining("section=returns"));
     expect(screen.queryByText(/Loading strategy comparison/)).toBeNull();
   });

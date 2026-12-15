@@ -20,7 +20,7 @@ export function NotConfiguredNotice({
         <>
           {PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate}{" "}
           <SettingsLink tab="taxdata" section="returns" className="underline">
-            Set return rates
+            Set growth rates
           </SettingsLink>
         </>
       ) : isProjectionNotConfigured(reason) ? (

@@ -1,5 +1,5 @@
 /**
- * Investment Returns Glide Path panel: Now/At-Retirement/Post-Retirement/Avg rates plus a
+ * Growth rate panel: the profile's Now/At-Retirement/Post-Retirement/Avg rates plus a
  * darker-is-higher gradient bar. Renders nothing when `returnRateSummary` is null.
  */
 "use client";
@@ -19,10 +19,10 @@ export function GlidePathSection({ returnRateSummary }: Props) {
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Returns
+          Growth rate
         </h4>
-        <span className="text-caption text-faint">age-based glide path</span>
-        <HelpTip text="Your portfolio return rate shifts with age based on the glide path configured in Settings. Deterministic mode uses these rates directly as fixed annual returns. Simulation (Simple + Advanced) uses them as the mean of a probability distribution — each trial samples random returns around these rates, capturing real-world volatility and sequence-of-returns risk. Darker segments in the bar below indicate higher return rates (younger, more aggressive allocation)." />
+        <span className="text-caption text-faint">by age</span>
+        <HelpTip text="The yearly growth rate this profile assumes at each age: its fixed rates (the growth rate table in Settings) or the rate its glide path gives, as chosen on its growth card. The fixed-return plan grows at it each year. A typical Simulation run compounds at it too; each trial's returns swing around it as the glide path's mix sets. Darker segments in the bar below mean a higher rate." />
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
@@ -75,7 +75,7 @@ export function GlidePathSection({ returnRateSummary }: Props) {
             ? formatPercent(returnRateSummary.currentRate, 1)
             : "—"}
         </span>
-        <span>darker = higher return</span>
+        <span>darker = higher growth rate</span>
         <span>{finalRateLabel(returnRateSummary)}</span>
       </div>
     </div>

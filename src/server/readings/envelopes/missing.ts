@@ -14,7 +14,7 @@ import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 const NOT_READY = {
   not_set_up:
     "Not set up: add a person and configure retirement settings (Settings → General: People, then Retirement) to see the Projection.",
-  no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Return rates are in Settings → Reference Data → Return Rates.`,
+  no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
   mix_not_set_up: `${PROJECTION_NOT_CONFIGURED_MESSAGE.mix_not_set_up} The Simulation's notice names why; its glide path and asset classes are in the Retirement page's Simulation Assumptions.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
@@ -22,7 +22,7 @@ const NOT_READY = {
 /** Where each reason the Projection can't run is set up. */
 const SET_UP_ON = {
   not_set_up: where("Settings", "Retirement"),
-  no_return_rate: where("Settings", "Reference Data", "Return Rates"),
+  no_return_rate: where("Settings", "Reference Data", "Growth and glide paths"),
   mix_not_set_up: where("Retirement", "Simulation Assumptions"),
 };
 

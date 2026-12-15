@@ -7,7 +7,7 @@
  *  household's current age (`notConfigured: "no_return_rate"`). The shipped rates start at age 0,
  *  so only a table whose first row sits above that age reads so. */
 export const NO_RETURN_RATE_MESSAGE =
-  "Set a return rate first: projections need an expected return from your current age on.";
+  "Set a growth rate first: projections need a growth rate from your current age on.";
 
 /** The rate in effect at `age`: the breakpoint with the highest age at or
  *  below it, or null below the first breakpoint (each caller decides what
