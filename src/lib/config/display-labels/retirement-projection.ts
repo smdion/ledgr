@@ -207,7 +207,7 @@ export const GROWTH_RATE_TODAY = {
     "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your return table's level when the Simulation is centred on it. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
 } as const;
 /** The same label inside a sentence or under a figure. */
-export const growthRateToday = GROWTH_RATE_TODAY.label.toLowerCase();
+export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
 
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>

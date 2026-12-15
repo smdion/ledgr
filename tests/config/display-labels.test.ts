@@ -175,8 +175,8 @@ describe("the Simulation's blended return says it is today's", () => {
     expect(row.tip).toContain(GROWTH_RATE_TODAY.means);
     expect(BLENDED_RETURN_TILE.caption).toMatch(/today/i);
     expect(BLENDED_RETURN_TILE.tipHead).toContain(GROWTH_RATE_TODAY.means);
-    expect(BLENDED_RETURN_TILE.caption).toBe(growthRateToday);
-    expect(growthRateToday).toBe(GROWTH_RATE_TODAY.label.toLowerCase());
+    expect(BLENDED_RETURN_TILE.caption).toBe(growthRateToday());
+    expect(growthRateToday()).toBe(GROWTH_RATE_TODAY.label.toLowerCase());
     expect(Object.keys(PLAN_SETTINGS_MEANINGS.blendedReturn).sort()).toEqual([
       "calculation",
       "label",

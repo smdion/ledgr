@@ -45,7 +45,7 @@ export const blendedReturnRow = (run: {
 /** The Simulation card's return tile: the caption under the figure and the tip's two ends around
  *  the mix lines. */
 export const BLENDED_RETURN_TILE = {
-  caption: growthRateToday,
+  caption: growthRateToday(),
   tipHead: `${GROWTH_RATE_TODAY.means} Today's mix:`,
   tipTail:
     "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
