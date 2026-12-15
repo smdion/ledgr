@@ -17,7 +17,6 @@ let decumQueryData: Overrides | undefined;
 
 vi.mock("@/lib/hooks/use-simulation-preset", () => ({
   useSimulationChoices: () => ({
-    choices: { preset: "default", returnCentre: "table" },
     preset: "default",
     setPreset: vi.fn(),
     returnCentre: "table",

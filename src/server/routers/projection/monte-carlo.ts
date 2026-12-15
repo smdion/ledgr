@@ -3,7 +3,6 @@
  */
 import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
-import { simulationChoiceInput } from "./simulation-choice-input";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import {
@@ -34,7 +33,6 @@ export const simulationInputSchema = z.strictObject({
     .max(10000)
     .default(DEFAULT_SIMULATION.numTrials),
   seed: z.number().int().optional(),
-  ...simulationChoiceInput,
   /** Tax mode: 'simple' collapses to single tax-free balance (cFIREsim-comparable), 'advanced' uses full multi-account tax engine. */
   taxMode: z.enum(["simple", "advanced"]).default(DEFAULT_SIMULATION.taxMode),
   selection: profileSelectionSchema.optional(),

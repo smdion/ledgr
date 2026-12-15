@@ -195,7 +195,7 @@
     "src/components/retirement-projection/table/projection-table.tsx": 422,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 537,
-    "src/components/retirement-projection/use-projection-queries.ts": 760,
+    "src/components/retirement-projection/use-projection-queries.ts": 753,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 287,
     "src/components/retirement/assumptions-band.tsx": 359,
@@ -382,7 +382,7 @@
     "src/server/routers/performance/summary.ts": 12,
     "src/server/routers/projection/_shared.ts": 12,
     "src/server/routers/projection/coast-fire.ts": 57,
-    "src/server/routers/projection/monte-carlo.ts": 122,
+    "src/server/routers/projection/monte-carlo.ts": 120,
     "src/server/routers/projection/relocation.ts": 77,
     "src/server/routers/projection/scenarios.ts": 19,
     "src/server/routers/projection/strategy.ts": 63,
@@ -508,7 +508,7 @@
       "RecommendationsContent": 185
     },
     "src/app/(dashboard)/retirement/retirement-content.tsx": {
-      "RetirementContent": 245
+      "RetirementContent": 239
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
       "SavingsContent": 761
@@ -771,7 +771,7 @@
       "useProjectionFormState": 266
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 721
+      "useProjectionQueries": 714
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 241

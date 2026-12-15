@@ -5,7 +5,7 @@
  */
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
-import { strategyScopeInput } from "./simulation-choice-input";
+import { strategyScopeInput } from "./strategy-scope-input";
 import {
   createTRPCRouter,
   protectedProcedure,

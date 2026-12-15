@@ -53,7 +53,6 @@ export function useProjectionQueries(
     decumOverridesTouched,
     projectionMode,
     simulationTrials,
-    simulation,
     simulationTaxMode,
     simulationAssetClassOverrides,
     setSimulationAssetClassOverrides,
@@ -247,7 +246,6 @@ export function useProjectionQueries(
   const runMonteCarloInput = useMemo(
     () => ({
       numTrials: simulationTrials,
-      ...simulation.choices,
       taxMode: simulationTaxMode,
       assetClassOverrides:
         simulationAssetClassOverrides.length > 0
@@ -257,7 +255,6 @@ export function useProjectionQueries(
     }),
     [
       simulationTrials,
-      simulation.choices,
       simulationTaxMode,
       simulationAssetClassOverrides,
       debouncedBaseInput,
@@ -384,16 +381,15 @@ export function useProjectionQueries(
   });
 
   // --- Monte Carlo queries ---
-  // The prefetch runs at the page's preset on debouncedBaseInput, so the page runs once and the
+  // The prefetch runs on debouncedBaseInput, so the page runs once and the
   // dashboard tile's peek finds it. Input-derived runIds let progress survive remounts.
   const simulationPrefetchQueryInput = useMemo(
     () => ({
       numTrials: DEFAULT_SIMULATION.numTrials,
-      ...simulation.choices,
       taxMode: simulationTaxMode,
       ...debouncedBaseInput,
     }),
-    [simulation.choices, simulationTaxMode, debouncedBaseInput],
+    [simulationTaxMode, debouncedBaseInput],
   );
   const simulationPrefetchRunId = useMemo(
     () => JSON.stringify(simulationPrefetchQueryInput),
@@ -429,7 +425,6 @@ export function useProjectionQueries(
   // Same shape as runMonteCarloInput; simulationRunId derives from it, so the progress poll finds the job after a remount.
   const simulationQueryInput = {
     numTrials: simulationTrials,
-    ...simulation.choices,
     taxMode: simulationTaxMode,
     assetClassOverrides:
       simulationAssetClassOverrides.length > 0
@@ -531,13 +526,11 @@ export function useProjectionQueries(
   const rateSeededSimulationQueryInput = useMemo(
     () => ({
       numTrials: DEFAULT_SIMULATION.numTrials,
-      preset: DEFAULT_SIMULATION.preset,
-      returnCentre: simulation.returnCentre,
       taxMode: simulationTaxMode,
       ...debouncedBaseInput,
       rateSeededDecumulationYear1: true,
     }),
-    [simulation.returnCentre, simulationTaxMode, debouncedBaseInput],
+    [simulationTaxMode, debouncedBaseInput],
   );
   const rateSeededSimulationRunId = useMemo(
     () => JSON.stringify(rateSeededSimulationQueryInput),

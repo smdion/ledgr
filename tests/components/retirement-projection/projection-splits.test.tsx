@@ -164,7 +164,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     simulationTrials: 1000,
     setSimulationTrials: vi.fn(),
     simulation: {
-      choices: { preset: "default", returnCentre: "table" },
       preset: "default",
       setPreset: vi.fn(),
       returnCentre: "table",

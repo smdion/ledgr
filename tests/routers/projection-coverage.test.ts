@@ -631,7 +631,6 @@ describe("projection router — computeSimulation", () => {
       });
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       });
@@ -782,7 +781,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "advanced",
         seed: 42,
       });
@@ -804,7 +802,6 @@ describe("projection router — computeSimulation", () => {
       const run = (taxMode: "simple" | "advanced") =>
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           taxMode,
           seed: 42,
           forceRefresh: true,
@@ -900,7 +897,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         assetClassOverrides: [{ id: 1, meanReturn: 0.12, stdDev: 0.2 }],
       });
@@ -927,7 +923,6 @@ describe("projection router — computeSimulation", () => {
       await expect(
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           assetClassOverrides: [{ id: 9999, meanReturn: 0.12 }],
         }),
       ).rejects.toThrow(/no longer active/);
@@ -962,7 +957,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
       });
 
@@ -999,7 +993,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         inflationRisk: { stdDev: 0.008 },
       });
@@ -1028,7 +1021,6 @@ describe("projection router — computeSimulation", () => {
           accumulationBudget: { annualExpenses: 50000 },
         },
         numTrials: 100,
-        preset: "custom",
         seed: 42,
       });
 
@@ -1055,7 +1047,6 @@ describe("projection router — computeSimulation", () => {
       const run = (extra: object) =>
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           seed: 42,
           ...extra,
         });
@@ -1094,7 +1085,6 @@ describe("projection router — a reading's Simulation peek", () => {
       seedGlidePath(db);
       const input = {
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       } as const;
@@ -1123,7 +1113,7 @@ describe("projection router — a reading's Simulation peek", () => {
     }
   });
 
-  it("reads the run on the profile's glide path, whatever preset a page saved or sends", async () => {
+  it("reads the run on the profile's glide path, whatever preset is stored; a page can't send one", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -1137,14 +1127,15 @@ describe("projection router — a reading's Simulation peek", () => {
         })
         .run();
       const input = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
-      await caller.projection.computeSimulation({ ...input, preset: "custom" });
+      await caller.projection.computeSimulation(input);
       const peek = await caller.projection.readings.getNestEgg(input);
       expect(peek.run).toMatchObject({ status: "ran", preset: "default" });
-      const atDefault = await caller.projection.readings.getNestEgg({
-        ...input,
-        preset: DEFAULT_SIMULATION.preset,
-      });
-      expect(atDefault.run).toEqual(peek.run);
+      await expect(
+        caller.projection.computeSimulation({
+          ...input,
+          ...({ preset: "custom" } as object),
+        }),
+      ).rejects.toThrow();
     } finally {
       cleanup();
     }
@@ -1195,7 +1186,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const first = await caller.projection.computeSimulation(input);
       const second = await caller.projection.computeSimulation(input);
@@ -1216,7 +1207,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const, seed: 777 };
+      const input = { numTrials: 100, seed: 777 };
 
       const first = await caller.projection.computeSimulation(input);
       const second = await caller.projection.computeSimulation(input);
@@ -1236,7 +1227,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const first = await caller.projection.computeSimulation(input);
       const refreshed = await caller.projection.computeSimulation({
@@ -1264,7 +1255,6 @@ describe("projection router — computeSimulation cache", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         peekOnly: true,
       });
 
@@ -1284,7 +1274,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const real = await caller.projection.computeSimulation(input);
       const peeked = await caller.projection.computeSimulation({
@@ -1329,7 +1319,6 @@ describe("projection router — computeSimulation cache", () => {
       const page = {
         ...plan,
         numTrials: DEFAULT_SIMULATION.numTrials,
-        preset: DEFAULT_SIMULATION.preset,
         taxMode: DEFAULT_SIMULATION.taxMode,
       };
       const dashboardPeek = () =>
@@ -1364,7 +1353,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const real = await caller.projection.computeSimulation(input);
       const peeked = await caller.projection.computeSimulation({
@@ -2084,7 +2073,6 @@ describe("projection router — MC edge cases", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         decumulationDefaults: {
           withdrawalRoutingMode: "waterfall",
@@ -2117,7 +2105,6 @@ describe("projection router — MC edge cases", () => {
       const run = (extra: object) =>
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           seed: 42,
           ...extra,
         });
@@ -2152,7 +2139,6 @@ describe("projection router — MC edge cases", () => {
       // UI override for asset class 2 (should merge, not replace)
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         assetClassOverrides: [{ id: 2, meanReturn: 0.06 }],
       });
@@ -2192,7 +2178,6 @@ describe("projection router — MC edge cases", () => {
       // UI override for the SAME asset class 1 (should replace)
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         assetClassOverrides: [{ id: 1, meanReturn: 0.15 }],
       });
