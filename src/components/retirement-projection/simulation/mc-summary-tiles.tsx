@@ -10,6 +10,7 @@ import {
   RAISE_WORDS,
   spendingRaiseText,
 } from "@/lib/config/display-labels";
+import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
 import {
@@ -42,15 +43,17 @@ export function SimulationRateTiles({
           <HelpTip
             maxWidth={280}
             lines={[
-              "Blended expected annual return across your current glide-path allocation:",
+              BLENDED_RETURN_TILE.tipHead,
               ...(mixLines.length > 0
                 ? mixLines
                 : ["(no asset-class weights available)"]),
-              "Same for every trial and every withdrawal strategy — strategies decide how much gets spent, not how the portfolio itself performs. This shifts over time as your glide path shifts allocation with age.",
+              BLENDED_RETURN_TILE.tipTail,
             ]}
           />
         </div>
-        <div className="text-micro text-faint">return</div>
+        <div className="text-micro text-faint">
+          {BLENDED_RETURN_TILE.caption}
+        </div>
         <div className="text-micro text-faint">5–10%</div>
       </div>
       <div className="text-center">

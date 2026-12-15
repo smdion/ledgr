@@ -1,6 +1,6 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
-import { YOUR_RATE_NOTE } from "@/lib/config/display-labels";
+import { growthRateToday, YOUR_RATE_NOTE } from "@/lib/config/display-labels";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 
 export type AssumptionsOverviewProps = {
@@ -58,7 +58,7 @@ export function AssumptionsOverview({
         {formatPercent(inputs.inflationRate, 1)} &plusmn;{" "}
         {formatPercent(inputs.inflationRisk.stdDev, 1)} std dev). Your portfolio
         follows a glide path that shifts from stocks to bonds as you age. At
-        your current allocation, the blended expected return is{" "}
+        your current allocation, the {growthRateToday} is{" "}
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedReturn, 1)}
         </span>{" "}

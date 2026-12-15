@@ -199,6 +199,16 @@ export const lostMoneyText = (year: number, share: number) =>
 export const YOUR_RATE_NOTE =
   "Your rate is the return-rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
 
+/** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
+ *  plan settings show: today's, at the current age, not a rate for the whole plan. */
+export const GROWTH_RATE_TODAY = {
+  label: "Growth rate today",
+  means:
+    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your return table's level when the Simulation is centred on it. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
+} as const;
+/** The same label inside a sentence or under a figure. */
+export const growthRateToday = GROWTH_RATE_TODAY.label.toLowerCase();
+
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
   `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on Profiles → Retirement.`;

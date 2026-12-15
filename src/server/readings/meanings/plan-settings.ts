@@ -1,7 +1,7 @@
 /** What each figure of the plan settings reading means, in the Retirement page's and Settings'
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
-import { RAISE_WORDS } from "@/lib/config/display-labels";
+import { GROWTH_RATE_TODAY, RAISE_WORDS } from "@/lib/config/display-labels";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { Meaning } from "@/server/tools/figures";
@@ -128,9 +128,7 @@ export const PLAN_SETTINGS_MEANINGS = {
     calculation: "SIM-05",
   },
   blendedReturn: {
-    label: "Blended Return",
-    means:
-      "The average yearly return of today's mix: its asset classes' returns, weighted by the glide path (moved to your return table's level when the Simulation is centred on it). A typical run compounds below it, because yearly swings cost growth.",
+    ...GROWTH_RATE_TODAY,
     calculation: "SIM-18",
   },
   blendedVolatility: {

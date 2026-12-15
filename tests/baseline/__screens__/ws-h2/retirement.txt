@@ -33,7 +33,7 @@ Run
 Simulation— what was run
 Moderate?Tax-aware?
 7.75%?
-return
+growth rate today
 5–10%
 12.79%?
 volatility

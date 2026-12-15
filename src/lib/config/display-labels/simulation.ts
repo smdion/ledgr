@@ -5,6 +5,8 @@ import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-c
 import { formatPercent } from "@/lib/utils/percent";
 import {
   FIXED_RETURN_PLAN,
+  GROWTH_RATE_TODAY,
+  growthRateToday,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
 import { SIMULATION_BANDS } from "./simulation-runs";
@@ -29,15 +31,24 @@ export const OUTCOME_DISTRIBUTION = {
   },
 } as const;
 
-/** The Blended Return row: the average yearly return, and the rate a typical run compounds at
- *  (rates are fractions). */
+/** The growth rate today row: the blended rate, and the rate a typical run compounds at (rates
+ *  are fractions). */
 export const blendedReturnRow = (run: {
   blendedMedianRate: number;
   returnCentre: SimulationReturnCentre;
 }) => ({
-  label: "Blended Return",
-  tip: `The average yearly return of this year's mix: its asset classes' returns, weighted by the Simulation's glide path. A typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year, below the average, because yearly swings cost growth. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${run.returnCentre === "table" ? " Centred on your return table, so a typical run compounds at its rate, as the fixed-return plan does. Every asset class moves by the same amount, which changes with age." : ""}`,
+  label: GROWTH_RATE_TODAY.label,
+  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${run.returnCentre === "table" ? " Centred on your return table, so a typical run compounds at its rate, as the fixed-return plan does. Every asset class moves by the same amount, which changes with age." : ""}`,
 });
+
+/** The Simulation card's return tile: the caption under the figure and the tip's two ends around
+ *  the mix lines. */
+export const BLENDED_RETURN_TILE = {
+  caption: growthRateToday,
+  tipHead: `${GROWTH_RATE_TODAY.means} Today's mix:`,
+  tipTail:
+    "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
+} as const;
 
 /** Under Guardrails "Initial Withdrawal Rate" shows the range the runs anchored on (rates are
  *  fractions), in place of the setting no strategy reads. */

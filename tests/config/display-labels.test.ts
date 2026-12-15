@@ -6,10 +6,17 @@
  */
 import { describe, it, expect } from "vitest";
 import {
+  GROWTH_RATE_TODAY,
+  growthRateToday,
   unresolvedLumpSumNote,
   wealthScoreTier,
   withHsaCoverage,
 } from "@/lib/config/display-labels";
+import {
+  BLENDED_RETURN_TILE,
+  blendedReturnRow,
+} from "@/lib/config/display-labels/simulation";
+import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {
   efundNeedKind,
@@ -152,6 +159,33 @@ describe("efundNeededLabel", () => {
     expect(efundNeedKind(0.01)).toBe("short");
     expect(efundNeededLabel(2_500)).toBe("$2,500.00");
     expect(efundNeededLabel(2_500, true)).toBe("$2,500.00 remaining");
+  });
+});
+
+describe("the Simulation's blended return says it is today's", () => {
+  it("reads one label and meaning on the row, the tile and the chat", () => {
+    const row = blendedReturnRow({
+      blendedMedianRate: 0.07,
+      returnCentre: "table",
+    });
+    expect(row.label).toBe(GROWTH_RATE_TODAY.label);
+    expect(row.label).toMatch(/today/i);
+    expect(row.tip).toContain(GROWTH_RATE_TODAY.means);
+    expect(BLENDED_RETURN_TILE.caption).toMatch(/today/i);
+    expect(BLENDED_RETURN_TILE.tipHead).toContain(GROWTH_RATE_TODAY.means);
+    expect(BLENDED_RETURN_TILE.caption).toBe(growthRateToday);
+    expect(growthRateToday).toBe(GROWTH_RATE_TODAY.label.toLowerCase());
+    expect(Object.keys(PLAN_SETTINGS_MEANINGS.blendedReturn).sort()).toEqual([
+      "calculation",
+      "label",
+      "means",
+    ]);
+    expect(PLAN_SETTINGS_MEANINGS.blendedReturn.label).toBe(
+      GROWTH_RATE_TODAY.label,
+    );
+    expect(PLAN_SETTINGS_MEANINGS.blendedReturn.means).toBe(
+      GROWTH_RATE_TODAY.means,
+    );
   });
 });
 
