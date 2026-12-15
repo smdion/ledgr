@@ -25,7 +25,7 @@ export const NET_WORTH_MEANINGS = {
   },
   changePercent: {
     label: "Change %",
-    means: `That change as a fraction of the size of the year before's net worth (its absolute value). Absent for the first year, or when that net worth was 0. ${OF_ROW}`,
+    means: `That change as a fraction of the size of the year before's net worth (its absolute value). Absent for the first year, or when that net worth was zero. ${OF_ROW}`,
     calculation: "HH-21",
   },
   changeToLatest: {

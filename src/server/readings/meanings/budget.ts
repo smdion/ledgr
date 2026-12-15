@@ -58,7 +58,7 @@ export const BUDGET_MEANINGS = {
   annualTotal: {
     label: "Budget for the year",
     means:
-      "The active column's monthly total times twelve. The row names the Budget profile.",
+      "The active column's monthly total times the months in a year. The row names the Budget profile.",
     calculation: "HH-27",
   },
   annualTotalByMonths: {
@@ -70,7 +70,7 @@ export const BUDGET_MEANINGS = {
   netMonthlyIncome: {
     label: "Monthly take-home for the budget",
     means:
-      "Take-home from regular checks only, no bonus, counted as each job's budget checks a month (for a biweekly job the budget's setting, such as two, not a year's checks over twelve months). With a bonus or extra checks, twelve times this understates the year's take-home.",
+      "Take-home from regular checks only, no bonus. Each job's take-home per check times its budget checks a month. It is not a year's checks spread over the months. With a bonus or extra checks, a year of this understates the year's take-home.",
     calculation: "PAY-30",
   },
 } satisfies Record<string, Meaning>;

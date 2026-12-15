@@ -151,7 +151,7 @@ export const EFUND_MEANINGS = {
   accessibleNow: {
     label: "Accessible now",
     means:
-      "The part of Retirement money that can come out today without the early-withdrawal penalty, as Tax Buckets counts it (such as Roth contributions or a plan the Rule of 55 frees). Income tax can still apply.",
+      "The part of Retirement money that can come out today without the early-withdrawal penalty, as Tax Buckets counts it. Examples are Roth contributions, or a workplace plan's money freed by leaving the job in or after the year of the age the law sets. Income tax can still apply.",
     calculation: "RET-19",
   },
   locked: {

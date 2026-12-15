@@ -74,7 +74,7 @@ export const ASSET_MIX_MEANINGS = {
   unvalued: {
     label: "Holdings with no value",
     means:
-      "Counted holdings with no price and no reported value: left out of every figure here, never counted as $0.",
+      "Counted holdings with no price and no reported value: left out of every figure here, never counted as zero.",
     calculation: ROW,
   },
   valuedFrom: {
@@ -90,7 +90,7 @@ export const ASSET_MIX_MEANINGS = {
   row: {
     label: "Row",
     means:
-      "A row of Benchmarks' card: a fund category, or an asset class that takes several categories (named asset class 1, 2 and so on; the notes name them).",
+      "A row of Benchmarks' card: a fund category, or an asset class that takes several categories. Each class is named asset class and its number; the notes give each name.",
     calculation: ROW,
   },
   rowValue: {

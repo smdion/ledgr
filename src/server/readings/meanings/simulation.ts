@@ -21,7 +21,7 @@ export const SIMULATION_MEANINGS = {
   failureYear: {
     label: "Failing trials fail around",
     means:
-      "The median year the Simulation's failing trials first can't fund spending; absent when fewer than one trial in twenty fails.",
+      "The median year the Simulation's failing trials first can't fund spending; absent when fewer than a twentieth of the trials fail.",
     calculation: "SIM-09",
   },
   failureReason: {
