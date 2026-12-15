@@ -9,7 +9,7 @@ export type PresetMultipliersProps = {
 export function PresetMultipliers({ inputs }: PresetMultipliersProps) {
   // Centred on the household's table, the multiplier shapes only the swing, not the centre.
   const returnMultiplier =
-    inputs.returnCentre === "table"
+    inputs.growth === "table"
       ? "swing only while centred"
       : `${inputs.returnMultiplier.toFixed(2)}×`;
   return inputs.preset === "custom" ? null : (

@@ -29,12 +29,12 @@ import {
   COMPOSITION_BUCKET_VALUES,
   type CompositionBucket,
 } from "@/lib/config/enum-values";
-import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import {
   yearReturnRanges,
   type YearReturnRangesMissing,
 } from "@/lib/pure/simulation/year-return-range";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
+import { loadActiveGrowthModel } from "@/server/services/simulation/growth-model";
 import { effectiveFacts } from "@/lib/pure/investments/fund-facts";
 import {
   dailyWeightsByAccount,
@@ -140,18 +140,13 @@ async function matchedMixBenchmark(
 
 export const investmentComparisonRouter = createTRPCRouter({
   /** The range of one year's return the Simulation expects for each year,
-   *  at the primary person's age that year on the chosen preset's glide path —
-   *  today's assumptions, not what was known then. */
+   *  at the primary person's age that year on the active Retirement Profile's
+   *  glide path — today's assumptions, not what was known then. */
   computeYearReturnRanges: portfolioProcedure
-    .input(
-      z.object({
-        preset: z.enum(SIMULATION_PRESET_KEYS),
-        years: z.array(zYear).max(100),
-      }),
-    )
+    .input(z.object({ years: z.array(zYear).max(100) }))
     .query(async ({ ctx, input }) => {
       const [simulation, person] = await Promise.all([
-        buildSimulationInputs(ctx.db, input.preset),
+        loadActiveGrowthModel(ctx.db).then(simulationInputsOf),
         getMarkedPrimaryPerson(ctx.db),
       ]);
       const none = (notConfigured: YearReturnRangesMissing) => ({
@@ -160,7 +155,6 @@ export const investmentComparisonRouter = createTRPCRouter({
         notConfigured,
       });
       if (simulation.notConfigured) return none(simulation.notConfigured);
-      if (!simulation.preset) return none("no_presets");
       if (!person) return none("no_primary_person");
       const birthYear = calendarYear(person.dateOfBirth);
       const ranges = yearReturnRanges({

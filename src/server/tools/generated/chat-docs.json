@@ -1913,7 +1913,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The ranges cover past years only (Investments), before the return table's first age, so they stay on the preset's own returns and are not centred (SIM-28)"
+        "gaps": "The ranges cover past years only (Investments), before the return table's first age, so they stay on the asset classes' own returns and are not centred (SIM-28)"
       },
       {
         "id": "SIM-18",

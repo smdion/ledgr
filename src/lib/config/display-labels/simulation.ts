@@ -1,7 +1,7 @@
 // The Simulation panel's rows, apart from the display-labels index so the pages without the
 // panel don't bundle them.
 import type { DollarBasis } from "@/lib/config/enum-values";
-import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
+import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { formatPercent } from "@/lib/utils/percent";
 import {
   FIXED_RETURN_PLAN,
@@ -36,10 +36,10 @@ export const OUTCOME_DISTRIBUTION = {
  *  are fractions). */
 export const blendedReturnRow = (run: {
   blendedMedianRate: number;
-  returnCentre: SimulationReturnCentre;
+  growth: GrowthChoice;
 }) => ({
   label: GROWTH_RATE_TODAY.label,
-  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${run.returnCentre === "table" ? " Centred on your return table, so a typical run compounds at its rate, as the fixed-return plan does. Every asset class moves by the same amount, which changes with age." : ""}`,
+  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${run.growth === "table" ? " Centred on your return table, so a typical run compounds at its rate, as the fixed-return plan does. Every asset class moves by the same amount, which changes with age." : ""}`,
 });
 
 /** The Simulation card's return tile: the caption under the figure and the tip's two ends around

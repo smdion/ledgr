@@ -13,6 +13,7 @@ import {
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
+import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import type { PlanYears } from "@/lib/pure/household/household-timeline";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type {
@@ -213,6 +214,11 @@ export async function loadGrowthModel(
     ),
     unreadable: pick.unreadable,
   };
+}
+
+/** The active Retirement Profile's growth model: the one Benchmarks and Investments read. */
+export async function loadActiveGrowthModel(db: Db): Promise<GrowthModel> {
+  return loadGrowthModel(db, await resolveRetirementProfileId(db));
 }
 
 /**

@@ -752,7 +752,7 @@ describe("projection router — computeSimulation", () => {
       setProfileGrowth(db, { glidePath: "default" });
       const response = await caller.projection.computeSimulation(run);
       const shown = response.simulationInputs!;
-      expect(shown.returnCentre).toBe("table");
+      expect(shown.growth).toBe("table");
       expect(shown.blendedMedianRate).toBeCloseTo(0.07, 6);
       const retired =
         response.result!.deterministicProjection.projectionByYear.filter(
@@ -762,7 +762,7 @@ describe("projection router — computeSimulation", () => {
       // Its glide path's own rate, once chosen, moves the trials off the table.
       setProfileGrowth(db, { growth: "mix" });
       const uncentred = await caller.projection.computeSimulation(run);
-      expect(uncentred.simulationInputs!.returnCentre).toBe("preset");
+      expect(uncentred.simulationInputs!.growth).toBe("mix");
       expect(uncentred.simulationInputs!.blendedReturn).not.toBeCloseTo(
         shown.blendedReturn,
         3,
@@ -2015,11 +2015,11 @@ describe("projection router — MC edge cases", () => {
   it("every shipped preset can run", async () => {
     const { rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      const { buildSimulationInputs } =
-        await import("@/server/services/simulation/mc-inputs");
+      const { loadGrowthModel } =
+        await import("@/server/services/simulation/growth-model");
       for (const key of ["aggressive", "default", "conservative"] as const)
         expect(
-          (await buildSimulationInputs(rawDb, key)).notConfigured,
+          (await loadGrowthModel(rawDb, null, key)).notConfigured,
           key,
         ).toBeNull();
     } finally {

@@ -11,7 +11,7 @@ import * as sqlite from "@/lib/db/schema-sqlite";
 import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
 import { applyAssetClassOverrides } from "@/server/services/simulation/household-assumptions";
 import { loadGrowthModel } from "@/server/services/simulation/growth-model";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 
@@ -84,7 +84,9 @@ describe("glide paths by key", () => {
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.6);
     expect([p.returnClampMin, p.returnClampMax]).toEqual([-0.5, 1]);
-    const inputs = await buildSimulationInputs(ctx.rawDb, "default");
+    const inputs = simulationInputsOf(
+      await loadGrowthModel(ctx.rawDb, null, "default"),
+    );
     const s = inputs.mcAssetClasses.find((c) => c.id === stocks)!;
     expect(s).toMatchObject({ meanReturn: 0.07, stdDev: 0.15 });
     expect(inputs.effectiveInflationRisk.stdDev).toBe(0.012);

@@ -3,7 +3,7 @@
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { GROWTH_RATE_TODAY, RAISE_WORDS } from "@/lib/config/display-labels";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
-import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
+import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import type { Meaning } from "@/server/tools/figures";
 
 const TODAY = "Deflated by the plan's inflation as the Retirement page does.";
@@ -109,17 +109,17 @@ export const PLAN_SETTINGS_MEANINGS = {
     glossary: "QSS",
     calculation: "TAX-24",
   },
-  preset: {
-    label: "Simulation preset",
+  glidePath: {
+    label: "Glide path",
     means:
-      "The Simulation's preset: how its asset classes' returns and volatility are set. Custom is the household's own values.",
+      "The active Retirement Profile's glide path: the mix by age the Simulation runs on. Custom is the profile's own mix. Every glide path runs the household's one set of asset-class figures.",
     calculation: "SIM-16",
   },
-  returnCentre: {
-    label: "Simulation returns",
+  growth: {
+    label: "Growth",
     means:
-      "What a typical Simulation run compounds at. Your table: the return table's rate at each age, as the fixed-return plan does, with the preset setting only how much returns swing. Preset's: the preset's own asset-class returns.",
-    calculation: "SIM-28",
+      "What the profile grows at. Fixed rates: the return table's rate at each age, which a typical Simulation run also compounds at. From your glide path: the mix's own median compounding rate.",
+    calculation: "SIM-31",
   },
   mixWeight: {
     label: "Current allocation",
@@ -171,10 +171,10 @@ export const PLAN_SETTINGS_MEANINGS = {
   },
 } satisfies Record<string, Meaning>;
 
-/** The two choices as the Retirement page's Returns control names them. */
-export const RETURN_CENTRE_LABELS: Record<SimulationReturnCentre, string> = {
-  table: "Your table",
-  preset: "Preset's",
+/** The two growth choices, as the design names them. */
+export const GROWTH_LABELS: Record<GrowthChoice, string> = {
+  table: "Fixed rates (your table)",
+  mix: "From your glide path",
 };
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {

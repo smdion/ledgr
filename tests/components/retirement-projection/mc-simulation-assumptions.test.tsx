@@ -58,7 +58,7 @@ function baseInputs(
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],
     preset: "default",
-    returnCentre: "preset",
+    growth: "mix",
     presetLabel: "Default",
     presetDescription: "Baseline assumptions",
     blendedReturn: 0.08,

@@ -32,8 +32,7 @@ import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { getMarkedPrimaryPerson } from "@/server/data/people";
-import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
-import { loadGrowthModel } from "@/server/services/simulation/growth-model";
+import { loadActiveGrowthModel } from "@/server/services/simulation/growth-model";
 import type { Db } from "@/lib/db";
 
 /**
@@ -61,7 +60,7 @@ async function loadBucketLinks(
 async function targetByAssetClass(db: Db, asOf: Date) {
   const [person, model] = await Promise.all([
     getMarkedPrimaryPerson(db),
-    resolveRetirementProfileId(db).then((id) => loadGrowthModel(db, id)),
+    loadActiveGrowthModel(db),
   ]);
   const pick = {
     key: model.glidePath,

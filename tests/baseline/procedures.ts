@@ -389,7 +389,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   },
   {
     path: "investments.computeYearReturnRanges",
-    input: () => ({ preset: "default", years: [2026, 2030, 2040] }),
+    input: () => ({ years: [2026, 2030, 2040] }),
   },
   { path: "investments.computeComparison", input: none },
   { path: "investments.getSimulationGlidePaths" },

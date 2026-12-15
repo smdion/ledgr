@@ -144,7 +144,7 @@ describe("one primary person", () => {
   });
 
   it("with two stored primaries, the holdings target and the return ranges read the lowest id's age", async () => {
-    const input = { preset: "default" as const, years: [2030, 2050] };
+    const input = { years: [2030, 2050] };
     const annOnly = {
       holdings: (await t.caller.investments.getHoldingsOverview()).age,
       ranges: await t.caller.investments.computeYearReturnRanges(input),

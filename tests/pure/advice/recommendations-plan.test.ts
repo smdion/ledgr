@@ -8,8 +8,8 @@ type Simulation = NonNullable<PlanSettingsReading["simulation"]>;
 
 const year = (y: number) => ({ year: y, ages: [], label: String(y) });
 const simulation = (over: Partial<Simulation> = {}): Simulation => ({
-  presetLabel: "Default",
-  returnCentre: "table",
+  glidePathLabel: "Moderate",
+  growth: "table",
   mix: [],
   blendedReturn: 0.07,
   blendedVolatility: 0.12,

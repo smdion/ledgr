@@ -380,7 +380,6 @@ export const PAGES: ManifestPage[] = [
     calls: [
       call("investments.computeComparison", none),
       call("investments.computeYearReturnRanges", ({ year }) => ({
-        preset: "default",
         years: [year, year + 4, year + 14],
       })),
       call("investments.getSimulationGlidePaths"),

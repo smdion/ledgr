@@ -1,6 +1,4 @@
-import type { GlidePathKey } from "@/lib/constants/glide-path";
-import type { Db } from "@/lib/db";
-import { loadGrowthModel, type GrowthModel } from "./growth-model";
+import type { GrowthModel } from "./growth-model";
 import { presetOf } from "./simulation-preset";
 
 /**
@@ -20,9 +18,4 @@ export function simulationInputsOf(model: GrowthModel) {
     /** The saved inflation spread; null if none saved. */
     savedInflationOverrides: model.savedInflationOverrides,
   };
-}
-
-/** The inputs under a glide path shown by its key (Moderate when none), on the return table. */
-export async function buildSimulationInputs(db: Db, key?: GlidePathKey) {
-  return simulationInputsOf(await loadGrowthModel(db, null, key ?? "default"));
 }

@@ -17,7 +17,6 @@ import {
   YAxis,
 } from "recharts";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
 import { useYearReturnRanges } from "./use-year-return-ranges";
 import { Card } from "@/components/ui/card";
 import {
@@ -120,11 +119,10 @@ export function ComparisonSection() {
   );
 
   // What the Simulation expects of a single year, for the years shown.
-  const [simulationPreset] = useSimulationPreset();
   const fullYears = (data?.years ?? [])
     .filter((y) => !y.partial)
     .map((y) => y.year);
-  const plan = useYearReturnRanges(simulationPreset, fullYears);
+  const plan = useYearReturnRanges(fullYears);
 
   if (isLoading || !data) {
     return (

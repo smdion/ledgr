@@ -2,7 +2,6 @@ import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type {
   decumulationDefaultsInputSchema,
   decumulationOverrideArraySchema,
@@ -145,7 +144,6 @@ export async function computeMonteCarloProjection(
   // the table, as the fixed-return line does. On the mix the line compounds at the mix's
   // median rate (portfolioMedianRate), so it tracks the trials' median.
   const centred = model.growth === "table";
-  const returnCentre: SimulationReturnCentre = centred ? "table" : "preset";
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
@@ -256,7 +254,8 @@ export async function computeMonteCarloProjection(
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,
-      returnCentre,
+      /** What the profile grows at; on the return table the trials centre on it. */
+      growth: model.growth,
       presetLabel: model.label,
       presetDescription:
         model.description ??

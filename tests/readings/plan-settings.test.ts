@@ -71,7 +71,7 @@ const baseline = {
 const peek: PlanSettingsPeek = {
   inputs: {
     presetLabel: "Conservative",
-    returnCentre: "table",
+    growth: "table",
     assetClasses: [
       { id: 1, name: "Stocks" },
       { id: 2, name: "Bonds" },
@@ -147,8 +147,10 @@ describe("plan_settings meets the reading contract", () => {
     expect(k["planSettings.filingStatus"]?.[0]?.display).toBe(
       "Married filing jointly",
     );
-    expect(k["planSettings.preset"]?.[0]?.display).toBe("Conservative");
-    expect(k["planSettings.returnCentre"]?.[0]?.display).toBe("Your table");
+    expect(k["planSettings.glidePath"]?.[0]?.display).toBe("Conservative");
+    expect(k["planSettings.growth"]?.[0]?.display).toBe(
+      "Fixed rates (your table)",
+    );
     expect(k["planSettings.mixWeight"]).toMatchObject([
       { display: "60%", row: { untrusted: "Stocks" } },
       { display: "40%", row: { untrusted: "Bonds" } },

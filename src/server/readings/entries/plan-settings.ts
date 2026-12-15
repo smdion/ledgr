@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import {
   PLAN_SETTINGS_MEANINGS as M,
-  RETURN_CENTRE_LABELS,
+  GROWTH_LABELS,
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
@@ -71,8 +71,8 @@ const SPECS = {
     dollars: { today: true },
   }),
   budgetYearOneNominal: fixed(M.retirementBudgetYear1Nominal),
-  preset: simulated(M.preset),
-  returnCentre: simulated(M.returnCentre),
+  glidePath: simulated(M.glidePath),
+  growth: simulated(M.growth),
   mixWeight: simulated(M.mixWeight),
   blendedReturn: simulated(M.blendedReturn),
   blendedVolatility: simulated(M.blendedVolatility),
@@ -194,8 +194,8 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
     basis: "simulation",
     leads: false,
     figures: [
-      f.text("preset", ledgr(s.presetLabel)),
-      f.text("returnCentre", ledgr(RETURN_CENTRE_LABELS[s.returnCentre])),
+      f.text("glidePath", ledgr(s.glidePathLabel)),
+      f.text("growth", ledgr(GROWTH_LABELS[s.growth])),
       ...s.mix.map((c) =>
         f.rate("mixWeight", c.weight, { row: untrusted(c.name, LABEL_LIMIT) }),
       ),

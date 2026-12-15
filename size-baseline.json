@@ -435,8 +435,8 @@
     "src/server/services/projection/relocation-projection.ts": 356,
     "src/server/services/projection/strategy-analysis.ts": 573,
     "src/server/services/savings/summary.ts": 329,
-    "src/server/services/simulation/mc-inputs.ts": 28,
-    "src/server/services/simulation/monte-carlo-projection.ts": 286,
+    "src/server/services/simulation/mc-inputs.ts": 21,
+    "src/server/services/simulation/monte-carlo-projection.ts": 285,
     "src/server/services/simulation/simulation-engine-input.ts": 35,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -613,7 +613,7 @@
       "JobsSettings": 176
     },
     "src/components/investments/comparison-section.tsx": {
-      "ComparisonSection": 279
+      "ComparisonSection": 278
     },
     "src/components/investments/glide-path-chart.tsx": {
       "GlidePathChart": 185
