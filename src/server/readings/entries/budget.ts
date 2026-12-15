@@ -20,7 +20,7 @@ import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 
 const SHOWN_ON = { page: "Budget", card: "Budget" };
 
-const SCOPE = "The active Budget profile's spending, today's dollars";
+const SCOPE = "The active Budget profile's spending";
 const spec = (
   meaning: Meaning,
   dollars: FigureSpec["dollars"] = { today: true },
