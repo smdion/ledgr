@@ -295,6 +295,8 @@ function figureBuilder<Name extends string>(
     },
     age: add<number>("age", String),
     count: add<number>("count", (v) => formatNumber(v)),
+    /** A count with any decimals kept, as the page writes it (the budget's checks a month). */
+    countAsSet: add<number>("count", String),
     /** A multiplier to two decimals at most, as the strategy settings write it ("1.5x"). */
     multiplier: add<number>("count", (v) => `${Math.round(v * 100) / 100}x`),
     /** A YYYY-MM-DD day. */

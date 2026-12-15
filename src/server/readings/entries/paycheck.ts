@@ -57,6 +57,8 @@ const SPECS = {
   marginalRate: taxCard(setting(P.marginalRate)),
   salary: money(M.salary),
   payFrequency: setting(M.payFrequency),
+  checksPerYear: setting(M.checksPerYear),
+  budgetChecksPerMonth: setting(M.budgetChecksPerMonth),
   nextPayDate: setting(M.nextPayDate),
   gross: money(M.gross),
   preTaxDeduction: money(M.preTaxDeduction),
@@ -80,8 +82,13 @@ type Reading = QueryOutput<"projection.readings.getPaycheck">;
 type F = FigureBuilder<keyof typeof SPECS>;
 type Person = Reading["people"][number];
 
-/** One check's figures: gross, each deduction under its name, withholding, take-home. */
-function perCheck(f: F, check: NonNullable<Person["paycheck"]>): FigureId[] {
+/** One check's figures: how often, gross, each deduction under its name, withholding,
+ *  take-home. `budgetChecks` is how many a month the budget counts. */
+function perCheck(
+  f: F,
+  check: NonNullable<Person["paycheck"]>,
+  budgetChecks: number,
+): FigureId[] {
   const deductions = (
     name: "preTaxDeduction" | "postTaxDeduction",
     lines: readonly { name: string; amount: number }[],
@@ -93,6 +100,8 @@ function perCheck(f: F, check: NonNullable<Person["paycheck"]>): FigureId[] {
     );
   return [
     f.text("payFrequency", ledgr(check.payFrequencyLabel)),
+    f.count("checksPerYear", check.periodsPerYear),
+    f.countAsSet("budgetChecksPerMonth", budgetChecks),
     f.money("gross", check.gross),
     ...deductions("preTaxDeduction", check.preTaxDeductions),
     f.money("federalWithholding", check.federalWithholding),
@@ -168,7 +177,7 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
     const own = contributions.people.find((c) => c.personId === p.person.id);
     return f.within("person", untrusted(p.person.name, LABEL_LIMIT), () => [
       f.money("salary", p.salary),
-      ...(p.paycheck ? perCheck(f, p.paycheck) : []),
+      ...(p.paycheck ? perCheck(f, p.paycheck, p.budgetPerMonth) : []),
       ...year(f, p),
       ...(own ? personContributions(f, own) : []),
     ]);

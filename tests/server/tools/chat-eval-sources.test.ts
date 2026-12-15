@@ -97,4 +97,18 @@ describe("chat eval: page figures pass", { timeout: 120_000 }, () => {
     const now = worth.first("netWorthHistory.netWorth", "2026");
     expect(worth.problems(`Your net worth in 2026 is ${now}.`)).toEqual([]);
   });
+
+  it("take-home: each job's checks a year and the budget's checks a month", async () => {
+    const { first, problems } = await question("take-home", [
+      { name: "paycheck" },
+      { name: "budget" },
+    ]);
+    const perCheck = first("paycheck.netPay");
+    const month = first("budget.netMonthlyIncome");
+    expect(
+      problems(
+        `Alex is paid 26 checks a year, ${perCheck} each. The budget counts 2 checks a month: ${month}.`,
+      ),
+    ).toEqual([]);
+  });
 });

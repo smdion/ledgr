@@ -88,6 +88,18 @@ export const PERSON_MEANINGS = {
     means: "How often the current job pays a regular check.",
     calculation: "PAY-23",
   },
+  checksPerYear: {
+    label: "Checks a year",
+    means:
+      "How many regular checks the current job pays this tax year, as the Paycheck page writes it beside the pay frequency.",
+    calculation: "PAY-23",
+  },
+  budgetChecksPerMonth: {
+    label: "Budget checks a month",
+    means:
+      "How many of this job's regular checks the Budget counts in a month: the Paycheck page's budget setting, else the pay frequency's usual count. The Budget's monthly take-home counts this many checks.",
+    calculation: "PAY-30",
+  },
   nextPayDate: {
     label: "Next pay date",
     means: "The current job's next regular payday.",
