@@ -9,7 +9,10 @@ import {
 } from "@/lib/config/simulation-bar";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { assessPlan, dominantFailureReason } from "./plan-outcome";
@@ -37,7 +40,7 @@ export type PlanVerdictBaseline = { notes?: readonly string[] } & (
       result: Pick<ProjectionResult, "projectionByYear">;
       perPersonSettings: readonly PlanPerson[];
     }
-  | { result: null; notConfigured?: "no_return_rate" }
+  | { result: null; notConfigured?: ProjectionNotConfigured }
 );
 
 type VerdictKind = keyof typeof PLAN_VERDICT_SENTENCES;

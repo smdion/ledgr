@@ -17,7 +17,10 @@ import {
   type PlanPerson,
   type PlanYear,
 } from "@/lib/utils/plan-year";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 
 /** A plan age as its year with every person's age; `label` is "2035 (Alex 48, Sam 44)". */
 export type CoastFireWhen = PlanYear;
@@ -28,7 +31,7 @@ export type CoastFireBaselineRun = {
   answer: {
     result: CoastFireResult | null;
     notes: string[];
-    notConfigured?: "no_return_rate";
+    notConfigured?: ProjectionNotConfigured;
   };
   plan?: {
     asOf: { year: number; age: number };

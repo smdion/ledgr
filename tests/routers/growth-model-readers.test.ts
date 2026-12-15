@@ -69,6 +69,8 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         filingStatus: "MFJ",
       })
       .run();
+    // The one table row these cases read: PostgreSQL's test database holds the shipped rows.
+    db.delete(schema.returnRateTable).run();
     db.insert(schema.returnRateTable)
       .values({ age: 35, rateOfReturn: "0.07" })
       .run();
@@ -194,7 +196,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       .run();
     const payload = await payloadOf(copy!.id);
     expect(payload.growthModel.mixIssue).toBe("no_rows");
-    expect(payload.notConfigured).toBe("no_return_rate");
+    expect(payload.notConfigured).toBe("mix_not_set_up");
     expect(payload.relevantReturnRates).toEqual([]);
   });
 

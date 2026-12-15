@@ -16,7 +16,10 @@ import {
   clampInflationRate,
   clampPostRetirementRaise,
 } from "@/lib/pure/simulation/inflation-rate";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
@@ -58,7 +61,7 @@ export type PlanSettingsBaseline = {
         schedule: readonly { age: number; rate: number }[];
       };
     }
-  | { result: null; notConfigured?: "no_return_rate" }
+  | { result: null; notConfigured?: ProjectionNotConfigured }
 );
 
 /** The Simulation's inputs, present whenever it is set up, run or not, and its cached run. */

@@ -1,10 +1,14 @@
 /**
- * The Simulation's not-configured messages: one for each reason, each saying the
- * simulation can't run.
- * Covers: SIMULATION_NOT_CONFIGURED_MESSAGE.
+ * The not-configured messages: one for each reason a Simulation or a projection can't run.
+ * Covers: SIMULATION_NOT_CONFIGURED_MESSAGE, PROJECTION_NOT_CONFIGURED_MESSAGE,
+ * isProjectionNotConfigured.
  */
 import { describe, it, expect } from "vitest";
-import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
+import {
+  PROJECTION_NOT_CONFIGURED_MESSAGE,
+  SIMULATION_NOT_CONFIGURED_MESSAGE,
+  isProjectionNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 
 describe("SIMULATION_NOT_CONFIGURED_MESSAGE", () => {
   it("names each reason a Simulation can't run", () => {
@@ -20,5 +24,28 @@ describe("SIMULATION_NOT_CONFIGURED_MESSAGE", () => {
   it("tells the household the simulation can't run", () => {
     for (const message of Object.values(SIMULATION_NOT_CONFIGURED_MESSAGE))
       expect(message).toMatch(/can't run\.$/);
+  });
+});
+
+describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
+  it("names each reason a projection can't run, and only those are the projection's", () => {
+    expect(Object.keys(PROJECTION_NOT_CONFIGURED_MESSAGE).sort()).toEqual([
+      "mix_not_set_up",
+      "no_return_rate",
+    ]);
+    expect(isProjectionNotConfigured("mix_not_set_up")).toBe(true);
+    expect(isProjectionNotConfigured("no_return_rate")).toBe(true);
+    expect(isProjectionNotConfigured("no_glide_path")).toBe(false);
+    expect(isProjectionNotConfigured("toString")).toBe(false);
+    expect(isProjectionNotConfigured(null)).toBe(false);
+  });
+
+  it("tells the household why projections can't run", () => {
+    expect(PROJECTION_NOT_CONFIGURED_MESSAGE.mix_not_set_up).toMatch(
+      /glide path.*can't run\.$/,
+    );
+    expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate).toMatch(
+      /^Set a return rate first/,
+    );
   });
 });

@@ -15,7 +15,10 @@ import {
   toTodaysDollars,
 } from "@/lib/pure/simulation/dollars";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 import {
   planYear,
   type PlanPerson,
@@ -35,7 +38,7 @@ export type YearDetailBaseline = { notes?: readonly string[] } & (
       perPersonSettings: NonNullable<Plan["perPersonSettings"]> &
         readonly PlanPerson[];
     }
-  | { result: null; notConfigured?: "no_return_rate" }
+  | { result: null; notConfigured?: ProjectionNotConfigured }
 );
 
 /** The Simulation's cached run for the plan's input, or a null result when none is cached or

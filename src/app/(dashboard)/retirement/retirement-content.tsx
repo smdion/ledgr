@@ -5,6 +5,7 @@
  *  expensive query before rendering this. */
 
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
+import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useSimulationChoices } from "@/lib/hooks/use-simulation-preset";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import { useState, useMemo } from "react";
@@ -249,7 +250,7 @@ export function RetirementContent() {
           </div>
         ) : comparisonData &&
           "notConfigured" in comparisonData &&
-          comparisonData.notConfigured === "no_return_rate" ? (
+          isProjectionNotConfigured(comparisonData.notConfigured) ? (
           <div className="p-4">
             <NotConfiguredNotice reason={comparisonData.notConfigured} />
           </div>

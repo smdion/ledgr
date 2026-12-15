@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { settingsHref } from "@/lib/config/settings-sections";
-import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
+import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import type { ProjectionState } from "../projection-table-types";
 
 export function EngineNotices({
@@ -16,15 +14,7 @@ export function EngineNotices({
         </div>
       )}
       {engineQuery.data && "notConfigured" in engineQuery.data && (
-        <div className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600">
-          {NO_RETURN_RATE_MESSAGE}
-          <Link
-            href={settingsHref("taxdata", "returns")}
-            className="ml-1 underline"
-          >
-            Set return rates
-          </Link>
-        </div>
+        <NotConfiguredNotice reason={engineQuery.data.notConfigured} />
       )}
     </>
   );

@@ -15,7 +15,10 @@ import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import type { PlanYears } from "@/lib/pure/household/household-timeline";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
 import { medianReturnRates } from "@/lib/pure/simulation/median-return-rates";
 import {
@@ -278,10 +281,18 @@ export function averageGrowthRate(
   return averageRateOverAges(returnRatesByAge(rates ?? []), currentAge, toAge);
 }
 
-/** The plan's rates, and whether the choice has one today (else the projection can't run). */
+/** Why a projection can't run, by the growth that has no rate today. */
+const NO_GROWTH_RATE: Record<GrowthChoice, ProjectionNotConfigured> = {
+  table: "no_return_rate",
+  mix: "mix_not_set_up",
+};
+
+/** The plan's rates, and why the projection can't run when the choice has none today. */
 export const planGrowth = (model: GrowthModel, plan: PlanYears) => ({
   rates: planGrowthRates(model, plan) ?? [],
-  ready: hasGrowthRate(model, plan),
+  notConfigured: hasGrowthRate(model, plan)
+    ? null
+    : NO_GROWTH_RATE[model.growth],
 });
 
 /** The model as the growth-model screens read it (`profileGrowthModelSchema`'s `rates` and

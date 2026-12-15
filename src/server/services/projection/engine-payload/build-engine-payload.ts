@@ -723,8 +723,8 @@ export async function buildEnginePayload(
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
     relevantReturnRates: growth.rates,
-    /** No growth rate covers the current age: projections can't run. */
-    notConfigured: growth.ready ? null : ("no_return_rate" as const),
+    /** Why projections can't run: no growth rate covers the current age. */
+    notConfigured: growth.notConfigured,
     growthModel,
     displayContribRate,
     noContribData,

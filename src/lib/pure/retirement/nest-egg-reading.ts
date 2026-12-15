@@ -9,7 +9,10 @@ import {
   toTodaysDollars,
 } from "@/lib/pure/simulation/dollars";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { baselineNestEgg, simulatedOrBaseline } from "./nest-egg-display";
@@ -26,7 +29,7 @@ export type NestEggBaseline = { notes?: readonly string[] } & (
       settings: { retirementAge: number; annualInflation: string | number };
       perPersonSettings: readonly PlanPerson[];
     }
-  | { result: null; notConfigured?: "no_return_rate" }
+  | { result: null; notConfigured?: ProjectionNotConfigured }
 );
 
 /** The Simulation's cached run for the plan's input, or a null result when none is cached or

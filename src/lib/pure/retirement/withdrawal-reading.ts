@@ -5,7 +5,10 @@
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { firstSpendingYear } from "./spending-years";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type {
+  ProjectionNotConfigured,
+  SimulationNotConfigured,
+} from "@/lib/pure/simulation/not-configured";
 import { roundToCents } from "@/lib/utils/math";
 import {
   planYear,
@@ -37,7 +40,7 @@ export type WithdrawalPeek = {
  *  run's notes (the page's own words). */
 export type WithdrawalBaseline = { notes?: readonly string[] } & (
   | { result: Projected; perPersonSettings: readonly PlanPerson[] }
-  | { result: null; notConfigured?: "no_return_rate" }
+  | { result: null; notConfigured?: ProjectionNotConfigured }
 );
 
 /**
@@ -57,7 +60,7 @@ export const simulatedSpendingOf = (run: WithdrawalRun) =>
 
 /** Why year 1 has no figure; the median of it is then missing for the same reason. */
 type NoYearOne =
-  | { absent: "notConfigured"; why: "no_return_rate" | null }
+  | { absent: "notConfigured"; why: ProjectionNotConfigured | null }
   | { absent: "noSpendingYear" };
 
 type ProjectionFigure =
