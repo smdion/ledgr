@@ -530,16 +530,13 @@ describe('answer key: "vs budget" compares delivered spending', () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: the shipped presets", () => {
-  // K16: under a preset whose return multiplier is 0 (Conservative), a
-  // class with no return override is drawn at its table mean × 0.5
-  // (`presetAssetClasses`, `simulation-preset.ts:139`, the documented
-  // fallback at :117-118). v0.9.9's typed "not configured" states cover a
-  // missing preset, asset classes or glide path, not a missing override,
-  // so nothing tells the household. The verdict's guard: every active
-  // class has an override under such a preset. In the shipped file (v0.9.9) Conservative overrides five of the six active
-  // classes; International Bonds (table 4.5%) has none, so it would draw
-  // at 4.5% × 0.5 = 2.25%, under Conservative's own US Bonds 3.5%. No
-  // glide path weights it today (a data trap).
+  // K16: the shipped file still holds a preset with a return multiplier of 0
+  // (Conservative) that overrides five of the six active classes;
+  // International Bonds has none. The Simulation no longer reads preset
+  // multipliers or overrides (every glide path runs the household's one set
+  // of asset-class figures), so nothing draws from them today. The guard
+  // below keeps the shipped data whole while those columns remain stored:
+  // every active class has an override under such a preset (a data trap).
   const presets = readSimulationPresetsFile();
   const active = presets.asset_class_params
     .filter((c) => c.is_active)

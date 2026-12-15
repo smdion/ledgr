@@ -22,7 +22,7 @@ import {
   buildCoastFireProfileSwitches,
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -57,16 +57,14 @@ export async function computeCoastFireProbe(
     runId?: string;
   },
 ) {
-  // Coast FIRE's Simulation runs on the default preset.
-  const [{ payload }, simulation] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, DEFAULT_SIMULATION.preset),
-  ]);
+  const { payload } = await prepareProjectionRun(ctx, {
+    selection: input.selection,
+    snapshotId: input.snapshotId,
+  });
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
+  // Coast FIRE's Simulation runs on the profile's glide path and its household-wide figures.
+  const simulation = simulationInputsOf(payload.growthModel);
 
   const engineInput = await prepareEngineInput(ctx, payload, input);
 
@@ -83,11 +81,11 @@ export async function computeCoastFireProbe(
     });
   }
 
-  if (simulation.notConfigured || !simulation.preset)
+  if (simulation.notConfigured)
     return {
       result: null,
       computedAt: null,
-      notConfigured: simulation.notConfigured ?? ("no_presets" as const),
+      notConfigured: simulation.notConfigured,
     };
 
   const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;

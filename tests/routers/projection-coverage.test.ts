@@ -32,7 +32,8 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import { clearSimulationPresets } from "../helpers/db-harness";
-import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
+import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
@@ -133,15 +134,43 @@ function seedCorrelations(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .run();
 }
 
-/** Seed glide path allocations (custom, not preset-bound). */
+/** The seeded mix by age: 80/20 Stocks/Bonds at 30, 40/60 from 65. */
+const SEEDED_MIX = [
+  { age: 30, assetClassId: 1, allocation: "0.80" },
+  { age: 30, assetClassId: 2, allocation: "0.20" },
+  { age: 65, assetClassId: 1, allocation: "0.40" },
+  { age: 65, assetClassId: 2, allocation: "0.60" },
+];
+
+/** Seed Moderate (the `default` system glide path, where a profile starts) holding the seeded mix. */
 function seedGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
-  db.insert(schema.glidePathAllocations)
-    .values([
-      { age: 30, assetClassId: 1, allocation: "0.80" },
-      { age: 30, assetClassId: 2, allocation: "0.20" },
-      { age: 65, assetClassId: 1, allocation: "0.40" },
-      { age: 65, assetClassId: 2, allocation: "0.60" },
-    ])
+  seedDefaultMcPreset(db);
+  const moderate = db
+    .select({ id: schema.simulationPresets.id })
+    .from(schema.simulationPresets)
+    .where(eq(schema.simulationPresets.key, "default"))
+    .get()!;
+  db.insert(schema.simulationPresetGlidePaths)
+    .values(SEEDED_MIX.map((row) => ({ presetId: moderate.id, ...row })))
+    .run();
+}
+
+/** The active Retirement Profile's glide path and growth; a profile is made first when none exists. */
+function setProfileGrowth(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  pick: { glidePath?: SimulationPresetKey; growth?: GrowthChoice },
+): number {
+  if (db.select().from(schema.retirementProfiles).all().length === 0)
+    seedFirstProfileWithRaise(db, "0");
+  db.update(schema.retirementProfiles).set(pick).run();
+  return db.select().from(schema.retirementProfiles).get()!.id;
+}
+
+/** The active profile on its own Custom glide path, holding the seeded mix. */
+function seedCustomGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
+  const profileId = setProfileGrowth(db, { glidePath: "custom" });
+  db.insert(schema.retirementProfileGlidePaths)
+    .values(SEEDED_MIX.map((row) => ({ profileId, ...row })))
     .run();
 }
 
@@ -615,17 +644,16 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("runs MC simulation with custom preset and seeded data", async () => {
+  it("runs the Simulation on the profile's own Custom glide path", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      seedGlidePath(db);
+      seedCustomGlidePath(db);
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       });
@@ -659,10 +687,9 @@ describe("projection router — computeSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
+      setProfileGrowth(db, { growth: "mix" });
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
-        returnCentre: "preset",
         taxMode: "simple",
         seed: 42,
       });
@@ -695,10 +722,9 @@ describe("projection router — computeSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
+      setProfileGrowth(db, { growth: "mix" });
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
-        returnCentre: "preset",
         taxMode: "simple",
         seed: 42,
       });
@@ -712,25 +738,19 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("centred, a typical run compounds at the household's return table, and the saved choice is the default", async () => {
+  it("on the return table, the profile's default growth, a typical run compounds at the table", async () => {
     // The table holds 7% at 35 and 5% from 65. Centred, the line runs on it, and the shown
-    // return is the preset mix moved so that its compounding rate is the table's 7% at 35.
+    // return is the glide path's mix moved so that its compounding rate is the table's 7% at 35.
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const run = {
-        numTrials: 100,
-        preset: "custom",
-        taxMode: "simple",
-        seed: 42,
-      } as const;
-      const response = await caller.projection.computeSimulation({
-        ...run,
-        returnCentre: "table",
-      });
+      const run = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
+      // A new profile: Moderate on the return table.
+      setProfileGrowth(db, { glidePath: "default" });
+      const response = await caller.projection.computeSimulation(run);
       const shown = response.simulationInputs!;
       expect(shown.returnCentre).toBe("table");
       expect(shown.blendedMedianRate).toBeCloseTo(0.07, 6);
@@ -739,14 +759,9 @@ describe("projection router — computeSimulation", () => {
           (y) => y.age >= 65,
         );
       for (const y of retired) expect(y.returnRate).toBeCloseTo(0.05, 6);
-      // Nothing saved: the same run as the explicit table.
-      const unsaved = await caller.projection.computeSimulation(run);
-      expect(unsaved.simulationInputs!.returnCentre).toBe("table");
-      expect(unsaved.result!.successRate).toBe(response.result!.successRate);
-      const uncentred = await caller.projection.computeSimulation({
-        ...run,
-        returnCentre: "preset",
-      });
+      // Its glide path's own rate, once chosen, moves the trials off the table.
+      setProfileGrowth(db, { growth: "mix" });
+      const uncentred = await caller.projection.computeSimulation(run);
       expect(uncentred.simulationInputs!.returnCentre).toBe("preset");
       expect(uncentred.simulationInputs!.blendedReturn).not.toBeCloseTo(
         shown.blendedReturn,
@@ -854,40 +869,22 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("runs a named preset from mc_presets", async () => {
+  it("runs the system glide path a profile is on, by its stored name", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-
-      // Seed a named preset in mc_presets table
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
+      setProfileGrowth(db, { glidePath: "default" });
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "default",
         seed: 42,
       });
       expect(response.result).not.toBeNull();
       expect(response.simulationInputs!.preset).toBe("default");
+      expect(response.simulationInputs!.presetLabel).toBe("Moderate");
     } finally {
       cleanup();
     }
@@ -1115,17 +1112,18 @@ describe("projection router — a reading's Simulation peek", () => {
       assert(full.result && "simulationInputs" in full);
       const peek = await caller.projection.readings.getNestEgg(input);
       expect(mcRuns.count).toBe(runsBefore + 1);
+      // The run names the glide path it ran on: Moderate, with no profile.
       expect(peek.run).toEqual({
         status: "ran",
         ranAt: full.simulationInputs.computedAt,
-        preset: "custom",
+        preset: "default",
       });
     } finally {
       cleanup();
     }
   });
 
-  it("reads the run at the household's saved preset when no preset is sent", async () => {
+  it("reads the run on the profile's glide path, whatever preset a page saved or sends", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -1139,15 +1137,14 @@ describe("projection router — a reading's Simulation peek", () => {
         })
         .run();
       const input = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
-      // The Retirement page's run at its saved preset.
       await caller.projection.computeSimulation({ ...input, preset: "custom" });
       const peek = await caller.projection.readings.getNestEgg(input);
-      expect(peek.run.status).toBe("ran");
+      expect(peek.run).toMatchObject({ status: "ran", preset: "default" });
       const atDefault = await caller.projection.readings.getNestEgg({
         ...input,
         preset: DEFAULT_SIMULATION.preset,
       });
-      expect(atDefault.run.status).not.toBe("ran");
+      expect(atDefault.run).toEqual(peek.run);
     } finally {
       cleanup();
     }
@@ -1321,7 +1318,6 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
       // Both build from usePlanEngineInput; the page adds the default
       // simulation's settings, the dashboard sends none of them.
       const plan = {
@@ -1451,8 +1447,6 @@ describe("projection router — computeStrategyComparison", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
 
       const response = await caller.projection.computeStrategyComparison();
 
@@ -1611,8 +1605,6 @@ describe("projection router — computeStrategyComparison cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
 
       await caller.projection.computeStrategyComparison();
       const before = db.select().from(schema.projectionCache).all();
@@ -2035,26 +2027,23 @@ describe("projection router — MC edge cases", () => {
     }
   });
 
-  it("a named preset the database lacks never runs Custom's mix under its name", async () => {
+  it("a profile on a system glide path the database lacks never runs another mix under its name", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
+      seedCustomGlidePath(db);
+      setProfileGrowth(db, { glidePath: "aggressive" });
       const mc = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "aggressive",
         seed: 42,
       });
       expect(mc).toMatchObject({ result: null, notConfigured: "no_presets" });
-      const comparison = await caller.projection.computeStrategyComparison({
-        preset: "aggressive",
-      });
+      const comparison = await caller.projection.computeStrategyComparison();
       expect(comparison).toMatchObject({ notConfigured: "no_presets" });
-      const analysis = await caller.projection.computeStrategyAnalysis({
-        preset: "aggressive",
-      });
+      const analysis = await caller.projection.computeStrategyAnalysis();
       expect(analysis).toMatchObject({
         baseline: null,
         notConfigured: "no_presets",
@@ -2070,11 +2059,11 @@ describe("projection router — MC edge cases", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // No glide path seeded — glidePath will be empty
+      // The profile is on Custom with no rows of its own.
+      setProfileGrowth(db, { glidePath: "custom" });
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
       });
 
@@ -2256,8 +2245,6 @@ describe("projection router — computeStrategyAnalysis", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
       seedCorrelations(db);
 
       const response = await caller.projection.computeStrategyAnalysis();
@@ -2285,8 +2272,6 @@ describe("projection router — computeStrategyAnalysis", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
       seedCorrelations(db);
 
       // Switch strategy to guyton_klinger
@@ -2482,7 +2467,6 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
       // Bonds (class 2) holds part of every age's mix.
       db.update(schema.assetClassParams)
         .set({ isActive: false })
@@ -2502,7 +2486,6 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
       // A correlation above 1: no two returns can have it.
       db.update(schema.assetClassCorrelations)
         .set({ correlation: "1.5" })
@@ -2554,31 +2537,13 @@ describe("projection router — computeCoastFireSimulation", () => {
     }
   });
 
-  it("returns a result with seeded data and a default MC preset", async () => {
+  it("returns a result with seeded data on Moderate", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
 
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response.result).not.toBeNull();
@@ -2603,24 +2568,7 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
 
       const response = await caller.projection.computeCoastFireSimulation({
         decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
@@ -2656,24 +2604,7 @@ describe("projection router — computeCoastFireProbe", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
 
       const response = await caller.projection.computeCoastFireProbe({
         probeAge: 40,
@@ -2699,22 +2630,7 @@ describe("projection router — computeCoastFireProbe", () => {
       seedFullProjectionData(db); // retirementAge: 65
       seedAssetClasses(db);
       seedCorrelations(db);
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
+      seedDefaultMcPreset(db);
 
       await expect(
         caller.projection.computeCoastFireProbe({ probeAge: 65 }),
@@ -2746,12 +2662,13 @@ describe("projection router — computeCoastFireProbe", () => {
 // computeCoastFireSimulation — persistent projection cache
 // ---------------------------------------------------------------------------
 
+/** Moderate's row (the `default` key), once. */
 function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
   db.insert(schema.simulationPresets)
     .values({
       key: "default",
-      label: "Default",
-      description: "Default preset for testing",
+      label: "Moderate",
+      description: "Moderate glide path for testing",
       returnMultiplier: "1.0",
       volMultiplier: "1.0",
       inflationMean: "0.025",
@@ -2762,6 +2679,7 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
       sortOrder: 0,
       isActive: true,
     })
+    .onConflictDoNothing()
     .run();
 }
 
@@ -2774,9 +2692,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       const first = await caller.projection.computeCoastFireSimulation({});
       const runsAfterFirst = mcRuns.count;
@@ -2798,9 +2714,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       await caller.projection.computeCoastFireSimulation({});
       const before = db.select().from(schema.projectionCache).all();
@@ -2829,9 +2743,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       const runsBefore = mcRuns.count;
       const response = await caller.projection.computeCoastFireSimulation({
@@ -2854,9 +2766,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       const real = await caller.projection.computeCoastFireSimulation({});
       const runsAfterReal = mcRuns.count;

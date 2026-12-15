@@ -20,8 +20,10 @@ import {
   seedJob,
   seedPerformanceAccount,
   seedSnapshot,
+  seedFirstProfileWithRaise,
   viewerSession,
 } from "./setup";
+import { eq } from "drizzle-orm";
 import { salaryEntry } from "../helpers/salary-entry";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -1135,6 +1137,44 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
     expect(perAge.result!.projectionByYear).toEqual(
       sparse.result!.projectionByYear,
     );
+  });
+
+  it("grows at the active profile's growth: the table by default, its glide path's own rate when chosen", async () => {
+    const input = {
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    };
+    const noProfile = await caller.projection.computeRelocationAnalysis(input);
+    const retirementProfileId = seedFirstProfileWithRaise(db, "0.03");
+    const onTable = await caller.projection.computeRelocationAnalysis(input);
+    expect(onTable.result!.projectionByYear).toEqual(
+      noProfile.result!.projectionByYear,
+    );
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .update(schema.retirementProfiles)
+      .set({ growth: "mix" })
+      .where(eq(schema.retirementProfiles.id, retirementProfileId))
+      .run();
+    const onMix = await caller.projection.computeRelocationAnalysis(input);
+    expect(onMix.result!.projectionByYear).not.toEqual(
+      onTable.result!.projectionByYear,
+    );
+
+    // A Custom glide path with no rows: the mix can't be used, so growth from it has no rate.
+    // No analysis then, never a stand-in rate.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .update(schema.retirementProfiles)
+      .set({ glidePath: "custom" })
+      .where(eq(schema.retirementProfiles.id, retirementProfileId))
+      .run();
+    const unusable = await caller.projection.computeRelocationAnalysis(input);
+    expect(unusable.result).toBeNull();
+    expect(unusable.budgetInfo).toBeNull();
   });
 });
 

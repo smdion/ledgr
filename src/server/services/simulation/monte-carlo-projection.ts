@@ -1,21 +1,18 @@
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import type { SimulationPresetKey } from "@/lib/constants";
-import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
+import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type {
   decumulationDefaultsInputSchema,
   decumulationOverrideArraySchema,
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import {
-  loadSimulationPreset,
-  presetAssetClasses,
+  applyAssetClassOverrides,
   loadSavedAssetOverrides,
-  savedPresetKey,
-  savedReturnCentre,
-} from "@/server/services/simulation/simulation-preset";
+  loadSavedInflationOverrides,
+} from "@/server/services/simulation/household-assumptions";
 import {
   assertActiveAssetClasses,
   dbAssetClassesOf,
@@ -42,7 +39,6 @@ import {
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
 import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -54,8 +50,6 @@ export async function computeMonteCarloProjection(
   input: {
     numTrials: number;
     seed?: number;
-    preset?: SimulationPresetKey; // none: the saved one, as the Retirement page runs
-    returnCentre?: SimulationReturnCentre; // none: the saved one
     taxMode: "simple" | "advanced";
     selection?: ProfileSelection;
     assetClassOverrides?: {
@@ -74,23 +68,16 @@ export async function computeMonteCarloProjection(
     runId?: string;
   },
 ) {
-  // Fetch shared data + MC-specific tables + saved overrides in parallel
-  const [
-    { data, profiles, payload },
-    {
-      mcAssetClasses: baseSimulationAssetClasses,
-      mcCorrelations,
-      savedInflationOverrides,
-    },
-    savedAssetOverrides,
-  ] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db),
-    loadSavedAssetOverrides(ctx.db),
-  ]);
+  // The plan's payload (it holds the profile's growth model) and the saved changes, in parallel
+  const [{ profiles, payload }, savedInflationOverrides, savedAssetOverrides] =
+    await Promise.all([
+      prepareProjectionRun(ctx, {
+        selection: input.selection,
+        snapshotId: input.snapshotId,
+      }),
+      loadSavedInflationOverrides(ctx.db),
+      loadSavedAssetOverrides(ctx.db),
+    ]);
   const savedOverrides = {
     assetClassOverrides: savedAssetOverrides,
     inflationOverrides: savedInflationOverrides,
@@ -127,24 +114,20 @@ export async function computeMonteCarloProjection(
       ? toSimpleTaxMode(engineInput, payload.simpleTaxMode)
       : engineInput;
 
-  // ----- What this run's preset means (services/simulation/simulation-preset.ts) -----
-  const presetKey = input.preset ?? savedPresetKey(data.allAppSettings);
-  const preset = await loadSimulationPreset(ctx.db, presetKey);
+  // ----- The profile's glide path and growth (services/simulation/growth-model.ts) -----
+  const { growthModel: model } = payload;
+  assertActiveAssetClasses(model.dbAssetClasses, input.assetClassOverrides);
 
-  assertActiveAssetClasses(
-    baseSimulationAssetClasses,
+  const mcAssetClasses = applyAssetClassOverrides(
+    model.dbAssetClasses,
+    model.savedAssetOverrides,
     input.assetClassOverrides,
   );
-
-  const mcAssetClasses = presetAssetClasses(
-    baseSimulationAssetClasses,
-    preset,
-    input.assetClassOverrides,
-  );
-  const mcGlidePath = preset.glidePath;
+  const mcGlidePath = model.mix;
+  const mcCorrelations = model.correlations;
   // Nothing to draw returns from: say so rather than run on 0%.
   const notConfigured = simulationNotConfigured(
-    preset,
+    { found: model.found },
     mcAssetClasses,
     mcGlidePath,
     mcCorrelations,
@@ -154,17 +137,15 @@ export async function computeMonteCarloProjection(
   const effectiveInflationRisk = resolveInflationRisk({
     ui: input.inflationRisk,
     saved: savedInflationOverrides,
-    presetStdDev: preset.inflationStdDev,
   });
 
-  const { returnClampMin, returnClampMax } = preset;
+  const { returnClampMin, returnClampMax } = model;
 
-  // Centred, a typical run compounds at the household's table, as the fixed-return line does.
-  // Uncentred, that line compounds at the mix's median rate (portfolioMedianRate), so it tracks
-  // the trials' median. simInput's ages are the household's in either tax mode.
-  const returnCentre =
-    input.returnCentre ?? savedReturnCentre(data.allAppSettings);
-  const centred = returnCentre === "table";
+  // The trials centre on the growth in effect. On the return table a typical run compounds at
+  // the table, as the fixed-return line does. On the mix the line compounds at the mix's
+  // median rate (portfolioMedianRate), so it tracks the trials' median.
+  const centred = model.growth === "table";
+  const returnCentre: SimulationReturnCentre = centred ? "table" : "preset";
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
@@ -270,15 +251,16 @@ export async function computeMonteCarloProjection(
       postRetirementInflationRate: retirementSpendingGrowth(mcEngineInput),
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
-      dbAssetClasses: dbAssetClassesOf(baseSimulationAssetClasses),
+      dbAssetClasses: dbAssetClassesOf(model.dbAssetClasses),
       currentAllocation: currentAllocation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
-      preset: presetKey,
+      preset: model.glidePath,
       returnCentre,
-      presetLabel: preset.label,
+      presetLabel: model.label,
       presetDescription:
-        preset.description ?? "Raw DB values — no preset adjustments applied",
+        model.description ??
+        "Your own mix, with the household's asset-class figures",
       blendedReturn: shown.expectedReturn,
       blendedMedianRate: geometricMean(shown.expectedReturn, shown.volatility),
       blendedVol: shown.volatility,
@@ -295,8 +277,9 @@ export async function computeMonteCarloProjection(
       correlations: mcCorrelations,
       returnClampMin,
       returnClampMax,
-      returnMultiplier: preset.returnMultiplier,
-      volMultiplier: preset.volMultiplier,
+      // No glide path scales the asset-class figures any more.
+      returnMultiplier: 1,
+      volMultiplier: 1,
     },
     savedOverrides,
   };

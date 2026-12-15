@@ -26,6 +26,23 @@ export function returnRateAtAge(
   return rate;
 }
 
+/** The mean of the rates in effect at each age from `fromAge` to `toAge`, both included.
+ *  An age below the first breakpoint has no rate and is left out; null when no age has one. */
+export function averageRateOverAges(
+  breakpoints: Iterable<readonly [number, number]>,
+  fromAge: number,
+  toAge: number,
+): number | null {
+  const pairs = [...breakpoints];
+  const rates: number[] = [];
+  for (let age = fromAge; age <= toAge; age++) {
+    const rate = returnRateAtAge(pairs, age);
+    if (rate !== null) rates.push(rate);
+  }
+  if (rates.length === 0) return null;
+  return rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+}
+
 /** The engine's per-age rates (`{ label: "Age 39", rate }`) as an age → rate map: the
  *  breakpoints `returnRateAtAge` reads. A label with no number is skipped. */
 export function returnRatesByAge(

@@ -3,18 +3,36 @@
  * profile's own, and no reader keeps a hidden Moderate mix.
  */
 import "./setup-mocks";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { eq } from "drizzle-orm";
+import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
+import { and, eq } from "drizzle-orm";
 import { createTestCallerFor, seedStandardDataset } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
+import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 
-const createTestCaller = createTestCallerFor({ retirement: retirementRouter });
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
+vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
+  const { calculateMonteCarlo } =
+    await import("@/lib/pure/simulation/monte-carlo");
+  return {
+    runMonteCarloOffThread: async (
+      input: Parameters<typeof calculateMonteCarlo>[0],
+    ) =>
+      calculateMonteCarlo({
+        ...input,
+        numTrials: Math.min(input.numTrials, 5),
+      }),
+    getMonteCarloProgress: () => null,
+  };
+});
 
 describe("a profile's glide path reaches the readers of its mix", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -23,6 +41,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
   let cleanup: () => void;
   let moderateProfile: number;
   let customProfile: number;
+  let classIds: number[];
 
   beforeAll(async () => {
     const ctx = await createTestCaller();
@@ -74,7 +93,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       name: "Readers Custom",
     });
     customProfile = copy!.id;
-    const classIds = db
+    classIds = db
       .select({ id: schema.assetClassParams.id })
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))
@@ -97,6 +116,47 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       .run();
   });
   afterAll(() => cleanup());
+
+  const simulate = (retirement: number) =>
+    caller.projection.computeSimulation({
+      selection: { retirement },
+      numTrials: 100,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+    });
+
+  it("the Simulation runs on the profile's own Custom mix (the vanishing edit)", async () => {
+    const run = await simulate(customProfile);
+    const mix = run.simulationInputs!.glidePath;
+    expect(mix).toHaveLength(1);
+    expect(mix[0]!.allocations[classIds[0]!]).toBe(1);
+    expect(run.simulationInputs!.preset).toBe("custom");
+  });
+
+  it("an edit to the Custom mix reaches the next run", async () => {
+    const [first, second] = classIds as [number, number];
+    const c = schema.retirementProfileGlidePaths;
+    const setShare = (assetClassId: number, allocation: string) =>
+      db
+        .update(c)
+        .set({ allocation })
+        .where(
+          and(eq(c.profileId, customProfile), eq(c.assetClassId, assetClassId)),
+        )
+        .run();
+    setShare(first, "0.5");
+    setShare(second, "0.5");
+    const run = await simulate(customProfile);
+    expect(run.simulationInputs!.glidePath[0]!.allocations[first]).toBe(0.5);
+    setShare(first, "1");
+    setShare(second, "0");
+  });
+
+  it("another profile keeps its own pick", async () => {
+    const run = await simulate(moderateProfile);
+    expect(run.simulationInputs!.preset).toBe("default");
+    expect(run.simulationInputs!.glidePath.length).toBeGreaterThan(1);
+  });
 
   const payloadOf = async (retirementProfileId: number) =>
     (await buildEnginePayload(rawDb, await fetchRetirementData(rawDb, {}), {

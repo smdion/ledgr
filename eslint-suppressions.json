@@ -5374,7 +5374,7 @@
   },
   "src/server/services/simulation/mc-inputs.ts": {
     "ratchet/no-abbreviation": {
-      "count": 6
+      "count": 3
     }
   },
   "src/server/services/simulation/monte-carlo-projection.ts": {

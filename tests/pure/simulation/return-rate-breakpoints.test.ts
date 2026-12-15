@@ -1,8 +1,35 @@
 import { describe, it, expect } from "vitest";
 import {
+  averageRateOverAges,
   redundantReturnRateIds,
   returnRateAtAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
+
+describe("averageRateOverAges", () => {
+  const breakpoints: [number, number][] = [
+    [30, 0.08],
+    [32, 0.06],
+  ];
+
+  it("averages the rate in effect at each age, both ends included", () => {
+    // Ages 30, 31 at 8%; 32, 33 at 6%.
+    expect(averageRateOverAges(breakpoints, 30, 33)).toBeCloseTo(0.07, 10);
+  });
+
+  it("leaves out ages below the first breakpoint", () => {
+    // 28 and 29 have no rate; 30 at 8%, 32 at 6% → (0.08 + 0.08 + 0.06) / 3.
+    expect(averageRateOverAges(breakpoints, 28, 32)).toBeCloseTo(0.22 / 3, 10);
+  });
+
+  it("is null when no age has a rate", () => {
+    expect(averageRateOverAges(breakpoints, 20, 25)).toBeNull();
+    expect(averageRateOverAges([], 30, 40)).toBeNull();
+  });
+
+  it("reads one age when the range is a single year", () => {
+    expect(averageRateOverAges(breakpoints, 32, 32)).toBe(0.06);
+  });
+});
 
 describe("redundantReturnRateIds", () => {
   it("returns rows that repeat the previous breakpoint's rate", () => {

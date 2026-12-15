@@ -23,6 +23,10 @@ import {
   mixIssueOf,
   type MixIssue,
 } from "@/lib/pure/simulation/growth-model";
+import {
+  averageRateOverAges,
+  returnRatesByAge,
+} from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { firstRow } from "@/lib/utils/first-row";
@@ -53,6 +57,8 @@ export type GrowthModel = {
   growth: GrowthChoice;
   /** The pick's name as stored (`mc_presets.label`; "Custom" for Custom). */
   label: string;
+  /** The system glide path's stored description; null for Custom or a missing row. */
+  description: string | null;
   /** Custom always; a system glide path only while its row exists. */
   found: boolean;
   /** The mix by age in effect. */
@@ -104,10 +110,10 @@ export function readPick(
 async function loadSystemMix(db: Db, key: Exclude<GlidePathKey, "custom">) {
   const p = schema.simulationPresets;
   const row = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
-  if (!row) return { found: false, label: key, rows: [] };
+  if (!row) return { found: false, label: key, description: null, rows: [] };
   const g = schema.simulationPresetGlidePaths;
   const rows = await db.select().from(g).where(eq(g.presetId, row.id));
-  return { found: true, label: row.label, rows };
+  return { found: true, label: row.label, description: row.description, rows };
 }
 
 async function loadCustomMix(db: Db, profileId: number | null) {
@@ -118,11 +124,13 @@ async function loadCustomMix(db: Db, profileId: number | null) {
 
 /**
  * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
- * that names no profile, reads as Moderate on the return table.
+ * that names no profile, reads as Moderate on the return table. `previewKey` reads that glide
+ * path in place of the profile's pick (a page showing another path beside the profile's).
  */
 export async function loadGrowthModel(
   db: Db,
   profileId: number | null,
+  previewKey?: GlidePathKey,
 ): Promise<GrowthModel> {
   const r = schema.retirementProfiles;
   const [
@@ -152,11 +160,13 @@ export async function loadGrowthModel(
       .orderBy(asc(schema.returnRateTable.age)),
   ]);
   const pick = readPick(profile);
+  if (previewKey) pick.glidePath = previewKey;
   const mixRows =
     pick.glidePath === "custom"
       ? {
           found: true,
           label: "Custom",
+          description: null,
           rows: await loadCustomMix(db, profile?.id ?? null),
         }
       : await loadSystemMix(db, pick.glidePath);
@@ -176,6 +186,7 @@ export async function loadGrowthModel(
     glidePath: pick.glidePath,
     growth: pick.growth,
     label: mixRows.label,
+    description: mixRows.description,
     found: mixRows.found,
     mix,
     mixIssue: mixIssueOf(mix, new Set(dbAssetClasses.map((c) => c.id))),
@@ -247,6 +258,24 @@ export function hasGrowthRate(model: GrowthModel, plan: PlanYears): boolean {
   return model.growth === "mix"
     ? mixGrowthRates(model, plan) !== null
     : tableFloor(model, plan) !== undefined;
+}
+
+/** The mean growth rate in effect each year from today's age to `toAge`. Null when no year has
+ *  one: an empty return table, or growth from a glide path whose mix can't be used. */
+export function averageGrowthRate(
+  model: GrowthModel,
+  asOfDate: Date,
+  currentAge: number,
+  toAge: number,
+): number | null {
+  const lastYear = asOfDate.getFullYear() + toAge - currentAge;
+  const rates = planGrowthRates(model, {
+    asOfDate,
+    currentAge,
+    retirementYear: lastYear,
+    projectionEndYear: lastYear,
+  });
+  return averageRateOverAges(returnRatesByAge(rates ?? []), currentAge, toAge);
 }
 
 /** The plan's rates, and whether the choice has one today (else the projection can't run). */

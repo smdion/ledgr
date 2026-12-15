@@ -12,8 +12,8 @@ import {
   type CompositionBucket,
 } from "@/lib/config/enum-values";
 
-/** glide_path_allocations rows → the glide path, by age (the shape the
- *  Simulation's buildSimulationInputs builds from the same table). */
+/** Glide path rows (a system glide path's or a profile's Custom rows) → the glide path, by
+ *  age, as every reader of a profile's mix takes it. */
 export function glidePathFromRows(
   rows: readonly {
     age: number;

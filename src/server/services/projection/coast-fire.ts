@@ -21,7 +21,7 @@ import {
   type CoastFireAnswer,
 } from "@/lib/pure/retirement/coast-fire";
 import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -63,27 +63,24 @@ export async function computeCoastFireSimulation(
     runId?: string;
   },
 ) {
-  // Engine payload + Simulation tables in parallel, like computeSimulation
-  // but on the default preset with no overrides, for reproducibility.
-  const [{ payload }, simulation] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, DEFAULT_SIMULATION.preset),
-  ]);
+  const { payload } = await prepareProjectionRun(ctx, {
+    selection: input.selection,
+    snapshotId: input.snapshotId,
+  });
   // No return rate: the projection card says so; nothing to search.
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
+  // Like computeSimulation, on the profile's glide path but with no run changes, for reproducibility.
+  const simulation = simulationInputsOf(payload.growthModel);
 
   const engineInput = await prepareEngineInput(ctx, payload, input);
 
-  // No preset or nothing to draw returns from: a state, not a verdict.
-  if (simulation.notConfigured || !simulation.preset)
+  // Nothing to draw returns from: a state, not a verdict.
+  if (simulation.notConfigured)
     return {
       result: null,
       computedAt: null,
-      notConfigured: simulation.notConfigured ?? ("no_presets" as const),
+      notConfigured: simulation.notConfigured,
     };
 
   const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;

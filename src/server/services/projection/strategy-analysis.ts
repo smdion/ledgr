@@ -1,15 +1,10 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import {
-  compareSimulation,
-  isCentred,
-  type StrategyScope,
-} from "./strategy-compare-run";
+import { compareSimulation, type StrategyScope } from "./strategy-compare-run";
 import {
   planEndAge as planEndAgeOf,
   planRetirementAge as planRetirementAgeOf,
 } from "@/lib/pure/household/household-timeline";
-import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -37,7 +32,7 @@ import {
   buildStrategyParams,
   resolveSsStartAgeBaseline,
 } from "@/lib/pure/retirement/projection-settings";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -63,14 +58,19 @@ export async function computeStrategyComparison(
   // (D6) — a comparison without them describes a different plan.
   const settingNotes: string[] = [];
   const saved = await resolveProjectionOverrides(ctx, {}, settingNotes);
-  const [{ payload }, simulation] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input?.selection,
-      snapshotId: input?.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
-  ]);
-  const centred = isCentred(input?.returnCentre);
+  const { payload } = await prepareProjectionRun(ctx, {
+    selection: input?.selection,
+    snapshotId: input?.snapshotId,
+  });
+  if (!payload) return { strategies: [], activeStrategy: null };
+  if (payload.notConfigured)
+    return {
+      strategies: [],
+      activeStrategy: null,
+      notConfigured: payload.notConfigured,
+    };
+  const simulation = simulationInputsOf(payload.growthModel);
+  const centred = payload.growthModel.growth === "table";
   const {
     mcAssetClasses,
     mcCorrelations,
@@ -79,13 +79,6 @@ export async function computeStrategyComparison(
     preset,
     notConfigured,
   } = simulation;
-  if (!payload) return { strategies: [], activeStrategy: null };
-  if (payload.notConfigured)
-    return {
-      strategies: [],
-      activeStrategy: null,
-      notConfigured: payload.notConfigured,
-    };
 
   const { settings, distributionTaxRates, baseEngineInput, planRetirementAge } =
     payload;
@@ -143,8 +136,8 @@ export async function computeStrategyComparison(
     mcCorrelations,
     mcGlidePath,
     inflationRisk: effectiveInflationRisk,
-    returnClampMin: preset!.returnClampMin,
-    returnClampMax: preset!.returnClampMax,
+    returnClampMin: preset.returnClampMin,
+    returnClampMax: preset.returnClampMax,
     centreOnReturnRates: centred,
   });
   const cached = input?.forceRefresh
@@ -254,7 +247,7 @@ export async function computeStrategyComparison(
   const result: StrategyComparisonResult = {
     strategies: await buildStrategyResults(),
     activeStrategy,
-    presetLabel: preset!.label,
+    presetLabel: preset.label,
     notConfigured,
     retirementAge: planRetirementAge,
   };
@@ -269,16 +262,10 @@ export async function analyzeStrategy(
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
   const saved = await resolveProjectionOverrides(ctx, {});
-  const [{ profiles, data, payload }, simulation] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input?.selection,
-      snapshotId: input?.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
-  ]);
-  const { mcAssetClasses, mcCorrelations, mcGlidePath, notConfigured } =
-    simulation;
-  const centred = isCentred(input?.returnCentre);
+  const { profiles, data, payload } = await prepareProjectionRun(ctx, {
+    selection: input?.selection,
+    snapshotId: input?.snapshotId,
+  });
 
   if (!payload)
     return {
@@ -287,6 +274,10 @@ export async function analyzeStrategy(
       diagnosis: null as string | null,
       strategyLabel: "",
     };
+  const simulation = simulationInputsOf(payload.growthModel);
+  const { mcAssetClasses, mcCorrelations, mcGlidePath, notConfigured } =
+    simulation;
+  const centred = payload.growthModel.growth === "table";
 
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;

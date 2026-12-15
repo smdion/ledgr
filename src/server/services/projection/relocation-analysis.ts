@@ -9,7 +9,10 @@ import {
   loadCapHousehold,
 } from "@/server/services/contributions/caps";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
-import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
+import {
+  averageGrowthRate,
+  loadGrowthModel,
+} from "@/server/services/simulation/growth-model";
 import { asc } from "drizzle-orm";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { DEFAULT_RETURN_RATE } from "@/lib/constants";
@@ -75,7 +78,6 @@ export async function computeRelocationAnalysis(
     people,
     allJobs,
     retScenarios,
-    returnRates,
     contributionAccounts,
     snapshotData,
     allBudgetProfiles,
@@ -86,10 +88,6 @@ export async function computeRelocationAnalysis(
     getAllPeople(ctx.db),
     ctx.db.select().from(schema.jobs),
     ctx.db.select().from(schema.retirementScenarios),
-    ctx.db
-      .select()
-      .from(schema.returnRateTable)
-      .orderBy(asc(schema.returnRateTable.age)),
     getActiveContributionAccountsByType(ctx.db),
     getLatestSnapshot(ctx.db),
     ctx.db
@@ -118,6 +116,7 @@ export async function computeRelocationAnalysis(
     primaryPerson.id,
   );
   if (!settings) return { result: null, budgetInfo: null };
+  const growthModel = await loadGrowthModel(ctx.db, settings.profileId);
 
   if (allBudgetProfiles.length === 0) return { result: null, budgetInfo: null };
 
@@ -279,11 +278,6 @@ export async function computeRelocationAnalysis(
     input.relocationContributionProfileId,
   );
 
-  // Average return over the years to retirement, per year (returnRateAtAge).
-  const rateBreakpoints = returnRates.map(
-    (r) => [r.age, toNumber(r.rateOfReturn)] as const,
-  );
-  const yearRates: number[] = [];
   const profilePeople = await loadProfilePeople(ctx.db, settings);
   const household = householdPersonValues({ profilePeople, settings });
   // When the plan's withdrawals start, as the primary person's age.
@@ -292,14 +286,14 @@ export async function computeRelocationAnalysis(
     plannedYear !== null
       ? age + plannedYear - referenceDate.getFullYear()
       : household.retirementAge;
-  for (let a = age; a <= Math.max(age, retirementAge); a++) {
-    const r = returnRateAtAge(rateBreakpoints, a);
-    if (r !== null) yearRates.push(r);
-  }
-  const avgReturnRate =
-    yearRates.length > 0
-      ? yearRates.reduce((s, r) => s + r, 0) / yearRates.length
-      : DEFAULT_RETURN_RATE;
+  const avgReturnRate = averageGrowthRate(
+    growthModel,
+    referenceDate,
+    age,
+    Math.max(age, retirementAge),
+  );
+  if (avgReturnRate === null && growthModel.growth === "mix")
+    return { result: null, budgetInfo: null };
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
   const raise = raiseRateFor(primaryPerson, { profilePeople, settings });
@@ -325,7 +319,7 @@ export async function computeRelocationAnalysis(
       ? toNumber(selectedScenario.withdrawalRate)
       : toNumber(settings.withdrawalRate),
     inflationRate: toNumber(settings.annualInflation),
-    nominalReturnRate: avgReturnRate,
+    nominalReturnRate: avgReturnRate ?? DEFAULT_RETURN_RATE,
     // The household person's only; calculateRelocation doesn't read it yet.
     socialSecurityAnnual: toNumber(household.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,
