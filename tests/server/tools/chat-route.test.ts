@@ -439,7 +439,10 @@ describe("POST /api/chat answers", () => {
     expect(JSON.stringify(body)).toMatch(
       /^\{"answer":"I couldn't check my answer against Ledgr's figures/,
     );
-    expect(JSON.stringify(body)).not.toMatch(/2,[01]00/);
+    // Ledgr's own figures are listed with their labels; the model's $2,100 never is.
+    expect(JSON.stringify(body)).not.toMatch(/2,100/);
+    expect(JSON.stringify(body)).toMatch(/Essential item amount: \$2,000/);
+    expect(JSON.stringify(body)).not.toMatch(/no page sentence/);
   });
 
   it("saying an answer was cut off at the length cap", async () => {

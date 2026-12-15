@@ -13,6 +13,8 @@ export type CitableFigure = {
   /** Registry key: the only thing of a figure the log gets. */
   key: string;
   display: string;
+  /** What the figure means, as its page names it. */
+  label: string;
   short?: string;
   /** A plan-wide year; `display` is the year or a word for it ("today"). */
   planYear?: PlanYear;
@@ -21,7 +23,7 @@ export type CitableFigure = {
 
 /** A figure as the renderer writes it: a year with every person's age is a plan year. */
 export function citable(figure: Figure): CitableFigure {
-  const { id, key, display, dollars, kind, value, ages } = figure;
+  const { id, key, label, display, dollars, kind, value, ages } = figure;
   const planYear =
     kind === "year" && ages && ages.length > 0 && typeof value === "number"
       ? planYearOf(
@@ -29,7 +31,7 @@ export function citable(figure: Figure): CitableFigure {
           ages.map(({ person, age }) => ({ person: person.untrusted, age })),
         )
       : undefined;
-  return { id, key, display, dollars, ...(planYear && { planYear }) };
+  return { id, key, label, display, dollars, ...(planYear && { planYear }) };
 }
 
 /** An amount as a cite's first mention writes it: the page string and its dollars. */
@@ -203,18 +205,33 @@ const FALLBACK_INTRO =
   "I couldn't check my answer against Ledgr's figures, so here is what Ledgr shows:";
 
 /** The answer sent when a regenerated answer fails the check too: each reading's own
- *  sentence and where it is shown. Never a number the model wrote. */
+ *  sentence, or when it has none its leading answer's figures with their labels, each with
+ *  where it is shown. Never a number the model wrote. */
 export function fallbackAnswer(context: CiteContext): string {
   const byId = new Map(context.figures.map((f) => [f.id, f]));
   const mentioned: Mentioned = { years: new Set(), amounts: new Set() };
+  const say = (template: string) =>
+    render(
+      template,
+      splitParts(template, true).parts,
+      template.length,
+      byId,
+      mentioned,
+    );
   const sentences = context.readings.flatMap((r) => {
-    if (!r.pageSays) return [];
-    const { template } = r.pageSays;
-    const { parts } = splitParts(template, true);
-    const said = render(template, parts, template.length, byId, mentioned);
-    return [`${said} (${r.shownOn.page}, ${r.shownOn.card})`];
+    const where = `(${r.shownOn.page}, ${r.shownOn.card})`;
+    if (r.pageSays) return [`${say(r.pageSays.template)} ${where}`];
+    // No page sentence: the leading answer's figures, as their cites write them.
+    return r.answers
+      .filter((a) => a.leads)
+      .flatMap((a) => a.figures)
+      .flatMap((id) => {
+        // A fallback never throws: an id the context lacks is left out.
+        const figure = byId.get(id);
+        return figure ? [`${figure.label}: ${say(`{${id}}`)} ${where}`] : [];
+      });
   });
   if (sentences.length === 0)
-    return "I couldn't check my answer against Ledgr's figures, and Ledgr sent no page sentence to show instead.";
+    return "I couldn't check my answer against Ledgr's figures, and Ledgr has no figure to show instead.";
   return [FALLBACK_INTRO, ...sentences].join("\n\n");
 }

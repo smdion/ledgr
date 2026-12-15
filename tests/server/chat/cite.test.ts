@@ -17,11 +17,14 @@ const PEOPLE = [
   { name: "Sam", birthYear: 1991 },
 ];
 
+const MONEY = { display: "$52,000", dollars: { today: true as const } };
+
 const CONTEXT: CiteContext = {
   figures: [
     {
       id: "f1",
       key: "netWorth.total",
+      label: "Net worth",
       display: "$1,240,000",
       short: "$1.2 million",
       dollars: { today: true },
@@ -29,21 +32,29 @@ const CONTEXT: CiteContext = {
     {
       id: "f2",
       key: "coastFire.fixedReturns.stopYear",
+      label: "Stop year",
       display: "today",
       planYear: planYear(2026, PEOPLE),
     },
     {
       id: "f3",
       key: "coastFire.simulation.stopYear",
+      label: "Stop year",
       display: "2033",
       planYear: planYear(2033, PEOPLE),
     },
-    { id: "f4", key: "savings.rate", display: "18%" },
-    { id: "f5", key: "simulation.successRate", display: "65%" },
-    { id: "f6", key: "accounts.count", display: "12" },
+    { id: "f4", key: "savings.rate", label: "Savings rate", display: "18%" },
+    {
+      id: "f5",
+      key: "simulation.successRate",
+      label: "Success rate",
+      display: "65%",
+    },
+    { id: "f6", key: "accounts.count", label: "Accounts", display: "12" },
     {
       id: "f7",
       key: "spending.yearly",
+      label: "Spending",
       display: "$61,000",
       dollars: { yearOf: 2033 },
     },
@@ -349,5 +360,32 @@ describe("failure output", () => {
         "Contributions could stop in 2033 (Alex 46, Sam 42). (Retirement, Coast FIRE)",
     );
     expect(fallbackAnswer({ ...CONTEXT, readings: [] })).not.toMatch(/\d/);
+  });
+
+  it("lists a reading's leading figures, as their cites write them, when it has no page sentence", () => {
+    const context: CiteContext = {
+      ...CONTEXT,
+      figures: [
+        ...CONTEXT.figures,
+        { id: "f8", key: "withdrawal.year1", label: "Withdrawal", ...MONEY },
+        { id: "f9", key: "withdrawal.other", label: "Other", display: "7%" },
+      ],
+      readings: [
+        {
+          reading: "withdrawal",
+          answers: [
+            { leads: true, figures: ["f8"] },
+            { leads: false, figures: ["f9"] },
+          ],
+          shownOn: { page: "Dashboard", card: "Retirement" },
+        },
+      ],
+    };
+    const said = fallbackAnswer(context);
+    expect(said).toBe(
+      "I couldn't check my answer against Ledgr's figures, so here is what Ledgr shows:\n\n" +
+        "Withdrawal: $52,000 in today's dollars (Dashboard, Retirement)",
+    );
+    expect(said).not.toMatch(/no page sentence/);
   });
 });

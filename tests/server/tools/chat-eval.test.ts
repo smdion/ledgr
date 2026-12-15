@@ -74,6 +74,7 @@ const sent = (...displays: string[]): CiteContext => ({
   figures: displays.map((display, i) => ({
     id: `f${i + 1}`,
     key: `sample.figure${i + 1}`,
+    label: `Sample ${i + 1}`,
     display,
   })),
 });
@@ -107,6 +108,7 @@ describe("chat eval: the tools send what the pages show", () => {
     const nestEgg = {
       id: "f1",
       key: "nestEgg.fixedNestEgg",
+      label: "Nest egg",
       display: "$1,054,148.40",
       dollars: { today: true as const },
     };
