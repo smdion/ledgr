@@ -1,7 +1,8 @@
 /** What each figure of the plan settings reading means, in the Retirement page's and Settings'
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
-import { GROWTH_RATE_TODAY, RAISE_WORDS } from "@/lib/config/display-labels";
+import { RAISE_WORDS } from "@/lib/config/display-labels";
+import { GROWTH_RATE_TODAY } from "@/lib/config/display-labels/simulation";
 import {
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,

@@ -1,6 +1,9 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
-import { growthRateToday, YOUR_RATE_NOTE } from "@/lib/config/display-labels";
+import {
+  growthRateToday,
+  YOUR_RATE_NOTE,
+} from "@/lib/config/display-labels/simulation";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 
 export type AssumptionsOverviewProps = {

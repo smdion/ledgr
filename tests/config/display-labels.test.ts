@@ -6,8 +6,6 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  GROWTH_RATE_TODAY,
-  growthRateToday,
   unresolvedLumpSumNote,
   wealthScoreTier,
   withHsaCoverage,
@@ -15,6 +13,8 @@ import {
 import {
   BLENDED_RETURN_TILE,
   blendedReturnRow,
+  GROWTH_RATE_TODAY,
+  growthRateToday,
 } from "@/lib/config/display-labels/simulation";
 import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
