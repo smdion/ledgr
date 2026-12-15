@@ -2291,18 +2291,19 @@ describe("projection router — computeStressTest", () => {
     }
   });
 
-  it("returns three scenarios with seeded data", async () => {
+  it("returns the two stress rows with seeded data", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
 
       const response = await caller.projection.computeStressTest();
       expect(Array.isArray(response.scenarios)).toBe(true);
-      expect(response.scenarios.length).toBe(3);
+      expect(response.scenarios.map((s) => s.key)).toEqual(["weak", "strong"]);
       expect(response.retirementAge).toBeGreaterThan(0);
 
       for (const scenario of response.scenarios) {
         expect(scenario).toHaveProperty("label");
+        expect(scenario).toHaveProperty("firstYearRate");
       }
     } finally {
       cleanup();

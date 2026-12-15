@@ -289,7 +289,7 @@ export function ValidationContent() {
           (positive semi-definite) with expected signs: equity&ndash;equity
           positive (~0.75), equity&ndash;bond negative (~&minus;0.10). Presets
           apply multipliers (Conservative uses lower forward-looking returns +
-          higher volatility for stress testing).
+          higher volatility, a cautious start).
         </p>
       </ProseSection>
 

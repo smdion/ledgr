@@ -7,41 +7,29 @@ import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput } from "../fixtures/engine-input";
 
-type ProjectionInputArg = Parameters<
-  typeof runStressTestScenarios
->[0]["baseEngineInput"];
-
 describe("runStressTestScenarios (M2)", () => {
   const AS_OF = new Date("2026-01-01");
 
-  it("keeps the household's gap between the two inflation rates", () => {
-    const run = (inflationRate: number, postRetirementRaise: number) =>
+  it("a withdrawal rate in the defaults changes no row of a budget-seeded plan", () => {
+    // The engine reads the rate only for a Rate-Seeded run, so no row can differ by it.
+    const run = (withdrawalRate: number) =>
       runStressTestScenarios({
-        baseEngineInput: {
-          ...makeBaseInput(),
-          inflationRate,
-          postRetirementRaise,
-        },
-        decumulationDefaults: makeDecumulationDefaults(),
-      }).map((r) => r.sustainableWithdrawal);
-    // The scenario sets inflation, so plans with one gap read the same.
-    expect(run(0.03, 0.02)).toEqual(run(0.035, 0.025));
+        baseEngineInput: makeBaseInput(),
+        decumulationDefaults: makeDecumulationDefaults({ withdrawalRate }),
+      });
+    expect(run(0.03)).toEqual(run(0.06));
   });
 
-  it("keeps the gap between the rates the engine runs: a stored 30% is held at 20%", () => {
-    // Spending the conservative scenario can't hold: the raise sets its failure age.
-    const failureAges = (inflationRate: number) =>
+  it("runs on the plan's own inflation and pay: only growth moves", () => {
+    const results = (inflationRate: number) =>
       runStressTestScenarios({
-        baseEngineInput: {
-          ...makeBaseInput(),
-          decumulationAnnualExpenses: 150_000,
-          inflationRate,
-          postRetirementRaise: 0.15,
-        },
+        baseEngineInput: { ...makeBaseInput(), inflationRate },
         decumulationDefaults: makeDecumulationDefaults(),
-      }).map((r) => r.failureAge);
-    expect(failureAges(0.2)[0]).not.toBeNull();
-    expect(failureAges(0.3)).toEqual(failureAges(0.2));
+      });
+    // A higher plan inflation changes every row's nest egg (it is the plan's, not a scenario's).
+    expect(results(0.05)[0]!.nestEggToday).not.toBe(
+      results(0.02)[0]!.nestEggToday,
+    );
   });
 
   function makeBaseInput() {
@@ -139,14 +127,8 @@ describe("runStressTestScenarios (M2)", () => {
     brokerage: 0.15,
   };
 
-  /** `runStressTestScenarios` now takes a fully-resolved
-   *  `decumulationDefaults` (the caller — stress-test.ts — builds it via
-   *  `buildDecumulationDefaults`; this helper only overrides
-   *  `withdrawalRate` per scenario) instead of the old hand-picked
-   *  `userStrategyParams`/`activeStrategy` pair — those two hardcoded the
-   *  household's RMD/QCD/discretionary-order settings to engine defaults
-   *  regardless of what was configured. `withdrawalRate` here is a placeholder — every
-   *  scenario overrides it. */
+  /** `runStressTestScenarios` takes a fully-resolved `decumulationDefaults`, as the router's
+   *  `buildDecumulationDefaults` builds it; every row runs it as it is. */
   function makeDecumulationDefaults(
     overrides: Partial<ProjectionInput["decumulationDefaults"]> = {},
   ): ProjectionInput["decumulationDefaults"] {
@@ -168,81 +150,35 @@ describe("runStressTestScenarios (M2)", () => {
     vi.clearAllMocks();
   });
 
-  it("a scenario's salary growth applies to everyone, whatever each person's own rate", () => {
-    const twoEarners = {
-      ...makeBaseInput(),
-      salaryByPerson: { 1: 60000, 2: 40000 },
-      currentSalary: 100000,
-    };
-    const nestEggs = (input: ProjectionInputArg) =>
-      runStressTestScenarios({
-        baseEngineInput: input,
-        decumulationDefaults: makeDecumulationDefaults(),
-      }).map((r) => r.nestEggToday);
-    expect(
-      nestEggs({ ...twoEarners, salaryGrowthRateByPerson: { 1: 0.09, 2: 0 } }),
-    ).toEqual(nestEggs(twoEarners));
-  });
-
-  it("returns one result per canonical scenario (conservative/baseline/optimistic)", () => {
+  it("returns the Weak and Strong markets rows, growth moved by 2 points", () => {
     const results = runStressTestScenarios({
       baseEngineInput: makeBaseInput(),
       decumulationDefaults: makeDecumulationDefaults(),
     });
-    expect(results).toHaveLength(3);
-    expect(results.map((r) => r.label)).toEqual([
-      "Conservative stress test",
-      "Long-run baseline",
-      "Optimistic baseline",
+    expect(results.map((r) => [r.key, r.label, r.growthShift])).toEqual([
+      ["weak", "Weak markets", -0.02],
+      ["strong", "Strong markets", 0.02],
     ]);
   });
 
-  it("each result carries the scenario's return/inflation/salary/withdrawal rates", () => {
-    const results = runStressTestScenarios({
+  it("the Strong markets row has the larger nest egg, and the same year-1 budget", () => {
+    const [weak, strong] = runStressTestScenarios({
       baseEngineInput: makeBaseInput(),
       decumulationDefaults: makeDecumulationDefaults(),
     });
-    // Conservative: 5% return, 4% inflation, 0% salary, 3.5% withdrawal
-    const conservative = results[0]!;
-    expect(conservative.returnRate).toBe(0.05);
-    expect(conservative.inflationRate).toBe(0.04);
-    expect(conservative.salaryGrowthRate).toBe(0);
-    expect(conservative.withdrawalRate).toBe(0.035);
-    // Optimistic: 9% return, 2% inflation, 2% salary, 4% withdrawal
-    const optimistic = results[2]!;
-    expect(optimistic.returnRate).toBe(0.09);
-    expect(optimistic.inflationRate).toBe(0.02);
-    expect(optimistic.salaryGrowthRate).toBe(0.02);
-    expect(optimistic.withdrawalRate).toBe(0.04);
+    expect(strong!.nestEggToday).toBeGreaterThan(weak!.nestEggToday!);
+    // The budget-seeded year 1 is the plan's budget in every row: growth does not move it.
+    expect(strong!.sustainableWithdrawal).toBe(weak!.sustainableWithdrawal);
   });
 
-  it("optimistic scenario produces a larger nest egg than conservative", () => {
-    const results = runStressTestScenarios({
+  it("each row's first-year rate is its year-1 draw over the balance carried in", () => {
+    const [weak, strong] = runStressTestScenarios({
       baseEngineInput: makeBaseInput(),
       decumulationDefaults: makeDecumulationDefaults(),
     });
-    const conservative = results.find(
-      (r) => r.label === "Conservative stress test",
-    )!;
-    const optimistic = results.find((r) => r.label === "Optimistic baseline")!;
-    // 30 years compounding — optimistic (9%) should beat conservative (5%).
-    expect(optimistic.nestEggToday).toBeGreaterThan(conservative.nestEggToday!);
-    // sustainableWithdrawal no longer tracks nestEggToday here: for
-    // the "fixed" strategy under test,
-    // sustainableWithdrawal is the strategy's actual first decumulation
-    // year withdrawal, not a `balance × withdrawalRate` reference figure.
-    // makeBaseInput()'s Retirement budget equals `annualExpenses`, so year-1
-    // spending is that budget inflated to retirement — 30 years compounded
-    // at each SCENARIO's OWN
-    // inflationRate (conservative 4% vs optimistic 2%, see
-    // lib/pure/simulation/stress-test.ts). Higher assumed inflation produces a bigger
-    // nominal-dollar year-1 budget regardless of portfolio size, so
-    // conservative's sustainableWithdrawal is correctly LARGER than
-    // optimistic's here — the opposite of nestEggToday's ordering,
-    // and no longer meaningfully comparable to it.
-    expect(conservative.sustainableWithdrawal).toBeGreaterThan(
-      optimistic.sustainableWithdrawal,
-    );
+    // Same draw over a larger balance is a smaller rate.
+    expect(weak!.firstYearRate).toBeGreaterThan(0);
+    expect(strong!.firstYearRate).toBeLessThan(weak!.firstYearRate!);
   });
 
   it("every result has a non-negative nest egg and sustainable withdrawal", () => {
@@ -270,7 +206,7 @@ describe("runStressTestScenarios (M2)", () => {
       },
       decumulationDefaults: makeDecumulationDefaults(),
     });
-    expect(results).toHaveLength(3);
+    expect(results).toHaveLength(2);
     for (const r of results) {
       expect(r.nestEggToday).toBeGreaterThanOrEqual(0);
     }
@@ -296,6 +232,6 @@ describe("runStressTestScenarios (M2)", () => {
         },
       }),
     });
-    expect(results).toHaveLength(3);
+    expect(results).toHaveLength(2);
   });
 });

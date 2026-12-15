@@ -4,10 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  STRESS_TEST_CONSERVATIVE,
-  STRESS_TEST_OPTIMISTIC,
-  STRESS_TEST_BASELINE,
   getStressTestScenarios,
+  shiftGrowthRates,
   detectRosyAssumptions,
   returnTableRange,
 } from "@/lib/pure/simulation/stress-test";
@@ -18,42 +16,43 @@ import {
 
 // ── Stress test parameter sets ──────────────────────────────────────
 
-describe("STRESS_TEST scenarios", () => {
-  const rosy = (p: typeof STRESS_TEST_BASELINE) =>
-    detectRosyAssumptions(
-      [{ age: 40, rate: p.returnRate }],
-      p.inflationRate,
-      p.salaryGrowthRate,
-    );
-
-  it("only the optimistic scenario trips the rosy-assumption warnings", () => {
-    expect(rosy(STRESS_TEST_CONSERVATIVE)).toEqual([]);
-    expect(rosy(STRESS_TEST_BASELINE)).toEqual([]);
-    expect(rosy(STRESS_TEST_OPTIMISTIC).map((f) => f.field)).toEqual(
-      expect.arrayContaining(["returnRate", "inflationRate"]),
-    );
+describe("stress scenarios", () => {
+  it("are Weak markets then Strong markets, 2 points below and above the plan", () => {
+    expect(
+      getStressTestScenarios().map((s) => [s.key, s.label, s.growthShift]),
+    ).toEqual([
+      ["weak", "Weak markets", -0.02],
+      ["strong", "Strong markets", 0.02],
+    ]);
   });
 
-  it("conservative is harsher than baseline on every lever", () => {
-    expect(STRESS_TEST_CONSERVATIVE.returnRate).toBeLessThan(
-      STRESS_TEST_BASELINE.returnRate,
-    );
-    expect(STRESS_TEST_CONSERVATIVE.inflationRate).toBeGreaterThan(
-      STRESS_TEST_BASELINE.inflationRate,
-    );
-    expect(STRESS_TEST_CONSERVATIVE.salaryGrowthRate).toBeLessThan(
-      STRESS_TEST_BASELINE.salaryGrowthRate,
-    );
-    expect(STRESS_TEST_CONSERVATIVE.withdrawalRate).toBeLessThan(
-      STRESS_TEST_BASELINE.withdrawalRate,
-    );
+  it("no label or description names a glide path", () => {
+    for (const s of getStressTestScenarios()) {
+      expect(`${s.label} ${s.description}`).not.toMatch(/conservative/i);
+    }
   });
 
-  it("getStressTestScenarios returns conservative→baseline→optimistic order", () => {
-    const scenarios = getStressTestScenarios();
-    expect(scenarios.length).toBe(3);
-    expect(scenarios[0]?.returnRate).toBeLessThan(scenarios[1]!.returnRate);
-    expect(scenarios[1]?.returnRate).toBeLessThan(scenarios[2]!.returnRate);
+  it("the rosy callout points at the Weak markets row", () => {
+    const [flag] = detectRosyAssumptions([{ age: 40, rate: 0.15 }], 0.03, 0.01);
+    expect(flag?.message).toContain("Weak markets");
+    expect(flag?.message).not.toMatch(/conservative/i);
+  });
+});
+
+describe("shiftGrowthRates", () => {
+  it("moves every band by the shift and keeps its other fields", () => {
+    expect(
+      shiftGrowthRates(
+        [
+          { label: "Age 40", rate: 0.07 },
+          { label: "Age 66", rate: 0.055 },
+        ],
+        -0.02,
+      ),
+    ).toEqual([
+      { label: "Age 40", rate: 0.05 },
+      { label: "Age 66", rate: 0.035 },
+    ]);
   });
 });
 

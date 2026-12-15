@@ -58,6 +58,9 @@ const SPECS = {
   returnNow: fixed(M.returnNow),
   returnInRetirement: fixed(M.returnAfterStart),
   returnTableRow: fixed(M.returnTableRow, { shownOn: RETURN_TABLE }),
+  firstYearRate: fixed(M.firstYearRate, {
+    shownOn: { page: "Retirement", card: "Projection health" },
+  }),
   strategy: fixed(M.strategy),
   spendingRule: fixed(M.spendingRule),
   strategyRate: fixed(M.strategyRate),
@@ -159,6 +162,9 @@ function fixedAnswer(f: F, x: Fixed): Answer {
           row: ledgr(`Age ${r.age}`),
         }),
       ),
+      ...(x.firstYearRate === null
+        ? []
+        : [f.rateTenths("firstYearRate", x.firstYearRate)]),
       ...strategyFigures(f, x),
       ...(status
         ? [

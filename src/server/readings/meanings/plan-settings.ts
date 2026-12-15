@@ -2,6 +2,10 @@
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { GROWTH_RATE_TODAY, RAISE_WORDS } from "@/lib/config/display-labels";
+import {
+  FIRST_YEAR_RATE_LABEL,
+  FIRST_YEAR_RATE_TIP,
+} from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import type { Meaning } from "@/server/tools/figures";
@@ -83,6 +87,11 @@ export const PLAN_SETTINGS_MEANINGS = {
     means:
       "One row of the return table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
     calculation: "ENG-06",
+  },
+  firstYearRate: {
+    label: FIRST_YEAR_RATE_LABEL,
+    means: FIRST_YEAR_RATE_TIP,
+    calculation: "WDR-09",
   },
   strategy: {
     label: "Withdrawal strategy",

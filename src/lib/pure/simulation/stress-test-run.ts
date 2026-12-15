@@ -1,17 +1,11 @@
-/** The stress test: the projection re-run at the conservative, baseline and optimistic scenarios. */
+/** The stress test: the projection re-run with the plan's growth rates moved down and up. */
 
-import {
-  planEndAge,
-  planRetirementAge,
-} from "@/lib/pure/household/household-timeline";
+import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
+import { gkAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import {
-  calculateProjection,
-  retirementSpendingGrowth,
-} from "@/lib/pure/engine";
-import { getStressTestScenarios } from "./stress-test";
-import { clampInflationRate } from "./inflation-rate";
+import { calculateProjection } from "@/lib/pure/engine";
+import { getStressTestScenarios, shiftGrowthRates } from "./stress-test";
 import { roundToCents } from "@/lib/utils/math";
 
 type ProjectionInput = Parameters<typeof calculateProjection>[0];
@@ -27,63 +21,39 @@ interface StressTestRunInput {
   accumulationOverrides?: ProjectionInput["accumulationOverrides"];
   decumulationOverrides?: ProjectionInput["decumulationOverrides"];
   /** Built by the caller via `buildDecumulationDefaults` (the household's real routing,
-   *  RMD/QCD, order and strategy). Each scenario overrides only `withdrawalRate`; this file
-   *  isn't a router, so it doesn't build it. */
+   *  RMD/QCD, order and strategy). Every row runs it as it is. */
   decumulationDefaults: ProjectionInput["decumulationDefaults"];
 }
 
 interface StressTestScenarioResult {
+  key: ReturnType<typeof getStressTestScenarios>[number]["key"];
   label: string;
   description: string;
-  returnRate: number;
-  inflationRate: number;
-  salaryGrowthRate: number;
-  withdrawalRate: number;
-  nestEggToday: number | null; // at retirement, at the scenario's inflation; null: no row then
+  /** Added to every growth rate of the plan. */
+  growthShift: number;
+  /** The first retirement year's draw over the balance carried in; null when none spends. */
+  firstYearRate: number | null;
+  nestEggToday: number | null; // at retirement, at the plan's inflation; null: no row then
   sustainableWithdrawal: number;
   /** First age the plan falls short (assessPlan), null if it holds. */
   failureAge: number | null;
 }
 
-/** Runs the three scenarios against the plan, each overriding returnRates (flat at its nominal
- *  rate), inflationRate, salaryGrowthRate and withdrawalRate. */
+/** Runs each stress row against the plan: only the growth rates change. Inflation, pay and the
+ *  withdrawal settings stay the plan's own, so the row differs from it by growth alone. */
 export function runStressTestScenarios(
   input: StressTestRunInput,
 ): StressTestScenarioResult[] {
   const { baseEngineInput, decumulationDefaults } = input;
-  const stressScenarios = getStressTestScenarios();
 
-  return stressScenarios.map((scenario) => {
-    const flatReturnRates: { label: string; rate: number }[] = [];
-    for (
-      let a = baseEngineInput.currentAge;
-      a <= planEndAge(baseEngineInput);
-      a++
-    ) {
-      flatReturnRates.push({ label: `Age ${a}`, rate: scenario.returnRate });
-    }
-
-    const scenarioDecumulationDefaults = {
-      ...decumulationDefaults,
-      withdrawalRate: scenario.withdrawalRate,
-    };
-
+  return getStressTestScenarios().map((scenario) => {
     const result = calculateProjection({
       ...baseEngineInput,
-      returnRates: flatReturnRates,
-      inflationRate: scenario.inflationRate,
-      // The household's gap between the two held rates stays, as in a Simulation.
-      ...(baseEngineInput.postRetirementRaise != null
-        ? {
-            postRetirementRaise:
-              scenario.inflationRate +
-              retirementSpendingGrowth(baseEngineInput) -
-              clampInflationRate(baseEngineInput.inflationRate),
-          }
-        : {}),
-      salaryGrowthRate: scenario.salaryGrowthRate,
-      salaryGrowthRateByPerson: undefined, // the scenario's rate, for everyone
-      decumulationDefaults: scenarioDecumulationDefaults,
+      returnRates: shiftGrowthRates(
+        baseEngineInput.returnRates,
+        scenario.growthShift,
+      ),
+      decumulationDefaults,
       accumulationOverrides: input.accumulationOverrides ?? [],
       decumulationOverrides: input.decumulationOverrides ?? [],
     } as ProjectionInput);
@@ -91,15 +61,14 @@ export function runStressTestScenarios(
     const nestEgg = fixedNestEggAtRetirement(
       result.projectionByYear,
       planRetirementAge(baseEngineInput),
-      scenario.inflationRate,
+      baseEngineInput.inflationRate,
     );
     return {
+      key: scenario.key,
       label: scenario.label,
       description: scenario.description,
-      returnRate: scenario.returnRate,
-      inflationRate: scenario.inflationRate,
-      salaryGrowthRate: scenario.salaryGrowthRate,
-      withdrawalRate: scenario.withdrawalRate,
+      growthShift: scenario.growthShift,
+      firstYearRate: gkAnchorRate(result.projectionByYear),
       nestEggToday: nestEgg && roundToCents(nestEgg.today),
       sustainableWithdrawal: result.sustainableWithdrawal,
       failureAge: assessPlan(result).failureAge,

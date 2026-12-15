@@ -7,6 +7,7 @@ import {
   SIMULATION_DEFAULT_TRIALS,
   type SimulationPresetKey,
 } from "@/lib/constants";
+import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
@@ -19,6 +20,21 @@ export const SIMULATION_PRESET_LABELS = {
   conservative: "Conservative",
   custom: "Custom",
 } as const satisfies Record<SimulationPresetKey, string>;
+
+const STRESS_SHIFT_POINTS = Math.round(STRESS_GROWTH_SHIFT * 100);
+
+/** Projection Health's two stress rows, by key: each moves the profile's growth rate by
+ *  `STRESS_GROWTH_SHIFT`. "Conservative" names only a glide path. */
+export const STRESS_SCENARIO_LABELS = {
+  weak: "Weak markets",
+  strong: "Strong markets",
+} as const;
+
+/** What a stress row asks, as its tooltip line under the label. */
+export const STRESS_SCENARIO_DESCRIPTIONS = {
+  weak: `Your growth rate ${STRESS_SHIFT_POINTS} points lower at every age. Asks: what if markets disappoint?`,
+  strong: `Your growth rate ${STRESS_SHIFT_POINTS} points higher at every age. Asks: what if markets do better?`,
+} as const;
 
 /** The Simulation's figures the methodology pages state, read from the constants that set
  *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */

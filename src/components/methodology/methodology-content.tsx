@@ -90,7 +90,7 @@ export function MethodologyContent() {
             <strong>{presets.conservative}</strong> — Forward-looking return
             estimates (~5% nominal equity from Vanguard VCMM / JP Morgan LTCMA),
             +15% volatility for regime uncertainty, a wider inflation spread
-            (1.5% std dev), heavy bonds. Stress-test scenario.
+            (1.5% std dev), heavy bonds. A cautious Simulation start.
           </li>
         </ul>
 

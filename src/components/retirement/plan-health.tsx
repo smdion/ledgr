@@ -15,6 +15,7 @@ import {
   detectRosyAssumptions,
   getStressTestScenarios,
   returnTableRange,
+  shiftGrowthRates,
   type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
 import {
@@ -27,6 +28,10 @@ import {
   maskAmountsInText,
 } from "@/lib/utils/format";
 import { STATUS_COLORS } from "@/lib/utils/colors";
+import {
+  FIRST_YEAR_RATE_LABEL,
+  FIRST_YEAR_RATE_TIP,
+} from "@/lib/config/display-labels/withdrawal";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
 
@@ -149,8 +154,6 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
       <StressTestPanel
         input={props.projectionInput}
         userReturn={props.returnRates && returnTableRange(props.returnRates)}
-        userInflationRate={props.inflationRate}
-        userSalaryGrowth={props.salaryGrowthRate}
       />
       <Disclaimer className="mt-3" />
     </Card>
@@ -159,19 +162,15 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
 
 /**
  * Stress test panel: projection.computeStressTest reruns the deterministic engine once per
- * conservative/baseline/optimistic scenario; each nest egg shows beside its parameters.
+ * stress row (Weak and Strong markets); each nest egg shows beside its growth rate.
  */
 function StressTestPanel({
   input,
   userReturn,
-  userInflationRate,
-  userSalaryGrowth,
 }: {
   input: ProjectionRequest;
   /** The return table's lowest and highest return. */
   userReturn?: ReturnType<typeof returnTableRange>;
-  userInflationRate?: number;
-  userSalaryGrowth?: number | null;
 }) {
   const scenarios = getStressTestScenarios();
   const {
@@ -181,8 +180,8 @@ function StressTestPanel({
   } = trpc.projection.computeStressTest.useQuery(input, {
     staleTime: 5 * 60 * 1000,
   });
-  const resultByLabel = new Map(
-    (stressData?.scenarios ?? []).map((s) => [s.label, s]),
+  const resultByKey = new Map(
+    (stressData?.scenarios ?? []).map((s) => [s.key, s]),
   );
   const notes = stressData && "notes" in stressData ? stressData.notes : [];
 
@@ -195,8 +194,8 @@ function StressTestPanel({
           aria-label="Stress test parameter comparison"
         >
           <caption className="sr-only">
-            Compares the user&apos;s assumptions to canonical conservative,
-            baseline, and optimistic stress-test scenarios.
+            Compares your projection to its Weak markets and Strong markets
+            rows.
           </caption>
           <thead>
             <tr className="text-faint border-b text-left">
@@ -204,16 +203,14 @@ function StressTestPanel({
                 Scenario
               </th>
               <th scope="col" className="px-2 py-2 font-medium">
-                Return
+                Growth rate
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                Inflation
-              </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                Salary growth
-              </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                Withdrawal
+              <th
+                scope="col"
+                className="px-2 py-2 font-medium"
+                title={FIRST_YEAR_RATE_TIP}
+              >
+                {FIRST_YEAR_RATE_LABEL}
               </th>
               <th scope="col" className="px-2 py-2 font-medium">
                 Nest egg (today&apos;s $)
@@ -221,20 +218,13 @@ function StressTestPanel({
             </tr>
           </thead>
           <tbody>
-            {userReturn &&
-              typeof userInflationRate === "number" &&
-              typeof userSalaryGrowth === "number" && (
-                <YourProjectionRow
-                  input={input}
-                  userReturn={userReturn}
-                  userInflationRate={userInflationRate}
-                  userSalaryGrowth={userSalaryGrowth}
-                />
-              )}
+            {userReturn && (
+              <YourProjectionRow input={input} userReturn={userReturn} />
+            )}
             {scenarios.map((s) => {
-              const result = resultByLabel.get(s.label);
+              const result = resultByKey.get(s.key);
               return (
-                <tr key={s.label} className="border-subtle border-b">
+                <tr key={s.key} className="border-subtle border-b">
                   <td className="py-2 pr-2">
                     <div className="font-medium">{s.label}</div>
                     <div className="text-faint text-caption">
@@ -242,16 +232,10 @@ function StressTestPanel({
                     </div>
                   </td>
                   <td className="px-2 py-2">
-                    {formatPercent(s.returnRate, 1)}
+                    {userReturn ? growthRange(userReturn, s.growthShift) : "—"}
                   </td>
                   <td className="px-2 py-2">
-                    {formatPercent(s.inflationRate, 1)}
-                  </td>
-                  <td className="px-2 py-2">
-                    {formatPercent(s.salaryGrowthRate, 1)}
-                  </td>
-                  <td className="px-2 py-2">
-                    {formatPercent(s.withdrawalRate, 1)}
+                    {rateOrDash(result?.firstYearRate)}
                   </td>
                   <td className="px-2 py-2 font-medium">
                     {stressLoading
@@ -268,30 +252,44 @@ function StressTestPanel({
           </tbody>
         </table>
         <p className="text-label text-faint mt-2 italic">
-          Each nest egg is at retirement, in today&apos;s dollars at its own
-          row&apos;s inflation, as the Retirement page shows it. Conservative ≈
-          bottom-decile of historical 30-year outcomes. If your plan only works
-          in the baseline or optimistic case, consider lowering your return rate
-          or raising your withdrawal buffer.
+          Each nest egg is at retirement, in today&apos;s dollars at your
+          plan&apos;s inflation, as the Retirement page shows it. Each stress
+          row moves only your growth rates, by the same points at every age.
+          Inflation, pay and withdrawals stay yours. If your plan only works in
+          the Strong markets row, consider lowering your growth rate.
         </p>
       </div>
     </div>
   );
 }
 
-/** The plan's own row: its rates as the page holds them, and its nest egg at retirement and
- *  withdrawal strategy from the nest egg and plan settings readings, on the stress test's input
- *  (the saved settings). A figure a reading doesn't have shows as missing. */
+/** A growth rate range as the table shows it: one rate, or its lowest and highest. `shift` is the
+ *  stress row's move of every rate (0 for the plan's own row). */
+function growthRange(
+  range: NonNullable<ReturnType<typeof returnTableRange>>,
+  shift: number,
+) {
+  const [low, high] = shiftGrowthRates(
+    [{ rate: range.low }, { rate: range.high }],
+    shift,
+  ).map((band) => formatPercent(band.rate, 1));
+  return low === high ? low : `${low}–${high}`;
+}
+
+/** A rate a reading or the stress run doesn't have shows as missing. */
+function rateOrDash(rate: number | null | undefined) {
+  return rate == null ? "—" : formatPercent(rate, 1);
+}
+
+/** The plan's own row: its growth rates as the page holds them, and its nest egg at retirement
+ *  from the nest egg reading, on the stress test's input (the saved settings). A figure a reading
+ *  doesn't have shows as missing. */
 function YourProjectionRow({
   input,
   userReturn,
-  userInflationRate,
-  userSalaryGrowth,
 }: {
   input: ProjectionRequest;
   userReturn: NonNullable<ReturnType<typeof returnTableRange>>;
-  userInflationRate: number;
-  userSalaryGrowth: number;
 }) {
   const nestEgg = trpc.projection.readings.getNestEgg.useQuery(input).data;
   const settings =
@@ -300,18 +298,9 @@ function YourProjectionRow({
   return (
     <tr className="border-subtle border-b bg-blue-50">
       <td className="py-2 pr-2 font-semibold">Your projection</td>
+      <td className="px-2 py-2">{growthRange(userReturn, 0)}</td>
       <td className="px-2 py-2">
-        {userReturn.low === userReturn.high
-          ? formatPercent(userReturn.low, 1)
-          : `${formatPercent(userReturn.low, 1)}–${formatPercent(userReturn.high, 1)}`}
-      </td>
-      <td className="px-2 py-2">{formatPercent(userInflationRate, 1)}</td>
-      <td className="px-2 py-2">{formatPercent(userSalaryGrowth, 1)}</td>
-      <td
-        className="px-2 py-2"
-        title="Your withdrawal strategy. Each scenario's rate is the Initial Withdrawal Rate it runs at."
-      >
-        {settings?.fixed?.strategy.label ?? "—"}
+        {rateOrDash(settings?.fixed?.firstYearRate)}
       </td>
       <td className="px-2 py-2 font-medium">
         {atRetirement ? formatCurrency(atRetirement.today) : "—"}

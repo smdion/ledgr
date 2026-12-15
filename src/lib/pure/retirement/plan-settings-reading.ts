@@ -24,6 +24,7 @@ import { roundToCents } from "@/lib/utils/math";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { budgetBuyingPower } from "./budget-buying-power";
+import { gkAnchorRate } from "./gk-anchor-rate";
 import { buildStrategyParams } from "./projection-settings";
 import { firstSpendingYear } from "./spending-years";
 
@@ -208,6 +209,7 @@ export function planSettingsReadingOf(
       returnNow: returnRates.currentRate,
       returnInRetirement: returnRates.postRetirementRate,
       returnTable: returnRates.schedule,
+      firstYearRate: gkAnchorRate(years),
       strategy: {
         label: strategy.label,
         rule: strategy.spendingRule,

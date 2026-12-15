@@ -65,7 +65,33 @@ describe("PlanHealthCard's stress test", () => {
     expect(row).toHaveTextContent("5.0%–7.0%");
   });
 
-  it("shows the projection's nest egg and strategy from the readings the page reads", () => {
+  it("shows each stress row's growth rate as the plan's table moved by 2 points", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [],
+      retirementAge: 65,
+      notes: [],
+    });
+    render(
+      <PlanHealthCard
+        retirementHorizonYears={30}
+        projectionInput={latest}
+        returnRates={[
+          { age: 40, rate: 0.07 },
+          { age: 66, rate: 0.05 },
+        ]}
+        inflationRate={0.03}
+        salaryGrowthRate={0.02}
+      />,
+    );
+    const row = (name: string) => screen.getByText(name).closest("tr");
+    expect(row("Weak markets")).toHaveTextContent("3.0%–5.0%");
+    expect(row("Strong markets")).toHaveTextContent("7.0%–9.0%");
+    expect(
+      screen.queryByText(/Conservative|Long-run baseline|Optimistic/),
+    ).toBe(null);
+  });
+
+  it("shows the projection's nest egg from the reading the page reads", () => {
     setQuery("projection.computeStressTest", {
       scenarios: [],
       retirementAge: 65,
@@ -73,9 +99,6 @@ describe("PlanHealthCard's stress test", () => {
     });
     setQuery("projection.readings.getNestEgg", {
       atRetirement: { baseline: { today: 812_000, nominal: 1_500_000 } },
-    });
-    setQuery("projection.readings.getPlanSettings", {
-      fixed: { strategy: { label: "Guardrails" } },
     });
     const viewed = { selection: { retirement: 5 }, snapshotId: 9 };
     render(
@@ -90,16 +113,14 @@ describe("PlanHealthCard's stress test", () => {
     const row = screen.getByText("Your projection").closest("tr");
     expect(row).toHaveTextContent("$812,000");
     expect(row).not.toHaveTextContent("1,500,000");
-    expect(row).toHaveTextContent("Guardrails");
     expect(queryCalls("projection.readings.getNestEgg")).toEqual([viewed]);
-    expect(queryCalls("projection.readings.getPlanSettings")).toEqual([viewed]);
   });
 
   it("shows each scenario's nest egg in today's dollars, and a missing one as missing", () => {
     setQuery("projection.computeStressTest", {
       scenarios: [
-        { label: "Long-run baseline", nestEggToday: 640_000 },
-        { label: "Optimistic baseline", nestEggToday: null },
+        { key: "weak", nestEggToday: 640_000 },
+        { key: "strong", nestEggToday: null },
       ],
       retirementAge: 65,
       notes: [],
@@ -111,9 +132,39 @@ describe("PlanHealthCard's stress test", () => {
       screen.getByRole("columnheader", { name: "Nest egg (today's $)" }),
     ).toBeInTheDocument();
     const row = (name: string) => screen.getByText(name).closest("tr");
-    expect(row("Long-run baseline")).toHaveTextContent("$640,000");
-    expect(row("Optimistic baseline")).not.toHaveTextContent("$0");
-    expect(row("Optimistic baseline")).toHaveTextContent("—");
+    expect(row("Weak markets")).toHaveTextContent("$640,000");
+    expect(row("Strong markets")).not.toHaveTextContent("$0");
+    expect(row("Strong markets")).toHaveTextContent("—");
+  });
+
+  it("shows the first-year rate: the plan's from its reading, each stress row's from the run", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [
+        { key: "weak", nestEggToday: 640_000, firstYearRate: 0.0512 },
+        { key: "strong", nestEggToday: 900_000, firstYearRate: null },
+      ],
+      retirementAge: 65,
+      notes: [],
+    });
+    setQuery("projection.readings.getPlanSettings", {
+      fixed: { firstYearRate: 0.0431 },
+    });
+    render(
+      <PlanHealthCard
+        retirementHorizonYears={30}
+        projectionInput={latest}
+        returnRates={[{ age: 40, rate: 0.07 }]}
+        inflationRate={0.03}
+        salaryGrowthRate={0.02}
+      />,
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "First-year rate" }),
+    ).toBeInTheDocument();
+    const row = (name: string) => screen.getByText(name).closest("tr");
+    expect(row("Your projection")).toHaveTextContent("4.3%");
+    expect(row("Weak markets")).toHaveTextContent("5.1%");
+    expect(row("Strong markets")).not.toHaveTextContent("0.0%");
   });
 
   it("shows a missing nest egg as missing, never $0", () => {

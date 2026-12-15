@@ -179,6 +179,37 @@ describe("plan_settings meets the reading contract", () => {
     });
   });
 
+  it("carries the first-year rate: the first retirement year's need after Social Security over the balance carried in", async () => {
+    const withBalances = {
+      ...baseline,
+      result: {
+        ...baseline.result,
+        projectionByYear: [
+          { year: 2026, phase: "accumulation", retirementBalance: 1_000_000 },
+          {
+            year: 2031,
+            phase: "decumulation",
+            retirementBalance: 950_000,
+            projectedExpenses: 60_000,
+            ssIncome: 10_000,
+          },
+        ],
+      },
+    } as unknown as PlanSettingsBaseline;
+    const k = byKey(
+      await envelopeFor(planSettingsReadingOf(withBalances, peek)),
+    );
+    expect(k["planSettings.firstYearRate"]?.[0]).toMatchObject({
+      value: 0.05,
+      display: "5.0%",
+    });
+    // No balance carried in: the rate is left out, never shown as 0.
+    const none = byKey(
+      await envelopeFor(planSettingsReadingOf(baseline, peek)),
+    );
+    expect(none["planSettings.firstYearRate"]).toBeUndefined();
+  });
+
   it("writes a strategy's multiplier as Settings does, never rounded to a whole number", async () => {
     const rmd = {
       ...baseline,

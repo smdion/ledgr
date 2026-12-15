@@ -1,89 +1,46 @@
 /**
- * Stress test parameter sets: canonical "conservative" and "optimistic" assumptions any UI can run
- * the projection with, side by side. The conservative values are tail risk (roughly the bottom
- * decile of 30-year US returns after taxes and fees, high inflation, no real salary growth).
+ * Projection Health's stress rows: the plan's own growth rates moved down or up by the same
+ * number of points at every age, with everything else (inflation, pay, withdrawals) the plan's.
  */
 
 import { formatPercent } from "@/lib/utils/format";
-import { ROSY_REAL_RETURN_ABOVE } from "@/lib/config/rosy-assumptions";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import {
-  DEFAULT_RETURN_RATE,
-  DEFAULT_INFLATION_RATE,
-  DEFAULT_WITHDRAWAL_RATE,
-} from "@/lib/constants";
+  ROSY_REAL_RETURN_ABOVE,
+  STRESS_GROWTH_SHIFT,
+} from "@/lib/config/rosy-assumptions";
+import {
+  STRESS_SCENARIO_DESCRIPTIONS,
+  STRESS_SCENARIO_LABELS,
+} from "@/lib/config/display-labels";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 
-interface StressTestParams {
-  /** Nominal annual return rate (e.g. 0.05 = 5%). */
-  returnRate: number;
-  /** Annual inflation rate (e.g. 0.04 = 4%). */
-  inflationRate: number;
-  /** Annual real salary growth rate (e.g. 0.0 = 0% real growth). */
-  salaryGrowthRate: number;
-  /** Withdrawal-rate cushion (e.g. 0.035 = 3.5% safe withdrawal). */
-  withdrawalRate: number;
+type StressScenarioKey = keyof typeof STRESS_SCENARIO_LABELS;
+
+interface StressScenario {
+  key: StressScenarioKey;
   /** Human-readable label for the UI. */
   label: string;
-  /** One-line description of the scenario for the UI tooltip. */
+  /** One-line description of the scenario for the UI. */
   description: string;
+  /** Added to every growth rate of the plan (0.02 = 2 points). */
+  growthShift: number;
 }
 
-/**
- * Conservative tail-risk scenario: roughly the bottom decile of historical US 30-year equity
- * outcomes plus elevated inflation.
- */
-export const STRESS_TEST_CONSERVATIVE: StressTestParams = {
-  returnRate: 0.05, // 5% nominal — matches Trinity Study tail
-  inflationRate: 0.04, // 4% — early-1980s elevated inflation
-  salaryGrowthRate: 0.0, // 0% real — no career upside
-  withdrawalRate: 0.035, // 3.5% — safer than the 4% rule
-  label: "Conservative stress test",
-  description:
-    "Bottom-decile 30-year returns, elevated inflation, no real salary growth, " +
-    "3.5% withdrawal. Asks: what if I get unlucky?",
-};
-
-/**
- * Optimistic scenario for the upper bound of the stress test. Matches
- * roughly the top quartile of historical US 30-year equity returns with
- * benign inflation and steady salary growth.
- */
-export const STRESS_TEST_OPTIMISTIC: StressTestParams = {
-  returnRate: 0.09, // 9% nominal — top quartile
-  inflationRate: 0.02, // 2% — Fed target
-  salaryGrowthRate: 0.02, // 2% real — career growth
-  withdrawalRate: 0.04, // 4% rule
-  label: "Optimistic baseline",
-  description:
-    "Top-quartile 30-year returns, benign 2% inflation, 2% real salary growth, " +
-    "4% withdrawal. Asks: what if the next 30 years look like the best stretches?",
-};
-
-/**
- * The default-good scenario most users start from. Uses long-run averages.
- */
-export const STRESS_TEST_BASELINE: StressTestParams = {
-  returnRate: DEFAULT_RETURN_RATE, // 7% nominal — a stock-and-bond mix (US stocks alone ~10%)
-  inflationRate: DEFAULT_INFLATION_RATE, // 3% — long-run US average
-  salaryGrowthRate: 0.01, // 1% real
-  withdrawalRate: DEFAULT_WITHDRAWAL_RATE,
-  label: "Long-run baseline",
-  description:
-    "Long-run averages for a stock-and-bond mix: 7% nominal return, 3% " +
-    "inflation, 1% real salary growth, 4% withdrawal. The default unless you " +
-    "change it.",
-};
-
-/**
- * Convenience: get all three scenarios in display order
- * (conservative → baseline → optimistic). UI can map over this for the
- * side-by-side stress test view.
- */
-export function getStressTestScenarios(): StressTestParams[] {
+/** The stress rows in display order: weak markets, then strong markets. */
+export function getStressTestScenarios(): StressScenario[] {
   return [
-    STRESS_TEST_CONSERVATIVE,
-    STRESS_TEST_BASELINE,
-    STRESS_TEST_OPTIMISTIC,
+    {
+      key: "weak",
+      label: STRESS_SCENARIO_LABELS.weak,
+      description: STRESS_SCENARIO_DESCRIPTIONS.weak,
+      growthShift: -STRESS_GROWTH_SHIFT,
+    },
+    {
+      key: "strong",
+      label: STRESS_SCENARIO_LABELS.strong,
+      description: STRESS_SCENARIO_DESCRIPTIONS.strong,
+      growthShift: STRESS_GROWTH_SHIFT,
+    },
   ];
 }
 
@@ -93,9 +50,17 @@ interface ReturnBand {
   rate: number;
 }
 
+/** The plan's growth rates (the rows the plan runs on) moved by `shift` at every age. */
+export function shiftGrowthRates<Band extends { rate: number }>(
+  bands: readonly Band[],
+  shift: number,
+): Band[] {
+  return bands.map((band) => ({ ...band, rate: band.rate + shift }));
+}
+
 /**
- * Flags "rosy" assumptions against historical norms so the UI can nudge toward the conservative
- * stress test. The return is judged after the plan's inflation, so its `userValue` and
+ * Flags "rosy" assumptions against historical norms so the UI can nudge toward the Weak markets
+ * row. The return is judged after the plan's inflation, so its `userValue` and
  * `threshold` are real rates; inflation below 2.5% and salary growth above 4% are nominal.
  */
 export interface RosyAssumptionFlag {
@@ -139,9 +104,8 @@ function rosyReturn(
       `and a mix with bonds less. More than ${line} after inflation, held ` +
       `for years, assumes a portfolio that is mostly stocks. The Simulation ` +
       `is centred on this table by default, so its success rate rests on it ` +
-      `too. Run the ` +
-      `Conservative Stress Test to see how the projection holds up if ` +
-      `returns are lower.`,
+      `too. See the ${STRESS_SCENARIO_LABELS.weak} row to see how the ` +
+      `projection holds up if growth is lower.`,
   };
 }
 
@@ -163,8 +127,8 @@ export function detectRosyAssumptions(
       message:
         `Your inflation assumption (${formatPercent(inflationRate, 1)}) is ` +
         `below the long-run US historical average (~3%). The 1970s saw ` +
-        `9–14%; 2021–2023 saw 6–9%. Consider running the stress test at ` +
-        `4% inflation to see the downside.`,
+        `9–14%; 2021–2023 saw 6–9%. Consider a higher inflation ` +
+        `assumption to see the downside.`,
     });
   }
 
@@ -176,8 +140,8 @@ export function detectRosyAssumptions(
       message:
         `Your assumed salary growth rate (${formatPercent(salaryGrowthRate, 1)}) ` +
         `is above 4% per year. Career growth slows after early career and ` +
-        `can stall during recessions. Consider running the stress test at ` +
-        `0% real growth.`,
+        `can stall during recessions. Consider a lower salary growth ` +
+        `assumption.`,
     });
   }
 

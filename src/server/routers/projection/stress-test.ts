@@ -1,6 +1,6 @@
 /**
- * Stress test endpoint: the deterministic projection at the conservative, baseline
- * and optimistic parameter sets, for the PlanHealthCard stress-test panel.
+ * Stress test endpoint: the deterministic projection with the plan's growth rates moved down
+ * (Weak markets) and up (Strong markets), for the PlanHealthCard stress-test panel.
  */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
@@ -15,8 +15,8 @@ import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.s
 
 export const stressTestRouter = createTRPCRouter({
   /**
-   * Runs the projection once per stress scenario (each overrides return, inflation,
-   * salary-growth and withdrawal rates) and returns summary metrics per scenario.
+   * Runs the projection once per stress scenario (each moves only the growth rates) and
+   * returns summary metrics per scenario.
    */
   computeStressTest: protectedProcedure
     .input(
@@ -33,11 +33,18 @@ export const stressTestRouter = createTRPCRouter({
         snapshotId: input?.snapshotId,
       });
       if (!payload) return { scenarios: [], retirementAge: null };
+      // With no return rate set, the shifted return table has no band for today's age.
+      if (payload.notConfigured)
+        return {
+          scenarios: [],
+          retirementAge: null,
+          notConfigured: payload.notConfigured,
+        };
 
       const { baseEngineInput, planRetirementAge } = payload;
 
       // The shared builder resolves the household's real routing, RMD/QCD and
-      // strategy settings; each stress scenario overrides only `withdrawalRate`.
+      // strategy settings; every stress scenario runs them as they are.
       const resolved = await prepareEngineInput(ctx, payload, {
         decumulationDefaults: { withdrawalTaxPreference: {} },
       });
