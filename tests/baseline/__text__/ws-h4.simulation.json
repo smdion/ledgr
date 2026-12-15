@@ -28136,11 +28136,11 @@
      "name": "Cash"
     }
    ],
+   "growth": "table",
    "hasAssetClassOverrides": false,
    "preset": "default",
    "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
-   "presetLabel": "Moderate",
-   "returnCentre": "table",
+   "presetLabel": "Default",
    "taxMode": "advanced",
    "withdrawalStrategy": "constant_percentage"
   }
