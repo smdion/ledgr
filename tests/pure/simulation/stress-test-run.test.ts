@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { runStressTestScenarios } from "@/lib/pure/simulation/stress-test-run";
+import { calculateProjection } from "@/lib/pure/engine";
+import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
+import { gkAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
+import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { roundToCents } from "@/lib/utils/math";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
@@ -13,22 +19,21 @@ describe("runStressTestScenarios (M2)", () => {
   it("a withdrawal rate in the defaults changes no row of a budget-seeded plan", () => {
     // The engine reads the rate only for a Rate-Seeded run, so no row can differ by it.
     const run = (withdrawalRate: number) =>
-      runStressTestScenarios({
-        baseEngineInput: makeBaseInput(),
-        decumulationDefaults: makeDecumulationDefaults({ withdrawalRate }),
-      });
+      runStressTestScenarios(
+        planInput(
+          makeBaseInput(),
+          makeDecumulationDefaults({ withdrawalRate }),
+        ),
+      );
     expect(run(0.03)).toEqual(run(0.06));
   });
 
   it("runs on the plan's own inflation and pay: only growth moves", () => {
     const results = (inflationRate: number) =>
-      runStressTestScenarios({
-        baseEngineInput: { ...makeBaseInput(), inflationRate },
-        decumulationDefaults: makeDecumulationDefaults(),
-      });
+      runStressTestScenarios(planInput({ ...makeBaseInput(), inflationRate }));
     // A higher plan inflation changes every row's nest egg (it is the plan's, not a scenario's).
-    expect(results(0.05)[0]!.nestEggToday).not.toBe(
-      results(0.02)[0]!.nestEggToday,
+    expect(results(0.05).scenarios[0]!.nestEggToday).not.toBe(
+      results(0.02).scenarios[0]!.nestEggToday,
     );
   });
 
@@ -127,8 +132,8 @@ describe("runStressTestScenarios (M2)", () => {
     brokerage: 0.15,
   };
 
-  /** `runStressTestScenarios` takes a fully-resolved `decumulationDefaults`, as the router's
-   *  `buildDecumulationDefaults` builds it; every row runs it as it is. */
+  /** A fully-resolved `decumulationDefaults`, as the router's `buildDecumulationDefaults`
+   *  builds it; every row runs it as it is. */
   function makeDecumulationDefaults(
     overrides: Partial<ProjectionInput["decumulationDefaults"]> = {},
   ): ProjectionInput["decumulationDefaults"] {
@@ -146,47 +151,80 @@ describe("runStressTestScenarios (M2)", () => {
     };
   }
 
+  /** The plan's engine input, as the router resolves it: no Changes by year. */
+  function planInput(
+    base: ReturnType<typeof makeBaseInput>,
+    decumulationDefaults = makeDecumulationDefaults(),
+  ): ProjectionInput {
+    return {
+      ...base,
+      decumulationDefaults,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+    } as ProjectionInput;
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("returns the Weak and Strong markets rows, growth moved by 2 points", () => {
-    const results = runStressTestScenarios({
-      baseEngineInput: makeBaseInput(),
-      decumulationDefaults: makeDecumulationDefaults(),
-    });
-    expect(results.map((r) => [r.key, r.label, r.growthShift])).toEqual([
+    const { scenarios } = runStressTestScenarios(planInput(makeBaseInput()));
+    expect(scenarios.map((r) => [r.key, r.label, r.growthShift])).toEqual([
       ["weak", "Weak markets", -0.02],
       ["strong", "Strong markets", 0.02],
     ]);
   });
 
+  it("the plan row is the plan's own run: its nest egg at the plan's retirement age, in today's dollars", () => {
+    const base = makeBaseInput();
+    const { plan } = runStressTestScenarios(planInput(base));
+    const own = calculateProjection(planInput(base));
+    const nestEgg = fixedNestEggAtRetirement(
+      own.projectionByYear,
+      planRetirementAge(base),
+      base.inflationRate,
+    );
+    expect(plan.nestEggToday).toBe(roundToCents(nestEgg!.today));
+    expect(plan.firstYearRate).toBe(gkAnchorRate(own.projectionByYear));
+    expect(plan.failureAge).toBe(assessPlan(own).failureAge);
+  });
+
+  it("a later retirement year moves the plan row and both stress rows together", () => {
+    // In a couple, withdrawals start when the last earner retires: the plan's retirement year.
+    const base = makeBaseInput();
+    const later = { ...base, retirementYear: base.retirementYear + 5 };
+    for (const input of [base, later]) {
+      const { plan, scenarios } = runStressTestScenarios(planInput(input));
+      const [weak, strong] = scenarios;
+      expect(weak!.nestEggToday).toBeLessThan(plan.nestEggToday!);
+      expect(strong!.nestEggToday).toBeGreaterThan(plan.nestEggToday!);
+    }
+  });
+
   it("the Strong markets row has the larger nest egg, and the same year-1 budget", () => {
-    const [weak, strong] = runStressTestScenarios({
-      baseEngineInput: makeBaseInput(),
-      decumulationDefaults: makeDecumulationDefaults(),
-    });
+    const [weak, strong] = runStressTestScenarios(
+      planInput(makeBaseInput()),
+    ).scenarios;
     expect(strong!.nestEggToday).toBeGreaterThan(weak!.nestEggToday!);
     // The budget-seeded year 1 is the plan's budget in every row: growth does not move it.
     expect(strong!.sustainableWithdrawal).toBe(weak!.sustainableWithdrawal);
   });
 
   it("each row's first-year rate is its year-1 draw over the balance carried in", () => {
-    const [weak, strong] = runStressTestScenarios({
-      baseEngineInput: makeBaseInput(),
-      decumulationDefaults: makeDecumulationDefaults(),
-    });
+    const [weak, strong] = runStressTestScenarios(
+      planInput(makeBaseInput()),
+    ).scenarios;
     // Same draw over a larger balance is a smaller rate.
     expect(weak!.firstYearRate).toBeGreaterThan(0);
     expect(strong!.firstYearRate).toBeLessThan(weak!.firstYearRate!);
   });
 
   it("every result has a non-negative nest egg and sustainable withdrawal", () => {
-    const results = runStressTestScenarios({
-      baseEngineInput: makeBaseInput(),
-      decumulationDefaults: makeDecumulationDefaults(),
-    });
-    for (const r of results) {
+    const { plan, scenarios } = runStressTestScenarios(
+      planInput(makeBaseInput()),
+    );
+    for (const r of [plan, ...scenarios]) {
       expect(r.nestEggToday).toBeGreaterThanOrEqual(0);
       expect(r.sustainableWithdrawal).toBeGreaterThanOrEqual(0);
     }
@@ -197,17 +235,16 @@ describe("runStressTestScenarios (M2)", () => {
     // projectionByYear[0] for the nest-egg reading instead of searching
     // for the retirement age row. Exercise that branch so it's covered.
     const base = makeBaseInput();
-    const results = runStressTestScenarios({
-      baseEngineInput: {
+    const { plan, scenarios } = runStressTestScenarios(
+      planInput({
         ...base,
         currentAge: 68,
         people: onePerson(AS_OF.getFullYear() - 68),
         retirementYear: AS_OF.getFullYear() - 3,
-      },
-      decumulationDefaults: makeDecumulationDefaults(),
-    });
-    expect(results).toHaveLength(2);
-    for (const r of results) {
+      }),
+    );
+    expect(scenarios).toHaveLength(2);
+    for (const r of [plan, ...scenarios]) {
       expect(r.nestEggToday).toBeGreaterThanOrEqual(0);
     }
   });
@@ -217,21 +254,23 @@ describe("runStressTestScenarios (M2)", () => {
     // the engine actually reads. Swap to guyton_klinger so the
     // strategy-params path is exercised rather than the trivial fixed
     // default.
-    const results = runStressTestScenarios({
-      baseEngineInput: makeBaseInput(),
-      decumulationDefaults: makeDecumulationDefaults({
-        withdrawalStrategy: "guyton_klinger",
-        strategyParams: {
-          guyton_klinger: {
-            upperGuardrail: 0.8,
-            lowerGuardrail: 1.2,
-            increasePercent: 0.1,
-            decreasePercent: 0.1,
-            skipInflationAfterLoss: true,
+    const results = runStressTestScenarios(
+      planInput(
+        makeBaseInput(),
+        makeDecumulationDefaults({
+          withdrawalStrategy: "guyton_klinger",
+          strategyParams: {
+            guyton_klinger: {
+              upperGuardrail: 0.8,
+              lowerGuardrail: 1.2,
+              increasePercent: 0.1,
+              decreasePercent: 0.1,
+              skipInflationAfterLoss: true,
+            },
           },
-        },
-      }),
-    });
-    expect(results).toHaveLength(2);
+        }),
+      ),
+    );
+    expect(results.scenarios).toHaveLength(2);
   });
 });

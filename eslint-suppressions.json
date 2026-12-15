@@ -4455,11 +4455,6 @@
       "count": 4
     }
   },
-  "src/lib/pure/simulation/stress-test-run.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "src/lib/pure/simulation/trial-run.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -4770,11 +4765,6 @@
   "src/server/routers/performance/accounts.ts": {
     "ratchet/no-abbreviation": {
       "count": 2
-    }
-  },
-  "src/server/routers/projection/stress-test.ts": {
-    "ratchet/no-history-comment": {
-      "count": 1
     }
   },
   "src/server/routers/projection/tax-optimization.ts": {

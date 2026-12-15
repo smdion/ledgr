@@ -2285,7 +2285,90 @@ describe("projection router — computeStressTest", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const response = await caller.projection.computeStressTest();
-      expect(response).toEqual({ scenarios: [], retirementAge: null });
+      expect(response).toEqual({
+        plan: null,
+        scenarios: [],
+        retirementAge: null,
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("no return rate: says so, with no rows", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      db.delete(schema.returnRateTable).run();
+      expect(await caller.projection.computeStressTest()).toEqual({
+        plan: null,
+        scenarios: [],
+        retirementAge: null,
+        notConfigured: "no_return_rate",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  /** The stress test's plan row, its stress rows and the nest egg reading, on the page's input. */
+  async function planBesideReading(caller: Caller) {
+    const page = { selection: {} };
+    const stress = await caller.projection.computeStressTest(page);
+    const reading = await caller.projection.readings.getNestEgg(page);
+    const [weak, strong] = stress.scenarios;
+    return { stress, weak, strong, atRetirement: reading.atRetirement };
+  }
+
+  it("a single person: the plan row is the nest egg reading's, at their retirement age", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { stress, weak, strong, atRetirement } =
+        await planBesideReading(caller);
+      expect(stress.retirementAge).toBe(65);
+      expect(atRetirement?.age).toBe(65);
+      expect(stress.plan?.nestEggToday).toBe(
+        Math.round(atRetirement!.baseline!.today * 100) / 100,
+      );
+      expect(weak!.nestEggToday).toBeLessThan(stress.plan!.nestEggToday!);
+      expect(strong!.nestEggToday).toBeGreaterThan(stress.plan!.nestEggToday!);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("a couple whose partner retires later: the plan row sits between Weak and Strong, at the reading's age", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const partner = db
+        .insert(schema.people)
+        .values({ name: "Partner", dateOfBirth: "1990-06-15" })
+        .returning({ id: schema.people.id })
+        .get().id;
+      seedJob(db, partner);
+      const profileId = seedFirstProfileWithRaise(db, "0.03");
+      db.insert(schema.retirementProfilePeople)
+        .values({
+          profileId,
+          personId: partner,
+          retirementAge: 70,
+          endAge: 90,
+          salaryAnnualIncrease: "0.03",
+        })
+        .run();
+      const { stress, weak, strong, atRetirement } =
+        await planBesideReading(caller);
+      // Withdrawals start when the partner retires: the plan's age then is 70, not the
+      // primary person's own 65, for the reading and every row alike.
+      expect(stress.retirementAge).toBe(70);
+      expect(atRetirement?.age).toBe(70);
+      expect(stress.plan?.nestEggToday).toBe(
+        Math.round(atRetirement!.baseline!.today * 100) / 100,
+      );
+      expect(weak!.nestEggToday).toBeLessThan(stress.plan!.nestEggToday!);
+      expect(strong!.nestEggToday).toBeGreaterThan(stress.plan!.nestEggToday!);
     } finally {
       cleanup();
     }

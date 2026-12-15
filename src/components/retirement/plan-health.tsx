@@ -184,6 +184,14 @@ function StressTestPanel({
     (stressData?.scenarios ?? []).map((s) => [s.key, s]),
   );
   const notes = stressData && "notes" in stressData ? stressData.notes : [];
+  const nestEggCell = (nestEggToday: number | null | undefined) =>
+    stressLoading
+      ? "…"
+      : stressError
+        ? "Error"
+        : nestEggToday != null
+          ? formatCurrency(nestEggToday)
+          : "—";
 
   return (
     <div className="mt-4 border-t pt-3">
@@ -219,7 +227,16 @@ function StressTestPanel({
           </thead>
           <tbody>
             {userReturn && (
-              <YourProjectionRow input={input} userReturn={userReturn} />
+              <tr className="border-subtle border-b bg-blue-50">
+                <td className="py-2 pr-2 font-semibold">Your projection</td>
+                <td className="px-2 py-2">{growthRange(userReturn, 0)}</td>
+                <td className="px-2 py-2">
+                  {rateOrDash(stressData?.plan?.firstYearRate)}
+                </td>
+                <td className="px-2 py-2 font-medium">
+                  {nestEggCell(stressData?.plan?.nestEggToday)}
+                </td>
+              </tr>
             )}
             {scenarios.map((s) => {
               const result = resultByKey.get(s.key);
@@ -238,13 +255,7 @@ function StressTestPanel({
                     {rateOrDash(result?.firstYearRate)}
                   </td>
                   <td className="px-2 py-2 font-medium">
-                    {stressLoading
-                      ? "…"
-                      : stressError
-                        ? "Error"
-                        : result?.nestEggToday != null
-                          ? formatCurrency(result.nestEggToday)
-                          : "—"}
+                    {nestEggCell(result?.nestEggToday)}
                   </td>
                 </tr>
               );
@@ -276,35 +287,7 @@ function growthRange(
   return low === high ? low : `${low}–${high}`;
 }
 
-/** A rate a reading or the stress run doesn't have shows as missing. */
+/** A rate the stress run doesn't have shows as missing. */
 function rateOrDash(rate: number | null | undefined) {
   return rate == null ? "—" : formatPercent(rate, 1);
-}
-
-/** The plan's own row: its growth rates as the page holds them, and its nest egg at retirement
- *  from the nest egg reading, on the stress test's input (the saved settings). A figure a reading
- *  doesn't have shows as missing. */
-function YourProjectionRow({
-  input,
-  userReturn,
-}: {
-  input: ProjectionRequest;
-  userReturn: NonNullable<ReturnType<typeof returnTableRange>>;
-}) {
-  const nestEgg = trpc.projection.readings.getNestEgg.useQuery(input).data;
-  const settings =
-    trpc.projection.readings.getPlanSettings.useQuery(input).data;
-  const atRetirement = nestEgg?.atRetirement?.baseline ?? null;
-  return (
-    <tr className="border-subtle border-b bg-blue-50">
-      <td className="py-2 pr-2 font-semibold">Your projection</td>
-      <td className="px-2 py-2">{growthRange(userReturn, 0)}</td>
-      <td className="px-2 py-2">
-        {rateOrDash(settings?.fixed?.firstYearRate)}
-      </td>
-      <td className="px-2 py-2 font-medium">
-        {atRetirement ? formatCurrency(atRetirement.today) : "—"}
-      </td>
-    </tr>
-  );
 }

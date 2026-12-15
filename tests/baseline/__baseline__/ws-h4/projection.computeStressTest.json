@@ -1,1 +1,1 @@
-{"retirementAge":55,"scenarios":[{"firstYearRate":0.05,"growthShift":-0.02,"nestEggToday":549212.14,"sustainableWithdrawal":52749.24},{"firstYearRate":0.05,"growthShift":0.02,"nestEggToday":1067281.1,"sustainableWithdrawal":98745.58}]}
+{"plan":{"firstYearRate":0.05,"nestEggToday":762669.04,"sustainableWithdrawal":71881.59},"retirementAge":55,"scenarios":[{"firstYearRate":0.05,"growthShift":-0.02,"nestEggToday":549212.14,"sustainableWithdrawal":52749.24},{"firstYearRate":0.05,"growthShift":0.02,"nestEggToday":1067281.1,"sustainableWithdrawal":98745.58}]}

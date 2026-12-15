@@ -10,27 +10,7 @@ import { roundToCents } from "@/lib/utils/math";
 
 type ProjectionInput = Parameters<typeof calculateProjection>[0];
 
-interface StressTestRunInput {
-  // Engine input subset, as buildEnginePayload exposes it; spread into calculateProjection with
-  // overrides below, so it's cast at the call boundary.
-  baseEngineInput: Omit<
-    ProjectionInput,
-    "decumulationDefaults" | "accumulationOverrides" | "decumulationOverrides"
-  >;
-  /** The household's saved "Changes by year" (resolved by the caller); omitted = none. */
-  accumulationOverrides?: ProjectionInput["accumulationOverrides"];
-  decumulationOverrides?: ProjectionInput["decumulationOverrides"];
-  /** Built by the caller via `buildDecumulationDefaults` (the household's real routing,
-   *  RMD/QCD, order and strategy). Every row runs it as it is. */
-  decumulationDefaults: ProjectionInput["decumulationDefaults"];
-}
-
-interface StressTestScenarioResult {
-  key: ReturnType<typeof getStressTestScenarios>[number]["key"];
-  label: string;
-  description: string;
-  /** Added to every growth rate of the plan. */
-  growthShift: number;
+interface StressRun {
   /** The first retirement year's draw over the balance carried in; null when none spends. */
   firstYearRate: number | null;
   nestEggToday: number | null; // at retirement, at the plan's inflation; null: no row then
@@ -39,39 +19,39 @@ interface StressTestScenarioResult {
   failureAge: number | null;
 }
 
-/** Runs each stress row against the plan: only the growth rates change. Inflation, pay and the
- *  withdrawal settings stay the plan's own, so the row differs from it by growth alone. */
-export function runStressTestScenarios(
-  input: StressTestRunInput,
-): StressTestScenarioResult[] {
-  const { baseEngineInput, decumulationDefaults } = input;
-
-  return getStressTestScenarios().map((scenario) => {
-    const result = calculateProjection({
-      ...baseEngineInput,
-      returnRates: shiftGrowthRates(
-        baseEngineInput.returnRates,
-        scenario.growthShift,
-      ),
-      decumulationDefaults,
-      accumulationOverrides: input.accumulationOverrides ?? [],
-      decumulationOverrides: input.decumulationOverrides ?? [],
-    } as ProjectionInput);
-
-    const nestEgg = fixedNestEggAtRetirement(
-      result.projectionByYear,
-      planRetirementAge(baseEngineInput),
-      baseEngineInput.inflationRate,
-    );
-    return {
-      key: scenario.key,
-      label: scenario.label,
-      description: scenario.description,
-      growthShift: scenario.growthShift,
-      firstYearRate: gkAnchorRate(result.projectionByYear),
-      nestEggToday: nestEgg && roundToCents(nestEgg.today),
-      sustainableWithdrawal: result.sustainableWithdrawal,
-      failureAge: assessPlan(result).failureAge,
-    };
+/** The plan run with every growth rate moved by `growthShift` (0: the plan itself). */
+function runAtGrowthShift(
+  engineInput: ProjectionInput,
+  growthShift: number,
+): StressRun {
+  const result = calculateProjection({
+    ...engineInput,
+    returnRates: shiftGrowthRates(engineInput.returnRates, growthShift),
   });
+  const nestEgg = fixedNestEggAtRetirement(
+    result.projectionByYear,
+    planRetirementAge(engineInput),
+    engineInput.inflationRate,
+  );
+  return {
+    firstYearRate: gkAnchorRate(result.projectionByYear),
+    nestEggToday: nestEgg && roundToCents(nestEgg.today),
+    sustainableWithdrawal: result.sustainableWithdrawal,
+    failureAge: assessPlan(result).failureAge,
+  };
+}
+
+/** The plan's own row (growth unmoved) and each stress row, each run on the plan's one engine
+ *  input (the nest egg reading's) with only the growth rates replaced. */
+export function runStressTestScenarios(engineInput: ProjectionInput): {
+  plan: StressRun;
+  scenarios: (ReturnType<typeof getStressTestScenarios>[number] & StressRun)[];
+} {
+  return {
+    plan: runAtGrowthShift(engineInput, 0),
+    scenarios: getStressTestScenarios().map((scenario) => ({
+      ...scenario,
+      ...runAtGrowthShift(engineInput, scenario.growthShift),
+    })),
+  };
 }

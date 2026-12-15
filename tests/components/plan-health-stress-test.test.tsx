@@ -91,14 +91,12 @@ describe("PlanHealthCard's stress test", () => {
     ).toBe(null);
   });
 
-  it("shows the projection's nest egg from the reading the page reads", () => {
+  it("shows the projection's nest egg from the stress test's own plan row", () => {
     setQuery("projection.computeStressTest", {
+      plan: { nestEggToday: 812_000, firstYearRate: null },
       scenarios: [],
       retirementAge: 65,
       notes: [],
-    });
-    setQuery("projection.readings.getNestEgg", {
-      atRetirement: { baseline: { today: 812_000, nominal: 1_500_000 } },
     });
     const viewed = { selection: { retirement: 5 }, snapshotId: 9 };
     render(
@@ -112,8 +110,9 @@ describe("PlanHealthCard's stress test", () => {
     );
     const row = screen.getByText("Your projection").closest("tr");
     expect(row).toHaveTextContent("$812,000");
-    expect(row).not.toHaveTextContent("1,500,000");
-    expect(queryCalls("projection.readings.getNestEgg")).toEqual([viewed]);
+    // One run path: the plan row never reads a second query.
+    expect(queryCalls("projection.readings.getNestEgg")).toEqual([]);
+    expect(queryCalls("projection.readings.getPlanSettings")).toEqual([]);
   });
 
   it("shows each scenario's nest egg in today's dollars, and a missing one as missing", () => {
@@ -137,17 +136,15 @@ describe("PlanHealthCard's stress test", () => {
     expect(row("Strong markets")).toHaveTextContent("—");
   });
 
-  it("shows the first-year rate: the plan's from its reading, each stress row's from the run", () => {
+  it("shows the first-year rate of each row's own run, the plan's included", () => {
     setQuery("projection.computeStressTest", {
+      plan: { nestEggToday: 800_000, firstYearRate: 0.0431 },
       scenarios: [
         { key: "weak", nestEggToday: 640_000, firstYearRate: 0.0512 },
         { key: "strong", nestEggToday: 900_000, firstYearRate: null },
       ],
       retirementAge: 65,
       notes: [],
-    });
-    setQuery("projection.readings.getPlanSettings", {
-      fixed: { firstYearRate: 0.0431 },
     });
     render(
       <PlanHealthCard
@@ -169,12 +166,10 @@ describe("PlanHealthCard's stress test", () => {
 
   it("shows a missing nest egg as missing, never $0", () => {
     setQuery("projection.computeStressTest", {
+      plan: { nestEggToday: null, firstYearRate: null },
       scenarios: [],
       retirementAge: 65,
       notes: [],
-    });
-    setQuery("projection.readings.getNestEgg", {
-      atRetirement: { baseline: null },
     });
     render(
       <PlanHealthCard
