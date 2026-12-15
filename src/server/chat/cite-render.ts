@@ -4,7 +4,7 @@
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
-import type { Figure } from "@/server/readings/envelope";
+import { FIGURE_TOKEN, type Figure } from "@/server/readings/envelope";
 
 /** A figure the model can cite: its page string, its page's rounding, and what its first
  *  mention adds. */
@@ -21,6 +21,8 @@ export type CitableFigure = {
   /** A plan-wide year; `display` is the year or a word for it ("today"). */
   planYear?: PlanYear;
   dollars?: Dollars;
+  /** Its page and card, when the figure names them. */
+  shownOn?: { page: string; card: string };
 };
 
 /** A figure as the renderer writes it: a year with every person's age is a plan year. */
@@ -45,6 +47,7 @@ export function citable(figure: Figure): CitableFigure {
     label,
     display,
     dollars,
+    shownOn: figure.shownOn,
     ...(names.length > 0 && { of: names }),
     ...(planYear && { planYear }),
   };
@@ -223,10 +226,35 @@ const FALLBACK_FIGURES = 6;
 const FALLBACK_INTRO =
   "I couldn't check my answer against Ledgr's figures, so here is what Ledgr shows:";
 
-/** The answer sent when a regenerated answer fails the check too: each reading's own
- *  sentence, or when it has none its leading answer's figures with their labels, each with
- *  where it is shown. Never a number the model wrote. */
-export function fallbackAnswer(context: CiteContext): string {
+const whereOf = ({ page, card }: { page: string; card: string }) =>
+  `(${page === card ? page : `${page}, ${card}`})`;
+
+/** The figure ids `text` cites, each once, in order. */
+export function citedIds(text: string): string[] {
+  const ids = splitParts(text, true).parts.flatMap((part) =>
+    part.kind === "cite"
+      ? [part.id]
+      : part.kind === "estimate"
+        ? part.cites.map((c) => c.id)
+        : [],
+  );
+  return [...new Set(ids)];
+}
+
+/** Every figure id one call of a reading sent. */
+const idsOf = (r: CitableReading) =>
+  new Set([
+    ...(r.pageSays?.figures ?? []),
+    ...r.answers.flatMap((a) => a.figures),
+  ]);
+
+/** The answer when a regenerated answer fails too: each call the failed answer cited (citing
+ *  none, every call), its sentence first, then each figure cited (or its lead's) with label
+ *  and card. A sentence or figure already written is left out. Never the model's numbers. */
+export function fallbackAnswer(
+  context: CiteContext,
+  cited: readonly string[] = [],
+): string {
   const byId = new Map(context.figures.map((f) => [f.id, f]));
   const mentioned: Mentioned = { years: new Set(), amounts: new Set() };
   const say = (template: string) =>
@@ -237,25 +265,63 @@ export function fallbackAnswer(context: CiteContext): string {
       byId,
       mentioned,
     );
-  const sentences = context.readings.flatMap((r) => {
-    const { page, card } = r.shownOn;
-    const where = `(${page === card ? page : `${page}, ${card}`})`;
-    if (r.pageSays) return [`${say(r.pageSays.template)} ${where}`];
-    // No page sentence: the leading answer's figures, as their cites write them.
-    const lines = r.answers
-      .filter((a) => a.leads)
-      .flatMap((a) => a.figures)
-      .flatMap((id) => {
-        // A fallback never throws: an id the context lacks is left out.
-        const figure = byId.get(id);
-        if (!figure) return [];
-        const which = figure.of ? ` (${figure.of.join(", ")})` : "";
-        return [`${figure.label}${which}: ${say(`{${id}}`)} ${where}`];
-      });
+  // What a sentence or figure says before its first mention adds ages or dollars.
+  const written = new Set<string>();
+  const firstTime = (plain: string) => {
+    if (written.has(plain)) return false;
+    written.add(plain);
+    return true;
+  };
+  const calls = context.readings.map((r) => ({ r, ids: idsOf(r) }));
+  const asked = calls.filter(({ ids }) => cited.some((id) => ids.has(id)));
+  const shown = asked.length > 0 ? asked : calls;
+  const sentences = shown.flatMap(({ r, ids }) => {
+    const sentence = r.pageSays;
+    const shownAs = (id: string) => byId.get(id)?.display ?? id;
+    // A call is what it says: its sentence, or with none its figures.
+    const plain = sentence
+      ? sentence.template.replace(FIGURE_TOKEN, (_, id: string) => shownAs(id))
+      : [...ids].map((id) => `${byId.get(id)?.key} ${shownAs(id)}`).join("|");
+    const head =
+      sentence && firstTime(`${plain} ${whereOf(r.shownOn)}`)
+        ? [`${say(sentence.template)} ${whereOf(r.shownOn)}`]
+        : [];
+    const inSentence = new Set(sentence?.figures);
+    const lead = r.answers.filter((a) => a.leads).flatMap((a) => a.figures);
+    // With no sentence, a call sharing its reading with another listed one leads with
+    // its own first figure, so each cited figure says which call it is from.
+    const named =
+      !sentence && shown.filter((c) => c.r.reading === r.reading).length > 1
+        ? lead.slice(0, 1).filter((id) => !cited.includes(id))
+        : [];
+    const listed =
+      asked.length > 0
+        ? [
+            ...named,
+            ...cited.filter((id) => ids.has(id) && !inSentence.has(id)),
+          ]
+        : sentence
+          ? []
+          : lead;
+    const lines = listed.flatMap((id) => {
+      // A fallback never throws: an id the context lacks is left out.
+      const figure = byId.get(id);
+      if (!figure) return [];
+      const which = figure.of ? ` (${figure.of.join(", ")})` : "";
+      const where = whereOf(figure.shownOn ?? r.shownOn);
+      // Keyed by its call: the same figure in another year's call is new.
+      const said = `${figure.key}${which} ${figure.display} ${where}`;
+      if (!firstTime(`${r.reading} ${plain} ${said}`)) return [];
+      return [`${figure.label}${which}: ${say(`{${id}}`)} ${where}`];
+    });
     const more = lines.length - FALLBACK_FIGURES;
     return more > 0
-      ? [...lines.slice(0, FALLBACK_FIGURES), `and ${more} more on ${page}`]
-      : lines;
+      ? [
+          ...head,
+          ...lines.slice(0, FALLBACK_FIGURES),
+          `and ${more} more on ${r.shownOn.page}`,
+        ]
+      : [...head, ...lines];
   });
   if (sentences.length === 0)
     return "I couldn't check my answer against Ledgr's figures, and Ledgr has no figure to show instead.";

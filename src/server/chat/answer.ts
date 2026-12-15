@@ -11,6 +11,7 @@ import {
 } from "./cite";
 import {
   citable,
+  citedIds,
   fallbackAnswer,
   type CitableReading,
   type CiteContext,
@@ -110,7 +111,10 @@ export function questionCheck(context: () => CiteContext) {
         return {
           retry: `Ledgr's answer check (not the household): ${regenerateNote(result.failure)} Write the whole answer again.`,
         };
-      return { answer: fallbackAnswer(context()), outcome: "fallback" };
+      return {
+        answer: fallbackAnswer(context(), citedIds(text)),
+        outcome: "fallback",
+      };
     },
   };
 }

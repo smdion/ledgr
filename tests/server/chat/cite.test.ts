@@ -10,7 +10,11 @@ import {
   regenerateNote,
   type FinalStep,
 } from "@/server/chat/cite";
-import { fallbackAnswer, type CiteContext } from "@/server/chat/cite-render";
+import {
+  citedIds,
+  fallbackAnswer,
+  type CiteContext,
+} from "@/server/chat/cite-render";
 
 const PEOPLE = [
   { name: "Alex", birthYear: 1987 },
@@ -418,5 +422,107 @@ describe("failure output", () => {
     expect(lines[0]).toBe("Item amount (Household, Item 1): $100 (Budget)");
     expect(lines[5]).toBe("Item amount (Household, Item 6): $600 (Budget)");
     expect(lines[6]).toBe("and 2 more on Budget");
+  });
+
+  // Two identical nest egg calls, plus readings the failed answer never cites.
+  const asked: CiteContext = {
+    ...CONTEXT,
+    figures: [
+      ...CONTEXT.figures,
+      { id: "f8", key: "taxes.year", label: "Tax year", display: "2026" },
+      {
+        id: "f9",
+        key: "paycheck.netPay",
+        label: "Take-home per check",
+        ...MONEY,
+        of: ["Alex"],
+        shownOn: { page: "Paycheck", card: "Paycheck" },
+      },
+      { id: "f10", key: "egg.end", label: "End balance", ...MONEY },
+      { id: "f11", key: "egg.end", label: "End balance", ...MONEY },
+      { id: "f12", key: "egg.other", label: "Other", display: "7%" },
+      { id: "f13", key: "egg.other", label: "Other", display: "7%" },
+    ],
+    readings: [
+      {
+        reading: "paycheck",
+        answers: [{ leads: true, figures: ["f8", "f9"] }],
+        shownOn: { page: "Taxes this year", card: "Projected tax" },
+      },
+      {
+        reading: "nestEgg",
+        answers: [{ leads: true, figures: ["f10", "f13"] }],
+        shownOn: { page: "Retirement", card: "Nest Egg" },
+      },
+      ...CONTEXT.readings,
+      {
+        reading: "nestEgg",
+        answers: [{ leads: true, figures: ["f11", "f12"] }],
+        shownOn: { page: "Retirement", card: "Nest Egg" },
+      },
+    ],
+  };
+
+  it("lists only what the failed answer cited, each reading once, its sentence first", () => {
+    const lines = fallbackAnswer(asked, ["f9", "f11", "f3", "f9"]).split(
+      "\n\n",
+    );
+    expect(lines.slice(1)).toEqual([
+      "Take-home per check (Alex): $52,000 in today's dollars (Paycheck)",
+      "Contributions could stop in 2033 (Alex 46, Sam 42). (Retirement, Coast FIRE)",
+      "End balance: $52,000 in today's dollars (Retirement, Nest Egg)",
+    ]);
+  });
+
+  it("reads the ids a failed answer cites, estimates included, each once", () => {
+    expect(citedIds("{f2}, [estimate: half of {f3}] and {f2}.")).toEqual([
+      "f2",
+      "f3",
+    ]);
+  });
+
+  it("with nothing cited, lists every call, leaving out what one already said", () => {
+    const lines = fallbackAnswer(asked).split("\n\n").slice(1);
+    expect(lines).toEqual([
+      "Tax year: 2026 (Taxes this year, Projected tax)",
+      "Take-home per check (Alex): $52,000 in today's dollars (Paycheck)",
+      "End balance: $52,000 in today's dollars (Retirement, Nest Egg)",
+      "Other: 7% (Retirement, Nest Egg)",
+      "Contributions could stop in 2033 (Alex 46, Sam 42). (Retirement, Coast FIRE)",
+    ]);
+  });
+
+  it("keeps two calls of one reading for different years apart", () => {
+    const year = (n: number, at: number): CiteContext["figures"] => [
+      {
+        id: `f${n}`,
+        key: "year.year",
+        label: "Year",
+        display: String(at),
+        planYear: planYear(at, PEOPLE),
+      },
+      { id: `f${n + 1}`, key: "year.end", label: "End balance", ...MONEY },
+    ];
+    const call = (n: number) => ({
+      reading: "year",
+      answers: [{ leads: true, figures: [`f${n}`, `f${n + 1}`] }],
+      shownOn: { page: "Retirement", card: "Year" },
+    });
+    // No page sentence, as the year reading sends once the Simulation has run.
+    const twoYears: CiteContext = {
+      ...CONTEXT,
+      figures: [...year(1, 2035), ...year(3, 2045)],
+      readings: [call(1), call(3)],
+    };
+    const expected = [
+      "Year: 2035 (Alex 48, Sam 44) (Retirement, Year)",
+      "End balance: $52,000 in today's dollars (Retirement, Year)",
+      "Year: 2045 (Alex 58, Sam 54) (Retirement, Year)",
+      "End balance: $52,000 in today's dollars (Retirement, Year)",
+    ];
+    expect(
+      fallbackAnswer(twoYears, ["f2", "f4"]).split("\n\n").slice(1),
+    ).toEqual(expected);
+    expect(fallbackAnswer(twoYears).split("\n\n").slice(1)).toEqual(expected);
   });
 });
