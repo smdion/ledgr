@@ -15,15 +15,6 @@ type Overrides = MockOutput<"retirement.projectionOverrides.get">;
 let accumQueryData: Overrides | undefined;
 let decumQueryData: Overrides | undefined;
 
-vi.mock("@/lib/hooks/use-simulation-preset", () => ({
-  useSimulationChoices: () => ({
-    preset: "default",
-    setPreset: vi.fn(),
-    returnCentre: "table",
-    setReturnCentre: vi.fn(),
-  }),
-}));
-
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));

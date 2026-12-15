@@ -1,17 +1,13 @@
-/** The toolbar's simulation settings: preset, trials and tax mode. */
+/** The toolbar's simulation settings: the profile's glide path and growth (read-only), trials
+ *  and tax mode. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { RETURNS_PILLS_NOTE } from "@/lib/config/display-labels/simulation";
+import { GrowthChoiceLine } from "@/components/growth/growth-choice-line";
 import { PillBtn, LabeledPillGroup, LabeledSelect } from "../pill-btn";
-import {
-  PresetHelpTip,
-  PresetOptions,
-  ReturnsHelpTip,
-} from "./preset-help-tip";
 import type { ProjectionState } from "../projection-table-types";
 
 export function SimulationSettings({ state }: { state: ProjectionState }) {
   const {
-    simulation,
+    retirementProfileId,
     simulationTrials,
     setSimulationTrials,
     simulationTaxMode,
@@ -20,32 +16,7 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
   } = state;
   return (
     <>
-      <LabeledSelect
-        label="Preset"
-        value={simulation.preset}
-        onChange={(e) =>
-          simulation.setPreset(e.target.value as typeof simulation.preset)
-        }
-        title="Simulation preset"
-        helpTip={<PresetHelpTip />}
-      >
-        <PresetOptions />
-      </LabeledSelect>
-      <LabeledPillGroup label="Returns" helpTip={<ReturnsHelpTip />}>
-        <PillBtn
-          active={simulation.returnCentre === "table"}
-          onClick={() => simulation.setReturnCentre("table")}
-          label="Your table"
-        />
-        <PillBtn
-          active={simulation.returnCentre === "preset"}
-          onClick={() => simulation.setReturnCentre("preset")}
-          label="Preset's"
-        />
-      </LabeledPillGroup>
-      <span className="text-caption text-faint basis-full">
-        {RETURNS_PILLS_NOTE}
-      </span>
+      <GrowthChoiceLine retirementProfileId={retirementProfileId} />
       <LabeledSelect
         label="Trials"
         value={simulationTrials}

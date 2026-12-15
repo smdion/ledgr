@@ -19,14 +19,7 @@ function renderTable(currentAge: number) {
   };
   // eslint-disable-next-line no-restricted-syntax -- partial fixture of a large response type
   const inputs = partial as unknown as SimulationInputs;
-  render(
-    <GlidePathTable
-      draftGlidePath={[]}
-      editingGlidePath={false}
-      inputs={inputs}
-      setDraftGlidePath={() => {}}
-    />,
-  );
+  render(<GlidePathTable inputs={inputs} />);
   return screen.queryAllByText("now");
 }
 

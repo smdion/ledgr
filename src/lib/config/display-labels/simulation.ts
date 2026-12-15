@@ -7,7 +7,6 @@ import {
   FIXED_RETURN_PLAN,
   GROWTH_RATE_TODAY,
   growthRateToday,
-  SIMULATION_PRESET_LABELS,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
 import { SIMULATION_BANDS } from "./simulation-runs";
@@ -50,10 +49,6 @@ export const BLENDED_RETURN_TILE = {
   tipTail:
     "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
 } as const;
-
-/** The note under the toolbar's Returns pills: what they set, and what runs on the table
- *  whatever they say. The glide-path check reads no returns. */
-export const RETURNS_PILLS_NOTE = `These choices set the Simulation and the strategy comparison. The fixed-return plan always runs on your return table. Coast FIRE always runs the ${SIMULATION_PRESET_LABELS.default} preset, centred on your table. The glide-path check reads no returns.`;
 
 /** What a profile grows at, by stored choice. */
 export const GROWTH_CHOICE_LABELS: Record<GrowthChoice, string> = {

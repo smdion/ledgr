@@ -13,7 +13,6 @@ import { AssetClassSection } from "./mc-asset-class-section";
 import { GlidePathSection } from "./mc-glide-path-section";
 import { CorrelationSection } from "./mc-correlation-section";
 import { AssumptionsToggle } from "./mc-assumptions-toggle";
-import { PresetMultipliers } from "./mc-preset-multipliers";
 import { useSimulationAssumptionDrafts } from "./use-simulation-assumption-drafts";
 import type { PlanPerson } from "@/lib/utils/plan-year";
 
@@ -25,7 +24,6 @@ export function SimulationAssumptions({
   onAssetClassOverridesChange,
   assetClassOverrides,
   fanBandRange = "p25-p75",
-  onGlidePathChange,
   onInflationRiskChange,
   onClampBoundsChange,
   outcomeDistribution,
@@ -37,9 +35,6 @@ export function SimulationAssumptions({
   onAssetClassOverridesChange?: (overrides: AssetClassOverride[]) => void;
   assetClassOverrides?: AssetClassOverride[];
   fanBandRange?: "off" | "p25-p75" | "p10-p90" | "p5-p95";
-  onGlidePathChange?: (
-    entries: { age: number; allocations: Record<number, number> }[],
-  ) => void;
   onInflationRiskChange?: (stdDev: number) => void;
   onClampBoundsChange?: (min: number, max: number) => void;
   outcomeDistribution?: OutcomeDistribution;
@@ -52,10 +47,6 @@ export function SimulationAssumptions({
     setDraftReturns,
     draftVols,
     setDraftVols,
-    editingGlidePath,
-    setEditingGlidePath,
-    draftGlidePath,
-    setDraftGlidePath,
     editingInflation,
     setEditingInflation,
     draftInflationStdDev,
@@ -125,16 +116,7 @@ export function SimulationAssumptions({
             startEditing={startEditing}
           />
 
-          <GlidePathSection
-            draftGlidePath={draftGlidePath}
-            editingGlidePath={editingGlidePath}
-            inputs={inputs}
-            onGlidePathChange={onGlidePathChange}
-            setDraftGlidePath={setDraftGlidePath}
-            setEditingGlidePath={setEditingGlidePath}
-          />
-
-          <PresetMultipliers inputs={inputs} />
+          <GlidePathSection inputs={inputs} />
 
           <ReturnClampSection
             draftClampMax={draftClampMax}

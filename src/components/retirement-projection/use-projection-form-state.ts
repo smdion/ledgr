@@ -1,5 +1,4 @@
 /** Form and UI state for the projection card — withdrawal config, override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
-import { useSimulationChoices } from "@/lib/hooks/use-simulation-preset";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   useCallback,
@@ -128,8 +127,6 @@ export function useProjectionFormState() {
   const [simulationTrials, setSimulationTrials] = useState(
     SIMULATION_DEFAULT_TRIALS,
   );
-  // Shared with the strategy comparison.
-  const simulation = useSimulationChoices();
   // Default Advanced (real per-account tax tracking): Simple's one bucket misleads as an
   // account breakdown. Simple stays available for a cFIREsim-comparable view.
   const [simulationTaxMode, setSimulationTaxMode] = useState<
@@ -232,7 +229,6 @@ export function useProjectionFormState() {
     setProjectionMode,
     simulationTrials,
     setSimulationTrials,
-    simulation,
     simulationTaxMode,
     setSimulationTaxMode,
     simulationAssetClassOverrides,

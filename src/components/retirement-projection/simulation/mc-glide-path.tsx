@@ -1,21 +1,11 @@
 import type { SimulationInputs } from "./mc-simulation-types";
-import type { GlidePathDraft } from "./glide-path-draft";
 import { formatPercent } from "@/lib/utils/format";
-import type { Dispatch, SetStateAction } from "react";
 
 export type GlidePathTableProps = {
-  draftGlidePath: GlidePathDraft;
-  editingGlidePath: boolean;
   inputs: SimulationInputs;
-  setDraftGlidePath: Dispatch<SetStateAction<GlidePathDraft>>;
 };
 
-export function GlidePathTable({
-  draftGlidePath,
-  editingGlidePath,
-  inputs,
-  setDraftGlidePath,
-}: GlidePathTableProps) {
+export function GlidePathTable({ inputs }: GlidePathTableProps) {
   // The one row the current age falls under: the last at or below it, else the first.
   const ages = inputs.glidePath.map((g) => g.age);
   const nowAge = ages.filter((a) => a <= inputs.currentAge).at(-1) ?? ages[0];
@@ -36,68 +26,33 @@ export function GlidePathTable({
           </tr>
         </thead>
         <tbody>
-          {editingGlidePath
-            ? draftGlidePath.map((gp, gi) => (
-                <tr key={gp.age} className="border-subtle border-b">
-                  <td className="text-muted py-0.5 pr-2 font-medium">
-                    {gp.age}
-                  </td>
-                  {inputs.assetClasses.map((ac) => (
-                    <td key={ac.id} className="px-0.5 py-0.5">
-                      <input
-                        type="number"
-                        step="1"
-                        value={gp.allocations[ac.id] ?? "0"}
-                        onChange={(e) => {
-                          setDraftGlidePath((prev) =>
-                            prev.map((item, index) =>
-                              index === gi
-                                ? {
-                                    age: item.age,
-                                    allocations: {
-                                      ...item.allocations,
-                                      [ac.id]: e.target.value,
-                                    },
-                                  }
-                                : item,
-                            ),
-                          );
-                        }}
-                        className="text-caption w-full rounded border px-0.5 py-0.5 text-center tabular-nums focus:border-blue-400 focus:outline-none"
-                      />
+          {inputs.glidePath.map((gp) => {
+            const isCurrentAge = gp.age === nowAge;
+            return (
+              <tr
+                key={gp.age}
+                className={`border-subtle border-b ${isCurrentAge ? "bg-blue-50/50" : ""}`}
+              >
+                <td className="text-muted py-0.5 pr-2 font-medium">
+                  {gp.age}
+                  {isCurrentAge && (
+                    <span className="text-micro ml-1 text-blue-500">now</span>
+                  )}
+                </td>
+                {inputs.assetClasses.map((ac) => {
+                  const pct = (gp.allocations[ac.id] ?? 0) * 100;
+                  return (
+                    <td
+                      key={ac.id}
+                      className="text-secondary px-1.5 py-0.5 text-right tabular-nums"
+                    >
+                      {pct > 0 ? formatPercent(pct / 100) : "—"}
                     </td>
-                  ))}
-                </tr>
-              ))
-            : inputs.glidePath.map((gp) => {
-                const isCurrentAge = gp.age === nowAge;
-                return (
-                  <tr
-                    key={gp.age}
-                    className={`border-subtle border-b ${isCurrentAge ? "bg-blue-50/50" : ""}`}
-                  >
-                    <td className="text-muted py-0.5 pr-2 font-medium">
-                      {gp.age}
-                      {isCurrentAge && (
-                        <span className="text-micro ml-1 text-blue-500">
-                          now
-                        </span>
-                      )}
-                    </td>
-                    {inputs.assetClasses.map((ac) => {
-                      const pct = (gp.allocations[ac.id] ?? 0) * 100;
-                      return (
-                        <td
-                          key={ac.id}
-                          className="text-secondary px-1.5 py-0.5 text-right tabular-nums"
-                        >
-                          {pct > 0 ? formatPercent(pct / 100) : "—"}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

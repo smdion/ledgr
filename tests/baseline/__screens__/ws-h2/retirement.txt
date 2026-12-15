@@ -31,9 +31,9 @@ vs $43,800.00 expenses
 Simulated: not run yet
 Run
 Simulation— what was run
-Moderate?Tax-aware?
+Default?Tax-aware?
 7.75%?
-growth rate today
+return
 5–10%
 12.79%?
 volatility
@@ -63,12 +63,6 @@ Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
 Initial Rate
-Preset?
-[Moderate]
-Returns?
-Your table
-Preset's
-These choices set the Simulation and the strategy comparison. The fixed-return plan always runs on your return table. Coast FIRE always runs the Moderate preset, centred on your table. The glide-path check reads no returns.
 Trials
 [500]
 Tax Mode?

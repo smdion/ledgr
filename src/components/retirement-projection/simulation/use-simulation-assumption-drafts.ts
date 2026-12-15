@@ -5,7 +5,6 @@ import type {
   AssetClassOverride,
   SimulationInputs,
 } from "./mc-simulation-types";
-import type { GlidePathDraft } from "./glide-path-draft";
 
 export function useSimulationAssumptionDrafts(
   inputs: SimulationInputs,
@@ -19,10 +18,6 @@ export function useSimulationAssumptionDrafts(
   // Local draft state for editing asset class params (keyed by asset class id)
   const [draftReturns, setDraftReturns] = useState<Record<number, string>>({});
   const [draftVols, setDraftVols] = useState<Record<number, string>>({});
-
-  // Glide path edit state (allocations keyed by asset class id)
-  const [editingGlidePath, setEditingGlidePath] = useState(false);
-  const [draftGlidePath, setDraftGlidePath] = useState<GlidePathDraft>([]);
 
   // Inflation risk edit state
   const [editingInflation, setEditingInflation] = useState(false);
@@ -108,10 +103,6 @@ export function useSimulationAssumptionDrafts(
     setDraftReturns,
     draftVols,
     setDraftVols,
-    editingGlidePath,
-    setEditingGlidePath,
-    draftGlidePath,
-    setDraftGlidePath,
     editingInflation,
     setEditingInflation,
     draftInflationStdDev,

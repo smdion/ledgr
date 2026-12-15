@@ -381,8 +381,7 @@ export function useProjectionQueries(
   });
 
   // --- Monte Carlo queries ---
-  // The prefetch runs on debouncedBaseInput, so the page runs once and the
-  // dashboard tile's peek finds it. Input-derived runIds let progress survive remounts.
+  // One prefetch on debouncedBaseInput serves the dashboard tile's peek; its input-derived runId survives remounts.
   const simulationPrefetchQueryInput = useMemo(
     () => ({
       numTrials: DEFAULT_SIMULATION.numTrials,

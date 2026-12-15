@@ -65,6 +65,7 @@ export function useProjectionState(props: UseProjectionStateProps) {
     setAccumOverrides,
     setDecumOverrides,
     dollarMode: props.dollarMode,
+    retirementProfileId: props.retirementProfileId ?? null,
 
     // Queries + mutations
     ...queries,
