@@ -132,6 +132,21 @@ async function loadCustomMix(db: Db, profileId: number | null) {
   return db.select().from(c).where(eq(c.profileId, profileId));
 }
 
+/** The rows of a pick: a system glide path's, or the profile's own Custom rows. */
+async function loadPickMix(
+  db: Db,
+  key: GlidePathKey,
+  profileId: number | null,
+) {
+  return key === "custom"
+    ? {
+        found: true,
+        description: null,
+        rows: await loadCustomMix(db, profileId),
+      }
+    : loadSystemMix(db, key);
+}
+
 /**
  * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
  * that names no profile, reads as Moderate on the return table. `previewKey` reads that glide
@@ -166,14 +181,7 @@ export async function loadGrowthModel(
   const { savedAssetOverrides, savedInflationOverrides, clamp } = assumptions;
   const pick = readPick(profile);
   if (previewKey) pick.glidePath = previewKey;
-  const mixRows =
-    pick.glidePath === "custom"
-      ? {
-          found: true,
-          description: null,
-          rows: await loadCustomMix(db, profile?.id ?? null),
-        }
-      : await loadSystemMix(db, pick.glidePath);
+  const mixRows = await loadPickMix(db, pick.glidePath, profile?.id ?? null);
   const dbAssetClasses = activeClasses.map((ac) => ({
     id: ac.id,
     name: ac.name,
@@ -219,6 +227,30 @@ export async function loadGrowthModel(
 /** The active Retirement Profile's growth model: the one Benchmarks and Investments read. */
 export async function loadActiveGrowthModel(db: Db): Promise<GrowthModel> {
   return loadGrowthModel(db, await resolveRetirementProfileId(db));
+}
+
+/** The active Retirement Profile's glide path alone: its pick, name and mix, and why the mix
+ *  can't run. For a reader that needs no rates or class figures (Benchmarks' target mix). */
+export async function loadActiveMix(db: Db) {
+  const r = schema.retirementProfiles;
+  const a = schema.assetClassParams;
+  const [profileId, active] = await Promise.all([
+    resolveRetirementProfileId(db),
+    db.select({ id: a.id }).from(a).where(eq(a.isActive, true)),
+  ]);
+  const profile =
+    profileId === null
+      ? undefined
+      : await db.select().from(r).where(eq(r.id, profileId)).then(firstRow);
+  const { glidePath } = readPick(profile);
+  const mixRows = await loadPickMix(db, glidePath, profile?.id ?? null);
+  const mix = glidePathFromRows(mixRows.rows);
+  return {
+    glidePath,
+    label: SIMULATION_PRESET_LABELS[glidePath],
+    mix,
+    mixIssue: mixIssueOf(mix, new Set(active.map((c) => c.id))),
+  };
 }
 
 /**
