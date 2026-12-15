@@ -95,4 +95,10 @@ describe("the readings' meanings", () => {
       .map(([name]) => name);
     expect(restated).toEqual([]);
   });
+
+  it("send an age as written by its year's cite, so it is cited alone only without its year", () => {
+    expect(PLAN_YEAR_MEANINGS.age.means).toContain(
+      "That year's cite writes this age unless the answer cited it first: cite the age before its year, or not after it.",
+    );
+  });
 });

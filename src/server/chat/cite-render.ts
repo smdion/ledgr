@@ -1,6 +1,6 @@
 /** The chat's answer renderer: a cite ("{f4}", "{f4:short}") as its page writes it. A first
- *  mention adds every person's age to a plan year and the dollars to an amount, a snapshot's
- *  day once per answer. cite.ts checks what the model wrote itself. */
+ *  mention adds every person's age to a plan year, less an age the answer already wrote, and
+ *  the dollars to an amount, a snapshot's day once per answer. cite.ts checks what the model wrote itself. */
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
@@ -20,6 +20,8 @@ export type CitableFigure = {
   short?: string;
   /** A plan-wide year; `display` is the year or a word for it ("today"). */
   planYear?: PlanYear;
+  /** One person's age in a plan year: the year's cite writes it too. */
+  age?: { year: number; person: string };
   dollars?: Dollars;
   /** Its page and card, when the figure names them. */
   shownOn?: { page: string; card: string };
@@ -41,6 +43,11 @@ export function citable(figure: Figure): CitableFigure {
           ages.map(({ person, age }) => ({ person: person.untrusted, age })),
         )
       : undefined;
+  const [person] = figure.of ?? [];
+  const age =
+    kind === "age" && person && row && Number.isInteger(Number(text(row)))
+      ? { year: Number(text(row)), person: text(person.name) }
+      : undefined;
   return {
     id,
     key,
@@ -50,6 +57,7 @@ export function citable(figure: Figure): CitableFigure {
     shownOn: figure.shownOn,
     ...(names.length > 0 && { of: names }),
     ...(planYear && { planYear }),
+    ...(age && { age }),
   };
 }
 
@@ -163,11 +171,16 @@ export function splitParts(
 /** What one reply has already written: plan years, amounts by figure id, snapshot days. */
 type Mentioned = {
   years: Set<number>;
+  /** A person's age in a plan year, "year person", written by an age cite. */
+  ages: Set<string>;
   amounts: Set<string>;
   days: Set<string>;
 };
+const ageKey = ({ year, person }: { year: number; person: string }) =>
+  `${year} ${person}`;
 const newMentioned = (): Mentioned => ({
   years: new Set(),
+  ages: new Set(),
   amounts: new Set(),
   days: new Set(),
 });
@@ -182,10 +195,17 @@ function renderCite(
   if (!figure || !c.valid) return text.slice(c.start, c.end);
   let written = c.short && figure.short ? figure.short : figure.display;
   const plan = figure.planYear;
+  if (figure.age) mentioned.ages.add(ageKey(figure.age));
   if (plan && !mentioned.years.has(plan.year)) {
     mentioned.years.add(plan.year);
-    written =
-      written === String(plan.year) ? plan.label : `${written}, ${plan.label}`;
+    // An age already written is left off the year.
+    const { label } = planYearOf(
+      plan.year,
+      plan.ages.filter(
+        (a) => !mentioned.ages.has(ageKey({ year: plan.year, ...a })),
+      ),
+    );
+    written = written === String(plan.year) ? label : `${written}, ${label}`;
   }
   const { dollars } = figure;
   if (dollars && !mentioned.amounts.has(figure.id)) {

@@ -116,6 +116,53 @@ describe("rendering", () => {
     );
   });
 
+  describe("a person's age in a plan year", () => {
+    const age = (n: number, person: string, years: number) => ({
+      id: `f${n}`,
+      key: "year.age",
+      label: "Age that year",
+      display: String(years),
+      of: [person],
+      age: { year: 2033, person },
+    });
+    const ages: CiteContext = {
+      ...CONTEXT,
+      figures: [...CONTEXT.figures, age(20, "Alex", 46), age(21, "Sam", 42)],
+    };
+
+    it("writes an age once when it is cited before its year", () => {
+      expect(text(check("Alex is {f20} in {f3}.", ages))).toBe(
+        "Alex is 46 in 2033 (Sam 42).",
+      );
+    });
+
+    it("leaves a year bare when every age is cited before it", () => {
+      expect(text(check("Alex is {f20} and Sam {f21} in {f3}.", ages))).toBe(
+        "Alex is 46 and Sam 42 in 2033.",
+      );
+    });
+
+    it("keeps the other people's ages on the year, and each cite writes its own age", () => {
+      expect(text(check("Sam is {f21}; {f3}; later {f3}.", ages))).toBe(
+        "Sam is 42; 2033 (Alex 46); later 2033.",
+      );
+    });
+
+    it("still writes an age cited after its year, which a cite must write", () => {
+      expect(text(check("In {f3}, Alex is {f20}.", ages))).toBe(
+        "In 2033 (Alex 46, Sam 42), Alex is 46.",
+      );
+    });
+
+    it("leaves another year's ages alone", () => {
+      expect(
+        text(check("Alex is {f20} in {f3}; fixed returns say {f2}.", ages)),
+      ).toBe(
+        "Alex is 46 in 2033 (Sam 42); fixed returns say today, 2026 (Alex 39, Sam 35).",
+      );
+    });
+  });
+
   it("strips bold, headings and tables, never the words", () => {
     expect(
       text(

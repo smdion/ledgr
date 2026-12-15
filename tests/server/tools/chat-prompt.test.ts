@@ -58,4 +58,11 @@ describe("the readings registry's tools", () => {
         `The ${shownOn.page} page's ${shownOn.card} card shows it.`,
       );
   });
+
+  it("say a plan year's cite writes every person's age that year", () => {
+    for (const { key } of READINGS)
+      expect(readingTool(key).description).toContain(
+        "A plan year's cite also writes every person's age that year (`ages`).",
+      );
+  });
 });

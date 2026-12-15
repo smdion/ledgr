@@ -16,7 +16,7 @@ export type Meaning = {
 
 /** How a tool that sends a reading's envelope describes it. */
 export const ENVELOPE_GUIDE =
-  "Lead with `pageSays.text`, the page's own words, and never state a verdict it doesn't. `answers` lists each answer the reading weighs (fixed returns, the Simulation), the one the page puts first leading; `missing` says what isn't there and where it's entered or run. Each figure carries `display`, written as its cite writes it (the page's string, with its dollars), with its `means` and `basis`; a plan year lists every person's age that year in `ages`. The plan's own year (what today means) and each person's age in every plan year sent are figures too. A reading with Simulation figures sends when its run ran as one more figure.";
+  "Lead with `pageSays.text`, the page's own words, and never state a verdict it doesn't. `answers` lists each answer the reading weighs (fixed returns, the Simulation), the one the page puts first leading; `missing` says what isn't there and where it's entered or run. Each figure carries `display`, written as its cite writes it (the page's string, with its dollars), with its `means` and `basis`. A plan year's cite also writes every person's age that year (`ages`). The plan's own year (what today means) and each person's age in every plan year sent are figures too. A reading with Simulation figures sends when its run ran as one more figure.";
 
 /** What the Projection's and Paycheck's tax leaves out. */
 export const STATE_TAX_LEFT_OUT =
