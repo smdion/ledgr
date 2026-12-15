@@ -8,7 +8,7 @@ import {
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
-import { WORST_RUNS } from "@/lib/config/display-labels/simulation";
+import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type {
   Answer,
   EnvelopeParts,

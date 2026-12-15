@@ -5,7 +5,7 @@
  */
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
-import { WORST_RUNS } from "@/lib/config/display-labels/simulation";
+import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import { formatPercent } from "@/lib/utils/format";
 
 type Simulation = NonNullable<PlanSettingsReading["simulation"]>;

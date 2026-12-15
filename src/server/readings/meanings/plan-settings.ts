@@ -2,7 +2,7 @@
  *  words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "@/lib/config/display-labels";
-import { WORST_RUNS } from "@/lib/config/display-labels/simulation";
+import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { Meaning } from "@/server/tools/figures";
 
