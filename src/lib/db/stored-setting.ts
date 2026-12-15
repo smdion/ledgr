@@ -21,6 +21,7 @@ import {
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
 import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget";
+import { GROWTH_MODEL_MERGE_KEY } from "@/lib/db/migrate/v0113-growth-model";
 import { BONUS_DESTINATIONS_KEY } from "@/lib/db/migrate/v0810-profile-sets";
 import {
   passOnAsStored,
@@ -69,6 +70,7 @@ const CONVERTER_SETTING_KEYS: readonly string[] = [
   ...RETIREMENT_BUDGET_KEYS,
   BUDGET_CHANGES_COPIED_KEY,
   BONUS_DESTINATIONS_KEY,
+  GROWTH_MODEL_MERGE_KEY,
 ];
 
 /** The chat's model choice, which only the chat router writes. */

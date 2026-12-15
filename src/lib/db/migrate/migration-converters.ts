@@ -56,6 +56,7 @@ import {
   SQLITE_JSON_QUOTE_CONVERTER,
   SQLITE_JSON_QUOTE_TAG,
 } from "./v0113-sqlite-json-quote";
+import { GROWTH_MODEL_CONVERTER, GROWTH_MODEL_TAG } from "./v0113-growth-model";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -115,6 +116,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [BUDGET_CHANGES_TAG]: BUDGET_CHANGES_CONVERTER,
   [YEAR_ADJUSTMENT_BUDGET_TAG]: YEAR_ADJUSTMENT_BUDGET_CONVERTER,
   [SQLITE_JSON_QUOTE_TAG]: SQLITE_JSON_QUOTE_CONVERTER,
+  [GROWTH_MODEL_TAG]: GROWTH_MODEL_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

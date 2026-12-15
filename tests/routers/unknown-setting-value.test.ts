@@ -70,15 +70,24 @@ describe("a closed-set setting with a value this version doesn't know", () => {
     }
   });
 
-  it("a restore brings it back as stored, and it lists as unset", async () => {
+  it("a restore converts it: the setting goes, and the household is told the value", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       storePreset(db, NEWER_PRESET);
       const version = await caller.version.create({ name: "newer preset" });
       storePreset(db, "conservative");
       await caller.version.restore({ id: version.id });
-      expect(storedPreset(db)).toBe(NEWER_PRESET);
+      expect(storedPreset(db)).toBeUndefined();
       expect(await listedPreset(caller)).toBeUndefined();
+      const merge = db
+        .select({ value: schema.appSettings.value })
+        .from(schema.appSettings)
+        .where(eq(schema.appSettings.key, "growth_model_merge"))
+        .get()?.value;
+      expect(merge).toEqual({
+        setAside: [],
+        notes: [{ kind: "unknownPreset", value: NEWER_PRESET }],
+      });
     } finally {
       cleanup();
     }
