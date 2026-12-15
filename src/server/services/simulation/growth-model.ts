@@ -78,7 +78,9 @@ export type GrowthModel = {
 };
 
 /** Reads the profile's pick and growth choice as the code knows them. */
-function readPick(profile: { glidePath: string; growth: string } | undefined) {
+export function readPick(
+  profile: { glidePath: string; growth: string } | undefined,
+) {
   const unreadable: string[] = [];
   const stored = profile?.glidePath;
   const pick = glidePathKey.safeParse(stored);

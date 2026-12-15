@@ -45,8 +45,10 @@ describe("the shipped growth rates", () => {
   });
 
   it("name their source", () => {
-    expect(readReturnRatesFile().source).toContain(
-      "moneyguy.com/tool/wealth-multiplier",
+    const shipped = readReturnRatesFile();
+    expect(shipped.source).toContain("moneyguy.com/tool/wealth-multiplier");
+    expect(shipped.sourceUrl).toBe(
+      "https://moneyguy.com/tool/wealth-multiplier/",
     );
   });
 
@@ -74,11 +76,28 @@ describe("the shipped growth rates", () => {
 });
 
 describe("reading the rates file", () => {
+  const named = { source: "invented", sourceName: "A", sourceUrl: "https://a" };
   const file = (rows: unknown, formatVersion: unknown = 1) =>
-    JSON.stringify({ formatVersion, source: "invented", rows });
+    JSON.stringify({ formatVersion, ...named, rows });
+
+  it("reads a file that names its source", () => {
+    expect(parseReturnRates(file([{ age: 0, rate: 0.1 }]))).toEqual({
+      ...named,
+      rows: [{ age: 0, rate: 0.1 }],
+    });
+  });
 
   it.each([
     ["not JSON", "nope"],
+    [
+      "no source link",
+      JSON.stringify({
+        formatVersion: 1,
+        source: "invented",
+        sourceName: "A",
+        rows: [{ age: 0, rate: 0.1 }],
+      }),
+    ],
     ["a newer format", file([{ age: 0, rate: 0.1 }], 2)],
     ["no rows", file([])],
     [

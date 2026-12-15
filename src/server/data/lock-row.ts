@@ -33,10 +33,10 @@ export function lockAccountMappings(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "account-mappings");
 }
 
-/** Every row of a table, locked (`SELECT … FOR UPDATE`) until the transaction ends: for a check
- *  over the whole table (the last row can't be deleted) that two writers must not both pass. */
-export function lockTableRows(tx: DbOrTx, table: PgTable): Promise<void> {
-  return holdLock(tx, sql`SELECT 1 FROM ${table} FOR UPDATE`);
+/** Every write of the return rate table holds this one lock, an empty table included: a check
+ *  over the whole table (the last row stays, a stale save is refused) runs one at a time. */
+export function lockReturnRates(tx: DbOrTx): Promise<void> {
+  return lockForTransaction(tx, "return-rates");
 }
 
 /** A row about to be merged into, read under its lock (`SELECT … FOR UPDATE`): a row's

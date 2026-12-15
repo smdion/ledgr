@@ -36,7 +36,7 @@ import { growthModelView, loadGrowthModel } from "./growth-model";
 type Ctx = Parameters<typeof prepareProjectionRun>[0];
 
 /** Every asset class, in display order. */
-function loadGrowthClasses(db: DbOrTx) {
+export function loadGrowthClasses(db: DbOrTx) {
   const a = schema.assetClassParams;
   return db
     .select({ id: a.id, name: a.name, isActive: a.isActive })
@@ -45,11 +45,11 @@ function loadGrowthClasses(db: DbOrTx) {
 }
 type GrowthClass = Awaited<ReturnType<typeof loadGrowthClasses>>[number];
 
-const activeIdsOf = (classes: readonly GrowthClass[]) =>
+export const activeIdsOf = (classes: readonly GrowthClass[]) =>
   new Set(classes.filter((c) => c.isActive).map((c) => c.id));
 
 /** An editor's columns: the active classes, and a turned-off one the shown rows still name. */
-function editorClasses(
+export function editorClasses(
   classes: readonly GrowthClass[],
   ...mixes: readonly (readonly WireMixRow[])[]
 ) {
@@ -60,11 +60,11 @@ function editorClasses(
 }
 
 /** The revision a read hands out and a save sends back: a digest of what the save replaces. */
-const revisionOf = (value: unknown) =>
+export const revisionOf = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 /** CONFLICT when the read a save started from differs from what is stored now. */
-function checkRevision(expected: string | undefined, stored: string) {
+export function checkRevision(expected: string | undefined, stored: string) {
   if (expected !== undefined && expected !== stored)
     throw new TRPCError({
       code: "CONFLICT",
@@ -74,7 +74,10 @@ function checkRevision(expected: string | undefined, stored: string) {
 }
 
 /** BAD_REQUEST when a glide path names a class that isn't active or leaves one out. */
-async function assertActiveClasses(tx: DbOrTx, rows: readonly WireMixRow[]) {
+export async function assertActiveClasses(
+  tx: DbOrTx,
+  rows: readonly WireMixRow[],
+) {
   const why = refusedMixClasses(rows, activeIdsOf(await loadGrowthClasses(tx)));
   if (why) throw new TRPCError({ code: "BAD_REQUEST", message: why });
 }

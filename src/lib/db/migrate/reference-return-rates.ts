@@ -17,6 +17,9 @@ const RETURN_RATES_FORMAT_VERSION = 1;
 /** The shipped breakpoints: a row's yearly rate applies from its age to the next row. */
 export type ReturnRatesFile = {
   source: string;
+  /** Who publishes the rates, and where: the screen names and links them. */
+  sourceName: string;
+  sourceUrl: string;
   rows: { age: number; rate: number }[];
 };
 
@@ -32,7 +35,11 @@ export function parseReturnRates(text: string): ReturnRatesFile {
   if (typeof version !== "number" || version > RETURN_RATES_FORMAT_VERSION)
     return fail(`format ${String(version)} is not one this app reads`);
   const source = file["source"];
+  const sourceName = file["sourceName"];
+  const sourceUrl = file["sourceUrl"];
   const list = file["rows"];
+  if (typeof sourceName !== "string" || typeof sourceUrl !== "string")
+    return fail("holds no sourceName or sourceUrl");
   if (typeof source !== "string" || !Array.isArray(list) || list.length === 0)
     return fail("holds no source or no rows");
   const rows: ReturnRatesFile["rows"] = [];
@@ -48,7 +55,7 @@ export function parseReturnRates(text: string): ReturnRatesFile {
       return fail("holds an age that does not rise");
     rows.push({ age, rate });
   }
-  return { source, rows };
+  return { source, sourceName, sourceUrl, rows };
 }
 
 /** The shipped rates, read from disk (the Docker image copies `reference-data/`). */

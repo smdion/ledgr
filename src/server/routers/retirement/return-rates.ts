@@ -12,7 +12,7 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockTableRows } from "@/server/data/lock-row";
+import { lockReturnRates } from "@/server/data/lock-row";
 
 const returnRateInput = z
   .object({
@@ -48,6 +48,7 @@ export const returnRateProcedures = {
      */
     upsert: adminProcedure.input(returnRateInput).mutation(({ ctx, input }) =>
       ctx.db.transaction(async (tx) => {
+        await lockReturnRates(tx);
         const existing = await tx
           .select()
           .from(schema.returnRateTable)
@@ -77,7 +78,7 @@ export const returnRateProcedures = {
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
-          await lockTableRows(tx, schema.returnRateTable);
+          await lockReturnRates(tx);
           const rows = await tx
             .select({ id: schema.returnRateTable.id })
             .from(schema.returnRateTable);

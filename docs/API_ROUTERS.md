@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**425 procedures across 31 routers.**
+**431 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -149,6 +149,14 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. |
 | `growthModel.setGlidePath`        | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks a system glide path or Custom; refused when the pick can't run today.          |
 | `growthModel.setGrowth`           | mutation | `scenarioProcedure`  | `growth-model.ts` | Sets what the profile grows at; returns the model as read after.                     |
+
+## `growthRates`
+
+| Procedure           | Kind     | Auth                 | Source            | Description                                                                          |
+| ------------------- | -------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------ |
+| `growthRates.get`   | query    | `protectedProcedure` | `growth-model.ts` | The fixed-rate table, its shipped rows and their source, and the profiles on it.     |
+| `growthRates.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the whole table with the shipped rates.                                     |
+| `growthRates.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table for every profile on Fixed rates; a stale revision is a CONFLICT. |
 
 ## `historical`
 
@@ -534,6 +542,14 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `sync.unskipCategory`           | mutation | `adminProcedure`     | `sync/config.ts`             | Unskip an API category — restore to "not in Ledgr" list                                                                                                                                                                           |
 | `sync.updateAccountMappings`    | mutation | `adminProcedure`     | `sync/mappings.ts`           | Update account mappings for a service (works pre-activation).                                                                                                                                                                     |
 | `sync.updateActualExternalUrl`  | mutation | `adminProcedure`     | `sync/connections.ts`        | Update just the Actual connection's External URL (the browser-facing nav link), without saveConnection's requirement to retype every credential.                                                                                  |
+
+## `systemGlidePaths`
+
+| Procedure                | Kind     | Auth                 | Source            | Description                                                                               |
+| ------------------------ | -------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| `systemGlidePaths.list`  | query    | `protectedProcedure` | `growth-model.ts` | Aggressive, Moderate and Conservative, each with its shipped rows and the profiles on it. |
+| `systemGlidePaths.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Restores a system glide path's shipped rows; refused while a shipped class is gone.       |
+| `systemGlidePaths.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Saves a system glide path for every profile on it; a stale revision is a CONFLICT.        |
 
 ## `taxBuckets`
 
