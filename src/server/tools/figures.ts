@@ -6,7 +6,7 @@
 export type Meaning = {
   /** The figure's name on screen. */
   label: string;
-  /** What it is: its scope, its dollars, what it leaves out. */
+  /** What it is: its scope and what it leaves out. Its display writes its dollars. */
   means: string;
   /** The docs/GLOSSARY.md term that defines it, when one does. */
   glossary?: string;

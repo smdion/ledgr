@@ -6,8 +6,8 @@ const NEST_EGG =
 const END =
   "The balance in retirement accounts in the plan's last projected year, as the Retirement page counts it.";
 const FIXED_TODAY =
-  "At fixed returns, in today's dollars, deflated at the plan's inflation as the page does.";
-const FIXED_NOMINAL = "At fixed returns, in that year's dollars.";
+  "At fixed returns, deflated at the plan's inflation as the page does.";
+const FIXED_NOMINAL = "At fixed returns, not deflated.";
 const MEDIAN =
   "The median over the trials of the last Simulation run for today's saved settings, each in its trial's today's dollars.";
 const RANGE =

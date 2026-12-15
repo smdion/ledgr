@@ -6,9 +6,8 @@ import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type { SimulationReturnCentre } from "@/lib/constants/simulation-return-centre";
 import type { Meaning } from "@/server/tools/figures";
 
-const TODAY =
-  "In today's dollars, deflated by the plan's inflation as the Retirement page does.";
-const NOMINAL = "In the dollars of its year.";
+const TODAY = "Deflated by the plan's inflation as the Retirement page does.";
+const NOMINAL = "Not deflated.";
 const strategySetting: Meaning = {
   label: "Strategy setting",
   means:

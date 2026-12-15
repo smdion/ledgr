@@ -79,3 +79,20 @@ describe("the readings' labels", () => {
     expect(labels.filter((l) => /\d/.test(l) && !KEPT.test(l))).toEqual([]);
   });
 });
+
+describe("the readings' meanings", () => {
+  // A share compares in today's dollars: a rate, with no dollars of its own.
+  const SHARE = new Set(["budgetBuyingPower"]);
+  const UNIT =
+    /today's dollars|year's (?:own )?dollars|dollars of (?:its year|that day)/i;
+  it("leave an amount's dollars to its display, which writes them", () => {
+    const restated = READINGS.flatMap((r) => Object.entries(r.figures))
+      .filter(([name]) => !SHARE.has(name))
+      .filter(([, spec]) =>
+        // Each Simulation trial's own deflator is more than the unit.
+        UNIT.test(spec.meaning.means.replaceAll("its trial's today's", "")),
+      )
+      .map(([name]) => name);
+    expect(restated).toEqual([]);
+  });
+});

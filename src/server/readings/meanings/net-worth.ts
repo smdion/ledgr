@@ -3,7 +3,7 @@
 import type { Meaning } from "@/server/tools/figures";
 
 const AT_YEAR_END =
-  "at the year's end, in that year's dollars; the current year: accounts as of the latest snapshot, cash, home and debts as of today";
+  "at the year's end; the current year: accounts as of the latest snapshot, cash, home and debts as of today";
 const OF_ROW = "The row is the year.";
 
 export const NET_WORTH_MEANINGS = {

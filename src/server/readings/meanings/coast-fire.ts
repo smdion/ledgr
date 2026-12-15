@@ -40,22 +40,22 @@ export const COAST_MEANINGS = {
   },
   stopTodayShortfall: {
     label: "Median shortfall before 59½",
-    means: "The median shortfall among those trials. Today's dollars.",
+    means: "The median shortfall among those trials.",
     calculation: "ENG-31",
   },
   sustainableWithdrawal: {
     label: `${SUSTAINABLE_WITHDRAWAL_LABEL}, Coast FIRE run`,
-    means: `The first retirement year's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. Given only when the plan has a year of withdrawals. Today's dollars.`,
+    means: `The first retirement year's withdrawal from retirement accounts, before tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run: spending less Social Security, plus tax. Given only when the plan has a year of withdrawals.`,
     calculation: "ENG-30",
   },
   spending: {
     label: "Spending in the first retirement year",
-    means: `The strategy's spending in the first year of withdrawals, after tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run. Today's dollars.`,
+    means: `The strategy's spending in the first year of withdrawals, after tax, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run.`,
     calculation: "ENG-30",
   },
   balanceAtEnd: {
     label: "Retirement money at the plan's end",
-    means: `Retirement accounts' balance in the plan's last year, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run; Portfolio money left out. Today's dollars.`,
+    means: `Retirement accounts' balance in the plan's last year, in ${THE_FIXED_RETURN_PLAN}'s Coast FIRE run; Portfolio money left out.`,
     glossary: "Retirement vs Portfolio money",
     calculation: "ENG-30",
   },

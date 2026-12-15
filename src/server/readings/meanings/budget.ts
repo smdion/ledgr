@@ -8,7 +8,7 @@ export const BUDGET_MEANINGS = {
   activeMonthlyTotal: {
     label: "Budget for a month",
     means:
-      "The household's budget: the active column (spending level) of the active Budget profile, as the Budget page shows it, a month, as entered (today's dollars). The row names the column.",
+      "The household's budget: the active column (spending level) of the active Budget profile, as the Budget page shows it, a month, as entered. The row names the column.",
     glossary: "Budget",
     calculation: "HH-27",
   },

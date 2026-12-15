@@ -11,12 +11,12 @@ const YEAR_ONE =
 export const WITHDRAWAL_MEANINGS = {
   yearOne: {
     label: SUSTAINABLE_WITHDRAWAL_LABEL,
-    means: `${YEAR_ONE} In today's dollars, deflated by that year's price level as the Retirement page does.`,
+    means: `${YEAR_ONE} Deflated by that year's price level as the Retirement page does.`,
     calculation: "ENG-26",
   },
   yearOneNominal: {
     label: SUSTAINABLE_WITHDRAWAL_LABEL,
-    means: `${YEAR_ONE} In that year's dollars.`,
+    means: `${YEAR_ONE} Not deflated.`,
     calculation: "ENG-26",
   },
   firstSpendingYear: {

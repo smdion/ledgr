@@ -2,7 +2,7 @@
  *  Tax Buckets pages' words. */
 import type { Meaning } from "@/server/tools/figures";
 
-const SNAPSHOT = "from the latest portfolio snapshot, in dollars of that day";
+const SNAPSHOT = "from the latest portfolio snapshot";
 const IN_CASH =
   "A savings goal's recorded balance is held in cash, so it is part of Cash: never add the two. Money lent out of the fund (Self-Loan) is not in Cash.";
 const LENT =

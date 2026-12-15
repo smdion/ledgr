@@ -584,7 +584,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
       if ("absent" in reading.baseline) throw new Error("Baseline didn't run");
       expect(withdrawal).toMatchObject({
         value: expect.any(Number),
-        means: expect.stringContaining("Today's dollars"),
+        dollars: { today: true },
       });
       const baseline = await page.projection.computeCoastFire(PLAN);
       expect(withdrawal?.value).toBe(

@@ -10,7 +10,7 @@ export const MERCHANT_MEANINGS = {
   spent: {
     label: "Spent at the merchant",
     means:
-      "Dollars spent at the merchant that year as the budget app recorded them, in that year's own dollars: purchases less refunds, so money out is positive. Spending counts as on the Expenses page: transfers and income categories are left out.",
+      "Dollars spent at the merchant that year as the budget app recorded them: purchases less refunds, so money out is positive. Spending counts as on the Expenses page: transfers and income categories are left out.",
     calculation: "HH-29",
   },
   count: {

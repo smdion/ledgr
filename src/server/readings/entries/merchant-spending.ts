@@ -92,7 +92,11 @@ function yearAnswers(r: MerchantSpendingReading, f: F): Answer[] {
     return {
       basis: "budget",
       leads: i === 0,
-      figures: [year, f.money("spent", y.spent), f.count("count", y.count)],
+      figures: [
+        year,
+        f.moneyIn("spent", y.spent, y.year),
+        f.count("count", y.count),
+      ],
     };
   });
 }
