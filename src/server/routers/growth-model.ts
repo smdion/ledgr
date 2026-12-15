@@ -4,6 +4,8 @@
  * writes need the scenario permission; the household-wide ones are admin's.
  */
 import {
+  discardSetAsideInputSchema,
+  dismissNoteInputSchema,
   profileGrowthModelInputSchema,
   resetGrowthRatesInputSchema,
   resetSystemGlidePathInputSchema,
@@ -12,7 +14,14 @@ import {
   saveSystemGlidePathInputSchema,
   setGlidePathInputSchema,
   setGrowthInputSchema,
+  useSetAsideInputSchema,
 } from "@/lib/config/growth-model.schema";
+import {
+  discardSetAside,
+  dismissNote,
+  getSetAside,
+  useSetAside,
+} from "@/server/services/simulation/growth-merge-edit";
 import {
   getProfileGrowthModel,
   saveCustomGlidePath,
@@ -53,6 +62,20 @@ export const growthModelRouter = createTRPCRouter({
   saveCustomGlidePath: scenarioProcedure
     .input(saveCustomGlidePathInputSchema)
     .mutation(({ ctx, input }) => saveCustomGlidePath(ctx, input)),
+  /** The mixes the move to one glide path set aside, and its notes to the household. */
+  getSetAside: protectedProcedure.query(({ ctx }) => getSetAside(ctx.db)),
+  /** Makes a set-aside mix a profile's Custom glide path; its old Custom rows are set aside. */
+  useSetAside: adminProcedure
+    .input(useSetAsideInputSchema)
+    .mutation(({ ctx, input }) => useSetAside(ctx.db, input)),
+  /** Drops one set-aside mix; a stale revision is a CONFLICT. */
+  discardSetAside: adminProcedure
+    .input(discardSetAsideInputSchema)
+    .mutation(({ ctx, input }) => discardSetAside(ctx.db, input)),
+  /** Clears one note; a stale revision is a CONFLICT. */
+  dismissNote: adminProcedure
+    .input(dismissNoteInputSchema)
+    .mutation(({ ctx, input }) => dismissNote(ctx.db, input)),
 });
 
 export const systemGlidePathsRouter = createTRPCRouter({

@@ -2042,6 +2042,15 @@
         "gaps": "None known"
       },
       {
+        "id": "SIM-33",
+        "section": "Simulation",
+        "computes": "What the move to one glide path per profile set aside, read and acted on: each set-aside mix or preset this version can read, whether it can become a profile's glide path today, the household's notes, and the lists after one is used, discarded or dismissed",
+        "authority": "Ledgr's own rule",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "None known"
+      },
+      {
         "id": "HH-01",
         "section": "Household math",
         "computes": "Amortization schedule",
@@ -3297,7 +3306,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 298 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3311,7 +3320,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 154 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 155 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
         "- 75 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 373 pass and 17 are known to fail today."
       ]
