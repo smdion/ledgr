@@ -45,7 +45,7 @@ describe("OutcomeDistributionPanel dollar basis", () => {
     show("nominal");
     expect(
       screen.getByText(
-        "First retirement year's withdrawal (p25–p75, today's $)",
+        "First retirement year's withdrawal (middle half of runs, today's $)",
       ),
     ).toBeTruthy();
   });

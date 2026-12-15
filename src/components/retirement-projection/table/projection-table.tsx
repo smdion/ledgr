@@ -320,7 +320,7 @@ export function ProjectionTable({
                   {simulationBandsByYear && (
                     <th className="text-muted border-subtle border-l px-2 py-1.5 text-right font-medium whitespace-nowrap">
                       Sim. Median
-                      <HelpTip text="Simulation median (50th percentile) — half of simulated outcomes are above, half below. Hover for p5–p95 range." />
+                      <HelpTip text="Simulation median (50th percentile) — half of simulated outcomes are above, half below. Hover for the spread of runs." />
                     </th>
                   )}
                   <th className="text-faint border-subtle border-l py-1.5 pl-2 text-left font-medium whitespace-nowrap">

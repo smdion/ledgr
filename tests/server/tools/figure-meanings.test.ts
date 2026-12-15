@@ -66,9 +66,8 @@ describe("unexplainedFigures", () => {
 });
 
 describe("the readings' labels", () => {
-  // A statute's age, kept as the law writes it, and the chart's band names, which wait for
-  // the owner's words for all three bands.
-  const KEPT = /59½|\d+% band/;
+  // A statute's age, kept as the law writes it.
+  const KEPT = /59½/;
   it("write numbers in words, so the model can repeat a label", () => {
     const labels = [
       ...READINGS.flatMap((r) => Object.values(r.figures)).map(

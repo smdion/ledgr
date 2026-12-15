@@ -2,6 +2,10 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import { CHART_LENSES } from "@/lib/config/display-labels";
 import {
+  SIMULATION_BANDS,
+  SIMULATION_BAND_ORDER,
+} from "@/lib/config/display-labels/simulation-runs";
+import {
   PillBtn,
   OnOffPills,
   LabeledPillGroup,
@@ -96,18 +100,15 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
               maxWidth={360}
               lines={[
                 "Confidence bands show the range of simulation outcomes.",
-                <span key="p25">
-                  <strong className="text-purple-300">50%</strong> — Middle 50%
-                  of outcomes. Tightest view, shows the most likely range.
-                </span>,
-                <span key="p10">
-                  <strong className="text-purple-300">80%</strong> — Middle 80%
-                  of outcomes. Includes moderately good and bad scenarios.
-                </span>,
-                <span key="p5">
-                  <strong className="text-purple-300">90%</strong> — Middle 90%
-                  of outcomes. Widest view.
-                </span>,
+                ...SIMULATION_BAND_ORDER.map((range) => (
+                  <span key={range}>
+                    <strong className="text-purple-300">
+                      {SIMULATION_BANDS[range].share}
+                    </strong>{" "}
+                    — {SIMULATION_BANDS[range].name}.{" "}
+                    {SIMULATION_BANDS[range].view}
+                  </span>
+                )),
               ]}
             />
           }
@@ -117,21 +118,14 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
             onClick={() => setFanBandRange("off")}
             label="Off"
           />
-          <PillBtn
-            active={fanBandRange === "p25-p75"}
-            onClick={() => setFanBandRange("p25-p75")}
-            label="50%"
-          />
-          <PillBtn
-            active={fanBandRange === "p10-p90"}
-            onClick={() => setFanBandRange("p10-p90")}
-            label="80%"
-          />
-          <PillBtn
-            active={fanBandRange === "p5-p95"}
-            onClick={() => setFanBandRange("p5-p95")}
-            label="90%"
-          />
+          {SIMULATION_BAND_ORDER.map((range) => (
+            <PillBtn
+              key={range}
+              active={fanBandRange === range}
+              onClick={() => setFanBandRange(range)}
+              label={SIMULATION_BANDS[range].share}
+            />
+          ))}
         </LabeledPillGroup>
       )}
       {balance && hasRuns && (

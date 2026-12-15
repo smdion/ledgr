@@ -5,6 +5,7 @@ import type {
   RiskNarrative,
   RiskBandPoint,
 } from "@/lib/pure/advice/report/risk-narrative";
+import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 import { ReportRiskBandChart } from "./report-risk-band-chart";
 
 export function ReportRiskAnalysisSection({
@@ -32,8 +33,8 @@ export function ReportRiskAnalysisSection({
         <ReportRiskBandChart points={bandPoints} />
       </div>
       <p className="text-muted text-xs">
-        Shaded range: 10th to 90th percentile portfolio balance across simulated
-        market conditions (today&apos;s dollars). Line: median.
+        Shaded range: portfolio balance, {SIMULATION_BANDS["p10-p90"].name}{" "}
+        across simulated market conditions (today&apos;s dollars). Line: median.
       </p>
     </section>
   );

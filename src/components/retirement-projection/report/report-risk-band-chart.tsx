@@ -5,6 +5,7 @@ import { compactCurrency } from "@/lib/utils/format";
 import type { RiskBandPoint } from "@/lib/pure/advice/report/risk-narrative";
 import { ChartSummaryText } from "@/components/charts/chart-summary-text";
 import { riskBandSummary } from "./report-risk-band-chart.summary";
+import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 
 const WIDTH = 640;
 const HEIGHT = 220;
@@ -58,7 +59,7 @@ export function ReportRiskBandChart({ points }: { points: RiskBandPoint[] }) {
     .join(" ");
 
   const summary = riskBandSummary(
-    "Portfolio balance range across simulated market conditions, 10th to 90th percentile, with median",
+    `Portfolio balance range across simulated market conditions, ${SIMULATION_BANDS["p10-p90"].name}, with median`,
     minYear,
     maxYear,
     maxValue,

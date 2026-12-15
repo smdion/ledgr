@@ -11,6 +11,7 @@ import type { YearDetailReading } from "@/lib/pure/retirement/year-detail-readin
 import type { YearRate, YearReading } from "@/lib/pure/retirement/year-reading";
 import { roundToCents } from "@/lib/utils/math";
 import {
+  BAND,
   NO_BAND,
   OUT_OF_RANGE,
   SALARY_BY_PERSON,
@@ -336,8 +337,7 @@ export const year = defineReading({
   figures: SPECS,
   tool: {
     name: "year_detail",
-    answers:
-      "Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and middle-50% band, three example runs (shown while the chart's Example runs switch is on), the plan's rates beside the Simulation's median draws, the share of runs with a negative return, and that year's money flows. Every balance is retirement money only, in today's dollars and in that year's.",
+    answers: `Call this for one calendar year of the retirement plan, as the Retirement page chart's year box shows it: the fixed-return plan's balance, the Simulation's median and its band "${BAND.name}", three example runs (shown while the chart's Example runs switch is on), the plan's rates beside the Simulation's median draws, the share of runs with a negative return, and that year's money flows. Every balance is retirement money only, in today's dollars and in that year's.`,
     notFor:
       "It doesn't say whether the plan is on track (retirement_verdict does) or give the plan's settings (plan_settings does).",
     input: z.strictObject({

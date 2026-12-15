@@ -1,6 +1,7 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
 import { YOUR_RATE_NOTE } from "@/lib/config/display-labels";
+import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 
 export type AssumptionsOverviewProps = {
   activeOverrides: string[];
@@ -65,13 +66,12 @@ export function AssumptionsOverview({
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedVol, 1)}
         </span>{" "}
-        volatility. The fan chart shows the{" "}
-        {fanBandRange === "p5-p95"
-          ? "90%"
-          : fanBandRange === "p10-p90"
-            ? "80%"
-            : "50%"}{" "}
-        confidence range across all trials. {YOUR_RATE_NOTE}
+        volatility. The fan chart&apos;s band:{" "}
+        {
+          SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
+            .name
+        }
+        . {YOUR_RATE_NOTE}
       </div>
 
       {activeOverrides.length > 0 && (

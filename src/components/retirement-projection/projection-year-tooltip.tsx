@@ -216,7 +216,7 @@ export function ProjectionYearTooltip(props: {
           />
           <Row
             className={`${purple}/70`}
-            label={L.bands[sim.band.range]}
+            label={L.bands[sim.band.range].name}
             value={`${formatCurrency(sim.band.low)} – ${formatCurrency(sim.band.high)}`}
           />
           {runs &&

@@ -627,7 +627,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                   opacity: 0.3,
                 }}
               />{" "}
-              {YEAR_READING_LABELS.bands["p25-p75"]}
+              {YEAR_READING_LABELS.bands["p25-p75"].name}
             </span>
             {shownBand !== "p25-p75" && (
               <span className="flex items-center gap-1">
@@ -641,7 +641,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     opacity: fanBandRange === "p5-p95" ? 0.6 : 0.5,
                   }}
                 />{" "}
-                {YEAR_READING_LABELS.bands[shownBand]}
+                {YEAR_READING_LABELS.bands[shownBand].name}
               </span>
             )}
           </>

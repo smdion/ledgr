@@ -18,9 +18,8 @@ const money = (label: string, means: string, glossary?: string): Meaning => ({
   ...(glossary && { glossary }),
   calculation: "ENG-45",
 });
-/** The band the Retirement page shows, and its edges' percentiles. */
-const BAND = L.bands[RETIREMENT_PAGE_BAND];
-const [LOW, HIGH] = RETIREMENT_PAGE_BAND.replaceAll("p", "").split("-");
+/** The band the Retirement page shows: its name, and the share of runs each edge leaves out. */
+export const BAND = L.bands[RETIREMENT_PAGE_BAND];
 const sim = (label: string) => `${label}, ${L.simMedian}`;
 const plan = (label: string) => `${label}, ${L.yourRate}`;
 const GAP = "A paycheck is gone";
@@ -68,13 +67,13 @@ export const YEAR_MEANINGS = {
     "Fixed returns vs Simulation",
   ),
   bandLow: money(
-    `${BAND}, low`,
-    `The ${LOW}th percentile of the Simulation's year-end balances: the bottom of its ${BAND}. ${SCOPE}`,
+    `${BAND.name}, low`,
+    `The year-end balance ${BAND.tail} of the Simulation's runs end below: the bottom of the band "${BAND.name}". ${SCOPE}`,
     "Band",
   ),
   bandHigh: money(
-    `${BAND}, high`,
-    `The ${HIGH}th percentile of the Simulation's year-end balances: the top of its ${BAND}. ${SCOPE}`,
+    `${BAND.name}, high`,
+    `The year-end balance ${BAND.tail} of the Simulation's runs end above: the top of the band "${BAND.name}". ${SCOPE}`,
     "Band",
   ),
   runLow: exampleRun("low"),

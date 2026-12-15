@@ -7,6 +7,10 @@ import {
   FIXED_RETURN_PLAN,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
+import { SIMULATION_BANDS } from "./simulation-runs";
+
+/** The band the anchor-rate and first-year withdrawal ranges span. */
+const MIDDLE_HALF = SIMULATION_BANDS["p25-p75"].name;
 
 /** The panel's inflation row. */
 export const YOUR_INFLATION_ROW = {
@@ -20,7 +24,7 @@ export const OUTCOME_DISTRIBUTION = {
   title: (basis: DollarBasis) =>
     `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
   withdrawalRow: {
-    label: "First retirement year's withdrawal (p25–p75, today's $)",
+    label: `First retirement year's withdrawal (${MIDDLE_HALF.toLowerCase()}, today's $)`,
     tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts from your budget.",
   },
 } as const;
@@ -39,5 +43,5 @@ export const blendedReturnRow = (run: {
  *  fractions), in place of the setting no strategy reads. */
 export const anchorRateRow = (range: { p25: number; p75: number }) => ({
   value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
-  tip: "The rate the guardrails anchor on, p25–p75 across runs: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Withdrawal Rate setting, which no strategy reads.",
+  tip: `The rate the guardrails anchor on, across the ${MIDDLE_HALF.toLowerCase()}: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Withdrawal Rate setting, which no strategy reads.`,
 });

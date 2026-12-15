@@ -90,14 +90,14 @@ On
 Off
 Confidence Band?
 Off
-50%
-80%
-90%
+Half
+Four-fifths
+Nine-tenths
 Example runs?
 On
 Off
 $Balance Projection
-Traditional After-tax Sim. median 50% bandSS StartRMD Start
+Traditional After-tax Sim. median Middle half of runsSS StartRMD Start
 Contributions
 Account
 Tax Type

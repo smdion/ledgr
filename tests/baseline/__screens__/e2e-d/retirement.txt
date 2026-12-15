@@ -93,15 +93,15 @@ On
 Off
 Confidence Band?
 Off
-50%
-80%
-90%
+Half
+Four-fifths
+Nine-tenths
 Example runs?
 On
 Off
 $Balance Projection
 ⚠ 26 years in this deterministic projection couldn't fund the actual spending need — see the marked ages below.
-Traditional Roth HSA After-tax Sim. median 50% bandSS StartUnmet Need
+Traditional Roth HSA After-tax Sim. median Middle half of runsSS StartUnmet Need
 Contributions
 Account
 Tax Type
