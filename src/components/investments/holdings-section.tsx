@@ -9,8 +9,6 @@ import { FocusTarget } from "@/components/ui/focus-target";
 import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { useState } from "react";
 import Link from "next/link";
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
-import type { SimulationPresetKey } from "@/lib/constants";
 import { ChevronRight } from "lucide-react";
 import { BalancedColumns } from "@/components/ui/balanced-columns";
 import {
@@ -465,95 +463,30 @@ function glidePathClasses(data: Overview): GlidePathClass[] {
     }));
 }
 
-/** Which target mix the chart shows: yours today, or a Simulation
- *  preset's glide path. */
-type GlideChoice = "target" | SimulationPresetKey;
-
 function GlidePathCard({ data }: { data: Overview }) {
   const projection = useDashboardProjection();
   const retirementAge =
     projection.data && "settings" in projection.data
       ? Number(projection.data.settings.retirementAge) || null
       : null;
-  const { data: presets } = trpc.investments.getSimulationGlidePaths.useQuery();
-  const [active] = useSimulationPreset();
-  const [choice, setChoice] = useState<GlideChoice>("target");
   if (data.glidePath.length === 0) return null;
-  const preset =
-    choice === "target"
-      ? null
-      : (presets?.find((p) => p.key === choice) ?? null);
-  const path = preset ? preset.glidePath : data.glidePath;
-  const targetTitle = `Glide path: ${data.targetGlidePath.label}`;
-  const activeLabel = presets?.find((p) => p.key === active)?.label;
   return (
-    <Card
-      title={preset ? `Simulation: ${preset.label}` : targetTitle}
-      headerRight={
-        presets && presets.length > 0 ? (
-          <label className="text-caption text-muted flex items-center gap-1.5">
-            Show
-            <select
-              value={choice}
-              onChange={(e) => setChoice(e.target.value as GlideChoice)}
-              className="border-strong bg-surface-primary text-primary rounded border px-1 py-0.5"
-            >
-              <option value="target">{targetTitle}</option>
-              {presets.map((p) => (
-                <option key={p.key} value={p.key}>
-                  Simulation: {p.label}
-                  {p.key === active ? " (active)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : undefined
-      }
-    >
+    <Card title={`Glide path: ${data.targetGlidePath.label}`}>
       <p className="text-caption text-faint mb-2">
-        {preset ? (
-          <>
-            The mix by age the retirement Simulation runs on with the{" "}
-            {preset.label} preset
-            {preset.key === active
-              ? " — the preset active on the Retirement page ("
-              : "."}
-            {preset.key === active && (
-              <>
-                <Link
-                  href="/retirement"
-                  className="text-blue-600 hover:underline"
-                >
-                  change it there
-                </Link>
-                ).
-              </>
-            )}{" "}
-          </>
-        ) : (
-          <>
-            The target mix by age that your mix is compared with. Your stocks
-            are the bottom two bands — compare the top of them (where the blues
-            meet the green) with the dashed line: Vanguard&apos;s target-date
-            stock share, shifted to your retirement age. Above the line, you
-            hold more stock than Vanguard would; below it, less.{" "}
-          </>
-        )}
-        {activeLabel && preset?.key !== active && (
-          <>
-            Your projections&apos; Simulation uses{" "}
-            <span className="text-secondary">{activeLabel}</span>
-            {" — "}
-            <Link href="/retirement" className="text-blue-600 hover:underline">
-              change it on Retirement
-            </Link>
-            .
-          </>
-        )}
+        The target mix by age that your mix is compared with: your Retirement
+        Profile&apos;s glide path. Your stocks are the bottom two bands —
+        compare the top of them (where the blues meet the green) with the dashed
+        line: Vanguard&apos;s target-date stock share, shifted to your
+        retirement age. Above the line, you hold more stock than Vanguard would;
+        below it, less.{" "}
+        <Link href="/retirement" className="text-blue-600 hover:underline">
+          Change it on Retirement
+        </Link>
+        .
       </p>
       <GlidePathChart
-        path={path}
-        classes={glidePathClasses({ ...data, glidePath: path })}
+        path={data.glidePath}
+        classes={glidePathClasses(data)}
         age={data.age}
         retirementAge={retirementAge}
       />

@@ -33,12 +33,13 @@ function simulationChoice<Choice extends string>(fallback: Choice) {
   };
 }
 
-export const useSimulationPreset = simulationChoice<SimulationPresetKey>(
+const useSimulationPreset = simulationChoice<SimulationPresetKey>(
   DEFAULT_SIMULATION.preset,
 );
 
-export const useSimulationReturnCentre =
-  simulationChoice<SimulationReturnCentre>(DEFAULT_RETURN_CENTRE);
+const useSimulationReturnCentre = simulationChoice<SimulationReturnCentre>(
+  DEFAULT_RETURN_CENTRE,
+);
 
 /** Both choices, as the Simulation card's controls show them; no query takes them. */
 export function useSimulationChoices() {

@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestCallerFor } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
-import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
+import { presetOf } from "@/server/services/simulation/simulation-preset";
 import { applyAssetClassOverrides } from "@/server/services/simulation/household-assumptions";
 import { loadGrowthModel } from "@/server/services/simulation/growth-model";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
@@ -80,7 +80,7 @@ describe("glide paths by key", () => {
   afterAll(() => ctx.cleanup());
 
   it("a system glide path: its own rows and the household's clamp, whatever its stored tweaks", async () => {
-    const p = await loadSimulationPreset(ctx.rawDb, "default");
+    const p = presetOf(await loadGrowthModel(ctx.rawDb, null, "default"));
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.6);
     expect([p.returnClampMin, p.returnClampMax]).toEqual([-0.5, 1]);
@@ -93,14 +93,14 @@ describe("glide paths by key", () => {
   });
 
   it("Custom by its key has no rows without a profile, and never the retired household table", async () => {
-    const p = await loadSimulationPreset(ctx.rawDb, "custom");
+    const p = presetOf(await loadGrowthModel(ctx.rawDb, null, "custom"));
     expect(p.found).toBe(true);
     expect(p.glidePath).toEqual([]);
   });
 
   it("a glide path the database lacks isn't found, and never borrows another's mix", async () => {
     for (const key of ["aggressive", "conservative"] as const) {
-      const p = await loadSimulationPreset(ctx.rawDb, key);
+      const p = presetOf(await loadGrowthModel(ctx.rawDb, null, key));
       expect(p.found, key).toBe(false);
       expect(p.glidePath, key).toEqual([]);
     }

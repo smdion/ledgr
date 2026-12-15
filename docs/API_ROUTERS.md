@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**434 procedures across 33 routers.**
+**433 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -193,7 +193,6 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `investments.getHoldingsOverview`        | query    | `portfolioProcedure` | `investments/fund-facts.ts`       | Holdings valued today, with each fund's facts; allocation vs target, and the asset mix reading built on it; blended cost.                                                                                                        |
 | `investments.getLiveSinceSnapshot`       | query    | `portfolioProcedure` | `investments/account-insights.ts` | Each day's change of the linked accounts since the latest snapshot (only accounts whose live balance covers the whole account), added to the snapshot total by the Portfolio chart's live line and Net Worth's "today" estimate. |
 | `investments.getRothIraInputs`           | query    | `portfolioProcedure` | `investments/tax-inputs.ts`       | The investment side of a tax year's Roth IRA MAGI estimate: taxable investment income, each person's pre-tax IRA balance (pro-rata), and what the feeds can't see.                                                               |
-| `investments.getSimulationGlidePaths`    | query    | `portfolioProcedure` | `investments/fund-facts.ts`       | Each Simulation preset's glide path — what the Retirement page's Simulation runs on — so Benchmarks can show it beside your target mix. Allocations by age only; no balances.                                                    |
 | `investments.linkCompositionBucket`      | mutation | `portfolioProcedure` | `investments/fund-facts.ts`       | Which asset class a fund category counts toward (null = none). Several categories may count toward one class; a category toward one class.                                                                                       |
 | `investments.listBasisSuggestions`       | query    | `portfolioProcedure` | `investments/suggestions.ts`      | The year's Roth basis rows plus Roth contributions and conversions no saved fill counted yet (added onto the cumulative basis); money out reduces contributions first.                                                           |
 | `investments.listHoldingPeriods`         | query    | `portfolioProcedure` | `investments/holding-periods.ts`  | Periods (observed + entered) per holder (the account, or each part) and their funds. A stored period with no current holder is marked orphaned: shown, never counted.                                                            |

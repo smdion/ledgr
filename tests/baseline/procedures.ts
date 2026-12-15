@@ -392,7 +392,6 @@ export const PROCEDURES: BaselineProcedure[] = [
     input: () => ({ years: [2026, 2030, 2040] }),
   },
   { path: "investments.computeComparison", input: none },
-  { path: "investments.getSimulationGlidePaths" },
   { path: "investments.getHoldingsOverview" },
   { path: "investments.listSnapshotSuggestions" },
   {

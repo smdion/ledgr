@@ -382,7 +382,6 @@ export const PAGES: ManifestPage[] = [
       call("investments.computeYearReturnRanges", ({ year }) => ({
         years: [year, year + 4, year + 14],
       })),
-      call("investments.getSimulationGlidePaths"),
       call("paycheck.computeSummary", active),
       ...MILESTONE_READS,
     ],

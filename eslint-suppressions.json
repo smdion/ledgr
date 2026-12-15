@@ -1062,9 +1062,6 @@
     }
   },
   "src/components/investments/holdings-section.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 2
     },
