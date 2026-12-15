@@ -64,4 +64,57 @@ describe("PlanHealthCard's stress test", () => {
     const row = screen.getByText("Your projection").closest("tr");
     expect(row).toHaveTextContent("5.0%–7.0%");
   });
+
+  it("shows the projection's nest egg and strategy from the readings the page reads", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [],
+      retirementAge: 65,
+      notes: [],
+    });
+    setQuery("projection.readings.getNestEgg", {
+      atRetirement: { baseline: { today: 812_000, nominal: 1_500_000 } },
+    });
+    setQuery("projection.readings.getPlanSettings", {
+      fixed: { strategy: { label: "Guardrails" } },
+    });
+    const viewed = { selection: { retirement: 5 }, snapshotId: 9 };
+    render(
+      <PlanHealthCard
+        retirementHorizonYears={30}
+        projectionInput={viewed}
+        returnRates={[{ age: 40, rate: 0.07 }]}
+        inflationRate={0.03}
+        salaryGrowthRate={0.02}
+      />,
+    );
+    const row = screen.getByText("Your projection").closest("tr");
+    expect(row).toHaveTextContent("$812,000");
+    expect(row).not.toHaveTextContent("1,500,000");
+    expect(row).toHaveTextContent("Guardrails");
+    expect(queryCalls("projection.readings.getNestEgg")).toEqual([viewed]);
+    expect(queryCalls("projection.readings.getPlanSettings")).toEqual([viewed]);
+  });
+
+  it("shows a missing nest egg as missing, never $0", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [],
+      retirementAge: 65,
+      notes: [],
+    });
+    setQuery("projection.readings.getNestEgg", {
+      atRetirement: { baseline: null },
+    });
+    render(
+      <PlanHealthCard
+        retirementHorizonYears={30}
+        projectionInput={latest}
+        returnRates={[{ age: 40, rate: 0.07 }]}
+        inflationRate={0.03}
+        salaryGrowthRate={0.02}
+      />,
+    );
+    const row = screen.getByText("Your projection").closest("tr");
+    expect(row).not.toHaveTextContent("$0");
+    expect(row).toHaveTextContent("—");
+  });
 });

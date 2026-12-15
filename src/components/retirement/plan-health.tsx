@@ -224,22 +224,12 @@ function StressTestPanel({
             {userReturn &&
               typeof userInflationRate === "number" &&
               typeof userSalaryGrowth === "number" && (
-                <tr className="border-subtle border-b bg-blue-50">
-                  <td className="py-2 pr-2 font-semibold">Your projection</td>
-                  <td className="px-2 py-2">
-                    {userReturn.low === userReturn.high
-                      ? formatPercent(userReturn.low, 1)
-                      : `${formatPercent(userReturn.low, 1)}–${formatPercent(userReturn.high, 1)}`}
-                  </td>
-                  <td className="px-2 py-2">
-                    {formatPercent(userInflationRate, 1)}
-                  </td>
-                  <td className="px-2 py-2">
-                    {formatPercent(userSalaryGrowth, 1)}
-                  </td>
-                  <td className="px-2 py-2">—</td>
-                  <td className="px-2 py-2">—</td>
-                </tr>
+                <YourProjectionRow
+                  input={input}
+                  userReturn={userReturn}
+                  userInflationRate={userInflationRate}
+                  userSalaryGrowth={userSalaryGrowth}
+                />
               )}
             {scenarios.map((s) => {
               const result = resultByLabel.get(s.label);
@@ -284,5 +274,46 @@ function StressTestPanel({
         </p>
       </div>
     </div>
+  );
+}
+
+/** The plan's own row: its rates as the page holds them, and its nest egg at retirement and
+ *  withdrawal strategy from the nest egg and plan settings readings, on the stress test's input
+ *  (the saved settings). A figure a reading doesn't have shows as missing. */
+function YourProjectionRow({
+  input,
+  userReturn,
+  userInflationRate,
+  userSalaryGrowth,
+}: {
+  input: ProjectionRequest;
+  userReturn: NonNullable<ReturnType<typeof returnTableRange>>;
+  userInflationRate: number;
+  userSalaryGrowth: number;
+}) {
+  const nestEgg = trpc.projection.readings.getNestEgg.useQuery(input).data;
+  const settings =
+    trpc.projection.readings.getPlanSettings.useQuery(input).data;
+  const atRetirement = nestEgg?.atRetirement?.baseline ?? null;
+  return (
+    <tr className="border-subtle border-b bg-blue-50">
+      <td className="py-2 pr-2 font-semibold">Your projection</td>
+      <td className="px-2 py-2">
+        {userReturn.low === userReturn.high
+          ? formatPercent(userReturn.low, 1)
+          : `${formatPercent(userReturn.low, 1)}–${formatPercent(userReturn.high, 1)}`}
+      </td>
+      <td className="px-2 py-2">{formatPercent(userInflationRate, 1)}</td>
+      <td className="px-2 py-2">{formatPercent(userSalaryGrowth, 1)}</td>
+      <td
+        className="px-2 py-2"
+        title="Your withdrawal strategy. Each scenario's rate is the Initial Withdrawal Rate it runs at."
+      >
+        {settings?.fixed?.strategy.label ?? "—"}
+      </td>
+      <td className="px-2 py-2 font-medium">
+        {atRetirement ? formatCurrency(atRetirement.today) : "—"}
+      </td>
+    </tr>
   );
 }
