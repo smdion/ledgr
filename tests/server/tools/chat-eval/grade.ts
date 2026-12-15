@@ -14,7 +14,52 @@ type Graded = Pick<
 const DOUBLED_UNIT =
   /\b(in today's dollars|in \d{4} dollars)[\s,]*(?:\1|in that year's own dollars)/i;
 
-/** What the side panel can't show, a unit written twice, or a length past the prompt's. */
+/** A plan year as its cite writes it, "2072 (Alex 87, Sam 85)", and its sentence's rest. */
+const PLAN_YEAR = /\b\d{4} \(([^()]+ \d{1,3})\)(?=([^.!?\n]*))/g;
+const PLAN_YEAR_LABEL = /\b\d{4} \([^()]+ \d{1,3}\)/g;
+const SNAPSHOT_DAY = /as recorded on [A-Z][a-z]{2} \d{1,2}, \d{4}/g;
+
+/** An age a plan year's cite writes, written again in the same sentence. */
+function ageTwice(answer: string): string | undefined {
+  for (const [said, ages = "", rest = ""] of answer.matchAll(PLAN_YEAR)) {
+    const after = rest.replace(PLAN_YEAR_LABEL, "");
+    const again = ages
+      .split(", ")
+      .map((pair) => pair.slice(pair.lastIndexOf(" ") + 1))
+      .some((age) =>
+        new RegExp(`(?<![\\d$.,])${age}(?![\\d%]|[.,]\\d)`).test(after),
+      );
+    if (again) return said + rest;
+  }
+}
+
+/** A snapshot's day written more than once. */
+function dayTwice(answer: string): string | undefined {
+  const days: string[] = answer.match(SNAPSHOT_DAY) ?? [];
+  return days.find((day, i) => days.indexOf(day) !== i);
+}
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Words in brackets that repeat words before them in the same sentence. */
+function bracketTwice(answer: string): string | undefined {
+  for (const match of answer.matchAll(/\(([^()]+)\)/g)) {
+    const inner = words(match[1] ?? "");
+    const sentence = answer
+      .slice(0, match.index)
+      .split(/[.!?]\s|\n/)
+      .pop();
+    if (inner.split(" ").length >= 4 && words(sentence ?? "").includes(inner))
+      return match[1];
+  }
+}
+
+/** What the side panel can't show, a unit, age, snapshot day or words written twice, or a
+ *  length past the prompt's. */
 function formProblems(answer: string, maxWords: number): string[] {
   const problems: string[] = [];
   if (/^#{1,6}\s/m.test(answer)) problems.push("Markdown heading");
@@ -22,6 +67,12 @@ function formProblems(answer: string, maxWords: number): string[] {
   if (/^\s*\|.*\|\s*$/m.test(answer)) problems.push("Markdown table");
   const doubled = DOUBLED_UNIT.exec(answer);
   if (doubled) problems.push(`unit written twice: "${doubled[0]}"`);
+  const age = ageTwice(answer);
+  if (age) problems.push(`age written twice: "${age}"`);
+  const day = dayTwice(answer);
+  if (day) problems.push(`snapshot day written twice: "${day}"`);
+  const bracket = bracketTwice(answer);
+  if (bracket) problems.push(`words written twice: "${bracket}"`);
   const words = answer.split(/\s+/).filter(Boolean).length;
   if (words > maxWords) problems.push(`${words} words, over ${maxWords}`);
   return problems;

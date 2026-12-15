@@ -22,7 +22,7 @@ import { citeContext } from "@/server/chat/answer";
 import { checkAnswer } from "@/server/chat/cite";
 import type { CiteContext } from "@/server/chat/cite-render";
 import { questionFigures, type QuestionFigures } from "@/server/chat/gate";
-import { recordedProblems } from "./chat-eval/grade";
+import { answerProblems, recordedProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
 import { ALEX, RETURN_LATER } from "./chat-eval/households";
 import { unexplainedFigures } from "./figure-meanings";
@@ -129,6 +129,35 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(form).toEqual([
       `unit written twice: "in today's dollars in today's dollars"`,
     ]);
+  });
+
+  it("an age, a snapshot day or words the answer already says, written again, fail the form check", () => {
+    const form = (shown: string) =>
+      answerProblems(shown, [], named("on-track")).form;
+    expect(
+      form("It fails around 2072 (Alex 87, Sam 85), when Alex is 87."),
+    ).toEqual([`age written twice: "2072 (Alex 87, Sam 85), when Alex is 87"`]);
+    expect(form("Sam retires in 2045 (Alex 60, Sam 58), at age 58.")).toEqual([
+      `age written twice: "2045 (Alex 60, Sam 58), at age 58"`,
+    ]);
+    expect(
+      form(
+        "Retirement accounts: $300,000.00 as recorded on Jan 15, 2025. Portfolio: $50,000.00 as recorded on Jan 15, 2025.",
+      ),
+    ).toEqual([`snapshot day written twice: "as recorded on Jan 15, 2025"`]);
+    expect(
+      form(
+        "In the trials that fail, retirement money runs out while spending is still needed (Retirement money runs out while spending is still needed.).",
+      ),
+    ).toEqual([
+      `words written twice: "Retirement money runs out while spending is still needed."`,
+    ]);
+    // Each said once passes: other years' ages, other days, a bracket that adds words.
+    expect(
+      form(
+        "From 2030 (Alex 45, Sam 43) to 2032 (Alex 47, Sam 45), at $45,000.00 as recorded on Jan 15, 2025 and $30,000.00 as recorded on Feb 1, 2025 (both in the Portfolio snapshot).",
+      ),
+    ).toEqual([]);
   });
 
   it("a difference the chat works out itself fails the check", () => {
