@@ -525,4 +525,51 @@ describe("failure output", () => {
     ).toEqual(expected);
     expect(fallbackAnswer(twoYears).split("\n\n").slice(1)).toEqual(expected);
   });
+
+  it("marks as written only the lines it sends, so a cut line hides no snapshot's day", () => {
+    // Six bare counts lead; the seventh, cut by the cap, is the first amount of the snapshot.
+    const count = (n: number) => ({
+      id: `f2${n}`,
+      key: "savings.goalCount",
+      label: "Goals",
+      display: `${n}`,
+    });
+    const recorded = (n: number) => ({
+      id: `f2${n}`,
+      key: "savings.goalBalance",
+      label: "Goal balance",
+      display: `$${n}00`,
+      dollars: { recordedOn: "2025-01-15" },
+    });
+    const context: CiteContext = {
+      ...CONTEXT,
+      figures: [
+        ...Array.from({ length: 6 }, (_, i) => count(i + 1)),
+        recorded(7),
+        recorded(8),
+      ],
+      readings: [
+        {
+          reading: "savings",
+          answers: [
+            {
+              leads: true,
+              figures: Array.from({ length: 7 }, (_, i) => `f2${i + 1}`),
+            },
+          ],
+          shownOn: { page: "Savings", card: "Savings" },
+        },
+        {
+          reading: "emergencyFund",
+          answers: [{ leads: true, figures: ["f28"] }],
+          shownOn: { page: "Savings", card: "Emergency fund" },
+        },
+      ],
+    };
+    const lines = fallbackAnswer(context).split("\n\n").slice(1);
+    expect(lines[6]).toBe("and 1 more on Savings");
+    expect(lines[7]).toBe(
+      "Goal balance: $800 as recorded on Jan 15, 2025 (Savings, Emergency fund)",
+    );
+  });
 });

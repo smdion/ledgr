@@ -1,6 +1,6 @@
-/** The chat's answer renderer. The model cites a figure by id ("{f4}", "{f4:short}");
- *  this writes it as its page does, and its first mention adds every person's age to a
- *  plan year and the dollars to an amount. cite.ts checks what the model wrote itself. */
+/** The chat's answer renderer: a cite ("{f4}", "{f4:short}") as its page writes it. A first
+ *  mention adds every person's age to a plan year and the dollars to an amount, a snapshot's
+ *  day once per answer. cite.ts checks what the model wrote itself. */
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
@@ -160,8 +160,17 @@ export function splitParts(
   return { parts, cut: text.length };
 }
 
-/** Which plan years and amounts one reply has already written. */
-type Mentioned = { years: Set<number>; amounts: Set<string> };
+/** What one reply has already written: plan years, amounts by figure id, snapshot days. */
+type Mentioned = {
+  years: Set<number>;
+  amounts: Set<string>;
+  days: Set<string>;
+};
+const newMentioned = (): Mentioned => ({
+  years: new Set(),
+  amounts: new Set(),
+  days: new Set(),
+});
 
 function renderCite(
   text: string,
@@ -178,9 +187,14 @@ function renderCite(
     written =
       written === String(plan.year) ? plan.label : `${written}, ${plan.label}`;
   }
-  if (figure.dollars && !mentioned.amounts.has(figure.id)) {
+  const { dollars } = figure;
+  if (dollars && !mentioned.amounts.has(figure.id)) {
     mentioned.amounts.add(figure.id);
-    written = withDollars(figure, written);
+    // A snapshot's day is said once: every later amount from it shares it.
+    const day = "recordedOn" in dollars ? dollars.recordedOn : undefined;
+    if (!day || !mentioned.days.has(day))
+      written = withDollars(figure, written);
+    if (day) mentioned.days.add(day);
   }
   return written;
 }
@@ -197,7 +211,7 @@ export function render(
   parts: readonly Part[],
   cut: number,
   byId: ReadonlyMap<string, CitableFigure>,
-  mentioned: Mentioned = { years: new Set(), amounts: new Set() },
+  mentioned: Mentioned = newMentioned(),
 ): string {
   const pieces: string[] = [];
   for (const part of parts) {
@@ -256,7 +270,7 @@ export function fallbackAnswer(
   cited: readonly string[] = [],
 ): string {
   const byId = new Map(context.figures.map((f) => [f.id, f]));
-  const mentioned: Mentioned = { years: new Set(), amounts: new Set() };
+  const mentioned = newMentioned();
   const say = (template: string) =>
     render(
       template,
@@ -303,7 +317,7 @@ export function fallbackAnswer(
         : sentence
           ? []
           : lead;
-    const lines = listed.flatMap((id) => {
+    const figures = listed.flatMap((id) => {
       // A fallback never throws: an id the context lacks is left out.
       const figure = byId.get(id);
       if (!figure) return [];
@@ -311,16 +325,20 @@ export function fallbackAnswer(
       const where = whereOf(figure.shownOn ?? r.shownOn);
       // Keyed by its call: the same figure in another year's call is new.
       const said = `${figure.key}${which} ${figure.display} ${where}`;
-      if (!firstTime(`${r.reading} ${plain} ${said}`)) return [];
-      return [`${figure.label}${which}: ${say(`{${id}}`)} ${where}`];
+      return firstTime(`${r.reading} ${plain} ${said}`)
+        ? [{ figure, which, where }]
+        : [];
     });
-    const more = lines.length - FALLBACK_FIGURES;
+    // Only the lines it sends are rendered, so `mentioned` holds only what is written.
+    const lines = figures
+      .slice(0, FALLBACK_FIGURES)
+      .map(
+        ({ figure, which, where }) =>
+          `${figure.label}${which}: ${say(`{${figure.id}}`)} ${where}`,
+      );
+    const more = figures.length - FALLBACK_FIGURES;
     return more > 0
-      ? [
-          ...head,
-          ...lines.slice(0, FALLBACK_FIGURES),
-          `and ${more} more on ${r.shownOn.page}`,
-        ]
+      ? [...head, ...lines, `and ${more} more on ${r.shownOn.page}`]
       : [...head, ...lines];
   });
   if (sentences.length === 0)

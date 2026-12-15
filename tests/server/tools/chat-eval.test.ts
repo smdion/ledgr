@@ -21,6 +21,7 @@ import { LIVE_CAP, LIVE_PICK } from "./chat-eval/design-cases";
 import { citeContext } from "@/server/chat/answer";
 import { checkAnswer } from "@/server/chat/cite";
 import type { CiteContext } from "@/server/chat/cite-render";
+import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { questionFigures, type QuestionFigures } from "@/server/chat/gate";
 import { answerProblems, recordedProblems } from "./chat-eval/grade";
 import { openCase } from "./chat-eval/harness";
@@ -158,6 +159,44 @@ describe("chat eval: the tools send what the pages show", () => {
         "From 2030 (Alex 45, Sam 43) to 2032 (Alex 47, Sam 45), at $45,000.00 as recorded on Jan 15, 2025 and $30,000.00 as recorded on Feb 1, 2025 (both in the Portfolio snapshot).",
       ),
     ).toEqual([]);
+  });
+
+  it("savings: amounts from one snapshot say its day once", () => {
+    const amount = (
+      n: number,
+      label: string,
+      display: string,
+      dollars: Dollars,
+    ) => ({
+      id: `f${n}`,
+      key: `emergencyFund.sample${n}`,
+      label,
+      display,
+      dollars,
+    });
+    const context = {
+      ...NO_FIGURES,
+      figures: [
+        amount(1, "Cash", "$0.00", { today: true }),
+        amount(2, "Retirement accounts", "$300,000.00", {
+          recordedOn: "2025-01-15",
+        }),
+        amount(3, "Traditional", "$300,000.00", { recordedOn: "2025-01-15" }),
+        amount(4, "Portfolio money", "$50,000.00", {
+          recordedOn: "2025-01-15",
+        }),
+        amount(5, "Portfolio money", "$40,000.00", {
+          recordedOn: "2024-12-31",
+        }),
+      ],
+    };
+    const raw =
+      "Cash: {f1}. Retirement accounts: {f2}, all Traditional ({f3}). Portfolio money: {f4}, and {f5} at the year's end.";
+    expect(checkAnswer(raw, context)).toMatchObject({
+      ok: true,
+      text: "Cash: $0.00 in today's dollars. Retirement accounts: $300,000.00 as recorded on Jan 15, 2025, all Traditional ($300,000.00). Portfolio money: $50,000.00, and $40,000.00 as recorded on Dec 31, 2024 at the year's end.",
+    });
+    expect(recordedProblems(raw, context, named("savings")).form).toEqual([]);
   });
 
   it("a difference the chat works out itself fails the check", () => {
