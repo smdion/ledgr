@@ -16,21 +16,7 @@ import {
   resolveInflationRisk,
   type SavedInflationOverrides,
 } from "@/lib/pure/simulation/inflation-risk";
-
-/** Read the saved inflation override (null when none is saved). */
-export async function loadSavedInflationOverrides(
-  db: Db,
-): Promise<SavedInflationOverrides> {
-  const row = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, "mc_inflation_overrides"))
-    .then((r) => r[0] ?? null);
-  const value = (row?.value ?? null) as { stdDev?: unknown } | null;
-  return value && typeof value.stdDev === "number"
-    ? { stdDev: value.stdDev }
-    : null;
-}
+import { loadSavedInflationOverrides } from "./household-assumptions";
 
 /**
  * The Simulation's inputs (asset classes, correlations, glide path, inflation risk) under

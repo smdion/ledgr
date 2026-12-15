@@ -1,0 +1,262 @@
+/** A Retirement Profile's growth model: its one glide path (a system one in
+ *  `mc_preset_glide_paths`, or its own Custom rows), its growth choice (the return table, or the
+ *  mix's median rate), and the one household-wide set of asset-class figures, spread and clamp. */
+import { asc, eq } from "drizzle-orm";
+import { z } from "zod/v4";
+import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
+import {
+  DEFAULT_GROWTH_CHOICE,
+  GROWTH_CHOICES,
+  type GrowthChoice,
+} from "@/lib/constants/growth-choice";
+import * as schema from "@/lib/db/schema";
+import type { Db } from "@/lib/db";
+import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
+import type { PlanYears } from "@/lib/pure/household/household-timeline";
+import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
+import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
+import { medianReturnRates } from "@/lib/pure/simulation/median-return-rates";
+import {
+  growthRatesView,
+  mixIssueOf,
+  type MixIssue,
+} from "@/lib/pure/simulation/growth-model";
+import type { GlidePathEntry } from "@/lib/pure/simulation/random";
+import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
+import { firstRow } from "@/lib/utils/first-row";
+import { toNumber } from "@/lib/utils/numbers";
+import {
+  applyAssetClassOverrides,
+  loadClampBounds,
+  loadSavedAssetOverrides,
+  loadSavedInflationOverrides,
+  type AssetClassOverride,
+} from "./household-assumptions";
+
+const glidePathKey = z.enum(GLIDE_PATH_KEYS);
+const growthChoice = z.enum(GROWTH_CHOICES);
+
+type AssetClass = {
+  id: number;
+  name: string;
+  meanReturn: number;
+  stdDev: number;
+};
+
+export type GrowthModel = {
+  /** The profile read; null when none (a household with no profile). */
+  profileId: number | null;
+  /** The pick: a stored key this version doesn't know reads as `default`. */
+  glidePath: GlidePathKey;
+  growth: GrowthChoice;
+  /** The pick's name as stored (`mc_presets.label`; "Custom" for Custom). */
+  label: string;
+  /** Custom always; a system glide path only while its row exists. */
+  found: boolean;
+  /** The mix by age in effect. */
+  mix: GlidePathEntry[];
+  mixIssue: MixIssue;
+  /** Active asset classes as stored. */
+  dbAssetClasses: AssetClass[];
+  savedAssetOverrides: AssetClassOverride[];
+  /** Active asset classes with the household's saved changes on top. */
+  assetClasses: AssetClass[];
+  correlations: { classAId: number; classBId: number; correlation: number }[];
+  savedInflationOverrides: { stdDev?: number } | null;
+  /** The saved inflation spread, else 1.2%. */
+  inflationRisk: { stdDev: number };
+  returnClampMin: number;
+  returnClampMax: number;
+  /** The household's return % table, by age. */
+  returnTable: { age: number; rate: number }[];
+  /** Why the Simulation can't run on this mix and these classes, or null when it can. */
+  notConfigured: SimulationNotConfigured | null;
+  /** Stored values this version couldn't read, each reading as its default. */
+  unreadable: string[];
+};
+
+/** Reads the profile's pick and growth choice as the code knows them. */
+function readPick(profile: { glidePath: string; growth: string } | undefined) {
+  const unreadable: string[] = [];
+  const stored = profile?.glidePath;
+  const pick = glidePathKey.safeParse(stored);
+  if (profile && !pick.success)
+    unreadable.push(
+      `This profile's glide path "${stored}" is not one this version knows, so it uses Moderate.`,
+    );
+  const choice = growthChoice.safeParse(profile?.growth);
+  if (profile && !choice.success)
+    unreadable.push(
+      `This profile's growth choice "${profile.growth}" is not one this version knows, so it uses your growth rates.`,
+    );
+  return {
+    glidePath: pick.data ?? DEFAULT_SIMULATION.preset,
+    growth: choice.data ?? DEFAULT_GROWTH_CHOICE,
+    unreadable,
+  };
+}
+
+/** The mix a system glide path holds, and whether its row exists. */
+async function loadSystemMix(db: Db, key: Exclude<GlidePathKey, "custom">) {
+  const p = schema.simulationPresets;
+  const row = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
+  if (!row) return { found: false, label: key, rows: [] };
+  const g = schema.simulationPresetGlidePaths;
+  const rows = await db.select().from(g).where(eq(g.presetId, row.id));
+  return { found: true, label: row.label, rows };
+}
+
+async function loadCustomMix(db: Db, profileId: number | null) {
+  if (profileId === null) return [];
+  const c = schema.retirementProfileGlidePaths;
+  return db.select().from(c).where(eq(c.profileId, profileId));
+}
+
+/**
+ * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
+ * that names no profile, reads as Moderate on the return table.
+ */
+export async function loadGrowthModel(
+  db: Db,
+  profileId: number | null,
+): Promise<GrowthModel> {
+  const r = schema.retirementProfiles;
+  const [
+    profile,
+    activeClasses,
+    correlations,
+    savedAssetOverrides,
+    savedInflationOverrides,
+    clamp,
+    tableRows,
+  ] = await Promise.all([
+    profileId === null
+      ? Promise.resolve(undefined)
+      : db.select().from(r).where(eq(r.id, profileId)).then(firstRow),
+    db
+      .select()
+      .from(schema.assetClassParams)
+      .where(eq(schema.assetClassParams.isActive, true))
+      .orderBy(asc(schema.assetClassParams.sortOrder)),
+    listCorrelationPairs(db),
+    loadSavedAssetOverrides(db),
+    loadSavedInflationOverrides(db),
+    loadClampBounds(db),
+    db
+      .select()
+      .from(schema.returnRateTable)
+      .orderBy(asc(schema.returnRateTable.age)),
+  ]);
+  const pick = readPick(profile);
+  const mixRows =
+    pick.glidePath === "custom"
+      ? {
+          found: true,
+          label: "Custom",
+          rows: await loadCustomMix(db, profile?.id ?? null),
+        }
+      : await loadSystemMix(db, pick.glidePath);
+  const dbAssetClasses = activeClasses.map((ac) => ({
+    id: ac.id,
+    name: ac.name,
+    meanReturn: toNumber(ac.meanReturn),
+    stdDev: toNumber(ac.stdDev),
+  }));
+  const assetClasses = applyAssetClassOverrides(
+    dbAssetClasses,
+    savedAssetOverrides,
+  );
+  const mix = glidePathFromRows(mixRows.rows);
+  return {
+    profileId: profile?.id ?? null,
+    glidePath: pick.glidePath,
+    growth: pick.growth,
+    label: mixRows.label,
+    found: mixRows.found,
+    mix,
+    mixIssue: mixIssueOf(mix, new Set(dbAssetClasses.map((c) => c.id))),
+    dbAssetClasses,
+    savedAssetOverrides,
+    assetClasses,
+    correlations,
+    savedInflationOverrides,
+    inflationRisk: resolveInflationRisk({ saved: savedInflationOverrides }),
+    returnClampMin: clamp.returnClampMin,
+    returnClampMax: clamp.returnClampMax,
+    returnTable: tableRows.map((t) => ({
+      age: t.age,
+      rate: toNumber(t.rateOfReturn),
+    })),
+    notConfigured: simulationNotConfigured(
+      { found: mixRows.found },
+      assetClasses,
+      mix,
+      correlations,
+    ),
+    unreadable: pick.unreadable,
+  };
+}
+
+/**
+ * The mix's median compounding rate for each plan age, on `classes` (the model's, or a run's
+ * with changes on top); null when the mix can't be used.
+ */
+export function mixGrowthRates(
+  model: GrowthModel,
+  plan: PlanYears,
+  classes: readonly AssetClass[] = model.assetClasses,
+): { label: string; rate: number }[] | null {
+  if (
+    simulationNotConfigured(
+      { found: model.found },
+      classes,
+      model.mix,
+      model.correlations,
+    )
+  )
+    return null;
+  return medianReturnRates(plan, model.mix, classes, model.correlations);
+}
+
+/** The table's row in effect at today's age: the highest age at or below it. */
+const tableFloor = (model: GrowthModel, plan: PlanYears) =>
+  model.returnTable
+    .filter((r) => r.age <= plan.currentAge)
+    .sort((a, b) => b.age - a.age)[0];
+
+/** The growth rates the plan runs at: the return table's rows from today's age (with the
+ *  floor row), or the mix's median rate for each age. Null: the mix has no rate. */
+export function planGrowthRates(
+  model: GrowthModel,
+  plan: PlanYears,
+): { label: string; rate: number }[] | null {
+  if (model.growth === "mix") return mixGrowthRates(model, plan);
+  const floor = tableFloor(model, plan);
+  return model.returnTable
+    .filter((r) => r.age >= plan.currentAge || r.age === floor?.age)
+    .map((r) => ({ label: `Age ${r.age}`, rate: r.rate }));
+}
+
+/** Whether the growth choice has a rate at today's age: a table row at or below it, or a
+ *  usable mix. Without one a projection can't run. */
+export function hasGrowthRate(model: GrowthModel, plan: PlanYears): boolean {
+  return model.growth === "mix"
+    ? mixGrowthRates(model, plan) !== null
+    : tableFloor(model, plan) !== undefined;
+}
+
+/** The model as the growth-model screens read it (`profileGrowthModelSchema`'s `rates` and
+ *  `mixIssue`). */
+export function growthModelView(model: GrowthModel, plan: PlanYears) {
+  return {
+    mixIssue: model.mixIssue,
+    rates: growthRatesView({
+      growth: model.growth,
+      table: model.returnTable,
+      mixRates: mixGrowthRates(model, plan),
+      currentAge: plan.currentAge,
+    }),
+  };
+}

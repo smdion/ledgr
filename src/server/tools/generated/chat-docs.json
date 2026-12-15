@@ -2024,6 +2024,15 @@
         "gaps": "It shows what the raise alone does: a typed budget figure or a loan paid off moves the budget level, and the formula leaves them out. A trial's inflation shock moves the raise by the same amount, so a trial's yearly ratio differs slightly from the plan's"
       },
       {
+        "id": "SIM-31",
+        "section": "Simulation",
+        "computes": "The growth rates in effect for a Retirement Profile: its return table's rows, or the median compounding rate of its glide path's mix (SIM-18) at each age; and whether the mix can be used",
+        "authority": "Ledgr's own rule",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "None known"
+      },
+      {
         "id": "HH-01",
         "section": "Household math",
         "computes": "Amortization schedule",
@@ -3279,7 +3288,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 296 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 297 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3293,7 +3302,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 152 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 153 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
         "- 75 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 373 pass and 17 are known to fail today."
       ]

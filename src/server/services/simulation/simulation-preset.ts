@@ -5,7 +5,6 @@
  */
 import { eq } from "drizzle-orm";
 import {
-  SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
   SK_SIMULATION_PRESET,
   SK_SIMULATION_RETURN_CENTRE,
 } from "@/lib/constants/settings-keys";
@@ -28,25 +27,13 @@ import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
-import { loadStoredSetting, readStoredSetting } from "@/lib/db/stored-setting";
+import { readStoredSetting } from "@/lib/db/stored-setting";
 import { z } from "zod/v4";
-import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
-
-type AssetClassOverride = z.infer<typeof assetClassOverrideSchema>;
-
-/** The stored shapes, as `updateClampBounds` and `updateAssetClassOverrides`
- *  write them. */
-const customClampBounds = z.looseObject({
-  returnClampMin: z.number(),
-  returnClampMax: z.number(),
-});
-const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
-  z.looseObject({
-    id: z.number(),
-    meanReturn: z.number().optional(),
-    stdDev: z.number().optional(),
-  }),
-);
+import {
+  loadClampBounds,
+  loadSavedAssetOverrides,
+  type AssetClassOverride,
+} from "./household-assumptions";
 
 /** The preset the Retirement page runs, from app_settings rows already read: the household's
  *  saved one, Default when none is saved or this version doesn't know it (as the page reads it). */
@@ -70,13 +57,7 @@ export function savedReturnCentre(
 }
 const returnCentre = z.enum(SIMULATION_RETURN_CENTRES);
 
-/** The household's saved asset-class changes; `[]` when none. */
-export async function loadSavedAssetOverrides(
-  db: Db,
-): Promise<AssetClassOverride[]> {
-  const key = "mc_asset_class_overrides";
-  return (await loadStoredSetting(db, key, assetClassOverrides)) ?? [];
-}
+export { loadSavedAssetOverrides };
 
 export type SimulationPreset = {
   key: SimulationPresetKey;
@@ -109,13 +90,7 @@ export async function loadSimulationPreset(
       db.select().from(schema.glidePathAllocations),
       loadSavedAssetOverrides(db),
       // Custom has no preset row: its bounds are a setting.
-      isCustom
-        ? loadStoredSetting(
-            db,
-            SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
-            customClampBounds,
-          )
-        : Promise.resolve(undefined),
+      isCustom ? loadClampBounds(db) : Promise.resolve(undefined),
     ]);
   const [presetGlide, presetReturns] = presetRow
     ? await Promise.all([
