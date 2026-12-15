@@ -9,8 +9,7 @@ import type {
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import {
   applyAssetClassOverrides,
-  loadSavedAssetOverrides,
-  loadSavedInflationOverrides,
+  loadHouseholdAssumptions,
 } from "@/server/services/simulation/household-assumptions";
 import {
   assertActiveAssetClasses,
@@ -68,18 +67,16 @@ export async function computeMonteCarloProjection(
   },
 ) {
   // The plan's payload (it holds the profile's growth model) and the saved changes, in parallel
-  const [{ profiles, payload }, savedInflationOverrides, savedAssetOverrides] =
-    await Promise.all([
-      prepareProjectionRun(ctx, {
-        selection: input.selection,
-        snapshotId: input.snapshotId,
-      }),
-      loadSavedInflationOverrides(ctx.db),
-      loadSavedAssetOverrides(ctx.db),
-    ]);
+  const [{ profiles, payload }, saved] = await Promise.all([
+    prepareProjectionRun(ctx, {
+      selection: input.selection,
+      snapshotId: input.snapshotId,
+    }),
+    loadHouseholdAssumptions(ctx.db),
+  ]);
   const savedOverrides = {
-    assetClassOverrides: savedAssetOverrides,
-    inflationOverrides: savedInflationOverrides,
+    assetClassOverrides: saved.savedAssetOverrides,
+    inflationOverrides: saved.savedInflationOverrides,
   };
 
   // No return rate: the projection card says so.
@@ -135,7 +132,7 @@ export async function computeMonteCarloProjection(
 
   const effectiveInflationRisk = resolveInflationRisk({
     ui: input.inflationRisk,
-    saved: savedInflationOverrides,
+    saved: saved.savedInflationOverrides,
   });
 
   const { returnClampMin, returnClampMax } = model;
@@ -271,7 +268,7 @@ export async function computeMonteCarloProjection(
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
       hasAssetClassOverrides:
-        savedAssetOverrides.length > 0 ||
+        saved.savedAssetOverrides.length > 0 ||
         (input.assetClassOverrides?.length ?? 0) > 0,
       correlations: mcCorrelations,
       returnClampMin,

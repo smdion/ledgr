@@ -2008,7 +2008,7 @@ describe("projection router — MC edge cases", () => {
         await import("@/server/services/simulation/growth-model");
       for (const key of ["aggressive", "default", "conservative"] as const)
         expect(
-          (await loadGrowthModel(rawDb, null, key)).notConfigured,
+          (await loadGrowthModel(rawDb, null, undefined, key)).notConfigured,
           key,
         ).toBeNull();
     } finally {

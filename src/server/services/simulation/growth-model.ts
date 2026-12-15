@@ -38,11 +38,16 @@ import { firstRow } from "@/lib/utils/first-row";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   applyAssetClassOverrides,
-  loadClampBounds,
-  loadSavedAssetOverrides,
-  loadSavedInflationOverrides,
+  householdAssumptionsFrom,
+  loadHouseholdAssumptions,
   type AssetClassOverride,
 } from "./household-assumptions";
+
+/** The app settings the request has already read (the engine payload's name), so the model reads
+ *  its household assumptions from them and not again. */
+export type GrowthReads = {
+  allAppSettings: readonly { key: string; value: unknown }[];
+};
 
 const glidePathKey = z.enum(GLIDE_PATH_KEYS);
 const growthChoice = z.enum(GROWTH_CHOICES);
@@ -130,40 +135,35 @@ async function loadCustomMix(db: Db, profileId: number | null) {
 /**
  * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
  * that names no profile, reads as Moderate on the return table. `previewKey` reads that glide
- * path in place of the profile's pick (a page showing another path beside the profile's).
+ * path in place of the profile's pick (a test of one glide path by its key).
  */
 export async function loadGrowthModel(
   db: Db,
   profileId: number | null,
+  reads?: GrowthReads,
   previewKey?: GlidePathKey,
 ): Promise<GrowthModel> {
   const r = schema.retirementProfiles;
-  const [
-    profile,
-    activeClasses,
-    correlations,
-    savedAssetOverrides,
-    savedInflationOverrides,
-    clamp,
-    tableRows,
-  ] = await Promise.all([
-    profileId === null
-      ? Promise.resolve(undefined)
-      : db.select().from(r).where(eq(r.id, profileId)).then(firstRow),
-    db
-      .select()
-      .from(schema.assetClassParams)
-      .where(eq(schema.assetClassParams.isActive, true))
-      .orderBy(asc(schema.assetClassParams.sortOrder)),
-    listCorrelationPairs(db),
-    loadSavedAssetOverrides(db),
-    loadSavedInflationOverrides(db),
-    loadClampBounds(db),
-    db
-      .select()
-      .from(schema.returnRateTable)
-      .orderBy(asc(schema.returnRateTable.age)),
-  ]);
+  const [profile, activeClasses, correlations, assumptions, tableRows] =
+    await Promise.all([
+      profileId === null
+        ? undefined
+        : db.select().from(r).where(eq(r.id, profileId)).then(firstRow),
+      db
+        .select()
+        .from(schema.assetClassParams)
+        .where(eq(schema.assetClassParams.isActive, true))
+        .orderBy(asc(schema.assetClassParams.sortOrder)),
+      listCorrelationPairs(db),
+      reads
+        ? householdAssumptionsFrom(reads.allAppSettings)
+        : loadHouseholdAssumptions(db),
+      db
+        .select()
+        .from(schema.returnRateTable)
+        .orderBy(asc(schema.returnRateTable.age)),
+    ]);
+  const { savedAssetOverrides, savedInflationOverrides, clamp } = assumptions;
   const pick = readPick(profile);
   if (previewKey) pick.glidePath = previewKey;
   const mixRows =

@@ -3,7 +3,7 @@
  * asset-class changes a household saved, the saved inflation spread and the saved clamp. A
  * glide path is only a mix; none of these varies by preset.
  */
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/lib/constants";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { loadStoredSetting } from "@/lib/db/stored-setting";
+import { readStoredSetting } from "@/lib/db/stored-setting";
 import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import type { SavedInflationOverrides } from "@/lib/pure/simulation/inflation-risk";
 
@@ -35,45 +35,58 @@ const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
   }),
 );
 
-/** The household's saved asset-class changes; `[]` when none. */
-export async function loadSavedAssetOverrides(
-  db: Db,
-): Promise<AssetClassOverride[]> {
-  return (
-    (await loadStoredSetting(
-      db,
-      SK_SIMULATION_ASSET_CLASS_OVERRIDES,
-      assetClassOverrides,
-    )) ?? []
-  );
-}
+const KEYS = [
+  SK_SIMULATION_ASSET_CLASS_OVERRIDES,
+  SK_SIMULATION_INFLATION_OVERRIDES,
+  SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
+];
 
-/** The saved inflation spread (null when none is saved). */
-export async function loadSavedInflationOverrides(
-  db: Db,
-): Promise<SavedInflationOverrides> {
-  const row = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, SK_SIMULATION_INFLATION_OVERRIDES))
-    .then((r) => r[0] ?? null);
-  const saved = savedInflation.safeParse(row?.value);
-  return saved.success ? { stdDev: saved.data.stdDev } : null;
-}
+export type HouseholdAssumptions = {
+  /** The saved asset-class changes; `[]` when none. */
+  savedAssetOverrides: AssetClassOverride[];
+  /** The saved inflation spread (null when none is saved). */
+  savedInflationOverrides: SavedInflationOverrides;
+  /** The return clamp: the saved bounds, else −50% / +100%. */
+  clamp: { returnClampMin: number; returnClampMax: number };
+};
 
-/** The household's return clamp: the saved bounds, else −50% / +100%. */
-export async function loadClampBounds(
-  db: Db,
-): Promise<{ returnClampMin: number; returnClampMax: number }> {
-  const saved = await loadStoredSetting(
-    db,
-    SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
-    clampBounds,
+/** The household's saved assumptions, from app_settings rows a request has already read. */
+export function householdAssumptionsFrom(
+  rows: readonly { key: string; value: unknown }[],
+): HouseholdAssumptions {
+  const row = (key: string) => rows.find((r) => r.key === key);
+  const assets = row(SK_SIMULATION_ASSET_CLASS_OVERRIDES);
+  const bounds = row(SK_SIMULATION_CUSTOM_CLAMP_BOUNDS);
+  const saved =
+    bounds && readStoredSetting(bounds.key, bounds.value, clampBounds);
+  const inflation = savedInflation.safeParse(
+    row(SK_SIMULATION_INFLATION_OVERRIDES)?.value,
   );
   return {
-    returnClampMin: saved?.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN,
-    returnClampMax: saved?.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX,
+    savedAssetOverrides:
+      (assets &&
+        readStoredSetting(assets.key, assets.value, assetClassOverrides)) ??
+      [],
+    savedInflationOverrides: inflation.success
+      ? { stdDev: inflation.data.stdDev }
+      : null,
+    clamp: {
+      returnClampMin: saved?.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN,
+      returnClampMax: saved?.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX,
+    },
   };
+}
+
+/** The household's saved assumptions, in one read of their three settings. */
+export async function loadHouseholdAssumptions(
+  db: Db,
+): Promise<HouseholdAssumptions> {
+  const s = schema.appSettings;
+  const rows = await db
+    .select({ key: s.key, value: s.value })
+    .from(s)
+    .where(inArray(s.key, KEYS));
+  return householdAssumptionsFrom(rows);
 }
 
 /** A class's return and spread with the household's saved changes, then the run's, on top. */

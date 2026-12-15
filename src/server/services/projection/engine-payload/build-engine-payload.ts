@@ -213,7 +213,7 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
-  const growthModel = await loadGrowthModel(db, activeProfileId);
+  const growthModel = await loadGrowthModel(db, activeProfileId, data);
   const growth = planGrowth(growthModel, planDates);
   const paycheckData = await payloadPaycheckData(db, asOfDate, data.readUnder);
   const years = payloadJobYears(
