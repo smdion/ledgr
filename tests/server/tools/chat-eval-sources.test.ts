@@ -79,6 +79,20 @@ describe("chat eval: page figures pass", { timeout: 120_000 }, () => {
     ).toEqual([]);
   });
 
+  it("on-track: the Methodology example of a success rate, copied, isn't the household's", async () => {
+    const { problems, explains } = await question("on-track", [
+      {
+        name: "explain_ledgr",
+        input: { topic: "calculation", query: "Success rate" },
+      },
+    ]);
+    const example = /a 90% success rate means[^.]*\./i.exec(
+      JSON.stringify(explains),
+    )?.[0];
+    if (!example) throw new Error("the example wasn't sent");
+    expect(problems(example)).toEqual([]);
+  });
+
   it("design-no-false-correction: the plan's last year comes before both end balances", async () => {
     const { first, problems } = await question("design-no-false-correction", [
       { name: "nest_egg" },

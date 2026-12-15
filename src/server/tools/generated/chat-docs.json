@@ -3084,7 +3084,7 @@
       "section": "How It Works",
       "heading": "What success rate measures",
       "text": [
-        "Success rate is the fraction of trials where every retirement year was funded through your projection end age. A year counts as unfunded only when its shortfall is over the greater of $50 or 1% of the year's need: smaller gaps are rounding. A 90% success rate means 9 out of 10 simulated futures sustained your spending. It does not guarantee a 90% chance of success in real life — it reflects the model's assumptions about returns, volatility, and inflation."
+        "Success rate is the fraction of trials where every retirement year was funded through your projection end age. A year counts as unfunded only when its shortfall is over the greater of $50 or 1% of the year's need: smaller gaps are rounding. For example, a 90% success rate means 9 out of 10 simulated futures sustained the planned spending. It does not guarantee a 90% chance of success in real life — it reflects the model's assumptions about returns, volatility, and inflation."
       ]
     },
     {

@@ -43,10 +43,10 @@ export function MethodologyContent() {
           funded through your projection end age. A year counts as unfunded only
           when its shortfall is over the greater of{" "}
           {SIMULATION_METHOD_FIGURES.shortfallFloor}: smaller gaps are rounding.
-          A 90% success rate means 9 out of 10 simulated futures sustained your
-          spending. It does <em>not</em> guarantee a 90% chance of success in
-          real life — it reflects the model&apos;s assumptions about returns,
-          volatility, and inflation.
+          For example, a 90% success rate means 9 out of 10 simulated futures
+          sustained the planned spending. It does <em>not</em> guarantee a 90%
+          chance of success in real life — it reflects the model&apos;s
+          assumptions about returns, volatility, and inflation.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
