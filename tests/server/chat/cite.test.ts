@@ -10,11 +10,8 @@ import {
   regenerateNote,
   type FinalStep,
 } from "@/server/chat/cite";
-import {
-  citedIds,
-  fallbackAnswer,
-  type CiteContext,
-} from "@/server/chat/cite-render";
+import { fallbackAnswer } from "@/server/chat/cite-fallback";
+import { citedIds, type CiteContext } from "@/server/chat/cite-render";
 
 const PEOPLE = [
   { name: "Alex", birthYear: 1987 },
@@ -147,6 +144,21 @@ describe("rendering", () => {
       );
     });
 
+    it("is written again after an amount that writes its own basis", () => {
+      expect(text(check("{f30}, {f1}, {f31}.", days))).toBe(
+        "$100 as recorded on Jan 15, 2025, $1,240,000 in today's dollars, $200 as recorded on Jan 15, 2025.",
+      );
+      expect(text(check("{f30}, {f7}, {f31}.", days))).toBe(
+        "$100 as recorded on Jan 15, 2025, $61,000 in 2033 dollars, $200 as recorded on Jan 15, 2025.",
+      );
+    });
+
+    it("stays unwritten after a basis amount that is bare, a repeat", () => {
+      expect(text(check("{f1}, {f30}, {f1}, {f31}.", days))).toBe(
+        "$1,240,000 in today's dollars, $100 as recorded on Jan 15, 2025, $1,240,000, $200.",
+      );
+    });
+
     it("follows the day last written when the days alternate", () => {
       expect(text(check("{f30}, {f31}, {f32}, {f33}, {f31}.", days))).toBe(
         "$100 as recorded on Jan 15, 2025, $200, $300 as recorded on Dec 31, 2024, $400 as recorded on Jan 15, 2025, $200.",
@@ -209,10 +221,76 @@ describe("rendering", () => {
       );
     });
 
-    it("still writes an age cited after its year, which a cite must write", () => {
+    it("leaves off the year an age cited after it in the same sentence", () => {
       expect(text(check("In {f3}, Alex is {f20}.", ages))).toBe(
-        "In 2033 (Alex 46, Sam 42), Alex is 46.",
+        "In 2033 (Sam 42), Alex is 46.",
       );
+    });
+
+    it("leaves off each person's age that is cited later in the sentence", () => {
+      expect(
+        text(check("In {f3}, Alex is {f20} and Sam is {f21}.", ages)),
+      ).toBe("In 2033, Alex is 46 and Sam is 42.");
+      expect(text(check("In {f3}, Sam is {f21}.\nAlex is {f20}.", ages))).toBe(
+        "In 2033 (Alex 46), Sam is 42.\nAlex is 46.",
+      );
+    });
+
+    it("keeps the ages on the year when the age is cited in the next sentence", () => {
+      expect(text(check("In {f3} we stop. Alex is {f20} then.", ages))).toBe(
+        "In 2033 (Alex 46, Sam 42) we stop. Alex is 46 then.",
+      );
+    });
+
+    it("writes the year's ages when the stream ends with its sentence open", () => {
+      const answer = createAnswerCheck(ages);
+      const steps = ["In {f3}, Alex is ", "{f20}"].map((d) => answer.push(d));
+      expect(emitted(steps)).toEqual(["In ", ""]);
+      expect(answer.finish()).toEqual({
+        ok: true,
+        emit: "2033 (Sam 42), Alex is 46",
+        text: "In 2033 (Sam 42), Alex is 46",
+      });
+    });
+
+    it("holds a year's cite until its sentence ends, and never rewrites what it sent", () => {
+      const answer = createAnswerCheck(ages);
+      const steps = [
+        "Then ",
+        "in {f3}",
+        ", Alex is {f20}",
+        " today. Next.",
+      ].map((d) => answer.push(d));
+      expect(emitted(steps)).toEqual([
+        "Then ",
+        "in ",
+        "",
+        "2033 (Sam 42), Alex is 46 today. ",
+      ]);
+    });
+
+    it("leaves off the ages a call's fallback figure writes once", () => {
+      const calls: CiteContext = {
+        ...ages,
+        readings: [
+          {
+            reading: "coastFire",
+            answers: [{ leads: true, figures: ["f3", "f20"] }],
+            shownOn: { page: "Retirement", card: "Coast FIRE" },
+          },
+          {
+            reading: "coastFire",
+            answers: [{ leads: true, figures: ["f3", "f21"] }],
+            shownOn: { page: "Retirement", card: "Coast FIRE" },
+          },
+        ],
+      };
+      const lines = fallbackAnswer(calls, ["f3", "f20", "f21"])
+        .split("\n\n")
+        .slice(1);
+      const written = lines.join("\n");
+      expect(written.match(/Alex 46/g) ?? []).toHaveLength(1);
+      expect(written.match(/Sam 42/g) ?? []).toHaveLength(1);
     });
 
     it("leaves another year's ages alone", () => {

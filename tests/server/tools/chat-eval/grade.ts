@@ -17,7 +17,8 @@ const DOUBLED_UNIT =
 /** A plan year as its cite writes it, "2072 (Alex 87, Sam 85)", and its sentence's rest. */
 const PLAN_YEAR = /\b\d{4} \(([^()]+ \d{1,3})\)(?=([^.!?\n]*))/g;
 const PLAN_YEAR_LABEL = /\b\d{4} \([^()]+ \d{1,3}\)/g;
-const SNAPSHOT_DAY = /as recorded on [A-Z][a-z]{2} \d{1,2}, \d{4}/g;
+const SNAPSHOT_DAY_OR_BASIS =
+  /as recorded on [A-Z][a-z]{2} \d{1,2}, \d{4}|in (?:today's|\d{4}) dollars/g;
 
 /** An age a plan year's cite writes, written again in the same sentence. */
 function ageTwice(answer: string): string | undefined {
@@ -33,10 +34,14 @@ function ageTwice(answer: string): string | undefined {
   }
 }
 
-/** A snapshot's day written again right after itself: only a change of day is said again. */
+/** A snapshot's day written again right after itself: only a change of day, or another
+ *  basis ("in today's dollars", "in 2047 dollars") between, is said again. */
 function dayTwice(answer: string): string | undefined {
-  const days: string[] = answer.match(SNAPSHOT_DAY) ?? [];
-  return days.find((day, i) => i > 0 && days[i - 1] === day);
+  const marks: string[] = answer.match(SNAPSHOT_DAY_OR_BASIS) ?? [];
+  return marks.find(
+    (mark, i) =>
+      i > 0 && mark.startsWith("as recorded") && marks[i - 1] === mark,
+  );
 }
 
 const words = (text: string) =>

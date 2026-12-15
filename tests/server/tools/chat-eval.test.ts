@@ -148,6 +148,11 @@ describe("chat eval: the tools send what the pages show", () => {
     ).toEqual([`snapshot day written twice: "as recorded on Jan 15, 2025"`]);
     expect(
       form(
+        "Retirement: $300,000.00 as recorded on Jan 15, 2025. Cash: $5.00 in today's dollars. Portfolio: $50,000.00 as recorded on Jan 15, 2025.",
+      ),
+    ).toEqual([]);
+    expect(
+      form(
         "In the trials that fail, retirement money runs out while spending is still needed (Retirement money runs out while spending is still needed.).",
       ),
     ).toEqual([

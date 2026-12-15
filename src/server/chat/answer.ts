@@ -12,10 +12,10 @@ import {
 import {
   citable,
   citedIds,
-  fallbackAnswer,
   type CitableReading,
   type CiteContext,
 } from "./cite-render";
+import { fallbackAnswer } from "./cite-fallback";
 import type { QuestionFigures } from "./gate";
 
 /** How the question's answer passed: first time, after one regeneration, or not at all. */

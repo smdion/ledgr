@@ -98,7 +98,7 @@ describe("the readings' meanings", () => {
 
   it("send an age as written by its year's cite, so it is cited alone only without its year", () => {
     expect(PLAN_YEAR_MEANINGS.age.means).toContain(
-      "That year's cite writes this age unless the answer cited it first: cite the age before its year, or not after it.",
+      "That year's cite writes this age unless the answer cites it before its year or later in the same sentence. In a later sentence, leave it out: the year's cite already wrote it.",
     );
   });
 });

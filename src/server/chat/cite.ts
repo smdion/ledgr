@@ -260,7 +260,7 @@ export function createAnswerCheck(context: CiteContext) {
       failed = judged.failure;
       return { ok: false, failure: failed };
     }
-    const rendered = render(text, parts, judged.cut, p.byId);
+    const rendered = render(text, parts, judged.cut, p.byId, undefined, final);
     const emit = rendered.slice(emitted.length);
     emitted = rendered;
     return { ok: true, emit };

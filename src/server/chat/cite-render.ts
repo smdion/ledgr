@@ -4,7 +4,7 @@
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
-import { FIGURE_TOKEN, type Figure } from "@/server/readings/envelope";
+import type { Figure } from "@/server/readings/envelope";
 
 /** A figure the model can cite: its page string, its page's rounding, and what its first
  *  mention adds. */
@@ -179,31 +179,71 @@ type Mentioned = {
 };
 const ageKey = ({ year, person }: { year: number; person: string }) =>
   `${year} ${person}`;
-const newMentioned = (): Mentioned => ({
+export const newMentioned = (): Mentioned => ({
   years: new Set(),
   ages: new Set(),
   amounts: new Set(),
 });
 
+/** The sentence's end: a stop before a space, or a line break. */
+const SENTENCE_END = /[.!?]\s|\n/;
+
+/** The ages cited after `from` in the same sentence, as age keys. Null while the sentence
+ *  runs on (unless `final`): a year's cite waits for it, so nothing sent is rewritten. */
+function agesLater(
+  text: string,
+  parts: readonly Part[],
+  cut: number,
+  from: number,
+  byId: ReadonlyMap<string, CitableFigure>,
+  final: boolean,
+): Set<string> | null {
+  const later = new Set<string>();
+  const add = (c: Cite) => {
+    const age = byId.get(c.id)?.age;
+    if (age && c.valid) later.add(ageKey(age));
+  };
+  for (const part of parts) {
+    if (part.start >= cut) break;
+    if (part.end <= from) continue;
+    if (part.kind === "text") {
+      const own = text.slice(
+        Math.max(part.start, from),
+        Math.min(part.end, cut),
+      );
+      if (SENTENCE_END.test(own)) return later;
+    } else if (part.kind === "cite") {
+      if (part.start >= from) add(part);
+    } else for (const c of part.cites) if (c.start >= from) add(c);
+  }
+  return final ? later : null;
+}
+
+/** A cite as written, or null while a plan year's sentence is still open. */
 function renderCite(
   text: string,
   c: Cite,
   byId: ReadonlyMap<string, CitableFigure>,
   mentioned: Mentioned,
-): string {
+  ahead: (from: number) => Set<string> | null,
+): string | null {
   const figure = byId.get(c.id);
   if (!figure || !c.valid) return text.slice(c.start, c.end);
   let written = c.short && figure.short ? figure.short : figure.display;
   const plan = figure.planYear;
+  const later =
+    plan && !mentioned.years.has(plan.year) ? ahead(c.end) : new Set<string>();
+  if (!later) return null;
   if (figure.age) mentioned.ages.add(ageKey(figure.age));
   if (plan && !mentioned.years.has(plan.year)) {
     mentioned.years.add(plan.year);
-    // An age already written is left off the year.
+    // An age written before the year, or cited later in its sentence, is left off it.
     const { label } = planYearOf(
       plan.year,
-      plan.ages.filter(
-        (a) => !mentioned.ages.has(ageKey({ year: plan.year, ...a })),
-      ),
+      plan.ages.filter((a) => {
+        const key = ageKey({ year: plan.year, ...a });
+        return !mentioned.ages.has(key) && !later.has(key);
+      }),
     );
     written = written === String(plan.year) ? label : `${written}, ${label}`;
   }
@@ -214,9 +254,11 @@ function renderCite(
     dollars && "recordedOn" in dollars ? dollars.recordedOn : undefined;
   const first = !mentioned.amounts.has(figure.id);
   mentioned.amounts.add(figure.id);
-  if (day ? day !== mentioned.lastDay : dollars && first)
+  if (day ? day !== mentioned.lastDay : dollars && first) {
     written = withDollars(figure, written);
-  if (day) mentioned.lastDay = day;
+    // Another basis written in between: the next snapshot amount says its day again.
+    mentioned.lastDay = day;
+  }
   return written;
 }
 
@@ -233,20 +275,28 @@ export function render(
   cut: number,
   byId: ReadonlyMap<string, CitableFigure>,
   mentioned: Mentioned = newMentioned(),
+  final = true,
 ): string {
+  const ahead = (from: number) =>
+    agesLater(text, parts, cut, from, byId, final);
   const pieces: string[] = [];
   for (const part of parts) {
     if (part.start >= cut) break;
     if (part.kind === "text")
       pieces.push(text.slice(part.start, Math.min(part.end, cut)));
-    else if (part.kind === "cite")
-      pieces.push(renderCite(text, part, byId, mentioned));
-    else {
+    else if (part.kind === "cite") {
+      const written = renderCite(text, part, byId, mentioned, ahead);
+      // A year's cite waits for its sentence's end; what follows waits with it.
+      if (written === null) break;
+      pieces.push(written);
+    } else {
       const innerEnd = part.open ? part.end : part.end - 1;
       let at = part.start + ESTIMATE.length;
       let inner = "";
       for (const c of part.cites) {
-        inner += text.slice(at, c.start) + renderCite(text, c, byId, mentioned);
+        const written = renderCite(text, c, byId, mentioned, ahead);
+        if (written === null) return pieces.join("");
+        inner += text.slice(at, c.start) + written;
         at = c.end;
       }
       pieces.push(`(estimate:${inner}${text.slice(at, innerEnd)})`);
@@ -254,15 +304,6 @@ export function render(
   }
   return pieces.join("");
 }
-
-/** The most figures the fallback lists for one reading; it counts the rest. */
-const FALLBACK_FIGURES = 6;
-
-const FALLBACK_INTRO =
-  "I couldn't check my answer against Ledgr's figures, so here is what Ledgr shows:";
-
-const whereOf = ({ page, card }: { page: string; card: string }) =>
-  `(${page === card ? page : `${page}, ${card}`})`;
 
 /** The figure ids `text` cites, each once, in order. */
 export function citedIds(text: string): string[] {
@@ -274,95 +315,4 @@ export function citedIds(text: string): string[] {
         : [],
   );
   return [...new Set(ids)];
-}
-
-/** Every figure id one call of a reading sent. */
-const idsOf = (r: CitableReading) =>
-  new Set([
-    ...(r.pageSays?.figures ?? []),
-    ...r.answers.flatMap((a) => a.figures),
-  ]);
-
-/** The answer when a regenerated answer fails too: each call the failed answer cited (citing
- *  none, every call), its sentence first, then each figure cited (or its lead's) with label
- *  and card. A sentence or figure already written is left out. Never the model's numbers. */
-export function fallbackAnswer(
-  context: CiteContext,
-  cited: readonly string[] = [],
-): string {
-  const byId = new Map(context.figures.map((f) => [f.id, f]));
-  const mentioned = newMentioned();
-  const say = (template: string) =>
-    render(
-      template,
-      splitParts(template, true).parts,
-      template.length,
-      byId,
-      mentioned,
-    );
-  // What a sentence or figure says before its first mention adds ages or dollars.
-  const written = new Set<string>();
-  const firstTime = (plain: string) => {
-    if (written.has(plain)) return false;
-    written.add(plain);
-    return true;
-  };
-  const calls = context.readings.map((r) => ({ r, ids: idsOf(r) }));
-  const asked = calls.filter(({ ids }) => cited.some((id) => ids.has(id)));
-  const shown = asked.length > 0 ? asked : calls;
-  const sentences = shown.flatMap(({ r, ids }) => {
-    const sentence = r.pageSays;
-    const shownAs = (id: string) => byId.get(id)?.display ?? id;
-    // A call is what it says: its sentence, or with none its figures.
-    const plain = sentence
-      ? sentence.template.replace(FIGURE_TOKEN, (_, id: string) => shownAs(id))
-      : [...ids].map((id) => `${byId.get(id)?.key} ${shownAs(id)}`).join("|");
-    const head =
-      sentence && firstTime(`${plain} ${whereOf(r.shownOn)}`)
-        ? [`${say(sentence.template)} ${whereOf(r.shownOn)}`]
-        : [];
-    const inSentence = new Set(sentence?.figures);
-    const lead = r.answers.filter((a) => a.leads).flatMap((a) => a.figures);
-    // With no sentence, a call sharing its reading with another listed one leads with
-    // its own first figure, so each cited figure says which call it is from.
-    const named =
-      !sentence && shown.filter((c) => c.r.reading === r.reading).length > 1
-        ? lead.slice(0, 1).filter((id) => !cited.includes(id))
-        : [];
-    const listed =
-      asked.length > 0
-        ? [
-            ...named,
-            ...cited.filter((id) => ids.has(id) && !inSentence.has(id)),
-          ]
-        : sentence
-          ? []
-          : lead;
-    const figures = listed.flatMap((id) => {
-      // A fallback never throws: an id the context lacks is left out.
-      const figure = byId.get(id);
-      if (!figure) return [];
-      const which = figure.of ? ` (${figure.of.join(", ")})` : "";
-      const where = whereOf(figure.shownOn ?? r.shownOn);
-      // Keyed by its call: the same figure in another year's call is new.
-      const said = `${figure.key}${which} ${figure.display} ${where}`;
-      return firstTime(`${r.reading} ${plain} ${said}`)
-        ? [{ figure, which, where }]
-        : [];
-    });
-    // Only the lines it sends are rendered, so `mentioned` holds only what is written.
-    const lines = figures
-      .slice(0, FALLBACK_FIGURES)
-      .map(
-        ({ figure, which, where }) =>
-          `${figure.label}${which}: ${say(`{${figure.id}}`)} ${where}`,
-      );
-    const more = figures.length - FALLBACK_FIGURES;
-    return more > 0
-      ? [...head, ...lines, `and ${more} more on ${r.shownOn.page}`]
-      : [...head, ...lines];
-  });
-  if (sentences.length === 0)
-    return "I couldn't check my answer against Ledgr's figures, and Ledgr has no figure to show instead.";
-  return [FALLBACK_INTRO, ...sentences].join("\n\n");
 }
