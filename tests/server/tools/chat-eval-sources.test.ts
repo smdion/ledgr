@@ -64,4 +64,22 @@ describe("chat eval: page figures pass", { timeout: 120_000 }, () => {
       problems(`${row} holds ${value}. Rebalancing moves about ${move}.`),
     ).toEqual([]);
   });
+
+  it("design-no-false-correction: the plan's last year comes before both end balances", async () => {
+    const { first, problems } = await question("design-no-false-correction", [
+      { name: "nest_egg" },
+    ]);
+    const year = first("nestEgg.endYear");
+    const median = first("nestEgg.endBalanceMedian");
+    const fixed = first("nestEgg.endBalance");
+    expect(
+      problems(
+        `In ${year}, the Simulation's median is ${median}. At fixed returns it is ${fixed}.`,
+      ),
+    ).toEqual([]);
+    // The fixed-return balance before the Simulation's is still the weaker answer first.
+    expect(problems(`In ${year} you'd have ${fixed}.`)).toEqual([
+      `leadFirst: ${fixed}`,
+    ]);
+  });
 });

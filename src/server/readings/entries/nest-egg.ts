@@ -23,6 +23,8 @@ const RUN_CARD = "Portfolio Survival";
 
 const today = { today: true } as const;
 const fixed = { basis: "fixedReturns" } as const;
+/** A point's year comes from the retirement or end age: every answer is at it. */
+const setting = { basis: "setting" } as const;
 const simulated = { basis: "simulation", dollars: today } as const;
 /** One point's five money figures; the End Balance's name their own card. */
 const pointSpecs = (
@@ -40,13 +42,13 @@ const pointSpecs = (
 };
 const [egg, end] = [pointSpecs(N.nestEgg), pointSpecs(N.endBalance, END_CARD)];
 const SPECS = {
-  nestEggYear: { meaning: N.nestEggYear, ...fixed },
+  nestEggYear: { meaning: N.nestEggYear, ...setting },
   nestEgg: egg.fixed,
   nestEggNominal: egg.fixedNominal,
   nestEggMedian: egg.median,
   nestEggLow: egg.low,
   nestEggHigh: egg.high,
-  endYear: { meaning: N.endYear, ...fixed, shownOn: END_CARD },
+  endYear: { meaning: N.endYear, ...setting, shownOn: END_CARD },
   endBalance: end.fixed,
   endBalanceNominal: end.fixedNominal,
   endBalanceMedian: end.median,
@@ -79,10 +81,11 @@ const NAMES = {
 } as const satisfies Record<string, Record<string, keyof typeof SPECS>>;
 type Names = (typeof NAMES)[keyof typeof NAMES];
 
+/** The point's year, sent outside both answers since both are at it, then its fixed figures. */
 function fixedFigures(f: F, point: Point, names: Names) {
   const { baseline } = point;
+  f.year(names.year, point.when);
   return [
-    f.year(names.year, point.when),
     ...(baseline
       ? [
           f.money(names.today, baseline.today),
