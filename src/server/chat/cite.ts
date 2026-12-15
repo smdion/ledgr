@@ -28,13 +28,15 @@ export type CheckRule =
   | "leadFirst"
   | "estimateFigures";
 
-/** A failed check: `said` (the model's own words) is for the regenerate note only;
- *  `number` is an unsourced number's kind, for the log. */
+/** A failed check: `said` (the model's own words) and `lead` (the ids that lead the
+ *  reading a weaker answer came from) are for the regenerate note only; `number` is an
+ *  unsourced number's kind, for the log. */
 export type CheckFailure = {
   rule: CheckRule;
   keys: string[];
   said: string;
   number?: NumberKind;
+  lead?: string[];
 };
 
 type Prepared = {
@@ -42,6 +44,8 @@ type Prepared = {
   literals: { text: string; figure: CitableFigure }[];
   leads: Map<string, string[]>;
   trails: Map<string, string[]>;
+  /** A weaker answer's figure: its own call's leading ids, the page sentence's first. */
+  leadOf: Map<string, string[]>;
   household: NumberToken[];
   explain: NumberToken[];
   /** The people the plan years' ages name. */
@@ -56,6 +60,7 @@ function addTo(map: Map<string, string[]>, id: string, reading: string) {
 function roles(readings: readonly CitableReading[]) {
   const leads = new Map<string, string[]>();
   const trails = new Map<string, string[]>();
+  const leadOf = new Map<string, string[]>();
   for (const r of readings) {
     const leading = new Set(r.pageSays?.figures);
     for (const a of r.answers)
@@ -64,9 +69,12 @@ function roles(readings: readonly CitableReading[]) {
     if (!r.answers.some((a) => a.leads)) continue;
     for (const a of r.answers)
       for (const id of a.figures)
-        if (!leading.has(id)) addTo(trails, id, r.reading);
+        if (!leading.has(id)) {
+          addTo(trails, id, r.reading);
+          leadOf.set(id, [...leading]);
+        }
   }
-  return { leads, trails };
+  return { leads, trails, leadOf };
 }
 
 function prepare(context: CiteContext): Prepared {
@@ -159,7 +167,13 @@ function mention(
     for (const r of p.trails.get(id) ?? [])
       if (!led.has(r)) {
         const key = p.byId.get(id)?.key;
-        return { rule: "leadFirst", keys: key ? [key] : [], said };
+        const lead = p.leadOf.get(id) ?? [];
+        return {
+          rule: "leadFirst",
+          keys: key ? [key] : [],
+          said,
+          ...(lead.length > 0 && { lead }),
+        };
       }
   return null;
 }
@@ -299,8 +313,12 @@ export function regenerateNote(failure: CheckFailure): string {
       return `${said} isn't a figure Ledgr sent; cite figures by id.`;
     case "citePlanYear":
       return `${said} is a plan year; cite it by id so Ledgr adds every person's age.`;
-    case "leadFirst":
-      return `${said} is from an answer the page doesn't lead with; give the leading answer first.`;
+    case "leadFirst": {
+      const first = failure.lead?.[0];
+      return first
+        ? `${said} is from an answer the page doesn't lead with; cite {${first}} before it.`
+        : `${said} is from an answer the page doesn't lead with; give the leading answer first.`;
+    }
     case "estimateFigures":
       return `Write an estimate as [estimate: …] and cite inside it the Ledgr figures it starts from.`;
   }

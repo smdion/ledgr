@@ -398,10 +398,69 @@ describe("the lead check", () => {
       rule: "leadFirst",
       keys: ["coastFire.fixedReturns.stopYear"],
       said: "{f2}",
+      lead: ["f3"],
     });
     expect(
       rule(check("Stop in {f3} in the Simulation; {f2} at fixed returns.")),
     ).toBe("passed");
+  });
+
+  it("names the leading figure in the regenerate note, the page sentence's first", () => {
+    const context: CiteContext = {
+      ...CONTEXT,
+      readings: [
+        {
+          ...CONTEXT.readings[0]!,
+          answers: [
+            { leads: true, figures: ["f3", "f4"] },
+            { leads: false, figures: ["f2"] },
+          ],
+          pageSays: { template: "Your savings rate is {f4}.", figures: ["f4"] },
+        },
+      ],
+    };
+    const step = check("At fixed returns you could stop {f2}.", context);
+    if (step.ok) throw new Error("expected a failure");
+    expect(step.failure.lead).toEqual(["f4", "f3"]);
+    expect(regenerateNote(step.failure)).toBe(
+      '"{f2}" is from an answer the page doesn\'t lead with; cite {f4} before it.',
+    );
+  });
+
+  it("names the failing call's own lead when one reading is called twice", () => {
+    const coastFire = CONTEXT.readings[0]!;
+    const context: CiteContext = {
+      ...CONTEXT,
+      readings: [
+        coastFire,
+        {
+          ...coastFire,
+          answers: [
+            { leads: true, figures: ["f5"] },
+            { leads: false, figures: ["f6"] },
+          ],
+          pageSays: { template: "It succeeds in {f5}.", figures: ["f5"] },
+        },
+      ],
+    };
+    const step = check("There are {f6} at fixed returns.", context);
+    if (step.ok) throw new Error("expected a failure");
+    expect(step.failure.lead).toEqual(["f5"]);
+  });
+
+  it("keeps the general note when no figure leads", () => {
+    expect(regenerateNote({ rule: "leadFirst", keys: [], said: "{f2}" })).toBe(
+      '"{f2}" is from an answer the page doesn\'t lead with; give the leading answer first.',
+    );
+  });
+
+  it("keeps the leading figure out of the log", () => {
+    const step = check("At fixed returns you could stop {f2}.");
+    if (step.ok) throw new Error("expected a failure");
+    expect(failureForLog(step.failure)).toEqual({
+      rule: "leadFirst",
+      keys: ["coastFire.fixedReturns.stopYear"],
+    });
   });
 });
 
