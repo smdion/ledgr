@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**421 procedures across 30 routers.**
+**425 procedures across 31 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -140,6 +140,15 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `demo.activateProfile` | mutation | `protectedProcedure` | `demo.ts` | Activate a demo profile: rebuild its shared schema and seed it, at most 5 a minute per visitor. protectedProcedure on purpose: must work in DEMO_ONLY mode (RULES.md § Permission & Security Gates rule 3 exception).  |
 | `demo.deactivateDemo`  | mutation | `protectedProcedure` | `demo.ts` | Deactivate demo mode by clearing the HttpOnly cookie. protectedProcedure on purpose: it changes cookie state, not app data, and must work in DEMO_ONLY mode (RULES.md § Permission & Security Gates rule 3 exception). |
 | `demo.listProfiles`    | query    | `protectedProcedure` | `demo.ts` | List available demo profiles.                                                                                                                                                                                          |
+
+## `growthModel`
+
+| Procedure                         | Kind     | Auth                 | Source            | Description                                                                          |
+| --------------------------------- | -------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------ |
+| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's glide path pick, mix in effect, Custom rows, growth choice and rates.    |
+| `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. |
+| `growthModel.setGlidePath`        | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks a system glide path or Custom; refused when the pick can't run today.          |
+| `growthModel.setGrowth`           | mutation | `scenarioProcedure`  | `growth-model.ts` | Sets what the profile grows at; returns the model as read after.                     |
 
 ## `historical`
 
@@ -344,7 +353,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `retirement.retirementSettings.list`                       | query    | `protectedProcedure` | `retirement/settings.ts`       | Every retirement settings row (one per profile and person), by person.                                                                                                                                                                                                 |
 | `retirement.retirementSettings.upsert`                     | mutation | `adminProcedure`     | `retirement/settings.ts`       | Every read and write is scoped by profile (one row per profile and person). `profileId` omitted resolves to the globally-active profile; `null` scopes to the null-profile rows via `isNull`. Never collapse the two with `??`.                                        |
 | `retirement.retirementSettings.upsertPersonRaiseRate`      | mutation | `adminProcedure`     | `retirement/settings.ts`       | Writes only one (profile, person)'s per-person raise rate; never fan it out. UPDATE-only: the completeness invariant guarantees the row, so a missing one is an error, not a guessed insert.                                                                           |
-| `retirement.returnRates.delete`                            | mutation | `adminProcedure`     | `retirement/return-rates.ts`   | Delete one breakpoint, then drop any that now repeats the rate before it.                                                                                                                                                                                              |
+| `retirement.returnRates.delete`                            | mutation | `adminProcedure`     | `retirement/return-rates.ts`   | Delete one breakpoint, then drop any that now repeats the rate before it. The last row stays: an empty table means none was ever set, and the shipped rates fill it.                                                                                                   |
 | `retirement.returnRates.list`                              | query    | `protectedProcedure` | `retirement/return-rates.ts`   | The return-rate table: each age where the rate changes, by age.                                                                                                                                                                                                        |
 | `retirement.returnRates.upsert`                            | mutation | `adminProcedure`     | `retirement/return-rates.ts`   | Set the rate at an age (one row per age), then drop any breakpoint that repeats the rate before it; returns the row.                                                                                                                                                   |
 

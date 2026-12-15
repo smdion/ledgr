@@ -30,6 +30,7 @@ import { dataBrowserRouter } from "./data-browser";
 import { taxBucketsRouter } from "./tax-buckets";
 import { jobsProcedures } from "./jobs";
 import { peopleProcedures } from "./people";
+import { growthModelRouter } from "./growth-model";
 
 export const appRouter = createTRPCRouter({
   settings: settingsRouter,
@@ -62,6 +63,7 @@ export const appRouter = createTRPCRouter({
   demo: demoRouter,
   dataBrowser: dataBrowserRouter,
   taxBuckets: taxBucketsRouter,
+  growthModel: growthModelRouter,
 });
 
 export type AppRouter = typeof appRouter;

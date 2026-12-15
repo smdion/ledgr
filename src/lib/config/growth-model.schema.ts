@@ -113,6 +113,9 @@ export const profileGrowthModelSchema = z.object({
     now: growthNowSchema,
     points: z.array(storedRateSchema),
   }),
+  /** A stored pick or growth choice this version can't read, each named: it reads as its
+   *  default (Moderate, Fixed rates) and the screen says so. */
+  notes: z.array(z.string()),
   revision: z.string(),
 });
 export type ProfileGrowthModel = z.infer<typeof profileGrowthModelSchema>;

@@ -90,6 +90,9 @@ describe("growth model contract", () => {
         now: { table: null, mix: null },
         points: [{ age: 20, rate: "" }],
       },
+      notes: [
+        'This profile\'s glide path "newer" is not one this version knows',
+      ],
       revision: "r1",
     });
     expect(model.success).toBe(true);
