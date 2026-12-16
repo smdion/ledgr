@@ -15,7 +15,15 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
-import type { PlanAges } from "@/lib/pure/household/household-timeline";
+import {
+  planEndAge,
+  type PlanAges,
+} from "@/lib/pure/household/household-timeline";
+import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
+import {
+  firstAgeAboveShipped,
+  type GrowthAboveShipped,
+} from "@/lib/pure/simulation/stress-test";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type {
   ProjectionNotConfigured,
@@ -344,4 +352,21 @@ export function growthModelView(model: GrowthModel, plan: PlanAges) {
       currentAge: plan.currentAge,
     }),
   };
+}
+
+/** The fixed growth rate's first plan age above the shipped rate at that age; null for growth
+ *  from the glide path, which the shipped rates don't describe. */
+export function growthAboveShipped(
+  model: GrowthModel,
+  plan: PlanAges,
+): GrowthAboveShipped | null {
+  if (model.growth !== "table") return null;
+  const shipped = shippedGrowthRates();
+  const above = firstAgeAboveShipped(
+    model.returnTable,
+    shipped.rows,
+    plan.currentAge,
+    planEndAge(plan),
+  );
+  return above && { ...above, sourceName: shipped.sourceName };
 }

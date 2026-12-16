@@ -238,17 +238,13 @@ export function RetirementContent() {
         /* Projection Health tab: callouts on the plan's state and assumptions
            (data.planHealth, the return table, the settings). */
         <PlanHealthCard
+          planHealth={data.planHealth}
           returnRates={data.returnRateSummary.schedule}
           inflationRate={parseFloat(settings.annualInflation)}
           salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}
           retirementHorizonYears={settings.endAge - settings.retirementAge}
           hasBudgetLink={!!data.accumulationBudgetProfileId}
           hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}
-          accumulationOrder={data.planHealth.accumulationOrder}
-          currentAge={data.planHealth.currentAge}
-          stockAllocationPercent={
-            data.planHealth.currentStockAllocationPercent ?? undefined
-          }
           projectionInput={debouncedEngineInput}
         />
       ) : pageTab === "comparison" ? (

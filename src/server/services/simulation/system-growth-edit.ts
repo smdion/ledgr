@@ -17,7 +17,7 @@ import type {
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
 import type { Db, DbOrTx } from "@/lib/db";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
-import { readReturnRatesFile } from "@/lib/db/migrate/reference-return-rates";
+import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import * as schema from "@/lib/db/schema";
 import {
   distinctRates,
@@ -212,7 +212,7 @@ export function resetSystemGlidePath(
 const rateText = (rate: string | number) => Number(rate).toFixed(6);
 
 function shippedRates() {
-  const file = readReturnRatesFile();
+  const file = shippedGrowthRates();
   return {
     rows: file.rows.map((r) => ({ age: r.age, rate: rateText(r.rate) })),
     source: { name: file.sourceName, url: file.sourceUrl },

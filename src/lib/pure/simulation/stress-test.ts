@@ -4,15 +4,12 @@
  */
 
 import { formatPercent } from "@/lib/utils/format";
-import {
-  ROSY_REAL_RETURN_ABOVE,
-  STRESS_GROWTH_SHIFT,
-} from "@/lib/config/rosy-assumptions";
+import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import {
   STRESS_SCENARIO_DESCRIPTIONS,
   STRESS_SCENARIO_LABELS,
 } from "@/lib/config/display-labels";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 
 type StressScenarioKey = keyof typeof STRESS_SCENARIO_LABELS;
 
@@ -59,15 +56,24 @@ export function shiftGrowthRates<Band extends { rate: number }>(
 }
 
 /**
- * Flags "rosy" assumptions against historical norms so the UI can nudge toward the Weak markets
- * row. The return is judged after the plan's inflation, so its `userValue` and
- * `threshold` are real rates; inflation below 2.5% and salary growth above 4% are nominal.
+ * Flags "rosy" assumptions so the UI can nudge toward the Weak markets row. The growth rate is
+ * judged against the shipped rate at the same age; inflation below 2.5% and salary growth above
+ * 4% against fixed lines. Every `userValue` and `threshold` is a nominal yearly rate.
  */
 export interface RosyAssumptionFlag {
   field: "returnRate" | "inflationRate" | "salaryGrowthRate";
   userValue: number;
   threshold: number;
   message: string;
+}
+
+/** The first plan age where the fixed growth rate is above the shipped rate at that age, and
+ *  who publishes the shipped rates. */
+export interface GrowthAboveShipped {
+  age: number;
+  rate: number;
+  shipped: number;
+  sourceName: string;
 }
 
 /** The lowest and highest nominal returns of the return table; null when it has no band. */
@@ -79,45 +85,58 @@ export function returnTableRange(
   return { low: Math.min(...rates), high: Math.max(...rates) };
 }
 
-/** The return-table band with the highest return after inflation, when it is above the line. */
-function rosyReturn(
-  returnRates: readonly ReturnBand[],
-  inflation: number,
-): RosyAssumptionFlag | null {
-  const top = returnRates.reduce<ReturnBand | null>(
-    (best, band) => (best === null || band.rate > best.rate ? band : best),
-    null,
-  );
-  if (top === null) return null;
-  const real = (1 + top.rate) / (1 + inflation) - 1;
-  if (real <= ROSY_REAL_RETURN_ABOVE) return null;
-  const line = formatPercent(ROSY_REAL_RETURN_ABOVE, 1);
+/** A rate at the table's precision (decimal(8,6)), so a row equal to the shipped one is equal. */
+const atTablePrecision = (rate: number) => Number(rate.toFixed(6));
+
+/** The first age from `fromAge` to `toAge` where the table's rate in effect is above the shipped
+ *  rate in effect, with both rates; null when no age is. */
+export function firstAgeAboveShipped(
+  table: readonly ReturnBand[],
+  shipped: readonly ReturnBand[],
+  fromAge: number,
+  toAge: number,
+): Omit<GrowthAboveShipped, "sourceName"> | null {
+  const pairs = (bands: readonly ReturnBand[]) =>
+    bands.map((b) => [b.age, b.rate] as const);
+  const own = pairs(table);
+  const line = pairs(shipped);
+  for (let age = fromAge; age <= toAge; age++) {
+    const rate = returnRateAtAge(own, age);
+    const shippedRate = returnRateAtAge(line, age);
+    if (
+      rate !== null &&
+      shippedRate !== null &&
+      atTablePrecision(rate) > atTablePrecision(shippedRate)
+    )
+      return { age, rate, shipped: shippedRate };
+  }
+  return null;
+}
+
+/** The growth rate flag: the plan's fixed rate above the shipped rate at an age. */
+function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
   return {
     field: "returnRate",
-    userValue: real,
-    threshold: ROSY_REAL_RETURN_ABOVE,
+    userValue: above.rate,
+    threshold: above.shipped,
     message:
-      `Your return table assumes ${formatPercent(top.rate, 1)} a year in ` +
-      `its band from age ${top.age}, about ${formatPercent(real, 1)} after ` +
-      `the plan's ${formatPercent(inflation, 1)} inflation: above ${line}. ` +
-      `Since 1928, US stocks have returned about 7% a year after inflation, ` +
-      `and a mix with bonds less. More than ${line} after inflation, held ` +
-      `for years, assumes a portfolio that is mostly stocks. The Simulation ` +
-      `is centred on this table by default, so its success rate rests on it ` +
-      `too. See the ${STRESS_SCENARIO_LABELS.weak} row to see how the ` +
-      `projection holds up if growth is lower.`,
+      `The plan's fixed growth rate at age ${above.age} is ` +
+      `${formatPercent(above.rate, 1)} a year. That is above the ` +
+      `${formatPercent(above.shipped, 1)} that ${above.sourceName}, ` +
+      `Ledgr's shipped growth rates, uses at that age. See the ` +
+      `${STRESS_SCENARIO_LABELS.weak} row to see how the projection holds ` +
+      `up if growth is lower.`,
   };
 }
 
 export function detectRosyAssumptions(
-  returnRates: readonly ReturnBand[],
+  growthAboveShipped: GrowthAboveShipped | null,
   inflationRate: number,
   salaryGrowthRate: number,
 ): RosyAssumptionFlag[] {
   const flags: RosyAssumptionFlag[] = [];
 
-  const returnFlag = rosyReturn(returnRates, clampInflationRate(inflationRate));
-  if (returnFlag) flags.push(returnFlag);
+  if (growthAboveShipped) flags.push(rosyGrowth(growthAboveShipped));
 
   if (inflationRate < 0.025) {
     flags.push({

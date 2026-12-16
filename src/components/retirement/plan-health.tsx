@@ -16,6 +16,7 @@ import {
   getStressTestScenarios,
   returnTableRange,
   shiftGrowthRates,
+  type GrowthAboveShipped,
   type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
 import {
@@ -36,12 +37,15 @@ import { EngineWarnings } from "@/components/retirement-projection/engine-warnin
 import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
 
 interface PlanHealthCardProps {
-  /** Accumulation account order. If absent, the account-order callout is hidden. */
-  accumulationOrder?: readonly string[];
-  /** Primary user's current age + stock %. Both required for the glide-path check. */
-  currentAge?: number;
-  stockAllocationPercent?: number;
-  /** User-set assumptions for rosy-detection: the return table the projection runs, by age. */
+  /** The server's plan-health facts: the accumulation order, today's age and stock share (the
+   *  glide-path check), and the fixed growth rate's first age above the shipped rate. */
+  planHealth?: {
+    accumulationOrder: readonly string[];
+    currentAge: number;
+    currentStockAllocationPercent: number | null;
+    growthAboveShipped: GrowthAboveShipped | null;
+  };
+  /** The growth rates the projection runs, by age (the stress rows' range). */
   returnRates?: readonly { age: number; rate: number }[];
   inflationRate?: number;
   salaryGrowthRate?: number | null;
@@ -77,10 +81,11 @@ function CalloutLine({
 
 export function PlanHealthCard(props: PlanHealthCardProps) {
   const callouts: React.ReactNode[] = [];
+  const health = props.planHealth;
 
   // Contribution order
-  if (props.accumulationOrder && props.accumulationOrder.length > 0) {
-    const orderWarnings = validateContributionOrder(props.accumulationOrder);
+  if (health && health.accumulationOrder.length > 0) {
+    const orderWarnings = validateContributionOrder(health.accumulationOrder);
     for (const w of orderWarnings) {
       callouts.push(
         <CalloutLine key={`m1-${w.category}`} severity={w.severity}>
@@ -91,13 +96,10 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
   }
 
   // Glide path
-  if (
-    typeof props.currentAge === "number" &&
-    typeof props.stockAllocationPercent === "number"
-  ) {
+  if (health && health.currentStockAllocationPercent !== null) {
     const glide = checkGlidePath(
-      props.currentAge,
-      props.stockAllocationPercent,
+      health.currentAge,
+      health.currentStockAllocationPercent,
     );
     if (glide) {
       callouts.push(
@@ -110,12 +112,11 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
 
   // Rosy assumptions (a nudge — full stress-test view is the side panel)
   if (
-    props.returnRates &&
     typeof props.inflationRate === "number" &&
     typeof props.salaryGrowthRate === "number"
   ) {
     const rosy: RosyAssumptionFlag[] = detectRosyAssumptions(
-      props.returnRates,
+      health?.growthAboveShipped ?? null,
       props.inflationRate,
       props.salaryGrowthRate,
     );

@@ -9,6 +9,7 @@ import { createTestCallerFor } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import {
+  growthAboveShipped,
   growthModelView,
   hasGrowthRate,
   loadGrowthModel,
@@ -328,5 +329,17 @@ describe("growth model", () => {
     expect(mixView.shape).toBe("perAge");
     expect(mixView.points[0]).toMatchObject({ age: 40 });
     expect(mixView.points[1]!.age).toBe(41);
+  });
+
+  it("checks the fixed rates against the shipped rates at each plan age, never a glide path's", async () => {
+    const onTable = await loadGrowthModel(ctx.rawDb, onModerate);
+    // 8% from 30 against Money Guy's 8.0% at 40 and 7.9% at 41.
+    expect(growthAboveShipped(onTable, plan)).toEqual({
+      age: 41,
+      rate: 0.08,
+      shipped: 0.079,
+      sourceName: "Money Guy Wealth Multiplier",
+    });
+    expect(growthAboveShipped({ ...onTable, growth: "mix" }, plan)).toBeNull();
   });
 });

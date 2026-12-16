@@ -7,8 +7,10 @@ import {
   getStressTestScenarios,
   shiftGrowthRates,
   detectRosyAssumptions,
+  firstAgeAboveShipped,
   returnTableRange,
 } from "@/lib/pure/simulation/stress-test";
+import { readReturnRatesFile } from "@/lib/db/migrate/reference-return-rates";
 import {
   recommendWithdrawalStrategy,
   type PlanCharacteristics,
@@ -33,7 +35,11 @@ describe("stress scenarios", () => {
   });
 
   it("the rosy callout points at the Weak markets row", () => {
-    const [flag] = detectRosyAssumptions([{ age: 40, rate: 0.15 }], 0.03, 0.01);
+    const [flag] = detectRosyAssumptions(
+      { age: 40, rate: 0.15, shipped: 0.08, sourceName: "A source" },
+      0.03,
+      0.01,
+    );
     expect(flag?.message).toContain("Weak markets");
     expect(flag?.message).not.toMatch(/conservative/i);
   });
@@ -69,74 +75,92 @@ describe("returnTableRange", () => {
   });
 });
 
+describe("firstAgeAboveShipped", () => {
+  const shipped = readReturnRatesFile().rows;
+
+  it("never finds the shipped rates above themselves, from any age", () => {
+    for (const from of [0, 19, 20, 45, 64, 65, 90])
+      expect(firstAgeAboveShipped(shipped, shipped, from, 100)).toBeNull();
+    // The shipped table cut to the rows in effect from 45, as the plan reads it.
+    const fromFortyFive = shipped.filter((r) => r.age >= 45);
+    expect(firstAgeAboveShipped(fromFortyFive, shipped, 45, 100)).toBeNull();
+  });
+
+  it("judges every age a band covers: a flat 7% at 45 passes the shipped rate at 51", () => {
+    // Shipped: 7.5% at 45, 7.0% at 50, 6.9% at 51.
+    expect(
+      firstAgeAboveShipped([{ age: 0, rate: 0.07 }], shipped, 45, 95),
+    ).toEqual({ age: 51, rate: 0.07, shipped: 0.069 });
+    // A flat 5.5% never passes it: 5.5% is the rate from 65 on.
+    expect(
+      firstAgeAboveShipped([{ age: 0, rate: 0.055 }], shipped, 45, 95),
+    ).toBeNull();
+  });
+
+  it("names the band's first age above, from today's age, with a band typed later", () => {
+    const table = [
+      { age: 30, rate: 0.08 },
+      { age: 66, rate: 0.05 },
+      { age: 75, rate: 0.095 },
+    ];
+    // Shipped is 8.0% at 40 (equal, not above) and 7.9% at 41.
+    expect(firstAgeAboveShipped(table, shipped, 40, 95)?.age).toBe(41);
+    // From 66 on only the 75 band passes.
+    expect(firstAgeAboveShipped(table, shipped, 66, 95)).toEqual({
+      age: 75,
+      rate: 0.095,
+      shipped: 0.055,
+    });
+    // The plan ends before that band.
+    expect(firstAgeAboveShipped(table, shipped, 66, 74)).toBeNull();
+  });
+
+  it("finds nothing with no table, or before the table's first row", () => {
+    expect(firstAgeAboveShipped([], shipped, 40, 95)).toBeNull();
+    expect(
+      firstAgeAboveShipped([{ age: 50, rate: 0.065 }], shipped, 40, 55),
+    ).toBeNull();
+  });
+});
+
 describe("detectRosyAssumptions", () => {
-  const flat = (rate: number) => [{ age: 40, rate }];
-  const returnFlag = (
-    bands: { age: number; rate: number }[],
-    inflation: number,
-  ) =>
-    detectRosyAssumptions(bands, inflation, 0.01).find(
+  const above = {
+    age: 51,
+    rate: 0.07,
+    shipped: 0.069,
+    sourceName: "A Published Table",
+  };
+  const growthFlag = (input: typeof above | null) =>
+    detectRosyAssumptions(input, 0.03, 0.01).find(
       (f) => f.field === "returnRate",
     );
 
-  it("returns no flags for default baseline values", () => {
-    expect(detectRosyAssumptions(flat(0.07), 0.03, 0.01)).toEqual([]);
+  it("returns no flags when nothing is above its line", () => {
+    expect(detectRosyAssumptions(null, 0.03, 0.01)).toEqual([]);
   });
 
-  it("flags a return above 5% after the plan's inflation", () => {
-    // 8.5% at 3% inflation: 1.085 / 1.03 − 1 ≈ 5.34% real.
-    const flag = returnFlag(flat(0.085), 0.03);
-    expect(flag?.userValue).toBeCloseTo(1.085 / 1.03 - 1, 10);
-    expect(flag?.threshold).toBe(0.05);
-  });
-
-  it("judges the return after the plan's inflation, not its nominal value", () => {
-    // 8.1% at 3.5% inflation is about 4.4% real: not rosy.
-    expect(returnFlag(flat(0.081), 0.035)).toBeUndefined();
-    // 7.9% at 2% inflation is about 5.8% real: rosy.
-    expect(returnFlag(flat(0.079), 0.02)?.userValue).toBeCloseTo(
-      1.079 / 1.02 - 1,
-      10,
-    );
-  });
-
-  it("reads every band of the return table, not only the first", () => {
-    const flag = returnFlag(
-      [
-        { age: 40, rate: 0.07 },
-        { age: 66, rate: 0.095 },
-        { age: 75, rate: 0.06 },
-      ],
-      0.03,
-    );
-    expect(flag?.userValue).toBeCloseTo(1.095 / 1.03 - 1, 10);
-    expect(flag?.message).toContain("age 66");
-  });
-
-  it("judges the inflation the projection runs, held to its range", () => {
-    // A stored 50% inflation runs as the 20% cap: 30% nominal is about 8.3% real.
-    expect(returnFlag(flat(0.3), 0.5)?.userValue).toBeCloseTo(
-      1.3 / 1.2 - 1,
-      10,
-    );
-  });
-
-  it("raises no return flag for an empty return table", () => {
-    expect(returnFlag([], 0.03)).toBeUndefined();
+  it("names the age, both rates and what the rate is compared with", () => {
+    const flag = growthFlag(above);
+    expect(flag).toMatchObject({ userValue: 0.07, threshold: 0.069 });
+    expect(flag?.message).toContain("age 51");
+    expect(flag?.message).toContain("7.0%");
+    expect(flag?.message).toContain("6.9%");
+    expect(flag?.message).toContain("A Published Table");
+    expect(flag?.message).toContain("shipped growth rates");
   });
 
   it("flags inflation < 2.5%", () => {
-    const flags = detectRosyAssumptions(flat(0.07), 0.02, 0.01);
+    const flags = detectRosyAssumptions(null, 0.02, 0.01);
     expect(flags.find((f) => f.field === "inflationRate")).toBeDefined();
   });
 
   it("flags salary growth > 4%", () => {
-    const flags = detectRosyAssumptions(flat(0.07), 0.03, 0.05);
+    const flags = detectRosyAssumptions(null, 0.03, 0.05);
     expect(flags.find((f) => f.field === "salaryGrowthRate")).toBeDefined();
   });
 
   it("flags multiple fields when multiple are rosy", () => {
-    const flags = detectRosyAssumptions(flat(0.1), 0.02, 0.06);
+    const flags = detectRosyAssumptions(above, 0.02, 0.06);
     expect(flags.length).toBe(3);
   });
 });

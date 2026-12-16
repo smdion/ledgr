@@ -28,6 +28,7 @@ import {
   knownSavedRouting,
   type prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
+import { growthAboveShipped } from "@/server/services/simulation/growth-model";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 /** A built payload (not null), notConfigured or ready. */
@@ -272,13 +273,14 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     irsGroupLimits,
     rothConversionPresets,
     baseEngineInput,
+    growthModel,
   } = payload;
   // Projection health inputs — derived inputs
   // the PlanHealthCard needs for contribution-order and glide-path
   // warnings. Implementation lives in accumulation-order.ts and stock-share.ts.
   const accumulationOrder = buildAccumulationOrder(activeContribs);
   const currentStockAllocationPercent = computeCurrentStockAllocationPercent(
-    { mix: payload.growthModel.mix, classBucketRows: data.classBucketRows },
+    { mix: growthModel.mix, classBucketRows: data.classBucketRows },
     age,
   );
   // portfolioAccountLabel wants id → name, for the contributionSpecs
@@ -296,6 +298,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       currentAge: age,
       accumulationOrder,
       currentStockAllocationPercent,
+      growthAboveShipped: growthAboveShipped(growthModel, baseEngineInput),
     },
     combinedSalary: roundToCents(totalCompensation),
     /** Each limit group's household limit, shared limits counted once. */
