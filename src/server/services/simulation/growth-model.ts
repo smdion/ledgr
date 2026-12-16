@@ -309,28 +309,31 @@ export function hasGrowthRate(model: GrowthModel, plan: PlanAges): boolean {
     : tableFloor(model, plan) !== undefined;
 }
 
-/** The mean growth rate in effect each year from today's age to `toAge`. Null when no year has
- *  one: an empty return table, or growth from a glide path whose mix can't be used. */
-export function averageGrowthRate(
-  model: GrowthModel,
-  asOfDate: Date,
-  currentAge: number,
-  toAge: number,
-): number | null {
-  const lastYear = asOfDate.getFullYear() + toAge - currentAge;
-  const rates = planGrowthRates(model, {
-    asOfDate,
-    currentAge,
-    projectionEndYear: lastYear,
-  });
-  return averageRateOverAges(returnRatesByAge(rates ?? []), currentAge, toAge);
-}
-
 /** Why a projection can't run, by the growth that has no rate today. */
 const NO_GROWTH_RATE: Record<GrowthChoice, ProjectionNotConfigured> = {
   table: "no_return_rate",
   mix: "mix_not_set_up",
 };
+
+/** The mean growth rate in effect each year from today's age to `toAge`, or why there is none
+ *  when the projection couldn't run either (hasGrowthRate). */
+export function averageGrowthRate(
+  model: GrowthModel,
+  asOfDate: Date,
+  currentAge: number,
+  toAge: number,
+): { rate: number } | { notConfigured: ProjectionNotConfigured } {
+  const lastYear = asOfDate.getFullYear() + toAge - currentAge;
+  const plan = { asOfDate, currentAge, projectionEndYear: lastYear };
+  const rates = hasGrowthRate(model, plan)
+    ? planGrowthRates(model, plan)
+    : null;
+  const rate =
+    rates && averageRateOverAges(returnRatesByAge(rates), currentAge, toAge);
+  return rate == null
+    ? { notConfigured: NO_GROWTH_RATE[model.growth] }
+    : { rate };
+}
 
 /** The plan's rates, and why the projection can't run when the choice has none today. */
 export const planGrowth = (model: GrowthModel, plan: PlanAges) => ({

@@ -15,7 +15,6 @@ import {
 } from "@/server/services/simulation/growth-model";
 import { asc } from "drizzle-orm";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
-import { DEFAULT_RETURN_RATE } from "@/lib/constants";
 import * as schema from "@/lib/db/schema";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
 import {
@@ -286,14 +285,14 @@ export async function computeRelocationAnalysis(
     plannedYear !== null
       ? age + plannedYear - referenceDate.getFullYear()
       : household.retirementAge;
-  const avgReturnRate = averageGrowthRate(
+  const growth = averageGrowthRate(
     growthModel,
     referenceDate,
     age,
     Math.max(age, retirementAge),
   );
-  if (avgReturnRate === null && growthModel.growth === "mix")
-    return { result: null, budgetInfo: null };
+  if ("notConfigured" in growth)
+    return { result: null, budgetInfo: null, ...growth };
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
   const raise = raiseRateFor(primaryPerson, { profilePeople, settings });
@@ -319,7 +318,7 @@ export async function computeRelocationAnalysis(
       ? toNumber(selectedScenario.withdrawalRate)
       : toNumber(settings.withdrawalRate),
     inflationRate: toNumber(settings.annualInflation),
-    nominalReturnRate: avgReturnRate ?? DEFAULT_RETURN_RATE,
+    nominalReturnRate: growth.rate,
     // The household person's only; calculateRelocation doesn't read it yet.
     socialSecurityAnnual: toNumber(household.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,

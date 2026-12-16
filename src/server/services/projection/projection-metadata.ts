@@ -2,7 +2,6 @@
  *  Retirement, tax and brokerage pages read beside the result. */
 import { calendarYear } from "@/lib/utils/date";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
-import { DEFAULT_RETURN_RATE } from "@/lib/constants";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
@@ -14,7 +13,7 @@ import {
   moneyParent,
 } from "@/lib/config/account-types";
 import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
-import { roundToCents, sumBy } from "@/lib/utils/math";
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import {
   strategyParamFields,
@@ -230,10 +229,12 @@ export function returnRateSummary(
     currentRate: schedule[0]?.rate ?? null,
     retirementRate: returnRateAtAge(rows, planRetirementAge),
     postRetirementRate: returnRateAtAge(rows, planRetirementAge + 1),
-    avgAccumulation:
-      accRates.length > 0
-        ? sumBy(accRates, (r) => r.rate) / accRates.length
-        : DEFAULT_RETURN_RATE,
+    /** Null with no rate before retirement: missing, never a made-up rate. */
+    avgAccumulation: safeDivide(
+      sumBy(accRates, (r) => r.rate),
+      accRates.length,
+      null,
+    ),
     schedule,
   };
 }

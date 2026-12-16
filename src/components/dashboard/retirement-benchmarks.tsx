@@ -218,6 +218,8 @@ function Growth({
   const retirementAge = data.settings.retirementAge;
   const years = Math.max(0, retirementAge - currentAge);
   const avgReturn = data.returnRateSummary.avgAccumulation;
+  // No growth rate before retirement: nothing to compound.
+  if (avgReturn === null) return null;
   const factor = (yrs: number) => Math.pow(1 + avgReturn, Math.max(0, yrs));
   const amt = parseFloat(amount) || 0;
 

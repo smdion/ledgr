@@ -54,7 +54,9 @@ export function GlidePathSection({ returnRateSummary }: Props) {
         <div>
           <span className="text-muted">Avg (Accumulation)</span>
           <div className="font-medium text-blue-600">
-            {formatPercent(returnRateSummary.avgAccumulation, 1)}
+            {returnRateSummary.avgAccumulation != null
+              ? formatPercent(returnRateSummary.avgAccumulation, 1)
+              : "—"}
           </div>
         </div>
       </div>

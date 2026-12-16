@@ -29,6 +29,7 @@ import {
   type RelocAdjFormState,
 } from "@/components/tools/relocation/year-adjustments";
 import { RelocationProjectionTable } from "@/components/tools/relocation/projection-table";
+import { RelocationNotReady } from "@/components/tools/relocation/not-ready";
 import type {
   LargePurchaseRow,
   YearAdjustmentRow,
@@ -499,9 +500,7 @@ export function ToolsContent() {
             </div>
           </div>
         ) : (
-          <p className="text-muted text-sm">
-            This needs a budget profile and retirement settings (Profiles page).
-          </p>
+          <RelocationNotReady analysis={relocQuery.data} />
         )}
       </Card>
     </div>

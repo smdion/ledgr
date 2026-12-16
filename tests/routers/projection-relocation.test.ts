@@ -70,7 +70,12 @@ function seedRetirementSettings(
   seedFirstProfileWithRaise(db, "0.02");
 }
 
+/** The household's whole table. Its first row is below the relocation card's age, which counts
+ *  birthdays (34 before mid-June), as well as the projection's (35 by year). */
 function seedReturnRates(db: BetterSQLite3Database<typeof sqliteSchema>) {
+  db.insert(schema.returnRateTable)
+    .values({ age: 30, rateOfReturn: "0.07" })
+    .run();
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })
     .run();
