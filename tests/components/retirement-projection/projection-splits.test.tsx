@@ -163,12 +163,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     setProjectionMode: vi.fn(),
     simulationTrials: 1000,
     setSimulationTrials: vi.fn(),
-    simulation: {
-      preset: "default",
-      setPreset: vi.fn(),
-      returnCentre: "table",
-      setReturnCentre: vi.fn(),
-    },
     simulationTaxMode: "simple",
     setSimulationTaxMode: vi.fn(),
     dollarMode: "real",

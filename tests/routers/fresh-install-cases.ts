@@ -158,7 +158,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
-    "holds the shipped growth rates, so no projection asks to set a return rate first",
+    "holds the shipped growth rates, so no projection asks to set a growth rate first",
     async () => {
       const install = await fresh();
       await firstRun(install);

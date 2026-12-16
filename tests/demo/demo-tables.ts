@@ -57,7 +57,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "retirement_scenarios",
   "projection_overrides",
   "return_rate_table",
-  "glide_path_allocations",
   "retirement_profile_glide_paths",
   "mc_user_presets",
   "scenarios",
@@ -98,6 +97,8 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   state_versions: "saved versions; a demo is rebuilt, never versioned",
   state_version_tables: "saved versions; a demo is rebuilt, never versioned",
   local_admins: "sign-in accounts, not household data",
+  glide_path_allocations:
+    "retired: the upgrade moves its rows to the profiles' glide paths, and nothing reads or writes it",
 };
 
 export const ALL = Object.keys(DEMO_PROFILES);
@@ -166,7 +167,6 @@ export const GAPS: Record<string, string[]> = {
   budget_income_adjustments: ALL,
   debts: NEEDS_DEBTS,
   "liabilities: debts.list": NEEDS_DEBTS,
-  glide_path_allocations: ALL,
   retirement_profile_glide_paths: ALL,
   historical_notes: ALL,
   historical_salaries: ALL,
