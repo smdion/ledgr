@@ -26,6 +26,49 @@ export function returnRateAtAge(
   return rate;
 }
 
+/** One band of the plan's return table: its nominal yearly return from this age on. */
+export interface ReturnBand {
+  age: number;
+  rate: number;
+}
+
+/** The first plan age where the fixed growth rate is above the shipped rate at that age, and
+ *  who publishes the shipped rates. */
+export interface GrowthAboveShipped {
+  age: number;
+  rate: number;
+  shipped: number;
+  sourceName: string;
+}
+
+/** A rate at the table's precision (decimal(8,6)), so a row equal to the shipped one is equal. */
+const atTablePrecision = (rate: number) => Number(rate.toFixed(6));
+
+/** The first age from `fromAge` to `toAge` where the table's rate in effect is above the shipped
+ *  rate in effect, with both rates; null when no age is. */
+export function firstAgeAboveShipped(
+  table: readonly ReturnBand[],
+  shipped: readonly ReturnBand[],
+  fromAge: number,
+  toAge: number,
+): Omit<GrowthAboveShipped, "sourceName"> | null {
+  const pairs = (bands: readonly ReturnBand[]) =>
+    bands.map((b) => [b.age, b.rate] as const);
+  const own = pairs(table);
+  const line = pairs(shipped);
+  for (let age = fromAge; age <= toAge; age++) {
+    const rate = returnRateAtAge(own, age);
+    const shippedRate = returnRateAtAge(line, age);
+    if (
+      rate !== null &&
+      shippedRate !== null &&
+      atTablePrecision(rate) > atTablePrecision(shippedRate)
+    )
+      return { age, rate, shipped: shippedRate };
+  }
+  return null;
+}
+
 /** The mean of the rates in effect at each age from `fromAge` to `toAge`, both included.
  *  An age below the first breakpoint has no rate and is left out; null when no age has one. */
 export function averageRateOverAges(

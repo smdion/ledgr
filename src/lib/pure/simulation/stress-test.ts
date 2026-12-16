@@ -9,7 +9,10 @@ import {
   STRESS_SCENARIO_DESCRIPTIONS,
   STRESS_SCENARIO_LABELS,
 } from "@/lib/config/display-labels";
-import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
+import type {
+  GrowthAboveShipped,
+  ReturnBand,
+} from "@/lib/pure/simulation/return-rate-breakpoints";
 
 type StressScenarioKey = keyof typeof STRESS_SCENARIO_LABELS;
 
@@ -41,12 +44,6 @@ export function getStressTestScenarios(): StressScenario[] {
   ];
 }
 
-/** One band of the plan's return table: its nominal yearly return from this age on. */
-interface ReturnBand {
-  age: number;
-  rate: number;
-}
-
 /** The plan's growth rates (the rows the plan runs on) moved by `shift` at every age. */
 export function shiftGrowthRates<Band extends { rate: number }>(
   bands: readonly Band[],
@@ -67,15 +64,6 @@ export interface RosyAssumptionFlag {
   message: string;
 }
 
-/** The first plan age where the fixed growth rate is above the shipped rate at that age, and
- *  who publishes the shipped rates. */
-export interface GrowthAboveShipped {
-  age: number;
-  rate: number;
-  shipped: number;
-  sourceName: string;
-}
-
 /** The lowest and highest nominal returns of the return table; null when it has no band. */
 export function returnTableRange(
   returnRates: readonly ReturnBand[],
@@ -83,34 +71,6 @@ export function returnTableRange(
   if (returnRates.length === 0) return null;
   const rates = returnRates.map((band) => band.rate);
   return { low: Math.min(...rates), high: Math.max(...rates) };
-}
-
-/** A rate at the table's precision (decimal(8,6)), so a row equal to the shipped one is equal. */
-const atTablePrecision = (rate: number) => Number(rate.toFixed(6));
-
-/** The first age from `fromAge` to `toAge` where the table's rate in effect is above the shipped
- *  rate in effect, with both rates; null when no age is. */
-export function firstAgeAboveShipped(
-  table: readonly ReturnBand[],
-  shipped: readonly ReturnBand[],
-  fromAge: number,
-  toAge: number,
-): Omit<GrowthAboveShipped, "sourceName"> | null {
-  const pairs = (bands: readonly ReturnBand[]) =>
-    bands.map((b) => [b.age, b.rate] as const);
-  const own = pairs(table);
-  const line = pairs(shipped);
-  for (let age = fromAge; age <= toAge; age++) {
-    const rate = returnRateAtAge(own, age);
-    const shippedRate = returnRateAtAge(line, age);
-    if (
-      rate !== null &&
-      shippedRate !== null &&
-      atTablePrecision(rate) > atTablePrecision(shippedRate)
-    )
-      return { age, rate, shipped: shippedRate };
-  }
-  return null;
 }
 
 /** The growth rate flag: the plan's fixed rate above the shipped rate at an age. */

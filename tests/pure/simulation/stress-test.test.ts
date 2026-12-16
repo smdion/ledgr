@@ -7,9 +7,9 @@ import {
   getStressTestScenarios,
   shiftGrowthRates,
   detectRosyAssumptions,
-  firstAgeAboveShipped,
   returnTableRange,
 } from "@/lib/pure/simulation/stress-test";
+import { firstAgeAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { readReturnRatesFile } from "@/lib/db/migrate/reference-return-rates";
 import {
   recommendWithdrawalStrategy,

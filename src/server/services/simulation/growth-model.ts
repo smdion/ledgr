@@ -20,10 +20,6 @@ import {
   type PlanAges,
 } from "@/lib/pure/household/household-timeline";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
-import {
-  firstAgeAboveShipped,
-  type GrowthAboveShipped,
-} from "@/lib/pure/simulation/stress-test";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type {
   ProjectionNotConfigured,
@@ -38,7 +34,9 @@ import {
 } from "@/lib/pure/simulation/growth-model";
 import {
   averageRateOverAges,
+  firstAgeAboveShipped,
   returnRatesByAge,
+  type GrowthAboveShipped,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";

@@ -16,9 +16,9 @@ import {
   getStressTestScenarios,
   returnTableRange,
   shiftGrowthRates,
-  type GrowthAboveShipped,
   type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
+import type { GrowthAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
 import {
   recommendWithdrawalStrategy,
   type WithdrawalStrategyRecommendation,
