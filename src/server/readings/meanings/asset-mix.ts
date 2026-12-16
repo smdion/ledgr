@@ -25,7 +25,7 @@ export const ASSET_MIX_MEANINGS = {
   glidePathUsable: {
     label: "Glide path can be used",
     means:
-      "No: the profile's glide path has no rows, an age that doesn't add up to 100%, or a removed asset class, so it gives no target until it is fixed.",
+      "No: the profile's glide path has no rows, an age whose shares don't make a whole mix, or a removed asset class, so it gives no target until it is fixed.",
     calculation: ROW,
   },
   total: {
