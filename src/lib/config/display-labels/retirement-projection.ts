@@ -173,6 +173,14 @@ export function spendingRaiseText(
 export const FIXED_RETURN_PLAN = "Fixed-return plan";
 export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
 
+/** Where each example run ends among the Simulation's runs: the year box's names and the
+ *  Example runs help both read these. */
+const RUN_ENDS = {
+  low: "near the bottom tenth",
+  middle: "in the middle",
+  high: "near the top tenth",
+} as const;
+
 /** A Projection year's figures and rate table, as the chart's year box names them.
  *  "Your rate" is the plan's rate; "Sim. median" is the Simulation's median draw that year. */
 export const YEAR_READING_LABELS = {
@@ -187,9 +195,9 @@ export const YEAR_READING_LABELS = {
     spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
   },
   exampleRuns: {
-    low: "Example run: near the bottom tenth",
-    middle: "Example run: ends in the middle",
-    high: "Example run: near the top tenth",
+    low: `Example run: ${RUN_ENDS.low}`,
+    middle: `Example run: ends ${RUN_ENDS.middle}`,
+    high: `Example run: ${RUN_ENDS.high}`,
   },
 } as const;
 
@@ -201,8 +209,7 @@ export const YEAR_READING_NOT_RUN =
  *  Example runs switch draws. */
 export const CHART_LENSES = {
   fixedReturn: FIXED_RETURN_PLAN,
-  runsHelp:
-    "Draws three real Simulation runs: one ending near the bottom tenth of runs, the middle one and one near the top tenth. Each is one possible path, not a forecast. Point at a legend entry to pick one out.",
+  runsHelp: `Draws three real Simulation runs: one ending ${RUN_ENDS.low} of runs, the one ending ${RUN_ENDS.middle} and one ${RUN_ENDS.high}. Each is one possible path, not a forecast. Point at a legend entry to pick one out.`,
 } as const;
 
 /** Names the share of Simulation runs whose return in a year was below zero. */

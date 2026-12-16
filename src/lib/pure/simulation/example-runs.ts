@@ -1,5 +1,5 @@
 /** Three real runs of a Simulation, drawn and given beside its band: one ending near the bottom
- *  10%, the middle one and one near the top 10%, never the best or worst run. */
+ *  tenth, the one ending in the middle and one near the top tenth, never the best or worst run. */
 
 /** A value of each example run: trial indices, the runs' balances in a year, or their colors. */
 export type ExampleRuns<T = number> = { low: T; middle: T; high: T };
