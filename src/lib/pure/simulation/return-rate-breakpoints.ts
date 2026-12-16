@@ -86,6 +86,21 @@ export function averageRateOverAges(
   return rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
 }
 
+/** The plan's average growth rate over its working years: the rate in effect at each age from
+ *  today's up to, not including, the retirement age (`isWorkingYear`); today's alone once
+ *  retired. Null when no age has a rate. */
+export function accumulationAverageRate(
+  returnRates: readonly { label: string; rate: number }[],
+  currentAge: number,
+  retirementAge: number,
+): number | null {
+  return averageRateOverAges(
+    returnRatesByAge(returnRates),
+    currentAge,
+    Math.max(currentAge, retirementAge - 1),
+  );
+}
+
 /** The engine's per-age rates (`{ label: "Age 39", rate }`) as an age → rate map: the
  *  breakpoints `returnRateAtAge` reads. A label with no number is skipped. */
 export function returnRatesByAge(

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  accumulationAverageRate,
   averageRateOverAges,
   redundantReturnRateIds,
   returnRateAtAge,
@@ -28,6 +29,28 @@ describe("averageRateOverAges", () => {
 
   it("reads one age when the range is a single year", () => {
     expect(averageRateOverAges(breakpoints, 32, 32)).toBe(0.06);
+  });
+});
+
+describe("accumulationAverageRate", () => {
+  const rates = [
+    { label: "Age 30", rate: 0.08 },
+    { label: "Age 32", rate: 0.06 },
+  ];
+
+  it("averages each working year: today's age up to, not including, retirement", () => {
+    // 30, 31 at 8%; 32 at 6%. The retirement age, 33, grows nothing.
+    expect(accumulationAverageRate(rates, 30, 33)).toBeCloseTo(0.22 / 3, 10);
+    expect(accumulationAverageRate(rates, 30, 32)).toBe(0.08);
+  });
+
+  it("reads today's rate alone at or past retirement", () => {
+    expect(accumulationAverageRate(rates, 32, 32)).toBe(0.06);
+    expect(accumulationAverageRate(rates, 40, 35)).toBe(0.06);
+  });
+
+  it("is null when no age to retirement has a rate", () => {
+    expect(accumulationAverageRate(rates, 20, 25)).toBeNull();
   });
 });
 

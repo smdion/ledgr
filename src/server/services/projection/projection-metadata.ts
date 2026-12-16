@@ -5,7 +5,10 @@ import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
-import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
+import {
+  accumulationAverageRate,
+  returnRateAtAge,
+} from "@/lib/pure/simulation/return-rate-breakpoints";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   getAllCategories,
@@ -13,7 +16,7 @@ import {
   moneyParent,
 } from "@/lib/config/account-types";
 import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
-import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
+import { roundToCents } from "@/lib/utils/math";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import {
   strategyParamFields,
@@ -216,13 +219,13 @@ export function projectionSettings(payload: Payload) {
 /** The return-rate schedule by age, and its rates at and around retirement. */
 export function returnRateSummary(
   relevantReturnRates: Payload["relevantReturnRates"],
+  currentAge: number,
   planRetirementAge: number,
 ) {
   const schedule = relevantReturnRates.map((r) => {
     const ageMatch = r.label.match(/(\d+)/);
     return { age: ageMatch ? Number(ageMatch[1]) : 0, rate: r.rate };
   });
-  const accRates = schedule.filter((r) => r.age <= planRetirementAge);
   // The rate the engine uses at an age: the last row at or before it.
   const rows = schedule.map((r) => [r.age, r.rate] as const);
   return {
@@ -230,10 +233,10 @@ export function returnRateSummary(
     retirementRate: returnRateAtAge(rows, planRetirementAge),
     postRetirementRate: returnRateAtAge(rows, planRetirementAge + 1),
     /** Null with no rate before retirement: missing, never a made-up rate. */
-    avgAccumulation: safeDivide(
-      sumBy(accRates, (r) => r.rate),
-      accRates.length,
-      null,
+    avgAccumulation: accumulationAverageRate(
+      relevantReturnRates,
+      currentAge,
+      planRetirementAge,
     ),
     schedule,
   };
@@ -340,6 +343,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       : null,
     returnRateSummary: returnRateSummary(
       relevantReturnRates,
+      age,
       planRetirementAge,
     ),
     /** DB-stored overrides for salary/budget CRUD in the UI */

@@ -37,9 +37,8 @@ import {
   type MixIssue,
 } from "@/lib/pure/simulation/growth-model";
 import {
-  averageRateOverAges,
+  accumulationAverageRate,
   firstAgeAboveShipped,
-  returnRatesByAge,
   type GrowthAboveShipped,
   type ReturnBand,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
@@ -327,8 +326,9 @@ const NO_GROWTH_RATE: Record<GrowthChoice, ProjectionNotConfigured> = {
   mix: "mix_not_set_up",
 };
 
-/** The mean growth rate in effect each year from today's age to the retirement age (today's
- *  when later), or why there is none when the projection couldn't run either (hasGrowthRate). */
+/** The plan's average growth rate in its working years (accumulationAverageRate), or why there
+ *  is none when the projection couldn't run either (hasGrowthRate). The rates are the plan's
+ *  (planGrowthRates): the typed table, or the rule's line to this retirement age. */
 export function averageGrowthRate(
   model: GrowthModel,
   asOfDate: Date,
@@ -347,7 +347,7 @@ export function averageGrowthRate(
     ? planGrowthRates(model, plan)
     : null;
   const rate =
-    rates && averageRateOverAges(returnRatesByAge(rates), currentAge, toAge);
+    rates && accumulationAverageRate(rates, currentAge, retirementAge);
   return rate == null
     ? { notConfigured: NO_GROWTH_RATE[model.growth] }
     : { rate };
