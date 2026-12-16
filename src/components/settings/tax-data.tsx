@@ -3,7 +3,7 @@
 /**
  * "Reference Data" settings shell. The 5 yearly tax tables share a year toggle listing the union
  * of their years, annotated with coverage ("2027 · 3/5") since each table is resolved separately;
- * Return Rates and Fixed by law have no year axis, so the toggle hides for them.
+ * Growth and glide paths and Fixed by law have no year axis, so the toggle hides for them.
  */
 import { useState } from "react";
 import { SourceLinks } from "./source-links";
