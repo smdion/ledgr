@@ -104,7 +104,7 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
     if (glide) {
       callouts.push(
         <CalloutLine key="m6-glide" severity={glide.severity}>
-          <strong>Allocation:</strong> {glide.message}
+          <strong>Glide path:</strong> {glide.message}
         </CalloutLine>,
       );
     }
@@ -162,15 +162,16 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
 }
 
 /**
- * Stress test panel: projection.computeStressTest reruns the deterministic engine once per
- * stress row (Weak and Strong markets); each nest egg shows beside its growth rate.
+ * Stress test panel: projection.computeStressTest runs the plan's one engine input at fixed
+ * returns three times: growth unmoved ("Your projection"), then each stress row's shift (Weak
+ * and Strong markets). Each nest egg shows beside its growth rate.
  */
 function StressTestPanel({
   input,
   userReturn,
 }: {
   input: ProjectionRequest;
-  /** The return table's lowest and highest return. */
+  /** The return table's lowest and highest growth rate. */
   userReturn?: ReturnType<typeof returnTableRange>;
 }) {
   const scenarios = getStressTestScenarios();
