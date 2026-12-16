@@ -43,6 +43,11 @@ const SCALE: Record<string, number> = {
   trillion: 1e12,
 };
 
+/** Where a sentence ends: the answer check judges a number by its sentence. */
+export const SENTENCE_END = /[.!?]\s|\n/;
+/** A sentence in the second person presents its numbers as the household's. */
+export const SECOND_PERSON = /\b(?:you|your|yours)\b/i;
+
 /** A number the text writes: digits (`value` parsed) or number words (`value` null). */
 export type NumberToken = {
   start: number;

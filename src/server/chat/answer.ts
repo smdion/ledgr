@@ -49,7 +49,7 @@ function readingOf(envelope: Envelope): CitableReading[] {
 }
 
 /** Every text and number in a result, at any depth: an explain result's every part. */
-function partsOf(value: unknown): string[] {
+export function partsOf(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (typeof value === "number") return [String(value)];
   if (typeof value !== "object" || value === null) return [];

@@ -15,6 +15,8 @@ import {
   numberKind,
   numberTokens,
   sameNumber,
+  SECOND_PERSON,
+  SENTENCE_END,
   streamCut,
   stripMarkdown,
   type NumberKind,
@@ -99,14 +101,13 @@ function prepare(context: CiteContext): Prepared {
   };
 }
 
-const SECOND_PERSON = /\b(?:you|your|yours)\b/i;
-
 /** Whether `token`'s sentence presents it as the household's; "wait" while it runs on. */
 function presentsAsHousehold(scan: string, token: NumberToken, final: boolean) {
   let start = 0;
-  for (const m of scan.slice(0, token.start).matchAll(/[.!?]\s|\n/g))
+  const ends = new RegExp(SENTENCE_END.source, "g");
+  for (const m of scan.slice(0, token.start).matchAll(ends))
     start = m.index + m[0].length;
-  const end = /[.!?]\s|\n/.exec(scan.slice(token.end));
+  const end = SENTENCE_END.exec(scan.slice(token.end));
   const sentence = scan.slice(start, end ? token.end + end.index : scan.length);
   if (SECOND_PERSON.test(sentence)) return true;
   return end || final ? false : "wait";
