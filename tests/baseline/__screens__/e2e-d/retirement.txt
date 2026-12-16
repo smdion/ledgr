@@ -2,7 +2,7 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-AssumptionsCurrent Retirement
+Profile settingsCurrent Retirement
 View only — unlock to edit
 Sam48Alex46Through?95Inflation0.00%StrategyEndowmentBracket Ceiling?12%
 SS (per person) ▼

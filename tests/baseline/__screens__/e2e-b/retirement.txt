@@ -2,7 +2,7 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-AssumptionsCurrent Retirement
+Profile settingsCurrent Retirement
 View only — unlock to edit
 Jordan60Riley60Through?95Inflation3.00%StrategyVariable Percentage (VPW)Bracket Ceiling?12%
 SS (per person) ▼

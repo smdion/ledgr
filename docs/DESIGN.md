@@ -1218,6 +1218,8 @@ These are true cross-cutting reference data that no single page owns.
 
 **On the Profiles page:** the **Retirement Profile** (retirement ages, timeline, income, decumulation plan, taxes, healthcare, Social Security — `retirement_settings`) lives on the Profiles page's Retirement tab, not the Retirement page. Originally page-local, but the other profile levers (Salary, Contributions, Budget, Savings) need visibility into these same assumptions, the same cross-cutting reasoning as Return Rates above — moved there in v0.7.8 rather than duplicated or left orphaned on a page that no longer owns it.
 
+**Profile settings:** the Retirement and Roth & conversions pages open with the active Retirement Profile's settings in one strip, under the profile's name (`AssumptionsBand`). Its chips write straight to the profile, behind the shared padlock. The Simulation's own inputs are a separate panel, Simulation Assumptions.
+
 ---
 
 ## Links into Pages

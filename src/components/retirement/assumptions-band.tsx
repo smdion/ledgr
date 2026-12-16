@@ -1,10 +1,7 @@
 "use client";
 
-/**
- * Assumptions band above the Retirement Projection chart: an active-profile selector, the shared
- * edit padlock, and chips that write straight to the profile (no draft, no Save). Non-admins see
- * it locked. Only fields with a writable `retirement_settings`/`retirement_profile_people` column.
- */
+/** The Profile settings band: the active-profile picker, the shared padlock, and chips that write
+ *  straight to the profile's writable columns (no draft, no Save). Non-admins see it locked. */
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -24,7 +21,10 @@ import { CeilingOptions } from "@/components/retirement/sections/rate-options";
 import { rothTargetOf } from "@/components/retirement/sections/helpers";
 import { PercentChip } from "@/components/retirement/sections/percent-chip";
 import { RaiseControl } from "@/components/retirement/sections/raise-control";
-import { RAISE_WORDS } from "@/lib/config/display-labels";
+import {
+  PROFILE_SETTINGS_TITLE,
+  RAISE_WORDS,
+} from "@/lib/config/display-labels";
 import type {
   Settings,
   PerPersonSettings,
@@ -90,7 +90,7 @@ export function AssumptionsBand({
     <div className="bg-surface-primary/40 mb-3 rounded-lg border px-3 py-2 print:hidden">
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <span className="text-label text-muted font-semibold tracking-wider uppercase">
-          Assumptions
+          {PROFILE_SETTINGS_TITLE}
         </span>
         {profiles.length > 1 && admin ? (
           <select

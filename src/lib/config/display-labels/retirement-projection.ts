@@ -168,6 +168,10 @@ export function spendingRaiseText(
     : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;
 }
 
+/** The strip above the Retirement Projection and Roth & conversions that lists the active
+ *  Retirement Profile's own settings, under its name. */
+export const PROFILE_SETTINGS_TITLE = "Profile settings";
+
 /** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat
  *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
 export const FIXED_RETURN_PLAN = "Fixed-return plan";

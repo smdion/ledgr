@@ -2,7 +2,7 @@
 
 /**
  * Tax Optimization: Roth-conversion explorer and withdrawal-strategy comparison, each
- * scoring many engine runs. Assumptions edit via the shared `AssumptionsBand` (active
+ * scoring many engine runs. Profile settings edit via the shared `AssumptionsBand` (active
  * Retirement Profile); `computeTaxProjection` feeds the IRMAA callout and brackets note.
  */
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
