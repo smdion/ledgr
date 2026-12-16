@@ -79,6 +79,33 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+const isUntrusted = (value: unknown): value is Untrusted =>
+  isPlainObject(value) &&
+  Object.keys(value).length === 1 &&
+  typeof value.untrusted === "string";
+
+/** The key typed text goes out under: `name` becomes `typedName`. */
+export const typedKey = (key: string) =>
+  `typed${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+
+/**
+ * `value` as the model reads it: a field `x` holding typed text, or a list of it, goes out as
+ * `typedX` with the plain text. No wrapper reaches the model, so none is copied into an answer;
+ * the key marks the text as the household's, data and never an instruction.
+ */
+export function typedForModel(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(typedForModel);
+  if (!isPlainObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, v]) => {
+      if (isUntrusted(v)) return [typedKey(key), v.untrusted];
+      if (Array.isArray(v) && v.length > 0 && v.every(isUntrusted))
+        return [typedKey(key), v.map((t) => t.untrusted)];
+      return [key, typedForModel(v)];
+    }),
+  );
+}
+
 /**
  * `value` as it may leave: every string's account-number-like runs masked
  * and every `memo`/`memos` property dropped, at any depth. Numbers, dates

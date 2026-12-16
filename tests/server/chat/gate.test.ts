@@ -192,11 +192,21 @@ describe("the gate", () => {
     const [stop, rate, balance] = model.figures;
     expect(balance?.display).toBe("$1,240,000.00 in today's dollars");
     expect(rate?.display).toBe("91%");
-    // A plan year's ages stay typed text the model reads wrapped, not inside Ledgr's string.
+    // A plan year's ages stay typed text, under its typed key, not inside Ledgr's string.
     expect(stop?.display).toBe("2033");
-    expect(stop?.ages?.[1]?.person).toEqual({
-      untrusted: "Sam [number hidden]",
+    expect(stop?.ages?.[1]).toEqual({
+      typedPerson: "Sam [number hidden]",
+      age: 42,
     });
+    // Whose a figure is and the notes: typed text under typed keys, Ledgr's words as sent.
+    const age = model.figures.find((f) => f.key === "sample.age");
+    expect(age?.of).toEqual([{ kind: "person", typedName: "Alex" }]);
+    expect(model).toMatchObject({
+      typedNotes: ["Account [number hidden] is short"],
+    });
+    expect(model).not.toHaveProperty("notes");
+    // No wrapper reaches the model for it to copy.
+    expect(JSON.stringify(model)).not.toContain("untrusted");
     for (const figure of model.figures) {
       expect(figure).not.toHaveProperty("value");
       expect(figure).not.toHaveProperty("dollars");

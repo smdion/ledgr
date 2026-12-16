@@ -132,6 +132,18 @@ describe("chat eval: the tools send what the pages show", () => {
     ]);
   });
 
+  it("typed text written in its wrapper or under its key fails the form check", () => {
+    const form = (shown: string) =>
+      answerProblems(shown, [], named("take-home")).form;
+    expect(form('Per check:\n- {"untrusted":"Alex"}: $3,469.99')).toEqual([
+      `tool data written out: "{"untrusted""`,
+    ]);
+    expect(form("- typedName: Alex")).toEqual([
+      `tool data written out: "typedName"`,
+    ]);
+    expect(form("Per check:\n- Alex: $3,469.99")).toEqual([]);
+  });
+
   it("an age, a snapshot day or words the answer already says, written again, fail the form check", () => {
     const form = (shown: string) =>
       answerProblems(shown, [], named("on-track")).form;

@@ -277,7 +277,9 @@ describe("POST /api/chat answers", () => {
       system: [
         {
           type: "text",
-          text: expect.stringMatching(/^You answer a household's .*untrusted/s),
+          text: expect.stringMatching(
+            /^You answer a household's .*"typed…" key/s,
+          ),
         },
         {
           type: "text",
@@ -291,7 +293,7 @@ describe("POST /api/chat answers", () => {
         {
           type: "text",
           text: expect.stringMatching(
-            /^Today is \d{4}-\d{2}-\d{2}.*retirement: \{"untrusted":"Early plan"\}; budget: none active/s,
+            /^Today is \d{4}-\d{2}-\d{2}.*typedRetirement: "Early plan"; budget: none active/s,
           ),
         },
       ],

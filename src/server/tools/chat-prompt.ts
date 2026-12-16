@@ -2,7 +2,7 @@
  *  then the household's day and active profiles. */
 import readingGaps from "../../../readings-gaps.json";
 import docs from "./generated/chat-docs.json";
-import { untrusted, LABEL_LIMIT } from "./privacy";
+import { typedKey, untrusted, LABEL_LIMIT } from "./privacy";
 import {
   cardsSentence,
   CHAT_PAGES,
@@ -46,9 +46,10 @@ export function householdContext(
   day: string,
   profiles: Record<string, string | null>,
 ): string {
-  const named = Object.entries(profiles).map(
-    ([kind, name]) =>
-      `${kind}: ${name === null ? "none active" : JSON.stringify(untrusted(name, LABEL_LIMIT))}`,
+  const named = Object.entries(profiles).map(([kind, name]) =>
+    name === null
+      ? `${kind}: none active`
+      : `${typedKey(kind)}: ${JSON.stringify(untrusted(name, LABEL_LIMIT).untrusted)}`,
   );
-  return `Today is ${day} in the household's time zone. "This year" is ${day.slice(0, 4)}.\nActive profiles (names the household typed) - ${named.join("; ")}.`;
+  return `Today is ${day} in the household's time zone. "This year" is ${day.slice(0, 4)}.\nActive profiles - ${named.join("; ")}.`;
 }

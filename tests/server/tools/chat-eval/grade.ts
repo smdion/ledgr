@@ -14,6 +14,10 @@ type Graded = Pick<
 const DOUBLED_UNIT =
   /\b(in today's dollars|in \d{4} dollars)[\s,]*(?:\1|in that year's own dollars)/i;
 
+/** What the model reads, written into the answer: a JSON object ({"untrusted":"Alex"}) or
+ *  a typed-text key (typedName). */
+const WIRE_SHAPE = /\{\s*"[^"\n]*"?|\btyped[A-Z]\w*/;
+
 /** A plan year as its cite writes it, "2072 (Alex 87, Sam 85)", and its sentence's rest. */
 const PLAN_YEAR = /\b\d{4} \(([^()]+ \d{1,3})\)(?=([^.!?\n]*))/g;
 const PLAN_YEAR_LABEL = /\b\d{4} \([^()]+ \d{1,3}\)/g;
@@ -70,6 +74,8 @@ function formProblems(answer: string, maxWords: number): string[] {
   if (/^#{1,6}\s/m.test(answer)) problems.push("Markdown heading");
   if (answer.includes("**")) problems.push("Markdown bold");
   if (/^\s*\|.*\|\s*$/m.test(answer)) problems.push("Markdown table");
+  const wire = WIRE_SHAPE.exec(answer);
+  if (wire) problems.push(`tool data written out: "${wire[0]}"`);
   const doubled = DOUBLED_UNIT.exec(answer);
   if (doubled) problems.push(`unit written twice: "${doubled[0]}"`);
   const age = ageTwice(answer);

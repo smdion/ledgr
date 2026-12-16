@@ -11,7 +11,12 @@ import {
   type FigureId,
   type PersonAge,
 } from "@/server/readings/envelope";
-import { maskNumbers, shareable, type Untrusted } from "@/server/tools/privacy";
+import {
+  maskNumbers,
+  shareable,
+  typedForModel,
+  type Untrusted,
+} from "@/server/tools/privacy";
 import { citable, withDollars } from "./cite-render";
 
 /** Every figure one question has sent, by its id, and the envelopes as sent. */
@@ -88,18 +93,18 @@ const wasSent = (value: unknown): value is Envelope =>
   typeof value === "object" && value !== null && SENT.has(value);
 
 /** What the model reads of a gated result: each figure as its cite writes it, its unit in
- *  one place, no raw value, and the plan's own year only as its figure. The check keeps
- *  the figure as sent. */
+ *  one place, no raw value, the plan's own year only as its figure, and typed text under
+ *  its `typed…` key. The check keeps the figure as sent. */
 export function forModel(content: unknown): unknown {
   if (!wasSent(content)) return content;
   const { asOf: _asOf, ...envelope } = content;
-  return {
+  return typedForModel({
     ...envelope,
     figures: content.figures.map((figure) => {
       const { value: _value, dollars: _dollars, ...rest } = figure;
       return { ...rest, display: withDollars(citable(figure)) };
     }),
-  };
+  });
 }
 
 /** A tool result as it may leave for the model; call it in the question's call order. */
