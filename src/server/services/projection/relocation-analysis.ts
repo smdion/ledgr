@@ -319,8 +319,6 @@ export async function computeRelocationAnalysis(
       : toNumber(settings.withdrawalRate),
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: growth.rate,
-    // The household person's only; calculateRelocation doesn't read it yet.
-    socialSecurityAnnual: toNumber(household.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,
   });
   const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;

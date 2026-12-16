@@ -81,7 +81,6 @@ export type RelocationInput = {
   inflationRate: number;
   /** Average nominal return rate from now to retirement, from the return-rate table. */
   nominalReturnRate: number;
-  socialSecurityAnnual: number;
   asOfDate: Date;
 };
 

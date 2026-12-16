@@ -160,7 +160,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     relocationSalaryGrowthRate,
     withdrawalRate,
     nominalReturnRate,
-    socialSecurityAnnual: _socialSecurityAnnual,
     asOfDate,
   } = input;
   // Each FI target grows from year 0 at the plan's held rate.

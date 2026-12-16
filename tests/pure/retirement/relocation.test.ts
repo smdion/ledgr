@@ -24,7 +24,6 @@ function makeInput(overrides: Partial<RelocationInput> = {}): RelocationInput {
     withdrawalRate: 0.04,
     inflationRate: 0.03,
     nominalReturnRate: 0.07,
-    socialSecurityAnnual: 24000,
     asOfDate: AS_OF_DATE,
     ...overrides,
   };
