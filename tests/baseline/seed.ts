@@ -125,6 +125,26 @@ function need<T>(value: T | undefined | null, what: string): T {
   return value;
 }
 
+/** The household's growth rate table replaces the install's (a migrated database holds the
+ *  shipped rates), as a household typing its own does. The router keeps one row, so the
+ *  household's first row must overwrite the install's first age. */
+async function replaceReturnRates(
+  call: Caller,
+  rates: Household["returnRates"],
+): Promise<void> {
+  const ordered = [...rates].sort(([a], [b]) => a - b);
+  const first = need(ordered[0], "growth rate")[0];
+  const [kept, ...rest] = await call.retirement.returnRates.list();
+  if (kept && kept.age !== first)
+    throw new Error(
+      `seed: the household's growth rates start at age ${first}, the install's at ${kept.age}`,
+    );
+  for (const row of rest)
+    await call.retirement.returnRates.delete({ id: row.id });
+  for (const [age, rate] of ordered)
+    await call.retirement.returnRates.upsert({ age, rateOfReturn: rate });
+}
+
 export async function seedHousehold(
   call: Caller,
   h: Household,
@@ -294,8 +314,7 @@ export async function seedHousehold(
       ssStartAge: r.ssStartAge,
     });
   }
-  for (const [age, rate] of h.returnRates)
-    await call.retirement.returnRates.upsert({ age, rateOfReturn: rate });
+  await replaceReturnRates(call, h.returnRates);
   await call.settings.completeOnboarding();
 
   return {

@@ -449,8 +449,9 @@ function ensureTemplate(admin: pg.Client, base: URL): Promise<string> {
       } finally {
         fs.rmSync(backupDir, { recursive: true, force: true });
       }
-      // The SQLite template (db-harness.ts) holds no growth rates, so the
-      // ones the migrator ships go: each test seeds the rates it reads.
+      // A fixture's growth rate table replaces the shipped one (baseline/seed.ts).
+      // Here the shipped rows go once, as in the SQLite template (db-harness.ts):
+      // each test's rows are its whole table.
       const seeded = await connected(new URL(dbUrl(base, name)));
       try {
         await seeded.query("DELETE FROM return_rate_table");

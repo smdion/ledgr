@@ -26,7 +26,7 @@ const PRIVACY_HOUSEHOLD_PERSON = "Rowan Example";
 /** The db or a transaction on it: what the seeder uses of either. */
 type Db = Pick<
   BetterSQLite3Database<typeof schema>,
-  "select" | "insert" | "update"
+  "select" | "insert" | "update" | "delete"
 >;
 
 export function seedPrivacyHousehold(sqlitePath: string): void {
@@ -179,6 +179,8 @@ function seed(db: Db): void {
       filingStatus: "Single",
     })
     .run();
+  // The household's growth rate table replaces the shipped rates the migration filled in.
+  db.delete(schema.returnRateTable).run();
   db.insert(schema.returnRateTable)
     .values({ age: 0, rateOfReturn: "0.07" })
     .run();
