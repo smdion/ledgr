@@ -392,9 +392,8 @@ export function BudgetContent({
                   (t) => t.key !== "savings" || hasPermission(user, "savings"),
                 ).map((t) => ({ value: t.key, label: t.label }))}
               />
-              {/* One padlock for every profile tab (EDIT_LOCK_KEYS
-                  .profileEditLocked) — locking any one locks them all.
-                  What-If is a sandbox with nothing to lock. */}
+              {/* One padlock locks every profile tab (EDIT_LOCK_KEYS.profileEditLocked); on
+                  Retirement, the growth card's scenario gate (an admin's too) opens it. */}
               {activeTab !== "whatif" && activeTab !== "plans" && (
                 <EditLockToggle
                   locked={!editMode}
@@ -403,7 +402,7 @@ export function BudgetContent({
                     activeTab === "savings"
                       ? !hasPermission(user, "savings")
                       : activeTab === "retirement"
-                        ? !isAdmin(user)
+                        ? !hasPermission(user, "scenario")
                         : !hasPermission(user, "contributionProfile")
                   }
                 />
@@ -564,6 +563,7 @@ export function BudgetContent({
             />
             <RetirementProfileTab
               profileId={resolvedViewingRetirementProfileId}
+              locked={!editMode}
             />
           </div>
         )}

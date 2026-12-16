@@ -56,4 +56,28 @@ describe("ProfileGrowthCard", () => {
     fireEvent.click(screen.getByText("Custom"));
     expect(onPick).toHaveBeenCalledWith("custom");
   });
+
+  it("a lock taken mid-edit hides the Custom editor and keeps the typing for the unlock", () => {
+    const custom = { ...model, glidePath: "custom" as const };
+    const card = (editable: boolean) => (
+      <ProfileGrowthCard
+        model={custom}
+        settingsHref="/settings"
+        editable={editable}
+        pending={false}
+        onPick={vi.fn()}
+        onGrowth={vi.fn()}
+        onSaveCustom={vi.fn()}
+      />
+    );
+    const view = render(card(true));
+    fireEvent.click(screen.getByLabelText("Edit Custom glide path"));
+    const cell = "Custom glide path, age 30, Stocks (%)";
+    fireEvent.change(screen.getByLabelText(cell), { target: { value: "80" } });
+    view.rerender(card(false));
+    expect(screen.queryByLabelText(cell)).toBeNull();
+    expect(screen.queryByText("Save")).toBeNull();
+    view.rerender(card(true));
+    expect(screen.getByLabelText(cell)).toHaveValue(80);
+  });
 });

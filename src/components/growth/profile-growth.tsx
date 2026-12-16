@@ -12,8 +12,11 @@ import { GrowthModelNotes } from "./growth-model-notes";
  *  with the notes the move to one glide path left. */
 export function ProfileGrowth({
   retirementProfileId,
+  locked,
 }: {
   retirementProfileId: number;
+  /** The profile tabs' shared padlock; locked shows the card read-only. */
+  locked: boolean;
 }) {
   const user = useUser();
   const utils = trpc.useUtils();
@@ -55,7 +58,7 @@ export function ProfileGrowth({
     <div className="bg-surface-elevated mb-4 rounded-lg border p-3 print:hidden">
       <GrowthModelNotes
         modelNotes={model.notes}
-        admin={isAdmin(user)}
+        editable={isAdmin(user) && !locked}
         retirementProfileId={retirementProfileId}
         profileName={profile?.name ?? null}
         onUsed={afterWrite}
@@ -68,7 +71,7 @@ export function ProfileGrowth({
       <ProfileGrowthCard
         model={model}
         settingsHref={GROWTH_SETTINGS_HREF}
-        editable={hasPermission(user, "scenario")}
+        editable={hasPermission(user, "scenario") && !locked}
         pending={writes.some((w) => w.isPending)}
         onPick={(glidePath) => pick.mutate({ ...input, glidePath })}
         onGrowth={(choice) => growth.mutate({ ...input, growth: choice })}

@@ -47,7 +47,7 @@ beforeEach(() => {
 
 describe("GrowthModelNotes", () => {
   it("lets an admin use a set-aside mix for the profile, with the read's revision", () => {
-    render(<GrowthModelNotes {...props} admin />);
+    render(<GrowthModelNotes {...props} editable />);
     expect(
       screen.getByText(/target you set on Benchmarks is saved/),
     ).toBeTruthy();
@@ -61,7 +61,7 @@ describe("GrowthModelNotes", () => {
   });
 
   it("discards and dismisses by place and revision", () => {
-    render(<GrowthModelNotes {...props} admin />);
+    render(<GrowthModelNotes {...props} editable />);
     fireEvent.click(screen.getAllByText("Discard")[0]!);
     fireEvent.click(screen.getByText("Dismiss"));
     expect(mutationCalls("growthModel.discardSetAside")).toEqual([
@@ -77,7 +77,7 @@ describe("GrowthModelNotes", () => {
       <GrowthModelNotes
         {...props}
         modelNotes={["A stored pick was unreadable."]}
-        admin={false}
+        editable={false}
       />,
     );
     expect(screen.getByText("A stored pick was unreadable.")).toBeTruthy();

@@ -132,7 +132,7 @@ async function renderTab(withdrawalStrategy: string) {
   );
   const { RetirementProfileTab } =
     await import("@/components/profiles/retirement/retirement-profile-tab");
-  return render(<RetirementProfileTab />);
+  return render(<RetirementProfileTab locked={false} />);
 }
 
 async function renderBand(withdrawalStrategy: string) {

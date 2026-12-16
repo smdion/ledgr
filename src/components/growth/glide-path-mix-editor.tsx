@@ -52,6 +52,8 @@ export function GlidePathMixEditor({
 }: GlidePathMixEditorProps) {
   const [draft, setDraft] = useState<MixDraft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // A lock taken mid-edit hides the editor; the typing waits for the unlock.
+  const editing = editable ? draft : null;
   const columns = assetClasses.filter(
     (ac) =>
       ac.isActive ||
@@ -90,7 +92,7 @@ export function GlidePathMixEditor({
           )}
           <EditBar
             name={title}
-            editing={draft !== null}
+            editing={editing !== null}
             editable={editable}
             pending={pending}
             onEdit={() => setDraft(mixDraft(rows, assetClasses))}
@@ -127,12 +129,12 @@ export function GlidePathMixEditor({
                 </td>
                 {columns.map((ac) => (
                   <td key={ac.id} className="px-0.5 py-0.5 text-right">
-                    {draft ? (
+                    {editing ? (
                       <FormInput
                         type="number"
                         step="1"
                         aria-label={`${title}, age ${row.age}, ${ac.name} (%)`}
-                        value={draft[rowIndex]?.cells[ac.id] ?? ""}
+                        value={editing[rowIndex]?.cells[ac.id] ?? ""}
                         onChange={(e) =>
                           setCell(rowIndex, ac.id, e.target.value)
                         }

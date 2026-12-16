@@ -3,7 +3,7 @@
 /**
  * Retirement Profile tab panel ("Projection Assumptions"): writes via `retirementSettings.upsert`
  * and, for the Retirement budget, `retirementProfiles.update`. Edits are admin-only, but the
- * growth card's, which follow the growth model's procedures.
+ * growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
  */
 
 import { useMemo, useCallback, useRef } from "react";
@@ -51,14 +51,17 @@ import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 
 export function RetirementProfileTab({
   profileId,
+  locked,
 }: {
   /** Retirement profile to view without activating it; omit to use the active profile
    *  (resolved server-side). */
   profileId?: number | null;
-} = {}) {
+  /** The profile tabs' shared padlock; locked shows every section read-only. */
+  locked: boolean;
+}) {
   const currentYear = new Date().getFullYear();
   const user = useUser();
-  const admin = isAdmin(user);
+  const editable = isAdmin(user) && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const irsLimitGrowthRow = appSettings?.find(
     (s) => s.key === SK_IRS_LIMIT_GROWTH_RATE,
@@ -93,8 +96,7 @@ export function RetirementProfileTab({
     },
   );
 
-  // No snapshot selector on this tab (that stayed with ProjectionCard on the
-  // Retirement page) — settings/perPersonSettings/budgetProfileSummaries
+  // No snapshot selector here: settings, perPersonSettings and budgetProfileSummaries
   // don't depend on which portfolio snapshot is selected.
   const baseInput = useMemo(
     () => ({
@@ -112,9 +114,8 @@ export function RetirementProfileTab({
     { placeholderData: (prev) => prev },
   );
   const { data } = metadata;
-  // Withdrawal-policy optimizer, queried here and passed to TaxesSection as a prop. `baseInput`
-  // carries the viewed profile ids, so it resolves the same data as getProjectionMetadata.
-  // Explicit 5-minute staleTime: balances don't change meaningfully mid-session.
+  // TaxesSection's withdrawal-policy optimizer, on the same viewed profile ids as the
+  // metadata; balances don't change much mid-session, so it stays fresh 5 minutes.
   const bracketOptimizerQuery =
     trpc.projection.computeWithdrawalBracketOptimizer.useQuery(baseInput, {
       staleTime: 5 * 60 * 1000,
@@ -186,7 +187,6 @@ export function RetirementProfileTab({
           personId: settings.personId,
           retirementAge: numVal,
         });
-        return;
       }
     },
     [data, upsertProfileHouseholdFields, upsertProfilePerson],
@@ -290,7 +290,7 @@ export function RetirementProfileTab({
                     buildSettingsPatch(settings, patch),
                   )
                 }
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <IncomeSection
@@ -308,7 +308,7 @@ export function RetirementProfileTab({
                 salaryProfiles={salaryProfiles}
                 salaryProfileId={salaryProfileId}
                 setSalaryProfileId={setSalaryProfileId}
-                isEditable={admin}
+                isEditable={editable}
               />
             </div>
 
@@ -327,7 +327,7 @@ export function RetirementProfileTab({
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
                 hasBudgetLink={!!data.accumulationBudgetProfileId}
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <PerPhaseBudgetSection
@@ -339,19 +339,19 @@ export function RetirementProfileTab({
                 setDecumulationExpenseOverride={retirementBudget.setAmount}
                 setDecumulationBudgetProfileId={retirementBudget.setProfileId}
                 setDecumulationBudgetCol={retirementBudget.setColumn}
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <RaiseAndRateSection
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <StrategyParamsSection
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
-                isEditable={admin}
+                isEditable={editable}
               />
             </div>
           </div>
@@ -381,7 +381,7 @@ export function RetirementProfileTab({
                     parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-sm"
-                    isEditable={admin}
+                    isEditable={editable}
                   />
                 </div>
               </div>
@@ -400,44 +400,43 @@ export function RetirementProfileTab({
             </div>
           </div>
           {/* Advanced settings */}
-          <>
-            <SocialSecuritySection
-              settings={settings}
-              perPersonSettings={perPersonSettings}
-              upsertPerson={upsertProfilePerson}
-              upsertHouseholdFields={upsertProfileHouseholdFields}
-              isEditable={admin}
-              contributionProfileId={
-                effectiveContributionProfileId ?? undefined
-              }
-              salaryProfileId={effectiveSalaryProfileId ?? undefined}
-            />
+          <SocialSecuritySection
+            settings={settings}
+            perPersonSettings={perPersonSettings}
+            upsertPerson={upsertProfilePerson}
+            upsertHouseholdFields={upsertProfileHouseholdFields}
+            isEditable={editable}
+            contributionProfileId={effectiveContributionProfileId ?? undefined}
+            salaryProfileId={effectiveSalaryProfileId ?? undefined}
+          />
 
-            <TaxesSection
-              settings={settings}
-              selectedScenario={selectedScenario}
-              upsertSettings={upsertSettingsMutation}
-              isEditable={admin}
-              optimizer={bracketOptimizerQuery.data}
-            />
+          <TaxesSection
+            settings={settings}
+            selectedScenario={selectedScenario}
+            upsertSettings={upsertSettingsMutation}
+            isEditable={editable}
+            optimizer={bracketOptimizerQuery.data}
+          />
 
-            <HealthcareSection
-              settings={settings}
-              upsertSettings={upsertSettingsMutation}
-              isEditable={admin}
-            />
+          <HealthcareSection
+            settings={settings}
+            upsertSettings={upsertSettingsMutation}
+            isEditable={editable}
+          />
 
-            <RmdHandlingSection
-              settings={settings}
-              upsertSettings={upsertSettingsMutation}
-              isEditable={admin}
-            />
+          <RmdHandlingSection
+            settings={settings}
+            upsertSettings={upsertSettingsMutation}
+            isEditable={editable}
+          />
 
-            {settings.profileId != null && (
-              <ProfileGrowth retirementProfileId={settings.profileId} />
-            )}
-            <GlidePathSection returnRateSummary={returnRateSummary} />
-          </>
+          {settings.profileId != null && (
+            <ProfileGrowth
+              retirementProfileId={settings.profileId}
+              locked={locked}
+            />
+          )}
+          <GlidePathSection returnRateSummary={returnRateSummary} />
         </div>
       </Card>
     </CardBoundary>

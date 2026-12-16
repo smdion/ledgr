@@ -10,16 +10,16 @@ import {
 
 /** The notes above the growth card: the profile's unreadable stored choices, the household's
  *  notes from the move to one glide path, and each mix it set aside. Everyone sees them; an
- *  admin uses, discards or dismisses. */
+ *  admin uses, discards or dismisses while the profile tabs are unlocked. */
 export function GrowthModelNotes({
   modelNotes,
-  admin,
+  editable,
   retirementProfileId,
   profileName,
   onUsed,
 }: {
   modelNotes: string[];
-  admin: boolean;
+  editable: boolean;
   retirementProfileId: number;
   /** Null until the profile list loads; Use it waits for it. */
   profileName: string | null;
@@ -63,7 +63,7 @@ export function GrowthModelNotes({
           className="flex items-center justify-between gap-2 rounded bg-blue-50 px-2 py-1.5 text-blue-800"
         >
           <span>{growthModelNote(note.kind, note.value)}</span>
-          {admin && (
+          {editable && (
             <Button
               variant="ghost"
               size="sm"
@@ -89,7 +89,7 @@ export function GrowthModelNotes({
             {setAsideText(entry.source, entry.preset)}
             {!entry.canUse && ` ${MIX_ISSUE_TEXT[entry.issue]}`}
           </span>
-          {admin && (
+          {editable && (
             <span className="flex gap-1">
               <Button
                 variant="ghost"

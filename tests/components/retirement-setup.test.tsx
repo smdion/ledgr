@@ -70,7 +70,7 @@ describe("Retirement page with no retirement settings", () => {
 });
 
 describe("Profiles Retirement tab with no retirement settings", () => {
-  const ui = () => <RetirementProfileTab />;
+  const ui = () => <RetirementProfileTab locked={false} />;
   const fill = (label: RegExp, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
