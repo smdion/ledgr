@@ -11,11 +11,12 @@ export function ReturnSamplingText() {
         real-world behavior.
       </p>
       <p>
-        By default each year&apos;s blended return is then centred on your
-        return table: a typical run compounds at the table&apos;s rate at that
-        age, as the fixed-return plan does. The preset sets only how much
-        returns swing. Choose &quot;Preset&apos;s&quot; under Returns to use the
-        preset&apos;s own asset-class returns instead.
+        On Fixed rates, the default growth, each year&apos;s blended return is
+        then centred on the growth rate table: a typical run compounds at the
+        table&apos;s rate at that age, as the fixed-return plan does. The glide
+        path sets only how much returns swing. A profile that grows &quot;From
+        your glide path&quot; draws from the asset classes&apos; own returns
+        instead, and its fixed-return plan compounds at their median rate.
       </p>
     </>
   );
