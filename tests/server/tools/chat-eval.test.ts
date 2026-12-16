@@ -144,7 +144,7 @@ describe("chat eval: the tools send what the pages show", () => {
     expect(form("Per check:\n- Alex: $3,469.99")).toEqual([]);
   });
 
-  it("an age, a snapshot day or words the answer already says, written again, fail the form check", () => {
+  it("an age, dollars or words the answer already says, written again, fail the form check", () => {
     const form = (shown: string) =>
       answerProblems(shown, [], named("on-track")).form;
     expect(
@@ -157,7 +157,18 @@ describe("chat eval: the tools send what the pages show", () => {
       form(
         "Retirement accounts: $300,000.00 as recorded on Jan 15, 2025. Portfolio: $50,000.00 as recorded on Jan 15, 2025.",
       ),
-    ).toEqual([`snapshot day written twice: "as recorded on Jan 15, 2025"`]);
+    ).toEqual([`dollars written twice: "as recorded on Jan 15, 2025"`]);
+    expect(
+      form(
+        "Its cash ($0.00 in 2026 dollars), home value ($0.00 in 2026 dollars) and liabilities ($0.00 in 2026 dollars) are all zero there.",
+      ),
+    ).toEqual([`dollars written twice: "in 2026 dollars"`]);
+    // A new paragraph says its dollars again.
+    expect(
+      form(
+        "Cash: $5.00 in today's dollars.\n\nHome: $9.00 in today's dollars.",
+      ),
+    ).toEqual([]);
     expect(
       form(
         "Retirement: $300,000.00 as recorded on Jan 15, 2025. Cash: $5.00 in today's dollars. Portfolio: $50,000.00 as recorded on Jan 15, 2025.",

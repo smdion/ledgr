@@ -1,6 +1,6 @@
 /** The chat's answer renderer: a cite ("{f4}", "{f4:short}") as its page writes it. A first
- *  mention adds the ages the answer lacks to a plan year, and the dollars to an amount (a
- *  snapshot's day when it changes). cite.ts checks what the model wrote itself. */
+ *  mention adds the ages the answer lacks to a plan year; an amount adds its dollars when they
+ *  change within a paragraph. cite.ts checks what the model wrote itself. */
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
@@ -168,22 +168,23 @@ export function splitParts(
   return { parts, cut: text.length };
 }
 
-/** What one reply has already written: plan years, amounts by figure id, the snapshot day last written. */
+/** What one reply has already written: plan years, ages, and the dollar basis last written in
+ *  the paragraph ("in today's dollars", "as recorded on Jan 15, 2025"). */
 type Mentioned = {
   years: Set<number>;
   /** A person's age in a plan year, "year person", written by an age cite. */
   ages: Set<string>;
-  amounts: Set<string>;
-  /** The snapshot day written last. */
-  lastDay?: string;
+  lastDollars?: string;
 };
 const ageKey = ({ year, person }: { year: number; person: string }) =>
   `${year} ${person}`;
 export const newMentioned = (): Mentioned => ({
   years: new Set(),
   ages: new Set(),
-  amounts: new Set(),
 });
+
+/** A paragraph break: a dollar basis is said again after one. */
+const PARAGRAPH_BREAK = /\n\s*\n/;
 
 /** The sentence's end: a stop before a space, or a line break. */
 const SENTENCE_END = /[.!?]\s|\n/;
@@ -247,17 +248,12 @@ function renderCite(
     );
     written = written === String(plan.year) ? label : `${written}, ${label}`;
   }
-  const { dollars } = figure;
-  // A snapshot's day is said when it changes, on a repeat too: a bare amount reads as the
-  // day just written.
-  const day =
-    dollars && "recordedOn" in dollars ? dollars.recordedOn : undefined;
-  const first = !mentioned.amounts.has(figure.id);
-  mentioned.amounts.add(figure.id);
-  if (day ? day !== mentioned.lastDay : dollars && first) {
-    written = withDollars(figure, written);
-    // Another basis written in between: the next snapshot amount says its day again.
-    mentioned.lastDay = day;
+  // An amount's dollars are said when they change, on a repeat too: a bare amount reads as
+  // the dollars just written.
+  const dollars = figure.dollars && dollarsOf(figure.dollars);
+  if (dollars && dollars !== mentioned.lastDollars) {
+    written = `${written} ${dollars}`;
+    mentioned.lastDollars = dollars;
   }
   return written;
 }
@@ -268,7 +264,8 @@ function dollarsOf(dollars: NonNullable<Dollars>): string {
   return `as recorded on ${formatDate(dollars.recordedOn, "medium")}`;
 }
 
-/** `text`'s parts up to `cut` as the reader sees them. */
+/** `text`'s parts up to `cut` as the reader sees them. `text` starts a paragraph: an answer is
+ *  rendered whole, and each line of the fixed answer is a paragraph of its own. */
 export function render(
   text: string,
   parts: readonly Part[],
@@ -280,11 +277,14 @@ export function render(
   const ahead = (from: number) =>
     agesLater(text, parts, cut, from, byId, final);
   const pieces: string[] = [];
+  mentioned.lastDollars = undefined;
   for (const part of parts) {
     if (part.start >= cut) break;
-    if (part.kind === "text")
-      pieces.push(text.slice(part.start, Math.min(part.end, cut)));
-    else if (part.kind === "cite") {
+    if (part.kind === "text") {
+      const own = text.slice(part.start, Math.min(part.end, cut));
+      if (PARAGRAPH_BREAK.test(own)) mentioned.lastDollars = undefined;
+      pieces.push(own);
+    } else if (part.kind === "cite") {
       const written = renderCite(text, part, byId, mentioned, ahead);
       // A year's cite waits for its sentence's end; what follows waits with it.
       if (written === null) break;

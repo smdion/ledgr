@@ -38,14 +38,14 @@ function ageTwice(answer: string): string | undefined {
   }
 }
 
-/** A snapshot's day written again right after itself: only a change of day, or another
- *  basis ("in today's dollars", "in 2047 dollars") between, is said again. */
-function dayTwice(answer: string): string | undefined {
-  const marks: string[] = answer.match(SNAPSHOT_DAY_OR_BASIS) ?? [];
-  return marks.find(
-    (mark, i) =>
-      i > 0 && mark.startsWith("as recorded") && marks[i - 1] === mark,
-  );
+/** An amount's dollars written again right after themselves in one paragraph: only other
+ *  dollars between, or a new paragraph, say them again. */
+function dollarsTwice(answer: string): string | undefined {
+  for (const paragraph of answer.split(/\n\s*\n/)) {
+    const marks: string[] = paragraph.match(SNAPSHOT_DAY_OR_BASIS) ?? [];
+    const again = marks.find((mark, i) => i > 0 && marks[i - 1] === mark);
+    if (again) return again;
+  }
 }
 
 const words = (text: string) =>
@@ -54,10 +54,11 @@ const words = (text: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Words in brackets that repeat words before them in the same sentence. */
+/** Words in brackets that repeat words before them in the same sentence; an amount's dollars
+ *  are dollarsTwice's. */
 function bracketTwice(answer: string): string | undefined {
   for (const match of answer.matchAll(/\(([^()]+)\)/g)) {
-    const inner = words(match[1] ?? "");
+    const inner = words((match[1] ?? "").replace(SNAPSHOT_DAY_OR_BASIS, ""));
     const sentence = answer
       .slice(0, match.index)
       .split(/[.!?]\s|\n/)
@@ -67,7 +68,7 @@ function bracketTwice(answer: string): string | undefined {
   }
 }
 
-/** What the side panel can't show, a unit, age, snapshot day or words written twice, or a
+/** What the side panel can't show, a unit, age, dollars or words written twice, or a
  *  length past the prompt's. */
 function formProblems(answer: string, maxWords: number): string[] {
   const problems: string[] = [];
@@ -80,8 +81,9 @@ function formProblems(answer: string, maxWords: number): string[] {
   if (doubled) problems.push(`unit written twice: "${doubled[0]}"`);
   const age = ageTwice(answer);
   if (age) problems.push(`age written twice: "${age}"`);
-  const day = dayTwice(answer);
-  if (day) problems.push(`snapshot day written twice: "${day}"`);
+  // A unit doubled beside its cite is the one problem, not a second run of dollars.
+  const dollars = doubled ? undefined : dollarsTwice(answer);
+  if (dollars) problems.push(`dollars written twice: "${dollars}"`);
   const bracket = bracketTwice(answer);
   if (bracket) problems.push(`words written twice: "${bracket}"`);
   const words = answer.split(/\s+/).filter(Boolean).length;

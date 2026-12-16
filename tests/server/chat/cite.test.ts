@@ -87,12 +87,34 @@ const text = (step: FinalStep) =>
 const rule = (step: FinalStep) => (step.ok ? "passed" : step.failure.rule);
 
 describe("rendering", () => {
-  it("writes an amount's dollars on its first mention only", () => {
+  it("writes an amount's dollars once per run of amounts that share them", () => {
     expect(text(check("You have {f1}. Again, {f1}."))).toBe(
       "You have $1,240,000 in today's dollars. Again, $1,240,000.",
     );
     expect(text(check("Spending is {f7}."))).toBe(
       "Spending is $61,000 in 2033 dollars.",
+    );
+    const year = (n: number, display: string) => ({
+      id: `f${n}`,
+      key: "trends.row",
+      label: `Row ${n}`,
+      display,
+      dollars: { yearOf: 2026 },
+    });
+    const row: CiteContext = {
+      ...CONTEXT,
+      figures: [...CONTEXT.figures, year(40, "$0.00"), year(41, "$5.00")],
+    };
+    expect(text(check("Its cash ({f40}) and home value ({f41}).", row))).toBe(
+      "Its cash ($0.00 in 2026 dollars) and home value ($5.00).",
+    );
+    // Other dollars between, or a new paragraph, say them again.
+    expect(text(check("{f40}, {f1}, {f41}.\n\nThen {f40}.", row))).toBe(
+      "$0.00 in 2026 dollars, $1,240,000 in today's dollars, $5.00 in 2026 dollars.\n\nThen $0.00 in 2026 dollars.",
+    );
+    // A list's lines are one run.
+    expect(text(check("- Cash: {f40}\n- Home: {f41}", row))).toBe(
+      "- Cash: $0.00 in 2026 dollars\n- Home: $5.00",
     );
   });
 
@@ -153,9 +175,9 @@ describe("rendering", () => {
       );
     });
 
-    it("stays unwritten after a basis amount that is bare, a repeat", () => {
+    it("is written again after a repeat that says its own dollars", () => {
       expect(text(check("{f1}, {f30}, {f1}, {f31}.", days))).toBe(
-        "$1,240,000 in today's dollars, $100 as recorded on Jan 15, 2025, $1,240,000, $200.",
+        "$1,240,000 in today's dollars, $100 as recorded on Jan 15, 2025, $1,240,000 in today's dollars, $200 as recorded on Jan 15, 2025.",
       );
     });
 
