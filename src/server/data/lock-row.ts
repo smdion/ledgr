@@ -1,7 +1,7 @@
 /**
  * Locks held to the transaction's end, so read-merge-writes run one at a time (PostgreSQL; SQLite is serial). Order: job
  * (key share), salary profile, first budget profile, budget profile, relocation scenarios by id, contribution profiles, performance years by
- * year, saved overrides set, people rows, first Retirement profile, retirement settings; none reversed. Account mappings precede all; return rates go alone.
+ * year, saved overrides set, people rows, onboarding_completed key, first Retirement profile, retirement settings; none reversed. Account mappings precede all; return rates go alone.
  */
 import { eq, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";

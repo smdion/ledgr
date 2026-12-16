@@ -19,6 +19,7 @@ import { addPersonToRetirementProfile } from "@/server/services/profiles/duplica
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { firstRow } from "@/lib/utils/first-row";
+import { latchOnboardingFlag } from "@/server/data/first-run";
 
 // --- Zod schemas ---
 
@@ -41,7 +42,7 @@ export const peopleProcedures = {
     /**
      * Add a person with their speculative-job peg and their rows in every Retirement profile
      * (cloned from the primary person's); returns the person. Marked primary, they replace the
-     * primary person.
+     * primary person. Sets onboarding complete unless it is already a boolean.
      */
     create: adminProcedure
       .input(personInput)
@@ -63,6 +64,7 @@ export const peopleProcedures = {
             .then((r) => r[0]!);
           if (person.isPrimaryUser)
             await clearOtherPrimaryPeople(tx, person.id);
+          await latchOnboardingFlag(tx);
           // Provision the speculative-job peg with the person, inserted directly (not
           // via jobs.create) to skip materializeExtraPaycheckSavings.
           await tx

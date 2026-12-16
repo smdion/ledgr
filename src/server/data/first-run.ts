@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { oidcConfigured } from "@/server/auth-mode";
-import type { DbOrTx } from "@/lib/db";
-import { upsertSetting } from "@/server/data/settings";
+import type { Db, DbOrTx } from "@/lib/db";
+import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
 import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
 import { onboardingClosesGate } from "@/lib/db/onboarding-gate";
 
@@ -56,6 +56,17 @@ export async function firstRunState(
   const flag = await onboardingFlag(db);
   const people = flag === null && (await peopleExist(db));
   return { adminNeeded: !onboardingClosesGate(flag, people) };
+}
+
+/** Adding a person completes onboarding: sets `onboarding_completed` true unless it holds
+ *  a boolean (tag 0036's rule), so deleting every person keeps the gate closed. */
+export async function latchOnboardingFlag(tx: DbOrTx): Promise<void> {
+  await mergeSettingAtomically(
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a transaction handle runs the one-step merge
+    tx as Db,
+    SK_ONBOARDING_COMPLETED,
+    (stored) => (typeof stored === "boolean" ? null : true),
+  );
 }
 
 /**
