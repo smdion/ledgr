@@ -61,16 +61,24 @@ export async function baselineCoastFire(ctx: Ctx, input: CoastFireInput) {
 }
 
 /** The reading for `input`, or for the saved plan when none is sent, with its run state (the
- *  Coast FIRE Simulation runs the default preset) and the request's instant it was read at. */
+ *  Coast FIRE Simulation runs the profile's glide path) and the request's instant it was read at. */
 export async function coastFireReading(ctx: Ctx, sent?: CoastFireInput) {
-  const input = sent ?? (await savedPlanInput(ctx.db));
-  const [baseline, peek] = await Promise.all([
+  const input: CoastFireInput = sent ?? (await savedPlanInput(ctx.db));
+  const [baseline, peek, { payload }] = await Promise.all([
     runBaseline(ctx, input),
     peekCoastFireRun(ctx, input),
+    prepareProjectionRun(ctx, {
+      selection: input.selection,
+      snapshotId: input.snapshotId,
+    }),
   ]);
   return {
     ...coastFireReadingOf(baseline, peek),
-    run: runStateOf(peek, DEFAULT_SIMULATION.preset),
+    // With no payload there is no run, so the key is never read.
+    run: runStateOf(
+      peek,
+      payload?.growthModel.glidePath ?? DEFAULT_SIMULATION.preset,
+    ),
     readAt: ctx.scope.asOf.toISOString(),
   };
 }
