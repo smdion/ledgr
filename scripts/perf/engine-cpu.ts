@@ -207,9 +207,16 @@ export function raiseInRange(messages: string[]): PerfRaise | undefined {
   );
 }
 
-/** The largest `Perf-raise:` among the commits after `base`. */
+/** The largest `Perf-raise:` among the commits after `base`. Only the messages carrying one are
+ *  read: every message since a far merge base passes the 1 MiB a captured git call holds. */
 function raiseSince(base: string) {
-  const log = git("log", "--no-merges", "--format=%B%x00", `${base}..HEAD`);
+  const log = git(
+    "log",
+    "--no-merges",
+    `--grep=^${PERF_RAISE}: `,
+    "--format=%B%x00",
+    `${base}..HEAD`,
+  );
   return raiseInRange(log.split("\0"));
 }
 
