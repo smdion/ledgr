@@ -37,6 +37,7 @@ import {
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
 import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
+import { glidePathDescription } from "@/lib/config/display-labels/simulation";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -253,9 +254,7 @@ export async function computeMonteCarloProjection(
       /** What the profile grows at; on the return table the trials centre on it. */
       growth: model.growth,
       presetLabel: model.label,
-      presetDescription:
-        model.description ??
-        "Your own mix, with the household's asset-class figures",
+      presetDescription: glidePathDescription(model.label),
       blendedReturn: shown.expectedReturn,
       blendedMedianRate: geometricMean(shown.expectedReturn, shown.volatility),
       blendedVol: shown.volatility,

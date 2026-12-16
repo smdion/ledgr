@@ -14,6 +14,7 @@ import {
   BLENDED_RETURN_TILE,
   blendedReturnRow,
   GROWTH_RATE_TODAY,
+  glidePathDescription,
   growthRateToday,
 } from "@/lib/config/display-labels/simulation";
 import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
@@ -202,5 +203,16 @@ describe("savings pool words", () => {
       "The dollar goals take more than the pool, so the percent goals get $0.",
       "The percent goals add up to more than 100%, so each one's share is scaled down to fit.",
     ]);
+  });
+});
+
+describe("glidePathDescription", () => {
+  it("says only that a glide path is a mix, for a system glide path and Custom alike", () => {
+    expect(glidePathDescription("Moderate")).toBe(
+      "Moderate glide path: a mix of asset classes by age.",
+    );
+    expect(glidePathDescription("Custom")).toBe(
+      "Custom glide path: a mix of asset classes by age.",
+    );
   });
 });

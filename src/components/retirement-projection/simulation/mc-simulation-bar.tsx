@@ -123,7 +123,7 @@ export function SimulationBar({
               Your figures
               <HelpTip
                 maxWidth={260}
-                text="One or more asset classes are using custom return/volatility figures instead of this preset's own values — the return, volatility, and asset-mix figures below already reflect your numbers."
+                text="One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers."
               />
             </Badge>
           )}

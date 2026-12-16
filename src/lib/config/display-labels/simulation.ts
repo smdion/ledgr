@@ -62,6 +62,11 @@ export const BLENDED_RETURN_TILE = {
     "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
 } as const;
 
+/** What the Simulation runs on, one way for every glide path: a glide path is only a mix, so no
+ *  stored text describes it. Which class figures apply is the "Your figures" badge's to say. */
+export const glidePathDescription = (label: string) =>
+  `${label} glide path: a mix of asset classes by age.`;
+
 /** What a profile grows at, by stored choice. */
 export const GROWTH_CHOICE_LABELS: Record<GrowthChoice, string> = {
   table: "Fixed rates",

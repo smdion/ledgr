@@ -75,8 +75,6 @@ export type GrowthModel = {
   growth: GrowthChoice;
   /** The pick's name, by its key (SIMULATION_PRESET_LABELS); the name a row stores is not read. */
   label: string;
-  /** The system glide path's stored description; null for Custom or a missing row. */
-  description: string | null;
   /** Custom always; a system glide path only while its row exists. */
   found: boolean;
   /** The mix by age in effect. */
@@ -129,10 +127,10 @@ export function readPick(
 async function loadSystemMix(db: Db, key: Exclude<GlidePathKey, "custom">) {
   const p = schema.simulationPresets;
   const row = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
-  if (!row) return { found: false, description: null, rows: [] };
+  if (!row) return { found: false, rows: [] };
   const g = schema.simulationPresetGlidePaths;
   const rows = await db.select().from(g).where(eq(g.presetId, row.id));
-  return { found: true, description: row.description, rows };
+  return { found: true, rows };
 }
 
 async function loadCustomMix(db: Db, profileId: number | null) {
@@ -148,11 +146,7 @@ async function loadPickMix(
   profileId: number | null,
 ) {
   return key === "custom"
-    ? {
-        found: true,
-        description: null,
-        rows: await loadCustomMix(db, profileId),
-      }
+    ? { found: true, rows: await loadCustomMix(db, profileId) }
     : loadSystemMix(db, key);
 }
 
@@ -207,7 +201,6 @@ export async function loadGrowthModel(
     glidePath: pick.glidePath,
     growth: pick.growth,
     label: SIMULATION_PRESET_LABELS[pick.glidePath],
-    description: mixRows.description,
     found: mixRows.found,
     mix,
     mixIssue: mixIssueOf(mix, new Set(dbAssetClasses.map((c) => c.id))),

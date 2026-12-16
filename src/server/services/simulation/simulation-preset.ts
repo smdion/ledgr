@@ -12,7 +12,6 @@ export type SimulationPreset = {
   /** Custom always; a system glide path only while its row exists. */
   found: boolean;
   label: string;
-  description: string | null;
   returnClampMin: number;
   returnClampMax: number;
   glidePath: GlidePathEntry[];
@@ -24,7 +23,6 @@ export const presetOf = (model: GrowthModel): SimulationPreset => ({
   isCustom: model.glidePath === "custom",
   found: model.found,
   label: model.label,
-  description: model.description,
   returnClampMin: model.returnClampMin,
   returnClampMax: model.returnClampMax,
   glidePath: model.mix,

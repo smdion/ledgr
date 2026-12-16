@@ -36,7 +36,7 @@ export const SIMULATION_NOT_CONFIGURED_MESSAGE = {
   no_asset_classes:
     "No asset classes: the simulation has no returns to draw from, so it can't run.",
   no_glide_path:
-    "No glide path: this preset has no mix by age, so the simulation can't run.",
+    "No glide path: the profile's glide path has no mix by age, so the simulation can't run.",
   glide_path_mismatch:
     "The glide path doesn't add up to 100% at every age (an asset class may be inactive), so the simulation can't run.",
   correlations_not_psd:
