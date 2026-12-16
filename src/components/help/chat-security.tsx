@@ -130,7 +130,7 @@ const KEY_AND_LOGS = (
     <h4 className={HEADING}>The key</h4>
     <List>
       <li>
-        Ledgr stores the key encrypted (AES-256-GCM) with your server&rsquo;s
+        Ledgr stores the key encrypted (AES-256-GCM) with the server&rsquo;s
         ENCRYPTION_KEY. It never sends the saved key back to the browser.
       </li>
       <li>

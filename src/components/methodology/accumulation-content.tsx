@@ -89,7 +89,7 @@ export function AccumulationMethodologyContent() {
           For accounts that support both Roth and Traditional contributions
           (401k, 403b, IRA), you configure a <strong>Roth fraction</strong> —
           the percentage of employee contributions that go to the Roth side. For
-          example, a 0.7 Roth fraction on your 401k means 70% of your 401k
+          example, a 0.7 Roth fraction on a 401k means 70% of that 401k&apos;s
           contributions are Roth and 30% are Traditional. HSA contributions are
           always pre-tax, and brokerage contributions are always after-tax.
         </p>
@@ -195,7 +195,7 @@ export function AccumulationMethodologyContent() {
           <code className="text-label bg-surface-elevated rounded px-1">
             contributionRate
           </code>{" "}
-          in 2030 does not affect your{" "}
+          in 2030 does not affect the{" "}
           <code className="text-label bg-surface-elevated rounded px-1">
             taxSplits
           </code>{" "}
@@ -288,8 +288,8 @@ export function AccumulationMethodologyContent() {
         </h4>
         <p>
           The first projection year is pro-rated based on the current month. If
-          your projection starts in March, year 0 contributions are multiplied
-          by 10/12 (remaining months). If you have real payroll data, the engine
+          the projection starts in March, year 0 contributions are multiplied by
+          10/12 (remaining months). If you have real payroll data, the engine
           uses your actual year-to-date contributions instead of projecting.
         </p>
 
@@ -311,9 +311,9 @@ export function AccumulationMethodologyContent() {
           The engine derives a retirement contribution rate from your current
           contributions to retirement accounts divided by total compensation —
           savings into Portfolio accounts don&apos;t count and are never scaled.
-          For example, if you contribute $81k to retirement accounts on a $280k
-          salary, your rate is ~29%. This becomes a ceiling: each projected
-          year, retirement contributions cannot exceed{" "}
+          For example, a household that contributes $81k to retirement accounts
+          on a $280k salary has a rate of ~29%. This becomes a ceiling: each
+          projected year, retirement contributions cannot exceed{" "}
           <code className="text-label bg-surface-elevated rounded px-1">
             salary × contributionRate
           </code>
@@ -335,7 +335,7 @@ export function AccumulationMethodologyContent() {
           in percentage mode. Brokerage is always the final unlimited overflow
           target — any contribution that can&apos;t fit elsewhere lands here.
           Overflow stays in its parent category: Retirement overflow goes to a
-          Retirement brokerage (a projected $0 one if you have none). Portfolio
+          Retirement brokerage (a projected $0 one if there is none). Portfolio
           savings — the Brokerage page&apos;s contributions, yearly increase and
           lump sums — stay in Portfolio accounts.
         </p>
@@ -346,7 +346,7 @@ export function AccumulationMethodologyContent() {
         <p>
           Tax-type caps limit total Roth or Traditional contributions across all
           accounts in a year. For example, setting a Roth cap of $15,000 means
-          your combined Roth contributions across 401k + IRA can&apos;t exceed
+          the combined Roth contributions across 401k + IRA can&apos;t exceed
           $15,000 — any excess converts to Traditional within the same account.
           These caps are checked during routing and can be changed for any year.
         </p>

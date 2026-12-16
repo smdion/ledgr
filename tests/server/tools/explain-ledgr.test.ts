@@ -2,6 +2,12 @@
  *  topic, from the generated docs extract. Every result is general. */
 import { describe, it, expect } from "vitest";
 import docs from "@/server/tools/generated/chat-docs.json";
+import { partsOf } from "@/server/chat/answer";
+import {
+  numberTokens,
+  SECOND_PERSON,
+  SENTENCE_END,
+} from "@/server/chat/cite-scan";
 import { CALCULATION_ALIASES } from "@/server/tools/explain-aliases";
 import { explainLedgr, explainLedgrTool } from "@/server/tools/explain-ledgr";
 
@@ -183,5 +189,16 @@ describe("explain_ledgr", () => {
     expect(() =>
       explainLedgrTool.run({} as never, { topic: "everything" }),
     ).toThrow(/expected one of/);
+  });
+
+  it("never pairs a number with you or your, which the answer check reads as the household's", () => {
+    const { calculations, methodology, security, figureChecks } = docs;
+    const paired = partsOf([calculations, methodology, security, figureChecks])
+      .flatMap((text) => text.split(SENTENCE_END))
+      .filter((s) => SECOND_PERSON.test(s))
+      .filter((s) => numberTokens(s).length > 0);
+    // Known: a cited source's own title, kept as published.
+    const title = /"Are you a Prodigious Accumulator of Wealth"/;
+    expect(paired.filter((s) => !title.test(s))).toEqual([]);
   });
 });

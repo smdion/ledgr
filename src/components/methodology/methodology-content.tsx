@@ -17,7 +17,7 @@ export function MethodologyContent() {
       <ProseSection title="How It Works" defaultOpen>
         <p>
           The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
-          futures for your portfolio by default. Instead of assuming one fixed
+          futures for the portfolio by default. Instead of assuming one fixed
           return every year, each trial draws random annual returns from a
           statistical model calibrated to historical market data. The result is
           a <strong>fan chart</strong> showing the range of outcomes and a{" "}
@@ -67,7 +67,7 @@ export function MethodologyContent() {
           structure (401k, IRA, HSA, brokerage) with realistic tax treatment on
           each withdrawal. Traditional accounts are taxed as income, brokerage
           withdrawals are taxed on gains only (basis-adjusted), and Roth/HSA
-          withdrawals are tax-free. The engine grosses up your expense needs to
+          withdrawals are tax-free. The engine grosses up the expense needs to
           cover the tax cost, which reduces the effective withdrawal rate and
           typically lowers the success rate by 3-8 percentage points compared to
           Simple mode.
@@ -112,7 +112,7 @@ export function MethodologyContent() {
           mode) tells you nothing about sequence risk. By running hundreds of
           randomized return sequences, simulation reveals how sensitive your
           projection is to unlucky timing. Success rates below 90% often
-          indicate that sequence risk could derail your retirement if early
+          indicate that sequence risk could derail a retirement if early
           retirement years coincide with a downturn.
         </p>
         <p>
@@ -166,7 +166,7 @@ export function MethodologyContent() {
         </h4>
         <p>
           Inflation is not fixed — each year draws from a normal distribution
-          centred on your plan&apos;s inflation rates, with a{" "}
+          centred on the plan&apos;s inflation rates, with a{" "}
           {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default (1.5%
           under {presets.conservative}). Returns are nominal, so a higher
           inflation rate raises spending but not returns.
@@ -244,7 +244,7 @@ export function MethodologyContent() {
           (draw from accounts in a fixed priority order), and{" "}
           <strong>percentage</strong> (draw from each account type in fixed
           proportions). On top of any routing mode, nine spending strategies are
-          available — from <strong>Fixed Real</strong> (your Retirement budget,
+          available — from <strong>Fixed Real</strong> (the Retirement budget,
           raised each year) to dynamic methods like{" "}
           <strong>Guyton-Klinger guardrails</strong>,{" "}
           <strong>Constant Percentage</strong>, <strong>Endowment</strong>, and{" "}
@@ -488,7 +488,7 @@ export function MethodologyContent() {
           </li>
           <li>
             <strong>Social Security is modeled but simplified.</strong> The
-            engine applies a flat monthly benefit starting at your configured SS
+            engine applies a flat monthly benefit starting at the configured SS
             start age (default 67). It reduces withdrawal needs accordingly and
             uses the IRS provisional income formula (3-tier: 0%/50%/85% taxable)
             for accurate SS taxation. However, it does not model spousal

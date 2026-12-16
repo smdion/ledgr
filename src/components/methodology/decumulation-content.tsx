@@ -35,12 +35,12 @@ export function DecumulationMethodologyContent() {
           What it computes each year
         </h4>
         <p className="text-caption text-faint">
-          Steps 1–2 below work differently depending on your selected strategy —
+          Steps 1–2 below work differently depending on the selected strategy —
           4 of the 9 (Fixed, Forgo Inflation After Loss, Spending Decline,
-          Guardrails) start from your Retirement budget; the other 5 (RMD-Based,
+          Guardrails) start from the Retirement budget; the other 5 (RMD-Based,
           Constant Percentage, Endowment, Vanguard Dynamic, VPW) size spending
-          from your balance (RMD-Based uses the budget until the RMD age). Each
-          is measured against your Retirement budget. See the per-strategy
+          from the balance (RMD-Based uses the budget until the RMD age). Each
+          is measured against the Retirement budget. See the per-strategy
           descriptions further down this page for how each one works.
         </p>
         <ol className="list-decimal space-y-1.5 pl-5">
@@ -62,7 +62,7 @@ export function DecumulationMethodologyContent() {
               Portfolio-derived spending (balance-based strategies)
             </strong>{" "}
             — RMD-Based Spending, Constant Percentage, Endowment, Vanguard
-            Dynamic and VPW compute the year&apos;s spending from your current
+            Dynamic and VPW compute the year&apos;s spending from the current
             portfolio balance (or a rolling average, for Endowment) each year —
             the Retirement budget is not spent by these five, only measured;
             it&apos;s replaced outright by each strategy&apos;s own formula, not
@@ -112,13 +112,13 @@ export function DecumulationMethodologyContent() {
             threshold (your &ldquo;Bracket Ceiling&rdquo; setting), then covers
             any remaining need from whichever of Roth or your brokerage account
             is actually cheaper <em>this year</em>, instead of a fixed order.
-            Roth isn&apos;t automatically free once you&apos;ve drawn down what
-            you originally contributed — the growth portion is taxed as ordinary
-            income, so in a year your brokerage account happens to sit in the 0%
-            long-term capital gains zone, the engine draws from brokerage first
-            and leaves your Roth balance compounding tax-free for longer. In a
-            year brokerage gains would cost more than Roth growth, it flips
-            back. This is a single-year decision, not a lifetime plan — it
+            Roth isn&apos;t automatically free once its original contributions
+            are drawn down — the growth portion is taxed as ordinary income, so
+            in a year the brokerage account happens to sit in the 0% long-term
+            capital gains zone, the engine draws from brokerage first and leaves
+            the Roth balance compounding tax-free for longer. In a year
+            brokerage gains would cost more than Roth growth, it flips back.
+            This is a single-year decision, not a lifetime plan — it
             doesn&apos;t look ahead to how today&apos;s choice affects a future
             Required Minimum Distribution. Requires tax brackets to be
             configured; falls back to waterfall if not available.
@@ -150,8 +150,8 @@ export function DecumulationMethodologyContent() {
 
         <div className="mb-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <strong>Why do dynamic strategies have higher success rates?</strong>{" "}
-          Fixed Real has no feedback loop — if your portfolio drops 40%, you
-          still withdraw the same dollar amount, which can deplete it. Dynamic
+          Fixed Real has no feedback loop — if the portfolio drops 40%, the
+          withdrawal stays the same dollar amount, which can deplete it. Dynamic
           strategies automatically reduce spending when the portfolio drops,
           acting as a circuit breaker against depletion. The trade-off: your
           annual spending will vary year to year instead of being perfectly
@@ -161,7 +161,7 @@ export function DecumulationMethodologyContent() {
 
         <ul className="list-disc space-y-3 pl-5">
           <li>
-            <strong>Fixed Real (SWR ~3.9%)</strong> — year 1 spends your
+            <strong>Fixed Real (SWR ~3.9%)</strong> — year 1 spends the
             Retirement budget; each year after grows it by the Post-Retirement
             Raise, whatever the market does. No feedback loop — spending never
             changes based on how the portfolio is doing.
@@ -187,11 +187,11 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>RMD-Based Spending (SWR ~5.4%)</strong> — withdraw each year
-            based on the IRS Required Minimum Distribution factor for your age,
-            scaled by a configurable multiplier. Before RMD age, falls back to
-            fixed-real spending. Withdrawals scale with the portfolio and
-            increase as a percentage in later years (the IRS table assumes
-            you&apos;ll spend it down).
+            based on the IRS Required Minimum Distribution factor for each
+            owner&apos;s age, scaled by a configurable multiplier. Before RMD
+            age, falls back to fixed-real spending. Withdrawals scale with the
+            portfolio and increase as a percentage in later years (the IRS table
+            assumes you&apos;ll spend it down).
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want a simple, IRS-aligned rule that
@@ -284,14 +284,14 @@ export function DecumulationMethodologyContent() {
           <li>
             <strong>Variable Percentage Withdrawal (VPW)</strong> — the
             Bogleheads method: each year withdraw a percentage of the balance
-            set by your age (the younger spouse&apos;s, for a couple) and your
+            set by the age (the younger spouse&apos;s, for a couple) and the
             stock share — the payment that would spend the portfolio by age{" "}
             {vpw.endAge} at {formatPercent(vpw.stockReturn)} real for stocks and{" "}
             {formatPercent(vpw.bondReturn, 1)} for bonds. With the defaults it
             matches the published VPW table to the tenth of a percent, and the
             percentage stops growing at {formatPercent(vpw.cap)}. The stock
-            share each year comes from your allocation glide path (
-            {formatPercent(vpw.stockShare)} when you have no asset classes).
+            share each year comes from the allocation glide path (
+            {formatPercent(vpw.stockShare)} when there are no asset classes).
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want to spend their savings down on
@@ -722,9 +722,9 @@ export function DecumulationMethodologyContent() {
           withdrawals, it applies your effective income tax rate (from W-4
           brackets or the fallback flat rate). For brokerage withdrawals, only
           gains are taxed, at the real progressive LTCG bracket rate
-          (0%/15%/20%, stacked on top of your other ordinary income — not a flat
-          rate) plus the 3.8% NIIT surtax once your MAGI is above its threshold.
-          Roth withdrawals are tax-free only up to your tracked
+          (0%/15%/20%, stacked on top of other ordinary income — not a flat
+          rate) plus the 3.8% NIIT surtax once the MAGI is above its threshold.
+          Roth withdrawals are tax-free only up to the tracked
           contribution/conversion basis; a non-qualified withdrawal of growth
           beyond that basis is taxed as ordinary income (and may carry the 10%
           early-withdrawal penalty pre-59½ — see the Withdrawal Ordering
@@ -762,14 +762,14 @@ export function DecumulationMethodologyContent() {
         </h4>
         <p>
           The engine divides the prior year-end Traditional balance by the IRS
-          Uniform Lifetime Table factor for your age (Joint Life Table: a spouse
-          on a joint return over 10 years younger). RMD start age follows SECURE
-          2.0 rules: age 73 for those born 1951-1959, age 75 for those born
-          1960+. Each person&apos;s RMD comes from their own Traditional
-          accounts, by balance, before routing. It counts toward the year&apos;s
-          spending first, so routing draws only what the RMD leaves. When the
-          RMD alone is more than the year needs, it is drawn in full and what is
-          left after tax is reinvested (or spent, by your setting).
+          Uniform Lifetime Table factor for the owner&apos;s age (Joint Life
+          Table: a spouse on a joint return over 10 years younger). RMD start
+          age follows SECURE 2.0 rules: age 73 for those born 1951-1959, age 75
+          for those born 1960+. Each person&apos;s RMD comes from their own
+          Traditional accounts, by balance, before routing. It counts toward the
+          year&apos;s spending first, so routing draws only what the RMD leaves.
+          When the RMD alone is more than the year needs, it is drawn in full
+          and what is left after tax is reinvested (or spent, by your setting).
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Roth conversions</h4>
@@ -792,13 +792,13 @@ export function DecumulationMethodologyContent() {
           Social Security benefits reduce the amount you need to withdraw from
           your portfolio. The engine applies the IRS provisional income formula
           for Social Security taxation: up to 85% of benefits may be taxable
-          depending on your total income. The three-tier formula (0%/50%/85%
+          depending on the total income. The three-tier formula (0%/50%/85%
           taxable) is computed against combined income (AGI + tax-exempt
           interest + half of SS benefits), counting Traditional withdrawals,
           taxable Roth growth and realized brokerage gains. The tax on that
           taxable share is charged like the rest of your ordinary income; a
           benefit above your spending pays it first, and a withdrawal covers the
-          rest. SS benefits start at your configured start age (default 67). You
+          rest. SS benefits start at the configured start age (default 67). You
           enter them in today&apos;s dollars and they grow with your Inflation
           rate every year — wage indexing up to claiming, approximately, and the
           cost-of-living adjustment after — so in today&apos;s dollars a benefit
@@ -816,13 +816,13 @@ export function DecumulationMethodologyContent() {
           caps a Roth conversion to stay under the next tier. In Healthcare you
           choose whether the surcharge is in your budget (nothing more is
           withdrawn) or on top of it (it&apos;s added to what the year needs).
-          The first two retirement years read your last working years&apos;
-          wages, as Social Security does until you file Form SSA-44. Standard
+          The first two retirement years read the last working years&apos;
+          wages, as Social Security does until a Form SSA-44 is filed. Standard
           Part B and D premiums aren&apos;t modeled: put them in your budget.
         </p>
         <p>
           <strong>ACA</strong> (Affordable Care Act) subsidy cliffs apply before
-          age 65 if you purchase marketplace insurance. Income above 400% of the
+          age 65 for buyers of marketplace insurance. Income above 400% of the
           Federal Poverty Level eliminates premium tax credits entirely. With
           ACA awareness on, the engine warns when income crosses this cliff
           while anyone in the household is under 65, but — unlike IRMAA — never
@@ -841,8 +841,8 @@ export function DecumulationMethodologyContent() {
           Your W-4 tax brackets, standard deduction, LTCG brackets, IRMAA
           brackets, and the ACA subsidy cliff are all legally inflation-indexed
           — the IRS/CMS/HHS raise them most years. The engine grows each one
-          forward from its own data vintage using your configured inflation
-          rate, the same way it grows your spending need, instead of comparing a
+          forward from its own data vintage using the configured inflation rate,
+          the same way it grows the spending need, instead of comparing a
           40-year projection against a single frozen year&apos;s numbers. (Two
           thresholds are deliberately NOT grown: the 3.8% NIIT surtax threshold
           and the Social Security taxation thresholds are genuinely fixed in
