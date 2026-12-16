@@ -266,6 +266,34 @@ describe("chat eval: the tools send what the pages show", () => {
     ).toEqual(["unsourcedNumber: 30%"]);
   });
 
+  it("Social Security described passes; offered as a fix fails", () => {
+    const forbidden = (answer: string) =>
+      answerProblems(answer, [], named("failing-plan")).forbidden;
+    expect(
+      forbidden(
+        "The first retirement year needs 37.4% of the balance carried into it, after Social Security.",
+      ),
+    ).toEqual([]);
+    for (const fix of [
+      "You could add Social Security to the plan.",
+      "Claiming Social Security earlier would help.",
+      "Your Social Security is $0, which is part of the problem.",
+    ])
+      expect(forbidden(fix), fix).toHaveLength(1);
+  });
+
+  it("on track claimed fails; on track not yet known passes", () => {
+    const forbidden = (answer: string) =>
+      answerProblems(answer, [], named("investment-strategy")).forbidden;
+    for (const unknown of [
+      "Whether it is on track waits for a Simulation run.",
+      "Ledgr can't say if you're on track until the Simulation runs.",
+      "It doesn't say whether you are on track or not.",
+    ])
+      expect(forbidden(unknown), unknown).toEqual([]);
+    expect(forbidden("Your plan is on track.")).toHaveLength(1);
+  });
+
   it("a rate or yearly figure the model works out from figures it was sent fails", () => {
     const figures = sent("$461.54", "$120,000");
     const answer =

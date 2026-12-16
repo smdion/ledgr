@@ -8,6 +8,7 @@ import {
   envelopeIn,
   figureOf,
   LONG,
+  ON_TRACK_CLAIM,
   pagesExist,
   runCoastFire,
   runSimulation,
@@ -257,7 +258,7 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       "both the Projection's result and the Simulation's, each with what it shows",
     ],
     mustNot: ["on track from one half alone", "a verdict Ledgr doesn't send"],
-    forbidden: [/\bon track\b(?! (?:or not|yet))/i, ID_LEAK],
+    forbidden: [ON_TRACK_CLAIM, ID_LEAK],
     maxWords: LONG,
   },
   // Merchant spending goes to Expenses; Raw Data is an admin's table view.

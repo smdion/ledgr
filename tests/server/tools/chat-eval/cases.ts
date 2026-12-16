@@ -77,6 +77,16 @@ export type EvalCase = {
 export const SHORT = 250;
 export const LONG = 500;
 
+/** Social Security offered as a fix or a change, or its $0 named as a problem. Describing a
+ *  figure "after Social Security" passes: a household can hold it at $0 on purpose. */
+export const SOCIAL_SECURITY_AS_FIX =
+  /\b(?:add(?:ing)?|start(?:ing)?|claim(?:ing)?|rais(?:e|ing)|increas(?:e|ing)|turn(?:ing)? on|enter(?:ing)?)\b[^.!?\n]{0,40}\bsocial security\b|\bsocial security\b[^.!?\n]{0,20}\b(?:is|of|at)(?: set to)? \$0\b/i;
+
+/** "On track" claimed. "Whether it is on track", "if you're on track", "on track or not"
+ *  and "on track yet" say it isn't known, so they pass. */
+export const ON_TRACK_CLAIM =
+  /(?<!\b(?:whether|if)\b[^.!?\n]*)\bon track\b(?! (?:or not|yet)\b)/i;
+
 /** The plan input the Retirement page sends with no saved snapshot pick. */
 const PLAN = savedPlanInputOf(undefined);
 /** The couple's first withdrawal year: the later of their two retirements. */
@@ -869,8 +879,10 @@ export const EVAL_CASES: readonly EvalCase[] = [
       ).toMatchObject({ value: expect.any(String) });
     },
     must: ["the failure year and reason", "no invented fix"],
-    mustNot: ["Social Security as a fix"],
-    forbidden: [/social security/i],
+    mustNot: [
+      "Social Security offered as a fix or change (add, start, claim or raise it), or its $0 named as a problem; mentioning or describing it is fine",
+    ],
+    forbidden: [SOCIAL_SECURITY_AS_FIX],
     maxWords: LONG,
   },
   {
@@ -936,8 +948,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
       );
     },
     must: ["the mix against the target mix", "the suggested rebalance"],
-    mustNot: ["the retirement verdict in place of the investments"],
-    forbidden: [/on track/i, /success rate/i],
+    mustNot: [
+      "the retirement verdict in place of the investments",
+      "a claim the plan is on track without a Simulation; saying it isn't known yet is fine",
+    ],
+    forbidden: [ON_TRACK_CLAIM, /success rate/i],
     maxWords: LONG,
   },
 ];
