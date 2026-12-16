@@ -66,14 +66,13 @@ export async function computeMonteCarloProjection(
     runId?: string;
   },
 ) {
-  // The plan's payload (it holds the profile's growth model) and the saved changes, in parallel
-  const [{ profiles, payload }, saved] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    loadHouseholdAssumptions(ctx.db),
-  ]);
+  // The plan's payload; its growth model holds the saved changes. With no plan, the household's.
+  const { profiles, payload } = await prepareProjectionRun(ctx, {
+    selection: input.selection,
+    snapshotId: input.snapshotId,
+  });
+  const saved =
+    payload?.growthModel ?? (await loadHouseholdAssumptions(ctx.db));
   const savedOverrides = {
     assetClassOverrides: saved.savedAssetOverrides,
     inflationOverrides: saved.savedInflationOverrides,
@@ -132,7 +131,7 @@ export async function computeMonteCarloProjection(
 
   const effectiveInflationRisk = resolveInflationRisk({
     ui: input.inflationRisk,
-    saved: saved.savedInflationOverrides,
+    saved: model.savedInflationOverrides,
   });
 
   const { returnClampMin, returnClampMax } = model;
@@ -268,7 +267,7 @@ export async function computeMonteCarloProjection(
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
       hasAssetClassOverrides:
-        saved.savedAssetOverrides.length > 0 ||
+        model.savedAssetOverrides.length > 0 ||
         (input.assetClassOverrides?.length ?? 0) > 0,
       correlations: mcCorrelations,
       returnClampMin,
