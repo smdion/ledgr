@@ -157,9 +157,6 @@ export const systemGlidePathSchema = z.object({
 });
 export type SystemGlidePath = z.infer<typeof systemGlidePathSchema>;
 
-/** All three, in display order (Aggressive, Moderate, Conservative). */
-export const systemGlidePathListSchema = z.array(systemGlidePathSchema);
-
 /** Input of systemGlidePaths.save: edits every profile on the path. */
 export const saveSystemGlidePathInputSchema = z.object({
   key: systemGlidePathKeySchema,
