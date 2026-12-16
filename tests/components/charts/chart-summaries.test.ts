@@ -167,7 +167,7 @@ describe("chart summaries", () => {
         key,
       ).text,
     ).toBe(
-      "Target mix by age, Age 25 to Age 95. Age 95: US stocks 30%; Bonds 70%; Vanguard target-date stocks 30%.",
+      "Glide path by age, Age 25 to Age 95. Age 95: US stocks 30%; Bonds 70%; Vanguard target-date stocks 30%.",
     );
   });
 
