@@ -19,7 +19,7 @@ export const ASSET_MIX_MEANINGS = {
     label: "Target from",
     means:
       "The active Retirement Profile's glide path, by its name: the mix by age the target is read from, at the primary person's age. The Simulation runs on the same glide path.",
-    glossary: "Target mix",
+    glossary: "Glide path",
     calculation: ROW,
   },
   glidePathUsable: {
@@ -99,7 +99,7 @@ export const ASSET_MIX_MEANINGS = {
     label: "Target",
     means:
       "The target share for the row's asset class at the primary person's age today. A row with no target of its own has no Target.",
-    glossary: "Target mix",
+    glossary: "Glide path",
     calculation: ROW,
   },
   rowDrift: {

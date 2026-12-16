@@ -97,10 +97,10 @@ function missingOf(verdict: AssetMixVerdict): Missing<LedgrText>[] {
     return [
       {
         key: "targetMix",
-        label: ledgr("Target mix"),
+        label: ledgr("Glide path"),
         status: "notSetUp",
         says: ledgr(VERDICT_SAYS.noTarget),
-        enterOn: where("Retirement", "Simulation Assumptions"),
+        enterOn: where("Retirement", "Growth and glide path"),
       },
     ];
   if (verdict === "notEnoughKnown")
