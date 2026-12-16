@@ -36,7 +36,8 @@ function readingOf(envelope: Envelope): CitableReading[] {
   return [
     {
       reading: envelope.topic,
-      answers: envelope.answers.map(({ leads, figures }) => ({
+      answers: envelope.answers.map(({ basis, leads, figures }) => ({
+        basis,
         leads,
         figures,
       })),

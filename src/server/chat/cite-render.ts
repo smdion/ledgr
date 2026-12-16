@@ -4,7 +4,7 @@
 import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { formatDate } from "@/lib/utils/format";
 import { planYearOf, type PlanYear } from "@/lib/utils/plan-year";
-import type { Figure } from "@/server/readings/envelope";
+import type { Basis, Figure } from "@/server/readings/envelope";
 
 /** A figure the model can cite: its page string, its page's rounding, and what its first
  *  mention adds. */
@@ -70,7 +70,7 @@ export const withDollars = (
 /** A reading's answers by figure id; the leading one is cited first. */
 export type CitableReading = {
   reading: string;
-  answers: { leads: boolean; figures: string[] }[];
+  answers: { basis: Basis; leads: boolean; figures: string[] }[];
   /** The page's sentence, figures cited as in an answer. */
   pageSays?: { template: string; figures: string[] };
   shownOn: { page: string; card: string };

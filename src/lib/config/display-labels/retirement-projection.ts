@@ -173,6 +173,13 @@ export function spendingRaiseText(
 export const FIXED_RETURN_PLAN = "Fixed-return plan";
 export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
 
+/** The answers a reading weighs, by basis, as the chat's fixed answer names them beside a
+ *  label the two share ("End Balance (Simulation)"). */
+export const ANSWER_NAMES: Readonly<Partial<Record<string, string>>> = {
+  fixedReturns: FIXED_RETURN_PLAN,
+  simulation: "Simulation",
+};
+
 /** Where each example run ends among the Simulation's runs: the year box's names and the
  *  Example runs help both read these. */
 const RUN_ENDS = {

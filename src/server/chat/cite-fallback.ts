@@ -1,5 +1,6 @@
 /** The chat's fixed answer when a regenerated answer fails the check too: Ledgr's own page
  *  sentences and figures, each written by the same renderer as a cited answer. */
+import { ANSWER_NAMES } from "@/lib/config/display-labels";
 import { FIGURE_TOKEN } from "@/server/readings/envelope";
 import {
   newMentioned,
@@ -42,7 +43,7 @@ export function fallbackAnswer(
       byId,
       mentioned,
     );
-  // What a sentence or figure says before its first mention adds ages or dollars.
+  // What a sentence or figure says before the renderer adds ages or dollars.
   const written = new Set<string>();
   const firstTime = (plain: string) => {
     if (written.has(plain)) return false;
@@ -80,11 +81,19 @@ export function fallbackAnswer(
         : sentence
           ? []
           : lead;
+    // A call that weighs more than one answer names each figure's, as its card does.
+    const weighs = new Set(r.answers.map((a) => a.basis)).size > 1;
+    const answerOf = (id: string) => {
+      const basis = r.answers.find((a) => a.figures.includes(id))?.basis;
+      return weighs && basis ? ANSWER_NAMES[basis] : undefined;
+    };
     const figures = listed.flatMap((id) => {
       // A fallback never throws: an id the context lacks is left out.
       const figure = byId.get(id);
       if (!figure) return [];
-      const which = figure.of ? ` (${figure.of.join(", ")})` : "";
+      const answer = answerOf(id);
+      const names = [...(figure.of ?? []), ...(answer ? [answer] : [])];
+      const which = names.length > 0 ? ` (${names.join(", ")})` : "";
       const where = whereOf(figure.shownOn ?? r.shownOn);
       // Keyed by its call: the same figure in another year's call is new.
       const said = `${figure.key}${which} ${figure.display} ${where}`;

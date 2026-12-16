@@ -2,6 +2,7 @@
  *  cite-scan.ts): cites rendered as the pages write them, and every number the model
  *  writes itself judged, whole or streamed. Names and amounts are made up. */
 import { describe, it, expect } from "vitest";
+import type { Dollars } from "@/lib/pure/readings/reading-state";
 import { planYear } from "@/lib/utils/plan-year";
 import {
   checkAnswer,
@@ -64,8 +65,8 @@ const CONTEXT: CiteContext = {
     {
       reading: "coastFire",
       answers: [
-        { leads: true, figures: ["f3"] },
-        { leads: false, figures: ["f2"] },
+        { basis: "simulation", leads: true, figures: ["f3"] },
+        { basis: "fixedReturns", leads: false, figures: ["f2"] },
       ],
       pageSays: {
         template: "Contributions could stop in {f3}.",
@@ -297,12 +298,16 @@ describe("rendering", () => {
         readings: [
           {
             reading: "coastFire",
-            answers: [{ leads: true, figures: ["f3", "f20"] }],
+            answers: [
+              { basis: "general", leads: true, figures: ["f3", "f20"] },
+            ],
             shownOn: { page: "Retirement", card: "Coast FIRE" },
           },
           {
             reading: "coastFire",
-            answers: [{ leads: true, figures: ["f3", "f21"] }],
+            answers: [
+              { basis: "general", leads: true, figures: ["f3", "f21"] },
+            ],
             shownOn: { page: "Retirement", card: "Coast FIRE" },
           },
         ],
@@ -434,8 +439,8 @@ describe("the lead check", () => {
         {
           ...CONTEXT.readings[0]!,
           answers: [
-            { leads: true, figures: ["f3", "f4"] },
-            { leads: false, figures: ["f2"] },
+            { basis: "simulation", leads: true, figures: ["f3", "f4"] },
+            { basis: "fixedReturns", leads: false, figures: ["f2"] },
           ],
           pageSays: { template: "Your savings rate is {f4}.", figures: ["f4"] },
         },
@@ -458,8 +463,8 @@ describe("the lead check", () => {
         {
           ...coastFire,
           answers: [
-            { leads: true, figures: ["f5"] },
-            { leads: false, figures: ["f6"] },
+            { basis: "simulation", leads: true, figures: ["f5"] },
+            { basis: "fixedReturns", leads: false, figures: ["f6"] },
           ],
           pageSays: { template: "It succeeds in {f5}.", figures: ["f5"] },
         },
@@ -645,8 +650,8 @@ describe("failure output", () => {
         {
           reading: "withdrawal",
           answers: [
-            { leads: true, figures: ["f8"] },
-            { leads: false, figures: ["f9"] },
+            { basis: "simulation", leads: true, figures: ["f8"] },
+            { basis: "fixedReturns", leads: false, figures: ["f9"] },
           ],
           shownOn: { page: "Dashboard", card: "Retirement" },
         },
@@ -655,9 +660,44 @@ describe("failure output", () => {
     const said = fallbackAnswer(context);
     expect(said).toBe(
       "I couldn't check my answer against Ledgr's figures, so here is what Ledgr shows:\n\n" +
-        "Withdrawal: $52,000 in today's dollars (Dashboard, Retirement)",
+        "Withdrawal (Simulation): $52,000 in today's dollars (Dashboard, Retirement)",
     );
     expect(said).not.toMatch(/no page sentence/);
+  });
+
+  it("names each line's answer and dollars where a label is shared across answers", () => {
+    const end = (n: number, display: string, dollars: Dollars) => ({
+      id: `f${n}`,
+      key: "nestEgg.endBalance",
+      label: "End Balance",
+      display,
+      dollars,
+    });
+    const context: CiteContext = {
+      ...CONTEXT,
+      figures: [
+        end(50, "$820,809.44", { today: true }),
+        end(51, "$796,603.54", { today: true }),
+        end(52, "$3,022,254.01", { yearOf: 2079 }),
+      ],
+      readings: [
+        {
+          reading: "nestEgg",
+          answers: [
+            { basis: "simulation", leads: true, figures: ["f50"] },
+            { basis: "fixedReturns", leads: false, figures: ["f51", "f52"] },
+          ],
+          shownOn: { page: "Retirement", card: "End Balance" },
+        },
+      ],
+    };
+    expect(
+      fallbackAnswer(context, ["f50", "f51", "f52"]).split("\n\n").slice(1),
+    ).toEqual([
+      "End Balance (Simulation): $820,809.44 in today's dollars (Retirement, End Balance)",
+      "End Balance (Fixed-return plan): $796,603.54 in today's dollars (Retirement, End Balance)",
+      "End Balance (Fixed-return plan): $3,022,254.01 in 2079 dollars (Retirement, End Balance)",
+    ]);
   });
 
   it("names which item each line is, writes a repeated page once, and counts what it leaves out", () => {
@@ -676,6 +716,7 @@ describe("failure output", () => {
           reading: "budget",
           answers: [
             {
+              basis: "budget",
               leads: true,
               figures: Array.from({ length: 8 }, (_, i) => `f1${i + 1}`),
             },
@@ -713,18 +754,18 @@ describe("failure output", () => {
     readings: [
       {
         reading: "paycheck",
-        answers: [{ leads: true, figures: ["f8", "f9"] }],
+        answers: [{ basis: "general", leads: true, figures: ["f8", "f9"] }],
         shownOn: { page: "Taxes this year", card: "Projected tax" },
       },
       {
         reading: "nestEgg",
-        answers: [{ leads: true, figures: ["f10", "f13"] }],
+        answers: [{ basis: "general", leads: true, figures: ["f10", "f13"] }],
         shownOn: { page: "Retirement", card: "Nest Egg" },
       },
       ...CONTEXT.readings,
       {
         reading: "nestEgg",
-        answers: [{ leads: true, figures: ["f11", "f12"] }],
+        answers: [{ basis: "general", leads: true, figures: ["f11", "f12"] }],
         shownOn: { page: "Retirement", card: "Nest Egg" },
       },
     ],
@@ -770,9 +811,11 @@ describe("failure output", () => {
       },
       { id: `f${n + 1}`, key: "year.end", label: "End balance", ...MONEY },
     ];
-    const call = (n: number) => ({
+    const call = (n: number): CiteContext["readings"][number] => ({
       reading: "year",
-      answers: [{ leads: true, figures: [`f${n}`, `f${n + 1}`] }],
+      answers: [
+        { basis: "setting", leads: true, figures: [`f${n}`, `f${n + 1}`] },
+      ],
       shownOn: { page: "Retirement", card: "Year" },
     });
     // No page sentence, as the year reading sends once the Simulation has run.
@@ -820,6 +863,7 @@ describe("failure output", () => {
           reading: "savings",
           answers: [
             {
+              basis: "recorded",
               leads: true,
               figures: Array.from({ length: 7 }, (_, i) => `f2${i + 1}`),
             },
@@ -828,7 +872,7 @@ describe("failure output", () => {
         },
         {
           reading: "emergencyFund",
-          answers: [{ leads: true, figures: ["f28"] }],
+          answers: [{ basis: "general", leads: true, figures: ["f28"] }],
           shownOn: { page: "Savings", card: "Emergency fund" },
         },
       ],
