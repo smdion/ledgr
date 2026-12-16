@@ -31,6 +31,7 @@ let currentRole: "admin" | "viewer" = "admin";
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
   isAdmin: (u: { role: string }) => u.role === "admin",
+  hasPermission: (u: { role: string }) => u.role === "admin",
 }));
 
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
@@ -288,6 +289,46 @@ describe("RetirementProfileTab smoke", () => {
     }
     // Values remain visible — read-only, not hidden.
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+
+  it("holds the profile's growth card: its glide path pick and growth choice, editable by permission", async () => {
+    setQuery("growthModel.get", {
+      retirementProfileId: 1,
+      glidePath: "custom",
+      growth: "table",
+      assetClasses: [],
+      rows: [],
+      customRows: [],
+      mixIssue: "none",
+      rates: {
+        source: "table",
+        shape: "step",
+        now: { table: "0.07", mix: null },
+        points: [],
+      },
+      notes: [],
+      revision: "r",
+    });
+    setQuery("growthModel.getSetAside", {
+      setAside: [],
+      notes: [],
+      revision: "r1",
+    });
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const { unmount } = render(<RetirementProfileTab />);
+    const card = screen.getByRole("region", {
+      name: "Growth and glide path",
+    });
+    const pick = within(card).getByRole("radiogroup", { name: "Glide path" });
+    expect(within(pick).getByRole("radio", { name: "Custom" })).toBeEnabled();
+    expect(within(card).getByText("Custom glide path")).toBeInTheDocument();
+    unmount();
+    currentRole = "viewer";
+    render(<RetirementProfileTab />);
+    const viewerPick = screen.getByRole("radiogroup", { name: "Glide path" });
+    const custom = within(viewerPick).getByRole("radio", { name: "Custom" });
+    expect(custom).toBeDisabled();
   });
 });
 

@@ -23,8 +23,8 @@ export type ProfileGrowthCardProps = {
   onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
 
-/** Retirement's card for the active profile's own choices: its glide path (one of the three,
- *  or Custom with its own mix) and what it grows at. The system items are edited in Settings. */
+/** A Retirement profile's card for its own choices: its glide path (one of the three, or Custom
+ *  with its own mix) and what it grows at. The system items are edited in Settings. */
 export function ProfileGrowthCard({
   model,
   settingsHref,

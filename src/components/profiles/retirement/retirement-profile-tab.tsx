@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Retirement Profile tab panel (the Budget page's "Projection Assumptions" card). Runs its own
- * `getProjectionMetadata` query and writes via `retirementSettings.upsert`; the Retirement budget
- * is written to the viewed profile through `retirementProfiles.update`. Edits are admin-only.
+ * Retirement Profile tab panel ("Projection Assumptions"): writes via `retirementSettings.upsert`
+ * and, for the Retirement budget, `retirementProfiles.update`. Edits are admin-only, but the
+ * growth card's, which follow the growth model's procedures.
  */
 
 import { useMemo, useCallback, useRef } from "react";
@@ -27,6 +27,7 @@ import { TaxesSection } from "@/components/retirement/sections/taxes";
 import { HealthcareSection } from "@/components/retirement/sections/healthcare";
 import { RmdHandlingSection } from "@/components/retirement/sections/rmd-handling";
 import { GlidePathSection } from "@/components/retirement/sections/glide-path";
+import { ProfileGrowth } from "@/components/growth/profile-growth";
 import { TimelineSection } from "@/components/retirement/sections/timeline";
 import { IncomeSection } from "@/components/retirement/sections/income";
 import { StrategyParamsSection } from "@/components/retirement/sections/strategy-params";
@@ -131,36 +132,31 @@ export function RetirementProfileTab({
     }, 1000);
   }, []);
 
+  const afterPersonWrite = {
+    onSuccess: () => {
+      utils.retirement.invalidate();
+      utils.projection.invalidate();
+      notifyRecalcQueued();
+    },
+  };
   // Retirement Age, Rule of 55, Projection Through, SS Start Age and SS Benefit
   // live in `retirement_profile_people`, so they write through these two
   // mutations (routers/retirement/profile-people.ts), not retirementSettings.upsert.
   const upsertProfilePerson =
-    trpc.retirement.retirementProfilePeople.upsertPerson.useMutation({
-      onSuccess: () => {
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        notifyRecalcQueued();
-      },
-    });
+    trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(
+      afterPersonWrite,
+    );
   const upsertProfileHouseholdFields =
-    trpc.retirement.retirementProfilePeople.upsertHouseholdFields.useMutation({
-      onSuccess: () => {
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        notifyRecalcQueued();
-      },
-    });
+    trpc.retirement.retirementProfilePeople.upsertHouseholdFields.useMutation(
+      afterPersonWrite,
+    );
 
   // Per-person "Pre-Retirement Raise". Writes only the per-person raise rate
   // for one (profile, person).
   const upsertPersonRaiseRate =
-    trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation({
-      onSuccess: () => {
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        notifyRecalcQueued();
-      },
-    });
+    trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation(
+      afterPersonWrite,
+    );
 
   const retirementBudget = useRetirementBudget(data, notifyRecalcQueued);
 
@@ -437,6 +433,9 @@ export function RetirementProfileTab({
               isEditable={admin}
             />
 
+            {settings.profileId != null && (
+              <ProfileGrowth retirementProfileId={settings.profileId} />
+            )}
             <GlidePathSection returnRateSummary={returnRateSummary} />
           </>
         </div>

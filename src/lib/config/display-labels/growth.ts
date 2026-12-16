@@ -1,5 +1,5 @@
 // The growth model's notes to the household after the move to one glide path, and why a mix
-// set aside then can't be used today. Read by the Retirement growth card.
+// set aside then can't be used today. Read by the Retirement profile's growth card.
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "./retirement-projection";
 

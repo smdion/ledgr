@@ -44,7 +44,7 @@ const WithdrawalComparisonCard = dynamic(
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
-import { ProfileGrowth } from "@/components/growth/profile-growth";
+import { ProfileGrowthLine } from "@/components/growth/profile-growth-line";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
 import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
 
@@ -61,19 +61,14 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   );
 }
 
-/** The assumptions band, then the active profile's growth card (none while no profile is
+/** The assumptions band, then the active profile's growth line (none while no profile is
  *  chosen). */
 function ProfileBand(props: ComponentProps<typeof AssumptionsBand>) {
   const profile = props.profiles.find((p) => p.id === props.activeProfileId);
   return (
     <>
       <AssumptionsBand {...props} />
-      {profile && (
-        <ProfileGrowth
-          retirementProfileId={profile.id}
-          profileName={profile.name}
-        />
-      )}
+      {profile && <ProfileGrowthLine retirementProfileId={profile.id} />}
     </>
   );
 }

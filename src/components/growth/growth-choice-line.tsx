@@ -7,7 +7,7 @@ import { GROWTH_CHOICE_LABELS } from "@/lib/config/display-labels/simulation";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 
 /** One read-only line naming a profile's glide path and growth choice, with an Edit link to
- *  the Retirement card that sets them: "Moderate glide path · fixed rates". */
+ *  the Retirement profile's growth card, which sets them: "Moderate glide path · fixed rates". */
 export function GrowthChoiceLine({
   retirementProfileId,
 }: {

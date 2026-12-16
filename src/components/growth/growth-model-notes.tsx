@@ -21,7 +21,8 @@ export function GrowthModelNotes({
   modelNotes: string[];
   admin: boolean;
   retirementProfileId: number;
-  profileName: string;
+  /** Null until the profile list loads; Use it waits for it. */
+  profileName: string | null;
   onUsed: () => Promise<unknown>;
 }) {
   const utils = trpc.useUtils();
@@ -93,7 +94,7 @@ export function GrowthModelNotes({
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={pending || !entry.canUse}
+                disabled={pending || !entry.canUse || profileName === null}
                 onClick={() =>
                   use.mutate({
                     index: entry.index,

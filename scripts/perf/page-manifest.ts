@@ -149,6 +149,8 @@ const BUDGET_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
       "projection.computeWithdrawalBracketOptimizer",
       "projection.computeSocialSecurityClaimingSweep",
       "settings.taxBrackets.list",
+      "growthModel.get",
+      "growthModel.getSetAside",
     ].map((path) => [path, PROFILE_TAB_READS]),
   ),
 };

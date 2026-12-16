@@ -8,19 +8,19 @@ import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
 import { ProfileGrowthCard } from "./profile-growth-card";
 import { GrowthModelNotes } from "./growth-model-notes";
 
-/** Retirement's growth card for one profile, read and saved through the growth model's
- *  procedures, with the notes the move to one glide path left. */
+/** A Retirement profile's growth card, read and saved through the growth model's procedures,
+ *  with the notes the move to one glide path left. */
 export function ProfileGrowth({
   retirementProfileId,
-  profileName,
 }: {
   retirementProfileId: number;
-  profileName: string;
 }) {
   const user = useUser();
   const utils = trpc.useUtils();
   const input = { retirementProfileId };
   const query = trpc.growthModel.get.useQuery(input);
+  const profiles = trpc.retirement.retirementProfiles.list.useQuery();
+  const profile = profiles.data?.find((p) => p.id === retirementProfileId);
   const afterWrite = () =>
     Promise.all([
       utils.growthModel.get.invalidate(),
@@ -57,7 +57,7 @@ export function ProfileGrowth({
         modelNotes={model.notes}
         admin={isAdmin(user)}
         retirementProfileId={retirementProfileId}
-        profileName={profileName}
+        profileName={profile?.name ?? null}
         onUsed={afterWrite}
       />
       {failed && (

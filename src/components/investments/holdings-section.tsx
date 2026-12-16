@@ -8,8 +8,7 @@
 import { FocusTarget } from "@/components/ui/focus-target";
 import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { useState } from "react";
-import Link from "next/link";
-import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
+import { GlidePathEditLink } from "@/components/growth/glide-path-edit-link";
 import { ChevronRight } from "lucide-react";
 import { BalancedColumns } from "@/components/ui/balanced-columns";
 import {
@@ -306,9 +305,7 @@ function AllocationCard({ data }: { data: Overview }) {
           : ""}
         . Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of
         your money whose mix is known.{" "}
-        <Link href={GROWTH_CARD_HREF} className="text-blue-600 hover:underline">
-          Edit the glide path
-        </Link>
+        <GlidePathEditLink glidePath={data.targetGlidePath.key} />
       </p>
       <div className="space-y-2">
         {mix.lines.map((c) =>
@@ -472,9 +469,7 @@ function GlidePathCard({ data }: { data: Overview }) {
         them (where the blues meet the green) with the dashed line:
         Vanguard&apos;s target-date stock share, shifted to your retirement age.
         Above the line, you hold more stock than Vanguard would; below it, less.{" "}
-        <Link href={GROWTH_CARD_HREF} className="text-blue-600 hover:underline">
-          Edit the glide path
-        </Link>
+        <GlidePathEditLink glidePath={data.targetGlidePath.key} />
       </p>
       <GlidePathChart
         path={data.glidePath}
