@@ -147,6 +147,7 @@ export const PAGE_CONTENTS = [
       "Contribution Profiles",
       "Savings Profiles",
       "Projection Assumptions",
+      "Growth and glide path",
       "Plans",
     ],
   },

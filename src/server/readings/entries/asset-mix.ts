@@ -116,7 +116,7 @@ function missingOf(
         label: ledgr("Glide path"),
         status: "notSetUp",
         says: ledgr(VERDICT_SAYS.noTarget),
-        enterOn: where("Retirement", "Growth and glide path"),
+        enterOn: where("Profiles", "Growth and glide path"),
       },
     ];
   if (verdict === "notEnoughKnown")
