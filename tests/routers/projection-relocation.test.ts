@@ -24,6 +24,7 @@ import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import { mortgageRouter } from "@/server/routers/mortgage";
 import { projectionRouter } from "@/server/routers/projection";
 
@@ -132,12 +133,12 @@ async function seedRelocationDataset(
 // ---------------------------------------------------------------------------
 
 describe("projection.relocation — computeRelocationFiProjection", () => {
-  it("no return rate: says to set one, instead of the engine throwing", async () => {
+  it("no return rate at today's age: says to set one, instead of the engine throwing", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const { currentProfileId, relocProfileId } =
         await seedRelocationDataset(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       const result = await caller.projection.computeRelocationFiProjection({
         currentProfileId,
         currentBudgetColumn: 0,

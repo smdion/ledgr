@@ -31,7 +31,10 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
-import { clearSimulationPresets } from "../helpers/db-harness";
+import {
+  clearSimulationPresets,
+  noGrowthRateToday,
+} from "../helpers/db-harness";
 import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
@@ -389,7 +392,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       const meta = await caller.projection.getProjectionMetadata({});
       expect(meta).not.toHaveProperty("notConfigured");
       expect(meta).toHaveProperty("settings");
@@ -402,7 +405,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(await caller.projection.computeStrategyComparison()).toEqual({
         strategies: [],
         activeStrategy: null,
@@ -2299,7 +2302,7 @@ describe("projection router — computeStressTest", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(await caller.projection.computeStressTest()).toEqual({
         plan: null,
         scenarios: [],

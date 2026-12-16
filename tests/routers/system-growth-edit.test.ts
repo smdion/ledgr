@@ -11,6 +11,7 @@ import {
 } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
+import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import {
   growthModelRouter,
   growthRatesRouter,
@@ -23,6 +24,8 @@ const createTestCaller = createTestCallerFor({
   growthRates: growthRatesRouter,
 });
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
+
+const RULE = { startAge: 20, startRate: 0.1, endRate: 0.055 };
 
 const mix = (age: number, stocks: number, s: number, b: number) => ({
   age,
@@ -111,12 +114,24 @@ describe("system glide paths and growth rates, on two classes of the household's
     ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
   });
 
-  it("the fixed-rate table names its source, collapses repeats, refuses a stale tab and resets whole", async () => {
+  it("the fixed rates start on the rule, a typed table collapses repeats, refuses a stale tab and Reset returns to the rule", async () => {
     const before = await ctx.caller.growthRates.get();
-    expect(before.source).toEqual({
+    expect(before.source).toBe("rule");
+    expect(before.rule).toEqual({
       name: "Money Guy Wealth Multiplier",
       url: "https://moneyguy.com/tool/wealth-multiplier/",
+      startAge: 20,
+      startRate: "0.100000",
+      endRate: "0.055000",
     });
+    expect(before.line).toEqual(
+      before.retirementAge === null
+        ? []
+        : ruleLine(RULE, before.retirementAge).map((b) => ({
+            age: b.age,
+            rate: b.rate.toFixed(6),
+          })),
+    );
     expect(before.usedBy).toBe(1);
     const saved = await ctx.caller.growthRates.save({
       rows: [
@@ -126,11 +141,11 @@ describe("system glide paths and growth rates, on two classes of the household's
       ],
       expectedRevision: before.revision,
     });
-    expect(saved.rows).toEqual([
+    expect(saved.line).toEqual([
       { age: 0, rate: "0.070000" },
       { age: 60, rate: "0.050000" },
     ]);
-    expect(saved.isShipped).toBe(false);
+    expect(saved.source).toBe("table");
     await expect(
       ctx.caller.growthRates.save({
         rows: [{ age: 0, rate: "0.06" }],
@@ -140,11 +155,9 @@ describe("system glide paths and growth rates, on two classes of the household's
     const reset = await ctx.caller.growthRates.reset({
       expectedRevision: saved.revision,
     });
-    expect(reset.rows).toEqual(reset.shippedRows);
-    expect(reset.isShipped).toBe(true);
-    expect(ctx.db.select().from(sqlite.returnRateTable).all()).toHaveLength(
-      reset.shippedRows.length,
-    );
+    expect(reset.source).toBe("rule");
+    expect(reset.line).toEqual(before.line);
+    expect(ctx.db.select().from(sqlite.returnRateTable).all()).toHaveLength(0);
   });
 
   it("household-wide writes need admin", async () => {

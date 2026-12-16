@@ -24,6 +24,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
@@ -96,7 +97,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
       ).toEqual({ result: null, notConfigured: "no_return_rate", notes: [] });

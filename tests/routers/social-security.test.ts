@@ -33,6 +33,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { sweepClaimingAges } from "@/lib/pure/retirement/social-security";
@@ -228,7 +229,7 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const { workerId } = await seedMfjPiaHousehold(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(
         await caller.projection.computeSocialSecurityClaimingSweep({
           personId: workerId,

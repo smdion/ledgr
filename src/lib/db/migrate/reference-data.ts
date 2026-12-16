@@ -26,11 +26,6 @@ import {
   SIMULATION_PRESETS_FILE,
   type SimulationPresetsFile,
 } from "./reference-reconcile-core";
-import {
-  readReturnRatesFile,
-  seedReturnRates,
-  seedReturnRatesSync,
-} from "./reference-return-rates";
 
 /** The tables the reference data writes (a test checks the shipped rows
  *  name only these). */
@@ -167,17 +162,6 @@ export async function seedShippedPresets(db: RawDb): Promise<number> {
   );
 }
 
-/** Seed the shipped growth rates into `db` when its return rate table is empty, in its own
- *  transaction; returns the rows inserted. */
-export async function seedShippedReturnRates(db: RawDb): Promise<number> {
-  const rates = readReturnRatesFile();
-  return inReferenceTransaction(
-    db,
-    (run) => seedReturnRatesSync(run, rates),
-    (run) => seedReturnRates(run, rates),
-  );
-}
-
 /** The newest community update an admin approved that this version can
  *  read, when it's newer than the shipped file (null otherwise). */
 export async function approvedCommunityFile(
@@ -195,7 +179,7 @@ export async function approvedCommunityFile(
 }
 
 /** Apply the tax data in one transaction (shipped file, then a newer approved community
- *  update), then the presets and the growth rates, each in its own when empty. Throws on failure. */
+ *  update), then the presets in their own when empty. Throws on failure. */
 export async function applyReferenceData(db: RawDb): Promise<void> {
   const file = readTaxDataFile();
   const community = await approvedCommunityFile(db, file.dataVersion);
@@ -204,7 +188,6 @@ export async function applyReferenceData(db: RawDb): Promise<void> {
     ...(community ? [{ file: community, mode: "community" as const }] : []),
   ]);
   await seedShippedPresets(db);
-  await seedShippedReturnRates(db);
 }
 
 /** Apply an approved community update (one transaction); returns the

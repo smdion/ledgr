@@ -128,15 +128,12 @@ describe("the growth-model tag through the real migrator (SQLite)", () => {
       { profile_id: 2, n: 4 },
     ],
     allocations: { n: 0 },
-    // The empty table got Money Guy's rates: 10% from age 0, 5.5% from 65.
-    rates: [
-      { age: 0, rate_of_return: "0.100000" },
-      { age: 65, rate_of_return: "0.055000" },
-    ],
-    rateCount: { n: 46 },
+    // The empty table stays empty: the profiles grow at the shipped rule.
+    rates: [],
+    rateCount: { n: 0 },
     merge: {
       setAside: [{ source: "benchmarks", readable: true, rows: BENCHMARKS }],
-      notes: [{ kind: "centrePreset" }, { kind: "ratesFilled" }],
+      notes: [{ kind: "centrePreset" }],
     },
     retired: [],
   };

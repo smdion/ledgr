@@ -68,19 +68,20 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
   });
   afterAll(() => cleanup());
 
-  it("gives the payload's first day, current age and last year for each profile", async () => {
+  it("gives the payload's first day, current age, retirement year and last year for each profile", async () => {
     const data = await fetchRetirementData(appDb, {});
     for (const id of [first, second]) {
       const payload = await buildEnginePayload(appDb, data, {
         asOf,
         retirementProfileId: id,
       });
-      const { asOfDate, currentAge, projectionEndYear } =
+      const { asOfDate, currentAge, projectionEndYear, retirementYear } =
         payload!.baseEngineInput;
       expect(await profilePlanAges(appDb, asOf, id)).toEqual({
         asOfDate,
         currentAge,
         projectionEndYear,
+        retirementYear,
       });
     }
     expect((await profilePlanAges(appDb, asOf, second))?.asOfDate).toEqual(

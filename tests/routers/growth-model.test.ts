@@ -331,15 +331,52 @@ describe("growth model", () => {
     expect(mixView.points[1]!.age).toBe(41);
   });
 
-  it("checks the fixed rates against the shipped rates at each plan age, never a glide path's", async () => {
+  it("checks a typed table against the rule's line for the plan's retirement age, never a glide path's", async () => {
     const onTable = await loadGrowthModel(ctx.rawDb, onModerate);
-    // 8% from 30 against Money Guy's 8.0% at 40 and 7.9% at 41.
+    // 8% from 30 against the rule retiring at 60: 10% − 20 × 0.1125 = 7.75% at 40.
     expect(growthAboveShipped(onTable, plan)).toEqual({
-      age: 41,
+      age: 40,
       rate: 0.08,
-      shipped: 0.079,
+      shipped: 0.0775,
       sourceName: "Money Guy Wealth Multiplier",
     });
+    // Retiring at 65 the rule is 8.0% at 40 and 7.9% at 41.
+    const at65 = { ...plan, retirementYear: 2051 };
+    expect(growthAboveShipped(onTable, at65)).toMatchObject({
+      age: 41,
+      shipped: 0.079,
+    });
     expect(growthAboveShipped({ ...onTable, growth: "mix" }, plan)).toBeNull();
+  });
+
+  it("an empty table grows at the rule's line, sliding to 5.5% at the plan's retirement age", async () => {
+    const onRule = {
+      ...(await loadGrowthModel(ctx.rawDb, onModerate)),
+      returnTable: [],
+    };
+    const rates = planGrowthRates(onRule, plan)!;
+    // Retiring at 60 (2046): 7.75% at 40, one row a year, 5.5% from 60.
+    expect(rates).toHaveLength(21);
+    expect(rates[0]).toEqual({ label: "Age 40", rate: 0.0775 });
+    expect(rates[10]).toEqual({ label: "Age 50", rate: 0.06625 });
+    expect(rates.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
+    // Retiring at 65 the same profile reads 8.0% today.
+    const at65 = { ...plan, retirementYear: 2051 };
+    expect(planGrowthRates(onRule, at65)![0]).toEqual({
+      label: "Age 40",
+      rate: 0.08,
+    });
+    // Already retired: the floor row, 5.5%.
+    const retired = { ...plan, retirementYear: 2020 };
+    expect(planGrowthRates(onRule, retired)).toEqual([
+      { label: "Age 34", rate: 0.055 },
+    ]);
+    expect(hasGrowthRate(onRule, plan)).toBe(true);
+    expect(growthAboveShipped(onRule, plan)).toBeNull();
+    expect(growthModelView(onRule, plan).rates).toMatchObject({
+      source: "table",
+      rateSource: "rule",
+      now: { table: "0.077500" },
+    });
   });
 });

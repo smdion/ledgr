@@ -86,6 +86,7 @@ describe("growth model contract", () => {
       mixIssue: "off_100",
       rates: {
         source: "table",
+        rateSource: "table",
         shape: "step",
         now: { table: null, mix: null },
         points: [{ age: 20, rate: "" }],

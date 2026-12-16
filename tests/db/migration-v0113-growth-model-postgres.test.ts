@@ -86,7 +86,7 @@ describe.skipIf(skipWithoutPostgres)(
     };
 
     /** An empty database migrated to just before the tag, holding one kind of install. A case
-     *  with no rate table holds a typed one, so the shipped rates add no note. */
+     *  with no rate table holds a typed one. */
     async function installBefore(c: Case) {
       await dropAllSchemas(client);
       installSchemaBefore(dir, TAG);
@@ -126,7 +126,11 @@ describe.skipIf(skipWithoutPostgres)(
         [RETIRED_AND_MERGE],
       );
       const merge = settings.rows.find((s) => s.key === "growth_model_merge");
+      const rates = await client.query<{ n: string }>(
+        "SELECT count(*) AS n FROM return_rate_table",
+      );
       return {
+        rates: Number(rates.rows[0]?.n),
         glidePaths: profiles.rows.map((p) => p.glide_path),
         copied: Object.fromEntries(
           own.rows.map((r) => [r.profile_id, Number(r.n)]),
@@ -137,6 +141,7 @@ describe.skipIf(skipWithoutPostgres)(
     }
 
     const expected = (c: Case) => ({
+      rates: c.ratesLeft ?? c.rates?.length ?? 1,
       glidePaths: c.glidePaths,
       copied: c.copied,
       keysLeft: c.keysLeft,

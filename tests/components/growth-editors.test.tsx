@@ -164,11 +164,17 @@ describe("GrowthRatesEditor", () => {
     render(
       <GrowthRatesEditor
         rates={{
-          rows: [{ age: 20, rate: "0.1" }],
-          shippedRows: [{ age: 20, rate: "0.1" }],
+          source: "rule",
+          line: [{ age: 20, rate: "0.1" }],
+          retirementAge: 60,
+          rule: {
+            name: "Wealth Multiplier",
+            url: "https://example.test/",
+            startAge: 20,
+            startRate: "0.100000",
+            endRate: "0.055000",
+          },
           usedBy: 1,
-          isShipped: true,
-          source: { name: "Wealth Multiplier", url: "https://example.test/" },
           revision: "r",
         }}
         editable

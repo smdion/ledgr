@@ -92,14 +92,15 @@ export const systemGlidePathsRouter = createTRPCRouter({
 });
 
 export const growthRatesRouter = createTRPCRouter({
-  /** The fixed-rate table, its shipped rows and their source, and the profiles on it. */
-  get: protectedProcedure.query(({ ctx }) => getGrowthRates(ctx.db)),
+  /** The fixed rates: the typed table, or the shipped rule with the active profile's line; the
+   *  rule's source, and the profiles on Fixed rates. */
+  get: protectedProcedure.query(({ ctx }) => getGrowthRates(ctx.db, ctx.scope)),
   /** Replaces the table for every profile on Fixed rates; a stale revision is a CONFLICT. */
   save: adminProcedure
     .input(saveGrowthRatesInputSchema)
-    .mutation(({ ctx, input }) => saveGrowthRates(ctx.db, input)),
-  /** Replaces the whole table with the shipped rates. */
+    .mutation(({ ctx, input }) => saveGrowthRates(ctx.db, ctx.scope, input)),
+  /** Empties the table: every profile on Fixed rates grows at the shipped rule. */
   reset: adminProcedure
     .input(resetGrowthRatesInputSchema)
-    .mutation(({ ctx, input }) => resetGrowthRates(ctx.db, input)),
+    .mutation(({ ctx, input }) => resetGrowthRates(ctx.db, ctx.scope, input)),
 });

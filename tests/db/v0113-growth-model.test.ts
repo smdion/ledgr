@@ -60,6 +60,10 @@ function expectConverted(t: Record<string, unknown[]>, c: Case) {
   // Every profile stays on the return table.
   for (const p of rows(t, "retirement_profiles"))
     expect(p["growth"] ?? "table").toBe("table");
+  if (c.rates)
+    expect(rows(t, "return_rate_table")).toHaveLength(
+      c.ratesLeft ?? c.rates.length,
+    );
 }
 
 describe("the growth-model tag", () => {
@@ -71,12 +75,8 @@ describe("the growth-model tag", () => {
     expect(tagConverters(TAG)).toEqual([GROWTH_MODEL_CONVERTER]);
     expect(GROWTH_MODEL_CONVERTER.runs).toBe("afterSql");
     expect(GROWTH_MODEL_CONVERTER.rowCounts).toEqual({
-      grows: [
-        "retirement_profile_glide_paths",
-        "app_settings",
-        "return_rate_table",
-      ],
-      shrinks: ["app_settings", "glide_path_allocations"],
+      grows: ["retirement_profile_glide_paths", "app_settings"],
+      shrinks: ["app_settings", "glide_path_allocations", "return_rate_table"],
     });
   });
 

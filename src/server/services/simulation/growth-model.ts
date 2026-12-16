@@ -10,6 +10,7 @@ import {
   DEFAULT_GROWTH_CHOICE,
   GROWTH_CHOICES,
   type GrowthChoice,
+  type GrowthRateSource,
 } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
@@ -17,8 +18,11 @@ import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   planEndAge,
+  planRetirementAge,
   type PlanAges,
+  type PlanYears,
 } from "@/lib/pure/household/household-timeline";
+import { ruleLine, type GrowthRule } from "@/lib/pure/simulation/growth-rule";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type {
@@ -37,6 +41,7 @@ import {
   firstAgeAboveShipped,
   returnRatesByAge,
   type GrowthAboveShipped,
+  type ReturnBand,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
@@ -89,8 +94,9 @@ export type GrowthModel = {
   inflationRisk: { stdDev: number };
   returnClampMin: number;
   returnClampMax: number;
-  /** The household's return % table, by age. */
+  /** The household's return % table, by age; empty: the shipped rule applies. */
   returnTable: { age: number; rate: number }[];
+  rule: GrowthRule;
   /** Why the Simulation can't run on this mix and these classes, or null when it can. */
   notConfigured: SimulationNotConfigured | null;
   /** Stored values this version couldn't read, each reading as its default. */
@@ -214,6 +220,7 @@ export async function loadGrowthModel(
       age: t.age,
       rate: toNumber(t.rateOfReturn),
     })),
+    rule: shippedGrowthRates(),
     notConfigured: simulationNotConfigured(
       { found: mixRows.found },
       assetClasses,
@@ -277,31 +284,41 @@ export function mixGrowthRates(
   return medianReturnRates(plan, model.mix, classes, model.correlations);
 }
 
-/** The table's row in effect at today's age: the highest age at or below it. */
-const tableFloor = (model: GrowthModel, plan: PlanAges) =>
-  model.returnTable
-    .filter((r) => r.age <= plan.currentAge)
-    .sort((a, b) => b.age - a.age)[0];
+/** Where the fixed rates come from: the typed table, or the rule while the table is empty. */
+export const growthRateSource = (model: GrowthModel): GrowthRateSource =>
+  model.returnTable.length > 0 ? "table" : "rule";
 
-/** The growth rates the plan runs at: the return table's rows from today's age (with the
- *  floor row), or the mix's median rate for each age. Null: the mix has no rate. */
+/** The fixed rates' breakpoints for this plan: the typed table, or the shipped rule's line
+ *  sliding to the plan's retirement age. */
+export const fixedRateLine = (model: GrowthModel, plan: PlanYears) =>
+  growthRateSource(model) === "table"
+    ? model.returnTable
+    : ruleLine(model.rule, planRetirementAge(plan));
+
+/** The line's row in effect at today's age: the highest age at or below it. */
+const lineFloor = (line: readonly ReturnBand[], plan: PlanAges) =>
+  line.filter((r) => r.age <= plan.currentAge).sort((a, b) => b.age - a.age)[0];
+
+/** The growth rates the plan runs at: the fixed rates' rows from today's age (with the floor
+ *  row), or the mix's median rate for each age. Null: the mix has no rate. */
 export function planGrowthRates(
   model: GrowthModel,
-  plan: PlanAges,
+  plan: PlanYears,
 ): { label: string; rate: number }[] | null {
   if (model.growth === "mix") return mixGrowthRates(model, plan);
-  const floor = tableFloor(model, plan);
-  return model.returnTable
+  const line = fixedRateLine(model, plan);
+  const floor = lineFloor(line, plan);
+  return line
     .filter((r) => r.age >= plan.currentAge || r.age === floor?.age)
     .map((r) => ({ label: `Age ${r.age}`, rate: r.rate }));
 }
 
-/** Whether the growth choice has a rate at today's age: a table row at or below it, or a
+/** Whether the growth choice has a rate at today's age: a fixed-rate row at or below it, or a
  *  usable mix. Without one a projection can't run. */
-export function hasGrowthRate(model: GrowthModel, plan: PlanAges): boolean {
+export function hasGrowthRate(model: GrowthModel, plan: PlanYears): boolean {
   return model.growth === "mix"
     ? mixGrowthRates(model, plan) !== null
-    : tableFloor(model, plan) !== undefined;
+    : lineFloor(fixedRateLine(model, plan), plan) !== undefined;
 }
 
 /** Why a projection can't run, by the growth that has no rate today. */
@@ -310,16 +327,22 @@ const NO_GROWTH_RATE: Record<GrowthChoice, ProjectionNotConfigured> = {
   mix: "mix_not_set_up",
 };
 
-/** The mean growth rate in effect each year from today's age to `toAge`, or why there is none
- *  when the projection couldn't run either (hasGrowthRate). */
+/** The mean growth rate in effect each year from today's age to the retirement age (today's
+ *  when later), or why there is none when the projection couldn't run either (hasGrowthRate). */
 export function averageGrowthRate(
   model: GrowthModel,
   asOfDate: Date,
   currentAge: number,
-  toAge: number,
+  retirementAge: number,
 ): { rate: number } | { notConfigured: ProjectionNotConfigured } {
-  const lastYear = asOfDate.getFullYear() + toAge - currentAge;
-  const plan = { asOfDate, currentAge, projectionEndYear: lastYear };
+  const toAge = Math.max(currentAge, retirementAge);
+  const year = (age: number) => asOfDate.getFullYear() + age - currentAge;
+  const plan = {
+    asOfDate,
+    currentAge,
+    projectionEndYear: year(toAge),
+    retirementYear: year(retirementAge),
+  };
   const rates = hasGrowthRate(model, plan)
     ? planGrowthRates(model, plan)
     : null;
@@ -331,7 +354,7 @@ export function averageGrowthRate(
 }
 
 /** The plan's rates, and why the projection can't run when the choice has none today. */
-export const planGrowth = (model: GrowthModel, plan: PlanAges) => ({
+export const planGrowth = (model: GrowthModel, plan: PlanYears) => ({
   rates: planGrowthRates(model, plan) ?? [],
   notConfigured: hasGrowthRate(model, plan)
     ? null
@@ -340,31 +363,32 @@ export const planGrowth = (model: GrowthModel, plan: PlanAges) => ({
 
 /** The model as the growth-model screens read it (`profileGrowthModelSchema`'s `rates` and
  *  `mixIssue`). */
-export function growthModelView(model: GrowthModel, plan: PlanAges) {
+export function growthModelView(model: GrowthModel, plan: PlanYears) {
   return {
     mixIssue: model.mixIssue,
     rates: growthRatesView({
       growth: model.growth,
-      table: model.returnTable,
+      rateSource: growthRateSource(model),
+      table: fixedRateLine(model, plan),
       mixRates: mixGrowthRates(model, plan),
       currentAge: plan.currentAge,
     }),
   };
 }
 
-/** The fixed growth rate's first plan age above the shipped rate at that age; null for growth
- *  from the glide path, which the shipped rates don't describe. */
+/** A typed table's first plan age above the shipped rule's line for this plan; null on the rule
+ *  itself, and for growth from the glide path, which the rule doesn't describe. */
 export function growthAboveShipped(
   model: GrowthModel,
-  plan: PlanAges,
+  plan: PlanYears,
 ): GrowthAboveShipped | null {
-  if (model.growth !== "table") return null;
-  const shipped = shippedGrowthRates();
+  if (model.growth !== "table" || growthRateSource(model) === "rule")
+    return null;
   const above = firstAgeAboveShipped(
     model.returnTable,
-    shipped.rows,
+    ruleLine(model.rule, planRetirementAge(plan)),
     plan.currentAge,
     planEndAge(plan),
   );
-  return above && { ...above, sourceName: shipped.sourceName };
+  return above && { ...above, sourceName: shippedGrowthRates().sourceName };
 }

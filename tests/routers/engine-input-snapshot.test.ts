@@ -330,8 +330,15 @@ describe("engine input snapshot guard", () => {
     expect(bei.contributionSpecs!.length).toBeGreaterThan(0);
     expect(bei.contributionSpecs![0]!.category).toBe("401k");
 
-    // returnRates — no returnRateTable rows seeded → empty array
-    expect(Array.isArray(bei.returnRates)).toBe(true);
-    expect(bei.returnRates.length).toBe(0);
+    // returnRates — no returnRateTable rows → the shipped rule's line from today's age to the
+    // plan's retirement age, one row a year, 5.5% at the end
+    const retirementAge =
+      bei.currentAge + bei.retirementYear - bei.asOfDate.getFullYear();
+    expect(bei.returnRates).toHaveLength(retirementAge - bei.currentAge + 1);
+    expect(bei.returnRates[0]?.label).toBe(`Age ${bei.currentAge}`);
+    expect(bei.returnRates.at(-1)).toEqual({
+      label: `Age ${retirementAge}`,
+      rate: 0.055,
+    });
   });
 });

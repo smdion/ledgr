@@ -25,6 +25,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import { projectionRouter } from "@/server/routers/projection";
 
 const createTestCaller = createTestCallerFor({
@@ -91,7 +92,7 @@ describe("projection router — computeTaxProjection", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedTaxOptHousehold(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(await caller.projection.computeTaxProjection({})).toMatchObject({
         rows: [],
         notConfigured: "no_return_rate",

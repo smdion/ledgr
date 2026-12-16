@@ -48,9 +48,16 @@ describe("growthRatesView", () => {
   ];
   it("table: the steps in age order, both choices' rate today", () => {
     expect(
-      growthRatesView({ growth: "table", table, mixRates, currentAge: 40 }),
+      growthRatesView({
+        growth: "table",
+        rateSource: "table",
+        table,
+        mixRates,
+        currentAge: 40,
+      }),
     ).toEqual({
       source: "table",
+      rateSource: "table",
       shape: "step",
       now: { table: "0.080000", mix: "0.070000" },
       points: [
@@ -62,10 +69,12 @@ describe("growthRatesView", () => {
   it("mix: one rate a year from today's age", () => {
     const view = growthRatesView({
       growth: "mix",
+      rateSource: "rule",
       table,
       mixRates,
       currentAge: 40.5,
     });
+    expect(view.rateSource).toBe("rule");
     expect(view.shape).toBe("perAge");
     expect(view.points).toEqual([
       { age: 40, rate: "0.070000" },
@@ -75,6 +84,7 @@ describe("growthRatesView", () => {
   it("has no rate where a choice has none", () => {
     const view = growthRatesView({
       growth: "mix",
+      rateSource: "table",
       table: [],
       mixRates: null,
       currentAge: 40,

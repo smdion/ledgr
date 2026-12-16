@@ -17,7 +17,7 @@ function percentTextToFraction(text: string): number | null {
 }
 
 type Rows = ProfileGrowthModel["rows"];
-type RateRows = GrowthRates["rows"];
+type RateRows = GrowthRates["line"];
 
 /** A mix editor's rows: each class's share as typed whole-percent text. */
 export type MixDraft = { age: number; cells: Record<number, string> }[];

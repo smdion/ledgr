@@ -156,11 +156,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `growthRates`
 
-| Procedure           | Kind     | Auth                 | Source            | Description                                                                          |
-| ------------------- | -------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------ |
-| `growthRates.get`   | query    | `protectedProcedure` | `growth-model.ts` | The fixed-rate table, its shipped rows and their source, and the profiles on it.     |
-| `growthRates.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the whole table with the shipped rates.                                     |
-| `growthRates.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table for every profile on Fixed rates; a stale revision is a CONFLICT. |
+| Procedure           | Kind     | Auth                 | Source            | Description                                                                                                                               |
+| ------------------- | -------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `growthRates.get`   | query    | `protectedProcedure` | `growth-model.ts` | The fixed rates: the typed table, or the shipped rule with the active profile's line; the rule's source, and the profiles on Fixed rates. |
+| `growthRates.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Empties the table: every profile on Fixed rates grows at the shipped rule.                                                                |
+| `growthRates.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table for every profile on Fixed rates; a stale revision is a CONFLICT.                                                      |
 
 ## `historical`
 

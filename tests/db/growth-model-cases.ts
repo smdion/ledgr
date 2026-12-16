@@ -82,6 +82,8 @@ export type Case = {
   profiles: Row[];
   /** The return rate table the backup holds; left out of a backup when absent. */
   rates?: Row[];
+  /** After the tag: the return rate rows left, when not all of `rates`. */
+  ratesLeft?: number;
   /** After the tag: each profile's glide_path. */
   glidePaths: string[];
   /** After the tag: Custom rows copied, per profile id. */
@@ -93,6 +95,17 @@ export type Case = {
 };
 
 const TWO = [profile(1), profile(2)];
+
+/** The shipped rule's line at 65 as Ledgr wrote it into an empty table: 10% from 0, then 0.1
+ *  point lower each year from 21 to 5.5% at 65, as SQLite stores the decimal text. */
+export const SEEDED: Row[] = [
+  { id: 1, age: 0, rate_of_return: "0.100000" },
+  ...Array.from({ length: 45 }, (_, i) => ({
+    id: i + 2,
+    age: 21 + i,
+    rate_of_return: (0.099 - i / 1000).toFixed(6),
+  })),
+];
 const CUSTOM = customRows([30, 0.8], [65, 0.4]);
 
 export const CASES: Case[] = [
@@ -212,15 +225,51 @@ export const CASES: Case[] = [
     merge: { setAside: [], notes: [{ kind: "centrePreset" }] },
   },
   {
-    kind: "K7 an empty rate table on an install with a profile",
+    kind: "K7 an empty rate table on an install with a profile stays empty (the rule)",
     settings: [],
     allocations: [],
     rates: [],
     profiles: [profile(1)],
     glidePaths: ["default"],
     copied: {},
-    keysLeft: ["growth_model_merge"],
-    merge: { setAside: [], notes: [{ kind: "ratesFilled" }] },
+    keysLeft: [],
+    merge: null,
+  },
+  {
+    kind: "K7 a table equal to the seeded line becomes the rule",
+    settings: [],
+    allocations: [],
+    rates: SEEDED,
+    ratesLeft: 0,
+    profiles: [profile(1)],
+    glidePaths: ["default"],
+    copied: {},
+    keysLeft: [],
+    merge: null,
+  },
+  {
+    kind: "K7 the seeded line with one rate typed over stays a table",
+    settings: [],
+    allocations: [],
+    rates: SEEDED.map((r) =>
+      r["age"] === 40 ? { ...r, rate_of_return: "0.090000" } : r,
+    ),
+    profiles: [profile(1)],
+    glidePaths: ["default"],
+    copied: {},
+    keysLeft: [],
+    merge: null,
+  },
+  {
+    kind: "K7 the seeded line with a row added stays a table",
+    settings: [],
+    allocations: [],
+    rates: [...SEEDED, { id: 99, age: 80, rate_of_return: "0.050000" }],
+    profiles: [profile(1)],
+    glidePaths: ["default"],
+    copied: {},
+    keysLeft: [],
+    merge: null,
   },
   {
     kind: "K7 a typed rate table is left alone",

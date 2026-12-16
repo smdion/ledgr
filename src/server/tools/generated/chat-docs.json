@@ -1928,10 +1928,10 @@
         "id": "SIM-20",
         "section": "Simulation",
         "computes": "Stress scenarios, and the rosy-assumptions flag",
-        "authority": "Ledgr's own rule. The flag's growth line is the shipped growth rate at each age: Money Guy's Wealth Multiplier, 10% a year to age 20, 0.1 point less each year of age, 5.5% from 65",
+        "authority": "Ledgr's own rule. The flag's growth line is the shipped rule's line for the plan's retirement age (SIM-34): Money Guy's Wealth Multiplier, 10% a year to age 20, sliding evenly to 5.5% at the retirement age",
         "status": "Ledgr's own rule; the shipped rates as published",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Each stress row moves every rate in the plan's return table by 2 points, down (Weak markets) or up (Strong markets), at every age. Weak markets is not limited at zero, so a low band can go negative. Inflation, pay and the withdrawal strategy stay the plan's. The flag judges the fixed growth rate in effect at each plan age, from today's age to the plan's end age, against the shipped rate in effect at that age, both at the table's 6 decimals. It names the first age above. So the shipped table never flags, and a typed rate above it does. Growth from the glide path is not judged: the shipped rates describe no mix. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation. Each scenario's nest egg is the Retirement page's fixed-return figure at retirement, in today's dollars at the plan's inflation. The \"Your projection\" row is the same run on the same input with no rate moved. It equals the nest egg reading's fixed-return figure at retirement, so the plan and its stress rows share one retirement age and one inflation."
+        "gaps": "Each stress row moves every rate in the plan's return table by 2 points, down (Weak markets) or up (Strong markets), at every age. Weak markets is not limited at zero, so a low band can go negative. Inflation, pay and the withdrawal strategy stay the plan's. The flag judges the fixed growth rate in effect at each plan age, from today's age to the plan's end age, against the shipped rate in effect at that age, both at the table's 6 decimals. It names the first age above. Only a typed table is judged: a profile on the rule never flags, and a typed rate above the rule's line does. Growth from the glide path is not judged: the shipped rates describe no mix. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation. Each scenario's nest egg is the Retirement page's fixed-return figure at retirement, in today's dollars at the plan's inflation. The \"Your projection\" row is the same run on the same input with no rate moved. It equals the nest egg reading's fixed-return figure at retirement, so the plan and its stress rows share one retirement age and one inflation."
       },
       {
         "id": "SIM-21",
@@ -2049,6 +2049,15 @@
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "None known"
+      },
+      {
+        "id": "SIM-34",
+        "section": "Simulation",
+        "computes": "The shipped growth rule: the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
+        "authority": "Money Guy, Wealth Multiplier, with the end age moved to the plan's retirement age (owner, 12-16)",
+        "status": "Ledgr's own rule",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals"
       },
       {
         "id": "HH-01",
@@ -3306,7 +3315,7 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 299 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 300 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
@@ -3320,7 +3329,7 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 155 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 156 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
         "- 75 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 373 pass and 17 are known to fail today."
       ]

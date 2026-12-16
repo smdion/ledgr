@@ -289,7 +289,7 @@ export async function computeRelocationAnalysis(
     growthModel,
     referenceDate,
     age,
-    Math.max(age, retirementAge),
+    retirementAge,
   );
   if ("notConfigured" in growth)
     return { result: null, budgetInfo: null, ...growth };

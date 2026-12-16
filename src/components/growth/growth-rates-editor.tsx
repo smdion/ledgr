@@ -64,7 +64,7 @@ export function GrowthRatesEditor({
             editing={draft !== null}
             editable={editable}
             pending={pending}
-            onEdit={() => setDraft(rateDraft(rates.rows))}
+            onEdit={() => setDraft(rateDraft(rates.line))}
             onCancel={() => {
               setDraft(null);
               setProblem(null);
@@ -123,7 +123,7 @@ export function GrowthRatesEditor({
                   </td>
                 </tr>
               ))
-            : rates.rows.map((row) => (
+            : rates.line.map((row) => (
                 <tr key={row.age} className="border-subtle border-b">
                   <td className="text-muted py-0.5 pr-2 font-medium">
                     {row.age}
@@ -143,12 +143,12 @@ export function GrowthRatesEditor({
       <p className="text-faint mt-2 text-xs">
         Shipped rates:{" "}
         <a
-          href={rates.source.url}
+          href={rates.rule.url}
           className="underline"
           target="_blank"
           rel="noreferrer"
         >
-          {rates.source.name}
+          {rates.rule.name}
         </a>
         . Each row applies from its age to the next row.
       </p>
@@ -157,7 +157,7 @@ export function GrowthRatesEditor({
           <ResetToShipped
             what="the growth rates"
             usedBy={rates.usedBy}
-            disabled={rates.isShipped || pending}
+            disabled={rates.source === "rule" || pending}
             pending={pending}
             onReset={onReset}
           />

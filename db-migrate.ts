@@ -22,11 +22,7 @@ import {
   type SimulationPresetsFile,
   type TaxDataFile,
 } from "./src/lib/db/migrate/reference-reconcile-core";
-import {
-  readReturnRatesFile,
-  seedReturnRates,
-  seedReturnRatesSync,
-} from "./src/lib/db/migrate/reference-return-rates";
+import { readReturnRatesFile } from "./src/lib/db/migrate/reference-return-rates";
 import { VERSION_TABLE_NAMES } from "./src/lib/db/backup/version-tables";
 import { loadEnvFile } from "./src/lib/db/env-file";
 import { MigrationRefusal } from "./src/lib/db/migrate/converter-refusal";
@@ -1325,7 +1321,8 @@ async function reconcilePostgresReferenceData() {
     try {
       const file = readTaxDataFile();
       const presets = readSimulationPresetsFile();
-      const rates = readReturnRatesFile();
+      // The growth rule is read, never stored: a file this image can't read fails the start.
+      readReturnRatesFile();
       const pgQuery: RefQuery = async (text, params) => {
         let i = 0;
         const res = await seedClient.query(
@@ -1378,15 +1375,13 @@ async function reconcilePostgresReferenceData() {
       const seedPresets = () =>
         inTransaction(async () => ({
           presetRows: await seedSimulationPresets(pgQuery, "pg", presets),
-          rateRows: await seedReturnRates(pgQuery, rates),
         }));
-      const { presetRows, rateRows } = await seedPresets();
+      const { presetRows } = await seedPresets();
       log("info", "reference_data_reconciled", {
         dataVersion: file.dataVersion,
         communityDataVersion: community?.dataVersion ?? null,
         ...result,
         presetRows,
-        rateRows,
       });
       const { rows: demos } = await seedClient.query<{ nspname: string }>(
         `SELECT nspname FROM pg_namespace WHERE nspname LIKE 'demo\\_%'`,
@@ -2069,7 +2064,8 @@ export function reconcileSqliteReferenceData() {
   try {
     const file = readTaxDataFile();
     const presets = readSimulationPresetsFile();
-    const rates = readReturnRatesFile();
+    // The growth rule is read, never stored: a file this image can't read fails the start.
+    readReturnRatesFile();
     const run = (text: string, params: unknown[]) => {
       const stmt = sqlite.prepare(text);
       if (stmt.reader) return stmt.all(...params) as Record<string, unknown>[];
@@ -2095,16 +2091,14 @@ export function reconcileSqliteReferenceData() {
       };
     })();
     // The presets go in after, in a transaction of their own.
-    const { presetRows, rateRows } = sqlite.transaction(() => ({
-      presetRows: seedSimulationPresetsSync(run, presets),
-      rateRows: seedReturnRatesSync(run, rates),
-    }))();
+    const presetRows = sqlite.transaction(() =>
+      seedSimulationPresetsSync(run, presets),
+    )();
     log("info", "reference_data_reconciled", {
       dataVersion: file.dataVersion,
       communityDataVersion: community?.dataVersion ?? null,
       ...result,
       presetRows,
-      rateRows,
     });
   } finally {
     sqlite.close();

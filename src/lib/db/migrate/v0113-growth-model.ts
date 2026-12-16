@@ -40,8 +40,32 @@ type Mix = { age: number; allocations: Record<string, number> }[];
 type GrowthModelNote =
   | { kind: "customNoMix" }
   | { kind: "unknownPreset"; value: string }
-  | { kind: "centrePreset" }
-  | { kind: "ratesFilled" };
+  | { kind: "centrePreset" };
+
+/** The shipped rule's line at retirement age 65, as Ledgr itself wrote it into an empty return
+ *  rate table: 10% from age 0, then 0.1 point lower each year from 21 to 5.5% at 65. A table
+ *  equal to it becomes the rule (empty); any other table is someone's and stays. */
+const SEEDED_RATES = [
+  { age: 0, rate: "0.100000" },
+  ...Array.from({ length: 45 }, (_, i) => ({
+    age: 21 + i,
+    rate: ((99 - i) / 1000).toFixed(6),
+  })),
+];
+
+function isSeededTable(rows: readonly Row[]): boolean {
+  const sorted = [...rows].sort((a, b) => Number(a["age"]) - Number(b["age"]));
+  return (
+    sorted.length === SEEDED_RATES.length &&
+    sorted.every((r, i) => {
+      const seeded = SEEDED_RATES[i];
+      return (
+        Number(r["age"]) === seeded?.age &&
+        Number(r["rate_of_return"]).toFixed(6) === seeded.rate
+      );
+    })
+  );
+}
 
 /** A typed mix no profile took. `rows` is null when the stored value could not be read, which
  *  `stored` then holds as it was. */
@@ -207,8 +231,8 @@ function priorMerge(setting: Row | undefined) {
   return { setAside: list(held["setAside"]), notes: list(held["notes"]) };
 }
 
-// Gated on structure: a retired setting or a glide_path_allocations row. Both are deleted, so a
-// replay writes nothing. Nothing may write them again once the readers have moved.
+// Gated on structure: a retired setting, a glide_path_allocations row or a table equal to the
+// seeded line. All are deleted, so a replay writes nothing. Nothing writes them again.
 export const GROWTH_MODEL_CONVERTER = {
   tables: [
     "app_settings",
@@ -220,9 +244,8 @@ export const GROWTH_MODEL_CONVERTER = {
   ],
   runs: "afterSql",
   rowCounts: {
-    // The shipped rates fill an empty return rate table in the same start (reference data).
-    grows: [PROFILE_ROWS, "app_settings", "return_rate_table"],
-    shrinks: ["app_settings", ALLOCATIONS],
+    grows: [PROFILE_ROWS, "app_settings"],
+    shrinks: ["app_settings", ALLOCATIONS, "return_rate_table"],
   },
   convert: (tables: Tables) => {
     const settings = rowsOf(tables, "app_settings");
@@ -234,12 +257,13 @@ export const GROWTH_MODEL_CONVERTER = {
     const held = priorMerge(
       settings.find((s) => s["key"] === GROWTH_MODEL_MERGE_KEY),
     );
-    // A table with no rate on an install with a profile: the shipped rates fill it next.
-    const ratesFilled =
-      tables["return_rate_table"]?.length === 0 &&
-      rowsOf(tables, "retirement_profiles").length > 0 &&
-      !held.notes.some((n) => isRow(n) && n["kind"] === "ratesFilled");
-    if (retiredRows.length === 0 && allocationRows.length === 0 && !ratesFilled)
+    const rateRows = rowsOf(tables, "return_rate_table");
+    const seeded = isSeededTable(rateRows) ? rateRows : [];
+    if (
+      retiredRows.length === 0 &&
+      allocationRows.length === 0 &&
+      seeded.length === 0
+    )
       return { updates: [], notes: [] };
 
     const byKey = (key: string) => retiredRows.find((s) => s["key"] === key);
@@ -256,7 +280,6 @@ export const GROWTH_MODEL_CONVERTER = {
     if (choice.note) notes.push(choice.note);
     if (settingValue(byKey(CENTRE_KEY)) === "preset")
       notes.push({ kind: "centrePreset" });
-    if (ratesFilled) notes.push({ kind: "ratesFilled" });
 
     // Typed Custom rows no profile takes.
     if (customRows && (!choice.copyRows || !anyProfile))
@@ -322,6 +345,10 @@ export const GROWTH_MODEL_CONVERTER = {
         table: ALLOCATIONS,
         id: Number(r["id"]),
       })),
+      ...seeded.map((r) => ({
+        table: "return_rate_table",
+        id: Number(r["id"]),
+      })),
     ];
 
     if (setAside.length > 0 || notes.length > 0) {
@@ -349,7 +376,7 @@ export const GROWTH_MODEL_CONVERTER = {
       deletes,
       notes: [
         `Retirement profiles given a glide path: ${choice.glidePath === "default" ? 0 : profiles.length}; Custom rows copied: ${inserts.filter((i) => i.table === PROFILE_ROWS).length}`,
-        `mixes set aside: ${setAside.length}, household notes: ${notes.length}, retired settings deleted: ${retiredRows.length}, glide_path_allocations rows moved: ${allocationRows.length}`,
+        `mixes set aside: ${setAside.length}, household notes: ${notes.length}, retired settings deleted: ${retiredRows.length}, glide_path_allocations rows moved: ${allocationRows.length}, seeded growth rate rows cleared: ${seeded.length}`,
       ],
     };
   },

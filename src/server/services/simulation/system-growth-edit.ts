@@ -29,7 +29,12 @@ import {
 import { mixIssueOf } from "@/lib/pure/simulation/growth-model";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { firstRow } from "@/lib/utils/first-row";
+import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
+import type { RequestScope } from "@/server/data/request-scope";
+import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { readPick } from "./growth-model";
 import {
   activeIdsOf,
@@ -211,38 +216,57 @@ export function resetSystemGlidePath(
 
 const rateText = (rate: string | number) => Number(rate).toFixed(6);
 
-function shippedRates() {
-  const file = shippedGrowthRates();
-  return {
-    rows: file.rows.map((r) => ({ age: r.age, rate: rateText(r.rate) })),
-    source: { name: file.sourceName, url: file.sourceUrl },
-  };
-}
-
 async function storedRates(db: DbOrTx) {
   const t = schema.returnRateTable;
   const rows = await db.select().from(t).orderBy(asc(t.age));
   return rows.map((r) => ({ age: r.age, rate: rateText(r.rateOfReturn) }));
 }
 
-/** The fixed-rate table, its shipped rows and their source, and the profiles on it. */
-export async function getGrowthRates(db: Db): Promise<GrowthRates> {
-  const [rows, picks] = await Promise.all([storedRates(db), profilePicks(db)]);
-  const shipped = shippedRates();
+/** The fixed rates: the typed table, or while it is empty the shipped rule with the active
+ *  profile's line; the rule's source, and the profiles on Fixed rates. */
+export async function getGrowthRates(
+  db: Db,
+  scope: RequestScope,
+): Promise<GrowthRates> {
+  const [rows, picks, profileId] = await Promise.all([
+    storedRates(db),
+    profilePicks(db),
+    resolveRetirementProfileId(db),
+  ]);
+  const plan =
+    rows.length > 0 || profileId === null
+      ? null
+      : await profilePlanAges(db, scope.asOf, profileId);
+  const rule = shippedGrowthRates();
+  const retirementAge = plan && planRetirementAge(plan);
+  const line =
+    rows.length > 0 || retirementAge === null
+      ? rows
+      : ruleLine(rule, retirementAge).map((r) => ({
+          age: r.age,
+          rate: rateText(r.rate),
+        }));
   return {
-    rows,
-    shippedRows: shipped.rows,
+    source: rows.length > 0 ? "table" : "rule",
+    line,
+    retirementAge,
+    rule: {
+      name: rule.sourceName,
+      url: rule.sourceUrl,
+      startAge: rule.startAge,
+      startRate: rateText(rule.startRate),
+      endRate: rateText(rule.endRate),
+    },
     usedBy: picks.filter((p) => p.growth === "table").length,
-    isShipped: revisionOf(rows) === revisionOf(shipped.rows),
-    source: shipped.source,
     revision: revisionOf(rows),
   };
 }
 
 /** Replaces the whole table under the return rates' lock; a row that repeats the rate before
- *  it goes. */
+ *  it goes. No rows: back to the shipped rule. */
 async function writeRates(
   db: Db,
+  scope: RequestScope,
   expectedRevision: string | undefined,
   rows: readonly { age: number; rate: string }[],
 ) {
@@ -251,28 +275,31 @@ async function writeRates(
     await lockReturnRates(tx);
     checkRevision(expectedRevision, revisionOf(await storedRates(tx)));
     await tx.delete(t);
-    await tx.insert(t).values(
-      distinctRates(rows).map((r) => ({
-        age: r.age,
-        rateOfReturn: rateText(r.rate),
-      })),
-    );
+    if (rows.length > 0)
+      await tx.insert(t).values(
+        distinctRates(rows).map((r) => ({
+          age: r.age,
+          rateOfReturn: rateText(r.rate),
+        })),
+      );
   });
-  return getGrowthRates(db);
+  return getGrowthRates(db, scope);
 }
 
 /** Saves the fixed-rate table: every profile on Fixed rates changes. */
 export function saveGrowthRates(
   db: Db,
+  scope: RequestScope,
   input: z.infer<typeof saveGrowthRatesInputSchema>,
 ) {
-  return writeRates(db, input.expectedRevision, input.rows);
+  return writeRates(db, scope, input.expectedRevision, input.rows);
 }
 
-/** Restores the shipped rates, the whole table in one transaction. */
+/** Back to the shipped rule: the table is emptied in one transaction. */
 export function resetGrowthRates(
   db: Db,
+  scope: RequestScope,
   input: z.infer<typeof resetGrowthRatesInputSchema>,
 ) {
-  return writeRates(db, input.expectedRevision, shippedRates().rows);
+  return writeRates(db, scope, input.expectedRevision, []);
 }

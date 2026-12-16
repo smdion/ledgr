@@ -158,20 +158,16 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
   );
 
   it(
-    "holds the shipped growth rates, so no projection asks to set a growth rate first",
+    "grows at the shipped rule with no rows, so no projection asks to set a growth rate first",
     async () => {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
-      // Money Guy's Wealth Multiplier: 10% from age 0, 0.1 point lower each year from 21, 5.5% at 65.
-      expect(await install.count("return_rate_table")).toBe(46);
-      const rates = await admin.retirement.returnRates.list();
-      expect(rates.map((r) => [r.age, Number(r.rateOfReturn)])).toEqual(
-        expect.arrayContaining([
-          [0, 0.1],
-          [65, 0.055],
-        ]),
-      );
+      expect(await install.count("return_rate_table")).toBe(0);
+      expect(await admin.growthRates.get()).toMatchObject({
+        source: "rule",
+        rule: { startRate: "0.100000", endRate: "0.055000" },
+      });
       expect(await admin.projection.computeProjection({})).not.toMatchObject({
         notConfigured: "no_return_rate",
       });

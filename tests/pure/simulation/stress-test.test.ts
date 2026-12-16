@@ -11,6 +11,7 @@ import {
 } from "@/lib/pure/simulation/stress-test";
 import { firstAgeAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { readReturnRatesFile } from "@/lib/db/migrate/reference-return-rates";
+import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import {
   recommendWithdrawalStrategy,
   type PlanCharacteristics,
@@ -76,7 +77,8 @@ describe("returnTableRange", () => {
 });
 
 describe("firstAgeAboveShipped", () => {
-  const shipped = readReturnRatesFile().rows;
+  // The shipped rule's line for a plan retiring at 65.
+  const shipped = ruleLine(readReturnRatesFile(), 65);
 
   it("never finds the shipped rates above themselves, from any age", () => {
     for (const from of [0, 19, 20, 45, 64, 65, 90])

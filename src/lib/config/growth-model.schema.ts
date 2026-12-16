@@ -3,7 +3,10 @@
 // strings ("0.07"); a cleared field is no value and is refused, never read as 0.
 import { z } from "zod/v4";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
+import {
+  GROWTH_CHOICES,
+  GROWTH_RATE_SOURCES,
+} from "@/lib/constants/growth-choice";
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
 /** A profile's pick: one of the three system glide paths or Custom. The stored keys are
@@ -12,6 +15,7 @@ export const glidePathKeySchema = z.enum(SIMULATION_PRESET_KEYS);
 /** The three system glide paths: every pick but Custom. */
 export const systemGlidePathKeySchema = glidePathKeySchema.exclude(["custom"]);
 export const growthChoiceSchema = z.enum(GROWTH_CHOICES);
+const growthRateSourceSchema = z.enum(GROWTH_RATE_SOURCES);
 
 /** How far a row's shares may sit off 100%: the column keeps 6 decimals, so a third is stored
  *  as 0.333333 and three of them sum 1e-6 short. */
@@ -109,6 +113,7 @@ export const profileGrowthModelSchema = z.object({
   mixIssue: mixIssueSchema,
   rates: z.object({
     source: growthChoiceSchema,
+    rateSource: growthRateSourceSchema,
     shape: z.enum(["step", "perAge"]),
     now: growthNowSchema,
     points: z.array(storedRateSchema),
@@ -173,14 +178,21 @@ export const resetSystemGlidePathInputSchema = z.object({
 
 // ── The fixed-rate table ("Growth rate") ──
 
-/** Output of growthRates.get, .save and .reset. `usedBy` counts profiles on Fixed rates;
- *  `source` names where the shipped rates come from; `shippedRows` is what Reset restores. */
+/** Output of growthRates.get, .save and .reset. On "rule" (an empty table) `line` is the
+ *  shipped rule's line for the active profile, retiring at `retirementAge` (null and an empty
+ *  line without one); on "table" it is the typed rows. `usedBy` counts profiles on Fixed rates. */
 export const growthRatesSchema = z.object({
-  rows: z.array(storedRateSchema),
-  shippedRows: z.array(storedRateSchema),
+  source: growthRateSourceSchema,
+  line: z.array(storedRateSchema),
+  retirementAge: z.number().int().nullable(),
+  rule: z.object({
+    name: z.string(),
+    url: z.string(),
+    startAge: z.number().int(),
+    startRate: z.string(),
+    endRate: z.string(),
+  }),
   usedBy: z.number().int().min(0),
-  isShipped: z.boolean(),
-  source: z.object({ name: z.string(), url: z.string() }),
   revision: z.string(),
 });
 export type GrowthRates = z.infer<typeof growthRatesSchema>;
@@ -198,7 +210,7 @@ export const saveGrowthRatesInputSchema = z.object({
   expectedRevision: z.string().optional(),
 });
 
-/** Input of growthRates.reset. */
+/** Input of growthRates.reset: back to the shipped rule. */
 export const resetGrowthRatesInputSchema = z.object({
   expectedRevision: z.string().optional(),
 });

@@ -3,7 +3,10 @@
  * growth rates in effect. The server loads the rows (`services/simulation/growth-model.ts`);
  * this reads them, so every screen and reader takes one answer.
  */
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
+import type {
+  GrowthChoice,
+  GrowthRateSource,
+} from "@/lib/constants/growth-choice";
 import { GLIDE_PATH_WEIGHT_TOLERANCE } from "./monte-carlo";
 import { returnRateAtAge } from "./return-rate-breakpoints";
 import type { GlidePathEntry } from "./random";
@@ -35,6 +38,8 @@ export type GrowthRatePoint = { age: number; rate: string };
 
 export type GrowthRatesView = {
   source: GrowthChoice;
+  /** Where the fixed rates come from: the shipped rule or the typed table. */
+  rateSource: GrowthRateSource;
   /** `step`: the table's breakpoints; `perAge`: one rate a year (the mix). */
   shape: "step" | "perAge";
   /** Both choices' rate at the plan's current age (null: that choice has none). */
@@ -48,14 +53,16 @@ const rateText = (rate: number) => rate.toFixed(RATE_DECIMALS);
 /**
  * The growth rates in effect and what the other choice would give today. `mixRates` is null
  * when the mix can't be used (`mixIssue` is not "none", or the classes can't draw returns).
+ * `table` is the fixed rates' line: the typed table, or the rule's line for the plan.
  */
 export function growthRatesView(args: {
   growth: GrowthChoice;
+  rateSource: GrowthRateSource;
   table: readonly { age: number; rate: number }[];
   mixRates: readonly { label: string; rate: number }[] | null;
   currentAge: number;
 }): GrowthRatesView {
-  const { growth, table, mixRates, currentAge } = args;
+  const { growth, rateSource, table, mixRates, currentAge } = args;
   const tableNow = returnRateAtAge(
     table.map((r) => [r.age, r.rate] as const),
     currentAge,
@@ -68,6 +75,7 @@ export function growthRatesView(args: {
   if (growth === "table")
     return {
       source: growth,
+      rateSource,
       shape: "step",
       now,
       points: [...table]
@@ -77,6 +85,7 @@ export function growthRatesView(args: {
   const startAge = Math.floor(currentAge);
   return {
     source: growth,
+    rateSource,
     shape: "perAge",
     now,
     points: (mixRates ?? []).map((r, i) => ({

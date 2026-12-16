@@ -25,6 +25,7 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { salaryEntry } from "../helpers/salary-entry";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { missingRaiseRateNote } from "@/lib/config/display-labels";
@@ -1198,7 +1199,7 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
       .where(eq(schema.retirementProfiles.id, retirementProfileId))
       .run();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-    (db as any).delete(schema.returnRateTable).run();
+    noGrowthRateToday(db as any);
     const noTable = await caller.projection.computeRelocationAnalysis(input);
     expect(noTable).toMatchObject({
       result: null,
