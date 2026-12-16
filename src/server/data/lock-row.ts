@@ -34,7 +34,7 @@ export function lockAccountMappings(tx: DbOrTx): Promise<void> {
 }
 
 /** Every write of the return rate table holds this one lock, an empty table included: a check
- *  over the whole table (the last row stays, a stale save is refused) runs one at a time. */
+ *  over the whole table (a stale save is refused) runs one at a time. */
 export function lockReturnRates(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "return-rates");
 }

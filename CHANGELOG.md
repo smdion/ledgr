@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Growth comes from the fixed growth rate table by default.** "From your glide path" (the mix's median rate) is the opt-in choice on Retirement. The Simulation centres on the growth in effect, and its glide path sets only how much returns swing. The preset tweaks (Aggressive's 0.9× swing, Conservative's 1.15× swing and inflation spread) are gone, so those Simulations move. A saved "Preset's" Returns choice now centres on the table, as every other install does.
 - **Projection health's stress rows are "Weak markets" and "Strong markets": your growth rates 2 points lower and higher.** The middle row is gone. Its growth flag compares a typed rate with the shipped rule's rate at each age for the plan's retirement age, not with 5% after inflation. The rule itself and growth from a glide path are never flagged.
 - **No figure stands in for a missing growth rate.** The relocation analysis and the accumulation average used 7% for an empty table. Now the analysis shows the projection's "Set a growth rate first" notice, and the average reads "—".
+- **The `retirement.returnRates` procedures are retired.** `growthRates.get`, `.save` and `.reset` read and save the growth rate table, each save whole with a revision check. The old ones wrote one row at a time with no check.
 - **The retirement forecast at fixed returns is now called "Fixed-return plan".** Screens, help and chat called it "Baseline". No figure changes.
 
 ### Fixed

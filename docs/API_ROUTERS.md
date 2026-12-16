@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**433 procedures across 33 routers.**
+**430 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -363,9 +363,6 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `retirement.retirementSettings.list`                       | query    | `protectedProcedure` | `retirement/settings.ts`       | Every retirement settings row (one per profile and person), by person.                                                                                                                                                                                                 |
 | `retirement.retirementSettings.upsert`                     | mutation | `adminProcedure`     | `retirement/settings.ts`       | Every read and write is scoped by profile (one row per profile and person). `profileId` omitted resolves to the globally-active profile; `null` scopes to the null-profile rows via `isNull`. Never collapse the two with `??`.                                        |
 | `retirement.retirementSettings.upsertPersonRaiseRate`      | mutation | `adminProcedure`     | `retirement/settings.ts`       | Writes only one (profile, person)'s per-person raise rate; never fan it out. UPDATE-only: the completeness invariant guarantees the row, so a missing one is an error, not a guessed insert.                                                                           |
-| `retirement.returnRates.delete`                            | mutation | `adminProcedure`     | `retirement/return-rates.ts`   | Delete one breakpoint, then drop any that now repeats the rate before it. The last row stays: an empty table means none was ever set, and the shipped rates fill it.                                                                                                   |
-| `retirement.returnRates.list`                              | query    | `protectedProcedure` | `retirement/return-rates.ts`   | The return-rate table: each age where the rate changes, by age.                                                                                                                                                                                                        |
-| `retirement.returnRates.upsert`                            | mutation | `adminProcedure`     | `retirement/return-rates.ts`   | Set the rate at an age (one row per age), then drop any breakpoint that repeats the rate before it; returns the row.                                                                                                                                                   |
 
 ## `salaryProfile`
 

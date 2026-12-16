@@ -191,7 +191,6 @@ export const PROCEDURES: BaselineProcedure[] = [
     }),
   ),
   { path: "retirement.retirementProfiles.list" },
-  { path: "retirement.returnRates.list" },
   { path: "projection.computeProjection", input: activeSelection },
   { path: "projection.computeCoastFire", input: activeSelection },
   { path: "projection.computeCoastFireSimulation", input: activeSelection },
