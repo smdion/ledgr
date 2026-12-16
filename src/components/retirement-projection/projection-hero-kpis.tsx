@@ -94,11 +94,11 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     targetAge: alreadyRetired ? currentAge : engineSettings.retirementAge,
     personFiltered: isPersonFiltered,
   });
-  // A non-default preset of the run shown is named next to its range.
+  // The run's glide path, when not Moderate, is named next to its range.
   const simInputs = viewSimulation.inputs;
   const presetNote =
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
-      ? ` · ${simInputs.presetLabel} preset`
+      ? ` · ${simInputs.presetLabel} glide path`
       : "";
   const fixedName = fixedReturnLabel(viewSimulation);
   const lastYear = result.projectionByYear.at(-1);

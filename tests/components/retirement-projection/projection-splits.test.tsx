@@ -554,16 +554,16 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.queryByText("42%")).not.toBeInTheDocument();
   });
 
-  // The range names the preset of the run it comes from, never the main run's:
-  // the own runs are on the default preset (Coast FIRE's carry no inputs).
+  // The range names the glide path of the run it comes from, never the main run's:
+  // the own runs are on Moderate (Coast FIRE's carry no inputs).
   const mainPreset = { preset: "aggressive", presetLabel: "Aggressive" };
-  const ownPreset = { preset: "default", presetLabel: "Default" };
+  const ownPreset = { preset: "default", presetLabel: "Moderate" };
   it.each([
-    ["baseline", mainPreset, /Aggressive preset/],
+    ["baseline", mainPreset, /Aggressive glide path/],
     ["rateSeeded", ownPreset, null],
     ["coastFire", undefined, null],
   ])(
-    "the %s view's range names only its own run's preset",
+    "the %s view's range names only its own run's glide path",
     async (view, inputs, shown) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
@@ -588,7 +588,7 @@ describe("ProjectionHeroKpis", () => {
       );
       expect(screen.getByText("90%")).toBeInTheDocument();
       if (shown) expect(screen.getByText(shown)).toBeInTheDocument();
-      else expect(screen.queryByText(/ preset$/)).not.toBeInTheDocument();
+      else expect(screen.queryByText(/ glide path$/)).not.toBeInTheDocument();
     },
   );
 });

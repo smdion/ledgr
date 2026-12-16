@@ -89,8 +89,8 @@ export function WithdrawalComparisonCard({
     >
       {presetLabel && (
         <p className="text-caption text-faint mb-1">
-          Success and stability use the {presetLabel} preset&apos;s returns,
-          volatility and glide path — the preset chosen for the Simulation.
+          Success and stability use the {presetLabel} glide path, the one the
+          Simulation runs on.
         </p>
       )}
       <EngineWarnings warnings={notes} />
