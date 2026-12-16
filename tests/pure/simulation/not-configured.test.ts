@@ -45,7 +45,7 @@ describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
       /glide path.*can't run\.$/,
     );
     expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate).toMatch(
-      /^Set a return rate first/,
+      /^Set a growth rate first/,
     );
   });
 });
