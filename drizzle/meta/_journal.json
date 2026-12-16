@@ -253,6 +253,13 @@
       "when": 1797311402471,
       "tag": "0035_v0113_growth_model",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797457421138,
+      "tag": "0036_v0113_first_admin_latch",
+      "breakpoints": true
     }
   ]
 }

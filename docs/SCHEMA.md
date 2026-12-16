@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0035_v0113_growth_model`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0036_v0113_first_admin_latch`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -46,6 +46,7 @@
 | 0033 | v0113_year_adjustment_budget   | yes        | yes    |
 | 0034 | v0113_sqlite_json_quote        | yes        | yes    |
 | 0035 | v0113_growth_model             | yes        | yes    |
+| 0036 | v0113_first_admin_latch        | yes        | yes    |
 
 ## Relations
 

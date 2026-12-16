@@ -11,4 +11,5 @@ export const SQL_TAG_ROW_COUNTS: Readonly<
   "0027_v0112_first_retirement_profile": {
     grows: ["retirement_profiles", "retirement_profile_people", "app_settings"],
   },
+  "0036_v0113_first_admin_latch": { grows: ["app_settings"] },
 };
