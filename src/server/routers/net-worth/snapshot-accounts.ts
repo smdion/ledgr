@@ -6,7 +6,7 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   getLatestSnapshot,
-  getLatestSnapshotId,
+  getLatestSnapshotHead,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -107,7 +107,7 @@ export const snapshotAccountProcedures = {
         });
       }
 
-      if ((await getLatestSnapshotId(ctx.db)) !== snap.id) {
+      if ((await getLatestSnapshotHead(ctx.db))?.id !== snap.id) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message:
@@ -153,7 +153,7 @@ export const snapshotAccountProcedures = {
           message: "That snapshot no longer exists.",
         });
       // Same rule as updateAccount: an older snapshot is history.
-      if ((await getLatestSnapshotId(ctx.db)) !== snap.id)
+      if ((await getLatestSnapshotHead(ctx.db))?.id !== snap.id)
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: "Accounts can only be added to the most recent snapshot.",

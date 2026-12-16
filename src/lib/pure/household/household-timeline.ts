@@ -71,15 +71,17 @@ export function planMonthsLeft(asOf: Date) {
   return MONTHS_PER_YEAR - asOf.getMonth() - (asOf.getDate() > 15 ? 1 : 0);
 }
 
-export type PlanYears = {
+/** The plan's first day and the ages it spans, which need no jobs. */
+export type PlanAges = {
   asOfDate: Date;
   currentAge: number;
-  retirementYear: number;
   projectionEndYear: number;
 };
 
+export type PlanYears = PlanAges & { retirementYear: number };
+
 /** A calendar year as the plan's age (the primary person's). */
-export function planAgeInYear(plan: PlanYears, year: number): number {
+export function planAgeInYear(plan: PlanAges, year: number): number {
   return plan.currentAge + (year - plan.asOfDate.getFullYear());
 }
 
@@ -90,6 +92,6 @@ export function planRetirementAge(plan: PlanYears): number {
 }
 
 /** The plan's age in its last year. */
-export function planEndAge(plan: PlanYears): number {
+export function planEndAge(plan: PlanAges): number {
   return planAgeInYear(plan, plan.projectionEndYear);
 }

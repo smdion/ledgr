@@ -1,6 +1,6 @@
 import {
   planEndAge,
-  type PlanYears,
+  type PlanAges,
 } from "@/lib/pure/household/household-timeline";
 import {
   buildCorrelationMatrix,
@@ -12,7 +12,7 @@ import {
 
 /** Each plan age's median compounding rate of the mix the glide path holds then. */
 export function medianReturnRates(
-  plan: PlanYears,
+  plan: PlanAges,
   glidePath: GlidePathEntry[],
   assetClasses: readonly WeightedAssetClass[],
   correlations: Parameters<typeof buildCorrelationMatrix>[1],

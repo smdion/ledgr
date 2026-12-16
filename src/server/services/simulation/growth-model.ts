@@ -15,7 +15,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
-import type { PlanYears } from "@/lib/pure/household/household-timeline";
+import type { PlanAges } from "@/lib/pure/household/household-timeline";
 import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import type {
   ProjectionNotConfigured,
@@ -259,7 +259,7 @@ export async function loadActiveMix(db: Db) {
  */
 export function mixGrowthRates(
   model: GrowthModel,
-  plan: PlanYears,
+  plan: PlanAges,
   classes: readonly AssetClass[] = model.assetClasses,
 ): { label: string; rate: number }[] | null {
   if (
@@ -275,7 +275,7 @@ export function mixGrowthRates(
 }
 
 /** The table's row in effect at today's age: the highest age at or below it. */
-const tableFloor = (model: GrowthModel, plan: PlanYears) =>
+const tableFloor = (model: GrowthModel, plan: PlanAges) =>
   model.returnTable
     .filter((r) => r.age <= plan.currentAge)
     .sort((a, b) => b.age - a.age)[0];
@@ -284,7 +284,7 @@ const tableFloor = (model: GrowthModel, plan: PlanYears) =>
  *  floor row), or the mix's median rate for each age. Null: the mix has no rate. */
 export function planGrowthRates(
   model: GrowthModel,
-  plan: PlanYears,
+  plan: PlanAges,
 ): { label: string; rate: number }[] | null {
   if (model.growth === "mix") return mixGrowthRates(model, plan);
   const floor = tableFloor(model, plan);
@@ -295,7 +295,7 @@ export function planGrowthRates(
 
 /** Whether the growth choice has a rate at today's age: a table row at or below it, or a
  *  usable mix. Without one a projection can't run. */
-export function hasGrowthRate(model: GrowthModel, plan: PlanYears): boolean {
+export function hasGrowthRate(model: GrowthModel, plan: PlanAges): boolean {
   return model.growth === "mix"
     ? mixGrowthRates(model, plan) !== null
     : tableFloor(model, plan) !== undefined;
@@ -313,7 +313,6 @@ export function averageGrowthRate(
   const rates = planGrowthRates(model, {
     asOfDate,
     currentAge,
-    retirementYear: lastYear,
     projectionEndYear: lastYear,
   });
   return averageRateOverAges(returnRatesByAge(rates ?? []), currentAge, toAge);
@@ -326,7 +325,7 @@ const NO_GROWTH_RATE: Record<GrowthChoice, ProjectionNotConfigured> = {
 };
 
 /** The plan's rates, and why the projection can't run when the choice has none today. */
-export const planGrowth = (model: GrowthModel, plan: PlanYears) => ({
+export const planGrowth = (model: GrowthModel, plan: PlanAges) => ({
   rates: planGrowthRates(model, plan) ?? [],
   notConfigured: hasGrowthRate(model, plan)
     ? null
@@ -335,7 +334,7 @@ export const planGrowth = (model: GrowthModel, plan: PlanYears) => ({
 
 /** The model as the growth-model screens read it (`profileGrowthModelSchema`'s `rates` and
  *  `mixIssue`). */
-export function growthModelView(model: GrowthModel, plan: PlanYears) {
+export function growthModelView(model: GrowthModel, plan: PlanAges) {
   return {
     mixIssue: model.mixIssue,
     rates: growthRatesView({

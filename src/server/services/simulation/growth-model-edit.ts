@@ -13,10 +13,9 @@ import type {
   setGrowthInputSchema,
 } from "@/lib/config/growth-model.schema";
 import type { z } from "zod/v4";
-import type { DbOrTx } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
-import type { PlanYears } from "@/lib/pure/household/household-timeline";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import {
   ratesWithoutAges,
@@ -29,11 +28,12 @@ import { mixIssueOf } from "@/lib/pure/simulation/growth-model";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
-import { prepareProjectionRun } from "@/server/services/projection/projection-run";
+import type { RequestScope } from "@/server/data/request-scope";
+import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { growthModelView, loadGrowthModel } from "./growth-model";
 
-/** What a read needs of the request: its database and scope (the engine payload's). */
-type Ctx = Parameters<typeof prepareProjectionRun>[0];
+/** What a read needs of the request: its database and scope. */
+type Ctx = { db: Db; scope: RequestScope };
 
 /** Every asset class, in display order. */
 export function loadGrowthClasses(db: DbOrTx) {
@@ -85,21 +85,6 @@ export async function assertActiveClasses(
 const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "Retirement profile not found" });
 
-/** The plan's ages under the profile, read from the engine's own payload; null when the
- *  engine has no plan (no primary person, or no settings row). */
-async function profilePlanYears(
-  ctx: Ctx,
-  profileId: number,
-): Promise<PlanYears | null> {
-  const { payload } = await prepareProjectionRun(ctx, {
-    selection: { retirement: profileId },
-  });
-  if (!payload) return null;
-  const { asOfDate, currentAge, retirementYear, projectionEndYear } =
-    payload.baseEngineInput;
-  return { asOfDate, currentAge, retirementYear, projectionEndYear };
-}
-
 function customRowsOf(db: DbOrTx, profileId: number) {
   const c = schema.retirementProfileGlidePaths;
   return db.select().from(c).where(eq(c.profileId, profileId));
@@ -128,7 +113,7 @@ export async function getProfileGrowthModel(
     loadGrowthModel(db, profileId),
     customRowsOf(db, profileId),
     loadGrowthClasses(db),
-    profilePlanYears(ctx, profileId),
+    profilePlanAges(db, ctx.scope.asOf, profileId),
   ]);
   const custom = wireMix(glidePathFromRows(stored));
   const rows = wireMix(model.mix);

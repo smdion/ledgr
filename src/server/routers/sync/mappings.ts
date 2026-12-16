@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, createTRPCRouter, syncProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { getLatestSnapshotId } from "@/server/data/snapshots";
+import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import type { AccountMapping } from "@/lib/db/schema";
 import { getApiConnection } from "@/lib/budget-api";
 import { requireBudgetClient } from "@/server/services/budget/budget-client";
@@ -327,7 +327,8 @@ export const syncMappingsRouter = createTRPCRouter({
       // A push sets an ABSOLUTE balance, so resyncing an older snapshot would
       // overwrite today's tracking balance with stale totals: only the latest
       // resyncs without an explicit confirm.
-      const isLatest = (await getLatestSnapshotId(ctx.db)) === snapshot.id;
+      const isLatest =
+        (await getLatestSnapshotHead(ctx.db))?.id === snapshot.id;
       if (!isLatest && !input.confirmNonLatest) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",

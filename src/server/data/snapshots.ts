@@ -1,5 +1,4 @@
 /** Reads a portfolio snapshot with its accounts and total. */
-
 import { eq, desc, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
@@ -92,12 +91,13 @@ export async function getLatestSnapshot(
   return { snapshot, accounts, total };
 }
 
-/** The latest snapshot's id by date (dates are unique), or null for none. */
-export async function getLatestSnapshotId(db: Db): Promise<number | null> {
+/** The latest snapshot's id and day by date (dates are unique), or null for none. */
+export async function getLatestSnapshotHead(db: Db) {
+  const s = schema.portfolioSnapshots;
   const [latest] = await db
-    .select({ id: schema.portfolioSnapshots.id })
-    .from(schema.portfolioSnapshots)
-    .orderBy(desc(schema.portfolioSnapshots.snapshotDate))
+    .select({ id: s.id, snapshotDate: s.snapshotDate })
+    .from(s)
+    .orderBy(desc(s.snapshotDate))
     .limit(1);
-  return latest?.id ?? null;
+  return latest ?? null;
 }
