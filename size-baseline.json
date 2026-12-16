@@ -165,7 +165,7 @@
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
-    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 139,
+    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 128,
     "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 92,
     "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": 40,
     "src/components/retirement-projection/simulation/mc-bounds.tsx": 176,

@@ -40,9 +40,6 @@ export function AssetClassTable({
                 Vol
               </th>
               <th className="text-muted px-1.5 py-1 text-right font-medium">
-                DB Return
-              </th>
-              <th className="text-muted px-1.5 py-1 text-right font-medium">
                 Alloc
               </th>
             </tr>
@@ -54,9 +51,6 @@ export function AssetClassTable({
                 override &&
                 (override.meanReturn !== undefined ||
                   override.stdDev !== undefined);
-              const dbAc = inputs.dbAssetClasses.find((d) => d.id === ac.id);
-              const dbDiff =
-                dbAc && Math.abs(dbAc.meanReturn - ac.meanReturn) > 0.001;
               const allocationPercent =
                 (inputs.currentAllocation[ac.id] ?? 0) * 100;
               return (
@@ -75,11 +69,6 @@ export function AssetClassTable({
                     className={`px-1.5 py-0.5 text-right font-medium tabular-nums ${isOverridden ? "text-amber-800" : "text-primary"}`}
                   >
                     {formatPercent(ac.stdDev, 1)}
-                  </td>
-                  <td
-                    className={`px-1.5 py-0.5 text-right tabular-nums ${dbDiff ? "text-faint line-through" : "text-faint"}`}
-                  >
-                    {dbAc ? formatPercent(dbAc.meanReturn, 1) : "—"}
                   </td>
                   <td className="text-muted px-1.5 py-0.5 text-right tabular-nums">
                     {allocationPercent > 0
