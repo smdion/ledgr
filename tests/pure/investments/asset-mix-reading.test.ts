@@ -14,7 +14,13 @@ function overview(
     values.us + values.usBond + values.intlBond + (values.other ?? 0);
   return {
     age: 40,
-    targetGlidePath: { key: "default", label: "Moderate", mixIssue: "none" },
+    targetGlidePath: {
+      key: "default",
+      label: "Moderate",
+      mixIssue: "none",
+      profile: { id: 1, name: "Example Profile" },
+      pickNote: null,
+    },
     allocation: {
       total: known + unknown,
       unknown,

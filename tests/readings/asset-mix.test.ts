@@ -126,6 +126,53 @@ describe("asset_mix meets the reading contract", () => {
     );
   });
 
+  it("names the profile and a stored pick it can't read, in the notes only", async () => {
+    const { caller, db } = await investorPages();
+    const profile = db.select().from(schema.retirementProfiles).get()!;
+    db.update(schema.retirementProfiles)
+      .set({ glidePath: "a-newer-path" as "default" })
+      .run();
+    const reading = await caller.projection.readings.getAssetMix();
+    expect(reading.target.glidePath).toMatchObject({
+      key: "default",
+      profile: { id: profile.id, name: profile.name },
+      pickNote: expect.stringContaining(
+        '"a-newer-path" is not one this version knows',
+      ),
+    });
+    const envelope = (await shapedBy(assetMix, reading)) as Envelope;
+    expect(envelope.notes.map((n) => n.untrusted)).toEqual(
+      expect.arrayContaining([
+        `The glide path is from the Retirement Profile named: ${profile.name}`,
+        reading.target.glidePath.pickNote,
+      ]),
+    );
+    const ledgrWords = JSON.stringify([
+      envelope.pageSays,
+      envelope.answers,
+      envelope.missing,
+    ]);
+    expect(ledgrWords).not.toContain(profile.name);
+  });
+
+  it("with no primary person, says the age is missing and where to mark one", async () => {
+    const { caller, db } = await investorPages();
+    db.update(schema.people).set({ isPrimaryUser: false }).run();
+    const reading = await caller.projection.readings.getAssetMix();
+    expect(reading).toMatchObject({
+      verdict: { kind: "noTarget" },
+      target: { age: null },
+    });
+    const envelope = (await shapedBy(assetMix, reading)) as Envelope;
+    expect(envelope.missing).toMatchObject([
+      {
+        key: "primaryPerson",
+        status: "notEntered",
+        enterOn: { page: "Settings", card: "General", field: "People" },
+      },
+    ]);
+  });
+
   it("is refused to a viewer who can't see Benchmarks", async () => {
     const { rawDb, cleanup } = await createTestCaller(viewerSession);
     cleanups.push(cleanup);

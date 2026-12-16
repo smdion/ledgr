@@ -105,22 +105,23 @@ export type GrowthModel = {
 export function readPick(
   profile: { glidePath: string; growth: string } | undefined,
 ) {
-  const unreadable: string[] = [];
   const stored = profile?.glidePath;
   const pick = glidePathKey.safeParse(stored);
-  if (profile && !pick.success)
-    unreadable.push(
-      `This profile's glide path "${stored}" is not one this version knows, so it uses Moderate.`,
-    );
+  const pickNote =
+    profile && !pick.success
+      ? `This profile's glide path "${stored}" is not one this version knows, so it uses Moderate.`
+      : null;
   const choice = growthChoice.safeParse(profile?.growth);
-  if (profile && !choice.success)
-    unreadable.push(
-      `This profile's growth choice "${profile.growth}" is not one this version knows, so it uses your growth rates.`,
-    );
+  const growthNote =
+    profile && !choice.success
+      ? `This profile's growth choice "${profile.growth}" is not one this version knows, so it uses your growth rates.`
+      : null;
   return {
     glidePath: pick.data ?? DEFAULT_SIMULATION.preset,
     growth: choice.data ?? DEFAULT_GROWTH_CHOICE,
-    unreadable,
+    /** The glide path's own note, for a reader of the pick alone. */
+    pickNote,
+    unreadable: [pickNote, growthNote].filter((note) => note !== null),
   };
 }
 
@@ -237,8 +238,9 @@ export async function loadActiveGrowthModel(db: Db): Promise<GrowthModel> {
   return loadGrowthModel(db, await resolveRetirementProfileId(db));
 }
 
-/** The active Retirement Profile's glide path alone: its pick, name and mix, and why the mix
- *  can't run. For a reader that needs no rates or class figures (Benchmarks' target mix). */
+/** The active Retirement Profile (id and name) and its glide path alone: its pick, name, mix,
+ *  why the mix can't run and the note on a pick this version can't read. For a reader that
+ *  needs no rates or class figures (Benchmarks' target). */
 export async function loadActiveMix(db: Db) {
   const r = schema.retirementProfiles;
   const a = schema.assetClassParams;
@@ -250,14 +252,16 @@ export async function loadActiveMix(db: Db) {
     profileId === null
       ? undefined
       : await db.select().from(r).where(eq(r.id, profileId)).then(firstRow);
-  const { glidePath } = readPick(profile);
+  const { glidePath, pickNote } = readPick(profile);
   const mixRows = await loadPickMix(db, glidePath, profile?.id ?? null);
   const mix = glidePathFromRows(mixRows.rows);
   return {
+    profile: profile ? { id: profile.id, name: profile.name } : null,
     glidePath,
     label: SIMULATION_PRESET_LABELS[glidePath],
     mix,
     mixIssue: mixIssueOf(mix, new Set(active.map((c) => c.id))),
+    pickNote,
   };
 }
 

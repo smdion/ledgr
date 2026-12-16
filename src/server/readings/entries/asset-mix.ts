@@ -68,8 +68,23 @@ const VERDICT_SAYS: Record<AssetMixVerdict, string> = {
   noHoldings: "No linked fund holdings are counted yet.",
 };
 
-/** What the reading can't give, by verdict. */
-function missingOf(verdict: AssetMixVerdict): Missing<LedgrText>[] {
+/** No target for want of an age: no person is marked primary. */
+const NO_PRIMARY_PERSON: Missing<LedgrText> = {
+  key: "primaryPerson",
+  label: ledgr("Primary person"),
+  status: "notEntered",
+  says: ledgr(
+    "No person is marked primary in Settings → General: People, so there is no age to read the glide path's target at.",
+  ),
+  enterOn: where("Settings", "General", "People"),
+};
+
+/** What the reading can't give, by verdict; a missing target names its cause (`age` null: no
+ *  primary person). */
+function missingOf(
+  verdict: AssetMixVerdict,
+  age: number | null,
+): Missing<LedgrText>[] {
   const mix = (
     key: string,
     label: string,
@@ -93,6 +108,7 @@ function missingOf(verdict: AssetMixVerdict): Missing<LedgrText>[] {
       VERDICT_SAYS.noHoldings,
       "What you hold now",
     );
+  if (verdict === "noTarget" && age === null) return [NO_PRIMARY_PERSON];
   if (verdict === "noTarget")
     return [
       {
@@ -235,7 +251,9 @@ function pageSaysOf(r: AssetMixReading, f: F) {
 function assetMixParts(r: AssetMixReading, f: F): EnvelopeParts {
   const empty = r.verdict.kind === "noHoldings";
   const pageSays = pageSaysOf(r, f);
-  // Ledgr's words name a class "asset class N"; the typed names go out as untrusted notes only.
+  const { profile, pickNote } = r.target.glidePath;
+  // Ledgr's words name a class "asset class N" and the profile by role; typed names go out as
+  // untrusted notes only.
   return {
     asOf: null,
     pageSays,
@@ -245,8 +263,16 @@ function assetMixParts(r: AssetMixReading, f: F): EnvelopeParts {
     answers: empty
       ? []
       : [mixAnswer(r, f, pageSays.figures), ...rowAnswers(r, f)],
-    missing: missingOf(r.verdict.kind),
-    notes: r.classes.map((c) => `${classWords(c.number)} is named: ${c.name}`),
+    missing: missingOf(r.verdict.kind, r.target.age),
+    notes: [
+      ...(profile
+        ? [
+            `The glide path is from the Retirement Profile named: ${profile.name}`,
+          ]
+        : []),
+      ...(pickNote === null ? [] : [pickNote]),
+      ...r.classes.map((c) => `${classWords(c.number)} is named: ${c.name}`),
+    ],
     leavesOut: [
       ...(r.unnamed.note ? [ledgr(r.unnamed.note)] : []),
       ledgr(

@@ -214,6 +214,8 @@ describe("fund facts", () => {
       key: "custom",
       label: "Custom",
       mixIssue: "none",
+      profile: { id: id.profile, name: "Example Plan" },
+      pickNote: null,
     });
     const target = (assetClassId: number) =>
       o.allocation.rows.find((r) => r.assetClassId === assetClassId)!.targetPct;

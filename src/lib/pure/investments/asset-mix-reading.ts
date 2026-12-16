@@ -20,8 +20,15 @@ type HoldingsOverview = Parameters<typeof milestoneHoldings>[0];
 /** The parts of the holdings overview the reading reads. */
 export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
   age: number | null;
-  /** The active Retirement Profile's glide path the target comes from. */
-  targetGlidePath: { key: GlidePathKey; label: string; mixIssue: MixIssue };
+  /** The active Retirement Profile's glide path the target comes from: the profile (null with
+   *  none), and the note on a stored pick this version can't read (null when it reads). */
+  targetGlidePath: {
+    key: GlidePathKey;
+    label: string;
+    mixIssue: MixIssue;
+    profile: { id: number; name: string } | null;
+    pickNote: string | null;
+  };
   allocation: {
     total: number;
     unknown: number;

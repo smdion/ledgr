@@ -66,6 +66,8 @@ async function targetByAssetClass(db: Db, asOf: Date) {
     key: model.glidePath,
     label: model.label,
     mixIssue: model.mixIssue,
+    profile: model.profile,
+    pickNote: model.pickNote,
   };
   const usable = model.mixIssue === "none" ? model.mix : [];
   const age = person ? ageOnDate(person.dateOfBirth, asOf) : null;
