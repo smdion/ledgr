@@ -79,7 +79,7 @@ export type SalaryProfileListProps = {
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
 };
 
-/** The profile list, with create, rename, clone and delete. */
+/** The profile list, with create, rename, duplicate and delete. */
 export function SalaryProfileList({
   canDeleteAny,
   canEdit,

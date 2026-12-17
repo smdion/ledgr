@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 const TONES = {
   /** A quiet action that turns green on hover (activate). */
   positive: "text-caption text-faint hover:text-green-600",
-  /** A quiet action that turns blue on hover (clone). */
+  /** A quiet action that turns blue on hover (duplicate). */
   neutral: "text-caption text-faint hover:text-blue-600",
   /** A quiet action that turns red on hover (delete). */
   danger: "text-caption text-faint hover:text-red-600",
