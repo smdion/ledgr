@@ -83,12 +83,10 @@ describe("NetWorthCard smoke", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it("renders the empty-state prompt when there is no data", () => {
+  it("renders the no-snapshot note when there is no data", () => {
     networth({ data: undefined, isLoading: false, error: null });
     render(<NetWorthCard />);
-    expect(
-      screen.getByText("Add a portfolio snapshot to start tracking net worth."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No portfolio snapshot yet.")).toBeInTheDocument();
   });
 
   it("renders market net worth, home value, cash, and mortgage rows", () => {

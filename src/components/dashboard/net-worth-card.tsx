@@ -12,6 +12,7 @@ import { CardQueryBoundary, queryPending } from "./utils";
 import { MortgagePayoff } from "./mortgage-payoff";
 import { PlanPaceLine } from "./plan-pace-line";
 import { todayFigures } from "@/components/net-worth/today-figures";
+import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 
 function NetWorthCardImpl() {
@@ -31,9 +32,7 @@ function NetWorthCardImpl() {
   if (!data?.result)
     return (
       <Card title="Net Worth" href="/networth">
-        <p className="text-faint text-sm">
-          Add a portfolio snapshot to start tracking net worth.
-        </p>
+        <NoSnapshotNote />
       </Card>
     );
 

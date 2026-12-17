@@ -25,8 +25,8 @@ type SpreadsheetViewProps = {
   primaryBirthYear: number | null;
   /** Current portfolio total (for pie charts). */
   portfolioTotal: number;
-  /** Display home value (market or cost basis). */
-  displayHomeValue: number;
+  /** Display home value (market or cost basis); null with no portfolio snapshot. */
+  displayHomeValue: number | null;
   /** Current cash value. */
   cash: number;
   /** Current other assets value. */

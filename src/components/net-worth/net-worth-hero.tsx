@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import type { RouterOutputs } from "@/lib/trpc";
+import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 
 type LiveSinceSnapshot =
   RouterOutputs["investments"]["getLiveSinceSnapshot"] | undefined;
@@ -33,6 +34,7 @@ function LiveEstimateLine({
   );
 }
 
+/** `displayNetWorth` is null with no portfolio snapshot: the hero shows the note. */
 export function NetWorthHero({
   displayNetWorth,
   liveSinceSnapshot,
@@ -40,7 +42,7 @@ export function NetWorthHero({
   useMarketValue,
   toggle,
 }: {
-  displayNetWorth: number;
+  displayNetWorth: number | null;
   liveSinceSnapshot: LiveSinceSnapshot;
   hasHouse: boolean;
   useMarketValue: boolean;
@@ -52,13 +54,19 @@ export function NetWorthHero({
         <p className="text-sm tracking-wide uppercase opacity-80">Net Worth</p>
         {toggle}
       </div>
-      <p className="text-3xl font-bold sm:text-4xl">
-        {formatCurrency(displayNetWorth)}
-      </p>
-      <LiveEstimateLine
-        displayNetWorth={displayNetWorth}
-        liveSinceSnapshot={liveSinceSnapshot}
-      />
+      {displayNetWorth === null ? (
+        <NoSnapshotNote className="text-lg opacity-80" />
+      ) : (
+        <>
+          <p className="text-3xl font-bold sm:text-4xl">
+            {formatCurrency(displayNetWorth)}
+          </p>
+          <LiveEstimateLine
+            displayNetWorth={displayNetWorth}
+            liveSinceSnapshot={liveSinceSnapshot}
+          />
+        </>
+      )}
       {hasHouse && (
         <p className="mt-1 text-sm opacity-70">
           {useMarketValue

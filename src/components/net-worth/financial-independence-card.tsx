@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
+import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 
 export function FinancialIndependenceCard({
   fiTarget,
@@ -14,7 +15,8 @@ export function FinancialIndependenceCard({
   withdrawalRateIsDefault,
 }: {
   fiTarget: number;
-  fiProgress: number;
+  /** Null with no portfolio snapshot: the target shows, progress doesn't. */
+  fiProgress: number | null;
   portfolioTotal: number;
   cash: number;
   withdrawalRate: number;
@@ -64,17 +66,25 @@ export function FinancialIndependenceCard({
             Investments + cash{" "}
             <HelpTip text="Liquid net worth: all your investments — retirement and other (Portfolio) — plus cash. FI is about everything you could live on; the Retirement page's projections count retirement accounts only." />
           </span>
-          <span className="font-medium">
-            {formatCurrency(portfolioTotal + cash)}
-          </span>
+          {fiProgress === null ? (
+            <NoSnapshotNote />
+          ) : (
+            <span className="font-medium">
+              {formatCurrency(portfolioTotal + cash)}
+            </span>
+          )}
         </div>
         <div className="flex justify-between py-2 font-semibold">
           <span>Progress</span>
-          <span
-            className={fiProgress >= 1 ? "text-green-700" : "text-blue-700"}
-          >
-            {formatPercent(fiProgress)}
-          </span>
+          {fiProgress === null ? (
+            <NoSnapshotNote />
+          ) : (
+            <span
+              className={fiProgress >= 1 ? "text-green-700" : "text-blue-700"}
+            >
+              {formatPercent(fiProgress)}
+            </span>
+          )}
         </div>
         <div className="border-subtle text-muted border-t py-2 text-xs">
           <div className="flex justify-between">
@@ -83,7 +93,7 @@ export function FinancialIndependenceCard({
               <HelpTip text="The year your liquid net worth — all your investments, retirement and other, plus cash — reaches the FI target in your projection. The target grows with inflation, since the projection is in future dollars." />
             </span>
             <span className="text-primary font-medium">
-              {fiProgress >= 1
+              {fiProgress !== null && fiProgress >= 1
                 ? "Reached"
                 : projected.isLoading
                   ? "…"
@@ -94,7 +104,7 @@ export function FinancialIndependenceCard({
                       : String(projected.fi.year)}
             </span>
           </div>
-          {projected.fi !== null && fiProgress < 1 && (
+          {projected.fi !== null && (fiProgress === null || fiProgress < 1) && (
             <div className="text-caption text-faint mt-0.5 text-right">
               From your projection
             </div>

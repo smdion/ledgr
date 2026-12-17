@@ -26,6 +26,25 @@ const page = seededPage(
       .NetWorthContent,
 );
 
+const noSnapshotPage = seededPage(
+  "ws-h3v",
+  async () =>
+    (await import("@/app/(dashboard)/networth/networth-content"))
+      .NetWorthContent,
+);
+
+describe("Net worth page with no portfolio snapshot", () => {
+  it("notes the missing snapshot on today's cards and keeps the FI target", async () => {
+    await noSnapshotPage.mount();
+    expect(screen.getByRole("heading", { name: "Trends" })).toBeTruthy();
+    // The hero, the four cards of today's figures, and FI's two snapshot rows.
+    expect(screen.getAllByText("No portfolio snapshot yet.")).toHaveLength(7);
+    expect(screen.queryByText("Net Worth Composition")).toBeNull();
+    expect(screen.getByText("Financial Independence")).toBeTruthy();
+    expect(screen.getAllByText("$2,250,000.00").length).toBeGreaterThan(0);
+  });
+});
+
 describe("Net worth page", () => {
   it("shows net worth, its location and composition", async () => {
     await page.mount();

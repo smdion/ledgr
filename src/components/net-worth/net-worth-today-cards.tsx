@@ -8,6 +8,7 @@ import { NetWorthComposition } from "@/components/net-worth/net-worth-compositio
 import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilities-cards";
 import { MetricsRow } from "@/components/net-worth/metrics-row";
 import { CardBoundary } from "@/components/dashboard/utils";
+import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import type { RouterOutputs } from "@/lib/trpc";
 
 // Recharts (~250KB each) is code-split; ssr:false as it isn't SSR-friendly.
@@ -26,7 +27,7 @@ const TaxLocationPie = dynamic(
   { loading: () => <SkeletonChart />, ssr: false },
 );
 
-/** Where today's net worth sits, and its tax locations. */
+/** Where today's net worth sits, and its tax locations; the note with no snapshot (houseValue null). */
 export function NetWorthPies({
   portfolioTotal,
   houseValue,
@@ -37,13 +38,14 @@ export function NetWorthPies({
   className,
 }: {
   portfolioTotal: number;
-  houseValue: number;
+  houseValue: number | null;
   cash: number;
   otherAssets: number;
   byTaxType: Map<string, number>;
   yearLabel?: number;
   className: string;
 }) {
+  if (houseValue === null) return <NoSnapshotNote />;
   return (
     <div className={className}>
       <NetWorthLocationPie
@@ -64,6 +66,14 @@ export function NetWorthPies({
 
 type Summary = RouterOutputs["netWorth"]["computeSummary"];
 
+const TODAY_CARD_TITLES = [
+  "Net Worth Allocation",
+  "Net Worth Composition",
+  "Assets & Liabilities",
+  "Key Metrics",
+] as const;
+
+/** Each card reads today's portfolio snapshot: with none, each shows the note. */
 export function NetWorthTodayCards({
   data,
   result,
@@ -74,13 +84,19 @@ export function NetWorthTodayCards({
   handleSettingUpdate,
 }: {
   data: Summary;
-  result: NonNullable<Summary["result"]>;
-  displayHomeValue: number;
-  displayNetWorth: number;
+  result: Summary["result"];
+  displayHomeValue: number | null;
+  displayNetWorth: number | null;
   byTaxType: Map<string, number>;
   useMarketValue: boolean;
   handleSettingUpdate: (key: string, value: string) => void;
 }) {
+  if (!result || displayHomeValue === null || displayNetWorth === null)
+    return TODAY_CARD_TITLES.map((title) => (
+      <CardBoundary key={title} title={title}>
+        <NoSnapshotNote />
+      </CardBoundary>
+    ));
   const {
     portfolioTotal,
     portfolioAccounts,

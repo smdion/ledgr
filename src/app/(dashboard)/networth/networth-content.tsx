@@ -123,7 +123,7 @@ export function NetWorthContent() {
     );
   }
 
-  if (!data?.result) {
+  if (!data) {
     return (
       <EmptyState
         message="No net worth data available."
@@ -132,7 +132,7 @@ export function NetWorthContent() {
     );
   }
 
-  const result = data.result;
+  const { result } = data; // null with no portfolio snapshot
   const {
     snapshotDate,
     performanceLastUpdated,
@@ -281,7 +281,7 @@ export function NetWorthContent() {
           <CardBoundary title="Financial Independence">
             <FinancialIndependenceCard
               fiTarget={data.fiTarget}
-              fiProgress={result.fiProgress}
+              fiProgress={result?.fiProgress ?? null}
               portfolioTotal={portfolioTotal}
               cash={cash}
               withdrawalRate={data.withdrawalRate}
