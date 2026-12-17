@@ -73,7 +73,7 @@ export function judgeRothIra(args: {
   phaseOut: { start: number; end: number } | null;
   /** Household setting; null = the phase-out range's width. */
   marginOverride: number | null;
-  /** The two spouses whose combined compensation funds a spousal IRA (iraSpouses); none: []. */
+  /** The two spouses whose combined compensation funds a spousal IRA (returnSpouses); none: []. */
   spouses: readonly number[];
   people: RothIraPersonInput[];
 }): RothIraResult | null {

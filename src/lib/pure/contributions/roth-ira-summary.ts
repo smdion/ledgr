@@ -14,14 +14,16 @@ import { irsLimitOrNull } from "@/lib/pure/contributions/irs-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
 import { rothIraPhaseoutKeys } from "@/lib/config/tax-params";
-import { parseReturnFilingStatus } from "@/lib/config/filing-status";
-import { iraSpouses } from "@/lib/pure/contributions/ira-compensation";
+import {
+  parseReturnFilingStatus,
+  returnSpouses,
+} from "@/lib/config/filing-status";
 
 export type RothIraSummary = {
   filingStatus: string;
   /** null when the tax data lacks the year's phase-out rows. */
   phaseOut: { start: number; end: number } | null;
-  /** The two spouses whose pay a spousal IRA joins (iraSpouses); none: []. */
+  /** The two spouses whose pay a spousal IRA joins (returnSpouses); none: []. */
   spouses: readonly number[];
   people: {
     personId: number;
@@ -80,7 +82,7 @@ export function rothIraSummary(args: {
   return {
     filingStatus: args.filingStatus,
     phaseOut: start !== undefined && end !== undefined ? { start, end } : null,
-    spouses: iraSpouses(
+    spouses: returnSpouses(
       args.filingStatus,
       args.people.map((p) => ({ id: p.personId, spouseId: p.spouseId })),
     ),

@@ -177,6 +177,17 @@ export function spousePair<P>(
     : null;
 }
 
+/** The ids of the joint return's two spouses (spousePair); none on another status or with no pair
+ *  known. Only they join pay for a spousal IRA (IRC 219(c)) or share a family HSA limit (223(b)(5)). */
+export function returnSpouses(
+  filingStatus: string | null,
+  people: readonly SpouseLink[],
+): number[] {
+  const status = parseReturnFilingStatus(filingStatus);
+  const pair = spousePair(status, people, (p) => p);
+  return pair ? pair.map((p) => p.id) : [];
+}
+
 /** A table keyed by return status (rules, labels): a status's entry, either kind. */
 export function filingTable<V>(
   table: Readonly<Record<ReturnFilingStatusSpelling, V>>,
