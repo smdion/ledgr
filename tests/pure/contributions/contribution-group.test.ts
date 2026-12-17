@@ -13,6 +13,7 @@ const row = (o: Partial<Parameters<typeof contributionGroup>[0]>) => ({
   subType: null,
   label: null,
   parentCategory: "Portfolio",
+  performanceAccountId: null,
   ...o,
 });
 
@@ -47,6 +48,19 @@ describe("contributionGroup", () => {
     expect(contributionGroup(row({}), "Taxable").groupKey).toBe(
       contributionGroup(row({ label: "Other" }), "Taxable").groupKey,
     );
+  });
+
+  it("rows linked to two accounts of one name are two groups; rows linked to one account share its group", () => {
+    const name = "Alex Brokerage (Acme Invest)";
+    const first = contributionGroup(row({ performanceAccountId: 1 }), name);
+    const second = contributionGroup(row({ performanceAccountId: 2 }), name);
+    const firstAgain = contributionGroup(
+      row({ performanceAccountId: 1, label: "Kids" }),
+      name,
+    );
+    expect([first.label, second.label]).toEqual([name, name]);
+    expect(first.groupKey).not.toBe(second.groupKey);
+    expect(firstAgain.groupKey).toBe(first.groupKey);
   });
 
   it("a linked account's name, then the row's label, come first", () => {

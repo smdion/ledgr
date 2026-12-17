@@ -179,4 +179,37 @@ describe("contribution groups by parent category", () => {
     expect(totals.retirementWithoutMatch).toBe(6000);
     expect(totals.portfolioWithoutMatch).toBe(12000);
   });
+
+  it("two linked accounts whose names strip to one name under one parent are two groups", async () => {
+    const linked = (institution: string) =>
+      seedPerformanceAccount(t.db, {
+        institution,
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+        displayName: `Long Term Brokerage (${institution})`,
+      });
+    const { person } = await household(t, [
+      {
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+        taxTreatment: "after_tax",
+        performanceAccountId: linked("Acme Invest"),
+        percent: 5,
+      },
+      {
+        accountType: "brokerage",
+        parentCategory: "Portfolio",
+        taxTreatment: "after_tax",
+        performanceAccountId: linked("Birch Invest"),
+        percent: 10,
+      },
+    ]);
+    const groups = person.accountTypes.filter(
+      (a) => a.accountType === "Long Term Brokerage",
+    );
+    expect(groups.map((g) => g.employeeContrib).sort((a, b) => a - b)).toEqual([
+      6000, 12000,
+    ]);
+    expect(person.totals.views.projected.portfolioWithoutMatch).toBe(18000);
+  });
 });

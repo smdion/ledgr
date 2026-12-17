@@ -18,7 +18,11 @@ import type { ViewMode } from "./view-mode";
 
 type GroupRow = Pick<
   PaycheckContributionRow,
-  "accountType" | "subType" | "label" | "parentCategory"
+  | "accountType"
+  | "subType"
+  | "label"
+  | "parentCategory"
+  | "performanceAccountId"
 >;
 
 /** A group holds one parent category's money: rows of the same label under
@@ -29,7 +33,8 @@ export type ContributionGroup = {
   /** The key its colour and IRS limit are read by: a sub-type with its own
    *  display (espp), else the account type. */
   categoryKey: string;
-  /** Label, parent and key together: rows share a group only when all match. */
+  /** Parent, key and identity (its linked account's id when the account names
+   *  it, else its label): rows share a group only when all match. */
   groupKey: string;
 };
 
@@ -179,14 +184,14 @@ export function contributionGroup(
   linkedAccountLabel: string | null | undefined,
 ): ContributionGroup {
   const ownSubType = hasOwnSubTypeDisplay(row.accountType, row.subType);
-  const label = groupLabel(row, linkedAccountLabel, ownSubType);
+  const { label, identity } = groupName(row, linkedAccountLabel, ownSubType);
   const categoryKey =
     ownSubType && row.subType ? row.subType.toLowerCase() : row.accountType;
   return {
     label,
     parentCategory: row.parentCategory,
     categoryKey,
-    groupKey: JSON.stringify([row.parentCategory, label, categoryKey]),
+    groupKey: JSON.stringify([row.parentCategory, identity, categoryKey]),
   };
 }
 
@@ -202,22 +207,29 @@ export function contributionSubTypeLabel(
     : (row.label ?? row.subType);
 }
 
-/** Its type's label (a sub-type's own first, as ESPP). An overflow type takes
- *  the linked account's name, then "<label> Brokerage", then a brokerage of
- *  its own stored parent category. */
-function groupLabel(
+/** Its type's label (a sub-type's own first, as ESPP). An overflow type takes the
+ *  linked account's name (identity: its id), then "<label> Brokerage", then a
+ *  brokerage of its own stored parent category. */
+function groupName(
   row: GroupRow,
   linkedAccountLabel: string | null | undefined,
   ownSubType: boolean,
-): string {
+): { label: string; identity: string | number } {
+  const named = (label: string) => ({ label, identity: label });
   const display = getDisplayConfig(row.accountType, row.subType);
   if (!isOverflowType(row.accountType) || ownSubType)
-    return display.displayLabel;
-  if (linkedAccountLabel) return linkedAccountLabel;
-  if (row.label) return `${row.label} Brokerage`;
-  return isRetirementMoney(row.parentCategory)
-    ? UNNAMED_BROKERAGE_LABEL.retirement
-    : UNNAMED_BROKERAGE_LABEL.portfolio;
+    return named(display.displayLabel);
+  if (linkedAccountLabel)
+    return {
+      label: linkedAccountLabel,
+      identity: row.performanceAccountId ?? linkedAccountLabel,
+    };
+  if (row.label) return named(`${row.label} Brokerage`);
+  return named(
+    isRetirementMoney(row.parentCategory)
+      ? UNNAMED_BROKERAGE_LABEL.retirement
+      : UNNAMED_BROKERAGE_LABEL.portfolio,
+  );
 }
 
 /** A stored type this version doesn't know absorbs no overflow. */
