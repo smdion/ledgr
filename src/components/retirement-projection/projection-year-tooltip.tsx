@@ -19,6 +19,8 @@ import { RUNS } from "./example-run-lines";
 
 const SECTION = "mt-1 border-t border-white/10 pt-1";
 
+/** A label and its value. The label keeps one line; a long value wraps at its spaces, so a
+ *  range's second half drops below its first, right-aligned. */
 function Row(props: {
   label: ReactNode;
   value: ReactNode;
@@ -26,8 +28,8 @@ function Row(props: {
 }) {
   return (
     <div className={`flex justify-between gap-4 ${props.className ?? ""}`}>
-      <span>{props.label}</span>
-      <span className="text-right tabular-nums">{props.value}</span>
+      <span className="shrink-0 whitespace-nowrap">{props.label}</span>
+      <span className="min-w-0 text-right tabular-nums">{props.value}</span>
     </div>
   );
 }

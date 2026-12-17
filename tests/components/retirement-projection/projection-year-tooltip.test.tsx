@@ -39,6 +39,16 @@ describe("ProjectionYearTooltip", () => {
     tooltip(false);
     expect(screen.getByText("2040 (Alex 60, Sam 57)")).toBeInTheDocument();
   });
+
+  it("keeps each row's label on one line, and lets a range wrap at its dash", () => {
+    tooltip(false);
+    expect(screen.getByText("Middle half of runs")).toHaveClass(
+      "whitespace-nowrap",
+    );
+    const range = screen.getByText("$800,000.00 – $1,200,000.00");
+    expect(range).toHaveClass("text-right");
+    expect(range).not.toHaveClass("whitespace-nowrap");
+  });
 });
 
 describe("ProjectionYearTooltip withdrawal line", () => {
