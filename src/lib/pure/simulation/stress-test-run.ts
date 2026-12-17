@@ -2,8 +2,8 @@
 
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
-import { gkAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
 import { calculateProjection } from "@/lib/pure/engine";
 import { getStressTestScenarios, shiftGrowthRates } from "./stress-test";
 import { roundToCents } from "@/lib/utils/math";
@@ -34,7 +34,7 @@ function runAtGrowthShift(
     engineInput.inflationRate,
   );
   return {
-    firstYearRate: gkAnchorRate(result.projectionByYear),
+    firstYearRate: yearOneRate(result.projectionByYear),
     nestEggToday: nestEgg && roundToCents(nestEgg.today),
     sustainableWithdrawal: result.sustainableWithdrawal,
     failureAge: assessPlan(result).failureAge,

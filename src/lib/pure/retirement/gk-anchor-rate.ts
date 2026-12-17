@@ -1,37 +1,12 @@
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import type {
-  EngineAccumulationYear,
-  EngineDecumulationYear,
-} from "@/lib/pure/engine/types/index";
+import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
 
-/**
- * Guyton-Klinger's real anchor rate: the first retirement year's portfolio draw (spending less
- * Social Security) over the balance carried into it. Null while Social Security covers all of it
- * (the engine anchors later), or with no retirement year or balance.
- */
-export function gkAnchorRate(
-  years: readonly (
-    | Pick<EngineAccumulationYear, "phase" | "retirementBalance">
-    | Pick<
-        EngineDecumulationYear,
-        "phase" | "retirementBalance" | "projectedExpenses" | "ssIncome"
-      >
-  )[],
-): number | null {
-  const i = years.findIndex((y) => y.phase === "decumulation");
-  const first = years[i];
-  if (i <= 0 || first?.phase !== "decumulation") return null;
-  const carriedIn = years[i - 1]!.retirementBalance;
-  const draw = first.projectedExpenses - first.ssIncome;
-  return carriedIn > 0 && draw > 0 ? draw / carriedIn : null;
-}
-
-/** gkAnchorRate for a strategy whose year 1 sets an anchor rate (`yearOne: "budget_anchor"`),
- *  else null; `strategy` is the stored key, read as the strategy it runs as. */
+/** The anchor rate: yearOneRate for a strategy whose year 1 sets one (`yearOne:
+ *  "budget_anchor"`), else null; `strategy` is the stored key, read as the strategy it runs as. */
 export function strategyAnchorRate(
   strategy: string | undefined,
-  years: Parameters<typeof gkAnchorRate>[0],
+  years: Parameters<typeof yearOneRate>[0],
 ): number | null {
   const { yearOne } = runningStrategyConfig(strategy ?? "").spendingRule;
-  return yearOne === "budget_anchor" ? gkAnchorRate(years) : null;
+  return yearOne === "budget_anchor" ? yearOneRate(years) : null;
 }

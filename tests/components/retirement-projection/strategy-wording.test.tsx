@@ -76,7 +76,6 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
       />,
     );
     expect(tips()).toContain(`the withdrawal strategy below (${label})`);
-    expect(tips()).toContain(`your active strategy (${label})`);
   });
 
   it("the starting income tile names an unknown key as Fixed Real", () => {

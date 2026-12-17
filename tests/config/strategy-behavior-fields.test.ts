@@ -11,10 +11,8 @@ import {
   seedsFromBudget,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
-import {
-  gkAnchorRate,
-  strategyAnchorRate,
-} from "@/lib/pure/retirement/gk-anchor-rate";
+import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
+import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
 
 /** Stored keys no configured strategy matches. */
 const UNKNOWN = ["", "guardrails", "GUYTON_KLINGER", "toString", "constructor"];
@@ -28,12 +26,14 @@ const YEARS = [
     retirementBalance: 980_000,
     projectedExpenses: 60_000,
     ssIncome: 20_000,
+    withdrawalSized: false,
   },
   {
     phase: "decumulation" as const,
     retirementBalance: 960_000,
     projectedExpenses: 61_000,
     ssIncome: 20_500,
+    withdrawalSized: false,
   },
 ];
 
@@ -56,12 +56,12 @@ const OLD_FLAGS: Record<
 
 describe("strategy behavior fields match the checks they replaced", () => {
   it("the fixture has an anchor rate", () => {
-    expect(gkAnchorRate(YEARS)).toBeCloseTo(0.04, 10);
+    expect(yearOneRate(YEARS)).toBeCloseTo(0.04, 10);
   });
 
   it.each(KEYS)("strategyAnchorRate(%j)", (key) => {
     expect(strategyAnchorRate(key, YEARS)).toBe(
-      key === "guyton_klinger" ? gkAnchorRate(YEARS) : null,
+      key === "guyton_klinger" ? yearOneRate(YEARS) : null,
     );
   });
 

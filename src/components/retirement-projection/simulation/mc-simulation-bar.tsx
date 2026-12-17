@@ -1,5 +1,5 @@
 /** The Simulation bar: what was run, its stat tiles and its run controls. */
-import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
+import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
@@ -50,10 +50,11 @@ export function SimulationBar({
   const firstDecumYear: EngineDecumulationYear | null =
     (result && firstSpendingYear(result.projectionByYear)) ?? null;
 
-  // The anchoring strategy's actual starting rate (see strategyAnchorRate).
-  const gkImpliedRate = result
-    ? strategyAnchorRate(si.withdrawalStrategy, result.projectionByYear)
-    : null;
+  // A part first year's draw is its share of a year, not a year's rate: no tile then.
+  const rate =
+    result && firstDecumYear?.proRateFraction == null
+      ? yearOneRate(result.projectionByYear)
+      : null;
 
   const presetBar: Record<
     string,
@@ -132,7 +133,11 @@ export function SimulationBar({
           <SimulationRateTiles
             si={si}
             mixLines={mixLines}
-            gkImpliedRate={gkImpliedRate}
+            rate={rate}
+            anchors={
+              runningStrategyConfig(si.withdrawalStrategy).spendingRule
+                .yearOne === "budget_anchor"
+            }
           />
           <SimulationRunTiles
             firstDecumYear={firstDecumYear}

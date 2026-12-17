@@ -4,8 +4,8 @@ import { runStressTestScenarios } from "@/lib/pure/simulation/stress-test-run";
 import { calculateProjection } from "@/lib/pure/engine";
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
-import { gkAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
 import { roundToCents } from "@/lib/utils/math";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
@@ -186,7 +186,7 @@ describe("runStressTestScenarios (M2)", () => {
       base.inflationRate,
     );
     expect(plan.nestEggToday).toBe(roundToCents(nestEgg!.today));
-    expect(plan.firstYearRate).toBe(gkAnchorRate(own.projectionByYear));
+    expect(plan.firstYearRate).toBe(yearOneRate(own.projectionByYear));
     expect(plan.failureAge).toBe(assessPlan(own).failureAge);
   });
 

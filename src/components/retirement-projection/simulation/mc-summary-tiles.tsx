@@ -24,13 +24,16 @@ export type SimulationRateTilesProps = {
     >["simulationInputs"]
   >;
   mixLines: string[];
-  gkImpliedRate: number | null;
+  /** Year 1 rate (yearOneRate), and whether the strategy keeps it as its anchor rate. */
+  rate: number | null;
+  anchors: boolean;
 };
 
 export function SimulationRateTiles({
   si,
   mixLines,
-  gkImpliedRate,
+  rate,
+  anchors,
 }: SimulationRateTilesProps) {
   return (
     <>
@@ -70,33 +73,21 @@ export function SimulationRateTiles({
         <div className="text-micro text-faint">volatility</div>
         <div className="text-micro text-faint">8–19%</div>
       </div>
-      <div className="text-center">
-        <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
-          {gkImpliedRate != null
-            ? formatPercent(gkImpliedRate, 2)
-            : formatPercent(si.withdrawalRate, 2)}
-          {gkImpliedRate != null ? (
+      {rate != null && (
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
+            {formatPercent(rate, 2)}
             <HelpTip
               maxWidth={260}
-              text={`Your Retirement budget doesn't set a rate directly — Guyton-Klinger captures ${formatPercent(gkImpliedRate, 2)} on your first retirement year (that year's spending less Social Security, with tax left out, ÷ your projected portfolio balance at the end of the year before) and defends THIS rate with guardrails for the rest of retirement. It's not the "Initial Withdrawal Rate" setting (${formatPercent(si.withdrawalRate, 2)}) — that field is never read by any strategy, including this one.`}
+              text={`Year 1's draw (spending less Social Security, before tax; or the withdrawal, when Social Security comes on top) over the balance carried into it.${anchors ? " Your strategy keeps it as its anchor rate and defends it with guardrails." : ""}`}
             />
-          ) : (
-            <HelpTip
-              maxWidth={260}
-              text={`Your household's "Initial Withdrawal Rate" setting (${formatPercent(si.withdrawalRate, 2)}), shown here only as a reference figure — your active strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) computes spending its own way and does NOT read this number.`}
-            />
-          )}
+          </div>
+          <div className="text-micro text-faint">
+            {anchors ? "anchor rate" : "Year 1 rate"}
+          </div>
+          <div className="text-micro text-faint">of your balance</div>
         </div>
-        {/* Non-GK strategies: the flat "Initial Withdrawal Rate" setting, an
-          input echo no spending math reads. Guyton-Klinger: the rate GK
-          captured and defends, a real number. */}
-        <div className="text-micro text-faint">
-          {gkImpliedRate != null ? "GK anchor rate" : "ref. rate"}
-        </div>
-        <div className="text-micro text-faint">
-          {gkImpliedRate != null ? "captured, not chosen" : "3–5%"}
-        </div>
-      </div>
+      )}
     </>
   );
 }
