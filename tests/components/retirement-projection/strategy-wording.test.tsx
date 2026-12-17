@@ -120,7 +120,8 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
     );
     // Fixed Real spends the Retirement budget as set: no strategy line.
     expect(
-      screen.queryAllByText(/This section determines FROM WHICH/).length > 0,
+      screen.queryAllByText(/This section picks the accounts that pay/).length >
+        0,
     ).toBe(shown);
   });
 });

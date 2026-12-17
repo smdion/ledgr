@@ -355,7 +355,7 @@ Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and ea
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
 Configure
-Variable Percentage (VPW) determines HOW MUCH to withdraw. This section determines FROM WHICH accounts.
+Variable Percentage (VPW) sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year
 ?
 + Add a change

@@ -10,6 +10,8 @@ import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { formatCurrency } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { BUDGET_USE_WORDS } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 
 export function BudgetRetirementNote() {
   const { data } = useDashboardProjection();
@@ -44,35 +46,28 @@ export function BudgetRetirementNote() {
           data.decumulationBudgetColumn,
           data.decumulationExpenses,
         );
-  // The withdrawal strategy decides what retirement spending really is:
-  // the budget itself, a start the portfolio then moves, or a formula on
-  // the portfolio that doesn't use the budget at all.
+  // The withdrawal strategy decides how far retirement spending is the budget
+  // (retirementBudgetUse).
   const strategyKey =
     "settings" in data
       ? (data.settings as { withdrawalStrategy?: string }).withdrawalStrategy
       : undefined;
   const strategy = runningStrategyConfig(strategyKey ?? "");
   if (!before && !after) return null;
+  const use = retirementBudgetUse(strategy.spendingRule);
   const inRetirement =
     after &&
-    (strategy.spendingRule.yearOne === "formula" ? (
-      <>
-        ; in retirement your{" "}
-        <span className="text-secondary">{strategy.label}</span> withdrawal
-        strategy works spending out from the portfolio, so the budget isn&apos;t
-        used
-      </>
-    ) : strategy.spendingRule.yearOne !== "budget" ? (
-      <>
-        {" "}
-        and starts retirement at <span className="text-secondary">{after}</span>
-        , which your <span className="text-secondary">{strategy.label}</span>{" "}
-        withdrawal strategy then moves with the portfolio
-      </>
-    ) : (
+    (use === "year_one_and_later" ? (
       <>
         {" "}
         and <span className="text-secondary">{after}</span> in retirement
+      </>
+    ) : (
+      <>
+        ; it plans <span className="text-secondary">{after}</span> for
+        retirement, and your{" "}
+        <span className="text-secondary">{strategy.label}</span> strategy{" "}
+        {BUDGET_USE_WORDS[use]}
       </>
     ));
   return (

@@ -131,7 +131,7 @@
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
     "src/components/retirement-projection/coast-fire-card.tsx": 222,
-    "src/components/retirement-projection/decumulation-config.tsx": 426,
+    "src/components/retirement-projection/decumulation-config.tsx": 424,
     "src/components/retirement-projection/index.tsx": 134,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
     "src/components/retirement-projection/overrides/override-forms.tsx": 378,
@@ -173,7 +173,7 @@
     "src/components/retirement-projection/simulation/mc-glide-path-section.tsx": 29,
     "src/components/retirement-projection/simulation/mc-glide-path.tsx": 60,
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
-    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 135,
+    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 127,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 84,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 139,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
@@ -729,7 +729,7 @@
       "WhatIfTab": 511
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
-      "DecumulationConfig": 324
+      "DecumulationConfig": 321
     },
     "src/components/retirement-projection/lump-sum-form.tsx": {
       "LumpSumForm": 155

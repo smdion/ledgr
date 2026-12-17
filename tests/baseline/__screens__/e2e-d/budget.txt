@@ -1,7 +1,7 @@
 Budget
 Spends the take-home pay your Salary and Contribution profiles produce; Savings allocates what’s left. Salary, Contribution, Savings and Retirement profiles have their own page.
 View only — unlock to edit
-Your retirement projection spends Household budget · Standard ($90,000.00 a year) until retirement and starts retirement at Household budget · Standard ($90,000.00 a year), which your Endowment withdrawal strategy then moves with the portfolio — change these on Retirement.
+Your retirement projection spends Household budget · Standard ($90,000.00 a year) until retirement; it plans Household budget · Standard ($90,000.00 a year) for retirement, and your Endowment strategy sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against — change these on Retirement.
 ActiveHousehold budget
 Mode: StandardUnallocated: -$7,500.00/moTotal spending + savings: $90,000.00/yr
 Manage Modes

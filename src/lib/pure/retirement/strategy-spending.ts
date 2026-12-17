@@ -1,3 +1,17 @@
+import {
+  seedsFromBudget,
+  type SpendingRule,
+} from "@/lib/config/withdrawal-strategies";
+import type { BudgetUse } from "@/lib/config/display-labels/strategy-spending";
+
+/** How the rule's spending reads the Retirement budget: until the RMD age; not at all when year 1
+ *  isn't the budget (only the reference); else every year when later years raise it, or year 1. */
+export function retirementBudgetUse(rule: SpendingRule): BudgetUse {
+  if (rule.budgetUntil) return "before_rmd_age";
+  if (!seedsFromBudget(rule)) return "reference";
+  return rule.laterYears === "raise" ? "year_one_and_later" : "year_one";
+}
+
 /**
  * What the strategy has the household spend in a retirement year, for every spending reader. A
  * withdrawal-sized year uses `spending` (withdrawal after tax plus Social Security); any other

@@ -329,7 +329,7 @@ No contribution accounts found — projections may be inaccurate. Add contributi
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
 Configure
-Endowment adjusts HOW MUCH to withdraw each year. This section determines FROM WHICH accounts.
+Endowment sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year
 ?
 + Add a change

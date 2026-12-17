@@ -3,6 +3,8 @@
 /** The hero's Portfolio Survival card and the ring every hero card draws. */
 import { successPercentPoints } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { longHorizonTip } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { SIMULATION_TONE_CLASS } from "@/lib/config/simulation-tones";
 import type { PlanFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import type { PlanYear } from "@/lib/utils/plan-year";
@@ -86,16 +88,13 @@ export function PortfolioSurvivalCard({
 }) {
   const retirementYears = engineSettings.endAge - engineSettings.retirementAge;
 
-  // Long-horizon tip names the strategy's real knob: the withdrawal rate
-  // for budget-continuation strategies, none for RMD-Based (IRS formula),
-  // Strategy Params for Constant %/Endowment/Vanguard Dynamic.
   const strategyMeta = runningStrategyConfig(engineSettings.withdrawalStrategy);
-  const longHorizonTip =
-    strategyMeta.spendingRule.yearOne === "formula"
-      ? `Your projection spans ${retirementYears} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
-      : strategyMeta.spendingRule.yearOne !== "own_percent"
-        ? `Your projection spans ${retirementYears} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement budget, not this Initial Withdrawal Rate field.`
-        : `Your projection spans ${retirementYears} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
+  const horizonTip = longHorizonTip(
+    retirementYears,
+    strategyMeta.label,
+    retirementBudgetUse(strategyMeta.spendingRule),
+    strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label,
+  );
 
   return (
     <KpiCard
@@ -106,7 +105,7 @@ export function PortfolioSurvivalCard({
         "90%+ — Strong. Most planners consider this the target.",
         "75–89% — Moderate. Workable but with meaningful risk.",
         "Below 75% — Elevated risk. Review your assumptions.",
-        ...(retirementYears > 30 ? [longHorizonTip] : []),
+        ...(retirementYears > 30 ? [horizonTip] : []),
         "For dynamic strategies that reduce spending, see Yearly Income Stability for the full picture.",
         ...(isPersonFiltered
           ? [

@@ -9,6 +9,7 @@ export * from "./lookup";
 export * from "./wealth";
 export * from "./investments";
 export * from "./unmet-need";
+export * from "./strategy-spending";
 export * from "./filing-statuses";
 export * from "./budget-api";
 export * from "./budget-profiles";

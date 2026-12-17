@@ -5,7 +5,8 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { BUDGET_USE_WORDS, taxTypeLabel } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { formatPercent } from "@/lib/utils/format";
 import {
@@ -209,12 +210,9 @@ export function DecumulationConfig({
       {/* Spending strategy context — always visible when dynamic */}
       {isDynamic && (
         <div className="text-caption rounded bg-indigo-50 px-2.5 py-1.5 text-indigo-700">
-          <span className="font-medium">{strategyCfg.label}</span>
-          {strategyCfg.spendingRule.yearOne === "formula"
-            ? " determines HOW MUCH to withdraw. This section determines FROM WHICH accounts."
-            : strategyCfg.spendingRule.yearOne !== "budget"
-              ? " adjusts HOW MUCH to withdraw each year. This section determines FROM WHICH accounts."
-              : " spends your Retirement budget. This section determines FROM WHICH accounts pay for it."}
+          <span className="font-medium">{strategyCfg.label}</span>{" "}
+          {BUDGET_USE_WORDS[retirementBudgetUse(strategyCfg.spendingRule)]}.
+          This section picks the accounts that pay.
         </div>
       )}
 

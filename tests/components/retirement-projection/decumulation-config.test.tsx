@@ -346,8 +346,8 @@ describe("DecumulationConfig", () => {
         {...baseProps({ activeSpendingStrategy: "guyton_klinger" })}
       />,
     );
-    // Banner text varies by strategy but always mentions "FROM WHICH accounts"
-    expect(screen.getByText(/FROM WHICH accounts/)).toBeInTheDocument();
+    // Banner text varies by strategy but always names the accounts that pay
+    expect(screen.getByText(/picks the accounts that pay/)).toBeInTheDocument();
   });
 
   it("does not render the dynamic-strategy banner for the fixed strategy", () => {
@@ -356,7 +356,9 @@ describe("DecumulationConfig", () => {
         {...baseProps({ activeSpendingStrategy: "fixed" })}
       />,
     );
-    expect(screen.queryByText(/FROM WHICH accounts/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/picks the accounts that pay/),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the brokerage-first MAGI note with no awareness setting passed", () => {

@@ -1,6 +1,8 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { BUDGET_USE_WORDS, rateTipFor } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { AssumptionRow } from "./assumption-row";
@@ -9,20 +11,16 @@ import type { Dispatch, SetStateAction } from "react";
 export function withdrawalRateRows(inputs: SimulationInputs) {
   const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
   const isDynamic = !cfg.noSpendingRule;
-  const { yearOne, laterYears } = cfg.spendingRule;
-  const rateTip =
-    yearOne === "formula"
-      ? `Reference rate only — ${cfg.label} computes withdrawals from the IRS RMD factor, not this rate.`
-      : yearOne === "own_percent"
-        ? `Reference rate only — ${cfg.label} computes withdrawals as a percentage of your portfolio balance directly (see Strategy Params for its actual rate), not this field.`
-        : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement budget${yearOne === "budget_anchor" ? ", adjusted by guardrails" : laterYears === "inflation" ? " and its own annual decline schedule" : ""}, not this rate.`;
   return (
     <>
       <AssumptionRow
         label={isDynamic ? "Initial Withdrawal Rate" : "Withdrawal Rate"}
         {...(inputs.gkAnchorRange
           ? anchorRateRow(inputs.gkAnchorRange)
-          : { value: formatPercent(inputs.withdrawalRate, 1), tip: rateTip })}
+          : {
+              value: formatPercent(inputs.withdrawalRate, 1),
+              tip: rateTipFor(cfg.label, cfg.spendingRule),
+            })}
       />
       {isDynamic && (
         <AssumptionRow
@@ -38,13 +36,7 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
             isDynamic ? "Year-1 Retirement Expenses" : "Retirement Expenses"
           }
           value={`${formatCurrency(inputs.decumulationExpenseOverride)}/yr`}
-          tip={
-            isDynamic
-              ? yearOne !== "own_percent" && yearOne !== "formula"
-                ? `Starting Retirement budget — your ${cfg.label} strategy starts from this figure and adjusts it each year.`
-                : `Starting Retirement budget — ${cfg.label} sizes spending from your balance (RMD-Based only from the RMD age); this is the need its spending is checked against.`
-              : undefined
-          }
+          tip={`Your Retirement budget, set as an amount. ${cfg.label} ${BUDGET_USE_WORDS[retirementBudgetUse(cfg.spendingRule)]}.`}
           highlight
         />
       )}
