@@ -62,9 +62,7 @@ function payoffYearOf(payoffDate: Date | string): number {
     : payoffDate.getFullYear();
 }
 
-// ---------------------------------------------------------------------------
-// Input builders (pure mappings from what the app already computes)
-// ---------------------------------------------------------------------------
+// Input builders: pure mappings from what the app already computes.
 
 /** A year-end history row → the milestones' view of it. Retirement vs
  *  brokerage follows each account's own parent: the tax-location breakdown,
@@ -152,8 +150,9 @@ type LimitAccount = {
   limit: number;
   employeeContrib: number;
   totalContrib: number;
-  /** A year's contributions through payroll, and outside it. */
+  /** A year's contributions through payroll (`bonusContrib` of it from bonus checks only), and outside it. */
   payrollDeductedContrib: number;
+  bonusContrib: number;
   nonPayrollContrib: number;
   /** HSA coverage behind the limit; null/absent when not set. */
   hsaCoverageType?: string | null;
@@ -200,8 +199,7 @@ export function milestoneLimits(
   type Checks = Pick<MilestoneLimit, "checksLeft" | "checkRoom">;
   const add = (owner: string, a: LimitAccount, checks: Checks = {}) => {
     const config = configOf(a.categoryKey);
-    // A limited account with no limit found (the year's IRS limits not entered
-    // yet) stays in as limit 0: judged "not enough data", never dropped.
+    // No limit found (IRS limits not entered yet): kept at 0, judged "not enough data".
     if (!config || !config.irsLimitGroup) return;
     const who = shared.has(config.irsLimitGroup) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
@@ -232,7 +230,10 @@ export function milestoneLimits(
   };
   for (const p of people) {
     const { salary, periodsPerYear: periods, checksLeft } = p;
-    const deducted = sumBy(p.accountTypes, (a) => a.payrollDeductedContrib);
+    const deducted = sumBy(
+      p.accountTypes,
+      (a) => a.payrollDeductedContrib - a.bonusContrib,
+    );
     const room = salary && periods ? (salary - deducted) / periods : null;
     const checkRoom = room === null ? null : Math.max(0, room);
     for (const a of p.accountTypes) add(p.name, a, { checksLeft, checkRoom });
@@ -417,8 +418,7 @@ type MilestoneAccount = LimitAccount &
     fullMatchPctOfSalary?: number | null;
   };
 
-/** Accounts getting less than their full employer match (a dollar or
- *  more a year), with the rate that gets it. */
+/** Accounts short of their full employer match ($1+ a year), with the rate that gets it. */
 export function matchShortfalls(
   people: readonly {
     name: string;

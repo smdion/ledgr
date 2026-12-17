@@ -1202,6 +1202,7 @@ describe("input builders", () => {
       totalContrib,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
     });
     const people = [
       {
@@ -1280,6 +1281,7 @@ describe("input builders", () => {
       totalContrib,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
       hsaCoverageType,
     });
     expect(
@@ -1317,6 +1319,7 @@ describe("input builders", () => {
       totalContrib: employeeContrib,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
       hsaCoverageType,
     });
     const people = [
@@ -1357,6 +1360,7 @@ describe("input builders", () => {
               totalContrib: 20_000,
               payrollDeductedContrib: 0,
               nonPayrollContrib: 0,
+              bonusContrib: 0,
             },
           ],
         },
@@ -1418,6 +1422,7 @@ describe("input builders", () => {
       totalContrib: 20_000,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
       employerMatch: 5_000,
       employerMatchAvailable: 7_500,
       parentCategory: "Retirement",
@@ -2146,7 +2151,28 @@ describe("input builders: the context recommendations use", () => {
     totalContrib: 10_000,
     payrollDeductedContrib: 0,
     nonPayrollContrib: 0,
+    bonusContrib: 0,
     ...o,
+  });
+
+  // The bonus check's 3,000 deferral is paid from the bonus check:
+  // each regular check's room is (78,000 − 7,800) ÷ 26 = 2,700.
+  it("a bonus check's deferral leaves each regular check's room alone", () => {
+    const [row] = milestoneLimits(
+      [
+        {
+          name: "Pat",
+          checksLeft: 5,
+          salary: 78_000,
+          periodsPerYear: 26,
+          accountTypes: [
+            acct({ payrollDeductedContrib: 10_800, bonusContrib: 3_000 }),
+          ],
+        },
+      ],
+      [],
+    );
+    expect(row).toMatchObject({ checkRoom: 2_700 });
   });
 
   it("limits know how they're filled and the owner's paychecks left", () => {
