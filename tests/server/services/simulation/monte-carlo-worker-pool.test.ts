@@ -214,7 +214,8 @@ describe("monte-carlo worker pool", () => {
     const { runMonteCarloOffThread, getMonteCarloProgress } =
       await clientWith(4);
     const runId = "pool-partial-run";
-    const long = { ...input, numTrials: 1000 };
+    // Just past both checkpoints (200, 500): each expected figure is a whole run on this thread.
+    const long = { ...input, numTrials: 600 };
     const promise = runMonteCarloOffThread(long, { ...page, runId });
     const seen = await partials(promise, getMonteCarloProgress, runId);
     expect(seen.size).toBeGreaterThan(0);
