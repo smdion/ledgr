@@ -232,6 +232,7 @@ export function runPreYearSetup(
   if (!isAccumulation) recordStatedNeed(state, ctx, yearIndex);
 
   let strategyAction: string | null = null;
+  let amountFromBalance = false;
   state.portfolioWithdrawal = null;
 
   if (seedYear !== null && !getStrategyMeta(activeStrategy).noSpendingRule) {
@@ -269,12 +270,10 @@ export function runPreYearSetup(
       crossYearState: state.spendingState,
     });
     state.projectedExpenses = result.projectedExpenses;
+    amountFromBalance = result.amountKind === "portfolio_withdrawal";
     // A portfolio-sized amount is the gross withdrawal (Social Security on
     // top) unless the household says Social Security comes out of it.
-    if (
-      result.amountKind === "portfolio_withdrawal" &&
-      activeStrategyParams.ssInAmount !== true
-    )
+    if (amountFromBalance && activeStrategyParams.ssInAmount !== true)
       state.portfolioWithdrawal = result.projectedExpenses;
     strategyAction = result.action;
     Object.assign(state.spendingState, result.updatedState);
@@ -291,6 +290,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
+    amountFromBalance,
     source,
     ...shares,
     retirementBalance,

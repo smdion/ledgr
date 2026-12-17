@@ -81,11 +81,6 @@
   },
   {
     "rule": "headlines-come-from-readings",
-    "from": "src/components/retirement-projection/table/year-notices.model.ts",
-    "to": "src/lib/pure/retirement/plan-outcome.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
     "from": "src/components/retirement-projection/use-projection-derived.ts",
     "to": "src/lib/pure/household/plan-age.ts"
   },

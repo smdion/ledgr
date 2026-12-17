@@ -1,9 +1,10 @@
 /**
- * The one judge of "does this plan work": it fails in the first retirement year with material
- * unmet spending, or with retirement money gone while a later year still needs withdrawals
+ * The one judge of "does this plan work": it fails in the first retirement year left unfunded
+ * (`yearUnfunded`), or with retirement money gone while a later year still has spending due
  * (Portfolio money never counts). Survival only; callers add extra tests on top.
  */
 import { gapUnmetNeedMaterial } from "../engine/gap-year-draw";
+import { moneyGone, stillDue, yearUnfunded } from "./year-unfunded";
 import type { EngineDecumulationYear, ProjectionResult } from "../engine/types";
 
 /** Why a plan failed: `depleted` (retirement money ran out), `penaltyGap` (money locked behind
@@ -31,12 +32,6 @@ const SUCCEEDED: PlanOutcome = {
   failureYear: null,
   failureReason: null,
 };
-
-/** Retirement money gone for the year: below the engine's materiality
- *  floor ($50 or 1% of the need) — gone in all but rounding. */
-export function moneyGone(y: EngineDecumulationYear): boolean {
-  return y.retirementBalance < (y.shortfallMaterialityFloor ?? 1);
-}
 
 /** Why a year with unmet spending failed: `depleted` when money is gone, else `penaltyGap` when
  *  penalty-locked money is at least half of `unmetNeed` (the year's whole shortfall). */
@@ -70,7 +65,7 @@ export function assessPlan(
     (y): y is EngineDecumulationYear => y.phase === "decumulation",
   );
   for (const [i, y] of years.entries()) {
-    if (y.unmetNeedMaterial)
+    if (yearUnfunded(y))
       return {
         succeeded: false,
         failureAge: y.age,
@@ -80,15 +75,7 @@ export function assessPlan(
     // Out of money with spending still to fund in a later year: the plan
     // runs out here. With nothing left to fund (a final-year spend-down,
     // or Social Security / a pension covering everything after), it held.
-    if (
-      moneyGone(y) &&
-      years
-        .slice(i + 1)
-        .some(
-          (later) =>
-            later.afterTaxNeed > (later.shortfallMaterialityFloor ?? 1),
-        )
-    )
+    if (moneyGone(y) && years.slice(i + 1).some(stillDue))
       return {
         succeeded: false,
         failureAge: y.age,

@@ -6,13 +6,13 @@ import {
   worstRunsDeepestCut,
 } from "@/lib/pure/simulation/spending-cuts";
 
-/** Spending years on a 1,000 budget, each spending `spent`; `unmet` marks a year whose need
- *  went materially unmet. */
+/** Spending years on a 1,000 budget, each spending `spent`; `unmet` marks a year the plan
+ *  judge fails (unfunded). */
 const years = (spent: readonly number[], unmet: readonly number[] = []) =>
   spent.map((spending, i) => ({
     spending,
     budget: 1_000,
-    row: { unmetNeedMaterial: unmet.includes(i) },
+    unfunded: unmet.includes(i),
   }));
 
 describe("deepestCut", () => {

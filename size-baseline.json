@@ -179,7 +179,7 @@
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 124,
-    "src/components/retirement-projection/spending-stability-chart.tsx": 503,
+    "src/components/retirement-projection/spending-stability-chart.tsx": 502,
     "src/components/retirement-projection/strategy-analyzer.tsx": 161,
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
@@ -352,7 +352,7 @@
     "src/lib/pure/simulation/inflation-risk.ts": 21,
     "src/lib/pure/simulation/monte-carlo.ts": 230,
     "src/lib/pure/simulation/stress-test-run.ts": 57,
-    "src/lib/pure/simulation/trial-run.ts": 261,
+    "src/lib/pure/simulation/trial-run.ts": 257,
     "src/lib/pure/simulation/trial-summary.ts": 234,
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 460,
@@ -748,7 +748,7 @@
       "ReportAssumptionsSummary": 257
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 465
+      "SpendingStabilityChart": 464
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
       "AccumulationRow": 557
@@ -973,7 +973,7 @@
       "calculateRelocation": 311
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 238
+      "runTrials": 234
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 156

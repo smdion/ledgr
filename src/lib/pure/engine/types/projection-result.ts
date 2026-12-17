@@ -348,17 +348,17 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The share of its year a retirement year spends (`yearSpendingShare`: UD-01 for year 0, 0 past
    *  mid-December; UD-02 after its work months). null for a whole year. */
   proRateFraction: number | null;
-  /** Projected annual expenses. Reactive strategies overwrite it with their target (use
-   *  `budgetOnlyExpenses` for the budget); with `withdrawalSized` it is the gross withdrawal
-   *  (use `spending`). */
+  /** Projected annual expenses. Reactive strategies overwrite it with their target (the budget:
+   *  `budgetOnlyExpenses`); with `withdrawalSized`, the gross withdrawal (spent: `spending`). */
   projectedExpenses: number;
   /** What the household spends this year: what the withdrawal delivered
    *  after tax and penalty, less what it reinvested (`reinvested`),
    *  plus Social Security. Every "spending" / "expenses" reader reads this. */
   spending: number;
-  /** The strategy sized the gross portfolio withdrawal and Social Security
-   *  comes on top (the household's switch off). */
+  /** The strategy sized the gross portfolio withdrawal, Social Security on top (switch off). */
   withdrawalSized: boolean;
+  /** The strategy sized the year's amount from the balance, Social Security on top or not. */
+  amountFromBalance: boolean;
   /** The budget trajectory (growth + per-year overrides, never a strategy's adjustment); "vs
    *  Budget" comparisons read this. Equals `projectedExpenses` for Fixed. */
   budgetOnlyExpenses: number;

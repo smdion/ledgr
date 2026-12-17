@@ -6,18 +6,12 @@ import { yearRatio } from "./stability-reading";
 const WORST_RUNS_ONE_IN = 10;
 
 /** A run's deepest cut: 1 less its lowest yearly ratio of the strategy's spending to the
- *  Retirement budget, as a share of the budget; 0 when spending never fell below. A year whose
- *  need went materially unmet reads a ratio of 0, as the plan judge fails it (`yearRatio`). */
+ *  Retirement budget, as a share of the budget; 0 when spending never fell below. An unfunded
+ *  year reads a ratio of 0, as the plan judge fails it (`yearRatio`). */
 export function deepestCut(
-  years: readonly {
-    spending: number;
-    budget: number;
-    row: { unmetNeedMaterial?: boolean };
-  }[],
+  years: readonly { spending: number; budget: number; unfunded: boolean }[],
 ): number {
-  const ratios = years.map((y) =>
-    yearRatio(y.spending, y.budget, y.row.unmetNeedMaterial === true),
-  );
+  const ratios = years.map((y) => yearRatio(y.spending, y.budget, y.unfunded));
   return Math.max(0, 1 - Math.min(1, ...ratios));
 }
 

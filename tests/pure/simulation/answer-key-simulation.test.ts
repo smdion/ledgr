@@ -225,6 +225,132 @@ describe("answer key: the plan judge and today's dollars", () => {
     expect(short.failureYear).toBe(2055);
   });
 
+  // Invented retiree, 65 in 2026: no retirement money, a Retirement budget of 40,000, 30 years,
+  // 3% inflation, Social Security $0. Nothing can be drawn, so 2026 at 65 already finds the
+  // money gone with 40,000 due, under every strategy. A strategy that sizes its withdrawal from
+  // the balance derives a need of 0 from a balance of 0, so the judge asks such a year for the
+  // Retirement budget less Social Security: 40,000 − 0. That agrees with the Fixed-return plan's
+  // own depletion age, 65.
+  describe("sim/K17 [SIM-10] no retirement money runs out at 65 under every strategy", () => {
+    const STRATEGIES = [
+      "fixed",
+      "forgo_inflation_after_loss",
+      "rmd_spending",
+      "guyton_klinger",
+      "spending_decline",
+      "constant_percentage",
+      "endowment",
+      "vanguard_dynamic",
+      "vpw",
+    ] as const;
+    const BALANCE_SIZED = [
+      "constant_percentage",
+      "endowment",
+      "vanguard_dynamic",
+      "vpw",
+    ] as const;
+    type Strategy = (typeof STRATEGIES)[number];
+    const NONE: Retiree = {
+      start: 0,
+      spend: 40_000,
+      years: 30,
+      inflation: 0.03,
+    };
+    const withStrategy = (h: Retiree, strategy: Strategy) => {
+      const base = retiree(h);
+      return {
+        ...base,
+        decumulationDefaults: {
+          ...base.decumulationDefaults,
+          withdrawalStrategy: strategy,
+        },
+      };
+    };
+    const simulate = (h: Retiree, strategy: Strategy) => {
+      const r = calculateMonteCarlo({
+        ...flatSimulation(h, 0.06),
+        engineInput: withStrategy(h, strategy),
+      });
+      return { success: r.successRate, vsStrategy: r.spendingStabilityRate };
+    };
+
+    it("sim/K17 [SIM-10] the plan judge says depleted at 65, as the Fixed-return plan does", () => {
+      expect(
+        calculateProjection(withStrategy(NONE, "fixed")).retirementDepletionAge,
+      ).toBe(65);
+      const verdicts = STRATEGIES.map((strategy) => {
+        const outcome = assessPlan(
+          calculateProjection(withStrategy(NONE, strategy)),
+        );
+        return [
+          strategy,
+          outcome.succeeded
+            ? "held"
+            : `${outcome.failureReason}@${outcome.failureAge}`,
+        ];
+      });
+      expect(Object.fromEntries(verdicts)).toEqual(
+        Object.fromEntries(STRATEGIES.map((s) => [s, "depleted@65"])),
+      );
+    });
+
+    // With Social Security inside Constant Percentage's amount (`ssInAmount`), the amount is
+    // still 4% of a balance of 0, so the year's need reads 0 − 0. The judge still asks for the
+    // budget less Social Security: 40,000, due with no money, so it runs out at 65.
+    it("sim/K17:ss-in-amount [SIM-10] Social Security inside the amount: depleted at 65", () => {
+      const base = withStrategy(NONE, "constant_percentage");
+      const outcome = assessPlan(
+        calculateProjection({
+          ...base,
+          decumulationDefaults: {
+            ...base.decumulationDefaults,
+            strategyParams: {
+              constant_percentage: {
+                withdrawalPercent: 0.04,
+                floorPercent: 0.9,
+                ssInAmount: true,
+              },
+            },
+          },
+        }),
+      );
+      expect(
+        outcome.succeeded
+          ? "held"
+          : `${outcome.failureReason}@${outcome.failureAge}`,
+      ).toBe("depleted@65");
+    });
+
+    // Every trial is the same path (no volatility), and every one fails at 65, so Portfolio
+    // Survival is 0 of 5. A failed trial reads unstable "vs strategy": 0 of 5.
+    it("sim/K17:simulation [SIM-10] a balance-sized strategy's Simulation: Portfolio Survival 0, vs strategy 0", () => {
+      expect(
+        Object.fromEntries(BALANCE_SIZED.map((s) => [s, simulate(NONE, s)])),
+      ).toEqual(
+        Object.fromEntries(
+          BALANCE_SIZED.map((s) => [s, { success: 0, vsStrategy: 0 }]),
+        ),
+      );
+    });
+
+    // With 5,000 at a flat 6%, each balance-sized strategy draws a share of the balance (VPW's
+    // share stops at its cap, at most 20%), so the money never runs out: Portfolio Survival
+    // 5 of 5. Its spending far under the budget is what "vs budget" shows. Fixed draws the
+    // whole 5,000 in 2026 with 40,000 due: 0 of 5.
+    it("sim/K17:5k [SIM-10] with 5,000, the money lasts under a balance-sized strategy and not under Fixed", () => {
+      const small = { ...NONE, start: 5_000 };
+      const strategies = [...BALANCE_SIZED, "fixed" as const];
+      const success = strategies.map((s) => [s, simulate(small, s).success]);
+      expect(Object.fromEntries(success)).toEqual({
+        constant_percentage: 1,
+        endowment: 1,
+        vanguard_dynamic: 1,
+        vpw: 1,
+        fixed: 0,
+      });
+    });
+  });
+
   describe("sim/K11 [SIM-13] today's dollars at the end of the row", () => {
     // SP-27, D3. Retired, Roth 1,000,000, spending 40,000 drawn at the
     // start of the year, 5% return, 3% inflation, no spread, as of

@@ -10,6 +10,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -120,6 +121,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -230,6 +232,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -340,121 +343,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "ira",
-     "401k",
-     "403b",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "waterfall"
-   },
-   "individualAccountBalances": [
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Marlow IRA (Index Funds IRA)",
-     "ownerName": "Marlow",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Marlow"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget",
-   "unmetNeedMaterial": false,
-   "withdrawalSized": false
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -570,6 +459,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -685,6 +575,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -800,6 +691,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -915,6 +807,123 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "ira",
+     "401k",
+     "403b",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "waterfall"
+   },
+   "individualAccountBalances": [
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Marlow IRA (Index Funds IRA)",
+     "ownerName": "Marlow",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    }
+   ],
+   "spendingSource": "budget",
+   "unmetNeedMaterial": false,
+   "withdrawalSized": false
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1030,6 +1039,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1140,6 +1150,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"

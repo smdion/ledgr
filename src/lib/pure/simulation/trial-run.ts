@@ -27,7 +27,6 @@ export function runTrials(
   { from, to }: TrialRange = { from: 0, to: setup.numTrials },
 ) {
   const { engineInput, inflationRisk, strategyUsesRaise } = setup;
-  // Compute deterministic projection first (always returned for comparison)
   const deterministicProjection = calculateProjection(engineInput);
 
   const startAge = engineInput.currentAge;
@@ -36,9 +35,8 @@ export function runTrials(
   const perYear = (length = numYears): number[][] =>
     Array.from({ length }, () => []);
 
-  // Storage for per-year balances across trials (year index → array of end
-  // balances), nominal and in today's dollars — each trial deflated by its
-  // own inflation before sorting, never the percentiles afterwards.
+  // Per-year end balances across trials, nominal and in today's dollars: each trial
+  // deflated by its own inflation before sorting, never the percentiles afterwards.
   const balancesByYear = perYear();
   const balancesTodayByYear = perYear();
 
@@ -142,9 +140,8 @@ export function runTrials(
 
     const result = calculateProjection(trialInput);
 
-    // Collect per-year end balances.
-    // Retirement money (A6): Portfolio balances never fund retirement, so
-    // the bands, median and terminal balances leave them out.
+    // Per-year end balances of retirement money: Portfolio balances never fund
+    // retirement, so the bands, median and terminal balances leave them out.
     for (
       let yearIndex = 0;
       yearIndex < numYears && yearIndex < result.projectionByYear.length;
@@ -202,10 +199,9 @@ export function runTrials(
       // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
       // Budget: strategySpending against the year's real budget (budgetOnlyExpenses, never
       // changed by a strategy's guardrails), so a budget year has no unmet-need reading.
-      const stratRatios = readings.map((entry, i) => {
-        const unmet = entry.row.unmetNeedMaterial === true;
-        return yearRatio(entry.draw, baselines[i]!, unmet);
-      });
+      const stratRatios = readings.map((entry, i) =>
+        yearRatio(entry.draw, baselines[i]!, entry.unfunded),
+      );
       const budgetRatios = readings.map((entry) =>
         yearRatio(entry.spending, entry.budget, false),
       );

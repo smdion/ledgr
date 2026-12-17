@@ -215,6 +215,8 @@ export type PreYearSetup = YearPhase & {
   year: number;
   returnRate: number;
   strategyAction: string | null;
+  /** The strategy sized the year's amount from the balance, Social Security on top or not. */
+  amountFromBalance: boolean;
   /** Where the year's spending comes from (`spendingSourceOf`). */
   source: SpendingSourceFacts;
   /** The year's share the plan spends, its retired months in the plan (`yearSpendingShare`). */

@@ -2,7 +2,7 @@
  *  the year's own facts, then the engine's warnings. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
-import { moneyGone } from "@/lib/pure/retirement/plan-outcome";
+import { moneyGone } from "@/lib/pure/retirement/year-unfunded";
 import {
   PAY_LEFT_OUT_NOTE,
   UNMET_PART_LABEL,

@@ -130,8 +130,7 @@ export function SpendingStabilityChart({
       // Budget view: spending vs budget; strategy view: withdrawal vs its baseline, each
       // read as the Simulation reads it (yearRatio). Only display dollars need `deflate`.
       const measured = isStrategy ? entry.draw : entry.spending;
-      const unmet = isStrategy && yearRow.unmetNeedMaterial === true;
-      const ratio = yearRatio(measured, baseline, unmet);
+      const ratio = yearRatio(measured, baseline, isStrategy && entry.unfunded);
 
       const band = simulationBandMap?.get(yearRow.age);
 

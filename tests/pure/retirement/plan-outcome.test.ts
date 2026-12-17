@@ -17,6 +17,10 @@ type Row = {
   penaltyAvoidedShortfall?: number;
   afterTaxNeed?: number;
   phase?: "accumulation" | "decumulation";
+  amountFromBalance?: boolean;
+  budgetOnlyExpenses?: number;
+  ssIncome?: number;
+  totalWithdrawal?: number;
 };
 const plan = (rows: Row[]) =>
   ({
@@ -148,6 +152,111 @@ describe("assessPlan", () => {
             unmetNeedMaterial: false,
           },
           { age: 71, retirementBalance: 280000 },
+        ]),
+      ).succeeded,
+    ).toBe(true);
+  });
+});
+
+// A strategy that sizes its amount from the balance (`amountFromBalance`) derives its year's
+// need from that amount, so with no money its `afterTaxNeed` is 0 and nothing reads unmet.
+// The judge asks such a year for the Retirement budget less Social Security instead.
+describe("assessPlan: years the strategy sized from the balance", () => {
+  const sized = (r: Row): Row => ({
+    amountFromBalance: true,
+    afterTaxNeed: 0,
+    budgetOnlyExpenses: 40000,
+    ssIncome: 0,
+    totalWithdrawal: 0,
+    ...r,
+  });
+
+  it("no money from the first year, with the budget due: runs out that year", () => {
+    expect(
+      assessPlan(
+        plan([
+          sized({ age: 65, retirementBalance: 0 }),
+          sized({ age: 66, retirementBalance: 0 }),
+        ]),
+      ),
+    ).toMatchObject({
+      succeeded: false,
+      failureAge: 65,
+      failureReason: "depleted",
+    });
+  });
+
+  it("a one-year plan that starts with no money fails that year", () => {
+    expect(
+      assessPlan(plan([sized({ age: 65, retirementBalance: 0 })])),
+    ).toMatchObject({ failureAge: 65, failureReason: "depleted" });
+  });
+
+  it("draws its whole balance, then the budget is due with nothing left: runs out the year it emptied", () => {
+    expect(
+      assessPlan(
+        plan([
+          sized({
+            age: 65,
+            retirementBalance: 0,
+            afterTaxNeed: 5000,
+            totalWithdrawal: 5000,
+          }),
+          sized({ age: 66, retirementBalance: 0 }),
+        ]),
+      ),
+    ).toMatchObject({ failureAge: 65, failureReason: "depleted" });
+  });
+
+  it("a final-year spend-down below the budget held: the money lasted the plan", () => {
+    expect(
+      assessPlan(
+        plan([
+          sized({ age: 94, retirementBalance: 30000, afterTaxNeed: 30000 }),
+          sized({
+            age: 95,
+            retirementBalance: 0,
+            afterTaxNeed: 25000,
+            totalWithdrawal: 25000,
+          }),
+        ]),
+      ).succeeded,
+    ).toBe(true);
+  });
+
+  it("out of money with Social Security at or over the budget every later year: the plan held", () => {
+    expect(
+      assessPlan(
+        plan([
+          sized({
+            age: 70,
+            retirementBalance: 0,
+            afterTaxNeed: 8000,
+            totalWithdrawal: 8000,
+          }),
+          sized({ age: 71, retirementBalance: 0, ssIncome: 40000 }),
+          sized({ age: 72, retirementBalance: 0, ssIncome: 45000 }),
+        ]),
+      ).succeeded,
+    ).toBe(true);
+  });
+
+  it("a small balance the strategy draws a little from every year: money remains, the plan held", () => {
+    expect(
+      assessPlan(
+        plan([
+          sized({
+            age: 65,
+            retirementBalance: 4800,
+            afterTaxNeed: 200,
+            totalWithdrawal: 200,
+          }),
+          sized({
+            age: 66,
+            retirementBalance: 4900,
+            afterTaxNeed: 190,
+            totalWithdrawal: 190,
+          }),
         ]),
       ).succeeded,
     ).toBe(true);
