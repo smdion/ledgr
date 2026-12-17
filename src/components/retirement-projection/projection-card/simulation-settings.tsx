@@ -1,13 +1,11 @@
-/** The toolbar's simulation settings: the profile's glide path and growth (read-only), trials
- *  and tax mode. */
+/** The toolbar's simulation settings: trials and tax mode. The Profile settings band shows the
+ *  growth and glide path. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { GrowthChoiceLine } from "@/components/growth/growth-choice-line";
 import { PillBtn, LabeledPillGroup, LabeledSelect } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 
 export function SimulationSettings({ state }: { state: ProjectionState }) {
   const {
-    retirementProfileId,
     simulationTrials,
     setSimulationTrials,
     simulationTaxMode,
@@ -16,7 +14,6 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
   } = state;
   return (
     <>
-      <GrowthChoiceLine retirementProfileId={retirementProfileId} />
       <LabeledSelect
         label="Trials"
         value={simulationTrials}
