@@ -39,20 +39,17 @@ import { protection, housing } from "@/lib/pure/advice/milestones/housing";
 
 export * from "@/lib/pure/advice/milestones/milestones.types";
 
-// ---------------------------------------------------------------------------
-// Entry points
-// ---------------------------------------------------------------------------
-
 /** Judge every milestone. Empty when there's no history yet. */
 export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
   const now = input.years[input.years.length - 1];
   if (!now) return [];
   const savings = savingsRate(input);
   const efund = emergencyFund("emergencyFund", input);
+  const fooSteps = foo(input, now, savings, efund);
   return [
     ...journey(input, now),
     ...input.customGoals.map((g) => customGoal(g, input, now)),
-    ...foo(input, now, savings, efund),
+    ...fooSteps,
     wealthFormula(input, now),
     input.checkpointSource === "moneyGuy"
       ? checkpoints(
@@ -78,7 +75,7 @@ export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
     goalHorizon(input),
     efund,
     protection(input, now),
-    ...housing(input, now),
+    ...housing(input, now, currentFooStep(fooSteps)),
     carRule(input, now),
     studentLoans(input),
     ...investing(input),

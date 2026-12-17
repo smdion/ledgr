@@ -3,15 +3,14 @@
 import {
   HOUSING_COST_SHARE,
   MILESTONE_CHECKLIST_TODOS,
-  PAID_OFF_HOME_BY_AGE,
   PROTECTION_CHECKLIST_AGE,
   type MilestoneChecklistItem,
 } from "@/lib/config/milestones";
 import { NO_MORTGAGE_OWED_HEADLINE } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
-import { calculateLoanMonthlyPayment } from "@/lib/utils/math";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
+import { owedHomeResult } from "@/lib/pure/advice/milestones/paid-off-home";
 import type {
   MilestoneInput,
   MilestoneResult,
@@ -59,9 +58,11 @@ export function protection(
   });
 }
 
+/** `fooStep`: the FOO step the household is on (currentFooStep). */
 export function housing(
   input: MilestoneInput,
   now: MilestoneYear,
+  fooStep: number | null,
 ): MilestoneResult[] {
   const mortgage = input.mortgage;
   const out: MilestoneResult[] = [];
@@ -130,54 +131,7 @@ export function housing(
           }),
     );
   } else {
-    const payoffYear = mortgage?.payoffYear ?? null;
-    const payoffAge =
-      payoffYear !== null ? now.age + (payoffYear - input.asOfYear) : null;
-    out.push(
-      result("paidOffHome", {
-        status:
-          payoffAge === null
-            ? "unknown"
-            : payoffAge <= PAID_OFF_HOME_BY_AGE
-              ? "onTrack"
-              : "behind",
-        headline: payoffYear
-          ? `Mortgage paid off ${payoffYear}`
-          : "Mortgage payoff date unknown",
-        expectedYear: payoffYear,
-        expectedAge: payoffAge,
-        nextStep:
-          payoffAge !== null && payoffAge > PAID_OFF_HOME_BY_AGE
-            ? (() => {
-                const late = `on schedule ${Math.ceil(payoffAge - PAID_OFF_HOME_BY_AGE)} years after age ${PAID_OFF_HOME_BY_AGE}`;
-                const extra = extraPrincipalToPayOffBy(
-                  mortgage,
-                  (PAID_OFF_HOME_BY_AGE - now.age) * 12,
-                );
-                return extra !== null
-                  ? `Pay about ${formatCurrency(extra)} more principal a month to own the home by ${PAID_OFF_HOME_BY_AGE} — it's ${late}`
-                  : `Make extra principal payments to own the home by ${PAID_OFF_HOME_BY_AGE} — it's ${late}`;
-              })()
-            : null,
-      }),
-    );
+    out.push(owedHomeResult(input, now, fooStep));
   }
   return out;
-}
-
-/** The extra principal a month that pays the balance off in `months`, on
- *  top of today's principal + interest; null when it can't be sized (no
- *  balance or rate, or no months left). */
-export function extraPrincipalToPayOffBy(
-  mortgage: MilestoneInput["mortgage"],
-  months: number,
-): number | null {
-  const balance = mortgage?.balance;
-  const rate = mortgage?.annualRate;
-  const pi = mortgage?.principalAndInterest;
-  if (balance == null || rate == null || pi == null || balance <= 0)
-    return null;
-  if (months < 1) return null;
-  const needed = calculateLoanMonthlyPayment(balance, rate, months / 12);
-  return Math.max(0, needed - pi);
 }

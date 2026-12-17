@@ -14,7 +14,7 @@ import {
   type MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones";
 import { classesUnderTarget } from "@/lib/pure/advice/milestones/investing";
-import { extraPrincipalToPayOffBy } from "@/lib/pure/advice/milestones/housing";
+import { owesMortgage } from "@/lib/pure/advice/milestones/housing";
 import type { MilestoneDebt } from "@/lib/pure/advice/milestones/milestones";
 import {
   firstReachedYear,
@@ -596,6 +596,14 @@ describe("saving, safety and home", () => {
     expect(at(3_500)).toBe("onTrack"); // 28%
     expect(at(4_000)).toBe("behind"); // 32%
     expect(byId(run({ mortgage: null }), "housing").status).toBe("unknown");
+  });
+
+  it("a mortgage is owed while the loan is active or the year carries a balance", () => {
+    const now = makeYear({ mortgageBalance: 0 });
+    expect(owesMortgage(makeInput(), now)).toBe(true);
+    expect(owesMortgage(makeInput({ mortgage: null }), now)).toBe(false);
+    const owed = makeYear({ mortgageBalance: 1 });
+    expect(owesMortgage(makeInput({ mortgage: null }), owed)).toBe(true);
   });
 
   it("a balance still owed is never read as paid off", () => {
@@ -1977,44 +1985,6 @@ describe("recommendations use what Ledgr knows", () => {
     );
     expect(r.nextStep).toBe(
       "Add about $4,000.00 to your emergency fund to reach 3 months of essential expenses ($4,000.00 a month)",
-    );
-  });
-
-  it("the mortgage: the extra principal a month that pays it off by the target age", () => {
-    expect(
-      extraPrincipalToPayOffBy(
-        {
-          active: true,
-          monthlyHousingCost: 0,
-          payoffYear: 2050,
-          balance: 100_000,
-          annualRate: 0,
-          principalAndInterest: 600,
-        },
-        100,
-      ),
-    ).toBe(400);
-    expect(
-      extraPrincipalToPayOffBy(
-        { active: true, monthlyHousingCost: 0, payoffYear: 2050 },
-        100,
-      ),
-    ).toBeNull();
-    const r = byId(
-      run({
-        mortgage: {
-          active: true,
-          monthlyHousingCost: 2_500,
-          payoffYear: 2060,
-          balance: 200_000,
-          annualRate: 0.06,
-          principalAndInterest: 1_199.1,
-        },
-      }),
-      "paidOffHome",
-    );
-    expect(r.nextStep).toMatch(
-      /^Pay about \$[\d,.]+ more principal a month to own the home by 60 — it's on schedule \d+ years after age 60$/,
     );
   });
 
