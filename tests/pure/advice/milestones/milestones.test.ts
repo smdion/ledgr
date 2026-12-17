@@ -1396,19 +1396,20 @@ describe("input builders", () => {
       unlinkedValue: 0,
       unlinkedAccountsValue: 0,
       classes: [
+        // No holding's mix maps to a class: where its dollars sit isn't known, never $0.
         {
           name: "US",
           share: 0.75,
           targetShare: 0.7,
-          taxableValue: 0,
-          shelteredValue: 0,
+          taxableValue: undefined,
+          shelteredValue: undefined,
         },
         {
           name: "Bonds",
           share: 0.25,
           targetShare: null,
-          taxableValue: 0,
-          shelteredValue: 0,
+          taxableValue: undefined,
+          shelteredValue: undefined,
         },
       ],
       expenseRatio: 0.001,
@@ -2112,7 +2113,10 @@ describe("recommendations use what Ledgr knows", () => {
     );
   });
 
-  const holdings = (sheltered: number, taxable: number) => ({
+  const holdings = (
+    sheltered: number | undefined,
+    taxable: number | undefined,
+  ) => ({
     coverage: 1,
     knownValue: 100_000,
     unlinkedValue: 0,
@@ -2150,6 +2154,11 @@ describe("recommendations use what Ledgr knows", () => {
     expect(
       byId(run({ holdings: holdings(10_000, 70_000) }), "rebalance").nextStep,
     ).toMatch(/sell the \$10k in tax-advantaged accounts first \(no tax\)/);
+    // Where an over-target class sits isn't known: no claim about where to sell.
+    expect(
+      byId(run({ holdings: holdings(undefined, undefined) }), "rebalance")
+        .nextStep,
+    ).toBe("Rebalance about $20k: sell US stocks; buy $20k Bonds");
     expect(classesUnderTarget(holdings(0, 0))).toEqual(["Bonds"]);
   });
 

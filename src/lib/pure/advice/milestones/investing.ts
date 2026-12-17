@@ -87,9 +87,7 @@ export function investing(
     // Where to sell: inside tax-advantaged accounts a sale costs no tax;
     // in a taxable account it realizes gains, so new money does it better.
     const sheltered = over.reduce((s, c) => s + (c.shelteredValue ?? 0), 0);
-    const known = over.some(
-      (c) => c.shelteredValue !== undefined || c.taxableValue !== undefined,
-    );
+    const known = over.every((c) => c.shelteredValue !== undefined);
     const where = !known
       ? ""
       : sheltered >= overTotal
