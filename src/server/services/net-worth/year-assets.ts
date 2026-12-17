@@ -11,6 +11,7 @@ import {
 } from "@/lib/pure/net-worth/historical";
 import type { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
 import {
@@ -173,8 +174,7 @@ export async function computeAssetSummary(
   }));
 
   // Current state summary (top-level)
-  const latestHistory =
-    history.find((h) => h.isCurrent) ?? history[history.length - 1];
+  const latestHistory = asOfYearRow(history);
   const otherAssetsTotal = currentOtherAssetItems.reduce(
     (s, i) => s + i.value,
     0,

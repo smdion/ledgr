@@ -4,6 +4,7 @@ import {
   ageOnDate,
   countPeople,
   countReachingAgeRule,
+  householdAverageAge,
   reachesAgeRule,
   shareOfYearBeforeAge,
 } from "@/lib/pure/household/age";
@@ -89,6 +90,20 @@ describe("limitAge", () => {
   it("is the year minus the stored birth year", () => {
     expect(limitAge("1980-12-31", 2026)).toBe(46);
     expect(limitAge("1980-01-01", 2026)).toBe(46);
+  });
+});
+
+describe("householdAverageAge", () => {
+  it("averages each person's year minus birth year", () => {
+    const people = [
+      { dateOfBirth: "1980-06-15" },
+      { dateOfBirth: "1985-01-01" },
+    ];
+    expect(householdAverageAge(people, 2025)).toBe(42.5);
+  });
+
+  it("is 0 with no people", () => {
+    expect(householdAverageAge([], 2025)).toBe(0);
   });
 });
 

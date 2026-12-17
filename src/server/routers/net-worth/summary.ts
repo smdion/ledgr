@@ -16,6 +16,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
+import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
@@ -166,9 +167,7 @@ export const summaryProcedures = {
         buildYearEndHistory(ctx.db, asOfDate, input),
         loadFiBasis(ctx.db, asOfDate, input),
       ]);
-      const currentRow =
-        yearEndHistory.find((h) => h.isCurrent) ??
-        yearEndHistory[yearEndHistory.length - 1];
+      const currentRow = asOfYearRow(yearEndHistory);
 
       const result = currentRow
         ? {

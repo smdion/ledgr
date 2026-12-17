@@ -7,6 +7,7 @@ import {
   getAge,
   parseLocalDateOnly,
 } from "@/lib/utils/date";
+import { safeDivide } from "@/lib/utils/math";
 
 /** A person's birth year and month (1–12), as `people` holds them; the day
  *  isn't read. */
@@ -78,6 +79,19 @@ export function countReachingAgeRule(
 /** The age in `year` (at Dec 31) of a stored `YYYY-MM-DD` date of birth. */
 export function limitAge(dateOfBirth: string, year: number): number {
   return ageInYear(calendarYear(dateOfBirth), year);
+}
+
+/** The household's average age in `year`: each person's year minus birth
+ *  year, averaged; 0 with no people. The wealth formula reads it. */
+export function householdAverageAge(
+  people: { dateOfBirth: string }[],
+  year: number,
+): number {
+  const ageSum = people.reduce(
+    (s, p) => s + (year - calendarYear(p.dateOfBirth)),
+    0,
+  );
+  return safeDivide(ageSum, people.length, 0);
 }
 
 /** Age on `asOf` of a stored `YYYY-MM-DD` birth date, read as local

@@ -335,7 +335,7 @@
     "src/lib/pure/investments/returns.ts": 317,
     "src/lib/pure/investments/year-close.ts": 93,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
-    "src/lib/pure/net-worth/year-end-metrics.ts": 106,
+    "src/lib/pure/net-worth/year-end-metrics.ts": 101,
     "src/lib/pure/net-worth/year-end-rows.ts": 519,
     "src/lib/pure/paycheck/bonus.ts": 173,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
@@ -375,7 +375,7 @@
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshot-totals.ts": 76,
     "src/server/routers/net-worth/snapshots.ts": 241,
-    "src/server/routers/net-worth/summary.ts": 254,
+    "src/server/routers/net-worth/summary.ts": 253,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
@@ -985,7 +985,7 @@
       "snapshotProcedures.listSnapshots.query()": 213
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 227
+      "summaryProcedures.computeSummary.query()": 225
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214

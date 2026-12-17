@@ -1,12 +1,12 @@
 import { toNumber } from "@/lib/utils/numbers";
-import { safeDivide } from "@/lib/utils/math";
-import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { getActiveMortgageLoan } from "@/lib/pure/debts/mortgage-balance";
 import { calculateNetWorth, wealthFormulaIncome } from "./net-worth";
 import type { NetWorthInput } from "./net-worth.types";
 import type { YearEndRow } from "./year-end-rows";
 import type { FiBasis } from "./fi-basis";
+import { householdAverageAge } from "@/lib/pure/household/age";
 
 export function yearEndWealthMetrics(
   history: YearEndRow[],
@@ -17,9 +17,6 @@ export function yearEndWealthMetrics(
 ) {
   const setting = parseAppSettings(settings);
   const useSalaryAverage = setting("use_salary_average_3_year", 0) === 1;
-
-  // Birth years for average age
-  const birthYears = people.map((p) => calendarYear(p.dateOfBirth));
 
   // Purchase price for cost basis
   const activeMortgageForCostBasis = getActiveMortgageLoan(mortgageLoans);
@@ -32,9 +29,7 @@ export function yearEndWealthMetrics(
   let cumulativeEarnings = 0;
 
   for (const row of history) {
-    // Average age for this year
-    const ageSum = birthYears.reduce((s, by) => s + (row.year - by), 0);
-    const avgAge = safeDivide(ageSum, birthYears.length, 0);
+    const averageAge = householdAverageAge(people, row.year);
 
     // One income definition for both the wealth formula and lifetime
     // earnings: gross pretax income (AGI only where gross wasn't recorded).
@@ -77,7 +72,7 @@ export function yearEndWealthMetrics(
       otherAssets: row.otherAssets,
       mortgageBalance: row.mortgageBalance,
       otherLiabilities: row.otherLiabilities,
-      averageAge: avgAge,
+      averageAge,
       effectiveIncome,
       lifetimeEarnings: cumulativeEarnings,
       annualExpenses: basis.annualExpenses,
@@ -96,7 +91,7 @@ export function yearEndWealthMetrics(
     row.netWorthMarket = result.netWorthMarket;
     row.netWorthCostBasis = netWorthCostBasis;
     row.houseValueCostBasis = houseValueCostBasis;
-    row.averageAge = avgAge;
+    row.averageAge = averageAge;
     row.effectiveIncome = effectiveIncome;
     row.lifetimeEarnings = cumulativeEarnings;
     row.annualExpenses = basis.annualExpenses;

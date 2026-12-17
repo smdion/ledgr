@@ -17,6 +17,7 @@ import { loadBuyingMonths } from "@/server/services/investments/buying-months";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
+import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import {
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CHECKPOINT_SOURCE,
@@ -217,8 +218,7 @@ export async function loadMilestoneInputs(
     settingRows.find((r) => r.key === key)?.value ?? null;
   const asOfYear = asOfDate.getFullYear();
   const ownYears = finalizedYears(perfRows, asOfYear);
-  const current =
-    history.find((h) => h.isCurrent) ?? history[history.length - 1];
+  const current = asOfYearRow(history);
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).
