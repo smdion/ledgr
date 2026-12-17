@@ -109,7 +109,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     reactsToVolatility: false,
     paramFields: [],
     guide: {
-      how: "Your first-year withdrawal is set by your Retirement budget. Each subsequent year, that amount is adjusted upward by your post-retirement raise rate to maintain purchasing power.",
+      how: "Your first-year withdrawal is set by your Retirement budget. Each later year, that amount grows by your Spending raise, in dollars, or by inflation when the raise follows inflation. A raise below inflation lowers your buying power each year.",
       strengths: [
         "Predictable, stable income — you know exactly what to expect each year",
         "Simple to understand and implement",
@@ -289,7 +289,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       },
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. The Upper Guardrail is {upperGuardrail} of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Spending raise each year. The Upper Guardrail is {upperGuardrail} of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",

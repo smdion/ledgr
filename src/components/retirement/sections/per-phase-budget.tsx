@@ -181,7 +181,7 @@ function dimmedSettingsNote(
 ) {
   const dimmed: string[] = [];
   if (budgetNotUsed) dimmed.push("budget source", "initial withdrawal rate");
-  if (!usesPostRetirementRaise) dimmed.push("post-retirement raise");
+  if (!usesPostRetirementRaise) dimmed.push("spending raise");
   return dimmed.length > 0
     ? ` Dimmed settings (${dimmed.join(", ")}) are not used by this strategy.`
     : "";
@@ -196,7 +196,7 @@ function budgetTip(
   const use = !seedsFromBudget(meta.spendingRule)
     ? `${meta.label} sizes its withdrawals from your balance; this is the need its spending is checked against.`
     : meta.spendingRule.laterYears === "raise"
-      ? "Grows by the Post-Retirement Raise."
+      ? "Grows by inflation until withdrawals start, then by your Spending raise."
       : "Grows with inflation less the strategy's decline rate.";
   return field === "source"
     ? `What you need each year in retirement, Social Security included. ${use} Set an amount yourself or use a budget profile.`

@@ -112,7 +112,7 @@ export function InflationRiskRow({
           <AssumptionRow
             label="Stochastic Inflation"
             value={`${formatPercent(inputs.inflationRate, 1)} \u00B1 ${formatPercent(inputs.inflationRisk.stdDev, 1)}`}
-            tip={`Your inflation rate, varied in each trial by this standard deviation a year; your post-retirement raise (${formatPercent(inputs.spendingRaiseRate, 1)}) moves with it. Set the rates themselves in your retirement settings — here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
+            tip={`Your inflation rate, varied in each trial by this standard deviation a year; your Spending raise (${formatPercent(inputs.spendingRaiseRate, 1)}, in dollars) moves with it. Set the rates themselves in your retirement settings — here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
           />
           {onInflationRiskChange && (
             <button

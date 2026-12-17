@@ -1,5 +1,5 @@
 /**
- * The post-retirement raise control: a blank raise reads "Follow inflation", a set one reads as a
+ * The Spending raise control: a blank raise reads "Follow inflation", a set one reads as a
  * raise a year in dollars, and Follow inflation clears it. The Simulation reads a raise equal to
  * inflation as following it, and names inflation's middle range.
  */
@@ -29,7 +29,7 @@ function renderSetting(spendingRaise: string | null) {
   return mutate;
 }
 
-describe("post-retirement raise control", () => {
+describe("Spending raise control", () => {
   it("a blank raise reads Follow inflation, with no button to clear it", () => {
     renderSetting(null);
     // The one button is the edit field itself, showing the blank raise.

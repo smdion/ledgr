@@ -1,8 +1,11 @@
-/** Print-only, read-only assumptions section of the advisor report. Reads the
- *  `engineSettings` echo from `projection.computeProjection`, so it shows
- *  exactly what drove the numbers above it. */
+/** Print-only, read-only assumptions section of the advisor report. Reads the `engineSettings`
+ *  echo from `projection.computeProjection`, so it shows exactly what drove the numbers above it. */
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { filingStatusLabel } from "@/lib/config/display-labels";
+import {
+  RAISE_WORDS,
+  spendingRaiseText,
+} from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { MAX_BROKERAGE_RAMP_YEARS } from "@/lib/constants";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
@@ -85,15 +88,13 @@ export function ReportAssumptionsSummary({
       ? undefined
       : WITHDRAWAL_STRATEGY_CONFIG[runningStrategyKey(stored)];
   const strategyLabel = strategyCfg?.label ?? "—";
-  // The strategy's own params, read-only: the paramFields
-  // strategy-params.tsx renders for editing, each from its own column.
+  // The strategy's own params, read-only, each from its column (strategy-params.tsx edits them).
   const strategyParamRows = (strategyCfg?.paramFields ?? [])
     .map((f) => {
       const stored = settings[f.column];
       if (f.type === "boolean") {
         const on = stored == null ? f.default === true : stored === true;
-        // The Social Security switch reads as a sentence; other switches
-        // aren't shown (as before).
+        // Only the Social Security switch is shown, as a sentence.
         if (f.key !== "ssInAmount") return null;
         return (
           <Row
@@ -126,9 +127,8 @@ export function ReportAssumptionsSummary({
   const salaryCap = num(settings.salaryCap);
   const withdrawalRate = num(settings.withdrawalRate);
   const rothConversionTarget = num(settings.rothConversionTarget);
-  // Single-person household: source SS benefit / start age / PIA from the
-  // per-person row, which is where the live UI writes them — the household
-  // `settings` scalar can be stale for a household that's edited these.
+  // Single-person household: SS benefit, start age and PIA come from the per-person row the
+  // UI writes; the household `settings` scalar can be stale.
   const soloPerson =
     perPersonSettings?.length === 1 ? perPersonSettings[0] : undefined;
   const socialSecurityMonthly = num(
@@ -175,14 +175,14 @@ export function ReportAssumptionsSummary({
 
       <Section title="Growth Assumptions">
         <Row
-          label="Inflation (pre-retirement)"
+          label="Inflation"
           value={
             annualInflation != null ? formatPercent(annualInflation, 1) : "—"
           }
         />
         <Row
-          label="Post-retirement raise"
-          value={spendingRaise != null ? formatPercent(spendingRaise, 1) : "—"}
+          label={RAISE_WORDS.spending}
+          value={spendingRaiseText(spendingRaise ?? null)}
         />
         <Row
           label="Annual raise assumption"

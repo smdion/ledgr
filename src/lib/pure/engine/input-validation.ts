@@ -83,9 +83,7 @@ export function validateEngineInputs(
     clampedRaise !== undefined &&
     !Object.is(clampedRaise, postRetirementRaise)
   ) {
-    warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(clampedRaise)}`,
-    );
+    warnings.push(`Spending raise clamped to ${formatPercent(clampedRaise)}`);
     postRetirementRaise = clampedRaise;
   }
 

@@ -98,7 +98,7 @@ describe("householdTimeline", () => {
   });
 });
 
-describe("planRetirementYear", () => {
+describe("planWithdrawalsStartYear", () => {
   it("matches the timeline", () => {
     const people = [person(1, 1987, 55), person(2, 1991, 55)];
     expect(planWithdrawalsStartYear(people, [1, 2])).toBe(

@@ -9,7 +9,10 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
-import { spendingRaiseHelp } from "@/lib/config/display-labels/retirement-projection";
+import {
+  RAISE_WORDS,
+  spendingRaiseHelp,
+} from "@/lib/config/display-labels/retirement-projection";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
 import { buildPercentPatch, decimalToWhole } from "./helpers";
@@ -34,7 +37,7 @@ export function RaiseAndRateSection({
     <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
       <div className={!raises ? "opacity-40" : ""}>
         <span className="text-muted">
-          Post-Retirement Raise
+          {RAISE_WORDS.spending}
           <HelpTip
             text={
               raises

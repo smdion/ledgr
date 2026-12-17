@@ -49,7 +49,7 @@ export function DecumulationMethodologyContent() {
             for Fixed, Forgo Inflation After Loss, Spending Decline, and
             Guardrails, your retirement &ldquo;salary&rdquo; (set by the
             Retirement budget) is the starting point. Fixed and Guardrails grow
-            it each year by the Post-Retirement Raise rate (Guardrails then
+            it each year by the Spending raise, in dollars (Guardrails then
             applies guardrail raises/cuts on top); Spending Decline compounds it
             by inflation minus its own decline rate instead, never reading the
             raise rate; Forgo Inflation After Loss grows it like Fixed except
@@ -162,9 +162,9 @@ export function DecumulationMethodologyContent() {
         <ul className="list-disc space-y-3 pl-5">
           <li>
             <strong>Fixed Real (SWR ~3.9%)</strong> — year 1 spends the
-            Retirement budget; each year after grows it by the Post-Retirement
-            Raise, whatever the market does. No feedback loop — spending never
-            changes based on how the portfolio is doing.
+            Retirement budget; each year after grows it by the Spending raise,
+            in dollars, whatever the market does. No feedback loop — spending
+            never changes based on how the portfolio is doing.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who need perfectly predictable income and are
