@@ -2,6 +2,7 @@ import type {
   EngineAccumulationYear,
   EngineDecumulationYear,
 } from "@/lib/pure/engine/types/index";
+import { yearlyRate } from "./yearly-rate";
 
 /**
  * What the strategy has the household spend in a retirement year, for every spending reader. A
@@ -17,9 +18,9 @@ export function strategySpending(y: {
 }
 
 /**
- * Year 1 rate: the first retirement year's portfolio draw over the balance carried into it. The
- * draw is spending less Social Security, or a withdrawal-sized year's amount (Social Security on
- * top). Null while Social Security covers it all, or with no retirement year or balance.
+ * Year 1 rate: the first retirement year's portfolio draw a year (yearlyRate) over the balance
+ * carried in. The draw is spending less Social Security, or a withdrawal-sized year's amount
+ * (Social Security on top). Null while Social Security covers it, or with no such year or balance.
  */
 export function yearOneRate(
   years: readonly (
@@ -31,6 +32,7 @@ export function yearOneRate(
         | "projectedExpenses"
         | "ssIncome"
         | "withdrawalSized"
+        | "proRateFraction"
       >
   )[],
 ): number | null {
@@ -41,5 +43,7 @@ export function yearOneRate(
   const draw = first.withdrawalSized
     ? first.projectedExpenses
     : first.projectedExpenses - first.ssIncome;
-  return carriedIn > 0 && draw > 0 ? draw / carriedIn : null;
+  return carriedIn > 0 && draw > 0
+    ? yearlyRate(draw, first.proRateFraction) / carriedIn
+    : null;
 }

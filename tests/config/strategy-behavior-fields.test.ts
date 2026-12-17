@@ -27,6 +27,7 @@ const YEARS = [
     projectedExpenses: 60_000,
     ssIncome: 20_000,
     withdrawalSized: false,
+    proRateFraction: null,
   },
   {
     phase: "decumulation" as const,
@@ -34,6 +35,7 @@ const YEARS = [
     projectedExpenses: 61_000,
     ssIncome: 20_500,
     withdrawalSized: false,
+    proRateFraction: null,
   },
 ];
 

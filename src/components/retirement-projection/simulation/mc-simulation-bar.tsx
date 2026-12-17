@@ -50,11 +50,7 @@ export function SimulationBar({
   const firstDecumYear: EngineDecumulationYear | null =
     (result && firstSpendingYear(result.projectionByYear)) ?? null;
 
-  // A part first year's draw is its share of a year, not a year's rate: no tile then.
-  const rate =
-    result && firstDecumYear?.proRateFraction == null
-      ? yearOneRate(result.projectionByYear)
-      : null;
+  const rate = result ? yearOneRate(result.projectionByYear) : null;
 
   const presetBar: Record<
     string,
