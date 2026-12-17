@@ -104,9 +104,9 @@ const FOLDS_INTO = new Map<string, string>(
   ),
 );
 
-/** FOO items by step: the first open one leads; later ones are `later`, last, in step order, and an
- *  item folding into one is left out. Then urgency, the larger yearly amount (one-time and yearly
- *  never compared) and the configured order (areas, then each area's list). */
+/** "Now" items with no step (alerts, errors) lead, then the first open FOO step; later steps are
+ *  `later`, last, in step order, and an item folding into one is left out. Then urgency, the larger
+ *  yearly amount (one-time and yearly never compared) and the configured order. */
 export function rankRecommendations(
   recommendations: readonly Recommendation[],
 ): Recommendation[] {
@@ -117,9 +117,12 @@ export function rankRecommendations(
   const perYear = (r: Recommendation) =>
     r.impact?.kind === "perYear" ? r.impact.amount : 0;
   const first = Math.min(...recommendations.map((r) => r.fooStep ?? Infinity));
-  // The first open step leads (-1), later steps follow everything else by step.
-  const place = (r: Recommendation) =>
-    r.fooStep === undefined ? 0 : r.fooStep === first ? -1 : r.fooStep;
+  // A "now" item with no step leads (-2), then the first open step (-1); later steps follow
+  // everything else by step.
+  const place = (r: Recommendation) => {
+    if (r.fooStep === undefined) return r.urgency === "now" ? -2 : 0;
+    return r.fooStep === first ? -1 : r.fooStep;
+  };
   const later = new Set(
     recommendations.filter((r) => place(r) > 0).map((r) => r.id),
   );

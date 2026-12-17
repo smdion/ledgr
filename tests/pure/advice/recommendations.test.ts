@@ -76,8 +76,9 @@ describe("recommendations from milestones", () => {
       "savingsRate",
     ]);
 
-    // FOO items by step: the first open one leads ("do this next"); later steps follow every
-    // other item, in step order, marked `later`, whatever their urgency or dollars.
+    // FOO items by step: a "now" item with no step (an alert, or an error to fix) leads; then the
+    // first open step ("do this next"); later steps follow every other item, in step order,
+    // marked `later`, whatever their urgency or dollars.
     const step = (
       id: string,
       fooStep: number,
@@ -89,12 +90,14 @@ describe("recommendations from milestones", () => {
       r("savingsRate", "soon", 4_000),
       step("foo5", 5, "soon", 5_000),
       r("rebalance", "now", 1_000),
+      r("fundCosts", "soon", 50_000),
       step("foo3", 3, "soon", null),
       step("emergencyFund", 4, "now", null),
     ]);
     expect(foo.map((x) => [x.id, x.later ?? false])).toEqual([
-      ["foo3", false],
       ["rebalance", false],
+      ["foo3", false],
+      ["fundCosts", false],
       ["emergencyFund", true],
       ["foo5", true],
       ["foo6", true],
