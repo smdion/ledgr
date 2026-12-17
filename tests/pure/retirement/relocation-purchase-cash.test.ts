@@ -1,6 +1,7 @@
 /** A relocation's large purchases' cash in the FI projection (relocation-purchase-cash.ts). */
 import { describe, expect, it } from "vitest";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
+import type { LargePurchaseLeftOut } from "@/lib/config/relocation-reasons";
 import {
   purchaseCash,
   purchaseImpactByYear,
@@ -38,6 +39,12 @@ const purchases = [
   { name: "Hut", purchaseYear: 2070, purchasePrice: 500 },
 ];
 const run = { retirementYear: 2040, projectionEndYear: 2065 };
+const leftOut = (
+  names: string[],
+  year: number,
+  net: number,
+  why: LargePurchaseLeftOut,
+) => ({ kind: "large-purchase-left-out", names, year, net, why });
 
 describe("purchaseCash", () => {
   const saved = [{ year: 2031, contributionRate: 0.1 }];
@@ -79,14 +86,14 @@ describe("purchaseCash", () => {
       oneTimeExpenses: [],
       accumulationOverrides: [],
     });
-    expect(even.leftOutNotes(2029)).toEqual([]);
+    expect(even.leftOut(2029)).toEqual([]);
   });
 
-  it("a retirement year's or a later year's cash is left out, either way, with a note", () => {
-    expect(cash.leftOutNotes(2029)).toEqual([
-      `Large purchase "Boat": its $40,000.00 cash paid in 2040 isn't in the FI projection's balances, because 2040 is a retirement year.`,
-      `Large purchase "Cabin": its $25,000.00 net sale gain in 2041 isn't in the FI projection's balances, because 2041 is a retirement year.`,
-      `Large purchase "Hut": its $500.00 cash paid in 2070 isn't in the FI projection's balances, because 2070 is a retirement year.`,
+  it("a retirement year's or a later year's cash is left out, either way, with a reason", () => {
+    expect(cash.leftOut(2029)).toEqual([
+      leftOut(["Boat"], 2040, -40000, "retirementYear"),
+      leftOut(["Cabin"], 2041, 25000, "retirementYear"),
+      leftOut(["Hut"], 2070, -500, "retirementYear"),
     ]);
   });
 
@@ -95,8 +102,21 @@ describe("purchaseCash", () => {
       retirementYear: 2080,
       projectionEndYear: 2065,
     });
-    expect(short.leftOutNotes(2069)).toEqual([
-      `Large purchase "Hut": its $500.00 cash paid in 2070 isn't in the FI projection's balances, because 2070 is past the projection's last year.`,
+    expect(short.leftOut(2069)).toEqual([
+      leftOut(["Hut"], 2070, -500, "outsideProjection"),
+    ]);
+  });
+
+  it("names every purchase of a left-out year", () => {
+    const two = purchaseCash(
+      [
+        { name: "Boat", purchaseYear: 2040, purchasePrice: 1000 },
+        { name: "Dock", purchaseYear: 2040, purchasePrice: 500 },
+      ],
+      run,
+    );
+    expect(two.leftOut(2029)).toEqual([
+      leftOut(["Boat", "Dock"], 2040, -1500, "retirementYear"),
     ]);
   });
 });

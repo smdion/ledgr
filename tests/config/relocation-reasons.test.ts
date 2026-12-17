@@ -3,6 +3,7 @@ import {
   RELOCATION_SIDES,
   YEAR_ADJUSTMENT_GAPS,
   relocationReasonKey,
+  type LargePurchaseLeftOut,
   type RelocationReason,
 } from "@/lib/config/relocation-reasons";
 import {
@@ -18,6 +19,18 @@ const gap = (
   year: number,
   kind: (typeof YEAR_ADJUSTMENT_GAPS)[number],
 ): RelocationReason => ({ kind: "year-adjustment-gap", year, gap: kind });
+const leftOut = (
+  names: string[],
+  year: number,
+  net: number,
+  why: LargePurchaseLeftOut,
+): RelocationReason => ({
+  kind: "large-purchase-left-out",
+  names,
+  year,
+  net,
+  why,
+});
 
 describe("relocationReasonText", () => {
   it.each([
@@ -45,6 +58,22 @@ describe("relocationReasonText", () => {
       { kind: "fi-not-reached-by-retirement" } as const,
       "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
     ],
+    [
+      leftOut(["Boat"], 2040, -40000, "retirementYear"),
+      `Large purchase "Boat": its $40,000.00 cash paid in 2040 isn't in the FI projection's balances, because 2040 is a retirement year.`,
+    ],
+    [
+      leftOut(["Cabin"], 2041, 25000, "retirementYear"),
+      `Large purchase "Cabin": its $25,000.00 net sale gain in 2041 isn't in the FI projection's balances, because 2041 is a retirement year.`,
+    ],
+    [
+      leftOut(["Hut"], 2070, -500, "outsideProjection"),
+      `Large purchase "Hut": its $500.00 cash paid in 2070 isn't in the FI projection's balances, because 2070 is past the projection's last year.`,
+    ],
+    [
+      leftOut(["House", "Car"], 2045, -20000, "retirementYear"),
+      `Large purchase "House, Car": its $20,000.00 cash paid in 2045 isn't in the FI projection's balances, because 2045 is a retirement year.`,
+    ],
   ])("words %j", (reason, text) => {
     expect(relocationReasonText(reason)).toBe(text);
   });
@@ -70,9 +99,11 @@ describe("every relocation reason", () => {
     ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
     ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
     { kind: "fi-not-reached-by-retirement" },
+    leftOut(["Car"], 2040, -1, "retirementYear"),
+    leftOut(["Car"], 2040, -1, "outsideProjection"),
   ];
 
-  it("has its own sentence, for each side, each gap and the FI target", () => {
+  it("has its own sentence, for each side, each gap, the FI target and each large purchase reason", () => {
     const texts = every.map(relocationReasonText);
     expect(new Set(texts).size).toBe(every.length);
     for (const text of texts) expect(text).toMatch(/^[A-Z].*\.$/);
@@ -83,6 +114,8 @@ describe("every relocation reason", () => {
       ...every,
       gap(2031, "no-column"),
       typedBelowZero("current", -2),
+      leftOut(["Car", "Boat"], 2040, -1, "retirementYear"),
+      leftOut(["Car, Boat"], 2040, -1, "retirementYear"),
     ];
     expect(new Set(keyed.map(relocationReasonKey)).size).toBe(keyed.length);
     expect(relocationReasonKey(gap(2030, "no-column"))).toBe(

@@ -220,7 +220,7 @@ export async function computeRelocationFiProjection(
     ...cash.from(engineBaseYear, dbAccumulationOverrides),
     decumulationOverrides: dbDecumulationOverrides,
   });
-  settingNotes.push(...cash.leftOutNotes(engineBaseYear));
+  const leftOut = cash.leftOut(engineBaseYear);
   // The one run, and verdict, of a move in a year: by year 0, the relocation run.
   const moveRun = (moveYear: number) =>
     moveYear <= engineBaseYear ? relocResult : runMovingIn(moveYear);
@@ -351,6 +351,6 @@ export async function computeRelocationFiProjection(
     baseYear: engineBaseYear,
     // What building the two scenarios' inputs left out, each named once.
     notes: setupNotes([currentBase, relocBase], settingNotes),
-    reasons: [...typed.reasons, ...resolved.reasons],
+    reasons: [...typed.reasons, ...resolved.reasons, ...leftOut],
   };
 }

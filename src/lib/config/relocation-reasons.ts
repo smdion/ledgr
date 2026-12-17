@@ -13,6 +13,10 @@ export const YEAR_ADJUSTMENT_GAPS = [
 ] as const;
 export type YearAdjustmentGap = (typeof YEAR_ADJUSTMENT_GAPS)[number];
 
+/** Why the FI projection leaves a purchase year's net cash out of its balances, spelled as the
+ *  engine's reason for an uncharged one-time expense. */
+export type LargePurchaseLeftOut = "retirementYear" | "outsideProjection";
+
 export type RelocationReason =
   | {
       kind: "typed-amount-below-zero";
@@ -20,7 +24,14 @@ export type RelocationReason =
       monthly: number;
     }
   | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap }
-  | { kind: "fi-not-reached-by-retirement" };
+  | { kind: "fi-not-reached-by-retirement" }
+  | {
+      kind: "large-purchase-left-out";
+      names: string[];
+      year: number;
+      net: number;
+      why: LargePurchaseLeftOut;
+    };
 
 /** A reason's identity: the card and the FI projection can each send one fact. */
 export function relocationReasonKey(reason: RelocationReason): string {
@@ -31,5 +42,8 @@ export function relocationReasonKey(reason: RelocationReason): string {
       return `${reason.kind}:${reason.year}:${reason.gap}`;
     case "fi-not-reached-by-retirement":
       return reason.kind;
+    // A purchase's name is typed text, so it is quoted whole.
+    case "large-purchase-left-out":
+      return `${reason.kind}:${JSON.stringify([reason.names, reason.year, reason.net, reason.why])}`;
   }
 }

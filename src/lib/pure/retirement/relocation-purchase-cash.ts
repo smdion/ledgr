@@ -2,7 +2,7 @@
  *  analysis card nets it (`purchasePortfolioImpactForYear`), drawn from or added to retirement
  *  money in that working year. */
 import { overflowTargetCategory } from "@/lib/config/account-types";
-import { largePurchaseLeftOutNote } from "@/lib/config/display-labels/relocation";
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import { isWorkingYear } from "@/lib/pure/engine";
 import type {
   AccumulationOverride,
@@ -26,14 +26,13 @@ function netByYear(
   return [...new Set(purchases.map((p) => p.purchaseYear))]
     .filter((year) => year >= from)
     .sort((a, b) => a - b)
-    .map((year) => ({
-      year,
-      net: purchasePortfolioImpactForYear(year, purchased),
-      label: purchases
+    .map((year) => {
+      const names = purchases
         .filter((p) => p.purchaseYear === year)
-        .map((p) => p.name)
-        .join(", "),
-    }))
+        .map((p) => p.name);
+      const net = purchasePortfolioImpactForYear(year, purchased);
+      return { year, net, names, label: names.join(", ") };
+    })
     .filter((y) => y.net !== 0);
 }
 
@@ -73,20 +72,19 @@ export function purchaseCash(
       ),
     };
   };
-  /** A note per purchase year from a year on whose cash the run leaves out: a retirement year,
+  /** A reason per purchase year from a year on whose cash the run leaves out: a retirement year,
    *  or a year past the projection. */
-  const leftOutNotes = (start: number): string[] =>
+  const leftOut = (start: number): RelocationReason[] =>
     netByYear(purchases, start)
       .filter((y) => !charged(run, y.year))
-      .map((y) =>
-        largePurchaseLeftOutNote(
-          y.label,
-          y.year,
-          y.net,
-          isWorkingYear(run, y.year) ? "outsideProjection" : "retirementYear",
-        ),
-      );
-  return { from, leftOutNotes };
+      .map(({ names, year, net }) => ({
+        kind: "large-purchase-left-out",
+        names,
+        year,
+        net,
+        why: isWorkingYear(run, year) ? "outsideProjection" : "retirementYear",
+      }));
+  return { from, leftOut };
 }
 
 /** A net gain as a lump sum into retirement money's overflow-target account. */

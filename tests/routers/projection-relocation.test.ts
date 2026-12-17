@@ -905,15 +905,19 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       ).toBeGreaterThan(50000);
     });
 
-    it("a purchase dated in a retirement year isn't in the projection's balances, with a note", async () => {
+    it("a purchase dated in a retirement year isn't in the projection's balances, with a reason", async () => {
       const { without, withPurchase, at } = await runs((y) => ({
         purchase: cash,
         at: y.at(-1)! + 1,
       }));
       expect(withPurchase.projectionRows).toEqual(without.projectionRows);
-      expect(withPurchase.notes).toContain(
-        `Large purchase "House": its $50,000.00 cash paid in ${at} isn't in the FI projection's balances, because ${at} is a retirement year.`,
-      );
+      expect(withPurchase.reasons).toContainEqual({
+        kind: "large-purchase-left-out",
+        names: ["House"],
+        year: at,
+        net: -50000,
+        why: "retirementYear",
+      });
     });
   });
 

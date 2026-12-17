@@ -1,9 +1,10 @@
-// Relocation tool labels: the notes that say why a scenario is read differently from what was
-// typed, the notes on a large purchase a query reads differently or leaves out of a figure, and
-// the contribution profile's "Incomplete" tooltip.
+// Relocation tool labels: each reason a relocation query emits, worded as its note (why a
+// scenario is read differently from what was typed, or a large purchase left out of a figure),
+// the notes on a large purchase a query reads differently, and the "Incomplete" tooltip.
 import { formatCurrency } from "@/lib/utils/format";
 import { NO_PAY_THIS_YEAR } from "@/lib/config/contribution-resolution-labels";
 import type {
+  LargePurchaseLeftOut,
   RelocationReason,
   RelocationSide,
   YearAdjustmentGap,
@@ -48,22 +49,24 @@ export function largePurchaseReadNote(
 }
 
 /** Why the FI projection leaves a purchase year's cash out of its balances, by the run's reason. */
-const LEFT_OUT_PURCHASE_REASON = {
-  retirementYear: (year: number) => `${year} is a retirement year`,
-  outsideProjection: (year: number) =>
-    `${year} is past the projection's last year`,
-} as const;
+const LEFT_OUT_PURCHASE_REASON: Record<
+  LargePurchaseLeftOut,
+  (year: number) => string
+> = {
+  retirementYear: (year) => `${year} is a retirement year`,
+  outsideProjection: (year) => `${year} is past the projection's last year`,
+};
 
 /** The note on a purchase year whose net cash (below $0: paid out) the FI projection leaves out
  *  of its balances. */
-export function largePurchaseLeftOutNote(
-  names: string,
-  year: number,
-  net: number,
-  reason: keyof typeof LEFT_OUT_PURCHASE_REASON,
-): string {
+function largePurchaseLeftOutNote({
+  names,
+  year,
+  net,
+  why,
+}: Extract<RelocationReason, { kind: "large-purchase-left-out" }>): string {
   const cash = net < 0 ? "cash paid" : "net sale gain";
-  return `Large purchase "${names}": its ${formatCurrency(Math.abs(net))} ${cash} in ${year} isn't in the FI projection's balances, because ${LEFT_OUT_PURCHASE_REASON[reason](year)}.`;
+  return `Large purchase "${names.join(", ")}": its ${formatCurrency(Math.abs(net))} ${cash} in ${year} isn't in the FI projection's balances, because ${LEFT_OUT_PURCHASE_REASON[why](year)}.`;
 }
 
 /** The note on a financed large purchase with no loan term, read as paid in full in its year. */
@@ -111,5 +114,7 @@ export function relocationReasonText(reason: RelocationReason): string {
       return yearAdjustmentGapText(reason.year, reason.gap);
     case "fi-not-reached-by-retirement":
       return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
+    case "large-purchase-left-out":
+      return largePurchaseLeftOutNote(reason);
   }
 }
