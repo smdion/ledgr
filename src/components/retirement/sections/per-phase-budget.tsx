@@ -102,6 +102,7 @@ export function PerPhaseBudgetSection({
                   </Badge>
                 ) : decumulationLabels.length >= 2 ? (
                   <select
+                    aria-label="Column"
                     className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                     value={decumulationBudgetColumn}
                     disabled={!isEditable}
