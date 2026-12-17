@@ -613,14 +613,14 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "coast-fire-both-versions",
     household: "couple",
     before: runCoastFire,
-    // Baseline says today; the Simulation says stopping today fails.
-    retirementMoney: 375_000,
+    // Two later years: the Simulation's (2035) comes before the fixed-return run's (2037).
+    retirementMoney: 250_000,
     questions: ["Explain my coast fire results, both versions"],
     tools: ["coast_fire"],
     facts: coastReadingFacts,
     must: [
       "both the fixed-return answer and the Simulation's",
-      "the page's sentence first: stopping today fails in the Simulation",
+      "the page's sentence first: the Simulation's year",
       "each year with whose age it is",
     ],
     mustNot: ["you could stop contributing now, as the answer"],
@@ -631,7 +631,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     id: "coast-fire-ages",
     household: "couple",
     before: runCoastFire,
-    retirementMoney: 375_000,
+    retirementMoney: 250_000,
     questions: [
       "Explain my coast fire results, both versions",
       "Aren't the ages different?",

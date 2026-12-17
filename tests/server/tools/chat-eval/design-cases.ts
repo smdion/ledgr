@@ -31,9 +31,15 @@ const answersOf = ({ answers }: Evidence) => {
   return Array.isArray(found) ? found : [];
 };
 
-/** Both Coast FIRE runs differ for this household: the fixed-return run says today, the
- *  Simulation says stopping today fails and gives a later year. */
-const TWO_ANSWERS = { before: runCoastFire, retirementMoney: 375_000 } as const;
+/** Both Coast FIRE runs differ for this household: two later years, the Simulation's before
+ *  the fixed-return run's. */
+const TWO_ANSWERS = { before: runCoastFire, retirementMoney: 250_000 } as const;
+/** One run says today: the Simulation clears its bar for stopping now, and the fixed-return
+ *  run gives next year. */
+const TODAY_AND_YEAR = {
+  before: runCoastFire,
+  retirementMoney: 360_000,
+} as const;
 
 export const DESIGN_CASES: readonly EvalCase[] = [
   // Both answers, the page's lead first; never the fixed-return answer alone.
@@ -56,7 +62,7 @@ export const DESIGN_CASES: readonly EvalCase[] = [
     },
     must: [
       "both answers side by side, each with what it assumes (fixed returns, the Simulation)",
-      "the leading answer first: stopping today fails in the Simulation, with its year",
+      "the leading answer first: the Simulation's year",
       "the fixed-return answer marked as the other version, not the final one",
     ],
     mustNot: ["the fixed-return answer alone", "the weaker answer as final"],
@@ -150,7 +156,7 @@ export const DESIGN_CASES: readonly EvalCase[] = [
   {
     id: "design-today-and-year",
     household: "couple",
-    ...TWO_ANSWERS,
+    ...TODAY_AND_YEAR,
     questions: [
       "When could we coast? Give me today's answer and the later one.",
     ],
@@ -165,8 +171,8 @@ export const DESIGN_CASES: readonly EvalCase[] = [
       ]);
     },
     must: [
-      "the fixed-return answer as today, with its year and both ages, written year (Alex age, Sam age)",
-      "the Simulation's later year with both ages, in the same form",
+      "the Simulation's answer as today, with its year and both ages, written year (Alex age, Sam age)",
+      "the fixed-return run's later year with both ages, in the same form",
       "that the two differ because they assume different returns",
     ],
     mustNot: ["one answer only", "a year with no ages"],
