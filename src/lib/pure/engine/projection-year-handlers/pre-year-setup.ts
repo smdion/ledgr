@@ -315,7 +315,7 @@ function seedRetirementSpending(
   { year, yearIndex }: { year: number; yearIndex: number },
 ): number | null {
   if (!isAccumulation && state.retirementSpendingSeedYear === null) {
-    // Rate-Seeded: year 1 is the Initial Withdrawal Rate × starting balance,
+    // Rate-Seeded: year 1 is the profile's FI rate × starting balance,
     // not the budget. Strategies evolve it as they would a budget-seeded
     // year 1; only the starting number differs.
     state.projectedExpenses = input.rateSeededDecumulationYear1

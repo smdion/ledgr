@@ -65,7 +65,7 @@ const avoidPenalizedWithdrawalsSchema = z.boolean().optional();
 
 /** Top-level `decumulationDefaults` query input: the live withdrawal
  *  settings a client may send over the household's saved ones. No
- *  `withdrawalRate`: the rate always comes from retirement_settings. */
+ *  `withdrawalRate`: the rate is always the profile's FI rate. */
 export const decumulationDefaultsInputSchema = z
   .object({
     // `.optional()`, never `.default(...)`: a default would hide the saved
