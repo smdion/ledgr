@@ -2027,7 +2027,7 @@
         "id": "SIM-31",
         "section": "Simulation",
         "computes": "The growth rates the Fixed-return plan runs at: the growth rate table's rows (or the Money Guy rule's line while it is empty), never the glide path; and whether the mix can be used",
-        "authority": "Ledgr's own rule",
+        "authority": "Ledgr's own rule. The Fixed-return plan always grows at the table. The Simulation always draws from the mix, uncentred unless the household's setting centres it. Asset-class figures, correlations, the inflation spread and the clamp are one household-wide set, so no glide path changes them.",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "None known"
