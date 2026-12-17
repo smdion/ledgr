@@ -60,5 +60,11 @@ export const SS_EARLIEST_CLAIMING_AGE_MONTHS = 62 * 12;
 /** Latest age at which delayed-retirement credits keep accruing. */
 export const SS_LATEST_CLAIMING_AGE_MONTHS = 70 * 12;
 
+/** The whole claiming ages a person can choose, in years. */
+export const SS_CLAIMING_AGES = {
+  min: SS_EARLIEST_CLAIMING_AGE_MONTHS / 12,
+  max: SS_LATEST_CLAIMING_AGE_MONTHS / 12,
+};
+
 /** Fraction of the higher earner's PIA a spousal benefit is based on. */
 export const SPOUSAL_BENEFIT_BASE_RATE = 0.5;

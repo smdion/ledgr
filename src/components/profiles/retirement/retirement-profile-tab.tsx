@@ -141,17 +141,12 @@ export function RetirementProfileTab({
     },
   };
   // Retirement Age, Rule of 55, Projection Through, SS Start Age and SS Benefit
-  // live in `retirement_profile_people`, so they write through these two
-  // mutations (routers/retirement/profile-people.ts), not retirementSettings.upsert.
+  // live in `retirement_profile_people`, so each person's write goes through this
+  // mutation (routers/retirement/profile-people.ts), not retirementSettings.upsert.
   const upsertProfilePerson =
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(
       afterPersonWrite,
     );
-  const upsertProfileHouseholdFields =
-    trpc.retirement.retirementProfilePeople.upsertHouseholdFields.useMutation(
-      afterPersonWrite,
-    );
-
   // Per-person "Pre-Retirement Raise". Writes only the per-person raise rate
   // for one (profile, person).
   const upsertPersonRaiseRate =
@@ -166,32 +161,6 @@ export function RetirementProfileTab({
     notifyRecalcQueued,
   );
 
-  // Only called with "retirementAge" or "endAge", both stored per person on
-  // `retirement_profile_people`, so they can't go through upsertSettings.
-  const handleRetirementSettingUpdate = useCallback(
-    (field: string, value: string) => {
-      const settings = data && "settings" in data ? data.settings : null;
-      if (!settings || settings.profileId == null) return;
-      const numVal = parseInt(value, 10);
-      if (isNaN(numVal)) return;
-      if (field === "endAge") {
-        upsertProfileHouseholdFields.mutate({
-          profileId: settings.profileId,
-          endAge: numVal,
-        });
-        return;
-      }
-      if (field === "retirementAge") {
-        upsertProfilePerson.mutate({
-          profileId: settings.profileId,
-          personId: settings.personId,
-          retirementAge: numVal,
-        });
-      }
-    },
-    [data, upsertProfileHouseholdFields, upsertProfilePerson],
-  );
-
   const handleSettingPercentUpdate = useCallback(
     (field: string, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
@@ -202,14 +171,14 @@ export function RetirementProfileTab({
     [data, upsertSettingsMutation],
   );
 
-  const handlePerPersonRetirementAge = useCallback(
-    (personId: number, newAge: number) => {
+  const handlePerPersonAge = useCallback(
+    (personId: number, field: "retirementAge" | "endAge", age: number) => {
       const settings = data && "settings" in data ? data.settings : null;
-      if (!settings || settings.profileId == null || isNaN(newAge)) return;
+      if (!settings || settings.profileId == null || isNaN(age)) return;
       upsertProfilePerson.mutate({
         profileId: settings.profileId,
         personId,
-        retirementAge: newAge,
+        ...(field === "endAge" ? { endAge: age } : { retirementAge: age }),
       });
     },
     [data, upsertProfilePerson],
@@ -280,11 +249,10 @@ export function RetirementProfileTab({
                 settings={settings}
                 currentYear={currentYear}
                 perPersonSettings={perPersonSettings}
-                handlePerPersonRetirementAge={handlePerPersonRetirementAge}
+                handlePerPersonAge={handlePerPersonAge}
                 handlePerPersonRuleOf55Override={
                   handlePerPersonRuleOf55Override
                 }
-                handleRetirementSettingUpdate={handleRetirementSettingUpdate}
                 handleGapYearSetting={(patch) =>
                   upsertSettingsMutation.mutate(
                     buildSettingsPatch(settings, patch),
@@ -404,7 +372,6 @@ export function RetirementProfileTab({
             settings={settings}
             perPersonSettings={perPersonSettings}
             upsertPerson={upsertProfilePerson}
-            upsertHouseholdFields={upsertProfileHouseholdFields}
             isEditable={editable}
             contributionProfileId={effectiveContributionProfileId ?? undefined}
             salaryProfileId={effectiveSalaryProfileId ?? undefined}

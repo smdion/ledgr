@@ -39,9 +39,9 @@ export const profilePeopleProcedures = {
       )
       .mutation(saveRetirementProfilePerson),
 
-    // "Projection Through" (end age) and Social Security "Start Age" are one
-    // household-wide control but stored per person: fan the sent field to every
-    // person's row in the profile.
+    // Sets the sent end age or Social Security start age on every person's row
+    // in the profile, for API callers. The screens edit each person's row
+    // through upsertPerson.
     upsertHouseholdFields: adminProcedure
       .input(retirementProfileHouseholdInput)
       .mutation(upsertRetirementProfileHouseholdFields),

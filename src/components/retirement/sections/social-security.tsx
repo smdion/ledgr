@@ -8,27 +8,22 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
-import { parseAnnualPia } from "@/lib/config/social-security";
+import { parseAnnualPia, SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import { ClaimingAgeExplorer } from "./claiming-age-explorer";
 import { monthlyBenefitLabel } from "./helpers";
+import { PersonAgeInputs } from "./person-age-inputs";
 import type {
   Settings,
   PerPersonSettings,
   UpsertProfilePersonMutation,
-  UpsertProfileHouseholdFieldsMutation,
   IsEditable,
 } from "./types";
 
 type Props = {
   settings: Settings;
   perPersonSettings: PerPersonSettings;
-  /** SS Benefit is genuinely per-person — writes `retirement_profile_people`
-   *  directly for whichever person the chip belongs to. */
+  /** Each person's benefit, PIA and start age: their `retirement_profile_people` row. */
   upsertPerson: UpsertProfilePersonMutation;
-  /** SS Start Age renders as ONE household-wide control regardless of
-   *  person count, but its read source is per-person storage — fans out
-   *  server-side. See retirementProfilePeople.upsertHouseholdFields. */
-  upsertHouseholdFields: UpsertProfileHouseholdFieldsMutation;
   isEditable: IsEditable;
   /** Passed to `ClaimingAgeExplorer`'s sweep so it uses the profiles being viewed;
    *  undefined = the active profile. */
@@ -40,7 +35,6 @@ export function SocialSecuritySection({
   settings,
   perPersonSettings,
   upsertPerson,
-  upsertHouseholdFields,
   isEditable,
   contributionProfileId,
   salaryProfileId,
@@ -62,8 +56,7 @@ export function SocialSecuritySection({
         })
       : (() => {
           const pia = parseAnnualPia(perPersonSettings?.[0]?.socialSecurityPia);
-          // The person the PIA/monthly-benefit fields above read and write;
-          // settings.personId is only a fallback (it can be stale).
+          // The person the fields above write; settings.personId with no list.
           const personId =
             perPersonSettings?.[0]?.personId ?? settings.personId;
           return pia != null ? [{ personId, name: null, pia }] : [];
@@ -227,19 +220,19 @@ export function SocialSecuritySection({
             Start Age
             <HelpTip text="62 = earliest (reduced), 67 = full, 70 = max (+8%/yr for delay)." />
           </span>
-          <div className="font-medium">
-            <InlineEdit
-              value={String(
-                perPersonSettings && perPersonSettings.length === 1
-                  ? perPersonSettings[0]!.ssStartAge
-                  : settings.ssStartAge,
-              )}
-              onSave={(v) => {
-                const parsed = parseInt(v, 10);
-                if (isNaN(parsed) || parsed < 62 || parsed > 75) return;
-                upsertHouseholdFields.mutate({ profileId, ssStartAge: parsed });
-              }}
-              type="number"
+          <div className="flex items-baseline gap-1 font-medium">
+            <PersonAgeInputs
+              people={
+                perPersonSettings?.length
+                  ? perPersonSettings
+                  : [{ ...settings, name: "" }]
+              }
+              field="ssStartAge"
+              onSave={(personId, ssStartAge) =>
+                upsertPerson.mutate({ profileId, personId, ssStartAge })
+              }
+              {...SS_CLAIMING_AGES}
+              labelCls="text-muted font-normal"
               className="text-sm"
               isEditable={isEditable}
             />

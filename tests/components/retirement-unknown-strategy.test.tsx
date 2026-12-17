@@ -164,7 +164,6 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
       "retirement.retirementSettings.upsert",
       "retirement.retirementSettings.upsertPersonRaiseRate",
       "retirement.retirementProfilePeople.upsertPerson",
-      "retirement.retirementProfilePeople.upsertHouseholdFields",
     ] as const)
       holdMutation(path);
   });

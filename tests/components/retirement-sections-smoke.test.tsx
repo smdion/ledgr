@@ -139,7 +139,6 @@ describe("SocialSecuritySection smoke", () => {
         settings={baseSettings}
         perPersonSettings={null}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -174,7 +173,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -183,13 +181,41 @@ describe("SocialSecuritySection smoke", () => {
     expect(screen.queryByText("Monthly Benefit")).toBeNull();
   });
 
+  it("multi-person: each person's start age saves to their own row, from 62 to 70 only", () => {
+    const upsertPerson = { mutate: vi.fn() };
+    render(
+      <SocialSecuritySection
+        settings={baseSettings}
+        perPersonSettings={[
+          makePersonSettings({ personId: 1, name: "Alice", ssStartAge: 67 }),
+          makePersonSettings({ personId: 2, name: "Bob", ssStartAge: 69 }),
+        ]}
+        upsertPerson={upsertPerson}
+        isEditable={true}
+      />,
+    );
+    const editStartAge = (shown: string, typed: string) => {
+      fireEvent.click(screen.getByText(shown));
+      const input = screen.getByDisplayValue(shown);
+      fireEvent.change(input, { target: { value: typed } });
+      fireEvent.blur(input);
+    };
+    editStartAge("69", "71");
+    expect(upsertPerson.mutate).not.toHaveBeenCalled();
+    editStartAge("69", "68");
+    expect(upsertPerson.mutate).toHaveBeenCalledWith({
+      profileId: baseSettings.profileId,
+      personId: 2,
+      ssStartAge: 68,
+    });
+  });
+
   it("single-person: shows PIA as 'Not set' and does NOT render the claiming-age explorer when unset", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
         perPersonSettings={null}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -221,7 +247,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -248,7 +273,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -285,7 +309,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -333,7 +356,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -394,7 +416,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
         contributionProfileId={42}
         salaryProfileId={7}
@@ -601,7 +622,6 @@ describe("isEditable={false} gating (Group B)", () => {
         settings={baseSettings}
         perPersonSettings={null}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={false}
       />,
     );
@@ -624,9 +644,8 @@ describe("TimelineSection", () => {
           makePersonSettings({ personId: 1, name: "Alex", birthYear: 1980 }),
           makePersonSettings({ personId: 2, name: "Sam", birthYear: 1984 }),
         ]}
-        handlePerPersonRetirementAge={vi.fn()}
+        handlePerPersonAge={vi.fn()}
         handlePerPersonRuleOf55Override={vi.fn()}
-        handleRetirementSettingUpdate={vi.fn()}
         handleGapYearSetting={vi.fn()}
         isEditable={true}
       />,

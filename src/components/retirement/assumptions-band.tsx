@@ -24,10 +24,13 @@ import {
 } from "@/components/retirement/sections/helpers";
 import { PercentChip } from "@/components/retirement/sections/percent-chip";
 import { RaiseControl } from "@/components/retirement/sections/raise-control";
+import { PersonAgeInputs } from "@/components/retirement/sections/person-age-inputs";
 import {
   PROFILE_SETTINGS_TITLE,
   RAISE_WORDS,
+  SOCIAL_SECURITY_NOT_SET,
 } from "@/lib/config/display-labels";
+import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import type {
   Settings,
   PerPersonSettings,
@@ -35,6 +38,10 @@ import type {
 } from "@/components/retirement/sections/types";
 
 type ProfileListEntry = { id: number; name: string };
+
+/** The collapsed SS chip's amount: dollars, or "Not set" when none is stored. */
+const collapsedBenefit = (v: string | null) =>
+  v == null ? SOCIAL_SECURITY_NOT_SET : formatCurrency(Number(v));
 
 type Props = {
   settings: Settings;
@@ -83,13 +90,22 @@ export function AssumptionsBand({
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation({
       onSuccess: invalidate,
     });
-  const upsertHouseholdFields =
-    trpc.retirement.retirementProfilePeople.upsertHouseholdFields.useMutation({
-      onSuccess: invalidate,
-    });
 
   if (settings.profileId == null) return null;
   const profileId = settings.profileId;
+  // Each person's values; the household's own when there is no per-person list.
+  const people = perPersonSettings?.length
+    ? perPersonSettings
+    : [
+        {
+          personId: settings.personId,
+          name: "",
+          retirementAge: settings.ownRetirementAge,
+          endAge: settings.ownEndAge,
+          ssStartAge: settings.ssStartAge,
+          socialSecurityMonthly: settings.socialSecurityMonthly,
+        },
+      ];
   const { spendingRule } = runningStrategyConfig(settings.withdrawalStrategy);
   const isMultiPerson = perPersonSettings && perPersonSettings.length > 1;
 
@@ -128,44 +144,33 @@ export function AssumptionsBand({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {/* Retirement age(s): each person's, or one "Retire" chip */}
-        {(isMultiPerson
-          ? perPersonSettings!
-          : [{ ...settings, name: "Retire" }]
-        ).map((ps) => (
-          <span key={ps.personId} className={chipCls}>
-            <span className={labelCls}>{ps.name}</span>
-            <InlineEdit
-              value={String(ps.retirementAge)}
-              onSave={(v) => {
-                const n = parseInt(v, 10);
-                if (isNaN(n)) return;
-                upsertPerson.mutate({
-                  profileId,
-                  personId: ps.personId,
-                  retirementAge: n,
-                });
-              }}
-              type="number"
-              className="text-caption"
-              isEditable={editable}
-            />
-          </span>
-        ))}
+        {/* Retirement age(s) */}
+        <span className={chipCls}>
+          <span className={labelCls}>Retire</span>
+          <PersonAgeInputs
+            people={people}
+            field="retirementAge"
+            onSave={(personId, retirementAge) =>
+              upsertPerson.mutate({ profileId, personId, retirementAge })
+            }
+            labelCls={labelCls}
+            className="text-caption"
+            isEditable={editable}
+          />
+        </span>
 
         <span className={chipCls}>
           <span className={labelCls}>
             Through
             <HelpTip text="How long your money needs to last. Higher = more safety margin." />
           </span>
-          <InlineEdit
-            value={String(settings.ownEndAge)}
-            onSave={(v) => {
-              const n = parseInt(v, 10);
-              if (isNaN(n)) return;
-              upsertHouseholdFields.mutate({ profileId, endAge: n });
-            }}
-            type="number"
+          <PersonAgeInputs
+            people={people}
+            field="endAge"
+            onSave={(personId, endAge) =>
+              upsertPerson.mutate({ profileId, personId, endAge })
+            }
+            labelCls={labelCls}
             className="text-caption"
             isEditable={editable}
           />
@@ -253,63 +258,34 @@ export function AssumptionsBand({
         </span>
 
         {children?.(editable, profileId)}
-        {Number(settings.socialSecurityMonthly) > 0 ||
-        perPersonSettings?.some((p) => Number(p.socialSecurityMonthly) > 0) ? (
-          <button
-            type="button"
-            onClick={() => setStrategyExpanded((v) => !v)}
-            className={`${chipCls} hover:bg-surface-elevated`}
-          >
-            SS{" "}
-            {isMultiPerson
-              ? "(per person)"
-              : formatCurrency(
-                  Number(
-                    perPersonSettings?.[0]?.socialSecurityMonthly ??
-                      settings.socialSecurityMonthly,
-                  ),
-                )}
-            {strategyExpanded ? " ▲" : " ▼"}
-          </button>
-        ) : null}
+        <button
+          type="button"
+          onClick={() => setStrategyExpanded((v) => !v)}
+          className={`${chipCls} hover:bg-surface-elevated`}
+        >
+          SS{" "}
+          {isMultiPerson
+            ? "(per person)"
+            : collapsedBenefit(people[0]!.socialSecurityMonthly)}
+          {strategyExpanded ? " ▲" : " ▼"}
+        </button>
       </div>
 
       {strategyExpanded && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t pt-1.5">
-          {isMultiPerson ? (
-            perPersonSettings!.map((ps) => (
-              <span key={ps.personId} className={chipCls}>
-                <span className={labelCls}>{ps.name}&apos;s SS</span>
-                <InlineEdit
-                  value={ps.socialSecurityMonthly ?? ""}
-                  onSave={(v) => {
-                    const n = parseFloat(v);
-                    if (isNaN(n) || n < 0) return;
-                    upsertPerson.mutate({
-                      profileId,
-                      personId: ps.personId,
-                      socialSecurityMonthly: String(n),
-                    });
-                  }}
-                  formatDisplay={monthlyBenefitLabel}
-                  parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-                  type="number"
-                  className="text-caption"
-                  isEditable={editable}
-                />
+          {people.map((ps) => (
+            <span key={ps.personId} className={chipCls}>
+              <span className={labelCls}>
+                {isMultiPerson ? `${ps.name}'s SS` : "SS Benefit"}
               </span>
-            ))
-          ) : (
-            <span className={chipCls}>
-              <span className={labelCls}>SS Benefit</span>
               <InlineEdit
-                value={settings.socialSecurityMonthly ?? ""}
+                value={ps.socialSecurityMonthly ?? ""}
                 onSave={(v) => {
                   const n = parseFloat(v);
                   if (isNaN(n) || n < 0) return;
                   upsertPerson.mutate({
                     profileId,
-                    personId: settings.personId,
+                    personId: ps.personId,
                     socialSecurityMonthly: String(n),
                   });
                 }}
@@ -320,21 +296,17 @@ export function AssumptionsBand({
                 isEditable={editable}
               />
             </span>
-          )}
+          ))}
           <span className={chipCls}>
             <span className={labelCls}>SS Start Age</span>
-            <InlineEdit
-              value={String(
-                !isMultiPerson && perPersonSettings?.[0]
-                  ? perPersonSettings[0].ssStartAge
-                  : settings.ssStartAge,
-              )}
-              onSave={(v) => {
-                const n = parseInt(v, 10);
-                if (isNaN(n) || n < 62 || n > 70) return;
-                upsertHouseholdFields.mutate({ profileId, ssStartAge: n });
-              }}
-              type="number"
+            <PersonAgeInputs
+              people={people}
+              field="ssStartAge"
+              onSave={(personId, ssStartAge) =>
+                upsertPerson.mutate({ profileId, personId, ssStartAge })
+              }
+              {...SS_CLAIMING_AGES}
+              labelCls={labelCls}
               className="text-caption"
               isEditable={editable}
             />

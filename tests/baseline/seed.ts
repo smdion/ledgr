@@ -323,7 +323,7 @@ export async function seedHousehold(
     });
     endAge = r.endAge;
   }
-  // "Projection Through" is household-wide: the last person's end age is every row's.
+  // The recorded households keep one end age: the last person's is every row's.
   await call.retirement.retirementProfilePeople.upsertHouseholdFields({
     profileId,
     endAge,

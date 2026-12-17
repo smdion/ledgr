@@ -140,7 +140,6 @@ describe("RetirementProfileTab smoke", () => {
       "retirement.retirementSettings.upsert",
       "retirement.retirementSettings.upsertPersonRaiseRate",
       "retirement.retirementProfilePeople.upsertPerson",
-      "retirement.retirementProfilePeople.upsertHouseholdFields",
       "retirement.retirementProfiles.update",
     ] as const)
       holdMutation(path);

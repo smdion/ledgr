@@ -196,7 +196,6 @@ describe("RetirementContent smoke", () => {
     for (const path of [
       "retirement.retirementSettings.upsert",
       "retirement.retirementProfilePeople.upsertPerson",
-      "retirement.retirementProfilePeople.upsertHouseholdFields",
     ] as const)
       holdMutation(path);
   });

@@ -49,12 +49,6 @@ export type UpsertProfilePersonMutation = {
   mutate: (input: ProfilePeople["upsertPerson"]) => void;
 };
 
-/** `retirementProfilePeople.upsertHouseholdFields` pass-through — one
- *  household-wide control stored per person, fanned out server-side. */
-export type UpsertProfileHouseholdFieldsMutation = {
-  mutate: (input: ProfilePeople["upsertHouseholdFields"]) => void;
-};
-
 /** Whether the user may edit `retirement_settings` (upsert is adminProcedure). When false,
  *  sections render read-only rather than hiding controls. */
 export type IsEditable = boolean;
