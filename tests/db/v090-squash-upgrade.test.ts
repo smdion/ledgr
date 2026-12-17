@@ -324,12 +324,12 @@ describe("assertSupportedUpgradePath on each dialect's journal", () => {
       // Past 0015, then a later release dropped one of snapshot 15's columns.
       const at = asDatabase(snapshotColumns(folder, own.entries.at(-1)!.idx));
       at.get("retirement_settings")!.delete("vpw_cap");
-      // Every column or table a journal entry dropped is named, 0026's, 0028's, 0037's, 0038's and 0043's included.
+      // Every column or table a journal entry dropped is named, 0026's, 0028's, 0037's, 0038's, 0043's and 0044's included.
       expect(() => check(new Set(), at)).toThrow(
         new UpgradePathError(
           matchesNoRelease.replace(
             "performance_account_id.",
-            "performance_account_id, mc_preset_return_overrides, mc_presets.description, mc_presets.return_multiplier, mc_presets.vol_multiplier, mc_presets.inflation_mean, mc_presets.inflation_std_dev, mc_presets.return_clamp_min and 9 more.",
+            "performance_account_id, mc_preset_return_overrides, mc_presets.description, mc_presets.return_multiplier, mc_presets.vol_multiplier, mc_presets.inflation_mean, mc_presets.inflation_std_dev, mc_presets.return_clamp_min and 11 more.",
           ),
         ),
       );

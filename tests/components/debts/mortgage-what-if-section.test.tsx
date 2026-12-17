@@ -31,8 +31,6 @@ const scenarios: WhatIfScenarioRow[] = [
     label: "+$200/mo",
     extraMonthlyPrincipal: "200",
     extraOneTimePayment: "0",
-    refinanceRate: null,
-    refinanceTerm: null,
     sortOrder: 1,
   },
   {
@@ -41,8 +39,6 @@ const scenarios: WhatIfScenarioRow[] = [
     label: "+$500/mo",
     extraMonthlyPrincipal: "500",
     extraOneTimePayment: "0",
-    refinanceRate: null,
-    refinanceTerm: null,
     sortOrder: 2,
   },
 ];

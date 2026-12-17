@@ -28,8 +28,6 @@ export type MortgageWhatIf = {
   label: string;
   extraMonthlyPrincipal: number;
   extraOneTimePayment?: number;
-  refinanceRate?: number;
-  refinanceTerm?: number;
   loanId?: number;
 };
 

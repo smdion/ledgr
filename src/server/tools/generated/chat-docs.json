@@ -2084,7 +2084,7 @@
         "authority": "Arithmetic on HH-01",
         "status": "Arithmetic",
         "tests": "5 test cases worked out by hand pass.",
-        "gaps": "Ignores a scenario's refinance rate and term (stored and sent by the API; no screen sets them)"
+        "gaps": "—"
       },
       {
         "id": "HH-04",

@@ -1,4 +1,4 @@
-/** Mortgage router for amortization calculations, extra payment tracking, loan/what-if/extra-payment CRUD, and what-if refinance scenarios across multiple loans. */
+/** Mortgage router for amortization calculations, extra payment tracking, and loan/what-if/extra-payment CRUD across multiple loans. */
 import { z } from "zod/v4";
 import { asc, eq } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
@@ -40,8 +40,6 @@ const mortgageWhatIfInput = z.object({
   label: z.string().min(1),
   extraMonthlyPrincipal: zDecimal,
   extraOneTimePayment: zDecimal.default("0"),
-  refinanceRate: zDecimal.nullable().optional(),
-  refinanceTerm: zInt4.nullable().optional(),
   sortOrder: zInt4.default(0),
 });
 
@@ -110,7 +108,7 @@ export const mortgageRouter = createTRPCRouter({
 
   mortgageWhatIfScenarios: createTRPCRouter({
     /**
-     * Every mortgage what-if (extra principal, a one-time payment or a refinance), in sort order.
+     * Every mortgage what-if (extra principal or a one-time payment), in sort order.
      */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db

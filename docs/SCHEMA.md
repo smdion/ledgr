@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0043_v0113_drop_preset_tweaks`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0044_v0113_drop_whatif_refinance`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -54,6 +54,7 @@
 | 0041 | v0113_more_stocks_mix                  | yes        | yes    |
 | 0042 | v0113_asset_class_source               | yes        | yes    |
 | 0043 | v0113_drop_preset_tweaks               | yes        | yes    |
+| 0044 | v0113_drop_whatif_refinance            | yes        | yes    |
 
 ## Relations
 
@@ -477,8 +478,6 @@ erDiagram
     text label
     numeric_14_2 extra_monthly_principal
     numeric_14_2 extra_one_time_payment
-    numeric_8_6 refinance_rate
-    integer refinance_term
     integer sort_order
   }
   net_worth_annual {
@@ -1658,8 +1657,6 @@ erDiagram
 | label                   | text           | yes      |         |                                            |
 | extra_monthly_principal | numeric(14, 2) | yes      |         |                                            |
 | extra_one_time_payment  | numeric(14, 2) | yes      | `'0'`   |                                            |
-| refinance_rate          | numeric(8, 6)  |          |         |                                            |
-| refinance_term          | integer        |          |         |                                            |
 | sort_order              | integer        | yes      | `0`     |                                            |
 
 ### net_worth_annual

@@ -40,8 +40,6 @@ export async function computeMortgageActiveSummary(ctx: {
     label: s.label,
     extraMonthlyPrincipal: toNumber(s.extraMonthlyPrincipal),
     extraOneTimePayment: toNumber(s.extraOneTimePayment),
-    refinanceRate: s.refinanceRate ? toNumber(s.refinanceRate) : undefined,
-    refinanceTerm: s.refinanceTerm ?? undefined,
     loanId: s.loanId ?? undefined,
   }));
 

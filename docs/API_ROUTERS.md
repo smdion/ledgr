@@ -234,7 +234,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `mortgage.mortgageLoans.update`           | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
 | `mortgage.mortgageWhatIfScenarios.create` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
 | `mortgage.mortgageWhatIfScenarios.delete` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageWhatIfScenarios.list`   | query    | `protectedProcedure` | `mortgage.ts` | Every mortgage what-if (extra principal, a one-time payment or a refinance), in sort order.              |
+| `mortgage.mortgageWhatIfScenarios.list`   | query    | `protectedProcedure` | `mortgage.ts` | Every mortgage what-if (extra principal or a one-time payment), in sort order.                           |
 | `mortgage.mortgageWhatIfScenarios.update` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
 
 ## `netWorth`
