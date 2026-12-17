@@ -200,7 +200,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "0.5",
       employerMaxMatchPct: "0.06",
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
   ],
 
@@ -214,7 +214,7 @@ export const debtPayoffProfile: DemoProfile = {
       amount: "14000",
       label: null,
       ownerPersonName: "Casey",
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
   ],
 
@@ -346,7 +346,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerContributions: "1860",
       fees: "30",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
     {
       year: 2025,
@@ -361,7 +361,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerContributions: "1860",
       fees: "35",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
     // 2026 YTD (Q1)
     {
@@ -377,7 +377,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerContributions: "465",
       fees: "8",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
   ],
 

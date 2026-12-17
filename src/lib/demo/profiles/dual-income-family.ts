@@ -269,7 +269,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "1",
       employerMaxMatchPct: "0.04",
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       personName: "Jordan",
@@ -280,7 +280,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       personName: "Taylor",
@@ -292,7 +292,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "0.5",
       employerMaxMatchPct: "0.06",
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       personName: "Jordan",
@@ -303,7 +303,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
       hsaCoverageType: "family",
     },
   ],
@@ -318,7 +318,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "222000",
       label: null,
       ownerPersonName: "Jordan",
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       institution: "AdAgency",
@@ -327,7 +327,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "51500",
       label: null,
       ownerPersonName: "Taylor",
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       institution: "Vanguard",
@@ -336,7 +336,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "64500",
       label: "Jordan",
       ownerPersonName: "Jordan",
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       institution: "Fidelity",
@@ -345,7 +345,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "39000",
       label: null,
       ownerPersonName: "Jordan",
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       institution: "Schwab",
@@ -354,7 +354,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "137000",
       label: null,
       ownerPersonName: "Jordan",
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
   ],
 
@@ -520,7 +520,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "5000",
       fees: "90",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       year: 2024,
@@ -535,7 +535,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       year: 2024,
@@ -550,7 +550,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "2100",
       fees: "60",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       year: 2024,
@@ -565,7 +565,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "25",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2024,
@@ -580,7 +580,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "35",
       parentCategory: "Portfolio" as const,
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
     {
       year: 2025,
@@ -595,7 +595,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "5200",
       fees: "95",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       year: 2025,
@@ -610,7 +610,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       year: 2025,
@@ -625,7 +625,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "2160",
       fees: "65",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       year: 2025,
@@ -640,7 +640,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "25",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2025,
@@ -655,7 +655,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "40",
       parentCategory: "Portfolio" as const,
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
     {
       year: 2026,
@@ -670,7 +670,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "1300",
       fees: "24",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       year: 2026,
@@ -685,7 +685,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       year: 2026,
@@ -700,7 +700,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "540",
       fees: "16",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       year: 2026,
@@ -715,7 +715,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "6",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2026,
@@ -730,7 +730,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "10",
       parentCategory: "Portfolio" as const,
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
   ],
 

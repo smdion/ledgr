@@ -26,7 +26,7 @@
     "src/app/(dashboard)/portfolio/snapshot-history-card.tsx": 132,
     "src/app/(dashboard)/portfolio/snapshot-history.tsx": 290,
     "src/app/(dashboard)/portfolio/snapshot-pagination.tsx": 50,
-    "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 154,
+    "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 153,
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
@@ -982,7 +982,7 @@
       "comparisonProcedures.computeComparison.query()": 202
     },
     "src/server/routers/net-worth/snapshots.ts": {
-      "snapshotProcedures.listSnapshots.query()": 213
+      "snapshotProcedures.listSnapshots.query()": 212
     },
     "src/server/routers/net-worth/summary.ts": {
       "summaryProcedures.computeSummary.query()": 201

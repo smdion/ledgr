@@ -647,6 +647,39 @@ describe("netWorth snapshot account order is stable across an inline balance edi
   });
 });
 
+describe("netWorth.listSnapshots names each account from its parts", () => {
+  it("sends the tracked name, built from the parts' owners", async () => {
+    const ctx = await createTestCaller(adminSession);
+    try {
+      const { db, caller } = ctx;
+      const alex = await seedPerson(db, "Alex", "1980-01-01");
+      const sam = await seedPerson(db, "Sam", "1982-01-01");
+      const ira = seedPerformanceAccount(db, {
+        institution: "Acme Invest",
+        accountType: "ira",
+        accountLabel: "Joint IRA (Acme Invest)",
+        ownershipType: "joint",
+      });
+      seedSnapshot(db, "2025-08-01", [
+        { performanceAccountId: ira, amount: "1000", ownerPersonId: alex },
+        { performanceAccountId: ira, amount: "2000", ownerPersonId: sam },
+        { performanceAccountId: ira, amount: "500", ownerPersonId: null },
+      ]);
+      const { snapshots } = await caller.netWorth.listSnapshots({
+        page: 1,
+        pageSize: 10,
+      });
+      expect(snapshots[0]!.accounts.map((a) => a.trackedAccountName)).toEqual([
+        "Alex & Sam IRA (Acme Invest)",
+        "Alex & Sam IRA (Acme Invest)",
+        "Alex & Sam IRA (Acme Invest)",
+      ]);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+});
+
 // NOTE: portfolioSnapshots.create uses db.transaction() which is incompatible
 // with better-sqlite3 async pattern in tests. Tested via E2E instead.
 

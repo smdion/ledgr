@@ -99,7 +99,7 @@ export type DemoProfile = {
     employerMatchRate?: string | null;
     employerMaxMatchPct: string | null;
     /** accountLabel of the performance account to link to */
-    perfAccountLabel?: string;
+    performanceAccountLabel?: string;
     parentCategory?: PerfCategory;
     /** An HSA's coverage — what sizes its IRS limit. */
     hsaCoverageType?: HsaCoverageType;
@@ -117,7 +117,7 @@ export type DemoProfile = {
     label: string | null;
     ownerPersonName: string | null;
     parentCategory?: PerfCategory;
-    perfAccountLabel?: string;
+    performanceAccountLabel?: string;
   }[];
 
   performanceAccounts: {
@@ -219,7 +219,7 @@ export type DemoProfile = {
     fees: string;
     parentCategory: PerfCategory;
     /** Links to performanceAccounts.accountLabel for FK resolution */
-    perfAccountLabel?: string;
+    performanceAccountLabel?: string;
   }[];
 
   otherAssetItems: {

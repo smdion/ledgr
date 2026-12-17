@@ -185,7 +185,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "1",
       employerMaxMatchPct: "0.06",
-      perfAccountLabel: "401(k) Mega",
+      performanceAccountLabel: "401(k) Mega",
     },
     {
       personName: "Morgan",
@@ -196,7 +196,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     {
       personName: "Morgan",
@@ -207,7 +207,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
       hsaCoverageType: "self_only",
     },
     {
@@ -219,7 +219,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "Taxable Brokerage",
+      performanceAccountLabel: "Taxable Brokerage",
       parentCategory: PERF_CATEGORY_RETIREMENT,
     },
   ],
@@ -234,7 +234,7 @@ export const earlyRetirementProfile: DemoProfile = {
       amount: "343000",
       label: "Mega",
       ownerPersonName: "Morgan",
-      perfAccountLabel: "401(k) Mega",
+      performanceAccountLabel: "401(k) Mega",
     },
     {
       institution: "Vanguard",
@@ -243,7 +243,7 @@ export const earlyRetirementProfile: DemoProfile = {
       amount: "95000",
       label: null,
       ownerPersonName: "Morgan",
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     {
       institution: "Fidelity",
@@ -252,7 +252,7 @@ export const earlyRetirementProfile: DemoProfile = {
       amount: "40500",
       label: null,
       ownerPersonName: "Morgan",
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       institution: "Schwab",
@@ -262,7 +262,7 @@ export const earlyRetirementProfile: DemoProfile = {
       label: "Taxable",
       ownerPersonName: "Morgan",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Taxable Brokerage",
+      performanceAccountLabel: "Taxable Brokerage",
     },
   ],
 
@@ -444,7 +444,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "10000",
       fees: "400",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) Mega",
+      performanceAccountLabel: "401(k) Mega",
     },
     {
       year: 2025,
@@ -459,7 +459,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "10500",
       fees: "450",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) Mega",
+      performanceAccountLabel: "401(k) Mega",
     },
     // Roth IRA
     {
@@ -475,7 +475,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     {
       year: 2025,
@@ -490,7 +490,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     // HSA
     {
@@ -506,7 +506,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "50",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2025,
@@ -521,7 +521,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "50",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     // Taxable Brokerage
     {
@@ -537,7 +537,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "150",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Taxable Brokerage",
+      performanceAccountLabel: "Taxable Brokerage",
     },
     {
       year: 2025,
@@ -552,7 +552,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "150",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Taxable Brokerage",
+      performanceAccountLabel: "Taxable Brokerage",
     },
     // 2026 YTD (Q1)
     {
@@ -568,7 +568,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "2625",
       fees: "112",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) Mega",
+      performanceAccountLabel: "401(k) Mega",
     },
     {
       year: 2026,
@@ -583,7 +583,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     {
       year: 2026,
@@ -598,7 +598,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "12",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2026,
@@ -613,7 +613,7 @@ export const earlyRetirementProfile: DemoProfile = {
       employerContributions: "0",
       fees: "38",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Taxable Brokerage",
+      performanceAccountLabel: "Taxable Brokerage",
     },
   ],
 

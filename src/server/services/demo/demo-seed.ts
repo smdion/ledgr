@@ -175,8 +175,8 @@ export async function seedProfile(
     { contributionValue: string; contributionMethod: string }
   > = {};
   for (const ca of profile.contributionAccounts) {
-    const perfId = ca.perfAccountLabel
-      ? (_perfIdByLabel.get(ca.perfAccountLabel) ?? null)
+    const perfId = ca.performanceAccountLabel
+      ? (_perfIdByLabel.get(ca.performanceAccountLabel) ?? null)
       : null;
     const [created] = await db
       .insert(schema.contributionAccounts)
@@ -238,8 +238,8 @@ export async function seedProfile(
   // 10. Portfolio accounts
   if (snapshotId) {
     for (const pa of profile.portfolioAccounts) {
-      const perfId = pa.perfAccountLabel
-        ? (_perfIdByLabel.get(pa.perfAccountLabel) ?? null)
+      const perfId = pa.performanceAccountLabel
+        ? (_perfIdByLabel.get(pa.performanceAccountLabel) ?? null)
         : null;
       await db.insert(schema.portfolioAccounts).values({
         snapshotId,
@@ -323,15 +323,15 @@ export async function seedProfile(
   // 15. Account performance (per-account yearly breakdown)
   // Its three throws guard the fixture constant: a dev bug, so a plain Error.
   for (const ap of profile.accountPerformance) {
-    if (!ap.perfAccountLabel) {
+    if (!ap.performanceAccountLabel) {
       throw new Error(
-        `demo profile: accountPerformance ${ap.institution}/${ap.accountLabel} (year ${ap.year}) missing perfAccountLabel`,
+        `demo profile: accountPerformance ${ap.institution}/${ap.accountLabel} (year ${ap.year}) missing performanceAccountLabel`,
       );
     }
-    const perfId = _perfIdByLabel.get(ap.perfAccountLabel);
+    const perfId = _perfIdByLabel.get(ap.performanceAccountLabel);
     if (perfId == null) {
       throw new Error(
-        `demo profile: perfAccountLabel="${ap.perfAccountLabel}" not found in seeded performance_accounts`,
+        `demo profile: performanceAccountLabel="${ap.performanceAccountLabel}" not found in seeded performance_accounts`,
       );
     }
     const master = perfRows.find((p) => p.id === perfId);

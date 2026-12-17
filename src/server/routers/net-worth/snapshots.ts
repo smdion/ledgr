@@ -6,6 +6,7 @@ import * as schema from "@/lib/db/schema";
 import { moneySum } from "@/lib/db/compat";
 import { groupSnapshotAccounts } from "@/lib/pure/net-worth/snapshot-groups";
 import { toNumber } from "@/lib/utils/numbers";
+import { loadTrackedAccountNames } from "@/server/data/account-names";
 import { snapshotTotalProcedures } from "./snapshot-totals";
 
 export const snapshotProcedures = {
@@ -26,7 +27,6 @@ export const snapshotProcedures = {
     .query(async ({ ctx, input }) => {
       const { page, pageSize, dateFrom, dateTo, sortCol, sortDir } = input;
 
-      // Build WHERE conditions for date range
       const conditions = [];
       if (dateFrom) {
         conditions.push(gte(schema.portfolioSnapshots.snapshotDate, dateFrom));
@@ -169,8 +169,6 @@ export const snapshotProcedures = {
           ownerPersonId: schema.portfolioAccounts.ownerPersonId,
           performanceAccountId: schema.portfolioAccounts.performanceAccountId,
           ownerName: schema.people.name,
-          perfAccountLabel: schema.performanceAccounts.accountLabel,
-          perfDisplayName: schema.performanceAccounts.displayName,
           perfAccountType: schema.performanceAccounts.accountType,
           perfOwnerPersonId: schema.performanceAccounts.ownerPersonId,
         })
@@ -197,6 +195,9 @@ export const snapshotProcedures = {
         .orderBy(asc(schema.portfolioAccounts.id));
 
       const accountsBySnapshot = groupSnapshotAccounts(allAccounts);
+      const names = new Map<number | null, string>(
+        await loadTrackedAccountNames(ctx.scope),
+      );
 
       const items = pageSnaps.map((s) => {
         const accounts = accountsBySnapshot.get(s.id) ?? [];
@@ -220,8 +221,7 @@ export const snapshotProcedures = {
             ownerPersonId: a.ownerPersonId,
             ownerName: a.ownerName,
             performanceAccountId: a.performanceAccountId,
-            perfAccountLabel: a.perfAccountLabel,
-            perfDisplayName: a.perfDisplayName,
+            trackedAccountName: names.get(a.performanceAccountId) ?? null,
             perfAccountType: a.perfAccountType,
             perfOwnerPersonId: a.perfOwnerPersonId,
           })),

@@ -204,7 +204,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "0.5",
       employerMaxMatchPct: "0.06",
-      perfAccountLabel: "401(k) - TechCorp",
+      performanceAccountLabel: "401(k) - TechCorp",
     },
     {
       personName: "Alex",
@@ -215,7 +215,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
   ],
 
@@ -229,7 +229,7 @@ export const singleIncomeProfile: DemoProfile = {
       amount: "78000",
       label: null,
       ownerPersonName: "Alex",
-      perfAccountLabel: "401(k) - TechCorp",
+      performanceAccountLabel: "401(k) - TechCorp",
     },
     {
       institution: "Vanguard",
@@ -238,7 +238,7 @@ export const singleIncomeProfile: DemoProfile = {
       amount: "28000",
       label: null,
       ownerPersonName: "Alex",
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
   ],
 
@@ -346,7 +346,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerContributions: "3400",
       fees: "80",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - TechCorp",
+      performanceAccountLabel: "401(k) - TechCorp",
     },
     {
       year: 2025,
@@ -361,7 +361,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerContributions: "3600",
       fees: "90",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - TechCorp",
+      performanceAccountLabel: "401(k) - TechCorp",
     },
     {
       year: 2024,
@@ -376,7 +376,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     {
       year: 2025,
@@ -391,7 +391,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
     // 2026 YTD (Q1)
     {
@@ -407,7 +407,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerContributions: "900",
       fees: "22",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - TechCorp",
+      performanceAccountLabel: "401(k) - TechCorp",
     },
     {
       year: 2026,
@@ -422,7 +422,7 @@ export const singleIncomeProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA",
+      performanceAccountLabel: "Roth IRA",
     },
   ],
 

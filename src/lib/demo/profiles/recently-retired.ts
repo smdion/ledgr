@@ -147,7 +147,7 @@ function accountPerformanceRows(): DemoProfile["accountPerformance"] {
         employerContributions: String(employer),
         fees: String(fees),
         parentCategory: PERF_CATEGORY_RETIREMENT as "Retirement",
-        perfAccountLabel: label,
+        performanceAccountLabel: label,
       };
     },
   );
@@ -434,7 +434,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       amount: "1800000",
       label: null,
       ownerPersonName: "James",
-      perfAccountLabel: "James 401k",
+      performanceAccountLabel: "James 401k",
     },
     // James — Rollover IRA (from prior employer)
     {
@@ -444,7 +444,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       amount: "1000000",
       label: "Rollover",
       ownerPersonName: "James",
-      perfAccountLabel: "James Rollover IRA",
+      performanceAccountLabel: "James Rollover IRA",
     },
     // James — Roth IRA
     {
@@ -454,7 +454,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       amount: "350000",
       label: null,
       ownerPersonName: "James",
-      perfAccountLabel: "James Roth IRA",
+      performanceAccountLabel: "James Roth IRA",
     },
     // Patricia — 403b (teacher retirement plan)
     {
@@ -464,7 +464,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       amount: "500000",
       label: null,
       ownerPersonName: "Patricia",
-      perfAccountLabel: "Patricia 403b",
+      performanceAccountLabel: "Patricia 403b",
     },
     // Patricia — Rollover IRA
     {
@@ -474,7 +474,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       amount: "200000",
       label: "Rollover",
       ownerPersonName: "Patricia",
-      perfAccountLabel: "Patricia Rollover IRA",
+      performanceAccountLabel: "Patricia Rollover IRA",
     },
     // Patricia — Roth IRA
     {
@@ -484,7 +484,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       amount: "150000",
       label: null,
       ownerPersonName: "Patricia",
-      perfAccountLabel: "Patricia Roth IRA",
+      performanceAccountLabel: "Patricia Roth IRA",
     },
     // Joint — Taxable brokerage
     {
@@ -495,7 +495,7 @@ export const recentlyRetiredProfile: DemoProfile = {
       label: "Joint Taxable",
       ownerPersonName: "James",
       parentCategory: PERF_CATEGORY_RETIREMENT as "Retirement",
-      perfAccountLabel: "Joint Brokerage",
+      performanceAccountLabel: "Joint Brokerage",
     },
   ],
 

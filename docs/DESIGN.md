@@ -267,7 +267,7 @@ IRA (Vanguard)                                    $260,000.00
     Bob — Roth                                     $170,000.00
 ```
 
-**Data flow**: The `getSnapshots` router query LEFT JOINs `performanceAccounts` and `people` to return `perfAccountLabel`, `perfDisplayName`, `perfAccountType`, `perfOwnerPersonId`, `ownerName`, and `subType` per portfolio row. Grouping logic lives in the component (`groupByPerformanceAccount()` for history, `groupFormRows()` for the new snapshot form).
+**Data flow**: The `getSnapshots` router query LEFT JOINs `performanceAccounts` and `people` to return `perfAccountType`, `perfOwnerPersonId`, `ownerName`, and `subType` per portfolio row. Each row also carries `trackedAccountName`, its account's name as every page shows it (`loadTrackedAccountNames`, built from its parts' owners). Grouping logic lives in the component (`groupByPerformanceAccount()` for history, `groupFormRows()` for the new snapshot form).
 
 ### Current Year vs Finalized Years
 
