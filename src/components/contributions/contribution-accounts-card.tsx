@@ -170,7 +170,7 @@ export function AccountCard({
   );
   const activeSubs = portfolioSubs.filter((s) => s.isActive);
   const inactiveSubs = portfolioSubs.filter((s) => !s.isActive);
-  const allPartsJoint = partsAreJoint(portfolioSubs, pa.ownershipType);
+  const allPartsJoint = partsAreJoint(portfolioSubs, pa);
   const partsDiffer = partOwnerIds(activeSubs, pa).length > 1;
 
   const toggleSection = (s: "live" | "subs" | "contribs" | "settings") =>

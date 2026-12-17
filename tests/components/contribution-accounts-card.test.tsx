@@ -285,6 +285,20 @@ describe("AccountCard", () => {
       renderDanger("individual", []);
       expect(checkbox()).toBeInTheDocument();
     });
+
+    it("shows for a person's account whose parts name no owner of their own", () => {
+      render(
+        <AccountCard
+          {...defaultProps}
+          account={{ ...baseAccount, ownerPersonId: 1 }}
+          portfolioSubs={[sub(1, null), sub(2, null)]}
+          isExpanded={true}
+          onPerfUpdate={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByText(/Danger Zone/));
+      expect(checkbox()).toBeInTheDocument();
+    });
   });
 
   it("shows dash for null balance", () => {
