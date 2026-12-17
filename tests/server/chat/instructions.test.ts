@@ -8,7 +8,7 @@ describe("CHAT_INSTRUCTIONS", () => {
   it("changes only on purpose: update this hash with the text", () => {
     const hash = createHash("sha256").update(CHAT_INSTRUCTIONS).digest("hex");
     expect(hash).toBe(
-      "bd693941c25c57caab602c509132c62b6b64c78064c13ff4f0c2bb15a0935065",
+      "2cd5277f352e57a630b27ef386e5043def53b65d51aa9d12cbf18feeba7bde85",
     );
   });
 

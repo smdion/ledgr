@@ -132,6 +132,26 @@ describe("chat eval: the tools send what the pages show", () => {
     ]);
   });
 
+  it("a year, a label or a unit restated beside its cite fails the form check", () => {
+    const form = (shown: string) =>
+      answerProblems(shown, [], named("balance-and-brokerage")).form;
+    expect(
+      form("For 2047 (2047 (Alex 62, Sam 60)), the chart shows the plan."),
+    ).toEqual([`label written twice: "For 2047 (2047"`]);
+    expect(form("It runs on a Moderate glide path (Moderate).")).toEqual([
+      `label written twice: "Moderate glide path (Moderate"`,
+    ]);
+    expect(
+      form("Balance: $1,814,791.74 in 2047 dollars in that year's dollars."),
+    ).toEqual([`unit written twice: "in 2047 dollars in that year's dollars"`]);
+    // A bracket that names something new passes.
+    expect(
+      form(
+        "It runs on your glide path (Custom), from 2047 (Alex 62, Sam 60), at $5.00 in today's dollars (Retirement, End Balance).",
+      ),
+    ).toEqual([]);
+  });
+
   it("typed text written in its wrapper or under its key fails the form check", () => {
     const form = (shown: string) =>
       answerProblems(shown, [], named("take-home")).form;

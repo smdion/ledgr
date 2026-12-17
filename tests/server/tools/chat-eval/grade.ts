@@ -10,9 +10,19 @@ type Graded = Pick<
   "maxWords" | "forbidden" | "questions" | "examples"
 >;
 
-/** A cite's dollars followed by the same unit in the model's own words. */
+/** A cite's dollars followed by a unit in the model's own words. */
 const DOUBLED_UNIT =
-  /\b(in today's dollars|in \d{4} dollars)[\s,]*(?:\1|in that year's own dollars)/i;
+  /\b(in today's dollars|in \d{4} dollars)[\s,]*(?:\1|in that year's (?:own )?dollars|in today's dollars)/i;
+
+/** A bracket that opens with a word written just before it: "a Moderate glide path
+ *  (Moderate)", "For 2047 (2047 (Alex 62, Sam 60))". */
+function labelTwice(answer: string): string | undefined {
+  for (const match of answer.matchAll(/\(([^\s(),]+)/g)) {
+    const before = answer.slice(0, match.index).split(/\s+/).slice(-4);
+    if (before.includes(match[1] ?? ""))
+      return `${before.join(" ")}${match[0]}`;
+  }
+}
 
 /** What the model reads, written into the answer: a JSON object ({"untrusted":"Alex"}) or
  *  a typed-text key (typedName). */
@@ -86,6 +96,8 @@ function formProblems(answer: string, maxWords: number): string[] {
   if (dollars) problems.push(`dollars written twice: "${dollars}"`);
   const bracket = bracketTwice(answer);
   if (bracket) problems.push(`words written twice: "${bracket}"`);
+  const label = labelTwice(answer);
+  if (label) problems.push(`label written twice: "${label}"`);
   const words = answer.split(/\s+/).filter(Boolean).length;
   if (words > maxWords) problems.push(`${words} words, over ${maxWords}`);
   return problems;
