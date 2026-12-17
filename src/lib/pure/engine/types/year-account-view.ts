@@ -33,9 +33,8 @@ export type YearAccountView = {
 };
 
 /** Where a year's spending comes from: a figure typed for it, one typed for an
- *  earlier year of its phase, the profile's FI rate of a Rate-Seeded
- *  retirement (never a working year), or the budget. */
-export type SpendingSource = "typed" | "carried" | "rate" | "budget";
+ *  earlier year of its phase, or the budget. */
+export type SpendingSource = "typed" | "carried" | "budget";
 
 /** A year's spending source; a carried figure also names the year it was typed for. */
 export type SpendingSourceFacts =

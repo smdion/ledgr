@@ -4140,11 +4140,9 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  // rateSeededDecumulationYear1.
-  // Guyton-Klinger household with a stated budget deliberately far from
-  // what withdrawalRate x balance would produce, so the two runs' year-1
-  // spending provably differs when the flag is set.
-  const rateSeededHouseholdInput = (rateSeeded: boolean) =>
+  // A Guyton-Klinger household whose stated budget is far below
+  // withdrawalRate x balance: year 1 spends the budget, never the rate.
+  const budgetSeededGkInput = () =>
     makeInput({
       currentAge: 60,
       retirementYear: AS_OF.getFullYear() + 5,
@@ -4205,25 +4203,7 @@ describe("engine snapshot parity", () => {
           brokerage: 0.15,
         },
       },
-      ...(rateSeeded ? { rateSeededDecumulationYear1: true } : {}),
     });
-
-  it("fixture 70: rateSeededDecumulationYear1 seeds year 1 from withdrawalRate x balance, ignoring the stated budget", () => {
-    const result = calculateProjection(rateSeededHouseholdInput(true));
-    const decYears = result.projectionByYear.filter(
-      (y): y is Extract<typeof y, { phase: "decumulation" }> =>
-        y.phase === "decumulation",
-    );
-    const year1 = decYears[0]!;
-    // Year 1's target/spending is driven by 5% of the actual (grown) year-1
-    // balance, NOT the stated $85k budget -- close to $100k (5% of the
-    // $2M starting balance, before 5 years of pre-retirement growth), well
-    // above the budget the run otherwise ignores entirely.
-    expect(year1.projectedExpenses).toBeGreaterThan(90000);
-    expect(year1.projectedExpenses).not.toBe(85000);
-    const metrics = extractMetrics(result);
-    expect(metrics).toMatchSnapshot();
-  });
 
   // Fixture 34's 1% return never goes below zero, so its skipInflationAfterLoss
   // never fires. This household loses 5% every year: after the first
@@ -4320,24 +4300,17 @@ describe("engine snapshot parity", () => {
     }
   });
 
-  it("fixture 71: rateSeededDecumulationYear1 omitted is byte-identical to today's budget-seeded behavior", () => {
-    const withFlagOmitted = calculateProjection(
-      rateSeededHouseholdInput(false),
-    );
-    const explicitlyFalse = calculateProjection({
-      ...rateSeededHouseholdInput(false),
-      rateSeededDecumulationYear1: false,
-    });
-    expect(explicitlyFalse).toEqual(withFlagOmitted);
-    const decYears = withFlagOmitted.projectionByYear.filter(
+  it("fixture 71: a Guyton-Klinger year 1 starts from the stated budget, inflated to the retirement year", () => {
+    const result = calculateProjection(budgetSeededGkInput());
+    const decYears = result.projectionByYear.filter(
       (y): y is Extract<typeof y, { phase: "decumulation" }> =>
         y.phase === "decumulation",
     );
-    // Budget-seeded year 1 (today's only behavior, still the default) DOES
-    // start from the stated $85k budget (inflated to the retirement year).
+    // The $85k budget inflated to the retirement year, below 5% of the
+    // balance (about $100k).
     expect(decYears[0]!.projectedExpenses).toBeGreaterThan(85000);
     expect(decYears[0]!.projectedExpenses).toBeLessThan(100000);
-    const metrics = extractMetrics(withFlagOmitted);
+    const metrics = extractMetrics(result);
     expect(metrics).toMatchSnapshot();
   });
 });

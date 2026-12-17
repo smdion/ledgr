@@ -54,10 +54,6 @@ export const simulationInputSchema = z.strictObject({
   inflationRisk: z.object({ stdDev: z.number().min(0).max(0.1) }).optional(),
   /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
   snapshotId: zId.optional(),
-  /** Rate-Seeded scenario: seed decumulation year 1 from the profile's FI rate ×
-   *  starting balance instead of the stated budget/override. Default off; see
-   *  ProjectionInput.rateSeededDecumulationYear1. */
-  rateSeededDecumulationYear1: z.boolean().optional(),
   /** Bypass the projection cache and force a fresh run with a new seed — the explicit "Run Monte Carlo" action, not the default query path. */
   forceRefresh: z.boolean().optional(),
   /** Read-only cache peek — never runs the (expensive) trials, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */

@@ -174,66 +174,6 @@ describe("firstDecumulationYearStatedNeed", () => {
     expect(result.firstDecumulationYearStatedNeed).toBeCloseTo(81461.39, 2);
   });
 
-  it("Rate-Seeded scenario's year-1 override carve-out: an override on the first decumulation year is ignored, matching spendingSourceOf", () => {
-    const base = calculateProjection(makeInput());
-    const firstDecumYear = base.projectionByYear.find(
-      (y) => y.phase === "decumulation",
-    )!;
-    const result = calculateProjection(
-      makeInput({
-        rateSeededDecumulationYear1: true,
-        budgetOverrides: [{ year: firstDecumYear.year, value: 4000 }],
-      }),
-    );
-    const overriddenYear = result.projectionByYear.find(
-      (y) => y.phase === "decumulation",
-    )!;
-    // spendingSourceOf (spending-source.ts) means the override was never
-    // applied to year 1 of the loop either -- the actual spending is the
-    // rate-seeded figure (withdrawalRate x balance), not the $48,000
-    // override, and firstDecumulationYearStatedNeed must not pick up the
-    // override here either. It stays the plain inflated stated-need figure
-    // (matching the no-override case) -- a deliberately separate concept
-    // from the rate-seeded actual, used by coast-fire.ts to ask "is the
-    // rate-seeded plan spending at least as much as the household's stated
-    // budget," so the two numbers are NOT expected to match each other.
-    expect(overriddenYear.projectedExpenses).not.toBe(48000);
-    expect(result.firstDecumulationYearStatedNeed).not.toBe(48000);
-    expect(result.firstDecumulationYearStatedNeed).toBeCloseTo(81461.39, 2);
-  });
-
-  it("Rate-Seeded spending is the rate's until a later typed year, never a year-1 figure it skips", () => {
-    const base = calculateProjection(makeInput());
-    const firstYear = base.projectionByYear.find(
-      (y) => y.phase === "decumulation",
-    )!.year;
-    expect(
-      base.projectionByYear.find((y) => y.year === firstYear)!.spendingSource,
-    ).toBe("budget");
-    const result = calculateProjection(
-      makeInput({
-        rateSeededDecumulationYear1: true,
-        budgetOverrides: [
-          { year: firstYear, value: 4000 },
-          { year: firstYear + 2, value: 4000 },
-        ],
-      }),
-    );
-    const row = (year: number) =>
-      result.projectionByYear.find((y) => y.year === year)!;
-    expect(row(firstYear).spendingSource).toBe("rate");
-    expect(row(firstYear + 1).spendingSource).toBe("rate");
-    expect(row(firstYear + 2).spendingSource).toBe("typed");
-    expect(row(firstYear + 3).spendingSource).toBe("carried");
-    expect(row(firstYear + 3).carriedFromYear).toBe(firstYear + 2);
-    expect(row(firstYear + 2).carriedFromYear).toBeUndefined();
-    // $48,000 a year today, grown at 2.5% to its year.
-    expect(row(firstYear + 2).projectedExpenses).toBeCloseTo(
-      48000 * 1.025 ** (firstYear + 2 - AS_OF.getFullYear()),
-      2,
-    );
-  });
-
   it("a typed figure carries through its own phase only", () => {
     const firstYear = calculateProjection(makeInput()).projectionByYear.find(
       (y) => y.phase === "decumulation",

@@ -23,7 +23,7 @@ describe("checkReportGate", () => {
     expect(checkReportGate(baseInput())).toEqual({ ok: true });
   });
 
-  it("blocks a non-baseline scenario (Coast FIRE sources a different MC result and different deterministic projection than the baseline assumptions echo)", () => {
+  it("blocks a non-baseline scenario (Coast FIRE views source a different MC result and different deterministic projection than the baseline assumptions echo)", () => {
     const result = checkReportGate(baseInput({ projectionView: "coastFire" }));
     expect(result).toEqual({ ok: false, failure: "not-baseline-scenario" });
   });

@@ -32,13 +32,11 @@ import { yearReading } from "@/server/services/readings/year";
 import { coastFireInputSchema } from "./coast-fire";
 import { simulationInputSchema } from "./monte-carlo";
 
-/** The Simulation query's input, less what a peek decides for itself. The Projection half has
- *  no rate-seeded year 1, so neither half takes one. */
+/** The Simulation query's input, less what a peek decides for itself. */
 const planInputSchema = simulationInputSchema.omit({
   peekOnly: true,
   forceRefresh: true,
   runId: true,
-  rateSeededDecumulationYear1: true,
 });
 
 export const readingsRouter = createTRPCRouter({

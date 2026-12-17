@@ -17,7 +17,7 @@ describe("runStressTestScenarios (M2)", () => {
   const AS_OF = new Date("2026-01-01");
 
   it("a withdrawal rate in the defaults changes no row of a budget-seeded plan", () => {
-    // The engine reads the rate only for a Rate-Seeded run, so no row can differ by it.
+    // A budget-seeded plan's spending never reads the rate, so no row can differ by it.
     const run = (withdrawalRate: number) =>
       runStressTestScenarios(
         planInput(

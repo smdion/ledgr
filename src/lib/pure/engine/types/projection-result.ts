@@ -257,9 +257,6 @@ export type ProjectionInput = {
   perPersonBirthYears?: number[];
   /** The Retirement budget (today's $): spending resets to it, inflated, at retirement. */
   decumulationAnnualExpenses: number;
-  /** Rate-Seeded: seed the first decumulation year's spending from `withdrawalRate × balance`
-   *  instead of the budget or a year-1 override; later years run the strategy as usual. */
-  rateSeededDecumulationYear1?: boolean;
   asOfDate: Date;
 };
 

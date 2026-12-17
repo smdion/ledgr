@@ -6,7 +6,6 @@
 import { expenseEndingFactor } from "../expense-endings";
 import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
-import { roundToCents } from "../../../utils/math";
 import { recordStatedNeed, yearShares } from "./stated-need";
 import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
 import { applySpendingStrategy } from "../spending-strategy";
@@ -179,8 +178,7 @@ export function runPreYearSetup(
       employerShare: 0,
     }));
 
-  // Retirement money only, before the expenses block (the Rate-Seeded seed needs it):
-  // Portfolio-parented accounts never size retirement spending.
+  // Retirement money only: Portfolio-parented accounts never size retirement spending.
   const { allAccountsBalance: totalBalance, retirementBalance } =
     scopedBalances(state.balances, phase.nonRetirement);
 
@@ -191,7 +189,6 @@ export function runPreYearSetup(
     isAccumulation,
     state,
     input,
-    retirementBalance,
     inflation,
     { year, yearIndex },
   );
@@ -310,21 +307,14 @@ function seedRetirementSpending(
   isAccumulation: boolean,
   state: ProjectionLoopState,
   input: ProjectionContext["input"],
-  retirementBalance: number,
   inflation: ProjectionContext["inflation"],
   { year, yearIndex }: { year: number; yearIndex: number },
 ): number | null {
   if (!isAccumulation && state.retirementSpendingSeedYear === null) {
-    // Rate-Seeded: year 1 is the profile's FI rate × starting balance,
-    // not the budget. Strategies evolve it as they would a budget-seeded
-    // year 1; only the starting number differs.
-    state.projectedExpenses = input.rateSeededDecumulationYear1
-      ? roundToCents(
-          input.decumulationDefaults.withdrawalRate * retirementBalance,
-        )
-      : input.decumulationAnnualExpenses * inflation.growth(yearIndex);
-    // budgetOnlyExpenses seeds identically (a rate-seeded run has no budget
-    // to track), before anything downstream changes projectedExpenses.
+    state.projectedExpenses =
+      input.decumulationAnnualExpenses * inflation.growth(yearIndex);
+    // budgetOnlyExpenses seeds identically, before anything downstream
+    // changes projectedExpenses.
     state.budgetOnlyExpenses = state.projectedExpenses;
     state.retirementSpendingSeedYear = year;
   }

@@ -624,7 +624,7 @@ describe("the withdrawal total a retirement year shows", () => {
     expect(household.meta2).toBeUndefined();
   });
 
-  it("names the rate as a Rate-Seeded year's source, a carried figure's year, and notes only a typed year", () => {
+  it("names a carried figure's year, a year's set figure or its budget, and notes only a typed year", () => {
     const profiles = [
       {
         id: 7,
@@ -667,10 +667,6 @@ describe("the withdrawal total a retirement year shows", () => {
       expect(
         spendingSourceLabel(carried, override, 7, profiles, 1, "A note"),
       ).toBe("Carried from 2031");
-    expect(label("rate")).toEqual({
-      typed: "Initial Withdrawal Rate",
-      profile: "Initial Withdrawal Rate",
-    });
     expect(label("typed")).toEqual({
       typed: "Set for this year (Bought a car)",
       profile: "Lean (High) (A note)",

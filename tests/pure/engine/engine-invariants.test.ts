@@ -1631,15 +1631,6 @@ describe("engine invariants", () => {
         0,
       );
     });
-
-    it("the Rate-Seeded first year seeds from retirement money only", () => {
-      const seeded = (portfolio: number) =>
-        spending({
-          ...retired(portfolio),
-          rateSeededDecumulationYear1: true,
-        })[0];
-      expect(seeded(1_000_000)).toBeCloseTo(seeded(0)!, 0);
-    });
   });
 
   describe("penalty-locked money stays locked", () => {

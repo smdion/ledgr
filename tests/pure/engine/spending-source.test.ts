@@ -3,17 +3,10 @@ import { spendingSourceOf } from "@/lib/pure/engine/projection-year-handlers/spe
 
 /** A year's source with retirement in 2040, a projection starting in `year0` (2026), spending
  *  seeded in its first retirement year, and figures typed for `typed`. */
-const factsOf = (
-  year: number,
-  typed: number[],
-  { rateSeeded = false, year0 = 2026 } = {},
-) =>
+const factsOf = (year: number, typed: number[], { year0 = 2026 } = {}) =>
   spendingSourceOf(
     {
-      input: {
-        asOfDate: new Date(year0, 5, 1),
-        rateSeededDecumulationYear1: rateSeeded,
-      },
+      input: { asOfDate: new Date(year0, 5, 1) },
       budgetOverrideMap: new Map(typed.map((y) => [y, 1000])),
     },
     year < 2040 ? null : Math.max(2040, year0),
@@ -33,9 +26,7 @@ describe("where a year's spending comes from", () => {
       spendingSource: "carried",
       carriedFromYear: 2041,
     });
-    expect(factsOf(2044, [2043], { rateSeeded: true }).carriedFromYear).toBe(
-      2043,
-    );
+    expect(factsOf(2044, [2043]).carriedFromYear).toBe(2043);
     expect(factsOf(2030, [2030])).toEqual({ spendingSource: "typed" });
     expect(factsOf(2030, [])).toEqual({ spendingSource: "budget" });
   });
@@ -62,11 +53,8 @@ describe("where a year's spending comes from", () => {
     expect(sourceOf(2045, [2045], retired)).toBe("typed");
   });
 
-  it("is the rate in a Rate-Seeded retirement until a later year's figure", () => {
-    const rate = { rateSeeded: true };
-    expect(sourceOf(2040, [2040], rate)).toBe("rate");
-    expect(sourceOf(2042, [2040], rate)).toBe("rate");
-    expect(sourceOf(2043, [2043], rate)).toBe("typed");
-    expect(sourceOf(2044, [2043], rate)).toBe("carried");
+  it("spends a figure typed for the first retirement year in that year", () => {
+    expect(sourceOf(2040, [2040])).toBe("typed");
+    expect(sourceOf(2042, [2040])).toBe("carried");
   });
 });

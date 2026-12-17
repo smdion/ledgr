@@ -1,13 +1,10 @@
 /** The budget line a year's tooltip shows: where the year's spending comes from. */
 import type { SpendingSourceFacts } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
-import {
-  RATE_SPENDING_SOURCE_LABEL,
-  carriedSpendingSourceLabel,
-} from "@/lib/config/display-labels/retirement-projection";
+import { carriedSpendingSourceLabel } from "@/lib/config/display-labels/retirement-projection";
 
-/** The rate, the year a carried figure was typed for, the year's set figure (with its note
- *  when typed for this year), else the budget profile and column; none without a profile. */
+/** The year a carried figure was typed for, the year's set figure (with its note when typed for
+ *  this year), else the budget profile and column; none without a profile. */
 export function spendingSourceLabel(
   source: SpendingSourceFacts,
   expenseOverride: number | undefined,
@@ -16,7 +13,6 @@ export function spendingSourceLabel(
   budgetColumn: number | undefined,
   notes: string | null | undefined,
 ): string | undefined {
-  if (source.spendingSource === "rate") return RATE_SPENDING_SOURCE_LABEL;
   if (source.spendingSource === "carried")
     return carriedSpendingSourceLabel(source.carriedFromYear);
   const note = source.spendingSource === "typed" && notes ? ` (${notes})` : "";

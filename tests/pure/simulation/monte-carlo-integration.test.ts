@@ -512,12 +512,7 @@ describe("monte carlo integration", () => {
     });
 
     const mcInput: MonteCarloInput = {
-      // Rate-Seeded's own flag: the combination the live bug report was
-      // under.
-      engineInput: {
-        ...engineInput,
-        rateSeededDecumulationYear1: true,
-      },
+      engineInput,
       numTrials: 5,
       seed: 42,
       assetClasses: [

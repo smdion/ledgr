@@ -60,7 +60,6 @@ export async function computeMonteCarloProjection(
     decumulationOverrides?: z.output<typeof decumulationOverrideArraySchema>;
     inflationRisk?: { stdDev: number };
     snapshotId?: number;
-    rateSeededDecumulationYear1?: boolean;
     forceRefresh?: boolean;
     peekOnly?: boolean;
     runId?: string;
@@ -95,10 +94,7 @@ export async function computeMonteCarloProjection(
   // Build the full engine input — mirrors getProjection so MC respects the same overrides.
   // Note: Coast FIRE scenario rendering goes through computeCoastFireSimulation (which returns
   // its final-probe mcResult for the chart), NOT this procedure with a coast flag.
-  const engineInput = {
-    ...(await prepareEngineInput(ctx, payload, input)),
-    rateSeededDecumulationYear1: input.rateSeededDecumulationYear1,
-  };
+  const engineInput = await prepareEngineInput(ctx, payload, input);
 
   const retirementBuckets = payload.simpleTaxMode.retirementBuckets;
 

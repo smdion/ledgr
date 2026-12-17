@@ -285,8 +285,6 @@ export const FIXED_RETURN_RATE_NOTE = {
   simulationLine: " (median rate)",
 } as const;
 
-/** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
-export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";
 /** A year's budget line when it spends a figure typed for an earlier year of its phase. */
 export const carriedSpendingSourceLabel = (year: number) =>
   `Carried from ${year}`;
