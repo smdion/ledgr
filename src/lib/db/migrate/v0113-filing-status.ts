@@ -128,10 +128,14 @@ const setting = (key: string, value: unknown): RowInsert => ({
   row: { key, value: JSON.stringify(value) },
 });
 
+/** The marker row, its value from this tag's closed set. */
+const marker = (value: (typeof FILING_STATUS_UPGRADE_AT_TAG)[number]) =>
+  setting(FILING_STATUS_UPGRADE_KEY, value);
+
 /** What the run did: the marker alone, and its one note. */
 const settledOnly = (note: string) => ({
   updates: [],
-  inserts: [setting(FILING_STATUS_UPGRADE_KEY, "settled")],
+  inserts: [marker("settled")],
   notes: [`filing status: ${note}`],
 });
 
@@ -171,10 +175,7 @@ export const FILING_STATUS_CONVERTER = {
       );
     return {
       updates: [],
-      inserts: [
-        setting(STATUS_KEY, box),
-        setting(FILING_STATUS_UPGRADE_KEY, "fromW4"),
-      ],
+      inserts: [setting(STATUS_KEY, box), marker("fromW4")],
       notes: ["filing status: filled from the W-4, to confirm"],
     };
   },
