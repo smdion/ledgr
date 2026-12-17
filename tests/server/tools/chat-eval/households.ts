@@ -137,17 +137,22 @@ function saving(
     .run();
 }
 
-/** The Retirement settings row, return table and first Retirement profile. */
-function plan(db: Db, personId: number, settings: Partial<Settings>) {
+/** The Retirement settings row, return table and first Retirement profile, the person's
+ *  own row there holding their retirement age and no Social Security. */
+function plan(
+  db: Db,
+  personId: number,
+  {
+    retirementAge = ALEX.retiresAt,
+    ...settings
+  }: Partial<Settings> & { retirementAge?: number },
+) {
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: ALEX.retiresAt,
-      endAge: 92,
       returnAfterRetirement: String(RETURN_LATER),
       annualInflation: String(INFLATION),
       postRetirementInflation: String(SPENDING_RAISE),
-      socialSecurityMonthly: "0",
       ...settings,
     })
     .run();
@@ -159,7 +164,11 @@ function plan(db: Db, personId: number, settings: Partial<Settings>) {
       { age: ALEX.retiresAt + 1, rateOfReturn: String(RETURN_LATER) },
     ])
     .run();
-  return seedFirstProfileWithRaise(db, "0.03");
+  return seedFirstProfileWithRaise(db, "0.03", {
+    retirementAge,
+    endAge: 92,
+    socialSecurityMonthly: "0",
+  });
 }
 
 /** A year end, with nothing recorded for tax unless given. */

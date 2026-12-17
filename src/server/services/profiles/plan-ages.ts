@@ -11,12 +11,15 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
-import { settingsFor } from "@/server/services/projection/engine-payload/settings-for";
+import {
+  activeProfileRows,
+  settingsFor,
+} from "@/server/services/projection/engine-payload/settings-for";
 
 /**
  * The plan's first day, ages and retirement year under `profileId`, as the engine payload counts
- * them (householdTimeline, its earners from projectionJobs), without building one: from the
- * latest snapshot's day, else `asOf`. Null with no person or no settings row, as the payload.
+ * them (householdTimeline, its earners from projectionJobs), without building one: from the latest
+ * snapshot's day, else `asOf`. Null with no person, settings row or household row, as the payload.
  */
 export async function profilePlanAges(
   db: Db,
@@ -40,13 +43,14 @@ export async function profilePlanAges(
   const primary = getPrimaryPerson(people);
   const settings =
     primary && pickProfileSettingsRow(settingsRows, profileId, primary.id);
-  if (!primary || !settings) return null;
+  const rows = settings && activeProfileRows(profilePeople, settings.personId);
+  if (!primary || !rows) return null;
   const asOfDate = snapshot ? parseLocalDateOnly(snapshot.snapshotDate) : asOf;
   const { currentAge, projectionEndYear, retirementYear } = householdTimeline({
     people: people.map((p) => ({
       personId: p.id,
       birthYear: calendarYear(p.dateOfBirth),
-      ...settingsFor(p.id, { profilePeople, settings }),
+      ...settingsFor(p.id, rows),
     })),
     primaryPersonId: primary.id,
     earnerIds: projectionJobs(jobs, asOfDate).map((j) => j.personId),

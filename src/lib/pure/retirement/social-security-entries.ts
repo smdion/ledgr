@@ -33,7 +33,8 @@ export type SsPerson = {
   /** Stored `YYYY-MM-DD`: the FRA table reads `fraBirthYear(dateOfBirth)` (a January 1 birth
    *  is the prior year's), the claim year reads `birthYear`. */
   dateOfBirth: string;
-  socialSecurityMonthly: string;
+  /** Null = none stored: no benefit (the payload warns and names the person). */
+  socialSecurityMonthly: string | null;
   socialSecurityPia?: string | null;
   ssStartAge: number;
   /** The spouse stored on their row (`people.spouse_person_id`); absent or null = none. */

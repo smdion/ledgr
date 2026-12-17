@@ -100,6 +100,8 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
       personId: ids.personId,
       retirementAge: 65,
       endAge: 90,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
       salaryAnnualIncrease: "0.02",
     })
     .run();
@@ -107,13 +109,9 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
     .values({
       profileId,
       personId: ids.personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       filingStatus: "MFJ",
     })
     .run();

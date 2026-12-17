@@ -43,18 +43,19 @@ describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  /** A settings row; before tag 0028 the table also needs its raise rate. */
+  /** A settings row; before tag 0028 the table also needs its raise rate and
+   *  ages, at the journal head neither (tag 0037 moved the ages). */
   const insertRow = (
     db: Database.Database,
     id: number,
     target: unknown,
-    withRaiseRate = true,
+    beforeTag = true,
   ) =>
     db
       .prepare(
-        withRaiseRate
+        beforeTag
           ? "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', '0.03', ?)"
-          : "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', ?)",
+          : "INSERT INTO retirement_settings (id, person_id, return_after_retirement, annual_inflation, roth_bracket_target) VALUES (?, ?, '0.05', '0.03', ?)",
       )
       .run(id, PERSON.id, target);
 

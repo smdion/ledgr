@@ -26,8 +26,14 @@ const NOT_UPSERTED = [
   "distributionTaxRateBrokerage",
 ];
 
-/** Keys the upsert takes and writes to the person's per-person row. */
-const TO_PERSON_ROW = ["salaryAnnualIncrease"];
+/** Keys the upsert takes and writes to the person's per-person row (the ages
+ *  and Social Security amount only when the save makes that row). */
+const TO_PERSON_ROW = [
+  "salaryAnnualIncrease",
+  "retirementAge",
+  "endAge",
+  "socialSecurityMonthly",
+];
 
 const inputKeys = Object.keys(retirementSettingsInput.shape)
   .filter((k) => !TO_PERSON_ROW.includes(k))

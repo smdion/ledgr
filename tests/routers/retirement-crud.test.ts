@@ -69,6 +69,21 @@ describe("retirement.retirementSettings", () => {
     salaryAnnualIncrease: "0.03",
   });
 
+  /** The person's per-person row's [retirementAge, endAge, socialSecurityMonthly, ssStartAge]. */
+  const ownAges = () => {
+    const row = db
+      .select()
+      .from(sqliteSchema.retirementProfilePeople)
+      .where(eq(sqliteSchema.retirementProfilePeople.personId, personId))
+      .get();
+    return [
+      row?.retirementAge,
+      row?.endAge,
+      row?.socialSecurityMonthly,
+      row?.ssStartAge,
+    ];
+  };
+
   describe("list", () => {
     it("returns empty array initially", async () => {
       const rows = await caller.retirement.retirementSettings.list();
@@ -83,8 +98,9 @@ describe("retirement.retirementSettings", () => {
         await caller.retirement.retirementSettings.upsert(baseSettings());
       expect(result).toBeDefined();
       expect(result!.personId).toBe(personId);
-      expect(result!.retirementAge).toBe(65);
-      expect(result!.endAge).toBe(95);
+      // The first save makes the saver's per-person row from the sent ages;
+      // Social Security starts "Not set", never a made-up amount or claiming age.
+      expect(ownAges()).toEqual([65, 95, null, null]);
       // No size sent: the household's one person, not the column's 2.
       expect(result!.householdSize).toBe(1);
     });
@@ -104,9 +120,9 @@ describe("retirement.retirementSettings", () => {
         endAge: 90,
         withdrawalRate: "0.035",
       });
-      expect(result!.retirementAge).toBe(60);
-      expect(result!.endAge).toBe(90);
       expect(result!.withdrawalRate).toBe("0.035");
+      // Ages live only on the per-person row: a settings save leaves them.
+      expect(ownAges()).toEqual([65, 95, null, null]);
     });
 
     it("still only one row after update", async () => {
@@ -158,20 +174,18 @@ describe("retirement.retirementSettings", () => {
   describe("a save sends only its edit", () => {
     it("an edit that leaves the stored fields out keeps them, even outside their save range", async () => {
       await caller.retirement.retirementSettings.upsert(baseSettings());
-      // An older install's row, each value outside what a save takes now.
+      // An older install's row, its inflation rate outside what a save takes now.
       await db
         .update(sqliteSchema.retirementSettings)
-        .set({ retirementAge: 15, endAge: 130 })
+        .set({ annualInflation: "0.5" })
         .where(eq(sqliteSchema.retirementSettings.personId, personId));
       const saved = await caller.retirement.retirementSettings.upsert({
         personId,
         withdrawalRate: "0.05",
       });
       expect(saved).toMatchObject({
-        retirementAge: 15,
-        endAge: 130,
         returnAfterRetirement: "0.04",
-        annualInflation: "0.03",
+        annualInflation: "0.5",
         withdrawalRate: "0.05",
       });
       await caller.retirement.retirementSettings.upsert(baseSettings());
@@ -184,7 +198,7 @@ describe("retirement.retirementSettings", () => {
           personId: otherPersonId,
           annualInflation: "0.03",
         }),
-      ).rejects.toThrow(/retirement age, end age and return after retirement/);
+      ).rejects.toThrow(/needs its return after retirement$/);
       // Other tests count this person's rows: none was written.
       await db
         .delete(sqliteSchema.people)
@@ -278,14 +292,10 @@ describe("retirement.retirementSettings", () => {
         withdrawalRate: "0.04",
         taxMultiplier: "1.25",
         grossUpForTaxes: true,
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         filingStatus: "MFJ",
       });
       expect(result!.postRetirementInflation).toBe("0.025");
       expect(result!.salaryCap).toBe("200000");
-      expect(result!.socialSecurityMonthly).toBe("2500");
-      expect(result!.ssStartAge).toBe(67);
     });
 
     it("round-trips a persisted withdrawalOrder / withdrawalSplits and can clear them to null", async () => {
@@ -421,16 +431,12 @@ describe("retirement.retirementSettings", () => {
     });
   });
 
-  // Regression: "Projection Through" is ONE household control (sections/timeline.tsx)
-  // but retirement_settings is per-person and the engine reads
-  // Math.max(...perPersonSettings.map(p => p.endAge)) (build-engine-payload.ts:380).
-  // Writing only the caller's row let a two-person household save endAge 90
-  // against a sibling row still holding 95, so max() stayed 95 and the
-  // projection silently ignored the edit.
+  // End age lives only on the per-person rows ("Projection Through" writes them
+  // through retirementProfilePeople): a settings save writes none.
   describe("household field fan-out", () => {
     let secondPersonId: number;
 
-    it("propagates endAge to every person's row, not just the caller's", async () => {
+    it("a settings save leaves every person's end age as stored", async () => {
       secondPersonId = await seedPerson(db);
       await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
@@ -438,17 +444,14 @@ describe("retirement.retirementSettings", () => {
         endAge: 95,
       });
 
-      // Edit "Projection Through" as the FIRST person — the household control.
       await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
         endAge: 90,
       });
 
-      const rows = await caller.retirement.retirementSettings.list();
+      const rows = await caller.retirement.retirementProfilePeople.list();
       expect(rows.length).toBeGreaterThanOrEqual(2);
-      // Every row agrees, so the engine's max() reflects the edit.
-      expect(rows.map((r) => r.endAge)).toEqual(rows.map(() => 90));
-      expect(Math.max(...rows.map((r) => r.endAge))).toBe(90);
+      expect(rows.map((r) => r.endAge)).toEqual(rows.map(() => 95));
     });
 
     it("does NOT fan out salaryAnnualIncrease — it is genuinely per-person", async () => {
@@ -736,6 +739,7 @@ describe("retirement.retirementProfiles", () => {
       endAge: 90,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
+      withdrawalRate: "0.035",
       salaryAnnualIncrease: "0.02",
     });
 
@@ -791,19 +795,15 @@ describe("retirement.retirementProfiles", () => {
   });
 
   it("duplicate clones EACH person's own retirement_settings row, not the primary's row fanned out to everyone", async () => {
-    // personA has retirementAge 65, personB has 62 -- they DISAGREE on this
-    // per-person field. `duplicate` used to source every new row from the
-    // primary's (personA's) row alone, silently overwriting personB's 62
-    // with 65 on every profile duplication -- the real cross-person leak
-    // an ultra code review caught (findings that looked similar elsewhere
-    // in build-engine-payload.ts turned out to already be correctly
-    // profile-scoped; this one wasn't). Each person's new row must keep
-    // their OWN values.
+    // personA's row holds the default withdrawal rate, personB's 0.035: each
+    // person's new row keeps their OWN values, never the primary's.
     const settings = await caller.retirement.retirementSettings.list();
     const newRows = settings.filter((s) => s.profileId === secondProfileId);
     expect(newRows).toHaveLength(2);
-    expect(newRows.find((r) => r.personId === personA)!.retirementAge).toBe(65);
-    expect(newRows.find((r) => r.personId === personB)!.retirementAge).toBe(62);
+    const rateOf = (id: number) =>
+      newRows.find((r) => r.personId === id)!.withdrawalRate;
+    expect(rateOf(personB)).toBe("0.035");
+    expect(rateOf(personA)).not.toBe("0.035");
   });
 
   it("duplicate creates a retirement_profile_people row for every person (completeness invariant), each sourced from their own source row", async () => {
@@ -843,8 +843,6 @@ describe("retirement.retirementProfiles", () => {
       await caller.retirement.retirementSettings.upsert({
         personId: personA,
         profileId: firstProfileId,
-        retirementAge: firstRow.retirementAge,
-        endAge: firstRow.endAge,
         returnAfterRetirement: firstRow.returnAfterRetirement,
         annualInflation: "0.05",
       });
@@ -859,37 +857,6 @@ describe("retirement.retirementProfiles", () => {
       expect(firstAfter.annualInflation).toBe("0.05");
       // The OTHER profile's row for the same person must be untouched.
       expect(secondAfter.annualInflation).toBe(secondRow.annualInflation);
-    });
-
-    it("retirementSettings.upsert's endAge fan-out stays within one profile", async () => {
-      // Edit personA's endAge in firstProfileId; personB's row in
-      // secondProfileId must not move.
-      const before = await caller.retirement.retirementSettings.list();
-      const secondPersonBRow = before.find(
-        (s) => s.personId === personB && s.profileId === secondProfileId,
-      )!;
-
-      await caller.retirement.retirementSettings.upsert({
-        personId: personA,
-        profileId: firstProfileId,
-        retirementAge: 65,
-        endAge: 80,
-        returnAfterRetirement: "0.06",
-        annualInflation: "0.05",
-        salaryAnnualIncrease: "0.03",
-      });
-
-      const after = await caller.retirement.retirementSettings.list();
-      const firstPersonBRow = after.find(
-        (s) => s.personId === personB && s.profileId === firstProfileId,
-      )!;
-      const secondPersonBAfter = after.find(
-        (s) => s.personId === personB && s.profileId === secondProfileId,
-      )!;
-      // Fanned out WITHIN firstProfileId...
-      expect(firstPersonBRow.endAge).toBe(80);
-      // ...but secondProfileId's row for the same person is untouched.
-      expect(secondPersonBAfter.endAge).toBe(secondPersonBRow.endAge);
     });
 
     it("retirementProfilePeople.upsertPerson only touches the targeted profile's row", async () => {

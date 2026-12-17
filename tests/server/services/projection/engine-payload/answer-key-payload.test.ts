@@ -135,6 +135,8 @@ function person(
       personId: id,
       retirementAge: 65,
       endAge: 95,
+      socialSecurityMonthly: "0",
+      ssStartAge: 67,
       salaryAnnualIncrease: "0.03",
     })
     .run();
@@ -142,13 +144,9 @@ function person(
     .values({
       profileId,
       personId: id,
-      retirementAge: 65,
-      endAge: 95,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "0",
-      ssStartAge: 67,
       filingStatus: "Single",
     })
     .run();

@@ -281,13 +281,24 @@ export async function seedRetirementProfile(
   return profile.id;
 }
 
+/** A person's own retirement values, as their per-person row holds them. */
+export type SeededPersonValues = {
+  retirementAge: number;
+  endAge: number;
+  /** Omitted: 2500, the old settings-row default. */
+  socialSecurityMonthly?: string | null;
+  /** Omitted: 67, the old settings-row default. */
+  ssStartAge?: number | null;
+};
+
 /** After settings rows seeded with no profile: the first Retirement profile,
- *  active, holding them, and each person's own row with their settings row's
- *  ages and Social Security and the given raise rate, as an install has them
- *  after tag 0028 (the raise rate's only copy is that row). */
+ *  active, holding them, and each settings row's person their own row with
+ *  `values` (one set for everyone, or by person id) and the given raise rate,
+ *  as an install has them after tag 0037 (those values' only copy is that row). */
 export function seedFirstProfileWithRaise(
   db: BetterSQLite3Database<typeof sqliteSchema>,
-  salaryAnnualIncrease: string,
+  salaryAnnualIncrease: string | null,
+  values: SeededPersonValues | ReadonlyMap<number, SeededPersonValues>,
 ): number {
   const { id: profileId } = db
     .insert(sqliteSchema.retirementProfiles)
@@ -298,18 +309,24 @@ export function seedFirstProfileWithRaise(
   db.insert(sqliteSchema.appSettings)
     .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
     .run();
-  for (const s of db.select().from(sqliteSchema.retirementSettings).all())
+  for (const s of db.select().from(sqliteSchema.retirementSettings).all()) {
+    const own = values instanceof Map ? values.get(s.personId) : values;
+    if (!own) throw new Error(`no values for person ${s.personId}`);
     db.insert(sqliteSchema.retirementProfilePeople)
       .values({
         profileId,
         personId: s.personId,
-        retirementAge: s.retirementAge,
-        endAge: s.endAge,
-        socialSecurityMonthly: s.socialSecurityMonthly,
-        ssStartAge: s.ssStartAge,
+        retirementAge: own.retirementAge,
+        endAge: own.endAge,
+        socialSecurityMonthly:
+          own.socialSecurityMonthly === undefined
+            ? "2500"
+            : own.socialSecurityMonthly,
+        ssStartAge: own.ssStartAge === undefined ? 67 : own.ssStartAge,
         salaryAnnualIncrease,
       })
       .run();
+  }
   return profileId;
 }
 
@@ -325,6 +342,7 @@ export async function seedRetirementProfilePerson(
   overrides: Partial<{
     retirementAge: number;
     endAge: number;
+    socialSecurityMonthly: string | null;
     ssStartAge: number | null;
     ruleOf55Override: boolean | null;
     salaryAnnualIncrease: string | null;
@@ -337,6 +355,7 @@ export async function seedRetirementProfilePerson(
       personId,
       retirementAge: overrides.retirementAge ?? 65,
       endAge: overrides.endAge ?? 95,
+      socialSecurityMonthly: overrides.socialSecurityMonthly ?? null,
       ssStartAge: overrides.ssStartAge ?? null,
       ruleOf55Override: overrides.ruleOf55Override ?? null,
       salaryAnnualIncrease: overrides.salaryAnnualIncrease ?? null,

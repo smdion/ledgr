@@ -10,6 +10,7 @@ import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import { parseAnnualPia } from "@/lib/config/social-security";
 import { ClaimingAgeExplorer } from "./claiming-age-explorer";
+import { monthlyBenefitLabel } from "./helpers";
 import type {
   Settings,
   PerPersonSettings,
@@ -87,7 +88,7 @@ export function SocialSecuritySection({
               </span>
               <div className="font-medium">
                 <InlineEdit
-                  value={ps.socialSecurityMonthly}
+                  value={ps.socialSecurityMonthly ?? ""}
                   onSave={(v) => {
                     const parsed = parseFloat(v);
                     if (isNaN(parsed) || parsed < 0) return;
@@ -97,16 +98,18 @@ export function SocialSecuritySection({
                       socialSecurityMonthly: String(parsed),
                     });
                   }}
-                  formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
+                  formatDisplay={monthlyBenefitLabel}
                   parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                   type="number"
                   className="text-sm"
                   isEditable={isEditable}
                 />
-                <span className="text-caption text-faint">
-                  {formatCurrency(Number(ps.socialSecurityMonthly) * 12)}
-                  /yr
-                </span>
+                {ps.socialSecurityMonthly != null && (
+                  <span className="text-caption text-faint">
+                    {formatCurrency(Number(ps.socialSecurityMonthly) * 12)}
+                    /yr
+                  </span>
+                )}
               </div>
               <div className="mt-1">
                 <span className="text-muted">
@@ -155,10 +158,7 @@ export function SocialSecuritySection({
             </span>
             <div className="font-medium">
               <InlineEdit
-                value={
-                  perPersonSettings?.[0]?.socialSecurityMonthly ??
-                  settings.socialSecurityMonthly
-                }
+                value={settings.socialSecurityMonthly ?? ""}
                 onSave={(v) => {
                   const parsed = parseFloat(v);
                   if (isNaN(parsed) || parsed < 0) return;
@@ -168,21 +168,18 @@ export function SocialSecuritySection({
                     socialSecurityMonthly: String(parsed),
                   });
                 }}
-                formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
+                formatDisplay={monthlyBenefitLabel}
                 parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}
               />
-              <span className="text-caption text-faint">
-                {formatCurrency(
-                  Number(
-                    perPersonSettings?.[0]?.socialSecurityMonthly ??
-                      settings.socialSecurityMonthly,
-                  ) * 12,
-                )}
-                /yr
-              </span>
+              {settings.socialSecurityMonthly != null && (
+                <span className="text-caption text-faint">
+                  {formatCurrency(Number(settings.socialSecurityMonthly) * 12)}
+                  /yr
+                </span>
+              )}
             </div>
           </div>
         )}

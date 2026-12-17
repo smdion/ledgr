@@ -11,6 +11,10 @@ import {
 import type { RetirementSettingsInsert } from "@/server/services/profiles/retirement-settings-row";
 import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 
+type PerPersonValues = NonNullable<
+  DemoProfile["perPersonRetirementSettings"]
+>[number];
+
 /** A new household's rows (NEW_HOUSEHOLD_ROW), one per person the profile names,
  *  and the first Retirement profile holding them. */
 export async function seedRetirementSettings(
@@ -30,40 +34,41 @@ export async function seedRetirementSettings(
   const personId = personIdByName.get(rs.personName)!;
   await db.insert(schema.retirementSettings).values({
     personId,
-    retirementAge: rs.retirementAge,
-    endAge: rs.endAge,
     returnAfterRetirement: rs.returnAfterRetirement,
     annualInflation: rs.annualInflation,
     withdrawalRate: rs.withdrawalRate,
     withdrawalStrategy: rs.withdrawalStrategy,
-    socialSecurityMonthly: rs.socialSecurityMonthly,
-    ssStartAge: rs.ssStartAge,
     ...NEW_HOUSEHOLD_ROW,
     householdSize,
   } satisfies RetirementSettingsInsert);
+  // Each settings row's person's values, for their per-person row.
+  const own = (p: Omit<PerPersonValues, "personName">) => ({
+    retirementAge: p.retirementAge ?? rs.retirementAge,
+    endAge: p.endAge ?? rs.endAge,
+    socialSecurityMonthly: p.socialSecurityMonthly,
+    ssStartAge: p.ssStartAge,
+  });
+  const values = new Map([[personId, own(rs)]]);
   if (profile.perPersonRetirementSettings) {
     for (const prs of profile.perPersonRetirementSettings) {
       const prsPersonId = personIdByName.get(prs.personName);
       if (prsPersonId && prsPersonId !== personId) {
         await db.insert(schema.retirementSettings).values({
           personId: prsPersonId,
-          retirementAge: prs.retirementAge ?? rs.retirementAge,
-          endAge: prs.endAge ?? rs.endAge,
           returnAfterRetirement: rs.returnAfterRetirement,
           annualInflation: rs.annualInflation,
           withdrawalRate: prs.withdrawalRate ?? rs.withdrawalRate,
           withdrawalStrategy: rs.withdrawalStrategy,
-          socialSecurityMonthly: prs.socialSecurityMonthly,
-          ssStartAge: prs.ssStartAge,
           ...NEW_HOUSEHOLD_ROW,
           householdSize,
         } satisfies RetirementSettingsInsert);
+        values.set(prsPersonId, own(prs));
       }
     }
   }
   // The first Retirement profile, as a real install gets it; every person's
   // raise rate is the demo's one rate, on their per-person row.
-  const profileId = await adoptFirstRetirementProfile(db);
+  const profileId = await adoptFirstRetirementProfile(db, values);
   if (profileId == null) return;
   await db
     .update(schema.retirementProfilePeople)

@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
   seedContributionProfile,
+  seedFirstProfileWithRaise,
   seedPerformanceAccount,
   seedStandardDataset,
 } from "./setup";
@@ -249,8 +250,6 @@ describe("projection router — computeProjection", () => {
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        retirementAge: 65,
-        endAge: 90,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         postRetirementInflation: "0.025",
@@ -259,8 +258,6 @@ describe("projection router — computeProjection", () => {
         grossUpForTaxes: true,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
         enableIrmaaAwareness: false,
         enableAcaAwareness: false,
@@ -268,6 +265,12 @@ describe("projection router — computeProjection", () => {
         filingStatus: "MFJ",
       })
       .run();
+    seedFirstProfileWithRaise(db, null, {
+      retirementAge: 65,
+      endAge: 90,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
+    });
 
     // Return rate table (at least one entry for schedule)
     db.insert(schema.returnRateTable)

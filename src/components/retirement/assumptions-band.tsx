@@ -18,7 +18,10 @@ import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
 import { StrategyChip } from "@/components/retirement/sections/strategy-picker";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
-import { rothTargetOf } from "@/components/retirement/sections/helpers";
+import {
+  monthlyBenefitLabel,
+  rothTargetOf,
+} from "@/components/retirement/sections/helpers";
 import { PercentChip } from "@/components/retirement/sections/percent-chip";
 import { RaiseControl } from "@/components/retirement/sections/raise-control";
 import {
@@ -278,7 +281,7 @@ export function AssumptionsBand({
               <span key={ps.personId} className={chipCls}>
                 <span className={labelCls}>{ps.name}&apos;s SS</span>
                 <InlineEdit
-                  value={ps.socialSecurityMonthly}
+                  value={ps.socialSecurityMonthly ?? ""}
                   onSave={(v) => {
                     const n = parseFloat(v);
                     if (isNaN(n) || n < 0) return;
@@ -288,7 +291,7 @@ export function AssumptionsBand({
                       socialSecurityMonthly: String(n),
                     });
                   }}
-                  formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
+                  formatDisplay={monthlyBenefitLabel}
                   parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                   type="number"
                   className="text-caption"
@@ -300,10 +303,7 @@ export function AssumptionsBand({
             <span className={chipCls}>
               <span className={labelCls}>SS Benefit</span>
               <InlineEdit
-                value={
-                  perPersonSettings?.[0]?.socialSecurityMonthly ??
-                  settings.socialSecurityMonthly
-                }
+                value={settings.socialSecurityMonthly ?? ""}
                 onSave={(v) => {
                   const n = parseFloat(v);
                   if (isNaN(n) || n < 0) return;
@@ -313,7 +313,7 @@ export function AssumptionsBand({
                     socialSecurityMonthly: String(n),
                   });
                 }}
-                formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
+                formatDisplay={monthlyBenefitLabel}
                 parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-caption"

@@ -1,7 +1,10 @@
 /** Shared helpers for retirement section components. */
 import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
-import { RAISE_RATE_NOT_SET } from "@/lib/config/display-labels";
-import { formatPercent } from "@/lib/utils/format";
+import {
+  RAISE_RATE_NOT_SET,
+  SOCIAL_SECURITY_NOT_SET,
+} from "@/lib/config/display-labels";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildSettingsPatch } from "./settings-patch";
 import type { Settings, UpsertSettingsInput } from "./types";
 
@@ -20,6 +23,11 @@ export function raiseRateField(v: string | null): string {
 /** The edit field's text as shown: a percent, or "Not set" when empty. */
 export function raiseRateLabel(v: string): string {
   return v === "" ? RAISE_RATE_NOT_SET : formatPercent(Number(v) / 100, 2);
+}
+
+/** A monthly Social Security edit field as shown: dollars a month, or "Not set" when empty. */
+export function monthlyBenefitLabel(v: string): string {
+  return v === "" ? SOCIAL_SECURITY_NOT_SET : `${formatCurrency(Number(v))}/mo`;
 }
 
 /** Convert a whole-number string (e.g. '4') to a decimal string for storage ('0.04').

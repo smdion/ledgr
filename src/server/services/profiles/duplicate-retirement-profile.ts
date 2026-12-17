@@ -14,7 +14,7 @@ export type DuplicateInput = { sourceProfileId: number; name: string };
 
 /** Completeness invariant: give a person with no rows in `profileId` a row in each table, copied
  *  from `sourceProfileId`'s: their own, else the primary person's (else the lowest id's) with the
- *  raise rate unset. Skips a table the source has no row in. */
+ *  raise rate and Social Security unset. Skips a table the source has no row in. */
 export async function addPersonToRetirementProfile(
   tx: DbOrTx,
   target: { profileId: number; sourceProfileId: number },
@@ -52,14 +52,18 @@ export async function addPersonToRetirementProfile(
       id: _ppId,
       personId: sourcePersonId,
       profileId: _ppProfileId,
-      salaryAnnualIncrease,
       ...perPersonFields
     } = sourcePersonRow;
-    // A raise rate is each person's own: a row copied from someone else's has none.
-    const ownRate = sourcePersonId === personId ? salaryAnnualIncrease : null;
+    // A raise rate and a Social Security benefit are each person's own: a row
+    // copied from someone else's has none ("Not set").
+    const notOwn = sourcePersonId !== personId && {
+      salaryAnnualIncrease: null,
+      socialSecurityMonthly: null,
+      socialSecurityPia: null,
+    };
     await tx.insert(schema.retirementProfilePeople).values({
       ...perPersonFields,
-      salaryAnnualIncrease: ownRate,
+      ...notOwn,
       personId,
       profileId,
     });

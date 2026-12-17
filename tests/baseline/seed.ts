@@ -304,10 +304,30 @@ export async function seedHousehold(
       personId: need(person(p.key), p.key),
       retirementAge: r.retirementAge,
       endAge: r.endAge,
+    });
+  }
+  // Each person's own values live on their per-person row in the first profile.
+  const profileId = need(
+    (await call.retirement.retirementProfiles.list())[0],
+    "retirement profile",
+  ).id;
+  let endAge: number | undefined;
+  for (const p of h.people) {
+    const r = need(h.retirement[p.key], `retirement for ${p.key}`);
+    await call.retirement.retirementProfilePeople.upsertPerson({
+      profileId,
+      personId: need(person(p.key), p.key),
+      retirementAge: r.retirementAge,
       socialSecurityMonthly: r.ssMonthly,
       ssStartAge: r.ssStartAge,
     });
+    endAge = r.endAge;
   }
+  // "Projection Through" is household-wide: the last person's end age is every row's.
+  await call.retirement.retirementProfilePeople.upsertHouseholdFields({
+    profileId,
+    endAge,
+  });
   await replaceReturnRates(call, h.returnRates);
   await call.settings.completeOnboarding();
 

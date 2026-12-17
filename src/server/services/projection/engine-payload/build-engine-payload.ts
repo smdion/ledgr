@@ -4,7 +4,6 @@
  * accumulation/decumulation overrides and decumulation defaults.
  */
 import { storedInteger } from "@/lib/utils/stored-integer";
-import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { loadExpenseEndings } from "./expense-endings";
 import {
@@ -61,7 +60,7 @@ import { capAgeSteps, profileSwitchFrom } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
-import { perPersonSettingsFor, type ActiveProfileRows } from "./settings-for";
+import { activeProfileRows, perPersonSettingsFor } from "./settings-for";
 import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
@@ -141,6 +140,12 @@ export async function buildEnginePayload(
     primaryPerson.id,
   );
   if (!settings) return null;
+  // The household person's per-person row: the ages a person with none reads.
+  const profileRows = activeProfileRows(
+    retProfilePeople.filter((r) => r.profileId === activeProfileId),
+    settings.personId,
+  );
+  if (!profileRows) return null;
 
   // This year's return, and retirement years' (the profile's, or "Auto" =
   // this year's) — lib/pure/tax/filing-status.ts. Nothing known: the cautious
@@ -187,14 +192,8 @@ export async function buildEnginePayload(
   );
 
   // Per-person retirement settings from the active profile's rows.
-  const activeProfileRows: ActiveProfileRows = {
-    profilePeople: retProfilePeople.filter(
-      (r) => r.profileId === activeProfileId,
-    ),
-    settings,
-  };
-  const { perPersonSettings, enginePeople, missingRaiseRate, householdPerson } =
-    perPersonSettingsFor(people, activeProfileRows, opts);
+  const { perPersonSettings, enginePeople, notes, householdPerson } =
+    perPersonSettingsFor(people, profileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -378,7 +377,7 @@ export async function buildEnginePayload(
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...phaseNotes);
-  inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
+  inputWarnings.push(...notes);
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {

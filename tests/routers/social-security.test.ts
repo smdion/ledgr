@@ -28,6 +28,7 @@ import {
   createTestCallerFor,
   adminSession,
   seedStandardDataset,
+  seedFirstProfileWithRaise,
   seedPerson,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -62,8 +63,6 @@ function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -72,8 +71,6 @@ function seedFullProjectionData(
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -81,6 +78,13 @@ function seedFullProjectionData(
       filingStatus: "Single",
     })
     .run();
+  // No raise rate stored: the person's per-person row carries only their own values.
+  seedFirstProfileWithRaise(db, null, {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
 
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })
@@ -127,8 +131,6 @@ async function seedMfjPiaHousehold(
   db.insert(schema.retirementSettings)
     .values({
       personId: workerId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -137,8 +139,6 @@ async function seedMfjPiaHousehold(
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "0",
-      ssStartAge: 62,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -149,8 +149,6 @@ async function seedMfjPiaHousehold(
   db.insert(schema.retirementSettings)
     .values({
       personId: spouseId,
-      retirementAge: 62,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -159,8 +157,6 @@ async function seedMfjPiaHousehold(
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "500", // $6000/yr flat, low -> spousal will dominate
-      ssStartAge: 62,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -192,7 +188,7 @@ async function seedMfjPiaHousehold(
         personId: spouseId,
         retirementAge: 62,
         endAge: 90,
-        socialSecurityMonthly: "500",
+        socialSecurityMonthly: "500", // $6000/yr flat, low -> spousal will dominate
         ssStartAge: 62, // claims early, fixed (not swept)
       },
     ])

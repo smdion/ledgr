@@ -154,14 +154,12 @@ describe("the chat's tools", () => {
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        retirementAge: 62,
-        endAge: 92,
         returnAfterRetirement: "0.045",
         annualInflation: "0.025",
         postRetirementInflation: "0.02",
       })
       .run();
-    seedFirstProfileWithRaise(db, "0.03");
+    seedFirstProfileWithRaise(db, "0.03", { retirementAge: 62, endAge: 92 });
     db.insert(schema.returnRateTable)
       .values([
         { age: 30, rateOfReturn: "0.06" },

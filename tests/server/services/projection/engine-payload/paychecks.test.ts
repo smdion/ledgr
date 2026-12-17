@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   seedContributionAccount,
   seedContributionProfile,
+  seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "../../../../routers/setup";
 import { createTestCaller } from "../../../../routers/setup-app";
@@ -29,14 +30,13 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
       db.insert(schema.retirementSettings)
         .values({
           personId,
-          retirementAge: 65,
-          endAge: 95,
           returnAfterRetirement: "0.06",
           annualInflation: "0.03",
           withdrawalRate: "0.04",
           filingStatus: "Single",
         })
         .run();
+      seedFirstProfileWithRaise(db, null, { retirementAge: 65, endAge: 95 });
       // A pre-tax deduction, a 6% 401(k), a switched-off 401(k) row the
       // paycheck leaves out, and the person's own IRA (not payroll money).
       const dental = db

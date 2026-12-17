@@ -1,7 +1,7 @@
 import type { Db, DbOrTx } from "@/lib/db";
 import { HOUSEHOLD_SIZE_MAX } from "@/lib/config/aca-tables";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
-import { eq, ne, and, isNull } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import {
@@ -41,7 +41,6 @@ import { withStoredUnknownEntries } from "@/server/services/projection/saved-ove
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   DEFAULT_ROTH_BRACKET_OVERLAY,
-  DEFAULT_SOCIAL_SECURITY_MONTHLY,
   newRowAcaHouseholdSize,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
@@ -59,10 +58,13 @@ export const retirementSettingsInput = z.object({
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
    *  Omitted by the UI's first save (no profile yet) and by API callers without profiles. */
   profileId: zId.nullable().optional(),
-  /** These four are sent only when edited, so a stored value outside its range
-   *  can't refuse another field's save. A new row must send them. */
+  /** The saver's ages and optional Social Security amount, read only when this save
+   *  makes their per-person row (a first save), which refuses without the ages. */
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
+  socialSecurityMonthly: zNonNegativeDecimal.optional(),
+  /** These two are sent only when edited, so a stored value outside its range
+   *  can't refuse another field's save. A new row must send them. */
   returnAfterRetirement: zDecimal.optional(),
   annualInflation: rateWithin(
     MIN_INFLATION_RATE,
@@ -123,8 +125,6 @@ export const retirementSettingsInput = z.object({
   gapYearDraws: z.boolean().optional(),
   enableAcaAwareness: z.boolean().optional(),
   householdSize: z.number().int().min(1).max(HOUSEHOLD_SIZE_MAX).optional(),
-  socialSecurityMonthly: zNonNegativeDecimal.optional(),
-  ssStartAge: z.number().int().min(62).max(70).optional(),
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
 
@@ -180,19 +180,11 @@ const refuseUnknownPerson = (
 /** A save that starts a row sends every field its row needs; an edit can
  *  leave any of them out. */
 function newRowFields(sent: z.output<typeof retirementSettingsInput>) {
-  const { retirementAge, endAge, returnAfterRetirement, annualInflation } =
-    sent;
-  if (
-    retirementAge !== undefined &&
-    endAge !== undefined &&
-    returnAfterRetirement !== undefined &&
-    annualInflation !== undefined
-  )
-    return { retirementAge, endAge, returnAfterRetirement, annualInflation };
+  const { returnAfterRetirement, annualInflation } = sent;
+  if (returnAfterRetirement !== undefined && annualInflation !== undefined)
+    return { returnAfterRetirement, annualInflation };
   const missing = (
     [
-      [retirementAge, "retirement age"],
-      [endAge, "end age"],
       [returnAfterRetirement, "return after retirement"],
       [annualInflation, "inflation rate"],
     ] as const
@@ -271,7 +263,10 @@ export async function upsertRetirementSettings(
     const {
       profileId: _profileIdKey,
       rothBracketTarget,
-      salaryAnnualIncrease: _perPersonRaiseRate,
+      retirementAge,
+      endAge,
+      socialSecurityMonthly,
+      salaryAnnualIncrease,
       ...inputFields
     } = input;
     const resolvedInput = {
@@ -325,46 +320,26 @@ export async function upsertRetirementSettings(
               irmaaOnTopOfBudget:
                 resolvedInput.irmaaOnTopOfBudget ??
                 DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
-              socialSecurityMonthly:
-                resolvedInput.socialSecurityMonthly ??
-                DEFAULT_SOCIAL_SECURITY_MONTHLY,
             } satisfies RetirementSettingsInsert)
             .returning()
             .then(firstRow);
 
-    // Fan household-grain fields to every person's row in the SAME profile, for
-    // readers that fall back to `retirement_settings.end_age`. Add a field only if its
-    // UI control is household-wide AND its read aggregates across people.
-    const HOUSEHOLD_FANOUT_FIELDS = ["endAge"] as const;
-    const fanout = Object.fromEntries(
-      HOUSEHOLD_FANOUT_FIELDS.filter((f) => resolvedInput[f] !== undefined).map(
-        (f) => [f, resolvedInput[f]],
-      ),
-    );
-    if (Object.keys(fanout).length > 0) {
-      // Existing rows only: a person with no row already inherits the primary's
-      // value via the `?? settings.endAge` fallback in build-engine-payload.ts.
-      await tx
-        .update(schema.retirementSettings)
-        .set(fanout)
-        .where(
-          and(
-            ne(schema.retirementSettings.personId, input.personId),
-            profileScope,
-          ),
-        );
-    }
-
-    // A first save makes the first profile, then writes this person's row in it.
+    // A first save makes the first profile, the saver's per-person row from what they sent.
+    const sent = {
+      retirementAge,
+      endAge,
+      socialSecurityMonthly,
+      salaryAnnualIncrease,
+    };
     const adopted =
       firstSave && resolvedProfileId == null
         ? await adoptFirstRetirementProfile(
             tx,
-            new Map([[input.personId, input.salaryAnnualIncrease]]),
+            new Map([[input.personId, sent]]),
           )
         : null;
     const profileId = adopted ?? resolvedProfileId;
-    await syncProfilePerson(tx, profileId, saved!, existing[0], input);
+    await syncProfilePerson(tx, { profileId, personId: input.personId }, sent);
     return adopted == null ? saved : { ...saved!, profileId: adopted };
   });
 }

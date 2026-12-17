@@ -412,8 +412,7 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow).toBeDefined();
     expect(bRow!.profileId).toBe(profileId);
     // Cloned from A's household-grain values.
-    expect(bRow!.retirementAge).toBe(63);
-    expect(bRow!.endAge).toBe(92);
+    expect(bRow!.returnAfterRetirement).toBe("0.06");
   });
 
   it("gives the new person a retirement_profile_people row too", async () => {
@@ -426,9 +425,13 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow!.ssStartAge).toBe(68);
   });
 
-  it("starts the new person's raise rate unset, never the primary person's", async () => {
+  it("starts the new person's raise rate and Social Security unset, never the primary person's", async () => {
     db.update(schema.retirementProfilePeople)
-      .set({ salaryAnnualIncrease: "0.04" })
+      .set({
+        salaryAnnualIncrease: "0.04",
+        socialSecurityMonthly: "2100",
+        socialSecurityPia: "2400",
+      })
       .where(eq(schema.retirementProfilePeople.personId, personA))
       .run();
     const d = await caller.people.create({
@@ -440,6 +443,10 @@ describe("people.create fans out to every existing retirement profile", () => {
     );
     expect(dRow).toBeDefined();
     expect(dRow!.salaryAnnualIncrease).toBeNull();
+    expect(dRow!.socialSecurityMonthly).toBeNull();
+    expect(dRow!.socialSecurityPia).toBeNull();
+    // The start age is the clone's: a claiming age, not a benefit.
+    expect(dRow!.ssStartAge).toBe(68);
   });
 
   it("a duplicate gives a person with no row in its source no raise rate either", async () => {
@@ -467,7 +474,7 @@ describe("people.create fans out to every existing retirement profile", () => {
       .all()
       .find((r) => r.personId === personA)!;
     db.insert(schema.retirementSettings)
-      .values({ ...aSettings, personId: f, retirementAge: 58 })
+      .values({ ...aSettings, personId: f, returnAfterRetirement: "0.05" })
       .run();
     const copy = await caller.retirement.retirementProfiles.duplicate({
       sourceProfileId: profileId,
@@ -476,7 +483,7 @@ describe("people.create fans out to every existing retirement profile", () => {
     const settings = (await caller.retirement.retirementSettings.list()).find(
       (s) => s.profileId === copy.id && s.personId === f,
     );
-    expect(settings!.retirementAge).toBe(58);
+    expect(settings!.returnAfterRetirement).toBe("0.05");
     const row = (await caller.retirement.retirementProfilePeople.list()).find(
       (p) => p.profileId === copy.id && p.personId === f,
     );

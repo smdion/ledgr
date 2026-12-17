@@ -8,16 +8,12 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { DbOrTx } from "@/lib/db";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 
-/** The insert type with the switch, the IRMAA choice and Social Security required. */
+/** The insert type with the switch and the IRMAA choice required. */
 export type RetirementSettingsInsert =
   typeof schema.retirementSettings.$inferInsert & {
     rothBracketOverlay: boolean;
     irmaaOnTopOfBudget: boolean;
-    socialSecurityMonthly: string;
   };
-
-/** A new row's Social Security when none is sent: none, not the column's default amount. */
-export const DEFAULT_SOCIAL_SECURITY_MONTHLY = "0";
 
 /** A new household's Roth bracket overlay: off, so its order is its own until it turns it on. */
 export const DEFAULT_ROTH_BRACKET_OVERLAY = false;

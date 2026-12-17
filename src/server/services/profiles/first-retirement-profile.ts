@@ -6,7 +6,7 @@ import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import type { DbOrTx, Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
-import { profilePersonValues } from "@/server/services/profiles/retirement-profile-people";
+import { missingAgesError } from "@/server/services/profiles/retirement-profile-people";
 
 /** The name of an install's first Retirement profile. */
 export const FIRST_RETIREMENT_PROFILE_NAME = "Current Retirement";
@@ -16,14 +16,16 @@ export function lockFirstRetirementProfile(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "first-retirement-profile");
 }
 
+type PersonRow = typeof schema.retirementProfilePeople.$inferInsert;
+
 /**
- * Give an install with saved settings but no Retirement profile its first one, "Current
- * Retirement" (active), adopting its settings rows with `raiseRates` and every person.
- * No-op once a profile exists or before any settings are saved; returns the new id or null.
+ * Give an install with saved settings but no Retirement profile its first one, "Current Retirement"
+ * (active): each settings row's person a row of their `values` (refused without ages), everyone else
+ * one cloned from theirs. No-op once a profile exists or before any settings are saved.
  */
 export async function adoptFirstRetirementProfile(
   db: DbOrTx,
-  raiseRates?: ReadonlyMap<number, string | null | undefined>,
+  values: ReadonlyMap<number, Partial<PersonRow>> = new Map(),
 ): Promise<number | null> {
   return (db as Db).transaction(async (tx) => {
     // Two saves at once: the second waits here, then finds the profile.
@@ -44,9 +46,7 @@ export async function adoptFirstRetirementProfile(
       .select()
       .from(schema.people)
       .orderBy(asc(schema.people.id));
-    const primary = getPrimaryPerson(people);
     const byPerson = new Map(settings.map((s) => [s.personId, s]));
-
     const [profile] = await tx
       .insert(schema.retirementProfiles)
       .values({ name: FIRST_RETIREMENT_PROFILE_NAME })
@@ -57,12 +57,11 @@ export async function adoptFirstRetirementProfile(
       .set({ profileId })
       .where(isNull(schema.retirementSettings.profileId));
     await tx.insert(schema.retirementProfilePeople).values(
-      settings.map((src) => ({
-        profileId,
-        personId: src.personId,
-        ...profilePersonValues(src),
-        salaryAnnualIncrease: raiseRates?.get(src.personId),
-      })),
+      settings.map(({ personId }) => {
+        const { retirementAge, endAge, ...rest } = values.get(personId) ?? {};
+        if (retirementAge == null || endAge == null) throw missingAgesError();
+        return { ...rest, retirementAge, endAge, profileId, personId };
+      }),
     );
     for (const p of people)
       if (!byPerson.has(p.id))
@@ -70,7 +69,7 @@ export async function adoptFirstRetirementProfile(
           tx,
           { profileId, sourceProfileId: profileId },
           p.id,
-          primary?.id,
+          getPrimaryPerson(people)?.id,
         );
     await upsertSetting(tx, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
     return profileId;

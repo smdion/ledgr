@@ -35,23 +35,23 @@ describe("loadActiveRetirementSettings", () => {
         .get().id;
     firstProfile = profile("First");
     secondProfile = profile("Second");
-    const row = (personId: number, profileId: number, retirementAge: number) =>
+    // Each row's withdrawal rate tells it apart.
+    const row = (personId: number, profileId: number, withdrawalRate: string) =>
       ctx.db
         .insert(schema.retirementSettings)
         .values({
           personId,
           profileId,
-          retirementAge,
-          endAge: 95,
+          withdrawalRate,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
         })
         .run();
     // The spouse's row first: array order must not pick it.
-    row(spouseId, firstProfile, 60);
-    row(primaryId, firstProfile, 62);
-    row(spouseId, secondProfile, 66);
-    row(primaryId, secondProfile, 67);
+    row(spouseId, firstProfile, "0.01");
+    row(primaryId, firstProfile, "0.02");
+    row(spouseId, secondProfile, "0.03");
+    row(primaryId, secondProfile, "0.04");
   });
 
   afterAll(() => ctx.cleanup());
@@ -66,7 +66,7 @@ describe("loadActiveRetirementSettings", () => {
       setting(secondProfile),
       primaryId,
     );
-    expect(row?.retirementAge).toBe(67);
+    expect(row?.withdrawalRate).toBe("0.04");
   });
 
   it("falls back to the lowest profile id when the setting is unset or stale", async () => {
@@ -76,7 +76,7 @@ describe("loadActiveRetirementSettings", () => {
         appSettings,
         primaryId,
       );
-      expect(row?.retirementAge).toBe(62);
+      expect(row?.withdrawalRate).toBe("0.02");
     }
   });
 });

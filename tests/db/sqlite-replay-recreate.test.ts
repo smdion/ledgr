@@ -80,6 +80,10 @@ const DROPPED_LATER: Readonly<Record<string, readonly string[]>> = {
     "raises_during_retirement",
     "rule_of_55_override",
     "salary_annual_increase",
+    "retirement_age",
+    "end_age",
+    "social_security_monthly",
+    "ss_start_age",
   ],
 };
 

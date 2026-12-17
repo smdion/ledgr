@@ -49,8 +49,6 @@ function seedRetirementSettings(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -59,8 +57,6 @@ function seedRetirementSettings(
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -68,7 +64,12 @@ function seedRetirementSettings(
       filingStatus: "MFJ",
     })
     .run();
-  seedFirstProfileWithRaise(db, "0.02");
+  seedFirstProfileWithRaise(db, "0.02", {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
 }
 
 /** The household's whole table. Its first row is below the relocation card's age, which counts

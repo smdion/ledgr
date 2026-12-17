@@ -130,6 +130,9 @@ export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
 /** A raise rate with none stored, where a screen shows the rate. */
 export const RAISE_RATE_NOT_SET = "Not set";
 
+/** A Social Security amount with none stored, where a screen shows the amount. */
+export const SOCIAL_SECURITY_NOT_SET = "Not set";
+
 /** The plan's two growth rates by name. Inflation grows prices, tax brackets and Social
  *  Security; the spending raise grows a raise strategy's retirement spending in dollars,
  *  in place of inflation, and in the Simulation it moves with each year's inflation draw. */
@@ -232,6 +235,10 @@ export const lostMoneyText = (year: number, share: number) =>
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
   `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on Profiles → Retirement.`;
+
+/** The note for a person with no Social Security amount or PIA stored: they get no benefit of their own. */
+export const missingSocialSecurityNote = (name: string) =>
+  `${name} has no Social Security benefit set in this retirement profile, so the projection counts no benefit of their own. Set it on the Retirement page.`;
 
 /** The note for budget figures typed for years before the projection's first year: it never
  *  spends them. */

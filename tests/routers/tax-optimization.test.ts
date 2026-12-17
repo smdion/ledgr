@@ -46,8 +46,6 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: RETIREMENT_AGE,
-      endAge: END_AGE,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -56,8 +54,6 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: true,
       enableIrmaaAwareness: true,
       enableAcaAwareness: false,
@@ -65,7 +61,12 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
       filingStatus: "MFJ",
     })
     .run();
-  seedFirstProfileWithRaise(db, "0.02");
+  seedFirstProfileWithRaise(db, "0.02", {
+    retirementAge: RETIREMENT_AGE,
+    endAge: END_AGE,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
 
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })

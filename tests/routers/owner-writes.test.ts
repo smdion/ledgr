@@ -316,7 +316,14 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           profileId,
           retirementAge: 66,
         }),
-      ).resolves.toMatchObject({ personId, retirementAge: 66 });
+      ).resolves.toMatchObject({ personId });
+      expect(
+        db
+          .select()
+          .from(sqliteSchema.retirementProfilePeople)
+          .where(eq(sqliteSchema.retirementProfilePeople.personId, personId))
+          .get()?.retirementAge,
+      ).toBe(66);
     }));
 
   it("a Brokerage saved set refuses an event's owner not among the people, and keeps a stored one", () =>

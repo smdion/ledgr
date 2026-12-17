@@ -19,6 +19,7 @@ import { describe, it, expect } from "vitest";
 import {
   createTestCallerFor,
   adminSession,
+  seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -52,8 +53,6 @@ function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -62,8 +61,6 @@ function seedFullProjectionData(
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -71,6 +68,12 @@ function seedFullProjectionData(
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, null, {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
 
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })

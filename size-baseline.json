@@ -237,7 +237,7 @@
     "src/lib/db/backup/version-logic.ts": 513,
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
     "src/lib/db/pg/api-sync.ts": 550,
-    "src/lib/db/pg/retirement.ts": 422,
+    "src/lib/db/pg/retirement.ts": 411,
     "src/lib/db/shapes/json-schemas.ts": 340,
     "src/lib/demo/profiles/debt-payoff.ts": 446,
     "src/lib/demo/profiles/dual-income-family.ts": 839,
@@ -421,12 +421,12 @@
     "src/server/services/paycheck/summary.ts": 305,
     "src/server/services/performance/finalize-year.ts": 382,
     "src/server/services/performance/summary.ts": 155,
-    "src/server/services/profiles/first-retirement-profile.ts": 78,
+    "src/server/services/profiles/first-retirement-profile.ts": 77,
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 210,
     "src/server/services/projection/coast-fire.ts": 250,
     "src/server/services/projection/engine-payload/age-steps.ts": 94,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 753,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 752,
     "src/server/services/projection/engine-payload/load.ts": 127,
     "src/server/services/projection/engine-payload/profile-switches.ts": 356,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -775,7 +775,7 @@
       "WithdrawalComparisonCard": 241
     },
     "src/components/retirement/assumptions-band.tsx": {
-      "AssumptionsBand": 293
+      "AssumptionsBand": 290
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 162
@@ -784,7 +784,7 @@
       "RmdHandlingSection": 219
     },
     "src/components/retirement/sections/social-security.tsx": {
-      "SocialSecuritySection": 239
+      "SocialSecuritySection": 235
     },
     "src/components/retirement/sections/strategy-params.tsx": {
       "StrategyParamsSection": 222,
@@ -1030,7 +1030,7 @@
       "buildProfileSwitches": 276
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 280
+      "computeRelocationAnalysis": 279
     },
     "src/server/services/projection/relocation-projection.ts": {
       "computeRelocationFiProjection": 325

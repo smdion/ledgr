@@ -30,8 +30,6 @@ export const retirementSettings = sqliteTable(
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
-    retirementAge: integer("retirement_age").notNull(),
-    endAge: integer("end_age").notNull(),
     returnAfterRetirement: decimalText("return_after_retirement").notNull(),
     annualInflation: decimalText("annual_inflation").notNull(),
     postRetirementInflation: decimalText("post_retirement_inflation"),
@@ -47,12 +45,6 @@ export const retirementSettings = sqliteTable(
     rothBracketTarget: decimalText("roth_bracket_target").default("0.12"),
     /** Waterfall's Roth bracket overlay on/off. No DB default: null only before tag 0022 sets it. */
     rothBracketOverlay: integer("roth_bracket_overlay", { mode: "boolean" }),
-    /** Monthly Social Security benefit estimate in today's dollars. */
-    socialSecurityMonthly: decimalText("social_security_monthly")
-      .notNull()
-      .default("2500"),
-    /** Age at which Social Security income begins. */
-    ssStartAge: integer("ss_start_age").notNull().default(67),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: integer("enable_roth_conversions", {
       mode: "boolean",

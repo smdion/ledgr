@@ -1,6 +1,7 @@
 /**
  * retirementSettings.upsert keeps "every person with a settings row in a
- * profile has a per-person row" (settings-for.ts): with a profile, each
+ * profile has a per-person row" (settings-for.ts): a save makes a missing
+ * one from the sent ages and otherwise writes no age or benefit; each
  * person's own retirement age and Social Security reach the engine.
  */
 import "./setup-mocks";
@@ -47,8 +48,6 @@ const saveSettings = (
   personId: number,
   fields: {
     retirementAge: number;
-    socialSecurityMonthly?: string;
-    ssStartAge?: number;
     endAge?: number;
     annualInflation?: string;
   },
@@ -94,14 +93,27 @@ const deleteOwnRow = (profileId: number, personId: number) =>
     )
     .run();
 
+/** The person's own values, on their per-person row in the first profile. */
+const savePerson = (
+  personId: number,
+  fields: {
+    retirementAge?: number;
+    socialSecurityMonthly?: string;
+    ssStartAge?: number;
+  },
+) =>
+  ctx.caller.retirement.retirementProfilePeople.upsertPerson({
+    profileId: activeProfileId(),
+    personId,
+    ...fields,
+  });
+
 describe("retirementSettings.upsert with a Retirement profile", () => {
   it("a second person's own retirement age and Social Security reach the engine", async () => {
-    // The first save makes the profile; the second targets it.
-    await saveSettings(primary, {
-      retirementAge: 48,
-      socialSecurityMonthly: "2400",
-    });
-    await saveSettings(partner, {
+    // The first save makes the profile, with a per-person row for each person.
+    await saveSettings(primary, { retirementAge: 48 });
+    await savePerson(primary, { socialSecurityMonthly: "2400" });
+    await savePerson(partner, {
       retirementAge: 46,
       socialSecurityMonthly: "1900",
       ssStartAge: 65,
@@ -115,12 +127,9 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
     expect((await engineSettingsFor(primary)).own?.retirementAge).toBe(48);
   });
 
-  it("a person with a settings row but no per-person row gets one from the saved values", async () => {
+  it("a person with a settings row but no per-person row gets one from the sent ages, and no benefit", async () => {
     await saveSettings(primary, { retirementAge: 48 });
-    await saveSettings(partner, {
-      retirementAge: 46,
-      socialSecurityMonthly: "1900",
-    });
+    await savePerson(partner, { socialSecurityMonthly: "1900" });
     const profileId = activeProfileId();
     deleteOwnRow(profileId, partner);
 
@@ -130,37 +139,15 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
       ownRow(partner).map((r) => [
         r.profileId,
         r.retirementAge,
-        Number(r.socialSecurityMonthly),
+        r.endAge,
+        r.socialSecurityMonthly,
       ]),
-    ).toEqual([[profileId, 46, 1900]]);
+    ).toEqual([[profileId, 46, 95, null]]);
   });
 
-  it("sending the stored Social Security again repairs a per-person row that differs", async () => {
-    await saveSettings(primary, {
-      retirementAge: 48,
-      socialSecurityMonthly: "2400",
-    });
-    await saveSettings(partner, {
-      retirementAge: 46,
-      socialSecurityMonthly: "1900",
-    });
-    ctx.db
-      .update(schema.retirementProfilePeople)
-      .set({ socialSecurityMonthly: "2400" })
-      .where(eq(schema.retirementProfilePeople.personId, partner))
-      .run();
-
-    await saveSettings(partner, {
-      retirementAge: 46,
-      socialSecurityMonthly: "1900",
-    });
-
-    expect(Number(ownRow(partner)[0]?.socialSecurityMonthly)).toBe(1900);
-  });
-
-  it("a save with no settings row yet keeps the per-person Social Security it didn't send", async () => {
+  it("a save with no settings row yet leaves the person's own row as it is", async () => {
     await saveSettings(primary, { retirementAge: 48 });
-    await saveSettings(partner, {
+    await savePerson(partner, {
       retirementAge: 46,
       socialSecurityMonthly: "1900",
     });
@@ -172,23 +159,20 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
     await saveSettings(partner, { retirementAge: 47 });
 
     const [row] = ownRow(partner);
-    expect(row?.retirementAge).toBe(47);
+    expect(row?.retirementAge).toBe(46);
     expect(Number(row?.socialSecurityMonthly)).toBe(1900);
   });
 
-  it("a changed end age reaches every person's per-person row", async () => {
+  it("a settings save's end age changes no per-person row", async () => {
     await saveSettings(primary, { retirementAge: 48 });
     await saveSettings(partner, { retirementAge: 46, endAge: 90 });
 
-    expect(ownRow(primary)[0]?.endAge).toBe(90);
-    expect(ownRow(partner)[0]?.endAge).toBe(90);
+    expect(ownRow(primary)[0]?.endAge).toBe(95);
+    expect(ownRow(partner)[0]?.endAge).toBe(95);
   });
 
   it("a save that sends back the stored ages keeps the person's own edits", async () => {
-    await saveSettings(primary, {
-      retirementAge: 48,
-      socialSecurityMonthly: "2400",
-    });
+    await saveSettings(primary, { retirementAge: 48 });
     const profileId = activeProfileId();
     await ctx.caller.retirement.retirementProfilePeople.upsertPerson({
       profileId,

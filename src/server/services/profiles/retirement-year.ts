@@ -7,9 +7,8 @@ import type { Db } from "@/lib/db";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import { settingsFor } from "@/server/services/projection/engine-payload/settings-for";
 
-/** Each person's birth year and planned retirement age under the active
- *  retirement profile, as the engine reads it (settingsFor); people without
- *  one are left out. Another profile's rows are another world's plan. */
+/** Each person's birth year and planned retirement age in the active profile only, as
+ *  the engine reads it (settingsFor); people without one are left out. */
 async function plannedRetirements(db: Db) {
   const [profileId, people, personRows, settings] = await Promise.all([
     resolveRetirementProfileId(db),
@@ -20,10 +19,11 @@ async function plannedRetirements(db: Db) {
   const profilePeople = personRows.filter((r) => r.profileId === profileId);
   const primaryId = getPrimaryPerson(people)?.id ?? null;
   const household = pickProfileSettingsRow(settings, profileId, primaryId);
+  const baseRow = profilePeople.find((r) => r.personId === household?.personId);
   return people.flatMap((p) => {
     const born = Number(String(p.dateOfBirth).slice(0, 4));
-    const age = household
-      ? settingsFor(p.id, { profilePeople, settings: household }).retirementAge
+    const age = baseRow
+      ? settingsFor(p.id, { profilePeople, household: baseRow }).retirementAge
       : profilePeople.find((r) => r.personId === p.id)?.retirementAge;
     return born > 1900 && age != null
       ? [{ personId: p.id, birthYear: born, retirementAge: age }]

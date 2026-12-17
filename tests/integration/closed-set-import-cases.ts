@@ -33,8 +33,6 @@ async function household(db: Db) {
     .returning();
   await db.insert(schema.retirementSettings).values({
     personId: person!.id,
-    retirementAge: 62,
-    endAge: 92,
     returnAfterRetirement: "0.05",
     annualInflation: "0.025",
     withdrawalStrategy: "guyton_klinger",

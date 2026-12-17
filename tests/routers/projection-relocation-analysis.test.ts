@@ -18,9 +18,9 @@ import {
   createTestCallerFor,
   seedPerson,
   seedJob,
+  seedFirstProfileWithRaise,
   seedPerformanceAccount,
   seedSnapshot,
-  seedFirstProfileWithRaise,
   viewerSession,
 } from "./setup";
 import { eq } from "drizzle-orm";
@@ -94,28 +94,48 @@ async function insertBudgetItem(
   return result.id;
 }
 
-/** Insert a retirement_settings row. */
+/** Insert a retirement_settings row in the first Retirement profile (made
+ *  active on first use), and the person's own row there with their ages and
+ *  Social Security (no raise rate stored). */
 async function seedRetirementSettings(
   db: BetterSQLite3Database<typeof sqliteSchema>,
   personId: number,
   overrides: Record<string, unknown> = {},
 ) {
   const schema = await getSchema();
+  const {
+    retirementAge = 65,
+    endAge = 95,
+    socialSecurityMonthly = "2500",
+    ssStartAge = 67,
+    ...settings
+  } = overrides;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-  return (db as any)
+  const anyDb = db as any;
+  const profileId: number =
+    anyDb.select().from(schema.retirementProfiles).get()?.id ??
+    seedFirstProfileWithRaise(db, null, new Map());
+  anyDb
+    .insert(schema.retirementProfilePeople)
+    .values({
+      profileId,
+      personId,
+      retirementAge,
+      endAge,
+      socialSecurityMonthly,
+      ssStartAge,
+    })
+    .run();
+  return anyDb
     .insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 95,
+      profileId,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       filingStatus: "MFJ",
-      ...overrides,
+      ...settings,
     })
     .returning({ id: schema.retirementSettings.id })
     .get();
@@ -1158,13 +1178,14 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
       relocationProfileId: profileId,
       relocationBudgetColumn: 0,
     };
-    const noProfile = await caller.projection.computeRelocationAnalysis(input);
-    const retirementProfileId = seedFirstProfileWithRaise(db, "0.03");
-    const onTable = await caller.projection.computeRelocationAnalysis(input);
-    expect(onTable.result!.projectionByYear).toEqual(
-      noProfile.result!.projectionByYear,
-    );
     const schema = await getSchema();
+    // The first profile, made by seedRetirementSettings, grows at the table by default.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const profile = (db as any).select().from(schema.retirementProfiles).get();
+    expect(profile.growth).toBe("table");
+    const retirementProfileId: number = profile.id;
+    const onTable = await caller.projection.computeRelocationAnalysis(input);
+    expect(onTable.result!.projectionByYear.length).toBeGreaterThan(0);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
     (db as any)
       .update(schema.retirementProfiles)

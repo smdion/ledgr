@@ -48,21 +48,24 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
     for (const [profileId, endAge] of [
       [first, 95],
       [second, 90],
-    ] as const)
+    ] as const) {
       db.insert(sqlite.retirementSettings)
         .values({
           personId: primary,
           profileId,
-          retirementAge: 62,
-          endAge,
           returnAfterRetirement: "0.04",
           annualInflation: "0.03",
           withdrawalRate: "0.04",
-          socialSecurityMonthly: "2000",
-          ssStartAge: 67,
           filingStatus: "MFJ",
         })
         .run();
+      await seedRetirementProfilePerson(db, profileId, primary, {
+        retirementAge: 62,
+        endAge,
+        socialSecurityMonthly: "2000",
+        ssStartAge: 67,
+      });
+    }
     await seedRetirementProfilePerson(db, second, older, { endAge: 104 });
     seedSnapshot(db, "2025-11-30");
   });

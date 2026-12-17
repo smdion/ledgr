@@ -89,7 +89,7 @@ function FirstSettingsForm({ personId }: { personId: number }) {
             // the profile's growth model).
             returnAfterRetirement: String(DEFAULT_RETURN_RATE),
             annualInflation,
-            // Blank is left out: the server saves a new row's $0.
+            // Blank is left out: the saver's row stores no amount ("Not set").
             socialSecurityMonthly: values.socialSecurityMonthly || undefined,
           });
       }}

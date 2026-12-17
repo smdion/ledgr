@@ -50,6 +50,7 @@ import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
 import {
+  activeProfileRows,
   householdPersonValues,
   raiseRateFor,
 } from "@/server/services/projection/engine-payload/settings-for";
@@ -107,17 +108,15 @@ export async function computeRelocationAnalysis(
 
   const primaryPerson = getPrimaryPerson(people);
   if (!primaryPerson) return { result: null, budgetInfo: null };
-
   // The active profile's row, as build-engine-payload reads it: the same assumptions as the projection.
   const settings = await loadActiveRetirementSettings(
     ctx.db,
     appSettingsRows,
     primaryPerson.id,
   );
-  if (!settings) return { result: null, budgetInfo: null };
+  if (!settings || allBudgetProfiles.length === 0)
+    return { result: null, budgetInfo: null };
   const growthModel = await loadGrowthModel(ctx.db, settings.profileId);
-
-  if (allBudgetProfiles.length === 0) return { result: null, budgetInfo: null };
 
   // Each profile's column totals, its contribution-linked lines resolved under a scenario's
   // Contribution Profile (none named: the active one) and the request's Salary Profile.
@@ -278,13 +277,14 @@ export async function computeRelocationAnalysis(
   );
 
   const profilePeople = await loadProfilePeople(ctx.db, settings);
-  const household = householdPersonValues({ profilePeople, settings });
+  const profileRows = activeProfileRows(profilePeople, settings.personId);
+  if (!profileRows) return { result: null, budgetInfo: null };
   // When the plan's withdrawals start, as the primary person's age.
   const plannedYear = await householdRetirementYear(ctx.db, ctx.scope.asOf);
   const retirementAge =
     plannedYear !== null
       ? age + plannedYear - referenceDate.getFullYear()
-      : household.retirementAge;
+      : householdPersonValues(profileRows).retirementAge;
   const growth = averageGrowthRate(
     growthModel,
     referenceDate,
@@ -295,7 +295,7 @@ export async function computeRelocationAnalysis(
     return { result: null, budgetInfo: null, ...growth };
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
-  const raise = raiseRateFor(primaryPerson, { profilePeople, settings });
+  const raise = raiseRateFor(primaryPerson, profileRows);
 
   const result = calculateRelocation({
     currentMonthlyExpenses: currentMonthly,

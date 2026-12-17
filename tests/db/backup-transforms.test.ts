@@ -730,7 +730,6 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
           id: 1,
           person_id: 1,
           profile_id: 1,
-          retirement_age: 65,
           distribution_tax_rate_traditional: null,
           distribution_tax_rate_roth: null,
           distribution_tax_rate_brokerage: null,

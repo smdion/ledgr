@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0036_v0113_first_admin_latch`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0037_v0113_retirement_person_values`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -47,6 +47,7 @@
 | 0034 | v0113_sqlite_json_quote        | yes        | yes    |
 | 0035 | v0113_growth_model             | yes        | yes    |
 | 0036 | v0113_first_admin_latch        | yes        | yes    |
+| 0037 | v0113_retirement_person_values | yes        | yes    |
 
 ## Relations
 
@@ -687,8 +688,6 @@ erDiagram
   retirement_settings {
     serial id PK
     integer person_id FK
-    integer retirement_age
-    integer end_age
     numeric_8_6 return_after_retirement
     numeric_8_6 annual_inflation
     numeric_8_6 post_retirement_inflation
@@ -698,8 +697,6 @@ erDiagram
     boolean gross_up_for_taxes
     numeric_8_6 roth_bracket_target
     boolean roth_bracket_overlay
-    numeric_14_2 social_security_monthly
-    integer ss_start_age
     boolean enable_roth_conversions
     numeric_8_6 roth_conversion_target
     varchar_30 withdrawal_strategy
@@ -1982,8 +1979,6 @@ erDiagram
 | ---------------------------------------- | -------------- | -------- | ------------------- | ------------------------------------------------- |
 | id                                       | serial         | yes      |                     | PK                                                |
 | person_id                                | integer        | yes      |                     | FK → people.id (on delete restrict)               |
-| retirement_age                           | integer        | yes      |                     |                                                   |
-| end_age                                  | integer        | yes      |                     |                                                   |
 | return_after_retirement                  | numeric(8, 6)  | yes      |                     |                                                   |
 | annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                   |
 | post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
@@ -1993,8 +1988,6 @@ erDiagram
 | gross_up_for_taxes                       | boolean        | yes      | `true`              |                                                   |
 | roth_bracket_target                      | numeric(8, 6)  |          | `'0.12'`            |                                                   |
 | roth_bracket_overlay                     | boolean        |          |                     |                                                   |
-| social_security_monthly                  | numeric(14, 2) | yes      | `'2500'`            |                                                   |
-| ss_start_age                             | integer        | yes      | `67`                |                                                   |
 | enable_roth_conversions                  | boolean        | yes      | `false`             |                                                   |
 | roth_conversion_target                   | numeric(8, 6)  |          |                     |                                                   |
 | withdrawal_strategy                      | varchar(30)    | yes      | `'fixed'`           |                                                   |

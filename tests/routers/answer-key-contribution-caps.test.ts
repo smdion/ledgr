@@ -40,15 +40,11 @@ function seedSingleFiler(t: TestCaller, personId: number) {
     .insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 95,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
-      socialSecurityMonthly: "0",
-      ssStartAge: 67,
       enableRothConversions: false,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,

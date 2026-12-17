@@ -29,7 +29,7 @@ const personRowFrom = (s: Row): Row => ({
   salary_annual_increase: null,
 });
 
-// Gated on structure (a pair with a settings row and no per-person row);
+// Gated on structure (a pair with a settings row that holds the ages and no per-person row);
 // every writer creates both, so a replay adds nothing. A person with neither
 // row is left alone: the engine and the planned retirement year disagree.
 export const RETIREMENT_PEOPLE_CONVERTER = {
@@ -51,6 +51,7 @@ export const RETIREMENT_PEOPLE_CONVERTER = {
       .filter(isRow)
       .filter(
         (s) =>
+          "retirement_age" in s &&
           !isEmpty(s["profile_id"]) &&
           profiles.has(s["profile_id"]) &&
           people.has(s["person_id"]),

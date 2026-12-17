@@ -762,8 +762,8 @@ export function transformV07xToCurrent(tables: TableData): TableData {
       for (const row of settingsByPerson.values())
         row["profile_id"] ??= profileId;
 
-      // Step 3: a retirement_profile_people row per person: their own row, else the household
-      // row as the engine read it (the primary person's, else the lowest person id's).
+      // Step 3: a retirement_profile_people row per person from a settings row that holds ages: their
+      // own, else the household row as the engine read it (the primary's, else the lowest id's).
       const peopleRows = (tables["people"] ?? []) as Record<string, unknown>[];
       const primaryRow = householdRows(
         [...settingsByPerson.values()],
@@ -777,8 +777,8 @@ export function transformV07xToCurrent(tables: TableData): TableData {
       if (primaryRow && peopleRowsTable.length === 0) {
         let nextId = 1;
         for (const p of peopleRows) {
-          const own = settingsByPerson.get(String(p["id"]));
-          const src = own ?? primaryRow;
+          const src = settingsByPerson.get(String(p["id"])) ?? primaryRow;
+          if (!("retirement_age" in src)) continue;
           peopleRowsTable.push({
             id: nextId++,
             profile_id: profileId,

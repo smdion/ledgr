@@ -74,8 +74,6 @@ async function seedHousehold(db: TestCtx["db"]) {
     .values({
       profileId: retirementProfile,
       personId: first,
-      retirementAge: 62,
-      endAge: 95,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       rothBracketOverlay: true,

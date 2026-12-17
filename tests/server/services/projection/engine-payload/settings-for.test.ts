@@ -6,26 +6,31 @@ import {
   raiseRateFor,
   type ActiveProfileRows,
 } from "@/server/services/projection/engine-payload/settings-for";
-import { missingRaiseRateNote } from "@/lib/config/display-labels";
+import {
+  missingRaiseRateNote,
+  missingSocialSecurityNote,
+} from "@/lib/config/display-labels";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 
 // An invented household: profile 1 is active, profile 2 is another one.
 // Each person's settings come from their own profile-people row in the
-// active profile, or the profile's household row where a field is empty.
-// The raise rate has no household value: only the profile-people row holds it.
+// active profile; a person with no row reads the household person's ages
+// and start age. Social Security and the raise rate are only their own.
 type Rows = ActiveProfileRows;
-type SettingsRow = Rows["settings"];
 type ProfilePersonRow = Rows["profilePeople"][number];
 
+/** The household person's (person 1's) own row. */
 const household = {
-  personId: 1,
   profileId: 1,
+  personId: 1,
   retirementAge: 65,
   endAge: 95,
-  withdrawalRate: "0.04",
   socialSecurityMonthly: "2000",
+  socialSecurityPia: null,
   ssStartAge: 67,
-} as SettingsRow;
+  ruleOf55Override: null,
+  salaryAnnualIncrease: null,
+} as ProfilePersonRow;
 
 const profilePerson = (over: Partial<ProfilePersonRow>) =>
   ({
@@ -42,26 +47,25 @@ const profilePerson = (over: Partial<ProfilePersonRow>) =>
   }) as ProfilePersonRow;
 
 const rows = (over: Partial<Rows> = {}): Rows => ({
-  profilePeople: [],
-  settings: household,
+  profilePeople: [household],
+  household,
   ...over,
 });
 
-const householdValues = {
-  retirementAge: 65,
-  endAge: 95,
-  // No per-person row: no raise rate is stored (warned, never the primary's).
-  salaryAnnualIncrease: null,
-  socialSecurityMonthly: "2000",
-  socialSecurityPia: null,
-  ssStartAge: 67,
-  // No per-person row: not overridden.
-  ruleOf55Override: true,
-};
-
 describe("settingsFor", () => {
-  it("a person with no rows reads the profile's household values, and no raise rate", () => {
-    expect(settingsFor(2, rows())).toEqual(householdValues);
+  it("a person with no row reads the household person's ages and start age, and no benefit or raise rate", () => {
+    expect(settingsFor(2, rows())).toEqual({
+      retirementAge: 65,
+      endAge: 95,
+      // No per-person row: no raise rate is stored (warned, never the primary's).
+      salaryAnnualIncrease: null,
+      // No per-person row: no benefit is stored (warned, never the household's).
+      socialSecurityMonthly: null,
+      socialSecurityPia: null,
+      ssStartAge: 67,
+      // No per-person row: not overridden.
+      ruleOf55Override: true,
+    });
   });
 
   it("a profile-people row only: its values, the raise rate its own", () => {
@@ -78,9 +82,17 @@ describe("settingsFor", () => {
     });
   });
 
-  it("a profile-people row's empty field reads the household value", () => {
+  it("a profile-people row's empty start age reads the household person's", () => {
     const pp = profilePerson({ ssStartAge: null });
     expect(settingsFor(2, rows({ profilePeople: [pp] })).ssStartAge).toBe(67);
+  });
+
+  it("a profile-people row's empty benefit is missing, never the household person's", () => {
+    const pp = profilePerson({ socialSecurityMonthly: null });
+    expect(
+      settingsFor(2, rows({ profilePeople: [household, pp] }))
+        .socialSecurityMonthly,
+    ).toBeNull();
   });
 
   it("an empty raise rate is missing, never another person's", () => {
@@ -144,12 +156,11 @@ describe("perPersonSettingsFor", () => {
       { id: 1, name: "Avery", dateOfBirth: "1980-04-02" },
       { id: 2, name: "Blake", dateOfBirth: "1982-09-15" },
     ] as Parameters<typeof perPersonSettingsFor>[0];
-    const { perPersonSettings, enginePeople, missingRaiseRate } =
-      perPersonSettingsFor(
-        people,
-        rows({ profilePeople: [profilePerson({})] }),
-        { retirementAgeDelta: 2 },
-      );
+    const { perPersonSettings, enginePeople, notes } = perPersonSettingsFor(
+      people,
+      rows({ profilePeople: [household, profilePerson({})] }),
+      { retirementAgeDelta: 2 },
+    );
     expect(enginePeople).toEqual([
       { personId: 1, birthYear: 1980, birthMonth: 4 },
       { personId: 2, birthYear: 1982, birthMonth: 9 },
@@ -183,7 +194,32 @@ describe("perPersonSettingsFor", () => {
         ruleOf55Override: true,
       },
     ]);
-    expect(missingRaiseRate).toEqual(["Avery"]);
+    expect(notes).toEqual([missingRaiseRateNote("Avery")]);
+  });
+
+  it("names a person with no benefit stored, and gives them their full retirement age to start at", () => {
+    const people = [
+      { id: 1, name: "Avery", dateOfBirth: "1980-04-02" },
+      { id: 2, name: "Blake", dateOfBirth: "1982-09-15" },
+    ] as Parameters<typeof perPersonSettingsFor>[0];
+    const blake = profilePerson({
+      socialSecurityMonthly: null,
+      socialSecurityPia: null,
+      ssStartAge: null,
+    });
+    const own = { ...household, ssStartAge: null };
+    const { perPersonSettings, notes } = perPersonSettingsFor(
+      people,
+      rows({ profilePeople: [own, blake], household: own }),
+      {},
+    );
+    expect(notes).toContain(missingSocialSecurityNote("Blake"));
+    expect(notes).not.toContain(missingSocialSecurityNote("Avery"));
+    // Born 1960 or later: a full retirement age of 67.
+    expect(perPersonSettings[1]).toMatchObject({
+      socialSecurityMonthly: null,
+      ssStartAge: 67,
+    });
   });
 });
 

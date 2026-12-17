@@ -32,6 +32,12 @@ export function fraBirthYear(dateOfBirth: string): number {
   return dateOfBirth.slice(5, 10) === "01-01" ? year - 1 : year;
 }
 
+/** A claiming age with none stored: the first whole age at or after the full retirement age. */
+export function fullRetirementStartAge(dateOfBirth: string): number {
+  const fra = getFullRetirementAge(fraBirthYear(dateOfBirth));
+  return fra.years + (fra.months > 0 ? 1 : 0);
+}
+
 /** Convert a `FullRetirementAge` to a total month count from birth. */
 export function fraToMonths(fra: FullRetirementAge): number {
   return fra.years * 12 + fra.months;

@@ -93,6 +93,14 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Each seeded person's own retirement values, on their per-person row. */
+const PERSON_VALUES = {
+  retirementAge: 65,
+  endAge: 90,
+  socialSecurityMonthly: "2500",
+  ssStartAge: 67,
+};
+
 /** Every Retirement Profile's Retirement budget set to a typed yearly amount;
  *  settings seeded with no profile first get one, as tag 0027 gives them. */
 function setRetirementBudget(
@@ -100,7 +108,7 @@ function setRetirementBudget(
   annualExpenses: number,
 ) {
   if (db.select().from(schema.retirementProfiles).all().length === 0)
-    seedFirstProfileWithRaise(db, "0");
+    seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
   db.update(schema.retirementProfiles)
     .set({ retirementBudgetAmount: String(annualExpenses) })
     .run();
@@ -175,7 +183,7 @@ function setProfileGrowth(
   pick: { glidePath?: SimulationPresetKey; growth?: GrowthChoice },
 ): number {
   if (db.select().from(schema.retirementProfiles).all().length === 0)
-    seedFirstProfileWithRaise(db, "0");
+    seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
   db.update(schema.retirementProfiles).set(pick).run();
   return db.select().from(schema.retirementProfiles).get()!.id;
 }
@@ -198,8 +206,6 @@ function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
@@ -208,8 +214,6 @@ function seedFullProjectionData(
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -217,6 +221,7 @@ function seedFullProjectionData(
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
 
   // Return rate table
   db.insert(schema.returnRateTable)
@@ -474,8 +479,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       db.insert(schema.retirementSettings)
         .values({
           personId,
-          retirementAge: 65,
-          endAge: 90,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           withdrawalRate: "0.04",
@@ -483,8 +486,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
           gkSkipInflationAfterLoss: true,
-          socialSecurityMonthly: "2500",
-          ssStartAge: 67,
           enableRothConversions: false,
           enableIrmaaAwareness: false,
           enableAcaAwareness: false,
@@ -492,6 +493,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           filingStatus: "MFJ",
         })
         .run();
+      seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
 
       db.insert(schema.returnRateTable)
         .values({ age: 35, rateOfReturn: "0.07" })
@@ -1762,8 +1764,6 @@ describe("projection router — computeProjection edge cases", () => {
       db.insert(schema.retirementSettings)
         .values({
           personId: person1Id,
-          retirementAge: 65,
-          endAge: 90,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           withdrawalRate: "0.04",
@@ -1771,8 +1771,6 @@ describe("projection router — computeProjection edge cases", () => {
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
           gkSkipInflationAfterLoss: true,
-          socialSecurityMonthly: "2500",
-          ssStartAge: 67,
           enableRothConversions: false,
           enableIrmaaAwareness: false,
           enableAcaAwareness: false,
@@ -1780,6 +1778,7 @@ describe("projection router — computeProjection edge cases", () => {
           filingStatus: "MFJ",
         })
         .run();
+      seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
 
       db.insert(schema.returnRateTable)
         .values({ age: 35, rateOfReturn: "0.07" })
@@ -2437,7 +2436,11 @@ describe("projection router — computeStressTest", () => {
         .returning({ id: schema.people.id })
         .get().id;
       seedJob(db, partner);
-      const profileId = seedFirstProfileWithRaise(db, "0.03");
+      // seedFullProjectionData made the first profile; both people raise 3% a year.
+      const profileId = db.select().from(schema.retirementProfiles).get()!.id;
+      db.update(schema.retirementProfilePeople)
+        .set({ salaryAnnualIncrease: "0.03" })
+        .run();
       db.insert(schema.retirementProfilePeople)
         .values({
           profileId,
@@ -2709,7 +2712,9 @@ describe("projection router — computeCoastFireSimulation", () => {
       expect(response.result?.retired).toBe(false);
 
       // Past the plan's retirement age the result says the household is retired.
-      db.update(schema.retirementSettings).set({ retirementAge: 25 }).run();
+      db.update(schema.retirementProfilePeople)
+        .set({ retirementAge: 25 })
+        .run();
       const retired = await caller.projection.computeCoastFireSimulation({
         forceRefresh: true,
       });
