@@ -9,7 +9,6 @@ import {
 } from "../engine";
 import type { EngineYearProjection, ProjectionInput } from "../engine/types";
 import { strategySpending } from "../retirement/strategy-spending";
-import { yearUnfunded } from "../retirement/year-unfunded";
 import { safeDivide } from "../../utils/math";
 
 /** What the Simulation reads of a run's phases (the engine's, the same in every trial): its
@@ -69,8 +68,8 @@ export function strategyBaselines(
 export function stabilityReading(years: readonly EngineYearProjection[]) {
   return spendingYears(years).map((y) => ({
     row: y,
-    /** The plan judge fails the year (`yearUnfunded`): its ratios read 0. */
-    unfunded: yearUnfunded(y),
+    /** The plan judge fails the year (`unmetNeedMaterial`): its ratios read 0. */
+    unfunded: y.unmetNeedMaterial === true,
     /** What the year drew, as a rate a year (the strategy view's measure). */
     draw: yearlyDraw(y),
     /** The year's raise-adjusted need, not capped at the balance (the baseline of a strategy

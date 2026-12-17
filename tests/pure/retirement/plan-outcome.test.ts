@@ -159,8 +159,9 @@ describe("assessPlan", () => {
 });
 
 // A strategy that sizes its amount from the balance (`amountFromBalance`) derives its year's
-// need from that amount, so with no money its `afterTaxNeed` is 0 and nothing reads unmet.
-// The judge asks such a year for the Retirement budget less Social Security instead.
+// need from that amount, so with no money its `afterTaxNeed` is 0. The judge's later-year scan
+// asks such a year for the Retirement budget less Social Security (`stillDue`). The engine marks
+// the year itself unmet when its money is gone and nothing was drawn (`withYearFunding`).
 describe("assessPlan: years the strategy sized from the balance", () => {
   const sized = (r: Row): Row => ({
     amountFromBalance: true,
@@ -186,9 +187,18 @@ describe("assessPlan: years the strategy sized from the balance", () => {
     });
   });
 
-  it("a one-year plan that starts with no money fails that year", () => {
+  it("a one-year plan that starts with no money fails that year, its row marked unmet", () => {
     expect(
-      assessPlan(plan([sized({ age: 65, retirementBalance: 0 })])),
+      assessPlan(
+        plan([
+          sized({
+            age: 65,
+            retirementBalance: 0,
+            unmetNeed: 40000,
+            unmetNeedMaterial: true,
+          }),
+        ]),
+      ),
     ).toMatchObject({ failureAge: 65, failureReason: "depleted" });
   });
 

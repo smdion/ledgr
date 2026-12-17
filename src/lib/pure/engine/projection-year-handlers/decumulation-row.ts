@@ -10,6 +10,7 @@ import type { rmdIncomeByOwner } from "./decumulation-income";
 import type { qcdStep } from "./year-rmd-qcd";
 import type { reinvestYearSurplus } from "./tax-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
+import { withYearFunding } from "./year-funding";
 import type { yearCliffChecks } from "./year-cliffs";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
@@ -66,9 +67,8 @@ export function decumulationYearRow(
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
   const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
-  const { yearEnd } = parts.closed;
 
-  return {
+  return withYearFunding(parts.shortfall, {
     year,
     age,
     priceLevel: ctx.inflation.growth(year - ctx.input.asOfDate.getFullYear()),
@@ -121,8 +121,8 @@ export function decumulationYearRow(
         )
       : undefined,
     preWithdrawalAcctBal,
-    retirementBalance: yearEnd.retirementBalance,
-    allAccountsBalance: yearEnd.allAccountsBalance,
+    retirementBalance: parts.closed.yearEnd.retirementBalance,
+    allAccountsBalance: parts.closed.yearEnd.allAccountsBalance,
     balanceByTaxType: { ...balances },
     balanceByAccount: cloneAccountBalances(accountBalance),
     ...parts.closed.accountView,
@@ -155,5 +155,5 @@ export function decumulationYearRow(
     acaSubsidyPreserved: acaStatus === "kept",
     acaMagiHeadroom,
     warnings: routeWarnings,
-  };
+  });
 }

@@ -1,10 +1,10 @@
 /**
- * The one judge of "does this plan work": it fails in the first retirement year left unfunded
- * (`yearUnfunded`), or with retirement money gone while a later year still has spending due
+ * The one judge of "does this plan work": it fails in the first retirement year with material
+ * unmet spending, or with retirement money gone while a later year still has spending due
  * (Portfolio money never counts). Survival only; callers add extra tests on top.
  */
 import { gapUnmetNeedMaterial } from "../engine/gap-year-draw";
-import { moneyGone, stillDue, yearUnfunded } from "./year-unfunded";
+import { moneyGone, stillDue } from "../engine";
 import type { EngineDecumulationYear, ProjectionResult } from "../engine/types";
 
 /** Why a plan failed: `depleted` (retirement money ran out), `penaltyGap` (money locked behind
@@ -65,7 +65,7 @@ export function assessPlan(
     (y): y is EngineDecumulationYear => y.phase === "decumulation",
   );
   for (const [i, y] of years.entries()) {
-    if (yearUnfunded(y))
+    if (y.unmetNeedMaterial)
       return {
         succeeded: false,
         failureAge: y.age,

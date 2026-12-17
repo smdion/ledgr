@@ -9,6 +9,8 @@ import {
 } from "@/components/retirement-projection/table/year-notices.model";
 import { YearNoticesBadge } from "@/components/retirement-projection/table/year-notices-badge";
 import { renderTooltip } from "@/components/retirement-projection/tooltip-renderer";
+import { calculateProjection } from "@/lib/pure/engine";
+import { retiree } from "../../fixtures/answer-key-simulation";
 
 const asIs = (amount: number) => amount;
 
@@ -108,6 +110,22 @@ describe("a year's unmet need in the table row's notices", () => {
       ),
     ).toBe(
       "$98,000.00 of this year's spending can't be funded: retirement money has run out.",
+    );
+  });
+
+  // Invented retiree with no retirement money and a 40,000 budget, under Constant Percentage:
+  // 4% of 0 is a need of 0, yet the budget is due and nothing can be drawn.
+  it("a strategy that sizes its amount from a balance of 0: the budget can't be funded", () => {
+    const base = retiree({ start: 0, spend: 40_000, years: 2, inflation: 0 });
+    const [first] = calculateProjection({
+      ...base,
+      decumulationDefaults: {
+        ...base.decumulationDefaults,
+        withdrawalStrategy: "constant_percentage",
+      },
+    }).projectionByYear;
+    expect(unmetNeedNotice(first!, asIs)).toBe(
+      "$40,000.00 of this year's spending can't be funded: retirement money has run out.",
     );
   });
 
