@@ -375,7 +375,8 @@ function megaRoom(
     ],
     limitsFor(year),
   );
-  return r!;
+  if (r?.room == null) throw new Error("mega room not known");
+  return r;
 }
 
 /** Whole-plan maximum: the capped deferrals (402(g) + catch-up) plus the

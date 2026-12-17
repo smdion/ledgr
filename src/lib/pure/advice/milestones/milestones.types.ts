@@ -53,8 +53,7 @@ export type MilestoneYear = {
   brokerage: number | null;
   /** Gross pretax income — see wealthFormulaIncome. */
   grossIncome: number;
-  /** A full year's contributions incl. employer money (finalized years
-   *  only — the current year's are still accruing). */
+  /** A finalized year's contributions incl. employer money; null while accruing or with either unknown. */
   contributions: number | null;
   /** The year's recorded investment gain (Performance, all accounts) —
    *  finalized years only, like contributions. */
@@ -117,8 +116,7 @@ export type MatchShortfall = {
   missed: number;
   /** Percent of pay elected now (whole number); null for a fixed amount. */
   currentPct: number | null;
-  /** Percent of pay that gets the full match; null when it doesn't
-   *  depend on the rate. */
+  /** Percent of pay that gets the full match; null when it doesn't depend on the rate. */
   fullPct: number | null;
 };
 
@@ -200,6 +198,11 @@ export function parseMilestoneSettings(raw: {
   };
 }
 
+/** Room left under 415(c) (capped at pay); room and limit null when pay or a limit row isn't known. */
+export type MegaBackdoorRow =
+  | { owner: string; room: number; limit: number }
+  | { owner: string; room: null; limit: null };
+
 /** A debt from the Liabilities list, as milestones judge it. */
 export type MilestoneDebt = {
   name: string;
@@ -215,8 +218,7 @@ export type MilestoneDebt = {
    *  already passed (`stale`). */
   payoffYear: number | null;
   never: boolean;
-  /** Still open but its estimated payoff has passed — the balance is out
-   *  of date. */
+  /** Still open but its estimated payoff has passed — the balance is out of date. */
   stale: boolean;
   paidOffYear: number | null;
 };
@@ -259,8 +261,7 @@ export type MilestoneInput = {
    *  IRS limit (shown next to step 6, never part of its limit test). */
   retirementUnlimited: number | null;
   efundMonths: number | null;
-  /** Essential expenses a month (the emergency-fund goal's basis); null
-   *  when unknown. */
+  /** Essential expenses a month (the emergency-fund goal's basis); null when unknown. */
   efundEssentialMonthly: number | null;
   mortgage: {
     active: boolean;
@@ -344,9 +345,8 @@ export type MilestoneInput = {
   checkpointSource: CheckpointSource;
   /** Which savings-rate rule the household follows. */
   savingsTargetSource: SavingsTargetSource;
-  /** After-tax ("mega backdoor") room per person: the IRS total-additions
-   *  limit less employee deferrals (catch-up excluded) and employer money. */
-  megaBackdoor: { owner: string; room: number; limit: number }[] | null;
+  /** After-tax ("mega backdoor") room per person with a total-additions plan. */
+  megaBackdoor: MegaBackdoorRow[] | null;
   /** Active brokerage goals (money held in the brokerage account). */
   brokerageGoals: { name: string; targetYear: number }[] | null;
 };

@@ -62,9 +62,7 @@ export function investing(
     );
   } else {
     const off = outsideClasses(targeted);
-    // The bands decide when; the targets decide what: once any class is
-    // outside its band, every class moves back to its target (Bogleheads
-    // rebalance to the target mix, not just the class that tripped).
+    // Bands decide when, targets what: one class outside its band moves every class to target.
     const dollars = (c: (typeof targeted)[number]) =>
       Math.abs(c.share - c.targetShare!) * h.knownValue;
     const moves = off.length
@@ -150,17 +148,19 @@ export function investing(
 }
 
 export function megaBackdoor(input: MilestoneInput): MilestoneResult {
-  const rows = input.megaBackdoor;
-  if (!rows || rows.length === 0) {
+  const rows = input.megaBackdoor ?? [];
+  const known = rows.filter((r) => r.room !== null);
+  if (known.length === 0) {
     return result("megaBackdoor", {
       status: "unknown",
-      headline: "No workplace plan set up",
+      headline: rows.length
+        ? "Pay or IRS limit not known"
+        : "No workplace plan set up",
     });
   }
-  const room = rows.reduce((sum, r) => sum + r.room, 0);
+  const room = sumBy(known, (r) => r.room);
   return result("megaBackdoor", {
-    // Ledgr can't see whether a plan takes after-tax money, so this is
-    // information, not a grade.
+    // Ledgr can't see whether a plan takes after-tax money: information, not a grade.
     status: "unknown",
     value: { kind: "currency", amount: room },
     headline: `Up to ${formatCurrency(room)} a year of after-tax room`,
@@ -169,7 +169,7 @@ export function megaBackdoor(input: MilestoneInput): MilestoneResult {
     nextStep: rows
       .map(
         (r) =>
-          `${r.owner}: ${formatCurrency(r.room)} of the ${formatCurrency(r.limit)} limit left`,
+          `${r.owner}: ${r.room === null ? "pay or IRS limit not known" : `${formatCurrency(r.room)} of the ${formatCurrency(r.limit)} limit left`}`,
       )
       .join(" · "),
   });

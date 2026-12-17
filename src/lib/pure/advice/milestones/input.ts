@@ -1,7 +1,5 @@
-/**
- * Pure builders mapping app data (history, projection, contribution and holdings
- * summaries) into the MilestoneInput that evaluateMilestones() judges.
- */
+/** Pure builders mapping app data (history, projection, contribution and holdings summaries)
+ *  into the MilestoneInput that evaluateMilestones() judges. */
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
   BuyingMonth,
@@ -53,9 +51,8 @@ function configOf(key: string) {
     : null;
 }
 
-/** Calendar year of a payoff date. A date-only string's year is read as
- *  written (its first four digits), never via `new Date()`, which parses
- *  a Jan 1 date as UTC midnight and lands on the prior year west of UTC. */
+/** Calendar year of a payoff date. A date-only string's year is read as written (its first four
+ *  digits), never via `new Date()`, which reads a Jan 1 date as the prior year west of UTC. */
 function payoffYearOf(payoffDate: Date | string): number {
   return typeof payoffDate === "string"
     ? Number(payoffDate.slice(0, 4))
@@ -111,8 +108,10 @@ export function milestoneYearFromHistory(row: {
       retirement === null ? null : Math.max(0, row.portfolioTotal - retirement),
     grossIncome: row.grossIncome,
     contributions:
-      !row.isCurrent && row.perfContributions !== null
-        ? row.perfContributions + (row.perfEmployerMatch ?? 0)
+      !row.isCurrent &&
+      row.perfContributions !== null &&
+      row.perfEmployerMatch !== null
+        ? row.perfContributions + row.perfEmployerMatch
         : null,
     gain: !row.isCurrent ? row.perfGainLoss : null,
     wealthScore: row.aawScoreMarket,
@@ -242,8 +241,7 @@ export function milestoneLimits(
   return [...rows.values()];
 }
 
-/** A year's employee contributions to Retirement-category accounts with no
- *  IRS limit (e.g. a brokerage account set aside for retirement). */
+/** A year's employee contributions to Retirement accounts with no IRS limit (a brokerage for retirement). */
 export function retirementUnlimitedContributions(
   accounts: readonly LimitAccount[],
 ): number {
@@ -366,15 +364,14 @@ export function milestoneHoldings(overview: {
   };
 }
 
-/**
- * After-tax ("mega backdoor") room per person under `irsLimitKeys.totalAdditions`: min(limit,
- * pay) less base deferrals and match. Assumes one employer plan and no profit sharing.
- */
+/** After-tax ("mega backdoor") room per person under `irsLimitKeys.totalAdditions`: min(limit, pay)
+ *  less base deferrals and match; no pay, none known or no limit row leaves the room unknown.
+ *  Assumes one employer plan and no profit sharing. */
 export function megaBackdoorRoom(
   people: readonly {
     name: string;
-    /** The person's pay (salary + bonus) — 415(c) caps at 100% of it. */
-    compensation: number;
+    /** Pay (salary + bonus), 415(c)'s cap; 0 or null reads as not known (no salary entry is 0). */
+    compensation: number | null;
     accountTypes: readonly {
       categoryKey: string;
       employeeContrib: number;
@@ -382,28 +379,34 @@ export function megaBackdoorRoom(
     }[];
   }[],
   limitsRecord: Record<string, number>,
-): { owner: string; room: number; limit: number }[] {
-  const out: { owner: string; room: number; limit: number }[] = [];
+): NonNullable<MilestoneInput["megaBackdoor"]> {
+  const out: NonNullable<MilestoneInput["megaBackdoor"]> = [];
   for (const p of people) {
-    let limit = 0;
-    let base = 0;
+    let plan = false;
+    let limit: number | undefined;
+    let base: number | undefined;
     let employee = 0;
     let employer = 0;
     for (const a of p.accountTypes) {
       const keys = configOf(a.categoryKey)?.irsLimitKeys;
       if (!keys?.totalAdditions) continue;
-      limit = limitsRecord[keys.totalAdditions] ?? 0;
-      base = limitsRecord[keys.base] ?? 0;
+      plan = true;
+      limit = limitsRecord[keys.totalAdditions];
+      base = limitsRecord[keys.base];
       employee += a.employeeContrib;
       employer += a.employerMatch;
     }
-    if (limit <= 0) continue;
-    if (p.compensation > 0) limit = Math.min(limit, p.compensation);
-    out.push({
-      owner: p.name,
-      room: Math.max(0, limit - Math.min(employee, base) - employer),
-      limit,
-    });
+    if (!plan) continue;
+    const cap = limit && p.compensation ? Math.min(limit, p.compensation) : 0;
+    out.push(
+      cap && base !== undefined
+        ? {
+            owner: p.name,
+            room: Math.max(0, cap - Math.min(employee, base) - employer),
+            limit: cap,
+          }
+        : { owner: p.name, room: null, limit: null },
+    );
   }
   return out;
 }
@@ -443,11 +446,8 @@ export function matchShortfalls(
   );
 }
 
-/**
- * Everything the app already computes → the engine's input. The one place
- * these figures are mapped, so the page and the dashboard card can't each
- * derive "liquid", the savings rate or housing cost their own way.
- */
+/** Everything the app already computes → the engine's input. The one place these figures are mapped:
+ *  the page and the dashboard card both read "liquid", the savings rate and housing cost from it. */
 export function buildMilestoneInput(raw: {
   inputs: {
     asOfYear: number;
@@ -565,7 +565,7 @@ export function buildMilestoneInput(raw: {
       ? megaBackdoorRoom(
           people.map((p) => ({
             name: p.person.name,
-            compensation: p.totalCompensation ?? p.salary ?? 0,
+            compensation: p.totalCompensation ?? p.salary ?? null,
             accountTypes: p.accountTypes,
           })),
           c.limits,

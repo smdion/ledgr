@@ -3447,7 +3447,7 @@
       "count": 3
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 9
+      "count": 5
     }
   },
   "src/lib/pure/advice/milestones/investing.ts": {

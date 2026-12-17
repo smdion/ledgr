@@ -1098,6 +1098,10 @@ describe("input builders", () => {
     expect(milestoneYearFromHistory({ ...row, isCurrent: true })).toMatchObject(
       { contributions: null, gain: null },
     );
+    // No match figure: the year's contributions aren't known, never the employee part alone.
+    expect(
+      milestoneYearFromHistory({ ...row, perfEmployerMatch: null }),
+    ).toMatchObject({ contributions: null });
     // The tax-location breakdown (Retirement part only read) comes first.
     expect(
       milestoneYearFromHistory({
@@ -1767,13 +1771,52 @@ describe("r/personalfinance", () => {
         ],
         {},
       ),
-    ).toEqual([]);
+    ).toEqual([{ owner: "Pat", room: null, limit: null }]);
+    // Pay not known or none, or no base limit row: 415(c)'s room can't be told, so it
+    // is unknown, never the full limit.
+    const plan = [
+      { categoryKey: "401k", employeeContrib: 20_000, employerMatch: 0 },
+    ];
+    const unknownRoom = [{ owner: "Pat", room: null, limit: null }];
+    for (const compensation of [null, 0])
+      expect(
+        megaBackdoorRoom(
+          [{ name: "Pat", compensation, accountTypes: plan }],
+          limits,
+        ),
+      ).toEqual(unknownRoom);
+    expect(
+      megaBackdoorRoom(
+        [{ name: "Pat", compensation: 150_000, accountTypes: plan }],
+        { "401k_total_additions_limit": 72_000 },
+      ),
+    ).toEqual(unknownRoom);
     const r = byId(
       run({ megaBackdoor: [{ owner: "Pat", room: 47_000, limit: 72_000 }] }),
       "megaBackdoor",
     );
     expect(r.status).toBe("unknown");
     expect(r.headline).toBe("Up to $47,000.00 a year of after-tax room");
+    // A person whose room isn't known is named, and left out of the total.
+    const both = byId(
+      run({
+        megaBackdoor: [
+          { owner: "Pat", room: 47_000, limit: 72_000 },
+          { owner: "Sam", room: null, limit: null },
+        ],
+      }),
+      "megaBackdoor",
+    );
+    expect(both.headline).toBe("Up to $47,000.00 a year of after-tax room");
+    expect(both.nextStep).toBe(
+      "Pat: $47,000.00 of the $72,000.00 limit left · Sam: pay or IRS limit not known",
+    );
+    expect(
+      byId(run({ megaBackdoor: unknownRoom }), "megaBackdoor"),
+    ).toMatchObject({ headline: "Pay or IRS limit not known", value: null });
+    expect(byId(run({ megaBackdoor: [] }), "megaBackdoor").headline).toBe(
+      "No workplace plan set up",
+    );
   });
 
   it("near-term brokerage goals belong out of stocks", () => {
