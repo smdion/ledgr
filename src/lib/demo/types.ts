@@ -141,6 +141,7 @@ export type DemoProfile = {
     totalContributions: string;
     yearlyGainLoss: string;
     endingBalance: string;
+    /** A decimal fraction: "0.115" = 11.5%. */
     annualReturnPct: string | null;
     employerContributions: string;
     fees: string;
@@ -212,6 +213,7 @@ export type DemoProfile = {
     totalContributions: string;
     yearlyGainLoss: string;
     endingBalance: string;
+    /** A decimal fraction: "0.115" = 11.5%. */
     annualReturnPct: string | null;
     employerContributions: string;
     fees: string;

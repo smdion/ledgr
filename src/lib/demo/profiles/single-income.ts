@@ -6,6 +6,7 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 export const singleIncomeProfile: DemoProfile = {
@@ -262,7 +263,6 @@ export const singleIncomeProfile: DemoProfile = {
     },
   ],
 
-  // annualReturnPct: decimal fraction (0.115 = 11.5%)
   annualPerformance: [
     {
       category: PERF_CATEGORY_DEFAULT,
@@ -332,7 +332,6 @@ export const singleIncomeProfile: DemoProfile = {
 
   mortgageLoans: [],
 
-  // annualReturnPct: decimal fraction (0.115 = 11.5%)
   accountPerformance: [
     {
       year: 2024,
@@ -471,5 +470,6 @@ export const singleIncomeProfile: DemoProfile = {
   appSettings: [
     { key: SK_BUDGET_ACTIVE_COLUMN, value: 1 },
     { key: SK_EFUND_BUDGET_COLUMN, value: 1 },
+    { key: SK_TAX_FILING_STATUS, value: "Single" },
   ],
 };

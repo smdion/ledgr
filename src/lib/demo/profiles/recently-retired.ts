@@ -1,6 +1,5 @@
-// Recently Retired demo profile: one object literal, sections in banner
-// comments (People → … → App settings); the per-account history is the row
-// table PERF_HISTORY, turned into rows by accountPerformanceRows.
+// Recently Retired demo profile: one object literal in banner-comment sections
+// (People → … → App settings); accountPerformanceRows turns PERF_HISTORY into rows.
 import type { DemoProfile } from "../types";
 import {
   PERF_CATEGORY_RETIREMENT,
@@ -9,6 +8,7 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 // ── Per-account performance history (10 years × 7 accounts, then 2026) ──
@@ -574,7 +574,6 @@ export const recentlyRetiredProfile: DemoProfile = {
   ],
 
   // ── Aggregated annual performance (10 years, 2016–2025) ─────────────────
-  // annualReturnPct: decimal fraction (0.115 = 11.5%)
   annualPerformance: [
     {
       category: PERF_CATEGORY_DEFAULT as "401k/IRA",
@@ -928,5 +927,6 @@ export const recentlyRetiredProfile: DemoProfile = {
   appSettings: [
     { key: SK_BUDGET_ACTIVE_COLUMN, value: 1 },
     { key: SK_EFUND_BUDGET_COLUMN, value: 0 },
+    { key: SK_TAX_FILING_STATUS, value: "MFJ" },
   ],
 };

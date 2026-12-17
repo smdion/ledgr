@@ -6,6 +6,7 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 export const earlyRetirementProfile: DemoProfile = {
@@ -304,7 +305,6 @@ export const earlyRetirementProfile: DemoProfile = {
     },
   ],
 
-  // annualReturnPct: decimal fraction (0.115 = 11.5%)
   annualPerformance: [
     {
       category: PERF_CATEGORY_DEFAULT,
@@ -429,7 +429,6 @@ export const earlyRetirementProfile: DemoProfile = {
     },
   ],
 
-  // annualReturnPct: decimal fraction (0.115 = 11.5%)
   accountPerformance: [
     // 401k
     {
@@ -662,5 +661,6 @@ export const earlyRetirementProfile: DemoProfile = {
   appSettings: [
     { key: SK_BUDGET_ACTIVE_COLUMN, value: 0 },
     { key: SK_EFUND_BUDGET_COLUMN, value: 0 },
+    { key: SK_TAX_FILING_STATUS, value: "Single" },
   ],
 };

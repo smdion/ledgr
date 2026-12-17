@@ -9,6 +9,7 @@ import {
   SK_EFUND_BUDGET_COLUMN,
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CUSTOM_GOALS,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 export const dualIncomeFamilyProfile: DemoProfile = {
@@ -506,7 +507,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   ],
 
   accountPerformance: [
-    // 2024
     {
       year: 2024,
       institution: "BigCo",
@@ -582,7 +582,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       parentCategory: "Portfolio" as const,
       perfAccountLabel: "Brokerage",
     },
-    // 2025
     {
       year: 2025,
       institution: "BigCo",
@@ -658,7 +657,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       parentCategory: "Portfolio" as const,
       perfAccountLabel: "Brokerage",
     },
-    // 2026 YTD (Q1)
     {
       year: 2026,
       institution: "BigCo",
@@ -818,6 +816,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   appSettings: [
     { key: SK_BUDGET_ACTIVE_COLUMN, value: 1 },
     { key: SK_EFUND_BUDGET_COLUMN, value: 0 },
+    { key: SK_TAX_FILING_STATUS, value: "MFJ" },
     {
       key: SK_MILESTONE_CUSTOM_GOALS,
       value: [
