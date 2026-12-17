@@ -1051,6 +1051,13 @@ SQLite and PostgreSQL).
   A tag whose SQL drops a table names it in `rowCounts.drops`. The
   row-count check then requires that table gone, and fails on any other
   table gone (`scripts/row-count-changes.awk`).
+  PostgreSQL's pre-upgrade backup also exports each such table while the
+  database still has it (`preUpgradeBackupTables` in `db-migrate.ts`). A
+  restore of that backup then feeds the table to the converters that read
+  it. SQLite's backup copies the whole file.
+  A squash keeps such a drop in its own journal entry, after every tag
+  whose converters read the table. Folded into the baseline, the drop
+  would make the baseline refuse installs older than the drop tag.
   The tag logs one line per phase with the counts.
 - **Refusing the start:** rows a converter can't convert without changing
   what they read as make it throw `ConverterRefusal` with a code it
