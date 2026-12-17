@@ -15,22 +15,23 @@ import {
   netMonthlyTakeHome,
   zBudgetActiveSummaryInput,
 } from "@/server/services/budget/active-summary";
-import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
+import { budgetColumnSum, monthWeights } from "@/lib/pure/budget/item-amount";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 
-/** Every budget profile's name, active mark and columns, in id order: one read. */
+/** Every budget profile's name, active mark, columns and month weights, in id order: one read. */
 async function listedProfiles(db: DbOrTx) {
+  const rows = await db
+    .select({
+      id: schema.budgetProfiles.id,
+      name: schema.budgetProfiles.name,
+      isActive: schema.budgetProfiles.isActive,
+      columnLabels: schema.budgetProfiles.columnLabels,
+      columnMonths: schema.budgetProfiles.columnMonths,
+    })
+    .from(schema.budgetProfiles)
+    .orderBy(asc(schema.budgetProfiles.id));
   return profilesWithResolvedActive(
-    await db
-      .select({
-        id: schema.budgetProfiles.id,
-        name: schema.budgetProfiles.name,
-        isActive: schema.budgetProfiles.isActive,
-        columnLabels: schema.budgetProfiles.columnLabels,
-        columnMonths: schema.budgetProfiles.columnMonths,
-      })
-      .from(schema.budgetProfiles)
-      .orderBy(asc(schema.budgetProfiles.id)),
+    rows.map((p) => ({ ...p, columnMonths: monthWeights(p.columnMonths) })),
   );
 }
 

@@ -9,6 +9,7 @@ import {
   budgetItemAmount,
   budgetPushAmount,
   clampBudgetColumn,
+  monthWeights,
   readableBudgetItemAmount,
   resolveBudgetColumn,
   storedAmountList,
@@ -43,6 +44,18 @@ describe("clampBudgetColumn", () => {
     expect(clampBudgetColumn(twoColumns, -1)).toBe(0);
     expect(clampBudgetColumn(undefined, 3)).toBe(0);
     expect(clampBudgetColumn({ columnLabels: [] }, 0)).toBe(-1);
+  });
+});
+
+describe("monthWeights", () => {
+  it("keeps a blend's month weights", () => {
+    expect(monthWeights([8, 4])).toEqual([8, 4]);
+  });
+
+  it("reads null, undefined and [] as no blend: one column all year", () => {
+    expect(monthWeights(null)).toBeNull();
+    expect(monthWeights(undefined)).toBeNull();
+    expect(monthWeights([])).toBeNull();
   });
 });
 

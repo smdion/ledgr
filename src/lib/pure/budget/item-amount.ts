@@ -17,6 +17,14 @@ export type BudgetColumns = {
   columnMonths: number[] | null;
 };
 
+/** A profile's month weights when it blends its columns; null when it names
+ *  none ([] included), so it is one column all year. */
+export function monthWeights(
+  columnMonths: number[] | null | undefined,
+): number[] | null {
+  return columnMonths?.length ? columnMonths : null;
+}
+
 /** A plain decimal ("500", "-20.25", ".5"): not hex, binary or an exponent. */
 const DECIMAL_TEXT = /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/;
 

@@ -23,7 +23,7 @@ import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
-import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { clampBudgetColumn, monthWeights } from "@/lib/pure/budget/item-amount";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import {
@@ -236,7 +236,7 @@ export async function computeBudgetActiveSummary(
     };
   });
 
-  const columnMonths = activeProfile.columnMonths ?? null;
+  const columnMonths = monthWeights(activeProfile.columnMonths);
   const weightedAnnualTotal = computeBudgetAnnualTotal(
     budgetItems.map((i) => ({ amounts: i.amounts })),
     selectedColumn,

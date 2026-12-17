@@ -1,8 +1,8 @@
 /** What the payload returns for the UI only: no engine input reads it. */
 import type { Db } from "@/lib/db";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
-import { roundToCents, sumBy } from "@/lib/utils/math";
-import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
+import { budgetColumnSum, monthWeights } from "@/lib/pure/budget/item-amount";
+import { computeWeightedBudgetTotal } from "@/lib/pure/budget/annual-total";
 import type { RetirementData } from "./load";
 
 /**
@@ -24,7 +24,7 @@ export async function budgetSummaries(
     allBudgetProfiles.map(async (p) => {
       const items = allBudgetItems.filter((i) => i.profileId === p.id);
       const labels = p.columnLabels;
-      const months = (p.columnMonths as number[] | null) ?? null;
+      const months = monthWeights(p.columnMonths);
       const numColumns = labels.length;
       const resolvedItems = await resolveLinkedBudgetItemAmounts(
         { db, scope: { asOf: opts.asOf } },
@@ -39,12 +39,7 @@ export async function budgetSummaries(
         budgetColumnSum(resolvedItems, colIndex, numColumns),
       );
       const weightedAnnualTotal = months
-        ? roundToCents(
-            sumBy(
-              totals.map((t, i) => t * (months[i] ?? 0)),
-              (v) => v,
-            ),
-          )
+        ? computeWeightedBudgetTotal(resolvedItems, months, numColumns)
         : null;
       return {
         id: p.id,

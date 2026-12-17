@@ -1,5 +1,6 @@
 import { roundToCents } from "@/lib/utils/math";
-import { budgetColumnSum, type BudgetColumns } from "./item-amount";
+import { budgetColumnSum, monthWeights } from "./item-amount";
+import type { BudgetColumns } from "./item-amount";
 
 /**
  * Compute annualized total for a specific budget column from an array of
@@ -33,9 +34,8 @@ export function computeWeightedBudgetTotal(
 }
 
 /**
- * Compute the correct annual total for a profile's items, handling both modes:
- * - Weighted profiles (columnMonths names months): weighted mix of all columns
- * - Tier profiles (columnMonths null or []): single column × 12 (no profile: none)
+ * A profile's annual total: the weighted mix of its columns when it has
+ * month weights (monthWeights), else one column × 12 (no profile: none).
  */
 export function computeBudgetAnnualTotal(
   items: { amounts: number[] }[],
@@ -43,7 +43,7 @@ export function computeBudgetAnnualTotal(
   profile: BudgetColumns | undefined,
 ): number {
   const columns = profile ? profile.columnLabels.length : 0;
-  if (profile?.columnMonths?.length)
-    return computeWeightedBudgetTotal(items, profile.columnMonths, columns);
+  const months = monthWeights(profile?.columnMonths);
+  if (months) return computeWeightedBudgetTotal(items, months, columns);
   return computeBudgetColumnTotal(items, columnIndex, columns);
 }

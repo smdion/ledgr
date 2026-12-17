@@ -52,4 +52,22 @@ describe("budget.listProfiles annual total", () => {
       expect(page.weightedAnnualTotal).toBe(expected);
     },
   );
+
+  it("columnMonths []: every read returns no blend (null), as for one column", async () => {
+    seedProfile([]);
+    const [choice] = await t.caller.budget.listProfileChoices();
+    const [listed] = await t.caller.budget.listProfiles();
+    const page = await t.caller.budget.computeActiveSummary();
+    expect(choice!.columnMonths).toBeNull();
+    expect(listed!.columnMonths).toBeNull();
+    expect(page.columnMonths).toBeNull();
+  });
+
+  it("columnMonths []: adding a column keeps it one column, not a blend", async () => {
+    const id = seedProfile([]);
+    await t.caller.budget.addColumn({ label: "Extra", profileId: id });
+    const [listed] = await t.caller.budget.listProfiles();
+    expect(listed!.columnMonths).toBeNull();
+    expect(listed!.annualTotal).toBe(12_000);
+  });
 });
