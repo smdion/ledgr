@@ -1104,6 +1104,27 @@ describe("retirement.retirementProfiles", () => {
     });
   });
 
+  it("update sets the FI rate, a duplicate copies it, and a rate of 0 or past 1 is refused", async () => {
+    const set = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      fiRate: "0.035",
+    });
+    expect(Number(set!.fiRate)).toBe(0.035);
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "FI rate copy",
+    });
+    expect(Number(copy!.fiRate)).toBe(0.035);
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    for (const fiRate of ["0", "1.5", "4"])
+      await expect(
+        caller.retirement.retirementProfiles.update({
+          id: secondProfileId,
+          fiRate,
+        }),
+      ).rejects.toThrow();
+  });
+
   it("update refuses a Retirement budget on a Budget Profile that doesn't exist", async () => {
     await expect(
       caller.retirement.retirementProfiles.update({

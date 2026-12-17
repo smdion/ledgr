@@ -50,6 +50,9 @@ export const retirementProfiles = sqliteTable(
     /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
      *  GROWTH_CHOICES. */
     growth: text("growth").notNull().default("table").$type<GrowthChoice>(),
+    /** The FI rate: the FI target is yearly spending over it. No withdrawal strategy reads it.
+     *  Null (a profile with no settings rows at the upgrade) reads the default 4%. */
+    fiRate: decimalText("fi_rate"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

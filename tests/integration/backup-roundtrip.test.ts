@@ -63,11 +63,11 @@ async function seedHousehold(db: TestCtx["db"]) {
     .where(eq(sqliteSchema.people.id, second))
     .run();
   // A Retirement profile with its settings row and per-person row, as the
-  // writers store them: export and import agree on every column the schema
-  // names.
+  // writers store them (the FI rate copied from its first settings row):
+  // export and import agree on every column the schema names.
   const retirementProfile = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Fixture Retirement" })
+    .values({ name: "Fixture Retirement", fiRate: "0.04" })
     .returning()
     .get().id;
   db.insert(sqliteSchema.retirementSettings)

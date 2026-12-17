@@ -161,7 +161,13 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
         description: expect.any(String),
         created_at: expect.any(String),
         tax_params_year: null,
+        fi_rate: expect.any(String),
       },
     ]);
+    // Its FI rate is a settings row's Initial Withdrawal Rate (the household row's).
+    const rates = out["retirement_settings"]!.map((r) =>
+      String((r as Row)["withdrawal_rate"]),
+    );
+    expect(rates).toContain((added as Row[])[0]!["fi_rate"]);
   });
 });

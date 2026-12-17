@@ -81,6 +81,7 @@ import {
   ASSET_CLASS_SOURCE_CONVERTER,
   ASSET_CLASS_SOURCE_TAG,
 } from "./v0113-asset-class-source";
+import { FI_RATE_CONVERTER, FI_RATE_TAG } from "./v0113-fi-rate";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -149,6 +150,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [FILING_STATUS_TAG]: FILING_STATUS_CONVERTER,
   [MORE_STOCKS_MIX_TAG]: MORE_STOCKS_MIX_CONVERTER,
   [ASSET_CLASS_SOURCE_TAG]: ASSET_CLASS_SOURCE_CONVERTER,
+  [FI_RATE_TAG]: FI_RATE_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

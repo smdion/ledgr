@@ -1914,6 +1914,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           }
         ],
@@ -2096,6 +2097,7 @@
           "glidePath": "default",
           "growth": "table",
           "retirementBudgetAmount": null,
+          "fiRate": "0.04",
           "createdAt": "<timestamp>"
         }
       },
@@ -2111,6 +2113,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           },
           {
@@ -2123,6 +2126,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           }
         ],
@@ -2360,6 +2364,7 @@
           "glidePath": "default",
           "growth": "table",
           "retirementBudgetAmount": null,
+          "fiRate": "0.04",
           "createdAt": "<timestamp>"
         }
       },
@@ -2375,6 +2380,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           },
           {
@@ -2387,6 +2393,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           },
           {
@@ -2399,6 +2406,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           }
         ],
@@ -2876,6 +2884,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           },
           {
@@ -2888,6 +2897,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           }
         ],
@@ -3239,6 +3249,7 @@
             "glidePath": "default",
             "growth": "table",
             "retirementBudgetAmount": null,
+            "fiRate": "0.04",
             "createdAt": "<timestamp>"
           }
         ],

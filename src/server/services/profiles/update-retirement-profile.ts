@@ -1,4 +1,4 @@
-/** A Retirement Profile's own fields: its name, tax-law year and Retirement budget. */
+/** A Retirement Profile's own fields: its name, tax-law year, Retirement budget and FI rate. */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -14,6 +14,8 @@ export type RetirementProfileUpdate = {
   retirementBudgetColumn?: number | null;
   /** Whole dollars and cents a year; null clears it. */
   retirementBudgetAmount?: number | null;
+  /** The FI rate as a fraction (0.04 for 4%). */
+  fiRate?: string;
 };
 
 /** Writes the fields given; a Budget Profile id that names no profile is refused.

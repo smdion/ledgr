@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0044_v0113_drop_whatif_refinance`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0045_v0113_fi_rate`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -55,6 +55,7 @@
 | 0042 | v0113_asset_class_source               | yes        | yes    |
 | 0043 | v0113_drop_preset_tweaks               | yes        | yes    |
 | 0044 | v0113_drop_whatif_refinance            | yes        | yes    |
+| 0045 | v0113_fi_rate                          | yes        | yes    |
 
 ## Relations
 
@@ -644,6 +645,7 @@ erDiagram
     numeric_14_2 retirement_budget_amount
     varchar_20 glide_path
     varchar_10 growth
+    numeric_8_6 fi_rate
     timestamptz created_at
   }
   retirement_salary_overrides {
@@ -1892,6 +1894,7 @@ erDiagram
 | retirement_budget_amount     | numeric(14, 2)           |          |             |                                              |
 | glide_path                   | varchar(20)              | yes      | `'default'` |                                              |
 | growth                       | varchar(10)              | yes      | `'table'`   |                                              |
+| fi_rate                      | numeric(8, 6)            |          |             |                                              |
 | created_at                   | timestamp with time zone | yes      | `now()`     |                                              |
 
 ### retirement_salary_overrides

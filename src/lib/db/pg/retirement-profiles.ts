@@ -57,6 +57,9 @@ export const retirementProfiles = pgTable(
       .notNull()
       .default("table")
       .$type<GrowthChoice>(),
+    /** The FI rate: the FI target is yearly spending over it. No withdrawal strategy reads it.
+     *  Null (a profile with no settings rows at the upgrade) reads the default 4%. */
+    fiRate: decimal("fi_rate", { precision: 8, scale: 6 }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

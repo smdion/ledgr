@@ -316,6 +316,13 @@
       "when": 1797543505026,
       "tag": "0044_v0113_drop_whatif_refinance",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797556800289,
+      "tag": "0045_v0113_fi_rate",
+      "breakpoints": true
     }
   ]
 }

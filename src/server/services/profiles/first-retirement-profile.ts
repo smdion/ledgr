@@ -4,6 +4,7 @@ import * as schema from "@/lib/db/schema";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import type { DbOrTx, Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
 import { missingAgesError } from "@/server/services/profiles/retirement-profile-people";
@@ -21,7 +22,7 @@ type PersonRow = typeof schema.retirementProfilePeople.$inferInsert;
 /**
  * Give an install with saved settings but no Retirement profile its first one, "Current Retirement"
  * (active): each settings row's person a row of their `values` (refused without ages), everyone else
- * one cloned from theirs. No-op once a profile exists or before any settings are saved.
+ * one cloned from theirs, the household row's rate its FI rate. No-op once a profile exists or with no settings.
  */
 export async function adoptFirstRetirementProfile(
   db: DbOrTx,
@@ -41,15 +42,18 @@ export async function adoptFirstRetirementProfile(
       .where(isNull(schema.retirementSettings.profileId))
       .orderBy(asc(schema.retirementSettings.personId));
     if (settings.length === 0) return null;
-
     const people = await tx
       .select()
       .from(schema.people)
       .orderBy(asc(schema.people.id));
-    const byPerson = new Map(settings.map((s) => [s.personId, s]));
+    const primary = getPrimaryPerson(people);
+    const pick = pickProfileSettingsRow(settings, null, primary?.id ?? null);
     const [profile] = await tx
       .insert(schema.retirementProfiles)
-      .values({ name: FIRST_RETIREMENT_PROFILE_NAME })
+      .values({
+        name: FIRST_RETIREMENT_PROFILE_NAME,
+        fiRate: pick!.withdrawalRate,
+      })
       .returning({ id: schema.retirementProfiles.id });
     const profileId = profile!.id;
     await tx
@@ -63,14 +67,10 @@ export async function adoptFirstRetirementProfile(
         return { ...rest, retirementAge, endAge, profileId, personId };
       }),
     );
+    const target = { profileId, sourceProfileId: profileId };
     for (const p of people)
-      if (!byPerson.has(p.id))
-        await addPersonToRetirementProfile(
-          tx,
-          { profileId, sourceProfileId: profileId },
-          p.id,
-          getPrimaryPerson(people)?.id,
-        );
+      if (!settings.some((s) => s.personId === p.id))
+        await addPersonToRetirementProfile(tx, target, p.id, primary?.id);
     await upsertSetting(tx, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
     return profileId;
   });

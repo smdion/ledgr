@@ -67,7 +67,7 @@ const activeSetting = () =>
     .find((s) => s.key === SK_ACTIVE_RETIREMENT_PROFILE_ID)?.value;
 
 /** A pre-v0.9.9 install's rows: saved settings with no profile. */
-function seedUnprofiledSettings(personId: number) {
+function seedUnprofiledSettings(personId: number, withdrawalRate?: string) {
   const {
     retirementAge: _r,
     endAge: _e,
@@ -76,7 +76,7 @@ function seedUnprofiledSettings(personId: number) {
   } = anchor;
   ctx.db
     .insert(schema.retirementSettings)
-    .values({ personId, ...row })
+    .values({ personId, ...row, ...(withdrawalRate && { withdrawalRate }) })
     .run();
 }
 
@@ -188,6 +188,35 @@ describe("first Retirement profile", () => {
         socialSecurityMonthly: "-1",
       }),
     ).rejects.toThrow(/zero or more/);
+  });
+
+  it("takes its FI rate from the primary person's Initial Withdrawal Rate", async () => {
+    seedUnprofiledSettings(partner, "0.05");
+    seedUnprofiledSettings(primary, "0.035");
+    const ages = { retirementAge: 65, endAge: 95 };
+    await adoptFirstRetirementProfile(
+      ctx.rawDb,
+      new Map([
+        [primary, ages],
+        [partner, ages],
+      ]),
+    );
+    expect(profiles().map((p) => Number(p.fiRate))).toEqual([0.035]);
+  });
+
+  it("a profile's first settings row sets its empty FI rate; later saves leave it", async () => {
+    const id = await seedRetirementProfile(ctx.db, "No settings yet");
+    const save = (withdrawalRate: string) =>
+      ctx.caller.retirement.retirementSettings.upsert({
+        personId: primary,
+        ...anchor,
+        withdrawalRate,
+      });
+    await save("0.045");
+    await save("0.05");
+    expect(profiles().map((p) => [p.id, Number(p.fiRate)])).toEqual([
+      [id, 0.045],
+    ]);
   });
 
   it("repeated saves keep one profile and write into it", async () => {

@@ -216,6 +216,19 @@ async function assertRmdExcessTarget(db: Db, accountId: number) {
     });
 }
 
+/** A profile's first settings row fills its empty FI rate, as the upgrade does. */
+async function fillEmptyFiRate(tx: DbOrTx, profileId: number, rate: string) {
+  await tx
+    .update(schema.retirementProfiles)
+    .set({ fiRate: rate })
+    .where(
+      and(
+        eq(schema.retirementProfiles.id, profileId),
+        isNull(schema.retirementProfiles.fiRate),
+      ),
+    );
+}
+
 export async function upsertRetirementSettings(
   ctx: { db: Db; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
@@ -319,6 +332,8 @@ export async function upsertRetirementSettings(
             } satisfies RetirementSettingsInsert)
             .returning()
             .then(firstRow);
+    if (existing.length === 0 && resolvedProfileId != null)
+      await fillEmptyFiRate(tx, resolvedProfileId, saved!.withdrawalRate);
 
     // A first save makes the first profile, the saver's per-person row from what they sent.
     const sent = {
