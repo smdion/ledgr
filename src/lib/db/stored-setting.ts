@@ -14,6 +14,7 @@ import {
   SK_DATA_BROWSER_TABLE,
   SK_ONBOARDING_COMPLETED,
   SK_TAX_FILING_STATUS_UPGRADE,
+  SK_TAX_RETURN_FILER,
 } from "@/lib/constants/settings-keys";
 import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
@@ -66,36 +67,37 @@ export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS_UPGRADE]: z.enum(FILING_STATUS_UPGRADE_VALUES),
 };
 
-/** Keys a restore converter reads or removes: a setting write refuses them. */
-const CONVERTER_SETTING_KEYS: readonly string[] = [
-  ...RETIREMENT_BUDGET_KEYS,
-  BUDGET_CHANGES_COPIED_KEY,
-  BONUS_DESTINATIONS_KEY,
-  GROWTH_MODEL_MERGE_KEY,
-  ...GROWTH_MODEL_RETIRED_KEYS,
-  FILING_STATUS_UPGRADE_KEY,
-];
+const MOVED = "This setting has moved: reload the page.";
+const CHAT_CARD = "Set this on the Chat card.";
 
-/** The chat's model choice, which only the chat router writes. */
-const CHAT_CHOICE_KEYS: readonly string[] = [
-  SK_CHAT_MODEL,
-  SK_CHAT_ALLOWED_MODELS,
-  SK_CHAT_EFFORT,
-];
+/** Keys another writer owns, with the refusal a setting write gives: the keys a restore converter
+ *  reads or removes, and keys whose own writer checks more than a shape. */
+const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
+  ...RETIREMENT_BUDGET_KEYS.map((key) => [key, MOVED] as const),
+  [BUDGET_CHANGES_COPIED_KEY, MOVED],
+  [BONUS_DESTINATIONS_KEY, MOVED],
+  [GROWTH_MODEL_MERGE_KEY, MOVED],
+  ...GROWTH_MODEL_RETIRED_KEYS.map((key) => [key, MOVED] as const),
+  [FILING_STATUS_UPGRADE_KEY, MOVED],
+  // The chat's model choice: only the chat router writes it.
+  [SK_CHAT_MODEL, CHAT_CARD],
+  [SK_CHAT_ALLOWED_MODELS, CHAT_CARD],
+  [SK_CHAT_EFFORT, CHAT_CARD],
+  [SK_TAX_RETURN_FILER, "Choose who files the return in Settings → People."],
+  // The first-admin gate: only onboarding and settleFirstRunGate write it.
+  [
+    SK_ONBOARDING_COMPLETED,
+    "Only onboarding, a reset, a restore or an import sets this.",
+  ],
+]);
 
 /** A key a setting write can name. */
 export const writableSettingKey = z
   .string()
   .min(1)
-  .refine((key) => !CONVERTER_SETTING_KEYS.includes(key), {
-    message: "This setting has moved: reload the page.",
-  })
-  .refine((key) => !CHAT_CHOICE_KEYS.includes(key), {
-    message: "Set this on the Chat card.",
-  })
-  // The first-admin gate: only onboarding and settleFirstRunGate write it.
-  .refine((key) => key !== SK_ONBOARDING_COMPLETED, {
-    message: "Only onboarding, a reset, a restore or an import sets this.",
+  .superRefine((key, context) => {
+    const message = REFUSED_SETTING_KEYS.get(key);
+    if (message !== undefined) context.addIssue({ code: "custom", message });
   });
 
 type SettingRow = { key: string; value: unknown };

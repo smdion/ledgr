@@ -153,6 +153,17 @@ describe("settings.appSettings", () => {
       }
     });
 
+    it("refuses the return filer, which people.setReturnFiler writes", async () => {
+      const key = "tax_return_filer_person_id";
+      for (const value of ["Ann", 7, null])
+        await expect(
+          caller.settings.appSettings.upsert({ key, value }),
+        ).rejects.toThrow(/Settings → People/);
+      await expect(caller.settings.appSettings.delete({ key })).rejects.toThrow(
+        /Settings → People/,
+      );
+    });
+
     it("validates milestone goals and checklist on write", async () => {
       await expect(
         caller.settings.appSettings.upsert({
