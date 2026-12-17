@@ -12,9 +12,14 @@ import type { ReturnRateSummary } from "./types";
 
 type Props = {
   returnRateSummary: ReturnRateSummary;
+  /** The household centres the Simulation on these rates too. */
+  simulationCentred: boolean;
 };
 
-export function GlidePathSection({ returnRateSummary }: Props) {
+export function GlidePathSection({
+  returnRateSummary,
+  simulationCentred,
+}: Props) {
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -22,8 +27,8 @@ export function GlidePathSection({ returnRateSummary }: Props) {
           Growth rate
         </h4>
         <span className="text-caption text-faint">by age</span>
-        <HelpTip text="The yearly growth rate this profile assumes at each age: its fixed rates (the growth rate table in Settings) or the rate its glide path gives, as chosen on its growth card. The fixed-return plan grows at it each year. A typical Simulation run compounds at it too; each trial's returns swing around it as the glide path's mix sets. Darker segments in the bar below mean a higher rate." />
-        <RunBadge both />
+        <HelpTip text="The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. Darker segments in the bar below mean a higher rate." />
+        <RunBadge both={simulationCentred} />
         <div className="flex-1 border-t" />
       </div>
       <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">

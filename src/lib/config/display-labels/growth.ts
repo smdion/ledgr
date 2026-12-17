@@ -11,7 +11,7 @@ export function growthModelNote(kind: string, value?: string): string {
     case "unknownPreset":
       return `Your saved Simulation preset "${value ?? ""}" isn't one this version of Ledgr knows; it now uses ${SIMULATION_PRESET_LABELS.default}.`;
     case "centrePreset":
-      return "Your Simulation now grows at your growth rates, like the year-by-year projection. To grow from the glide path instead, choose it under Growth below.";
+      return 'Your Simulation now draws from your glide path\'s own returns. To centre it on your growth rates, like the year-by-year projection, turn on "Centre the Simulation on my rate table" in Settings → Reference Data.';
     case "ratesFilled":
       return "Your growth rate table was empty, so your profiles grow at Ledgr's default rates (the Money Guy rule). See them in Settings → Reference Data.";
     default:

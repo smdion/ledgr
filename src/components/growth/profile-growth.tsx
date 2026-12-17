@@ -38,19 +38,7 @@ export function ProfileGrowth({
   const failed = writes.error;
 
   return (
-    <div className="bg-surface-elevated mb-4 rounded-lg border p-3 print:hidden">
-      <GrowthModelNotes
-        modelNotes={model.notes}
-        editable={isAdmin(user) && !locked}
-        retirementProfileId={retirementProfileId}
-        profileName={profile?.name ?? null}
-        onUsed={writes.afterWrite}
-      />
-      {failed && (
-        <p role="alert" className="mb-2 text-xs text-red-600">
-          {failed.message}
-        </p>
-      )}
+    <div className="bg-surface-sunken rounded-lg p-3 print:hidden">
       <ProfileGrowthCard
         model={model}
         settingsHref={GROWTH_SETTINGS_HREF}
@@ -58,6 +46,18 @@ export function ProfileGrowth({
         pending={writes.pending}
         onPick={writes.pick}
         onSaveCustom={(rows) => writes.saveCustom(rows, model.revision)}
+      />
+      {failed && (
+        <p role="alert" className="mt-2 text-xs text-red-600">
+          {failed.message}
+        </p>
+      )}
+      <GrowthModelNotes
+        modelNotes={model.notes}
+        editable={isAdmin(user) && !locked}
+        retirementProfileId={retirementProfileId}
+        profileName={profile?.name ?? null}
+        onUsed={writes.afterWrite}
       />
     </div>
   );

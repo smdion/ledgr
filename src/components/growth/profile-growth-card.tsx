@@ -5,6 +5,8 @@ import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
+import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
+import { RunBadge } from "@/components/retirement/run-badge";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
 import type { MixSaveRows } from "./growth-draft";
 
@@ -19,8 +21,8 @@ export type ProfileGrowthCardProps = {
   onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
 
-/** A Retirement profile's card for its own choice: its glide path (one of the three, or Custom
- *  with its own mix). The system items are edited in Settings. */
+/** A Retirement profile's Mix section: it picks one of the four mixes and edits only Custom's
+ *  rows; the three built-in mixes are edited in Settings. The mix drives only the Simulation. */
 export function ProfileGrowthCard({
   model,
   settingsHref,
@@ -33,11 +35,17 @@ export function ProfileGrowthCard({
   return (
     <section
       id={GROWTH_CARD_ANCHOR}
-      aria-label="Growth and glide path"
+      aria-label={MIX_CHIP_LABELS.mix}
       className="space-y-3"
     >
+      <div className="flex items-center gap-2">
+        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
+          {MIX_CHIP_LABELS.mix}
+        </h4>
+        <RunBadge simulationOnly />
+        <div className="flex-1 border-t" />
+      </div>
       <div>
-        <div className="text-label text-muted mb-1 font-medium">Glide path</div>
         <SegmentedControl
           ariaLabel="Glide path"
           value={model.glidePath}
@@ -51,9 +59,9 @@ export function ProfileGrowthCard({
         {!isCustom && (
           <a
             href={settingsHref}
-            className="text-caption ml-2 text-blue-600 underline"
+            className="text-caption text-muted ml-2 underline"
           >
-            Edit this glide path
+            {MIX_CHIP_LABELS.builtInEditedInSettings}
           </a>
         )}
       </div>

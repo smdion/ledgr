@@ -317,9 +317,8 @@ describe("RetirementProfileTab smoke", () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const { unmount } = render(<RetirementProfileTab locked={false} />);
-    const card = screen.getByRole("region", {
-      name: "Growth and glide path",
-    });
+    const card = screen.getByRole("region", { name: "Mix" });
+    expect(within(card).getByText("Simulation")).toBeInTheDocument();
     const pick = within(card).getByRole("radiogroup", { name: "Glide path" });
     expect(within(pick).getByRole("radio", { name: "Custom" })).toBeEnabled();
     expect(within(card).getByText("Custom glide path")).toBeInTheDocument();
@@ -367,8 +366,7 @@ describe("RetirementProfileTab smoke", () => {
     ] as MockOutput<"retirement.retirementProfiles.list">);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    const card = () =>
-      within(screen.getByRole("region", { name: "Growth and glide path" }));
+    const card = () => within(screen.getByRole("region", { name: "Mix" }));
     // The glide path pick.
     const radios = () => card().getAllByRole("radio");
     const view = render(<RetirementProfileTab locked />);

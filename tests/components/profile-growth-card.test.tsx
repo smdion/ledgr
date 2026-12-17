@@ -47,6 +47,15 @@ describe("ProfileGrowthCard", () => {
     expect(screen.getByText("Balanced glide path")).toBeTruthy();
     expect(screen.queryByText("Save")).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Growth" })).toBeNull();
+    // A built-in mix is picked here and edited only in Settings.
+    expect(screen.getByRole("heading", { name: "Mix" })).toBeTruthy();
+    expect(screen.getByText("Simulation")).toBeTruthy();
+    expect(screen.queryByText("Edit this glide path")).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Built-in mixes are edited in Settings" })
+        .getAttribute("href"),
+    ).toBe("/settings");
     fireEvent.click(screen.getByText("Custom"));
     expect(onPick).toHaveBeenCalledWith("custom");
   });

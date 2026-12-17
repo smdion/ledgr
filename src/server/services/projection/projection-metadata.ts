@@ -241,6 +241,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       age,
       planRetirementAge,
     ),
+    simulationCentred: growthModel.centreOnRateTable,
     /** DB-stored overrides for salary/budget CRUD in the UI */
     dbSalaryOverrides: salaryOverrideRows.map((o) => ({
       id: o.id,

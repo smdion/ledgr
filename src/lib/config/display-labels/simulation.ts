@@ -72,6 +72,7 @@ export const MIX_CHIP_LABELS = {
   mix: "Mix",
   tip: "Your glide path: the mix of investments by age. The Simulation draws each year's returns from this mix. The Fixed-return plan grows at your growth rate table.",
   editCustom: "Edit Custom glide path",
+  builtInEditedInSettings: "Built-in mixes are edited in Settings",
 } as const;
 
 /** Under Guardrails "Initial Withdrawal Rate" shows the range the runs anchored on (rates are

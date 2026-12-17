@@ -234,8 +234,7 @@ export function RetirementProfileTab({
     return <RetirementSetup />;
   }
 
-  const { settings, returnRateSummary, perPersonSettings, selectedScenario } =
-    data;
+  const { settings, perPersonSettings, selectedScenario } = data;
 
   return (
     <CardBoundary title="Projection Assumptions">
@@ -403,7 +402,7 @@ export function RetirementProfileTab({
               locked={locked}
             />
           )}
-          <GlidePathSection returnRateSummary={returnRateSummary} />
+          <GlidePathSection {...data} />
         </div>
       </Card>
     </CardBoundary>

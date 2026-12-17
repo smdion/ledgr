@@ -8,7 +8,7 @@ import {
   setAsideText,
 } from "@/lib/config/display-labels/growth";
 
-/** The notes above the growth card: the profile's unreadable stored choices, the household's
+/** The notes under the Mix section: the profile's unreadable stored choices, the household's
  *  notes from the move to one glide path, and each mix it set aside. Everyone sees them; an
  *  admin uses, discards or dismisses while the profile tabs are unlocked. */
 export function GrowthModelNotes({
@@ -48,7 +48,7 @@ export function GrowthModelNotes({
   if (shown === 0 && !failed) return null;
 
   return (
-    <div role="note" className="mb-3 space-y-1.5 text-xs">
+    <div role="note" className="mt-3 space-y-1.5 text-xs">
       {modelNotes.map((text) => (
         <p
           key={text}

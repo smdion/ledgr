@@ -118,7 +118,7 @@ describe("asset_mix meets the reading contract", () => {
       {
         key: "targetMix",
         status: "notSetUp",
-        enterOn: { page: "Profiles", card: "Growth and glide path" },
+        enterOn: { page: "Profiles", card: "Mix" },
       },
     ]);
     expect(envelope.figures.some((f) => f.key === "assetMix.rowDrift")).toBe(
