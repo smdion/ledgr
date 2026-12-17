@@ -44,8 +44,8 @@ export function jointAccountRows(
     limitsRecord,
   );
   for (const { row: c, annual, periodsPerYear } of rows) {
+    // computeGroupedEmployerMatch sets every row it is given.
     const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
-
     const linkedPerfLabel = c.performanceAccountId
       ? perfLabelMap.get(c.performanceAccountId)
       : null;
