@@ -40,7 +40,7 @@ export function householdTotals(
     earners.length > 0 && householdFilingStatus
       ? householdReturnTax(
           results,
-          householdFilingStatus,
+          capHousehold,
           allBrackets,
           limitsMap,
           limitsRecord,

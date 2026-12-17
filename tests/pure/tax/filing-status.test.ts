@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   householdFilingStatus,
   readProfileFilingStatus,
+  returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
+import { SK_TAX_RETURN_FILER } from "@/lib/constants/settings-keys";
 
 describe("householdFilingStatus", () => {
   const status = { key: "tax_filing_status", value: "MFJ" };
@@ -29,6 +31,20 @@ describe("householdFilingStatus", () => {
       "household",
     );
     expect(householdFilingStatus([marker("fromW4")])).toBeNull();
+  });
+});
+
+describe("returnFilerSetting", () => {
+  const stored = (value: unknown) => [{ key: SK_TAX_RETURN_FILER, value }];
+
+  it("reads a stored person id", () => {
+    expect(returnFilerSetting(stored(7))).toBe(7);
+  });
+
+  it("reads unset, null and anything not an id as null", () => {
+    expect(returnFilerSetting([])).toBeNull();
+    for (const value of [null, "7", 0, -2, 1.5, { id: 7 }])
+      expect(returnFilerSetting(stored(value))).toBeNull();
   });
 });
 

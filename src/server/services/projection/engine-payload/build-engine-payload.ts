@@ -23,6 +23,7 @@ import {
 import {
   readProfileFilingStatus,
   retirementFilingStatus,
+  returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import {
@@ -260,11 +261,9 @@ export async function buildEnginePayload(
     asOfDate,
   });
   const settingsMap = new Map(
-    allAppSettings.map((s: { key: string; value: unknown }) => [
-      s.key,
-      s.value,
-    ]),
+    allAppSettings.map((s) => [s.key, s.value] as const),
   );
+  const returnFilerId = returnFilerSetting(allAppSettings);
   const rampRaw = settingsMap.get("brokerage_contribution_increase");
   const brokerageContributionRamp =
     rampRaw != null && rampRaw !== "null" && rampRaw !== '"0"'
@@ -650,6 +649,7 @@ export async function buildEnginePayload(
     gapYearStopSaving: settings.gapYearStopSaving,
     gapYearDraws: settings.gapYearDraws,
     primaryPersonId: primaryPerson.id,
+    ...(returnFilerId !== null && { returnFilerPersonId: returnFilerId }),
     enableAcaAwareness: settings.enableAcaAwareness,
     householdSize: settings.householdSize,
     people: enginePeople,

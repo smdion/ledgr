@@ -12,6 +12,7 @@ import {
 import {
   SK_TAX_FILING_STATUS,
   SK_TAX_FILING_STATUS_UPGRADE,
+  SK_TAX_RETURN_FILER,
 } from "@/lib/constants/settings-keys";
 
 /** Where this year's filing status came from — shown beside it. "upgradeW4":
@@ -37,6 +38,14 @@ export function householdFilingStatus(
     (s) => s.key === SK_TAX_FILING_STATUS_UPGRADE,
   )?.value;
   return { status, source: marker === "fromW4" ? "upgradeW4" : "household" };
+}
+
+/** The stored filer of a one-person return (SK_TAX_RETURN_FILER); null when unset or not an id. */
+export function returnFilerSetting(
+  appSettings: readonly { key: string; value: unknown }[],
+): number | null {
+  const id = appSettings.find((s) => s.key === SK_TAX_RETURN_FILER)?.value;
+  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
 }
 
 /** The W-4 Step 1(c) box for the household's stated status, for a new job's W-4 ("Married

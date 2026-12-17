@@ -47,6 +47,8 @@ export const SK_ROTH_IRA_DIRECT_MARGIN = "roth_ira_direct_margin";
 export const SK_TAX_FILING_STATUS = "tax_filing_status";
 /** "fromW4": the upgrade filled tax_filing_status from a W-4, not yet confirmed; "settled" or unset: nothing to confirm. */
 export const SK_TAX_FILING_STATUS_UPGRADE = "tax_filing_status_upgrade";
+/** The person id who files a one-person return (Single / HOH / QSS); unset or naming nobody = the primary person. */
+export const SK_TAX_RETURN_FILER = "tax_return_filer_person_id";
 /** Dollars of HSA cash to keep uninvested; unset = the year's HDHP minimum deductible for the coverage. */
 export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 

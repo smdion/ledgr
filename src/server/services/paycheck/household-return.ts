@@ -4,6 +4,7 @@ import {
   filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
+import type { loadCapHousehold } from "@/server/services/contributions/caps";
 import { reachesAgeRule } from "@/lib/pure/household/age";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";
@@ -26,7 +27,11 @@ export function householdReturnTax(
     >;
     earnings: Earnings | null;
   }[],
-  filingStatus: string,
+  /** The return's status, and who files it when it's a one-person return (null: the primary person). */
+  household: Pick<
+    Awaited<ReturnType<typeof loadCapHousehold>>,
+    "filingStatus" | "returnFilerId"
+  >,
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
@@ -34,7 +39,7 @@ export function householdReturnTax(
   /** Collects the withholding table it prices the return on. */
   priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
-  const status = parseReturnFilingStatus(filingStatus);
+  const status = parseReturnFilingStatus(household.filingStatus);
   if (!status) return null;
   const row = filingRules(status).survivorRow;
   const bracketRow = allBrackets.find(
@@ -42,12 +47,12 @@ export function householdReturnTax(
   );
   if (!bracketRow) return null;
   priced.add(bracketRow);
-  // The return's people 65+ in the year being priced; the primary person files a one-person return.
+  // The return's people 65+ in the year being priced (a one-person return: its filer).
   const people = results.map((r) => r.person);
   const onReturn = returnPersonIds(
     status,
     people.map((p) => ({ id: p.id, spouseId: p.spousePersonId })),
-    getPrimaryPerson(people)?.id,
+    [household.returnFilerId, getPrimaryPerson(people)?.id],
   );
   const over65 = people.filter(
     (p) =>

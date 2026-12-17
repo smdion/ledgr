@@ -231,14 +231,12 @@ export type ProjectionInput = {
    *  path (lib/pure/simulation/stock-share.ts) — what VPW sizes its percentage by.
    *  Absent: no allocation, the strategy's own stock share applies. */
   stockShareByAge?: Record<number, number>;
-  /** Filing status — used for accurate SS taxation and LTCG brackets.
-   *  When omitted, falls back to flat 85% SS taxation and flat LTCG rate. */
+  /** Filing status, for SS taxation and LTCG brackets; omitted: flat 85% SS taxation and a flat LTCG rate. */
   filingStatus?: ReturnFilingStatus;
   /** IRMAA awareness: conversions stop at the next cliff (the surcharge is always computed). */
   enableIrmaaAwareness?: boolean;
-  /** IRMAA surcharges are paid on top of the retirement budget (a year's
-   *  need rises by the surcharge) rather than sitting inside it. Only the
-   *  income-based surcharge: base Part B and D premiums aren't modeled. */
+  /** IRMAA surcharges are paid on top of the retirement budget (a year's need rises by the surcharge),
+   *  not inside it. Only the income-based surcharge: base Part B and D premiums aren't modeled. */
   irmaaOnTopOfBudget?: boolean;
   /** In a gap year (gap-year-draw.ts) nobody saves. */
   gapYearStopSaving?: boolean;
@@ -246,6 +244,8 @@ export type ProjectionInput = {
   gapYearDraws?: boolean;
   /** The primary person: an account with no owner counts toward their RMD. */
   primaryPersonId?: number;
+  /** Who files a one-person return (Single, HOH, QSS); absent or not in `people`: the primary person. */
+  returnFilerPersonId?: number;
   /** When true, cap Roth conversions to stay below the next IRMAA cliff (default: true when IRMAA awareness is on). */
   irmaaAwareRothConversions?: boolean;
   /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */

@@ -9,12 +9,13 @@ type ReturnInput = Pick<
   | "filingStatus"
   | "people"
   | "primaryPersonId"
+  | "returnFilerPersonId"
   | "socialSecurityEntries"
   | "perPersonBirthYears"
 >;
 
-/** The people on the return, the primary person filing a one-person return; each stored spouse
- *  comes from their Social Security entry. */
+/** The people on the return; a one-person return's filer is the chosen one, else the primary
+ *  person. Each stored spouse comes from their Social Security entry. */
 export function returnPeople(input: ReturnInput) {
   const spouseOf = new Map(
     (input.socialSecurityEntries ?? []).map((e) => [
@@ -28,7 +29,7 @@ export function returnPeople(input: ReturnInput) {
       id: p.personId,
       spouseId: spouseOf.get(p.personId) ?? null,
     })),
-    input.primaryPersonId,
+    [input.returnFilerPersonId, input.primaryPersonId],
   );
   return input.people.filter((p) => ids.includes(p.personId));
 }

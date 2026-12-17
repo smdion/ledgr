@@ -49,6 +49,16 @@ describe("the engine's return people", () => {
     ).toBe(1);
   });
 
+  it("a Single return counts the chosen filer; one naming nobody: the primary person", () => {
+    const filedBy = (returnFilerPersonId: number) => ({
+      ...household,
+      filingStatus: "HOH" as const,
+      returnFilerPersonId,
+    });
+    expect(countOnReturn(filedBy(3), 60, "taxAge65", 2026)).toBe(1);
+    expect(countOnReturn(filedBy(9), 60, "taxAge65", 2026)).toBe(0);
+  });
+
   it("the IRMAA cap's enrollee is someone on the return", () => {
     expect(premiumYearHasEnrollee(household, 60, 2026)).toBe(false);
     expect(premiumYearHasEnrollee(household, 63, 2029)).toBe(true);

@@ -2,7 +2,7 @@ import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { TRPCError } from "@trpc/server";
 import { getAllPeople } from "@/server/data/people";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import type { FilingStatusSource } from "@/lib/pure/tax/filing-status";
+import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { getLimitGroup } from "@/lib/config/account-types";
@@ -24,7 +24,6 @@ import { capForSaveCheck } from "@/lib/pure/contributions/cap-request";
 import {
   capEffectiveContribs,
   type CapPassHousehold,
-  type CapRequestHousehold,
   type CapPassRow,
   type CappedRowFields,
 } from "@/lib/pure/contributions/cap-pass";
@@ -45,9 +44,7 @@ export async function loadCapHousehold(
   limits: Record<string, number> | null,
   asOf: Date,
   taxYear = asOf.getFullYear(),
-): Promise<
-  CapRequestHousehold & { filingStatusSource: FilingStatusSource | null }
-> {
+) {
   const [appSettings, yearLimits] = await Promise.all([
     db.select().from(schema.appSettings),
     limits ?? loadYearIrsLimits(db, taxYear),
@@ -68,6 +65,8 @@ export async function loadCapHousehold(
     limits: yearLimits,
     filingStatus: thisYear.status ?? "",
     filingStatusSource: thisYear.source,
+    /** Who files a one-person return (returnFilerSetting); null: the primary person. */
+    returnFilerId: returnFilerSetting(appSettings),
     taxYear,
     asOf,
   };
