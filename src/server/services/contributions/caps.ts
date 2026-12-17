@@ -65,6 +65,7 @@ export async function loadCapHousehold(
     limits: yearLimits,
     filingStatus: thisYear.status ?? "",
     filingStatusSource: thisYear.source,
+    retirementProfileFilingStatus: settings?.filingStatus ?? null,
     /** Who files a one-person return (returnFilerSetting); null: the primary person. */
     returnFilerId: returnFilerSetting(appSettings),
     taxYear,
@@ -72,8 +73,7 @@ export async function loadCapHousehold(
   };
 }
 
-/** A resolved profile's rows capped on that profile's own jobs and pay
- *  (resolveProfile's output). */
+/** A resolved profile's rows (resolveProfile's output) capped on its own jobs and pay. */
 export function capResolvedProfile<
   R extends CapPassRow,
   J extends JobRef,

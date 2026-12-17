@@ -123,7 +123,8 @@ export const peopleProcedures = {
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
         storeSpousePair(ctx.db, id, spousePersonId),
       ),
-    /** This year's return status and who files a one-person one (null: the primary person). */
+    /** This year's return status, the active Retirement Profile's, and who files a one-person
+     *  return (null: the primary person). */
     getReturnSetup: protectedProcedure.query(({ ctx }) =>
       loadReturnSetup(ctx.db, ctx.scope.asOf),
     ),

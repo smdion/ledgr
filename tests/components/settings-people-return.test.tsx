@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-// Settings → People's "Files the return": shown for this year's Single, HOH or QSS return of two
-// or more people; unset, the primary person is selected; an admin's pick stores it.
+// Settings → People's "Files the return": shown for a Single, HOH or QSS return of two or more
+// people, this year's or the active Retirement Profile's; unset, the primary person is selected;
+// an admin's pick stores it.
 
 let currentRole: "admin" | "viewer" = "admin";
 
@@ -28,6 +29,19 @@ const person = (id: number, name: string) => ({
 });
 const two = [person(1, "Ann"), person(2, "Ben")];
 
+/** getReturnSetup's answer: this year's status, the Retirement Profile's, the stored filer. */
+function setup(
+  filingStatus: string | null,
+  profileFilingStatus: string | null = null,
+  filerId: number | null = null,
+) {
+  setQuery("people.getReturnSetup", {
+    filingStatus,
+    profileFilingStatus,
+    filerId,
+  });
+}
+
 describe("PeopleSettings: who files the return", () => {
   beforeEach(() => {
     resetTrpcMock();
@@ -36,7 +50,7 @@ describe("PeopleSettings: who files the return", () => {
   });
 
   it("HOH: the primary person until one is chosen; a pick stores it", () => {
-    setQuery("people.getReturnSetup", { filingStatus: "HOH", filerId: null });
+    setup("HOH");
     render(<PeopleSettings />);
     const select = screen.getByRole("combobox", { name: /Files the return/ });
     expect((select as HTMLSelectElement).value).toBe("1");
@@ -46,22 +60,36 @@ describe("PeopleSettings: who files the return", () => {
 
   it("shows the stored filer, and a viewer reads the name", () => {
     currentRole = "viewer";
-    setQuery("people.getReturnSetup", { filingStatus: "Single", filerId: 2 });
+    setup("Single", null, 2);
     render(<PeopleSettings />);
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByText("Files the return: Ben")).toBeInTheDocument();
   });
 
-  it("hidden for a joint return, an unknown status and one person", () => {
-    setQuery("people.getReturnSetup", { filingStatus: "MFJ", filerId: null });
+  it("shown when only the Retirement Profile's return is a one-person one", () => {
+    setup("MFJ", "Single");
+    const { unmount } = render(<PeopleSettings />);
+    expect(
+      screen.getByRole("combobox", { name: /Files the return/ }),
+    ).toBeInTheDocument();
+    unmount();
+    setup(null, "HOH");
+    render(<PeopleSettings />);
+    expect(
+      screen.getByRole("combobox", { name: /Files the return/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("hidden for a joint return both ways, an unknown status and one person", () => {
+    setup("MFJ", "MFJ");
     const { unmount } = render(<PeopleSettings />);
     expect(screen.queryByText(/Files the return/)).toBeNull();
     unmount();
-    setQuery("people.getReturnSetup", { filingStatus: null, filerId: null });
+    setup(null);
     render(<PeopleSettings />).unmount();
     expect(screen.queryByText(/Files the return/)).toBeNull();
     setQuery("people.list", [person(1, "Ann")]);
-    setQuery("people.getReturnSetup", { filingStatus: "QSS", filerId: null });
+    setup("QSS", "Single");
     render(<PeopleSettings />);
     expect(screen.queryByText(/Files the return/)).toBeNull();
   });

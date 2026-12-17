@@ -9,14 +9,18 @@ import { getAllPeople, lockPeopleRows } from "@/server/data/people";
 import { upsertSetting } from "@/server/data/settings";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 
-/** This year's return status (as the caps read it) and its stored filer when that names someone in
- *  the household; null: the primary person files. */
+/** This year's return status (as the caps read it), the active Retirement Profile's (null: Auto or
+ *  a value this version doesn't know) and the stored filer when that names someone in the
+ *  household; null: the primary person files. */
 export async function loadReturnSetup(db: Db, asOf: Date) {
   const people = await getAllPeople(db);
   const household = await loadCapHousehold(db, people, null, asOf);
   const filerId = household.returnFilerId;
   return {
     filingStatus: parseReturnFilingStatus(household.filingStatus),
+    profileFilingStatus: parseReturnFilingStatus(
+      household.retirementProfileFilingStatus,
+    ),
     filerId: people.some((p) => p.id === filerId) ? filerId : null,
   };
 }

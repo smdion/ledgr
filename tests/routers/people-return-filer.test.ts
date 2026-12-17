@@ -1,7 +1,7 @@
 /**
  * people.setReturnFiler and people.getReturnSetup: who files a one-person return is stored as an app
  * setting, cleared with null, refused for someone outside the household, and read back only while
- * it names someone; this year's status comes with it.
+ * it names someone; this year's status and the active Retirement Profile's come with it.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -11,6 +11,7 @@ import {
   seedPerson,
   viewerSession,
 } from "./setup";
+import * as schema from "@/lib/db/schema-sqlite";
 import { peopleProcedures } from "@/server/routers/people";
 import {
   SK_TAX_FILING_STATUS,
@@ -37,8 +38,31 @@ describe("people.setReturnFiler", () => {
   it("reads no filer until one is chosen, with this year's status", async () => {
     expect(await t.caller.people.getReturnSetup()).toEqual({
       filingStatus: "HOH",
+      profileFilingStatus: null,
       filerId: null,
     });
+  });
+
+  it("reads the active Retirement Profile's status; one it doesn't know reads as Auto", async () => {
+    t.db
+      .insert(schema.retirementSettings)
+      .values({
+        personId: ann,
+        retirementAge: 65,
+        endAge: 95,
+        returnAfterRetirement: "0.06",
+        annualInflation: "0.03",
+        filingStatus: "Single",
+      })
+      .run();
+    expect(await t.caller.people.getReturnSetup()).toMatchObject({
+      filingStatus: "HOH",
+      profileFilingStatus: "Single",
+    });
+    t.sqlite.exec("UPDATE retirement_settings SET filing_status = 'Other'");
+    expect(
+      (await t.caller.people.getReturnSetup()).profileFilingStatus,
+    ).toBeNull();
   });
 
   it("stores the filer, and null clears it", async () => {
