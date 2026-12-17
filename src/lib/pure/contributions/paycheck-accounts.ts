@@ -13,7 +13,6 @@ import {
   computeAnnualContribution,
   fractionFromPercent,
 } from "@/lib/pure/contributions/contribution-amount";
-import { toNumber } from "@/lib/utils/numbers";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { payrollFicaExemptCap } from "@/lib/pure/contributions/irs-limits";
 import type { CheckBasis } from "@/lib/pure/paycheck/year-paydays";
@@ -23,8 +22,8 @@ import {
   matchGroupKey,
   computeGroupedEmployerMatch,
   matchDeferralRoom,
-  storedMatchRate,
 } from "@/lib/pure/contributions/employer-match";
+import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import type { PaycheckContributionRow } from "@/lib/pure/contributions/paycheck-contribution-row";
 
@@ -67,23 +66,9 @@ export function buildContribAccounts(
     payOf: (c: Row) => number,
   ) =>
     computeGroupedEmployerMatch(
-      allContributions.map((c) => ({
-        id: c.id,
-        jobId: c.jobId,
-        personId: c.personId,
-        performanceAccountId: c.performanceAccountId,
-        accountType: c.accountType,
-        parentCategory: c.parentCategory,
-        annual: annualOf(c),
-        contributionMethod: c.contributionMethod,
-        salary: payOf(c),
-        employerMatchType: c.employerMatchType,
-        employerMatchValue: toNumber(c.employerMatchValue),
-        employerMatchRate: storedMatchRate(c.employerMatchRate),
-        employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-        employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-        deferralRoomShare: roomOf(c),
-      })),
+      allContributions.map((c) =>
+        groupableMatchRow(c, annualOf(c), payOf(c), roomOf(c)),
+      ),
       ficaContext.limits,
     );
   const matchByRow = groupedMatch(

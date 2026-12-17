@@ -16,7 +16,6 @@ import type {
   ContributionMix,
 } from "@/lib/pure/investments/flow-suggestions";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
-import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDay } from "@/lib/utils/date";
 import {
   contribRemainingFraction,
@@ -34,8 +33,8 @@ import {
   computeGroupedEmployerMatch,
   matchGroupKey,
   matchPayGroupsWithBonus,
-  storedMatchRate,
 } from "@/lib/pure/contributions/employer-match";
+import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import {
   loadAndApplyContribProfile,
   type applyContribProfileRow,
@@ -53,23 +52,10 @@ function mixMatch(
   limits: Readonly<Record<string, number>>,
 ) {
   return computeGroupedEmployerMatch(
-    resolved.map(({ c, matchPay, annual }) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual,
-      contributionMethod: c.contributionMethod,
-      salary: matchPay,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-      deferralRoomShare: null, // the mix reads matchAnnual only
-    })),
+    // No room bound: the mix reads matchAnnual only.
+    resolved.map(({ c, matchPay, annual }) =>
+      groupableMatchRow(c, annual, matchPay, null),
+    ),
     limits,
   );
 }

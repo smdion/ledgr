@@ -6,7 +6,8 @@ import {
   isTaxFree,
 } from "@/lib/config/account-types";
 import { contributionGroup } from "./contribution-group";
-import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
+import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
+import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
 import { personLimitCoverage } from "@/lib/pure/contributions/limit-coverage";
@@ -18,7 +19,6 @@ import {
 import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { roundToCents } from "@/lib/utils/math";
-import { toNumber } from "@/lib/utils/numbers";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
@@ -37,17 +37,15 @@ export function jointAccountRows(
   cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
 ) {
   const household = { ...cap, rows: contributions };
-  for (const { row: c, annual, periodsPerYear } of jointRowAmounts(
-    contributions,
-    jobs,
-    asOfDate,
-  )) {
-    const match = parseEmployerMatch(
-      c.employerMatchType,
-      toNumber(c.employerMatchValue),
-      toNumber(c.employerMaxMatchPct),
-    );
-    const matchAnnual = match.kind === "flat" ? match.perYear : 0;
+  const rows = jointRowAmounts(contributions, jobs, asOfDate);
+  // Grouped as the Projection groups them; no room bound: a joint row has no one person's IRS room.
+  const matchByRow = computeGroupedEmployerMatch(
+    rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
+    limitsRecord,
+  );
+  for (const { row: c, annual, periodsPerYear } of rows) {
+    const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
+
     const linkedPerfLabel = c.performanceAccountId
       ? perfLabelMap.get(c.performanceAccountId)
       : null;
@@ -102,7 +100,7 @@ export function jointAccountRows(
       ),
       employeeContrib: amount,
       employerMatch: roundToCents(matchAnnual),
-      employerMatchAvailable: roundToCents(matchAnnual),
+      employerMatchAvailable: roundToCents(matchAvailableAnnual),
       totalContrib: roundToCents(annual + matchAnnual),
       views: jointActual
         ? {

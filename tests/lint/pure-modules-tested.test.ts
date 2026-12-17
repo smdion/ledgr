@@ -35,7 +35,6 @@ const UNTESTED_KNOWN = [
   "contributions/already-in.ts",
   "contributions/annual-additions.ts",
   "contributions/ira-compensation.ts",
-  "contributions/joint-accounts.ts",
   "contributions/retirement-contributions.ts",
   "contributions/roth-ira-advice.ts",
   "contributions/spec-account.ts",
