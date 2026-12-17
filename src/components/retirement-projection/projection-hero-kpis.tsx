@@ -79,7 +79,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     peakPt ? peakPt.balance : rowTotal(peakYear),
     peakYear.year,
   );
-  // The view's run (`viewSimulation`): Coast FIRE and Rate-Seeded read only their own. Null while
+  // The view's run (`viewSimulation`): Coast FIRE's views read only their own. Null while
   // it loads; the `!simulation && simulationLoading` skeleton covers that.
   const simulation = viewSimulation.run;
   // In the shown dollars — today's from the Simulation's per-trial deflation.
@@ -127,8 +127,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   if (!simulation && simulationLoading) return <KpiSkeleton />;
 
   if (simulation) {
-    // The main view words the reading's Simulation half (none until it holds the run); Coast
-    // FIRE and Rate-Seeded show their own run's rate, not a plan verdict.
+    // The main view words the reading's Simulation half (none until it holds the run); the Coast
+    // FIRE views show their own run's rate, not a plan verdict.
     const failureAge = simulation.distributions.failureAge;
     const survival = viewSimulation.readsOwn
       ? {

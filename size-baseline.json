@@ -143,7 +143,7 @@
     "src/components/retirement-projection/projection-card/chart-area.tsx": 54,
     "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": 84,
     "src/components/retirement-projection/projection-card/compute-controls.tsx": 54,
-    "src/components/retirement-projection/projection-card/compute-zone.tsx": 72,
+    "src/components/retirement-projection/projection-card/compute-zone.tsx": 65,
     "src/components/retirement-projection/projection-card/decumulation-panel.tsx": 51,
     "src/components/retirement-projection/projection-card/display-controls.tsx": 59,
     "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 141,
@@ -153,7 +153,7 @@
     "src/components/retirement-projection/projection-card/loader-strip.tsx": 60,
     "src/components/retirement-projection/projection-card/person-view-pills.tsx": 48,
     "src/components/retirement-projection/projection-card/projection-results.tsx": 113,
-    "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 87,
+    "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 82,
     "src/components/retirement-projection/projection-card/report-controls.tsx": 85,
     "src/components/retirement-projection/projection-card/simulation-settings.tsx": 67,
     "src/components/retirement-projection/projection-card/slide-panels.tsx": 121,
@@ -191,10 +191,10 @@
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 222,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 711,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
-    "src/components/retirement-projection/table/projection-table.tsx": 422,
+    "src/components/retirement-projection/table/projection-table.tsx": 420,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 537,
-    "src/components/retirement-projection/use-projection-queries.ts": 752,
+    "src/components/retirement-projection/use-projection-queries.ts": 691,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
     "src/components/retirement/assumptions-band.tsx": 316,
@@ -757,7 +757,7 @@
       "DecumulationRow": 576
     },
     "src/components/retirement-projection/table/projection-table.tsx": {
-      "ProjectionTable": 384
+      "ProjectionTable": 382
     },
     "src/components/retirement-projection/tooltip-renderer.tsx": {
       "renderTooltip": 308
@@ -769,7 +769,7 @@
       "useProjectionFormState": 263
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 713
+      "useProjectionQueries": 652
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 237
@@ -1024,7 +1024,7 @@
       "computeCoastFireSimulation": 198
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 657
+      "buildEnginePayload": 656
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 276

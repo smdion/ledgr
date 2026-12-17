@@ -25,11 +25,14 @@ function renderPills(coastFireRun: CoastFireScenarioRun) {
 
 describe("the Scenario help", () => {
   it("says Coast FIRE loads in the background only with its prefetch setting on", () => {
-    const initialRate = scenarioHelpLines(true).find((line) =>
-      line.startsWith("Initial Rate:"),
+    expect(scenarioHelpLines(true)[1]).toMatch(
+      /background only with Settings' "Always prefetch Coast FIRE simulations" on/,
     );
-    expect(initialRate).not.toMatch(/preloaded in the background like/);
-    expect(initialRate).toMatch(/Always prefetch Coast FIRE simulations/);
+  });
+
+  it("has no Initial Rate line: that view is gone", () => {
+    for (const available of [true, false])
+      expect(scenarioHelpLines(available)).toHaveLength(4);
   });
 
   it("names no year in Coast FIRE's line, available or not", () => {
@@ -69,6 +72,14 @@ describe("ScenarioPills", () => {
     expect(
       screen.getByRole("button", { name: "Coast FIRE (Today)" }),
     ).toBeDisabled();
+  });
+
+  it("offers the Fixed-return plan and the Coast FIRE views only, with no Initial Rate view", () => {
+    renderPills(null);
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+    expect(
+      screen.queryByRole("button", { name: /Initial Rate/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("after the run, Coast FIRE names the run's year and whose age, with no nested brackets", () => {

@@ -75,8 +75,8 @@ export function useProjectionDerived(
     // Gate on engineData.result: the server returns an alt Simulation result
     // only with it, and it implies `engineSettings` is defined below.
     if (!engineData?.result) return null;
-    // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
-    // from their own run, as the hero's viewSimulation picked it.
+    // Coast FIRE (all variants) sources its deterministic line from its own
+    // run, as the hero's viewSimulation picked it.
     if (lineRun) return lineRun.deterministicProjection;
     return engineData.result;
   }, [lineRun, engineData?.result]);

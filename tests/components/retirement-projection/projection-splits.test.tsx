@@ -454,7 +454,7 @@ describe("ProjectionHeroKpis", () => {
   });
 
   // The default view's baseline is the main projection at the stored rates; the
-  // Coast FIRE and Rate-Seeded views show their own Simulation's line.
+  // Coast FIRE views show their own Simulation's line.
   const band = { age: 65, year: 2055, p5: 1, p10: 2, p25: 3, p50: 4 };
   const altRun = {
     successRate: 0.9,
@@ -473,7 +473,6 @@ describe("ProjectionHeroKpis", () => {
     ["coastFireCustom", "its run", altRun, " (median rate)"],
     ["coastFire", "its run", altRun, " (median rate)"],
     ["coastFireToday", "its run", altRun, " (median rate)"],
-    ["rateSeeded", "its run", altRun, " (median rate)"],
   ])(
     "the %s view with %s names its fixed-return figure's rate",
     async (view, _run, alt, note) => {
@@ -502,26 +501,22 @@ describe("ProjectionHeroKpis", () => {
   // Every view with its own Simulation run reads only that run: until it is
   // here, the hero never shows the main run's rate, median or range.
   const mainRun = { ...altRun, successRate: 0.42 };
-  it.each<ProjectionView>([
+  const ownRunViews: ProjectionView[] = [
     "coastFire",
     "coastFireToday",
     "coastFireCustom",
-    "rateSeeded",
-  ])("the %s view reads its own run, never the main run", async (view) => {
+  ];
+  it.each(ownRunViews)("the %s view never reads the main run", async (view) => {
     const { ProjectionHeroKpis } =
       await import("@/components/retirement-projection/projection-hero-kpis");
     const main = { result: mainRun };
     const picked = (own: typeof altRun | undefined) =>
-      viewSimulation(
-        view,
-        { run: own, inputs: undefined },
-        {
-          run: mainRun,
-          chartRun: mainRun,
-          chartRunIsPreview: false,
-          inputs: undefined,
-        },
-      );
+      viewSimulation(view, own, {
+        run: mainRun,
+        chartRun: mainRun,
+        chartRunIsPreview: false,
+        inputs: undefined,
+      });
     const { unmount } = render(
       <ProjectionHeroKpis
         state={baseMockState({
@@ -550,12 +545,10 @@ describe("ProjectionHeroKpis", () => {
   });
 
   // The range names the glide path of the run it comes from, never the main run's:
-  // the own runs are on Moderate (Coast FIRE's carry no inputs).
+  // Coast FIRE's own runs carry no inputs.
   const mainPreset = { preset: "aggressive", presetLabel: "Aggressive" };
-  const ownPreset = { preset: "default", presetLabel: "Moderate" };
   it.each([
     ["baseline", mainPreset, /Aggressive glide path/],
-    ["rateSeeded", ownPreset, null],
     ["coastFire", undefined, null],
   ])(
     "the %s view's range names only its own run's glide path",

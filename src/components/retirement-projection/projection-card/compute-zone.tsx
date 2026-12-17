@@ -60,13 +60,6 @@ export function ScenarioPills({
         onClick={() => setProjectionView("coastFireCustom")}
         label="Coast FIRE (Custom)"
       />
-      <PillBtn
-        size="lg"
-        tone="compute"
-        active={projectionView === "rateSeeded"}
-        onClick={() => setProjectionView("rateSeeded")}
-        label="Initial Rate"
-      />
     </LabeledPillGroup>
   );
 }

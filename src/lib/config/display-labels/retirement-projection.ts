@@ -278,8 +278,8 @@ export const BRIDGE_SOURCE_LABELS: Record<
 };
 
 /** What follows the hero's fixed-return figure: nothing for the main projection at the stored
- *  return rates; in the Coast FIRE and Rate-Seeded views, that the line is the Simulation's own
- *  at the mix's median rate. */
+ *  return rates; in the Coast FIRE views, that the line is the Simulation's own at the mix's
+ *  median rate. */
 export const FIXED_RETURN_RATE_NOTE = {
   storedRates: "",
   simulationLine: " (median rate)",

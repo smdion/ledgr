@@ -23,9 +23,8 @@ describe("simulationLineRun", () => {
     ["coastFire", true],
     ["coastFireToday", true],
     ["coastFireCustom", true],
-    ["rateSeeded", true],
   ])("the %s view with its run: %s", (view, expected) => {
-    const shown = viewSimulation(view, { run, inputs: undefined }, main);
+    const shown = viewSimulation(view, run, main);
     expect(simulationLineRun(shown)).toBe(expected ? run : null);
     expect(fixedReturnLabel(shown)).toBe(
       expected ? "Fixed-return plan (median rate)" : "Fixed-return plan",
@@ -37,14 +36,9 @@ describe("simulationLineRun", () => {
     "coastFire",
     "coastFireToday",
     "coastFireCustom",
-    "rateSeeded",
   ])("the %s view without its run reads the main projection", (view) => {
     for (const absent of [null, undefined]) {
-      const shown = viewSimulation(
-        view,
-        { run: absent, inputs: undefined },
-        main,
-      );
+      const shown = viewSimulation(view, absent, main);
       expect(simulationLineRun(shown)).toBeNull();
       expect(fixedReturnLabel(shown)).toBe("Fixed-return plan");
     }
@@ -60,32 +54,24 @@ describe("viewSimulation", () => {
   };
 
   it("the baseline view shows the main run, the chart's with the prefetch, labelled a preview", () => {
-    expect(
-      viewSimulation("baseline", { run: "own", inputs: "own preset" }, main),
-    ).toEqual({ ...main, readsOwn: false });
+    expect(viewSimulation("baseline", "own", main)).toEqual({
+      ...main,
+      readsOwn: false,
+    });
   });
 
-  it.each<ProjectionView>([
-    "coastFire",
-    "coastFireToday",
-    "coastFireCustom",
-    "rateSeeded",
-  ])(
-    "the %s view shows only its own run, never a preview, and none until it is here",
+  it.each<ProjectionView>(["coastFire", "coastFireToday", "coastFireCustom"])(
+    "the %s view shows only its own run, never a preview, no inputs, and none until it is here",
     (view) => {
-      expect(
-        viewSimulation(view, { run: "own", inputs: "own preset" }, main),
-      ).toEqual({
+      expect(viewSimulation(view, "own", main)).toEqual({
         run: "own",
         chartRun: "own",
         chartRunIsPreview: false,
-        inputs: "own preset",
+        inputs: undefined,
         readsOwn: true,
       });
       for (const absent of [null, undefined])
-        expect(
-          viewSimulation(view, { run: absent, inputs: undefined }, main),
-        ).toEqual({
+        expect(viewSimulation(view, absent, main)).toEqual({
           run: null,
           chartRun: null,
           chartRunIsPreview: false,
@@ -133,7 +119,7 @@ describe("coastFireRunPending", () => {
     },
   );
 
-  it.each<ProjectionView>(["baseline", "coastFireCustom", "rateSeeded"])(
+  it.each<ProjectionView>(["baseline", "coastFireCustom"])(
     "the %s view never waits on the Coast FIRE run",
     (view) => {
       expect(coastFireRunPending(view, idle, engineRan)).toBe(false);

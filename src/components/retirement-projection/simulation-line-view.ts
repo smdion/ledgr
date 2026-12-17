@@ -7,19 +7,14 @@ import {
 
 /** The Retirement page's projection views. */
 export type ProjectionView =
-  | "baseline"
-  | "coastFire"
-  | "coastFireToday"
-  | "coastFireCustom"
-  | "rateSeeded";
+  "baseline" | "coastFire" | "coastFireToday" | "coastFireCustom";
 
-/** The views that read their line from their own Simulation run: Coast FIRE
- *  (each variant) and Rate-Seeded. */
+/** The views that read their line from their own Simulation run: Coast FIRE,
+ *  each variant. */
 const SIMULATION_LINE_VIEWS: ReadonlySet<ProjectionView> = new Set([
   "coastFire",
   "coastFireToday",
   "coastFireCustom",
-  "rateSeeded",
 ]);
 
 /** True when the view reads its own Simulation run, never the main run: the
@@ -48,20 +43,20 @@ export function simulationLineRun<Run>(
 }
 
 /** The Simulation run a view shows, picked once for the hero and the chart. A view that reads
- *  its own run shows only that run, never a preview: none until it is here, never the main run.
- *  The baseline view shows the main run, the chart's with the prefetch. */
+ *  its own run shows only that run, never a preview: none until it is here, never the main run,
+ *  and no inputs. The baseline view shows the main run, the chart's with the prefetch. */
 export function viewSimulation<Run, Inputs>(
   projectionView: ProjectionView,
-  own: { run: Run | null | undefined; inputs: Inputs | undefined },
+  ownRun: Run | null | undefined,
   main: Omit<ViewSimulation<Run, Inputs>, "readsOwn">,
 ): ViewSimulation<Run, Inputs> {
   if (!readsOwnSimulation(projectionView)) return { ...main, readsOwn: false };
-  const run = own.run ?? null;
+  const run = ownRun ?? null;
   return {
     run,
     chartRun: run,
     chartRunIsPreview: false,
-    inputs: own.inputs,
+    inputs: undefined,
     readsOwn: true,
   };
 }

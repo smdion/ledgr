@@ -61,7 +61,6 @@ Fixed-return plan
 Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
-Initial Rate
 Trials
 [500]
 Tax Mode?

@@ -64,8 +64,8 @@ export function RaiseAndRateSection({
               !budgetSeeded
                 ? `Not used by ${meta.label} — this strategy computes spending from its own formula (${yearOne === "formula" ? "IRS factors" : "base percentage of portfolio"}).`
                 : yearOne === "budget_anchor"
-                  ? `Not used by ${meta.label}: it sets its own starting rate from your Retirement budget (less Social Security, over the balance) and defends it. Used only by the Initial Rate scenario and the FI target.`
-                  : `Not used by ${meta.label}: your Retirement budget sets year 1. Used only by the Initial Rate scenario and the FI target.`
+                  ? `Not used by ${meta.label}: it sets its own starting rate from your Retirement budget (less Social Security, over the balance) and defends it. The FI target reads your Retirement Profile's own FI rate, not this one.`
+                  : `Not used by ${meta.label}: your Retirement budget sets year 1. The FI target reads your Retirement Profile's own FI rate, not this one.`
             }
           />
         </span>

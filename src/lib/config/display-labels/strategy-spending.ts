@@ -29,7 +29,7 @@ export const NO_RAISE_WORDS: Record<
 
 /** Why the Initial Withdrawal Rate sets no strategy's spending, and what it does set. */
 export const INITIAL_RATE_REASON =
-  "No withdrawal strategy reads this rate. It sets the FI target, Relocation's targets and the Initial Rate view.";
+  "No withdrawal strategy reads this rate. It sets the FI target and Relocation's targets.";
 
 /** The long-horizon tip: what to lower to spend less, by how the strategy reads the budget. */
 export function longHorizonTip(

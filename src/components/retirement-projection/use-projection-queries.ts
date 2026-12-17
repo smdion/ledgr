@@ -325,9 +325,8 @@ export function useProjectionQueries(
   const [coastFireProbeError, setCoastFireProbeError] = useState<string | null>(
     null,
   );
-  // Set right before each probe fetch, for coastFireProbeProgressQuery. A fresh
-  // id per click is fine: the call completes within one button press, with no
-  // remount to reconnect.
+  // Set before each probe fetch, for coastFireProbeProgressQuery. A fresh id per
+  // click is fine: the call completes within one press, with no remount to reconnect.
   const [coastFireProbeRunId, setCoastFireProbeRunId] = useState<string | null>(
     null,
   );
@@ -519,53 +518,6 @@ export function useProjectionQueries(
     ?.stopNowMcResult ?? coastFireSimulationQuery.data?.result?.mcResult) as
     MonteCarloResult | undefined;
 
-  // Rate-Seeded scenario: computeSimulation with the
-  // rateSeededDecumulationYear1 flag (full MonteCarloResult incl.
-  // deterministicProjection). On demand only, once the scenario is selected.
-  const rateSeededSimulationQueryInput = useMemo(
-    () => ({
-      numTrials: DEFAULT_SIMULATION.numTrials,
-      taxMode: simulationTaxMode,
-      ...debouncedBaseInput,
-      rateSeededDecumulationYear1: true,
-    }),
-    [simulationTaxMode, debouncedBaseInput],
-  );
-  const rateSeededSimulationRunId = useMemo(
-    () => JSON.stringify(rateSeededSimulationQueryInput),
-    [rateSeededSimulationQueryInput],
-  );
-  const rateSeededMcQuery = trpc.projection.computeSimulation.useQuery(
-    { ...rateSeededSimulationQueryInput, runId: rateSeededSimulationRunId },
-    {
-      enabled:
-        projectionView === "rateSeeded" &&
-        engineQuery.isSuccess &&
-        !engineQuery.isFetching,
-      placeholderData: (prev) => prev,
-      staleTime: 5 * PROJECTION_STALE_TIME_MS,
-    },
-  );
-  const rateSeededSimulationResult = rateSeededMcQuery.data?.result as
-    MonteCarloResult | undefined;
-  // This scenario has no "Re-run" action, unlike the main and Coast FIRE runs above, so
-  // its enabled condition needs no `isRerunning`.
-  const rateSeededSimulationProgressInterval = useBoundedPollInterval(
-    400,
-    SIMULATION_PROGRESS_POLL_MAX,
-    rateSeededMcQuery.isFetching,
-    "rateSeededMcProgress",
-  );
-  const rateSeededSimulationProgressQuery =
-    trpc.projection.getSimulationProgress.useQuery(
-      { runId: rateSeededSimulationRunId },
-      {
-        enabled: rateSeededMcQuery.isFetching,
-        refetchInterval: rateSeededSimulationProgressInterval,
-        staleTime: 0,
-      },
-    );
-
   // Initialize asset class overrides from saved DB values on first MC query success
   const simulationOverridesInitialized = useRef(false);
   useEffect(() => {
@@ -591,39 +543,26 @@ export function useProjectionQueries(
     projectionView === "coastFireToday"
       ? coastFireTodaySimulationResult
       : coastFireSimulationResult;
-  const simulationInputsOf = (data: typeof mcQuery.data) =>
-    data && "simulationInputs" in data ? data.simulationInputs : undefined;
-  // Coast FIRE (all variants) and Rate-Seeded read their deterministic line and bands from their
-  // own run (Custom's is state: checkCoastFireCustomAge), and inputs from its response, if any.
+  // Coast FIRE (all variants) reads its deterministic line and bands from its own run
+  // (Custom's is state: checkCoastFireCustomAge).
   const ownSimulation =
-    projectionView === "rateSeeded"
-      ? {
-          run: rateSeededSimulationResult,
-          inputs: simulationInputsOf(rateSeededMcQuery.data),
-        }
-      : {
-          run:
-            projectionView === "coastFireCustom"
-              ? // Only the probe for the committed age: an older probe's bands would
-                // show the wrong scenario with no loading indicator (same
-                // probeAge === committedAge check as the pass/fail label in index.tsx).
-                coastFireProbeResult?.probeAge === coastFireCustomAge
-                ? coastFireProbeResult.mcResult
-                : undefined
-              : activeCoastFireSimulationResult,
-          inputs: undefined,
-        };
+    projectionView === "coastFireCustom"
+      ? // Only the probe for the committed age: an older probe's bands would
+        // show the wrong scenario with no loading indicator (same
+        // probeAge === committedAge check as the pass/fail label in index.tsx).
+        coastFireProbeResult?.probeAge === coastFireCustomAge
+        ? coastFireProbeResult.mcResult
+        : undefined
+      : activeCoastFireSimulationResult;
   const simulationLoading =
     projectionMode === "monteCarlo" &&
     (isRerunning ||
-      (projectionView === "rateSeeded"
-        ? rateSeededMcQuery.isLoading || rateSeededMcQuery.isFetching
-        : projectionView === "coastFireCustom"
-          ? coastFireProbeLoading
-          : inCoastFireScenario
-            ? coastFireSimulationQuery.isLoading ||
-              coastFireSimulationQuery.isFetching
-            : mcQuery.isLoading || mcQuery.isFetching));
+      (projectionView === "coastFireCustom"
+        ? coastFireProbeLoading
+        : inCoastFireScenario
+          ? coastFireSimulationQuery.isLoading ||
+            coastFireSimulationQuery.isFetching
+          : mcQuery.isLoading || mcQuery.isFetching));
 
   // The main run as the hero reads it (the foreground run once done) and as the chart does
   // (none while it runs, else it, or the prefetch: the preview).
@@ -638,7 +577,10 @@ export function useProjectionQueries(
       mcQuery.data?.result && !simulationLoading ? mcQuery.data.result : null,
     chartRun: mainChartRun,
     chartRunIsPreview: !foregroundRun,
-    inputs: simulationInputsOf(mcQuery.data),
+    inputs:
+      mcQuery.data && "simulationInputs" in mcQuery.data
+        ? mcQuery.data.simulationInputs
+        : undefined,
   });
   const chartRun = shownSimulation.chartRun;
 
@@ -704,13 +646,10 @@ export function useProjectionQueries(
     simulationProgressQuery,
     simulationPrefetchProgressQuery,
     coastFireSimulationProgressQuery,
-    rateSeededSimulationProgressQuery,
     coastFireProbeProgressQuery,
     coastFireSimulationResult,
     coastFireTodaySimulationResult,
     activeCoastFireSimulationResult,
-    rateSeededMcQuery,
-    rateSeededSimulationResult,
     coastFireProbeResult,
     coastFireProbeLoading,
     coastFireProbeError,

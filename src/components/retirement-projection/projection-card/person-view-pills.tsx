@@ -1,7 +1,7 @@
 /** The toolbar's person view pills: Joint and each person. */
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
-import { noRowsNote } from "../no-rows-note";
+import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 
 export function PersonViewPills({
   state,
@@ -21,7 +21,7 @@ export function PersonViewPills({
   // pills are disabled rather than showing $0 everywhere.
   const personViewDisabledTitle = hasIndividualAccountData
     ? undefined
-    : noRowsNote(state, "personView");
+    : NO_ACCOUNTS_NOTE;
   return (
     <>
       {pp && pp.length > 1 && (

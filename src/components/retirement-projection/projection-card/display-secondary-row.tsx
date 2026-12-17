@@ -12,7 +12,7 @@ import {
   ZoneSecondaryRow,
 } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
-import { noRowsNote } from "../no-rows-note";
+import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 
 export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
   const {
@@ -41,7 +41,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
   // account rows doesn't have, so the toggle has nothing to show.
   const baselineUnavailable = balance && !hasIndividualAccountData;
   const baselineDisabledTitle = baselineUnavailable
-    ? noRowsNote(state, "balanceBars")
+    ? NO_ACCOUNTS_NOTE
     : undefined;
   return (
     <ZoneSecondaryRow>

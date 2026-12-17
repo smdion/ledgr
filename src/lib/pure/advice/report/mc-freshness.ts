@@ -40,9 +40,9 @@ interface ReportGateResult {
   failure?: ReportGateFailure;
 }
 
-/** Deep-equal via JSON — matches the existing `simulationPrefetchRunId`/
- *  `rateSeededMcRunId` convention in use-projection-queries.ts, which
- *  already serializes these same plain-object query inputs the same way. */
+/** Deep-equal via JSON — matches the `simulationPrefetchRunId` convention in
+ *  use-projection-queries.ts, which serializes these same plain-object query
+ *  inputs the same way. */
 function deepEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
