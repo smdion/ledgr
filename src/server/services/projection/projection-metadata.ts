@@ -13,23 +13,17 @@ import { toNumber } from "@/lib/utils/numbers";
 import {
   getAllCategories,
   categoriesWithTaxPreference,
-  moneyParent,
 } from "@/lib/config/account-types";
-import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
 import { roundToCents } from "@/lib/utils/math";
-import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import {
   strategyParamFields,
   type StrategyParamColumn,
 } from "@/lib/config/withdrawal-strategies";
-import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-specs";
-import { limitCoverage } from "@/lib/pure/contributions/limit-coverage";
-import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import { contributionGrowth, specOwners } from "@/lib/pure/engine";
 import {
   knownSavedRouting,
   type prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
+import { projectionContributions } from "@/server/services/projection/projection-contributions";
 import { growthAboveShipped } from "@/server/services/simulation/growth-model";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
@@ -44,106 +38,6 @@ function pickStrategyParamColumns<
   return Object.fromEntries(
     strategyParamFields().map((f) => [f.column, row[f.column]]),
   ) as Pick<T, StrategyParamColumn>;
-}
-
-/** Per-account contribution specs used for projection, each with its
- *  parent category, account display name and the owners of the parts it
- *  pays (`specOwners`: none for a joint part, null when unsettled). */
-export function projectionContributionSpecs(
-  payload: Payload,
-  nameMap: Map<number, string>,
-) {
-  const {
-    activeContribs,
-    people,
-    activeJobs,
-    jobSalaries,
-    perfCategoryMap,
-    perfAccountMap,
-    accountBreakdownByCategory,
-    baseEngineInput,
-    limits,
-  } = payload;
-  const owners = specOwners(
-    baseEngineInput.individualAccounts,
-    baseEngineInput,
-  );
-  const { filingStatus } = baseEngineInput.irsLimitCaps;
-  const coverageRows = baseEngineInput.contributionSpecs.map((s) => ({
-    personId: s.personId ?? null,
-    accountType: s.category,
-    hsaCoverageType: s.hsaCoverageType ?? null,
-  }));
-  return buildContributionDisplaySpecs(
-    activeContribs,
-    people,
-    activeJobs,
-    jobSalaries,
-    limits,
-  ).map(({ id, personId, ...rest }) => {
-    // parentCategory from the linked performance account, looked up by the row's
-    // stable id (personId/ownerName are null for every joint row).
-    const contribution = activeContribs.find((c) => c.id === id);
-    // As the cap pass reads it: the engine's specs and filing status.
-    const coverage = limitCoverage(rest.category, filingStatus, coverageRows);
-    const parentCategory =
-      contribution?.parentCategory ??
-      (contribution?.performanceAccountId
-        ? perfCategoryMap.get(contribution.performanceAccountId)
-        : undefined);
-    // Match to portfolio account display name using same cascade as engine
-    const matchTaxType =
-      portfolioTaxTypeOf(rest.taxTreatment) ?? rest.taxTreatment;
-    const catAccounts = accountBreakdownByCategory[rest.category] ?? [];
-    const exactOwner = (a: { ownerPersonId?: number; ownerName?: string }) =>
-      a.ownerPersonId != null && personId != null
-        ? a.ownerPersonId === personId
-        : a.ownerName === rest.ownerName;
-    const noOwner = (a: { ownerPersonId?: number; ownerName?: string }) =>
-      a.ownerPersonId === undefined && a.ownerName === undefined;
-    // No stored parent is Retirement money (moneyParent), not a wildcard.
-    const parentCatMatch = (a: { parentCategory?: string }) =>
-      moneyParent(a.parentCategory) === moneyParent(parentCategory);
-    const matchedAccount =
-      catAccounts.find(
-        (a) => exactOwner(a) && a.taxType === matchTaxType && parentCatMatch(a),
-      ) ??
-      catAccounts.find(
-        (a) => noOwner(a) && a.taxType === matchTaxType && parentCatMatch(a),
-      ) ??
-      catAccounts.find((a) => exactOwner(a) && parentCatMatch(a)) ??
-      catAccounts.find(
-        (a) => (exactOwner(a) || noOwner(a)) && parentCatMatch(a),
-      );
-    // Fallback: the linked performance account's display name via the shared
-    // precedence rule (portfolio-labels.ts), so this row's own owner (personId)
-    // wins over a joint master's ownershipType.
-    const perfAccount = contribution?.performanceAccountId
-      ? perfAccountMap.get(contribution.performanceAccountId)
-      : undefined;
-    const perfFallback = perfAccount
-      ? portfolioAccountLabel(perfAccount, perfAccount, personId, nameMap)
-      : undefined;
-    return {
-      ...rest,
-      personId,
-      accountOwnerPersonIds: owners.get(id),
-      parentCategory,
-      // Prefer perf account name, fall back to portfolio match name
-      accountDisplayName: perfFallback ?? matchedAccount?.name,
-      // Its tax type, with the row's stored coverage and the coverage its cap is sized at.
-      taxTypeText: withHsaCoverage(
-        taxTypeLabel(matchTaxType),
-        coverage.matters ? (contribution?.hsaCoverageType ?? null) : null,
-        coverage.matters ? coverage.limitFor(personId) : null,
-      ),
-      // What the engine grows the row's yearly amount with (its account's scaling).
-      growth: contributionGrowth({
-        ...rest,
-        contributionScaling: perfAccount?.contributionScaling,
-      }),
-    };
-  });
 }
 
 /** The plan's settings as the assumptions band reads and writes them. */
@@ -311,8 +205,8 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     accountBreakdownByCategory,
-    /** Per-account contribution specs used for projection (shared helper) */
-    contributionSpecs: projectionContributionSpecs(payload, nameMap),
+    /** Contribution specs, and the active accounts none of them pays */
+    ...projectionContributions(payload, nameMap),
     /** Real-world contribution data derived from active paycheck/contribution accounts */
     realDefaults: {
       contributionRate: displayContribRate,

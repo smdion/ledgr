@@ -5262,10 +5262,7 @@
   },
   "src/server/services/projection/projection-metadata.ts": {
     "ratchet/no-abbreviation": {
-      "count": 14
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
+      "count": 7
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {

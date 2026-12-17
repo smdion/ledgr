@@ -19,7 +19,7 @@ vi.mock("@/lib/pure/engine", () => ({
   contributionGrowth: () => "none",
 }));
 
-import { projectionContributionSpecs } from "@/server/services/projection/projection-metadata";
+import { projectionContributionSpecs } from "@/server/services/projection/projection-contributions";
 
 type Payload = Parameters<typeof projectionContributionSpecs>[0];
 
