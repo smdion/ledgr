@@ -752,7 +752,7 @@
         "authority": "Ledgr's own rule; plan terms; IRC § 401(a)(17), Notice 2024-80, Notice 2025-67, Notice 2026-66",
         "status": "Verified",
         "tests": "3 test cases worked out by hand pass.",
-        "gaps": "A match cap typed as a whole number reads as a fraction (×100). No match true-up after deferrals stop at the limit. A year whose limits don't key the compensation limit matches on all of pay. The projection grows this year's match (and each profile switch's) as a share of pay, so a later year's match grows with salary, not with the indexed limit: pay already over the limit sees its capped match grow faster than the limit, and pay that passes the limit only in a later year is matched on all of it. A percent deferral itself is still figured on all of pay, above the limit too (LIM-19)"
+        "gaps": "A match cap typed as a whole number reads as a fraction (×100). The match available, and the rate that gets it, stop at the room the person's IRS limit leaves this match group this year, read as a rate of this year's pay (a job started mid-year gets its room over its own checks). With the person's other rows set past the limit, the room can be $0: the match available is then the match. A bonus-check match group whose bonus isn't paid this year reads its room over its salary alone, then counts it on salary and bonus, so the room reads high by up to the bonus's share. No match true-up after deferrals stop at the limit. A year whose limits don't key the compensation limit matches on all of pay. The projection grows this year's match (and each profile switch's) as a share of pay, so a later year's match grows with salary, not with the indexed limit: pay already over the limit sees its capped match grow faster than the limit, and pay that passes the limit only in a later year is matched on all of it. A percent deferral itself is still figured on all of pay, above the limit too (LIM-19)"
       },
       {
         "id": "LIM-19",
@@ -2201,7 +2201,7 @@
         "authority": "Ledgr's own rule (thresholds)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Wash sales not modelled. Balance-only feeds skipped"
+        "gaps": "Wash sales not modelled. Balance-only feeds skipped. A cheaper fund in a taxable account names the gain a sale realizes (value less average cost × shares); its tax is not estimated"
       },
       {
         "id": "HH-17",
