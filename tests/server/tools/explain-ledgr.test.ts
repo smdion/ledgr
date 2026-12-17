@@ -153,6 +153,12 @@ describe("explain_ledgr", () => {
     expect(explainLedgrTool.description).toMatch(/general/i);
   });
 
+  it("sends the privacy page whole, but asks for a short answer from it", () => {
+    expect(explainLedgrTool.description).toMatch(
+      /Topic privacy: [^]*whole page on that\. Answer from the parts the question asks about, in a few points/,
+    );
+  });
+
   it("no longer reads magic queries: a topic decides, the query only searches", () => {
     for (const query of [
       "chat privacy",
