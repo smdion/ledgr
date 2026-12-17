@@ -175,9 +175,14 @@ export const growthRatesSchema = z.object({
     endRate: z.string(),
   }),
   usedBy: z.number().int().min(0),
+  /** Settings' switch: every Simulation centres on these rates (off: on the mix's own). */
+  centreSimulation: z.boolean(),
   revision: z.string(),
 });
 export type GrowthRates = z.infer<typeof growthRatesSchema>;
+
+/** Input of growthRates.setSimulationCentre. */
+export const setSimulationCentreInputSchema = z.object({ on: z.boolean() });
 
 /** Input of growthRates.save: replaces the table; one row at least, so the Fixed-return plan
  *  always has a rate. The server collapses a row that repeats the one before it. */

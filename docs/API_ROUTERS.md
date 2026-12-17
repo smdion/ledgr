@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**429 procedures across 33 routers.**
+**430 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -155,11 +155,12 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `growthRates`
 
-| Procedure           | Kind     | Auth                 | Source            | Description                                                                                                                                                       |
-| ------------------- | -------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `growthRates.get`   | query    | `protectedProcedure` | `growth-model.ts` | The fixed rates: the typed table, or the shipped rule with the active profile's line; the rule's source, and the profiles, whose Fixed-return plans grow at them. |
-| `growthRates.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Empties the table: every Fixed-return plan grows at the shipped rule.                                                                                             |
-| `growthRates.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table every Fixed-return plan grows at; a stale revision is a CONFLICT.                                                                              |
+| Procedure                         | Kind     | Auth                 | Source            | Description                                                                                                                                                        |
+| --------------------------------- | -------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `growthRates.get`                 | query    | `protectedProcedure` | `growth-model.ts` | The fixed rates: the typed table, or the shipped rule with the active profile's line; the rule's source, the profiles, and whether the Simulation centres on them. |
+| `growthRates.reset`               | mutation | `adminProcedure`     | `growth-model.ts` | Empties the table: every Fixed-return plan grows at the shipped rule.                                                                                              |
+| `growthRates.save`                | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table every Fixed-return plan grows at; a stale revision is a CONFLICT.                                                                               |
+| `growthRates.setSimulationCentre` | mutation | `adminProcedure`     | `growth-model.ts` | Turns on or off the centring of every Simulation on the table.                                                                                                     |
 
 ## `historical`
 

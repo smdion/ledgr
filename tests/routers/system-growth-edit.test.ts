@@ -161,6 +161,14 @@ describe("system glide paths and growth rates, on two classes of the household's
     expect(ctx.db.select().from(sqlite.returnRateTable).all()).toHaveLength(0);
   });
 
+  it("the switch that centres the Simulation on the table: off by default, saved on and off", async () => {
+    expect((await ctx.caller.growthRates.get()).centreSimulation).toBe(false);
+    const on = await ctx.caller.growthRates.setSimulationCentre({ on: true });
+    expect(on.centreSimulation).toBe(true);
+    const off = await ctx.caller.growthRates.setSimulationCentre({ on: false });
+    expect(off.centreSimulation).toBe(false);
+  });
+
   it("household-wide writes need admin", async () => {
     const planner = await createTestCaller(
       createViewerSessionWithPermissions(["scenario"]),
@@ -172,6 +180,9 @@ describe("system glide paths and growth rates, on two classes of the household's
       await expect(planner.caller.growthRates.reset({})).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
+      await expect(
+        planner.caller.growthRates.setSimulationCentre({ on: true }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       planner.cleanup();
     }

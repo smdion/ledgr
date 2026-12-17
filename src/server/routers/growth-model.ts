@@ -13,6 +13,7 @@ import {
   saveGrowthRatesInputSchema,
   saveSystemGlidePathInputSchema,
   setGlidePathInputSchema,
+  setSimulationCentreInputSchema,
   useSetAsideInputSchema,
 } from "@/lib/config/growth-model.schema";
 import {
@@ -33,6 +34,7 @@ import {
   resetSystemGlidePath,
   saveGrowthRates,
   saveSystemGlidePath,
+  setSimulationCentre,
 } from "@/server/services/simulation/system-growth-edit";
 import {
   adminProcedure,
@@ -87,12 +89,18 @@ export const systemGlidePathsRouter = createTRPCRouter({
 
 export const growthRatesRouter = createTRPCRouter({
   /** The fixed rates: the typed table, or the shipped rule with the active profile's line; the
-   *  rule's source, and the profiles, whose Fixed-return plans grow at them. */
+   *  rule's source, the profiles, and whether the Simulation centres on them. */
   get: protectedProcedure.query(({ ctx }) => getGrowthRates(ctx.db, ctx.scope)),
   /** Replaces the table every Fixed-return plan grows at; a stale revision is a CONFLICT. */
   save: adminProcedure
     .input(saveGrowthRatesInputSchema)
     .mutation(({ ctx, input }) => saveGrowthRates(ctx.db, ctx.scope, input)),
+  /** Turns on or off the centring of every Simulation on the table. */
+  setSimulationCentre: adminProcedure
+    .input(setSimulationCentreInputSchema)
+    .mutation(({ ctx, input }) =>
+      setSimulationCentre(ctx.db, ctx.scope, input.on),
+    ),
   /** Empties the table: every Fixed-return plan grows at the shipped rule. */
   reset: adminProcedure
     .input(resetGrowthRatesInputSchema)

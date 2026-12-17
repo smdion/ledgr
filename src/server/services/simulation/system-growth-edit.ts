@@ -35,7 +35,10 @@ import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
+import { upsertSetting } from "@/server/data/settings";
+import { SK_SIMULATION_CENTRE_ON_RATE_TABLE } from "@/lib/constants/settings-keys";
 import { readPick } from "./growth-model";
+import { loadHouseholdAssumptions } from "./household-assumptions";
 import {
   activeIdsOf,
   assertActiveClasses,
@@ -221,15 +224,16 @@ async function storedRates(db: DbOrTx) {
 }
 
 /** The fixed rates: the typed table, or while it is empty the shipped rule with the active
- *  profile's line; the rule's source, and the profiles, whose Fixed-return plans grow at it. */
+ *  profile's line; the rule's source, the profiles, and whether the Simulation centres on it. */
 export async function getGrowthRates(
   db: Db,
   scope: RequestScope,
 ): Promise<GrowthRates> {
-  const [rows, picks, profileId] = await Promise.all([
+  const [rows, picks, profileId, assumptions] = await Promise.all([
     storedRates(db),
     profilePicks(db),
     resolveRetirementProfileId(db),
+    loadHouseholdAssumptions(db),
   ]);
   const plan =
     rows.length > 0 || profileId === null
@@ -256,8 +260,19 @@ export async function getGrowthRates(
       endRate: rateText(rule.endRate),
     },
     usedBy: picks.length,
+    centreSimulation: assumptions.centreOnRateTable,
     revision: revisionOf(rows),
   };
+}
+
+/** Turns Settings' switch that centres every Simulation on the table on or off. */
+export async function setSimulationCentre(
+  db: Db,
+  scope: RequestScope,
+  on: boolean,
+) {
+  await upsertSetting(db, SK_SIMULATION_CENTRE_ON_RATE_TABLE, on);
+  return getGrowthRates(db, scope);
 }
 
 /** Replaces the whole table under the return rates' lock; a row that repeats the rate before

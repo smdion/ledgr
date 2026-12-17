@@ -33,6 +33,9 @@ export function GrowthSettings() {
   const resetRates = trpc.growthRates.reset.useMutation({
     onSuccess: afterRates,
   });
+  const centre = trpc.growthRates.setSimulationCentre.useMutation({
+    onSuccess: afterRates,
+  });
   const savePath = trpc.systemGlidePaths.save.useMutation({
     onSuccess: afterPaths,
   });
@@ -45,7 +48,7 @@ export function GrowthSettings() {
   const rates = ratesQuery.data;
   const paths = pathsQuery.data;
   if (!rates || !paths) return null;
-  const writes = [saveRates, resetRates, savePath, resetPath];
+  const writes = [saveRates, resetRates, centre, savePath, resetPath];
   const failed = writes.find((w) => w.error)?.error;
   const revisionOf = (key: (typeof paths)[number]["key"]) =>
     paths.find((p) => p.key === key)?.revision;
@@ -68,6 +71,7 @@ export function GrowthSettings() {
         onResetRates={() =>
           resetRates.mutate({ expectedRevision: rates.revision })
         }
+        onCentreSimulation={(on) => centre.mutate({ on })}
         onSaveGlidePath={(key, rows) =>
           savePath.mutateAsync({
             key,

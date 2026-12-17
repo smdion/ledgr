@@ -2,8 +2,13 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { GlidePathMixEditor } from "@/components/growth/glide-path-mix-editor";
 import { GrowthRatesSettings } from "@/components/growth/growth-rates-settings";
+import { GrowthSettingsSection } from "@/components/growth/growth-settings-section";
 import { mixDraft, mixDraftRows } from "@/components/growth/growth-draft";
 import type { GrowthRates } from "@/lib/config/growth-model.schema";
+
+vi.mock("@/components/ui/help-tip", () => ({
+  HelpTip: ({ text }: { text: string }) => <span>{text}</span>,
+}));
 
 const assetClasses = [
   { id: 1, name: "Stocks", isActive: true },
@@ -158,6 +163,7 @@ describe("GrowthRatesSettings", () => {
       endRate: "0.055000",
     },
     usedBy: 2,
+    centreSimulation: false,
     revision: "r",
   };
   const renderWith = (rates: GrowthRates, editable = true) => {
@@ -262,5 +268,32 @@ describe("GrowthRatesSettings", () => {
   it("with no retirement age, says where to set one", () => {
     renderWith({ ...onRule, line: [], retirementAge: null });
     expect(screen.getByText(/Set a retirement age/)).toBeTruthy();
+  });
+
+  it("beside the table, the switch that centres the Simulation: an admin's, off while a write is pending", () => {
+    const onCentreSimulation = vi.fn();
+    const section = (admin: boolean, pending: boolean) => (
+      <GrowthSettingsSection
+        rates={onRule}
+        glidePaths={[]}
+        admin={admin}
+        pending={pending}
+        onSaveRates={() => Promise.resolve()}
+        onResetRates={vi.fn()}
+        onCentreSimulation={onCentreSimulation}
+        onSaveGlidePath={vi.fn()}
+        onResetGlidePath={vi.fn()}
+      />
+    );
+    const view = render(section(true, false));
+    const name = { name: "Centre the Simulation on my rate table" };
+    const toggle = screen.getByRole("switch", name);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(toggle);
+    expect(onCentreSimulation).toHaveBeenCalledWith(true);
+    view.rerender(section(false, false));
+    expect(screen.getByRole("switch", name)).toBeDisabled();
+    view.rerender(section(true, true));
+    expect(screen.getByRole("switch", name)).toBeDisabled();
   });
 });
