@@ -1,7 +1,4 @@
-import type {
-  GrowthRates,
-  ProfileGrowthModel,
-} from "@/lib/config/growth-model.schema";
+import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 
 /** A fraction as percent text at the column's 6 decimals (0.333333 is "33.3333"). */
 function fractionToPercentText(fraction: number): string {
@@ -17,7 +14,6 @@ function percentTextToFraction(text: string): number | null {
 }
 
 type Rows = ProfileGrowthModel["rows"];
-type RateRows = GrowthRates["line"];
 
 /** A mix editor's rows: each class's share as typed whole-percent text. */
 export type MixDraft = { age: number; cells: Record<number, string> }[];
@@ -27,14 +23,6 @@ export type MixSaveRows = {
   age: number;
   allocations: { assetClassId: number; share: number }[];
 }[];
-
-/** A rate editor's rows: age and percent as typed text. */
-export type RateDraft = { id: number; age: string; percent: string }[];
-
-/** The next free row id of a rate editor. */
-export function nextRateId(draft: RateDraft): number {
-  return Math.max(-1, ...draft.map((d) => d.id)) + 1;
-}
 
 /** The stored mix as editor rows. A class a row doesn't name starts at 0 only when the row's
  *  named shares already add up to 100%; otherwise it starts empty, never a guessed 0. */
@@ -81,31 +69,4 @@ export function mixDraftRows(
     out.push({ age: row.age, allocations });
   }
   return { rows: out };
-}
-
-/** The stored rates as editor rows, percent as typed text. */
-export function rateDraft(rows: RateRows): RateDraft {
-  return rows.map((r, id) => ({
-    id,
-    age: String(r.age),
-    percent: fractionToPercentText(Number(r.rate)),
-  }));
-}
-
-/** The editor's rates as a save's rows, or the first problem in words. A cleared age or
- *  rate is a problem, not 0. */
-export function rateDraftRows(
-  draft: RateDraft,
-): { rows: { age: number; rate: string }[] } | { problem: string } {
-  const rows: { age: number; rate: string }[] = [];
-  for (const row of draft) {
-    const age = row.age.trim() === "" ? NaN : Number(row.age);
-    const rate = percentTextToFraction(row.percent);
-    if (isNaN(age)) return { problem: "Fill in every age." };
-    if (!Number.isInteger(age))
-      return { problem: `Age ${row.age}: use a whole number of years.` };
-    if (rate === null) return { problem: `Age ${age}: fill in the rate.` };
-    rows.push({ age, rate: String(rate) });
-  }
-  return { rows };
 }
