@@ -186,7 +186,7 @@ function ContributionsCard({
           text={
             isPersonFiltered
               ? `The paycheck/contributions settings that pay ${personFilterName}'s own accounts, whoever set them up; joint accounts show with no person chosen. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded.`
-              : "Based on your paycheck/contributions settings. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded."
+              : "Based on your paycheck/contributions settings; active accounts with no contributions are listed too. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded."
           }
         />
       </h5>
