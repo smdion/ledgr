@@ -3,7 +3,7 @@
 /** The Profile settings band: the active-profile picker, the shared padlock, and chips that write
  *  straight to the profile's writable columns (no draft, no Save). Non-admins see it locked. */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -42,7 +42,14 @@ type Props = {
   /** Make another profile the active one (admin only — same as the header). */
   onActivate: (id: number) => void;
   admin: boolean;
+  /** More chips, before the Social Security chip, in the band's chip styles. */
+  children?: ReactNode;
 };
+
+/** The band's chip styles, for its own chips and the ones a page adds. */
+export const chipCls =
+  "inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-primary/60 px-2 py-1 text-caption";
+export const labelCls = "text-faint";
 
 export function AssumptionsBand({
   settings,
@@ -51,6 +58,7 @@ export function AssumptionsBand({
   activeProfileId,
   onActivate,
   admin,
+  children,
 }: Props) {
   const utils = trpc.useUtils();
   const [locked, toggleLock] = useEditLock(EDIT_LOCK_KEYS.profileEditLocked);
@@ -81,10 +89,6 @@ export function AssumptionsBand({
   const profileId = settings.profileId;
   const { spendingRule } = runningStrategyConfig(settings.withdrawalStrategy);
   const isMultiPerson = perPersonSettings && perPersonSettings.length > 1;
-
-  const chipCls =
-    "inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-primary/60 px-2 py-1 text-caption";
-  const labelCls = "text-faint";
 
   return (
     <div className="bg-surface-primary/40 mb-3 rounded-lg border px-3 py-2 print:hidden">
@@ -121,39 +125,21 @@ export function AssumptionsBand({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {/* Retirement age(s) */}
-        {isMultiPerson ? (
-          perPersonSettings!.map((ps) => (
-            <span key={ps.personId} className={chipCls}>
-              <span className={labelCls}>{ps.name}</span>
-              <InlineEdit
-                value={String(ps.retirementAge)}
-                onSave={(v) => {
-                  const n = parseInt(v, 10);
-                  if (isNaN(n)) return;
-                  upsertPerson.mutate({
-                    profileId,
-                    personId: ps.personId,
-                    retirementAge: n,
-                  });
-                }}
-                type="number"
-                className="text-caption"
-                isEditable={editable}
-              />
-            </span>
-          ))
-        ) : (
-          <span className={chipCls}>
-            <span className={labelCls}>Retire</span>
+        {/* Retirement age(s): each person's, or one "Retire" chip */}
+        {(isMultiPerson
+          ? perPersonSettings!
+          : [{ ...settings, name: "Retire" }]
+        ).map((ps) => (
+          <span key={ps.personId} className={chipCls}>
+            <span className={labelCls}>{ps.name}</span>
             <InlineEdit
-              value={String(settings.retirementAge)}
+              value={String(ps.retirementAge)}
               onSave={(v) => {
                 const n = parseInt(v, 10);
                 if (isNaN(n)) return;
                 upsertPerson.mutate({
                   profileId,
-                  personId: settings.personId,
+                  personId: ps.personId,
                   retirementAge: n,
                 });
               }}
@@ -162,7 +148,7 @@ export function AssumptionsBand({
               isEditable={editable}
             />
           </span>
-        )}
+        ))}
 
         <span className={chipCls}>
           <span className={labelCls}>
@@ -263,6 +249,7 @@ export function AssumptionsBand({
           )}
         </span>
 
+        {children}
         {Number(settings.socialSecurityMonthly) > 0 ||
         perPersonSettings?.some((p) => Number(p.socialSecurityMonthly) > 0) ? (
           <button

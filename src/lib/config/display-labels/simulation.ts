@@ -73,6 +73,15 @@ export const GROWTH_CHOICE_LABELS: Record<GrowthChoice, string> = {
   mix: "From your glide path",
 };
 
+/** The Profile settings band's read-only glide path and growth chips, and where they are set. */
+export const GROWTH_CHIP_LABELS = {
+  glidePath: "Glide path",
+  growth: "Growth",
+  noRateNow: "no growth rate at your age",
+  rateNow: (rate: number) => `${formatPercent(rate, 1)} now`,
+  setIn: "Set in your Retirement profile on the Profiles page",
+} as const;
+
 /** Under Guardrails "Initial Withdrawal Rate" shows the range the runs anchored on (rates are
  *  fractions), in place of the setting no strategy reads. */
 export const anchorRateRow = (range: { p25: number; p75: number }) => ({

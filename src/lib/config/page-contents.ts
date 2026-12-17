@@ -163,7 +163,6 @@ export const PAGE_CONTENTS = [
       "Nest Egg at Retirement",
       "End Balance",
       "Lifetime Income Stability",
-      "Growth and glide path",
       "Simulation Assumptions",
       "Withdrawal Strategy Comparison",
       "Projection health",

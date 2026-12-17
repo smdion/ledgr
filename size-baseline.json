@@ -197,7 +197,7 @@
     "src/components/retirement-projection/use-projection-queries.ts": 752,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 287,
-    "src/components/retirement/assumptions-band.tsx": 359,
+    "src/components/retirement/assumptions-band.tsx": 346,
     "src/components/retirement/sections/taxes.tsx": 404,
     "src/components/savings/api-sync-section.tsx": 581,
     "src/components/savings/contribution-grid.tsx": 469,
@@ -775,7 +775,7 @@
       "WithdrawalComparisonCard": 241
     },
     "src/components/retirement/assumptions-band.tsx": {
-      "AssumptionsBand": 313
+      "AssumptionsBand": 293
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 162

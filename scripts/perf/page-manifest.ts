@@ -250,7 +250,6 @@ export const PAGES: ManifestPage[] = [
       call("contribution.computeSummary", active),
       call("contribution.computeHighIncomeLine"),
       call("growthModel.get", growthModel),
-      call("growthModel.getSetAside"),
     ],
     notOnLoad: {
       "projection.computeStrategyComparison": ON_DEMAND,
