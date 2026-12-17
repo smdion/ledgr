@@ -6,7 +6,7 @@ import { FocusLink } from "@/components/ui/focus-link";
 import { focusHref } from "@/lib/config/focus-topics";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { SIMULATION_TONE_CLASS } from "@/lib/config/simulation-tones";
-import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 type PlanVerdict = RouterOutputs["projection"]["readings"]["getPlanVerdict"];
 

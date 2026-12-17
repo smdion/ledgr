@@ -7,7 +7,7 @@ import { zDecimal } from "@/lib/utils/zod-fields";
 import {
   missingRaiseRateNote,
   missingSocialSecurityNote,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { fullRetirementStartAge } from "@/lib/config/social-security";
 import type * as schema from "@/lib/db/schema";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";

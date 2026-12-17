@@ -38,7 +38,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
-import { pastTypedBudgetNote } from "@/lib/config/display-labels";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
 
 // The test reads the database handles only, so it needs no routers.
 const createTestCaller = createTestCallerFor({});

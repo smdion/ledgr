@@ -3,7 +3,7 @@
  * fallback) for the current inputs, baseline scenario and Advanced tax mode; other scenarios
  * pair different results with baseline assumption text, so they're not offered.
  */
-import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 export type ReportGateFailure =
   | "not-baseline-scenario"

@@ -4,7 +4,7 @@ import {
   coastFireBaselineOnly,
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import type { RouterOutputs } from "@/lib/trpc";
 

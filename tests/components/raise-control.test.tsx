@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
 import { simulationSpendingRaise } from "@/components/retirement-projection/simulation/simulation-raise";
-import { inflationRangeText } from "@/lib/config/display-labels";
+import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
 import { makeSettings } from "./fixtures/retirement-settings";
 
 vi.mock("@/components/ui/help-tip", () => ({

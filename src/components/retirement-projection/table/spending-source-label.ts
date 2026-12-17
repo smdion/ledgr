@@ -4,7 +4,7 @@ import type { ProjectionState } from "../projection-table-types";
 import {
   RATE_SPENDING_SOURCE_LABEL,
   carriedSpendingSourceLabel,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 
 /** The rate, the year a carried figure was typed for, the year's set figure (with its note
  *  when typed for this year), else the budget profile and column; none without a profile. */

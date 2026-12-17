@@ -9,7 +9,7 @@ import {
 import {
   missingRaiseRateNote,
   missingSocialSecurityNote,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 
 // An invented household: profile 1 is active, profile 2 is another one.

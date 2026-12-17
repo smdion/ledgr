@@ -3,7 +3,7 @@ import {
   type ShownValue,
 } from "@/components/charts/chart-summary";
 import { formatCurrency } from "@/lib/utils/format";
-import { YEAR_READING_LABELS } from "@/lib/config/display-labels";
+import { YEAR_READING_LABELS } from "@/lib/config/display-labels/retirement-projection";
 
 /** The last year's balances, Simulation median and income, named as the chart names them. */
 export function balanceSummary(

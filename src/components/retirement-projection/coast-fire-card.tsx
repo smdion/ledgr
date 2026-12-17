@@ -11,7 +11,7 @@ import {
 import {
   COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import {
   COAST_FIRE_RUN_LABELS,
   COAST_FIRE_UNREACHABLE_WHY,

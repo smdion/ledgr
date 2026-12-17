@@ -17,8 +17,8 @@ import {
 import {
   PERF_CATEGORY_PORTFOLIO,
   PERF_CATEGORY_RETIREMENT,
-  PROJECTED_RETIREMENT_BROKERAGE_LABEL,
 } from "../../config/display-labels";
+import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "../../config/display-labels/retirement-projection";
 import {
   SPLIT_TAX_TYPES,
   taxTypeOnSide,

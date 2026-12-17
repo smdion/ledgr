@@ -1,7 +1,10 @@
 /** The year reading: one calendar year of the plan as the Retirement page chart's year box shows
  *  it, the fixed-return plan beside the Simulation, in today's and that year's dollars. */
 import { z } from "zod/v4";
-import { RAISE_RATE_NOT_SET, RAISE_WORDS } from "@/lib/config/display-labels";
+import {
+  RAISE_RATE_NOT_SET,
+  RAISE_WORDS,
+} from "@/lib/config/display-labels/retirement-projection";
 import type {
   Dollars,
   Missing,

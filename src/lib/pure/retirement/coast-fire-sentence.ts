@@ -3,7 +3,7 @@
 import {
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
 import type { CoastFireHeadline } from "./coast-fire-headline";
 

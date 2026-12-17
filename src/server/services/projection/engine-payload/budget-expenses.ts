@@ -12,7 +12,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import {
   GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
   pastTypedBudgetNote,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import type { RetirementData } from "./load";
 

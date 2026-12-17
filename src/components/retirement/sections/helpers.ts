@@ -3,7 +3,7 @@ import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
 import {
   RAISE_RATE_NOT_SET,
   SOCIAL_SECURITY_NOT_SET,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildSettingsPatch } from "./settings-patch";
 import type { Settings, UpsertSettingsInput } from "./types";

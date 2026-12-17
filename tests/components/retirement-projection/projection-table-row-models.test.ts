@@ -60,7 +60,7 @@ import {
   withdrawalShown,
   withdrawnShown,
 } from "@/components/retirement-projection/table/withdrawal-total.model";
-import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
+import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { totalWithdrawalTooltip } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
 import { spendingSourceLabel } from "@/components/retirement-projection/table/spending-source-label";
 import { annAndBo, people } from "../projection-household";

@@ -5,9 +5,9 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   lostMoneyText,
   RAISE_WORDS,
-  UNMET_PART_LINE,
   YEAR_READING_LABELS as L,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
+import { UNMET_PART_LINE } from "@/lib/config/display-labels";
 import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import { salaryRaisesLabel } from "@/lib/pure/household/raise-rates";
 import type { YearRate, YearReading } from "@/lib/pure/retirement/year-reading";

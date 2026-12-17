@@ -2,7 +2,7 @@
  * The plan's salary raise: one rate, or each person's when they differ (salaries grow at each
  * person's own rate), and its label. None stored reads "Not set".
  */
-import { RAISE_RATE_NOT_SET } from "@/lib/config/display-labels";
+import { RAISE_RATE_NOT_SET } from "@/lib/config/display-labels/retirement-projection";
 import { formatPercent } from "@/lib/utils/format";
 
 type RaisePeople = ReadonlyArray<{

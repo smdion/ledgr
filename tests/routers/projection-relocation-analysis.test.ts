@@ -28,7 +28,7 @@ import { salaryEntry } from "../helpers/salary-entry";
 import { noGrowthRateToday } from "../helpers/db-harness";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { missingRaiseRateNote } from "@/lib/config/display-labels";
+import { missingRaiseRateNote } from "@/lib/config/display-labels/retirement-projection";
 import { projectionRouter } from "@/server/routers/projection";
 
 const createTestCaller = createTestCallerFor({

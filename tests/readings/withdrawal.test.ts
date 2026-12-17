@@ -5,7 +5,7 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build minimal engine rows without every unrelated field */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
 import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import {

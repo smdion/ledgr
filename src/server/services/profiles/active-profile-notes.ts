@@ -1,5 +1,5 @@
 /** Notes for a run that reads a saved pick under no id of its own and can't use that pick. */
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { SK_RETIREMENT_SNAPSHOT_ID } from "@/lib/constants/settings-keys";
 import { isUnreadableRowId } from "@/lib/utils/stored-integer";
 import { activeProfileNotes } from "@/server/data/active-profile";

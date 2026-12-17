@@ -2,7 +2,7 @@
 
 import { FocusLink } from "@/components/ui/focus-link";
 import { HelpTip } from "@/components/ui/help-tip";
-import { BRIDGE_SOURCE_LABELS } from "@/lib/config/display-labels";
+import { BRIDGE_SOURCE_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import {
   retirementBridge,
   type BridgeYear,

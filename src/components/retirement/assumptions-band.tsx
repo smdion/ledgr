@@ -29,7 +29,7 @@ import {
   PROFILE_SETTINGS_TITLE,
   RAISE_WORDS,
   SOCIAL_SECURITY_NOT_SET,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import type {
   Settings,

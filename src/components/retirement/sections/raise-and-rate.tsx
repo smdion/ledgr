@@ -9,7 +9,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
-import { spendingRaiseHelp } from "@/lib/config/display-labels";
+import { spendingRaiseHelp } from "@/lib/config/display-labels/retirement-projection";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
 import { buildPercentPatch, decimalToWhole } from "./helpers";

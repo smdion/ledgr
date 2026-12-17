@@ -12,7 +12,7 @@ import { readingTool } from "@/server/tools/reading-tools";
 import {
   RETIRED_PLAN_FAILS,
   RETIRED_PLAN_HOLDS,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import {
   coastFireReadingOf,
   type CoastFireReading,

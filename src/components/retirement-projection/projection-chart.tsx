@@ -7,7 +7,8 @@ import {
   CHART_COLORS,
   chartLinePalette,
 } from "@/lib/utils/colors";
-import { taxTypeLabel, YEAR_READING_LABELS } from "@/lib/config/display-labels";
+import { taxTypeLabel } from "@/lib/config/display-labels";
+import { YEAR_READING_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_BAND_NAMES } from "@/lib/config/display-labels/simulation-runs";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { compactCurrency } from "@/lib/utils/format";
@@ -59,8 +60,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     ...chartLinePalette(useTheme().resolvedTheme === "dark"),
   };
   const [focus, setFocus] = useState<Example.Run | null>(null);
-  // Check `state.result` before destructuring: TS only narrows
-  // engineSettings (defined whenever result is) through the object.
+  // Check `state.result` before destructuring: TS narrows engineSettings only through the object.
   if (!state.result) return null;
 
   const {

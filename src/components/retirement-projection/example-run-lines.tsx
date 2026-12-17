@@ -2,7 +2,7 @@
 import { Line } from "recharts";
 import { Button } from "@/components/ui/button";
 import type { chartLinePalette } from "@/lib/utils/colors";
-import { YEAR_READING_LABELS } from "@/lib/config/display-labels";
+import { YEAR_READING_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import type { ExampleRuns } from "@/lib/pure/simulation/example-runs";
 
 export type Run = keyof ExampleRuns;

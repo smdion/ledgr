@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { coastFireSentence } from "@/lib/pure/retirement/coast-fire-sentence";
-import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels/retirement-projection";
 import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
 
 const stopLabel = (age: number) => `2031 (Alex, ${age})`;

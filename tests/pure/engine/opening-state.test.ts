@@ -25,7 +25,7 @@ import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-labels";
+import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-labels/retirement-projection";
 import { buildCategoryRecord, zeroBalance } from "@/lib/config/account-types";
 
 /** No lump sums or other flows reach a slice the parts don't cover. */

@@ -3,7 +3,7 @@
  * page's view (retirement money only), in today's and nominal dollars, beside the cached
  * Simulation run. The chat words it; `yearReadingsOf` builds each dollar view.
  */
-import { YEAR_READING_NOT_RUN } from "@/lib/config/display-labels";
+import { YEAR_READING_NOT_RUN } from "@/lib/config/display-labels/retirement-projection";
 import {
   RETIREMENT_PAGE_BAND,
   RETIREMENT_PAGE_PARENT,

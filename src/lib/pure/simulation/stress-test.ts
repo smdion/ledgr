@@ -8,7 +8,7 @@ import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import {
   STRESS_SCENARIO_DESCRIPTIONS,
   STRESS_SCENARIO_LABELS,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import type {
   GrowthAboveShipped,
   ReturnBand,

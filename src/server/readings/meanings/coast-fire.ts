@@ -1,6 +1,6 @@
 /** What each figure of the chat's Coast FIRE tool means, in the Retirement
  *  page's words. */
-import { THE_FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
+import { THE_FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import type { Meaning } from "@/server/tools/figures";
 

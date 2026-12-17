@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 /** Which runs a settings group feeds: the fixed-return plan, alone or with the Simulation, or
  *  the Simulation alone. */

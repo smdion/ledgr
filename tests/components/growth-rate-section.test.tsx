@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { GlidePathSection } from "@/components/retirement/sections/glide-path";
-import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text: string }) => <span>{text}</span>,

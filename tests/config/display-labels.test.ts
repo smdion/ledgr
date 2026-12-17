@@ -5,11 +5,7 @@
  * still-needed label (savings).
  */
 import { describe, it, expect } from "vitest";
-import {
-  unresolvedLumpSumNote,
-  wealthScoreTier,
-  withHsaCoverage,
-} from "@/lib/config/display-labels";
+import { wealthScoreTier, withHsaCoverage } from "@/lib/config/display-labels";
 import {
   BLENDED_RETURN_TILE,
   blendedReturnRow,
@@ -20,6 +16,7 @@ import {
 import {
   glidePathStocksText,
   SIMULATION_PRESET_LABELS,
+  unresolvedLumpSumNote,
 } from "@/lib/config/display-labels/retirement-projection";
 import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";

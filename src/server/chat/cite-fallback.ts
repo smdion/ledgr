@@ -1,6 +1,6 @@
 /** The chat's fixed answer when a regenerated answer fails the check too: Ledgr's own page
  *  sentences and figures, each written by the same renderer as a cited answer. */
-import { ANSWER_NAMES } from "@/lib/config/display-labels";
+import { ANSWER_NAMES } from "@/lib/config/display-labels/retirement-projection";
 import { FIGURE_TOKEN } from "@/server/readings/envelope";
 import {
   newMentioned,

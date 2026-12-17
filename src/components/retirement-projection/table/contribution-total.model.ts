@@ -14,7 +14,7 @@ import {
   type SavingsRateShown,
 } from "./projection-table-accum-row.model";
 import { safeDivide } from "@/lib/utils/math";
-import { ownContributionLabel } from "@/lib/config/display-labels";
+import { ownContributionLabel } from "@/lib/config/display-labels/retirement-projection";
 import { getAccountTypeConfig } from "@/lib/config/account-types";
 import { ownSaving } from "@/lib/pure/retirement/own-saving";
 

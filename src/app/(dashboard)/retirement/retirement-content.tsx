@@ -46,7 +46,7 @@ import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 
 /** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {

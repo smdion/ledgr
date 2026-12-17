@@ -3,7 +3,7 @@
 import {
   FIXED_RETURN_PLAN,
   FIXED_RETURN_RATE_NOTE,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 
 /** The Retirement page's projection views. */
 export type ProjectionView =

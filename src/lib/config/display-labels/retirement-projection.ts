@@ -1,5 +1,5 @@
-// Retirement projection labels: the projected brokerage, the table's notes (unmet need,
-// household draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
+// Retirement projection labels: the projected brokerage, the table's notes (household
+// draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
 // contribution line, the bridge's sources, an unmatched lump sum and the Simulation's figures.
 import {
   DEFAULT_SIMULATION_INFLATION_RISK,
@@ -59,16 +59,6 @@ export const SIMULATION_METHOD_FIGURES = {
  *  household has no Retirement brokerage (engine/opening-state.ts). */
 export const PROJECTED_RETIREMENT_BROKERAGE_LABEL =
   "Retirement brokerage (projected)";
-
-/** Each unmet-need part's noun and tooltip line: they overlap, never added. */
-export const UNMET_PART_LABEL = {
-  penaltyAvoided: "penalty-locked money",
-  nonRetirement: "Portfolio money",
-} as const;
-export const UNMET_PART_LINE = {
-  penaltyAvoided: `· ${UNMET_PART_LABEL.penaltyAvoided} could cover`,
-  nonRetirement: `· ${UNMET_PART_LABEL.nonRetirement} could cover`,
-} as const;
 
 /** The household facts a retirement year's withdrawal total names beside
  *  one person's draws under a person filter. */

@@ -3,7 +3,7 @@
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
 import { ReturnSamplingText } from "./return-sampling-text";
-import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
 const { presets } = SIMULATION_METHOD_FIGURES;
 
 export function MethodologyContent() {

@@ -3,7 +3,7 @@ import {
   RAISE_WORDS,
   spendingRaiseHelp,
   spendingRaiseText,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import { AssumptionRow } from "./assumption-row";
 
 type RaiseInputs = {

@@ -8,7 +8,7 @@ import {
 import {
   GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
   pastTypedBudgetNote,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 
 // The lines' own amounts, recording which items were resolved.
 const resolveLinked = vi.hoisted(() =>

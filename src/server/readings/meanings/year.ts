@@ -2,9 +2,9 @@
  *  box. */
 import {
   LOST_MONEY_LABEL,
-  UNMET_PART_LABEL,
   YEAR_READING_LABELS as L,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
+import { UNMET_PART_LABEL } from "@/lib/config/display-labels";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 import type { Meaning } from "@/server/tools/figures";

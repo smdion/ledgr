@@ -1,6 +1,9 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Button } from "@/components/ui/button";
-import { raiseSettingText, RAISE_WORDS } from "@/lib/config/display-labels";
+import {
+  raiseSettingText,
+  RAISE_WORDS,
+} from "@/lib/config/display-labels/retirement-projection";
 import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
 import type { Settings, UpsertSettingsMutation } from "./types";

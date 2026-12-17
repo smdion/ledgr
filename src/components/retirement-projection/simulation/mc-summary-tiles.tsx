@@ -5,7 +5,7 @@ import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionState } from "../projection-table-types";
-import { inflationRangeText } from "@/lib/config/display-labels";
+import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
 import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import { simulationSpread } from "./simulation-raise";

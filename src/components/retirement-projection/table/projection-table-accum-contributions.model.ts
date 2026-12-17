@@ -18,7 +18,7 @@ import {
   specFrac,
 } from "./projection-columns";
 import { safeDivide, sumBy } from "@/lib/utils/math";
-import { ownContributionLabel } from "@/lib/config/display-labels";
+import { ownContributionLabel } from "@/lib/config/display-labels/retirement-projection";
 import { specsShown } from "./parts-shown.model";
 import { annualShown } from "./contribution-total.model";
 

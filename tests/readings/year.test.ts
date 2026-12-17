@@ -5,7 +5,7 @@
  */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { yearDetailReadingOf } from "@/lib/pure/retirement/year-detail-reading";
 import type { Envelope } from "@/server/readings/envelope";
 import { readingTool } from "@/server/tools/reading-tools";

@@ -1,6 +1,6 @@
 /** The toolbar's lenses: compare basis, fixed-return bars, income and confidence band. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { CHART_LENSES } from "@/lib/config/display-labels";
+import { CHART_LENSES } from "@/lib/config/display-labels/retirement-projection";
 import {
   SIMULATION_BANDS,
   SIMULATION_BAND_ORDER,
