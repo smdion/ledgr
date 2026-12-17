@@ -101,12 +101,14 @@ describe("preUpgradeBackupTables (PostgreSQL's pre-upgrade backup)", () => {
     expect(preUpgradeBackupTables(new Set())).toEqual(
       expect.arrayContaining([...VERSION_TABLE_NAMES]),
     );
+    // One drop a converter declares, one a plain-SQL tag declares.
     const withDropped = preUpgradeBackupTables(
-      new Set(["retirement_budget_overrides"]),
+      new Set(["retirement_budget_overrides", "mc_preset_return_overrides"]),
     );
     expect(withDropped).toEqual(
       expect.arrayContaining([...VERSION_TABLE_NAMES]),
     );
     expect(withDropped).toContain("retirement_budget_overrides");
+    expect(withDropped).toContain("mc_preset_return_overrides");
   });
 });

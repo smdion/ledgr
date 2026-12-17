@@ -2820,14 +2820,7 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .values({
       key: "default",
       label: "Moderate",
-      description: "Moderate glide path for testing",
-      returnMultiplier: "1.0",
-      volMultiplier: "1.0",
-      inflationMean: "0.025",
-      inflationStdDev: "0.012",
       defaultTrials: 1000,
-      returnClampMin: "-0.5",
-      returnClampMax: "1.0",
       sortOrder: 0,
       isActive: true,
     })

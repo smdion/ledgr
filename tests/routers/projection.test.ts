@@ -46,14 +46,7 @@ describe("projection router — updateClampBounds", () => {
         .values({
           key: "custom",
           label: "Custom",
-          description: "Custom preset",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
           defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
           sortOrder: 99,
           isActive: true,
         })

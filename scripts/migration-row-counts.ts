@@ -19,7 +19,10 @@ import {
   MIGRATION_CONVERTERS,
   tagConverters,
 } from "../src/lib/db/migrate/migration-converters";
-import { SQL_TAG_ROW_COUNTS } from "../src/lib/db/migrate/sql-row-counts";
+import {
+  SQL_TAG_ROW_COUNTS,
+  tagRowCounts,
+} from "../src/lib/db/migrate/sql-row-counts";
 
 /** `folder`'s journal tags whose file hash `recorded` lacks, in order. */
 export function pendingTags(
@@ -47,11 +50,7 @@ export function rowCountAllowances(
 ): string[] {
   const allowed = new Set<string>();
   for (const tag of pendingTags(folder, recorded)) {
-    const declared = [
-      ...tagConverters(tag, converters).map((c) => c.rowCounts),
-      sqlRowCounts[tag],
-    ];
-    for (const rowCounts of declared)
+    for (const rowCounts of tagRowCounts(tag, converters, sqlRowCounts))
       for (const [way, line] of [
         ["grows", "grows"],
         ["shrinks", "shrinks"],

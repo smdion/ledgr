@@ -44,9 +44,7 @@ describe("set-aside glide paths and notes", () => {
     stocks = assetClass("Merge Stocks");
     bonds = assetClass("Merge Bonds");
     for (const key of ["aggressive", "default", "conservative"])
-      db.insert(sqlite.simulationPresets)
-        .values({ key, label: key, description: key })
-        .run();
+      db.insert(sqlite.simulationPresets).values({ key, label: key }).run();
     profileId = db
       .insert(sqlite.retirementProfiles)
       .values({ name: "Merge A" })

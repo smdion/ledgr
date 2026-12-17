@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**85 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**84 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0042_v0113_asset_class_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0043_v0113_drop_preset_tweaks`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -53,6 +53,7 @@
 | 0040 | v0113_filing_status                    | yes        | yes    |
 | 0041 | v0113_more_stocks_mix                  | yes        | yes    |
 | 0042 | v0113_asset_class_source               | yes        | yes    |
+| 0043 | v0113_drop_preset_tweaks               | yes        | yes    |
 
 ## Relations
 
@@ -421,24 +422,11 @@ erDiagram
     integer asset_class_id FK
     numeric_12_6 allocation
   }
-  mc_preset_return_overrides {
-    serial id PK
-    integer preset_id FK
-    integer asset_class_id FK
-    numeric_12_6 mean_return
-  }
   mc_presets {
     serial id PK
     text key UK
     text label
-    text description
-    numeric_12_6 return_multiplier
-    numeric_12_6 vol_multiplier
-    numeric_12_6 inflation_mean
-    numeric_12_6 inflation_std_dev
     integer default_trials
-    numeric_12_6 return_clamp_min
-    numeric_12_6 return_clamp_max
     integer sort_order
     boolean is_active
   }
@@ -1020,8 +1008,6 @@ erDiagram
   jobs }o--|| people : "person_id"
   mc_preset_glide_paths }o--|| mc_presets : "preset_id"
   mc_preset_glide_paths }o--|| asset_class_params : "asset_class_id"
-  mc_preset_return_overrides }o--|| mc_presets : "preset_id"
-  mc_preset_return_overrides }o--|| asset_class_params : "asset_class_id"
   mortgage_extra_payments }o--|| mortgage_loans : "loan_id"
   mortgage_loans }o--o| mortgage_loans : "refinanced_from_id"
   mortgage_what_if_scenarios }o--o| mortgage_loans : "loan_id"
@@ -1602,34 +1588,16 @@ erDiagram
 
 - Unique: (preset_id, age, asset_class_id)
 
-### mc_preset_return_overrides
-
-| Column         | Type           | Not null | Default | Notes                                          |
-| -------------- | -------------- | -------- | ------- | ---------------------------------------------- |
-| id             | serial         | yes      |         | PK                                             |
-| preset_id      | integer        | yes      |         | FK → mc_presets.id (on delete cascade)         |
-| asset_class_id | integer        | yes      |         | FK → asset_class_params.id (on delete cascade) |
-| mean_return    | numeric(12, 6) | yes      |         |                                                |
-
-- Unique: (preset_id, asset_class_id)
-
 ### mc_presets
 
-| Column            | Type           | Not null | Default       | Notes  |
-| ----------------- | -------------- | -------- | ------------- | ------ |
-| id                | serial         | yes      |               | PK     |
-| key               | text           | yes      |               | unique |
-| label             | text           | yes      |               |        |
-| description       | text           | yes      |               |        |
-| return_multiplier | numeric(12, 6) | yes      | `'1.000000'`  |        |
-| vol_multiplier    | numeric(12, 6) | yes      | `'1.000000'`  |        |
-| inflation_mean    | numeric(12, 6) | yes      | `'0.025000'`  |        |
-| inflation_std_dev | numeric(12, 6) | yes      | `'0.012000'`  |        |
-| default_trials    | integer        | yes      | `5000`        |        |
-| return_clamp_min  | numeric(12, 6) | yes      | `'-0.500000'` |        |
-| return_clamp_max  | numeric(12, 6) | yes      | `'1.000000'`  |        |
-| sort_order        | integer        | yes      | `0`           |        |
-| is_active         | boolean        | yes      | `true`        |        |
+| Column         | Type    | Not null | Default | Notes  |
+| -------------- | ------- | -------- | ------- | ------ |
+| id             | serial  | yes      |         | PK     |
+| key            | text    | yes      |         | unique |
+| label          | text    | yes      |         |        |
+| default_trials | integer | yes      | `5000`  |        |
+| sort_order     | integer | yes      | `0`     |        |
+| is_active      | boolean | yes      | `true`  |        |
 
 ### mc_user_presets
 

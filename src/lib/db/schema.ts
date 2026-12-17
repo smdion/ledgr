@@ -106,8 +106,6 @@ export const glidePathAllocations = active.glidePathAllocations;
 export const simulationPresets = active.simulationPresets;
 export const simulationPresetGlidePaths = active.simulationPresetGlidePaths;
 export const retirementProfileGlidePaths = active.retirementProfileGlidePaths;
-export const simulationPresetReturnOverrides =
-  active.simulationPresetReturnOverrides;
 export const simulationUserPresets = active.simulationUserPresets;
 export const contributionProfiles = active.contributionProfiles;
 export const salaryProfiles = active.salaryProfiles;

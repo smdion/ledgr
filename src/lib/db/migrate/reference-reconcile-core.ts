@@ -558,14 +558,7 @@ export type SimulationPresetsFile = {
   mc_presets: {
     key: string;
     label: string;
-    description: string;
-    return_multiplier: number;
-    vol_multiplier: number;
-    inflation_mean: number;
-    inflation_std_dev: number;
     default_trials: number;
-    return_clamp_min: number;
-    return_clamp_max: number;
     sort_order: number;
     is_active: boolean;
   }[];
@@ -574,11 +567,6 @@ export type SimulationPresetsFile = {
     age: number;
     asset_class: string;
     allocation: number;
-  }[];
-  mc_preset_return_overrides: {
-    preset: string;
-    asset_class: string;
-    mean_return: number;
   }[];
 };
 
@@ -590,7 +578,6 @@ export const SIMULATION_PRESET_TABLES = [
   "asset_class_buckets",
   "mc_presets",
   "mc_preset_glide_paths",
-  "mc_preset_return_overrides",
 ] as const;
 
 /** How far a glide-path age's weights may sum from 100%. */
@@ -692,14 +679,7 @@ function* presetSeedSteps(
     yield insert("mc_presets", {
       key: p.key,
       label: p.label,
-      description: p.description,
-      return_multiplier: dec(p.return_multiplier),
-      vol_multiplier: dec(p.vol_multiplier),
-      inflation_mean: dec(p.inflation_mean),
-      inflation_std_dev: dec(p.inflation_std_dev),
       default_trials: p.default_trials,
-      return_clamp_min: dec(p.return_clamp_min),
-      return_clamp_max: dec(p.return_clamp_max),
       sort_order: p.sort_order,
       is_active: bool(p.is_active),
     });
@@ -712,14 +692,6 @@ function* presetSeedSteps(
       age: r.age,
       asset_class_id: classId.get(r.asset_class),
       allocation: dec(r.allocation),
-    });
-    inserted++;
-  }
-  for (const r of file.mc_preset_return_overrides) {
-    yield insert("mc_preset_return_overrides", {
-      preset_id: presetId.get(r.preset),
-      asset_class_id: classId.get(r.asset_class),
-      mean_return: dec(r.mean_return),
     });
     inserted++;
   }

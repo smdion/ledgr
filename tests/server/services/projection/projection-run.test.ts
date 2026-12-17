@@ -42,7 +42,7 @@ describe("computeCurrentStockAllocationPercent (M6)", () => {
       const bonds = cls("Example Bonds");
       const moderate = db
         .insert(sqlite.simulationPresets)
-        .values({ key: "default", label: "Moderate", description: "Moderate" })
+        .values({ key: "default", label: "Moderate" })
         .returning()
         .get().id;
       db.insert(sqlite.simulationPresetGlidePaths)

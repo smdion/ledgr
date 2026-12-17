@@ -69,8 +69,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
 
 const DEFLATE_BY_DATE =
   'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3, with D2)';
-const PRESET_OVERRIDE =
-  'v0.11 Simulation "Conservative has no International Bonds override"';
 const SUCCESS_ITEM = `v0.11 Simulation ""Success" isn't comparable across strategies and is misdescribed" (decision "'vs budget' compares delivered spending")`;
 
 // ---------------------------------------------------------------------------
@@ -656,41 +654,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: the shipped presets", () => {
-  // K16: the shipped file still holds a preset with a return multiplier of 0
-  // (Conservative) that overrides five of the six active classes;
-  // International Bonds has none. The Simulation no longer reads preset
-  // multipliers or overrides (every glide path runs the household's one set
-  // of asset-class figures), so nothing draws from them today. The guard
-  // below keeps the shipped data whole while those columns remain stored:
-  // every active class has an override under such a preset (a data trap).
   const presets = readSimulationPresetsFile();
-  const active = presets.asset_class_params
-    .filter((c) => c.is_active)
-    .map((c) => c.name);
-  const missingOverrides = (key: string) => {
-    const has = new Set(
-      presets.mc_preset_return_overrides
-        .filter((o) => o.preset === key)
-        .map((o) => o.asset_class),
-    );
-    return active.filter((name) => !has.has(name));
-  };
-  const zeroMultiplier = presets.mc_presets
-    .filter((p) => p.is_active && Number(p.return_multiplier) === 0)
-    .map((p) => p.key);
-
-  it.fails(
-    'sim/K16 [SIM-16] — expected failure until v0.11 Simulation "Conservative has no International Bonds override"',
-    () => {
-      expect(zeroMultiplier.length).toBeGreaterThan(0);
-      for (const key of zeroMultiplier)
-        expect(missingOverrides(key)).toEqual([]);
-    },
-  );
-  it(`sim/K16:today [SIM-16] — today's figure, wrong until ${PRESET_OVERRIDE}`, () => {
-    expect(zeroMultiplier).toEqual(["conservative"]);
-    expect(missingOverrides("conservative")).toEqual(["International Bonds"]);
-  });
 
   describe("sim/SM5 [SIM-06] US Equities from one published series", () => {
     // Damodaran, "Historical Returns on Stocks, Bonds and Bills: 1928-2025"

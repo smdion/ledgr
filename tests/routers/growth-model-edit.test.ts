@@ -49,7 +49,7 @@ describe("a profile's growth model, on two classes of the household's own", () =
     for (const key of ["aggressive", "default", "conservative"]) {
       const presetId = db
         .insert(sqlite.simulationPresets)
-        .values({ key, label: key, description: key })
+        .values({ key, label: key })
         .returning()
         .get().id;
       db.insert(sqlite.simulationPresetGlidePaths)

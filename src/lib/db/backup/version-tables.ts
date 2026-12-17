@@ -87,7 +87,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "portfolio_accounts", tier: 2, scope: "household" },
   { name: "account_performance", tier: 2, scope: "household" },
   { name: "mc_preset_glide_paths", tier: 2, scope: "household" },
-  { name: "mc_preset_return_overrides", tier: 2, scope: "household" },
   { name: "savings_planned_tx_settlements", tier: 2, scope: "household" },
   { name: "budget_income_adjustments", tier: 2, scope: "household" },
   { name: "account_basis", tier: 2, scope: "household" }, // FKs into performance_accounts (tier 1) + people (tier 0)

@@ -19,7 +19,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "asset_class_buckets",
   "mc_presets",
   "mc_preset_glide_paths",
-  "mc_preset_return_overrides",
   // The household (seedProfile)
   "people",
   "jobs",

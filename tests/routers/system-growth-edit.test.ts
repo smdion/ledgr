@@ -56,7 +56,7 @@ describe("system glide paths and growth rates, on two classes of the household's
     for (const key of ["aggressive", "default", "conservative"]) {
       const presetId = db
         .insert(sqlite.simulationPresets)
-        .values({ key, label: key, description: key })
+        .values({ key, label: key })
         .returning()
         .get().id;
       db.insert(sqlite.simulationPresetGlidePaths)

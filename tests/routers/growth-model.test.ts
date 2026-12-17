@@ -75,22 +75,10 @@ describe("growth model", () => {
         .get().id;
     stocks = cls("Growth Stocks", "0.09", "0.16");
     bonds = cls("Growth Bonds", "0.04", "0.05");
-    // Market tweaks no reader may apply any more.
     const preset = (key: string) =>
       db
         .insert(sqlite.simulationPresets)
-        .values({
-          key,
-          label: key,
-          description: key,
-          returnMultiplier: "0.5",
-          volMultiplier: "1.5",
-          inflationMean: "0.03",
-          inflationStdDev: "0.02",
-          defaultTrials: 1000,
-          returnClampMin: "-0.2",
-          returnClampMax: "0.3",
-        })
+        .values({ key, label: key, defaultTrials: 1000 })
         .returning()
         .get().id;
     moderate = preset("default");
@@ -117,7 +105,7 @@ describe("growth model", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("a system glide path: its own rows, and no market tweak reaches the classes, the spread or the clamp", async () => {
+  it("a system glide path: its own rows, the table's classes and the household's spread and clamp", async () => {
     const m = await loadGrowthModel(ctx.rawDb, onModerate);
     expect(m.glidePath).toBe("default");
     expect(m.found).toBe(true);

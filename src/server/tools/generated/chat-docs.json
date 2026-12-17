@@ -1903,7 +1903,7 @@
         "computes": "A Retirement Profile's growth model turned into the Simulation's inputs: its glide path's mix, with the household-wide class figures, correlations, inflation spread and clamp",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand passes. 1 more is known to fail today.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "With the household's centring setting on (SIM-28), the table sets the centre of a typical run. The class means shape only the swing (each class's log-volatility depends on its mean), alongside the volatilities, correlations and the mix. The Simulation describes every glide path, Custom included, the same way: as a mix of asset classes by age"
       },
       {
@@ -3332,7 +3332,7 @@
       "text": [
         "- 156 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 380 pass and 15 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 380 pass and 14 are known to fail today."
       ]
     },
     {

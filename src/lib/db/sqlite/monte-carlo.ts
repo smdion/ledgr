@@ -130,22 +130,7 @@ export const simulationPresets = sqliteTable(
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
     key: text("key").notNull().unique(), // 'aggressive', 'default', 'conservative'
     label: text("label").notNull(),
-    description: text("description").notNull(),
-    returnMultiplier: decimalText("return_multiplier")
-      .notNull()
-      .default("1.000000"),
-    volMultiplier: decimalText("vol_multiplier").notNull().default("1.000000"),
-    inflationMean: decimalText("inflation_mean").notNull().default("0.025000"),
-    inflationStdDev: decimalText("inflation_std_dev")
-      .notNull()
-      .default("0.012000"),
     defaultTrials: integer("default_trials").notNull().default(5000),
-    returnClampMin: decimalText("return_clamp_min")
-      .notNull()
-      .default("-0.500000"),
-    returnClampMax: decimalText("return_clamp_max")
-      .notNull()
-      .default("1.000000"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
   },
@@ -173,24 +158,6 @@ export const simulationPresetGlidePaths = sqliteTable(
     ),
     index("mc_preset_gp_preset_idx").on(table.presetId),
     index("mc_preset_gp_asset_class_idx").on(table.assetClassId),
-  ],
-);
-
-export const simulationPresetReturnOverrides = sqliteTable(
-  "mc_preset_return_overrides",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    presetId: integer("preset_id")
-      .notNull()
-      .references(() => simulationPresets.id, { onDelete: "cascade" }),
-    assetClassId: integer("asset_class_id")
-      .notNull()
-      .references(() => assetClassParams.id, { onDelete: "cascade" }),
-    meanReturn: decimalText("mean_return").notNull(),
-  },
-  (table) => [
-    uniqueIndex("mc_preset_ro_idx").on(table.presetId, table.assetClassId),
-    index("mc_preset_ro_asset_class_idx").on(table.assetClassId),
   ],
 );
 

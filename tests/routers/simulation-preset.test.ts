@@ -1,6 +1,6 @@
 /**
- * What a glide path means by its key, one definition: its system rows, the household's clamp,
- * and no market tweak. A run's asset-class changes beat the household's saved ones, which beat
+ * What a glide path means by its key, one definition: its system rows and the household's
+ * clamp. A run's asset-class changes beat the household's saved ones, which beat
  * the stored table.
  */
 import "./setup-mocks";
@@ -44,21 +44,9 @@ describe("glide paths by key", () => {
         { bucket: "us_bond", assetClassId: bonds },
       ])
       .run();
-    // Stored market tweaks no reader may apply.
     const def = db
       .insert(sqlite.simulationPresets)
-      .values({
-        key: "default",
-        label: "default",
-        description: "default",
-        returnMultiplier: "0.5",
-        volMultiplier: "1.5",
-        inflationMean: "0.03",
-        inflationStdDev: "0.01",
-        defaultTrials: 1000,
-        returnClampMin: "-0.4",
-        returnClampMax: "0.5",
-      })
+      .values({ key: "default", label: "default", defaultTrials: 1000 })
       .returning()
       .get().id;
     db.insert(sqlite.simulationPresetGlidePaths)
@@ -66,9 +54,6 @@ describe("glide paths by key", () => {
         { presetId: def, age: 60, assetClassId: stocks, allocation: "0.6" },
         { presetId: def, age: 60, assetClassId: bonds, allocation: "0.4" },
       ])
-      .run();
-    db.insert(sqlite.simulationPresetReturnOverrides)
-      .values({ presetId: def, assetClassId: stocks, meanReturn: "0.06" })
       .run();
     db.insert(sqlite.glidePathAllocations)
       .values([
@@ -79,7 +64,7 @@ describe("glide paths by key", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("a system glide path: its own rows and the household's clamp, whatever its stored tweaks", async () => {
+  it("a system glide path: its own rows, the household's clamp and the table's figures", async () => {
     const p = presetOf(
       await loadGrowthModel(ctx.rawDb, null, undefined, "default"),
     );

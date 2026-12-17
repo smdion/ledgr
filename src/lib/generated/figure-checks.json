@@ -7,7 +7,7 @@
   "lawPassingCases": 574,
   "lawExpectedFailures": 15,
   "rulePassingCases": 380,
-  "ruleExpectedFailures": 15,
+  "ruleExpectedFailures": 14,
   "ownRules": 156,
   "arithmetic": 38,
   "ownOutputOnly": 120,

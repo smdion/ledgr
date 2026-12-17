@@ -54,20 +54,15 @@ export function insertsBeforeTag(
         bool(c.is_active),
       ],
     })),
+    // Before tag 0043 a preset row also needs its description; the dropped figures took defaults.
     ...old.presets.map((p, i) => ({
-      sql: `INSERT INTO mc_presets (id, key, label, description, return_multiplier, vol_multiplier, inflation_mean, inflation_std_dev, default_trials, return_clamp_min, return_clamp_max, sort_order, is_active) VALUES (${at(13)})`,
+      sql: `INSERT INTO mc_presets (id, key, label, description, default_trials, sort_order, is_active) VALUES (${at(7)})`,
       params: [
         i + 1,
         p.key,
         p.label,
-        p.description,
-        p.return_multiplier.toFixed(6),
-        p.vol_multiplier.toFixed(6),
-        p.inflation_mean.toFixed(6),
-        p.inflation_std_dev.toFixed(6),
+        "",
         p.default_trials,
-        p.return_clamp_min.toFixed(6),
-        p.return_clamp_max.toFixed(6),
         p.sort_order,
         bool(p.is_active),
       ],

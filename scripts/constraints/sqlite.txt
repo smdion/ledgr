@@ -130,11 +130,6 @@ mc_preset_glide_paths: index mc_preset_gp_asset_class_idx (asset_class_id)
 mc_preset_glide_paths: index mc_preset_gp_preset_idx (preset_id)
 mc_preset_glide_paths: primary key (id)
 mc_preset_glide_paths: unique index mc_preset_gp_idx (preset_id, age, asset_class_id)
-mc_preset_return_overrides: foreign key (asset_class_id) references asset_class_params(id) on delete cascade on update no action
-mc_preset_return_overrides: foreign key (preset_id) references mc_presets(id) on delete cascade on update no action
-mc_preset_return_overrides: index mc_preset_ro_asset_class_idx (asset_class_id)
-mc_preset_return_overrides: primary key (id)
-mc_preset_return_overrides: unique index mc_preset_ro_idx (preset_id, asset_class_id)
 mc_presets: index mc_presets_is_active_idx (is_active)
 mc_presets: primary key (id)
 mc_presets: unique index mc_presets_key_unique (key)

@@ -130,26 +130,7 @@ export const simulationPresets = pgTable(
     id: serial("id").primaryKey(),
     key: text("key").notNull().unique(), // 'aggressive', 'default', 'conservative'
     label: text("label").notNull(),
-    description: text("description").notNull(),
-    returnMultiplier: decimal("return_multiplier", { precision: 12, scale: 6 })
-      .notNull()
-      .default("1.000000"),
-    volMultiplier: decimal("vol_multiplier", { precision: 12, scale: 6 })
-      .notNull()
-      .default("1.000000"),
-    inflationMean: decimal("inflation_mean", { precision: 12, scale: 6 })
-      .notNull()
-      .default("0.025000"),
-    inflationStdDev: decimal("inflation_std_dev", { precision: 12, scale: 6 })
-      .notNull()
-      .default("0.012000"),
     defaultTrials: integer("default_trials").notNull().default(5000),
-    returnClampMin: decimal("return_clamp_min", { precision: 12, scale: 6 })
-      .notNull()
-      .default("-0.500000"),
-    returnClampMax: decimal("return_clamp_max", { precision: 12, scale: 6 })
-      .notNull()
-      .default("1.000000"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
   },
@@ -177,24 +158,6 @@ export const simulationPresetGlidePaths = pgTable(
     ),
     index("mc_preset_gp_preset_idx").on(table.presetId),
     index("mc_preset_gp_asset_class_idx").on(table.assetClassId),
-  ],
-);
-
-export const simulationPresetReturnOverrides = pgTable(
-  "mc_preset_return_overrides",
-  {
-    id: serial("id").primaryKey(),
-    presetId: integer("preset_id")
-      .notNull()
-      .references(() => simulationPresets.id, { onDelete: "cascade" }),
-    assetClassId: integer("asset_class_id")
-      .notNull()
-      .references(() => assetClassParams.id, { onDelete: "cascade" }),
-    meanReturn: decimal("mean_return", { precision: 12, scale: 6 }).notNull(),
-  },
-  (table) => [
-    uniqueIndex("mc_preset_ro_idx").on(table.presetId, table.assetClassId),
-    index("mc_preset_ro_asset_class_idx").on(table.assetClassId),
   ],
 );
 

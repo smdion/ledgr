@@ -55,7 +55,6 @@ const TAX_TABLES = [
 const PRESET_TABLES = [
   "mc_presets",
   "mc_preset_glide_paths",
-  "mc_preset_return_overrides",
   "asset_class_params",
   "asset_class_correlations",
   "asset_class_buckets",

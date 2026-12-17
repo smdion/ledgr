@@ -14,7 +14,6 @@ import {
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
 import { COMPOSITION_BUCKET_VALUES } from "@/lib/config/enum-values";
-import { DEFAULT_SIMULATION_INFLATION_RISK } from "@/lib/constants";
 
 type Db = ReturnType<typeof openTestSqlite>;
 
@@ -134,7 +133,7 @@ describe("seeding the shipped presets", () => {
     db.prepare(
       "UPDATE asset_class_params SET mean_return = '0.123000' WHERE name = 'US Equities'",
     ).run();
-    db.prepare("DELETE FROM mc_preset_return_overrides").run();
+    db.prepare("DELETE FROM mc_preset_glide_paths").run();
     db.prepare("DELETE FROM mc_presets WHERE key = 'aggressive'").run();
     const before = tableRows(db);
     expect(seed(db)).toBe(0);
@@ -172,8 +171,13 @@ describe("seeding the shipped presets", () => {
       parseSimulationPresets(
         text({
           ...file,
-          mc_preset_return_overrides: [
-            { preset: "default", asset_class: "Nowhere", mean_return: 0.1 },
+          mc_preset_glide_paths: [
+            {
+              preset: "default",
+              age: 25,
+              asset_class: "Nowhere",
+              allocation: 1,
+            },
           ],
         }),
       ),
@@ -273,7 +277,6 @@ describe("the shipped bucket links", () => {
 
 describe("the shipped presets match the methodology page", () => {
   const file = readSimulationPresetsFile();
-  const preset = (key: string) => file.mc_presets.find((p) => p.key === key)!;
   const first = (key: string) => glidePath(file, key)[0]!;
   const last = (key: string) => glidePath(file, key).at(-1)!;
 
@@ -286,26 +289,14 @@ describe("the shipped presets match the methodology page", () => {
         ).toBeCloseTo(1, 9);
   });
 
-  it("Aggressive's stored rows (multipliers unread), 95% stocks at 25 down to 52% at 85", () => {
-    expect(preset("aggressive").vol_multiplier).toBe(0.9);
-    expect(preset("aggressive").return_multiplier).toBe(1);
+  it("Aggressive's stored rows, 95% stocks at 25 down to 52% at 85", () => {
     expect(first("aggressive")[0]).toBe(25);
     expect(stockShare(first("aggressive")[1])).toBeCloseTo(0.95, 9);
     expect(last("aggressive")[0]).toBe(85);
     expect(stockShare(last("aggressive")[1])).toBeCloseTo(0.52, 9);
   });
 
-  it("Default and Aggressive spread inflation by the default the page states", () => {
-    // No preset's stored spread is read; these rows match the constant the page states.
-    for (const key of ["default", "aggressive"])
-      expect(preset(key).inflation_std_dev, key).toBe(
-        DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
-      );
-  });
-
-  it("Default's stored rows (multipliers unread), 90% stocks at 25", () => {
-    expect(preset("default").return_multiplier).toBe(1);
-    expect(preset("default").vol_multiplier).toBe(1);
+  it("Default's stored rows, 90% stocks at 25", () => {
     expect(stockShare(first("default")[1])).toBeCloseTo(0.9, 9);
   });
 
@@ -331,18 +322,7 @@ describe("the shipped presets match the methodology page", () => {
     expect(stockShare(last("default")[1])).toBeCloseTo(0.5, 9);
   });
 
-  it("Conservative's stored rows (multipliers, inflation and stock overrides are unread), heavy bonds", () => {
-    const c = preset("conservative");
-    expect(c.vol_multiplier).toBe(1.15);
-    expect(c.inflation_mean).toBe(0.03);
-    expect(c.inflation_std_dev).toBe(0.015);
-    const overrides = new Map(
-      file.mc_preset_return_overrides
-        .filter((r) => r.preset === "conservative")
-        .map((r) => [r.asset_class, r.mean_return]),
-    );
-    for (const cls of STOCK_CLASSES)
-      expect(overrides.get(cls)!, cls).toBeCloseTo(0.05, 2);
+  it("Conservative's stored rows, heavy bonds", () => {
     expect(stockShare(first("conservative")[1])).toBeCloseTo(0.75, 9);
     expect(stockShare(last("conservative")[1])).toBeCloseTo(0.15, 9);
   });

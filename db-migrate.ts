@@ -34,8 +34,11 @@ import {
   MIGRATION_CONVERTERS,
   runConverterPg,
   runConverterSqlite,
-  tagConverters,
 } from "./src/lib/db/migrate/migration-converters";
+import {
+  SQL_TAG_ROW_COUNTS,
+  tagRowCounts,
+} from "./src/lib/db/migrate/sql-row-counts";
 import { writeStamp } from "./src/lib/utils/clock";
 
 function log(
@@ -362,11 +365,15 @@ export function backupColumnTypes(
   };
 }
 
-/** Every versioned table, then each table a registered converter's tag drops
- *  that this database still holds: an earlier tag's restore still reads it. */
+/** Every versioned table, then each table a tag declares it drops that this
+ *  database still holds: an earlier tag's restore, or the older image, reads it. */
 export function preUpgradeBackupTables(present: ReadonlySet<string>) {
-  const dropped = Object.keys(MIGRATION_CONVERTERS).flatMap((tag) =>
-    tagConverters(tag).flatMap((c) => c.rowCounts?.drops ?? []),
+  const tags = [
+    ...Object.keys(MIGRATION_CONVERTERS),
+    ...Object.keys(SQL_TAG_ROW_COUNTS),
+  ];
+  const dropped = tags.flatMap((tag) =>
+    tagRowCounts(tag).flatMap((r) => r?.drops ?? []),
   );
   const extra = dropped.filter((t) => present.has(t));
   return [...new Set([...VERSION_TABLE_NAMES, ...extra])];
