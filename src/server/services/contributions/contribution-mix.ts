@@ -68,6 +68,7 @@ function mixMatch(
       employerMatchRate: storedMatchRate(c.employerMatchRate),
       employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
       employerMatchTaxTreatment: c.employerMatchTaxTreatment,
+      deferralRoomShare: null, // the mix reads matchAnnual only
     })),
     limits,
   );

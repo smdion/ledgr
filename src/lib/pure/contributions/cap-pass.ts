@@ -108,7 +108,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     ctx.jobSalaries,
   );
   const { annualById } = amounts;
-  const matchCut = matchWithCuts(passRows, amounts, ctx.limits);
+  const matchCut = matchWithCuts(passRows, amounts, ctx.limits, () => null);
   const matchAt = (scaled: ReadonlySet<number>, factor: number) =>
     matchCut((id) => (scaled.has(id) ? factor : 1));
   const matchAt1 = matchAt(new Set(), 1);
@@ -147,8 +147,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
     },
   );
 
-  // A row's own most: the person's room in the group less their other
-  // rows there as configured — what the row can be set to on its own.
+  // A row's own most: the person's room in the group less their other rows there as configured.
   const groupKey = (c: R) =>
     `${c.personId ?? "joint"}:${getLimitGroup(c.accountType)}`;
   const configuredByGroup = new Map<string, number>();
@@ -163,12 +162,10 @@ export function capPassWithYearMoney<R extends CapPassRow>(
   );
   const factorOf = (id: number) =>
     limited.has(id) ? keptShare(byRow.get(id)!) : 1;
-  const yearMoney = () => rowYearMoney(passRows, amounts, ctx, factorOf);
   const capped = configured.map((c): R & CappedRowFields => {
     const cap = byRow.get(c.id)!;
     if (!getLimitGroup(c.accountType)) return { ...c, capPassed: true };
     const value = Number(c.contributionValue ?? 0);
-    const factor = keptShare(cap);
     const others = configuredByGroup.get(groupKey(c))! - cap.annual;
     const rowMost =
       cap.maxEmployee === null ? null : Math.max(0, cap.maxEmployee - others);
@@ -176,11 +173,14 @@ export function capPassWithYearMoney<R extends CapPassRow>(
       ...c,
       capPassed: true,
       cap,
-      cappedValue: value * factor,
-      ...(rowMost !== null && cap.annual > 0
-        ? { maxValue: (value * rowMost) / cap.annual, othersInGroup: others }
-        : {}),
+      payThisYear: amounts.salaryById.get(c.id)!,
+      cappedValue: value * keptShare(cap),
+      ...(rowMost !== null && { othersInGroup: others }),
+      ...(rowMost !== null &&
+        cap.annual > 0 && { maxValue: (value * rowMost) / cap.annual }),
     };
   });
+  const yearMoney = () =>
+    rowYearMoney(passRows, amounts, ctx, factorOf, capped);
   return { rows: capped, yearMoney };
 }

@@ -171,6 +171,7 @@ describe("computeGroupedEmployerMatch", () => {
       employerMatchRate: null,
       employerMaxMatchPct: 0,
       employerMatchTaxTreatment: "pre_tax",
+      deferralRoomShare: null,
       ...overrides,
     };
   }

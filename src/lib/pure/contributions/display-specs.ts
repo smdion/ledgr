@@ -93,9 +93,7 @@ export function buildContributionDisplaySpecs(
     );
   }
 
-  // computeGroupedEmployerMatch already does the correct proportional
-  // redistribution within each account's group (see its docblock) — no
-  // separate redistribution pass needed here any more.
+  // computeGroupedEmployerMatch shares each account group's match back by contribution.
   const matchByRow = computeGroupedEmployerMatch(
     filtered.map((c) => ({
       id: c.id,
@@ -112,6 +110,7 @@ export function buildContributionDisplaySpecs(
       employerMatchRate: storedMatchRate(c.employerMatchRate),
       employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
       employerMatchTaxTreatment: "pre_tax", // not used by ContributionDisplaySpec
+      deferralRoomShare: null, // nor the match available: matchAnnual only
     })),
     limits,
   );

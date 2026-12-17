@@ -22,25 +22,24 @@ import {
   matchPayGroupsWithBonus,
   matchGroupKey,
   computeGroupedEmployerMatch,
+  matchDeferralRoom,
   storedMatchRate,
 } from "@/lib/pure/contributions/employer-match";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import type { PaycheckContributionRow } from "@/lib/pure/contributions/paycheck-contribution-row";
 
-/** ContributionAccountInput[] from DB rows for a job and person. The match is grouped
- *  (computeGroupedEmployerMatch): a Roth + Traditional split is capped on their combined money. */
+/** ContributionAccountInput[] from DB rows for a job and person, each match group's match figured
+ *  on its rows together (computeGroupedEmployerMatch) within the group's IRS room (matchDeferralRoom). */
 export function buildContribAccounts(
   jobContributions: (PaycheckContributionRow & CapPassed)[],
   personalContributions: (PaycheckContributionRow & CapPassed)[],
   salary: number,
   basis: CheckBasis,
-  /** The year's limits and the person's age at Dec 31: each account's FICA-exempt cap
-   *  (payrollFicaExemptCap) and the pay its match counts (401(a)(17)). Required so no
-   *  caller can quietly treat exempt payroll money as FICA wages. */
+  /** The year's limits and the person's age at Dec 31: each account's FICA-exempt cap (payrollFicaExemptCap)
+   *  and the pay its match counts (401(a)(17)). Required, so no caller treats exempt payroll money as FICA wages. */
   ficaContext: { limits: Record<string, number>; ageAtYearEnd: number | null },
-  /** The job's bonus (contributionPay). Each account takes its share only
-   *  when set to (fromBonus); its match counts it the same way
-   *  (matchPayGroupsWithBonus). */
+  /** The job's bonus (contributionPay). Each account takes its share only when set to (fromBonus);
+   *  its match counts it the same way (matchPayGroupsWithBonus). */
   bonusGross = 0,
 ): ContributionAccountInput[] {
   const allContributions = [...jobContributions, ...personalContributions];
@@ -50,12 +49,11 @@ export function buildContribAccounts(
 
   const annualById = new Map<number, number>();
   for (const c of allContributions) {
-    const contributionValue = computeValue(c);
     annualById.set(
       c.id,
       computeAnnualContribution(
         c.contributionMethod,
-        contributionValue,
+        computeValue(c),
         salary,
         basis.periodsPerYear,
       ),
@@ -63,6 +61,7 @@ export function buildContribAccounts(
   }
 
   type Row = (typeof allContributions)[number];
+  const roomOf = matchDeferralRoom(allContributions);
   const groupedMatch = (
     annualOf: (c: Row) => number,
     payOf: (c: Row) => number,
@@ -83,6 +82,7 @@ export function buildContribAccounts(
         employerMatchRate: storedMatchRate(c.employerMatchRate),
         employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
         employerMatchTaxTreatment: c.employerMatchTaxTreatment,
+        deferralRoomShare: roomOf(c),
       })),
       ficaContext.limits,
     );

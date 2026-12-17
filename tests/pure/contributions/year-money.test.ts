@@ -73,6 +73,8 @@ const money = (factorOf: (id: number) => number) =>
     rowAmountsOverChecks(rows, ctx.activeJobs, ctx.jobSalaries),
     ctx,
     factorOf,
+    // No cap on any row: no IRS room bounds the match available here.
+    rows.map(({ id }) => ({ id })),
   );
 
 describe("rowYearMoney: the cap pass's money this year", () => {

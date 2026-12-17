@@ -487,6 +487,7 @@ describe("limits: total additions and mega backdoor room", () => {
           employerMatchRate: null,
           employerMaxMatchPct: pct / 100,
           employerMatchTaxTreatment: "pre_tax",
+          deferralRoomShare: null,
         },
       ],
       limitsFor(year),

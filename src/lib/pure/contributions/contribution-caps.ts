@@ -437,11 +437,8 @@ export function accountGroupLimits(
   ).groupLimits;
 }
 
-/**
- * Rows that went through the IRS-limit cap pass. The builders that turn
- * contribution rows into yearly figures take only these, so the compiler
- * finds any set of rows that skipped the pass.
- */
+/** Rows that went through the IRS-limit cap pass. The builders that turn contribution rows into
+ *  yearly figures take only these, so the compiler finds any set of rows that skipped the pass. */
 export type CapPassed = {
   readonly capPassed: true;
   /** The value calculations use: the configured value scaled to the IRS
@@ -454,6 +451,8 @@ export type CapPassed = {
   maxValue?: number;
   /** The person's other rows in the group, yearly, as configured. */
   othersInGroup?: number;
+  /** With `cap`: the pay this year's money was measured on (the job's checks this year). */
+  payThisYear?: number;
 };
 
 /**

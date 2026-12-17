@@ -26,9 +26,7 @@ type ContributionCategorySummary = {
   tradAnnual: number;
 };
 
-/**
- * Employee contributions and employer match by waterfall category, in one pass.
- */
+/** Employee contributions and employer match by waterfall category, in one pass. */
 export function aggregateContributionsByCategory(
   activeContributions: (ContributionRow & CapPassed)[],
   activeJobs: JobRef[],
@@ -100,6 +98,7 @@ export function aggregateContributionsByCategory(
       employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
       employerMatchTaxTreatment: "pre_tax", // not used by this aggregation
       performanceAccountId: c.performanceAccountId,
+      deferralRoomShare: null, // nor this: it reads matchAnnual only
     })),
     limits,
   );
