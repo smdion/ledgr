@@ -129,7 +129,7 @@ const mockSettings = {
   withdrawalStrategy: "fixed",
   withdrawalRate: "0.04",
   filingStatus: "single",
-  postRetirementInflation: "0.03",
+  spendingRaise: "0.03",
 };
 
 const mockProjectionData = {

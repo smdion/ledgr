@@ -156,7 +156,7 @@ describe("the chat's tools", () => {
         personId,
         returnAfterRetirement: "0.045",
         annualInflation: "0.025",
-        postRetirementInflation: "0.02",
+        spendingRaise: "0.02",
       })
       .run();
     seedFirstProfileWithRaise(db, "0.03", { retirementAge: 62, endAge: 92 });

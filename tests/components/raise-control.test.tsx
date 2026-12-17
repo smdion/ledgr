@@ -14,12 +14,12 @@ vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => <span data-testid="help-tip" />,
 }));
 
-function renderSetting(postRetirementInflation: string | null) {
+function renderSetting(spendingRaise: string | null) {
   const mutate = vi.fn();
   render(
     <RaiseAndRateSection
       settings={makeSettings({
-        postRetirementInflation,
+        spendingRaise,
         withdrawalStrategy: "fixed",
       })}
       upsertSettings={{ mutate }}
@@ -46,7 +46,7 @@ describe("post-retirement raise control", () => {
     expect(screen.getByText("2.00% a year (in dollars)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Follow inflation" }));
     expect(mutate.mock.calls[0]![0]).toMatchObject({
-      postRetirementInflation: null,
+      spendingRaise: null,
     });
   });
 });
@@ -55,14 +55,14 @@ describe("the Simulation's spending raise", () => {
   const inputs = {
     withdrawalStrategy: "fixed",
     inflationRate: 0.035,
-    postRetirementInflationRate: 0.02,
+    spendingRaiseRate: 0.02,
   };
   it("is the raise, null when it equals inflation, absent off a raise strategy", () => {
     expect(simulationSpendingRaise(inputs)).toBe(0.02);
     expect(
       simulationSpendingRaise({
         ...inputs,
-        postRetirementInflationRate: 0.035,
+        spendingRaiseRate: 0.035,
       }),
     ).toBeNull();
     expect(

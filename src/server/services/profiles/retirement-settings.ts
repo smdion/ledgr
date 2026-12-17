@@ -70,7 +70,7 @@ export const retirementSettingsInput = z.object({
     MIN_INFLATION_RATE,
     MAX_INFLATION_RATE,
   ).optional(),
-  postRetirementInflation: rateWithin(
+  spendingRaise: rateWithin(
     MIN_POST_RETIREMENT_RAISE,
     MAX_POST_RETIREMENT_RAISE,
   )

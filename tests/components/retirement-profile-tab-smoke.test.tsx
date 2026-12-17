@@ -75,7 +75,7 @@ const mockSettings = {
   withdrawalStrategy: "fixed",
   withdrawalRate: "0.04",
   filingStatus: "single",
-  postRetirementInflation: "0.03",
+  spendingRaise: "0.03",
   socialSecurityMonthly: "2000",
   ssStartAge: 67,
   taxMultiplier: "1.0",

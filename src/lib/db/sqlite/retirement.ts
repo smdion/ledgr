@@ -32,7 +32,7 @@ export const retirementSettings = sqliteTable(
       .references(() => people.id, { onDelete: "restrict" }),
     returnAfterRetirement: decimalText("return_after_retirement").notNull(),
     annualInflation: decimalText("annual_inflation").notNull(),
-    postRetirementInflation: decimalText("post_retirement_inflation"),
+    spendingRaise: decimalText("post_retirement_inflation"),
     salaryCap: decimalText("salary_cap"),
     withdrawalRate: decimalText("withdrawal_rate")
       .notNull()

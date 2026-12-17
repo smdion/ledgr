@@ -65,7 +65,7 @@ function baseInputs(
     blendedMedianRate: 0.075,
     blendedVol: 0.15,
     inflationRisk: { stdDev: 0.01 },
-    postRetirementInflationRate: 0.03,
+    spendingRaiseRate: 0.03,
     withdrawalRate: 0.04,
     taxMode: "simple",
     hasAssetClassOverrides: false,

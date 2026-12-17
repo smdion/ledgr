@@ -158,7 +158,7 @@ function plan(
       personId,
       returnAfterRetirement: String(RETURN_LATER),
       annualInflation: String(INFLATION),
-      postRetirementInflation: String(SPENDING_RAISE),
+      spendingRaise: String(SPENDING_RAISE),
       ...settings,
     })
     .run();

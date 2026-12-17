@@ -152,7 +152,7 @@ export function SimulationRunTiles({
           <HelpTip
             maxWidth={280}
             lines={[
-              `Your inflation rate, varied in each trial (±${formatPercent(si.inflationRisk.stdDev, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security and tax brackets. Today's dollars use each trial's own inflation. A raise strategy grows spending by your post-retirement raise (${formatPercent(si.postRetirementInflationRate, 2)}) in place of inflation, and each year's draw moves the raise by the same amount, so the gap between the two holds. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`,
+              `Your inflation rate, varied in each trial (±${formatPercent(si.inflationRisk.stdDev, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security and tax brackets. Today's dollars use each trial's own inflation. A raise strategy grows spending by your post-retirement raise (${formatPercent(si.spendingRaiseRate, 2)}) in place of inflation, and each year's draw moves the raise by the same amount, so the gap between the two holds. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`,
               ...(simulationSpread(si) === undefined
                 ? []
                 : [

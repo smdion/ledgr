@@ -70,8 +70,7 @@ describe("retirementSettingsInput against the retirement_settings table", () => 
 
   it("takes a post-retirement raise within the engine's range or blank, and refuses one outside", () => {
     const fits = (raise: string | null) =>
-      retirementSettingsInput.shape.postRetirementInflation.safeParse(raise)
-        .success;
+      retirementSettingsInput.shape.spendingRaise.safeParse(raise).success;
     expect(fits(null)).toBe(true);
     expect(fits(String(MIN_POST_RETIREMENT_RAISE))).toBe(true);
     expect(fits("0.02")).toBe(true);

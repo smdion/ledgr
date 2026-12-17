@@ -30,7 +30,7 @@ import { firstSpendingYear } from "./spending-years";
 type Settings = Readonly<Record<string, unknown>> & {
   retirementYear: number;
   annualInflation: string | number;
-  postRetirementInflation: string | null;
+  spendingRaise: string | null;
   withdrawalStrategy: string;
   filingStatus: string | null;
 };
@@ -77,7 +77,7 @@ export type PlanSettingsPeek = {
     blendedVol: number;
     inflationRate: number;
     inflationRisk: { stdDev: number };
-    postRetirementInflationRate: number;
+    spendingRaiseRate: number;
     withdrawalStrategy: string;
   } | null;
   /** The cached run; null or absent when it hasn't run. */
@@ -105,7 +105,7 @@ function simulationOf(
   );
   const raises = strategy.spendingRule.laterYears === "raise";
   const { from: retired, to: last } = span;
-  const raise = inputs.postRetirementInflationRate;
+  const raise = inputs.spendingRaiseRate;
   return {
     glidePathLabel: inputs.presetLabel,
     centred: inputs.centred,
@@ -175,7 +175,7 @@ export function planSettingsReadingOf(
   const strategyKey = runningStrategyKey(settings.withdrawalStrategy);
   const strategy = runningStrategyConfig(strategyKey);
   const params = buildStrategyParams(settings)[strategyKey] ?? {};
-  const raise = toNumberOrNull(settings.postRetirementInflation);
+  const raise = toNumberOrNull(settings.spendingRaise);
   const need = result.firstDecumulationYearStatedNeed;
   const deflator = flatDeflator(first.year, inflation);
   const budget =

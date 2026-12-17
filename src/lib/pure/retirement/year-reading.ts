@@ -101,7 +101,7 @@ export function milestoneIndices(years: readonly EngineYearProjection[]) {
 export function yearReadingsOf(plan: {
   settings: {
     annualInflation: string;
-    postRetirementInflation?: RateText;
+    spendingRaise?: RateText;
     salaryAnnualIncrease?: RateText;
     withdrawalStrategy: string;
   };
@@ -115,7 +115,7 @@ export function yearReadingsOf(plan: {
   const usesRaise =
     runningStrategyConfig(settings.withdrawalStrategy).spendingRule
       .laterYears === "raise";
-  const storedRaise = rateOf(settings.postRetirementInflation);
+  const storedRaise = rateOf(settings.spendingRaise);
   const spendingRaise =
     storedRaise === null ? null : clampPostRetirementRaise(storedRaise);
   const salary = salaryRaises(

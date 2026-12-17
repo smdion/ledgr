@@ -34,7 +34,7 @@ const people = [
 const settings = {
   retirementYear: 2031,
   annualInflation: "0.03",
-  postRetirementInflation: null,
+  spendingRaise: null,
   withdrawalStrategy: "guyton_klinger",
   filingStatus: "MFJ",
 };
@@ -82,7 +82,7 @@ const peek: PlanSettingsPeek = {
     blendedVol: 0.11,
     inflationRate: 0.03,
     inflationRisk: { stdDev: 0.01 },
-    postRetirementInflationRate: 0.02,
+    spendingRaiseRate: 0.02,
     withdrawalStrategy: "guyton_klinger",
   },
 };

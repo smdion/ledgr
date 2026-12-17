@@ -40,7 +40,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }).notNull(),
-    postRetirementInflation: decimal("post_retirement_inflation", {
+    spendingRaise: decimal("post_retirement_inflation", {
       precision: 8,
       scale: 6,
     }),

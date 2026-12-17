@@ -9,7 +9,7 @@ import { AssumptionRow } from "./assumption-row";
 type RaiseInputs = {
   withdrawalStrategy: string;
   inflationRate: number;
-  postRetirementInflationRate: number;
+  spendingRaiseRate: number;
 };
 
 /** The Simulation's spending raise as its screens show it: undefined when the strategy grows no
@@ -22,9 +22,9 @@ export function simulationSpendingRaise(
     inputs.withdrawalStrategy,
   ).spendingRule;
   if (laterYears !== "raise") return undefined;
-  return inputs.postRetirementInflationRate === inputs.inflationRate
+  return inputs.spendingRaiseRate === inputs.inflationRate
     ? null
-    : inputs.postRetirementInflationRate;
+    : inputs.spendingRaiseRate;
 }
 
 /** The run's inflation spread, or undefined when inflation doesn't vary. */

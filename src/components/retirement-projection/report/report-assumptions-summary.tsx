@@ -118,7 +118,7 @@ export function ReportAssumptionsSummary({
   const retirementYear = num(settings.retirementYear);
   const householdSize = num(settings.householdSize);
   const annualInflation = num(settings.annualInflation);
-  const postRetirementInflation = num(settings.postRetirementInflation);
+  const spendingRaise = num(settings.spendingRaise);
   const salaryAnnualIncrease = num(settings.salaryAnnualIncrease);
   const brokerageContributionIncrease = num(
     settings.brokerageContributionIncrease,
@@ -182,11 +182,7 @@ export function ReportAssumptionsSummary({
         />
         <Row
           label="Post-retirement raise"
-          value={
-            postRetirementInflation != null
-              ? formatPercent(postRetirementInflation, 1)
-              : "—"
-          }
+          value={spendingRaise != null ? formatPercent(spendingRaise, 1) : "—"}
         />
         <Row
           label="Annual raise assumption"

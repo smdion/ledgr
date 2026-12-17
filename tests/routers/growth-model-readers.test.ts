@@ -52,7 +52,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         personId,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
-        postRetirementInflation: "0.025",
+        spendingRaise: "0.025",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,

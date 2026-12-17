@@ -23,18 +23,14 @@ export function RaiseControl({
 }) {
   const followInflation = () =>
     upsertSettings.mutate(
-      buildSettingsPatch(settings, { postRetirementInflation: null }),
+      buildSettingsPatch(settings, { spendingRaise: null }),
     );
   return (
     <>
       <InlineEdit
-        value={raiseRateField(settings.postRetirementInflation)}
+        value={raiseRateField(settings.spendingRaise)}
         onSave={(v) => {
-          const patch = buildPercentPatch(
-            settings,
-            "postRetirementInflation",
-            v,
-          );
+          const patch = buildPercentPatch(settings, "spendingRaise", v);
           if (patch) upsertSettings.mutate(patch);
         }}
         formatDisplay={(v) =>
@@ -45,7 +41,7 @@ export function RaiseControl({
         className={className}
         isEditable={editable}
       />
-      {editable && settings.postRetirementInflation != null && (
+      {editable && settings.spendingRaise != null && (
         <Button
           variant="ghost"
           size="xs"

@@ -10,7 +10,7 @@ import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo
 
 const settings = {
   annualInflation: "0.035",
-  postRetirementInflation: "0.02",
+  spendingRaise: "0.02",
   salaryAnnualIncrease: "0.03",
   withdrawalStrategy: "fixed",
 };
@@ -68,7 +68,7 @@ const retiredRow = (changes: Record<string, unknown> = {}) =>
 const readingsOf = (
   years: EngineYearProjection[],
   changes: {
-    postRetirementInflation?: string | null;
+    spendingRaise?: string | null;
     withdrawalStrategy?: string;
   } = {},
   perPersonSettings?: { name: string; salaryAnnualIncrease: string }[],
@@ -136,7 +136,7 @@ describe("yearReadingsOf", () => {
       simMedian: 0.014,
     });
     // Following inflation, the raise is the inflation draw: no median of its own.
-    const follows = readingsOf([row], { postRetirementInflation: null });
+    const follows = readingsOf([row], { spendingRaise: null });
     expect(follows(row, view(band)).rates[2]).toEqual({
       key: "spendingRaise",
       yourRate: null,

@@ -21,7 +21,7 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     ownEndAge: 95,
     returnAfterRetirement: "0.05",
     annualInflation: "0.03",
-    postRetirementInflation: null,
+    spendingRaise: null,
     salaryAnnualIncrease: "0.03",
     brokerageContributionIncrease: 0,
     salaryCap: null,

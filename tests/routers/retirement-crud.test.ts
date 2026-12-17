@@ -287,14 +287,14 @@ describe("retirement.retirementSettings", () => {
     it("accepts all optional fields", async () => {
       const result = await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
-        postRetirementInflation: "0.025",
+        spendingRaise: "0.025",
         salaryCap: "200000",
         withdrawalRate: "0.04",
         taxMultiplier: "1.25",
         grossUpForTaxes: true,
         filingStatus: "MFJ",
       });
-      expect(result!.postRetirementInflation).toBe("0.025");
+      expect(result!.spendingRaise).toBe("0.025");
       expect(result!.salaryCap).toBe("200000");
     });
 

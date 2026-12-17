@@ -239,7 +239,7 @@ export async function computeMonteCarloProjection(
       annualExpenses: accumulationExpenses,
       // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
       inflationRate: clampInflationRate(mcEngineInput.inflationRate),
-      postRetirementInflationRate: retirementSpendingGrowth(mcEngineInput),
+      spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
       dbAssetClasses: dbAssetClassesOf(model.dbAssetClasses),
