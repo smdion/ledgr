@@ -27,9 +27,11 @@ describe("pre-release v0.8.5 backups", () => {
       { bucket: "us_equity", asset_class_id: 1 },
       { bucket: "us_bond", asset_class_id: 2 },
     ]);
+    // The asset-class source tag gives the class the kind every mean reads as.
     expect(tables.asset_class_params![0]).toEqual({
       id: 1,
       name: "Example Stocks",
+      kind: "arithmetic",
     });
   });
 
