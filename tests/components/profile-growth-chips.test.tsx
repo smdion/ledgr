@@ -21,6 +21,7 @@ const model: ProfileGrowthModel = {
   mixIssue: "none",
   rates: {
     source: "table",
+    rateSource: "table",
     shape: "step",
     now: { table: "0.081", mix: null },
     points: [],

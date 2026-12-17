@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { growthModelNote } from "@/lib/config/display-labels/growth";
 import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
@@ -382,7 +383,7 @@ describe("RetirementProfileTab smoke", () => {
       expect(screen.queryByRole("button", { name: action })).toBeNull();
     // The notes stay readable while locked.
     expect(
-      screen.getByText(/filled your empty growth rate table/),
+      screen.getByText(growthModelNote("ratesFilled")),
     ).toBeInTheDocument();
 
     view.rerender(<RetirementProfileTab locked={false} />);
