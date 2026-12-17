@@ -4,18 +4,19 @@
  * nothing. Invented rows only.
  */
 import { describe, it, expect } from "vitest";
-import {
-  DROP_WHATIF_REFINANCE_TAG,
-  WHATIF_TABLE,
-  dropWhatIfRefinance,
-} from "@/lib/db/migrate/v0113-drop-whatif-refinance";
+import { dropWhatIfRefinance } from "@/lib/db/migrate/v0113-drop-whatif-refinance";
 import { DROP_PRESET_TWEAKS_TAG } from "@/lib/db/migrate/v0113-drop-preset-tweaks";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { SQL_TAG_ROW_COUNTS } from "@/lib/db/migrate/sql-row-counts";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import pgJournal from "../../drizzle/meta/_journal.json";
 import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
-import { KEPT_ROW, WHATIF } from "./drop-whatif-refinance-cases";
+import {
+  KEPT_ROW,
+  TABLE as WHATIF_TABLE,
+  TAG as DROP_WHATIF_REFINANCE_TAG,
+  WHATIF,
+} from "./drop-whatif-refinance-cases";
 
 const TAGS = pgJournal.entries.map((e) => e.tag);
 

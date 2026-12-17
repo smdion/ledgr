@@ -3,11 +3,8 @@
  *  older backup. */
 import { isRow } from "./converter-rows";
 
-/** The what-if refinance tag. */
-export const DROP_WHATIF_REFINANCE_TAG = "0044_v0113_drop_whatif_refinance";
-
 /** The table whose columns the tag's SQL drops. */
-export const WHATIF_TABLE = "mortgage_what_if_scenarios";
+const WHATIF_TABLE = "mortgage_what_if_scenarios";
 
 /** The `mortgage_what_if_scenarios` columns the tag's SQL drops. */
 const DROPPED_WHATIF_COLUMNS = ["refinance_rate", "refinance_term"] as const;
