@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
-import { useDuplicateProfile } from "@/components/budget/use-clone-profile";
+import { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 
 export function useProfileManagerState() {
   const utils = trpc.useUtils();

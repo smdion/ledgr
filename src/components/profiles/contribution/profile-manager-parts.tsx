@@ -12,7 +12,7 @@ import {
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { confirm } from "@/components/ui/confirm-dialog";
-import type { useDuplicateProfile } from "@/components/budget/use-clone-profile";
+import type { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Tabs } from "@/components/ui/tabs";
 import {

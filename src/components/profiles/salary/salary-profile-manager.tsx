@@ -6,7 +6,7 @@ import { FormError } from "@/components/ui/form-error";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { confirm } from "@/components/ui/confirm-dialog";
-import { useDuplicateProfile } from "@/components/budget/use-clone-profile";
+import { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import { SalaryProfilePane } from "./salary-profile-list";
 import { SalaryProfileList } from "./salary-profile-list";
 import { SalaryProfileBar } from "./salary-profile-list";
