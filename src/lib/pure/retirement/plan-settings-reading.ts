@@ -24,7 +24,7 @@ import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { budgetBuyingPower } from "./budget-buying-power";
 import { buildStrategyParams } from "./projection-settings";
 import { firstSpendingYear } from "./spending-years";
-import { yearOneRate } from "./strategy-spending";
+import { yearOneRate } from "./year-one-rate";
 import { yearlyRate } from "./yearly-rate";
 
 type Settings = Readonly<Record<string, unknown>> & {

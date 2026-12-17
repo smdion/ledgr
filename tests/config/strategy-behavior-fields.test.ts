@@ -12,7 +12,7 @@ import {
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
-import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 
 /** Stored keys no configured strategy matches. */
 const UNKNOWN = ["", "guardrails", "GUYTON_KLINGER", "toString", "constructor"];

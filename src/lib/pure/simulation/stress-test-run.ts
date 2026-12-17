@@ -3,7 +3,7 @@
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { calculateProjection } from "@/lib/pure/engine";
 import { getStressTestScenarios, shiftGrowthRates } from "./stress-test";
 import { roundToCents } from "@/lib/utils/math";

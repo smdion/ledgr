@@ -399,7 +399,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
     // choice): year 3 is 20,000 / 40,000 = 50% and year 4 is 0%, so no
     // trial is stable: "vs budget" 0 of 5 = 0%, with year 3's ratio 0.5 and
     // year 4's 0. Today `strategySpending` returns Fixed's target
-    // (`projectedExpenses`, 40,000 every year: `strategy-spending.ts:12-18`,
+    // (`projectedExpenses`, 40,000 every year: `strategy-spending.ts:strategySpending`,
     // read at `monte-carlo.ts:483-486`), so every trial reads stable: 100%,
     // ratios 1.
     xfail({

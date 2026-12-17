@@ -1,5 +1,5 @@
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 
 /** The anchor rate: yearOneRate for a strategy whose year 1 sets one (`yearOne:
  *  "budget_anchor"`), else null; `strategy` is the stored key, read as the strategy it runs as. */

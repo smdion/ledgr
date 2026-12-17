@@ -1,5 +1,5 @@
 /** The Simulation bar: what was run, its stat tiles and its run controls. */
-import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";

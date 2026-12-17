@@ -5,7 +5,7 @@ import { calculateProjection } from "@/lib/pure/engine";
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { fixedNestEggAtRetirement } from "@/lib/pure/retirement/nest-egg-reading";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { roundToCents } from "@/lib/utils/math";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";

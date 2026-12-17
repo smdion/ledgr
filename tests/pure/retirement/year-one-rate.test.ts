@@ -1,6 +1,6 @@
-/** Year 1 rate: the first retirement year's draw over the balance carried into it. */
+/** Year 1 rate: the first retirement year's draw a year over the balance carried in. */
 import { describe, it, expect } from "vitest";
-import { yearOneRate } from "@/lib/pure/retirement/strategy-spending";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 
 describe("yearOneRate", () => {
   const accum = {
