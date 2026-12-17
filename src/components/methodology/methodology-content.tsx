@@ -73,24 +73,23 @@ export function MethodologyContent() {
           Simple mode.
         </p>
 
-        <h4 className="text-secondary mt-4 font-semibold">The three presets</h4>
+        <h4 className="text-secondary mt-4 font-semibold">The glide paths</h4>
+        <p>
+          A glide path is only a mix of asset classes by age. Each one reads the
+          same class figures (the table below) and sets no return, volatility or
+          inflation figure of its own.
+        </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            <strong>{presets.aggressive}</strong> — Full historical returns
-            (Ibbotson SBBI), slightly reduced volatility (0.9x), high equity
-            allocation (95% at 25 down to 35% at 85). Optimistic scenario.
+            <strong>{presets.aggressive}</strong> — the most stocks in the
+            working years, moving toward bonds after 55.
           </li>
           <li>
-            <strong>{presets.default}</strong> — Historical returns with
-            standard volatility. Hybrid FIRE glide path: Vanguard TDF pacing
-            during accumulation, then a 50% equity floor in retirement (per Big
-            ERN and Kitces rising equity research for early retirees).
+            <strong>{presets.default}</strong> — target-date pacing while you
+            work, then half in stocks or more in retirement.
           </li>
           <li>
-            <strong>{presets.conservative}</strong> — Forward-looking return
-            estimates (~5% nominal equity from Vanguard VCMM / JP Morgan LTCMA),
-            +15% volatility for regime uncertainty, a wider inflation spread
-            (1.5% std dev), heavy bonds. A cautious Simulation start.
+            <strong>{presets.conservative}</strong> — the fewest stocks.
           </li>
         </ul>
 
@@ -167,9 +166,9 @@ export function MethodologyContent() {
         <p>
           Inflation is not fixed — each year draws from a normal distribution
           centred on the plan&apos;s inflation rates, with a{" "}
-          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default (1.5%
-          under {presets.conservative}). Returns are nominal, so a higher
-          inflation rate raises spending but not returns.
+          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default, the
+          same for every glide path. Returns are nominal, so a higher inflation
+          rate raises spending but not returns.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -216,8 +215,8 @@ export function MethodologyContent() {
         </div>
         <p className="text-faint mt-1 text-xs">
           Your values are in Simulation Assumptions on the Retirement page.
-          Presets apply multipliers to these base values. The Conservative
-          preset uses forward-looking estimates instead.
+          Every glide path reads these same figures; it sets only how much of
+          each class to hold at each age.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

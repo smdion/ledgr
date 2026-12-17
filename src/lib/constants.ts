@@ -167,9 +167,9 @@ export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
  *  strategy's own target. */
 export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
 
-/** The Simulation's default inflation spread around the plan's own rates: a Custom
- *  preset's, and the figure the methodology states. The engine reads a named preset's
- *  stored spread; the shipped Default and Aggressive rows equal this (test-pinned). */
+/** The Simulation's default inflation spread around the plan's own rates, for every glide
+ *  path, and the figure the methodology states. A household's saved spread replaces it;
+ *  no glide path's stored spread is read. */
 export const DEFAULT_SIMULATION_INFLATION_RISK = { stdDev: 0.012 };
 
 /** The least a year's price level can grow in a Simulation trial (1 + its inflation): only keeps

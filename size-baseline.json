@@ -70,7 +70,7 @@
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 864,
-    "src/components/methodology/methodology-content.tsx": 546,
+    "src/components/methodology/methodology-content.tsx": 545,
     "src/components/methodology/validation-content.tsx": 525,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
     "src/components/onboarding/admin-step.tsx": 111,
@@ -639,7 +639,7 @@
       "DecumulationMethodologyContent": 850
     },
     "src/components/methodology/methodology-content.tsx": {
-      "MethodologyContent": 538
+      "MethodologyContent": 537
     },
     "src/components/methodology/validation-content.tsx": {
       "ValidationContent": 519

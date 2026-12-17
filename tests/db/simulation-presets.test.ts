@@ -236,7 +236,7 @@ describe("the shipped presets match the methodology page", () => {
         ).toBeCloseTo(1, 9);
   });
 
-  it("Aggressive: 0.9x volatility, 95% stocks at 25 down to 35% at 85", () => {
+  it("Aggressive's stored rows (multipliers unread), 95% stocks at 25 down to 35% at 85", () => {
     expect(preset("aggressive").vol_multiplier).toBe(0.9);
     expect(preset("aggressive").return_multiplier).toBe(1);
     expect(first("aggressive")[0]).toBe(25);
@@ -246,14 +246,14 @@ describe("the shipped presets match the methodology page", () => {
   });
 
   it("Default and Aggressive spread inflation by the default the page states", () => {
-    // The engine reads each preset's spread; the page states the constant.
+    // No preset's stored spread is read; these rows match the constant the page states.
     for (const key of ["default", "aggressive"])
       expect(preset(key).inflation_std_dev, key).toBe(
         DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
       );
   });
 
-  it("Default: historical returns, standard volatility, 90% stocks at 25", () => {
+  it("Default's stored rows (multipliers unread), 90% stocks at 25", () => {
     expect(preset("default").return_multiplier).toBe(1);
     expect(preset("default").vol_multiplier).toBe(1);
     expect(stockShare(first("default")[1])).toBeCloseTo(0.9, 9);
@@ -281,7 +281,7 @@ describe("the shipped presets match the methodology page", () => {
     expect(stockShare(last("default")[1])).toBeCloseTo(0.5, 9);
   });
 
-  it("Conservative: forward-looking ~5% equity, +15% volatility, 3% / 1.5% inflation, heavy bonds", () => {
+  it("Conservative's stored rows (multipliers, inflation and stock overrides are unread), heavy bonds", () => {
     const c = preset("conservative");
     expect(c.vol_multiplier).toBe(1.15);
     expect(c.inflation_mean).toBe(0.03);

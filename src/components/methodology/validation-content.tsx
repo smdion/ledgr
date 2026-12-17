@@ -287,9 +287,9 @@ export function ValidationContent() {
         <p className="mt-2">
           The correlation matrix passes <strong>Cholesky decomposition</strong>{" "}
           (positive semi-definite) with expected signs: equity&ndash;equity
-          positive (~0.75), equity&ndash;bond negative (~&minus;0.10). Presets
-          apply multipliers (Conservative uses lower forward-looking returns +
-          higher volatility, a cautious start).
+          positive (~0.75), equity&ndash;bond negative (~&minus;0.10). Every
+          glide path reads these same figures and this matrix; a glide path sets
+          only the mix by age.
         </p>
       </ProseSection>
 
