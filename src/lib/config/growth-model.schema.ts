@@ -3,10 +3,7 @@
 // strings ("0.07"); a cleared field is no value and is refused, never read as 0.
 import { z } from "zod/v4";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import {
-  GROWTH_CHOICES,
-  GROWTH_RATE_SOURCES,
-} from "@/lib/constants/growth-choice";
+import { GROWTH_RATE_SOURCES } from "@/lib/constants/growth-choice";
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
 /** A profile's pick: one of the three system glide paths or Custom. The stored keys are
@@ -14,7 +11,6 @@ import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 export const glidePathKeySchema = z.enum(SIMULATION_PRESET_KEYS);
 /** The three system glide paths: every pick but Custom. */
 export const systemGlidePathKeySchema = glidePathKeySchema.exclude(["custom"]);
-export const growthChoiceSchema = z.enum(GROWTH_CHOICES);
 const growthRateSourceSchema = z.enum(GROWTH_RATE_SOURCES);
 
 /** How far a row's shares may sit off 100%: the column keeps 6 decimals, so a third is stored
@@ -88,7 +84,7 @@ const mixIssueSchema = z.enum(["none", "no_rows", "off_100", "gone_class"]);
 /** A stored rate as read, never refused. */
 const storedRateSchema = z.object({ age: z.number(), rate: z.string() });
 
-/** The rates Fixed rates and From your glide path give today, side by side. */
+/** Today's rates: the Fixed-return plan's (the table) and the mix's median, side by side. */
 const growthNowSchema = z.object({
   table: z.string().nullable(),
   mix: z.string().nullable(),
@@ -100,26 +96,24 @@ export const profileGrowthModelInputSchema = z.object({
   retirementProfileId: zId,
 });
 
-/** Output of growthModel.get and the profile writes. `rows` is the mix in effect; `customRows`
- *  are the profile's own saved rows (null: none). `rates.points` are `step` breakpoints (the
- *  table) or one `perAge` rate a year (the mix); `now` is at the plan's current age. */
+/** Output of growthModel.get and the profile writes. `rows`: the mix in effect; `customRows`: the
+ *  profile's own rows (null: none); `stocksNowPercent`: the mix's stock share today (null: no age
+ *  or no class mapped); `rates.points`: the fixed rates' breakpoints. */
 export const profileGrowthModelSchema = z.object({
   retirementProfileId: zId,
   glidePath: glidePathKeySchema,
-  growth: growthChoiceSchema,
   assetClasses: z.array(growthAssetClassSchema),
   rows: z.array(storedRowSchema),
   customRows: z.array(storedRowSchema).nullable(),
+  stocksNowPercent: z.number().nullable(),
   mixIssue: mixIssueSchema,
   rates: z.object({
-    source: growthChoiceSchema,
     rateSource: growthRateSourceSchema,
-    shape: z.enum(["step", "perAge"]),
     now: growthNowSchema,
     points: z.array(storedRateSchema),
   }),
-  /** A stored pick or growth choice this version can't read, each named: it reads as its
-   *  default (Balanced, Fixed rates) and the screen says so. */
+  /** A stored value this version can't read, each named: it reads as its default and the
+   *  screen says so. */
   notes: z.array(z.string()),
   revision: z.string(),
 });
@@ -130,11 +124,6 @@ export type ProfileGrowthModel = z.infer<typeof profileGrowthModelSchema>;
 export const setGlidePathInputSchema = z.object({
   retirementProfileId: zId,
   glidePath: glidePathKeySchema,
-});
-
-export const setGrowthInputSchema = z.object({
-  retirementProfileId: zId,
-  growth: growthChoiceSchema,
 });
 
 /** Input of growthModel.saveCustomGlidePath: replaces the Custom rows and picks Custom in one
@@ -178,9 +167,9 @@ export const resetSystemGlidePathInputSchema = z.object({
 
 // ── The fixed-rate table ("Growth rate") ──
 
-/** Output of growthRates.get, .save and .reset. On "rule" (an empty table) `line` is the
- *  shipped rule's line for the active profile, retiring at `retirementAge` (null and an empty
- *  line without one); on "table" it is the typed rows. `usedBy` counts profiles on Fixed rates. */
+/** Output of growthRates.get, .save and .reset. On "rule" (an empty table) `line` is the rule's
+ *  line for the active profile, retiring at `retirementAge` (null and empty without one); on
+ *  "table" the typed rows. `usedBy` counts the profiles: every Fixed-return plan grows at it. */
 export const growthRatesSchema = z.object({
   source: growthRateSourceSchema,
   line: z.array(storedRateSchema),
@@ -197,8 +186,8 @@ export const growthRatesSchema = z.object({
 });
 export type GrowthRates = z.infer<typeof growthRatesSchema>;
 
-/** Input of growthRates.save: replaces the table; one row at least, so Fixed rates always
- *  has a rate. The server collapses a row that repeats the one before it. */
+/** Input of growthRates.save: replaces the table; one row at least, so the Fixed-return plan
+ *  always has a rate. The server collapses a row that repeats the one before it. */
 export const saveGrowthRatesInputSchema = z.object({
   rows: z
     .array(z.object({ age: ageSchema, rate: rateInputSchema }))

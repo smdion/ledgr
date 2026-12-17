@@ -36,7 +36,6 @@ import {
   noGrowthRateToday,
 } from "../helpers/db-harness";
 import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
@@ -177,15 +176,24 @@ function seedGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .run();
 }
 
-/** The active Retirement Profile's glide path and growth; a profile is made first when none exists. */
+/** The active Retirement Profile's glide path; a profile is made first when none exists. */
 function setProfileGrowth(
   db: BetterSQLite3Database<typeof sqliteSchema>,
-  pick: { glidePath?: SimulationPresetKey; growth?: GrowthChoice },
+  pick: { glidePath: SimulationPresetKey },
 ): number {
   if (db.select().from(schema.retirementProfiles).all().length === 0)
     seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
   db.update(schema.retirementProfiles).set(pick).run();
   return db.select().from(schema.retirementProfiles).get()!.id;
+}
+
+/** Settings' switch that centres the Simulation on the growth rate table. */
+function centreSimulationOnRateTable(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+) {
+  db.insert(schema.appSettings)
+    .values({ key: "simulation_centre_on_rate_table", value: true })
+    .run();
 }
 
 /** The active profile on its own Custom glide path, holding the seeded mix. */
@@ -688,35 +696,31 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("the deterministic line compounds below the mix's arithmetic mean (SIM baseline, D5)", async () => {
-    // From 65 the seeded glide path holds 40/60 (Stocks 10% ± 18%, Bonds
-    // 4% ± 6%): arithmetic mean 6.4%. A compounding (median) rate sits
-    // below it whenever there's volatility (SP-10; the portfolio's own
-    // σ²/2 is about 0.27 points here, the classes' Σ w·σ²/2 about 0.69),
-    // so the line is under 6.2% and over 5%. November's S27 (compound the
-    // arithmetic means) survived every test. Which median is right is
-    // v0.11's (answer key K6, decision F2).
+  it("uncentred, the run's fixed-return line stays on the table and the mix compounds below its mean (SIM baseline, D5)", async () => {
+    // The table holds 5% from 65: the run's fixed-return line grows at it, never at the mix.
+    // The mix's own compounding (median) rate sits below its arithmetic mean whenever there's
+    // volatility (SP-10). Which median is right is v0.11's (answer key K6, decision F2).
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      setProfileGrowth(db, { growth: "mix" });
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
         taxMode: "simple",
         seed: 42,
       });
+      expect(response.simulationInputs!.centred).toBe(false);
       const retired =
         response.result!.deterministicProjection.projectionByYear.filter(
           (y) => y.age >= 65,
         );
       expect(retired.length).toBeGreaterThan(0);
-      for (const y of retired) {
-        expect(y.returnRate, `${y.year}`).toBeLessThan(0.062);
-        expect(y.returnRate, `${y.year}`).toBeGreaterThan(0.05);
-      }
+      for (const y of retired)
+        expect(y.returnRate, `${y.year}`).toBeCloseTo(0.05, 6);
+      const shown = response.simulationInputs!;
+      expect(shown.blendedMedianRate).toBeLessThan(shown.blendedReturn);
     } finally {
       cleanup();
     }
@@ -737,7 +741,6 @@ describe("projection router — computeSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      setProfileGrowth(db, { growth: "mix" });
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
         taxMode: "simple",
@@ -753,9 +756,10 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("on the return table, the profile's default growth, a typical run compounds at the table", async () => {
-    // The table holds 7% at 35 and 5% from 65. Centred, the line runs on it, and the shown
-    // return is the glide path's mix moved so that its compounding rate is the table's 7% at 35.
+  it("with Settings' switch on, a typical run compounds at the table; off, at the mix", async () => {
+    // The table holds 7% at 35 and 5% from 65. Centred, the shown return is the glide path's
+    // mix moved so that its compounding rate is the table's 7% at 35. The line runs on the
+    // table either way.
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -763,21 +767,20 @@ describe("projection router — computeSimulation", () => {
       seedCorrelations(db);
       seedGlidePath(db);
       const run = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
-      // A new profile: Moderate on the return table.
       setProfileGrowth(db, { glidePath: "default" });
+      const uncentred = await caller.projection.computeSimulation(run);
+      centreSimulationOnRateTable(db);
       const response = await caller.projection.computeSimulation(run);
       const shown = response.simulationInputs!;
-      expect(shown.growth).toBe("table");
+      expect(shown.centred).toBe(true);
       expect(shown.blendedMedianRate).toBeCloseTo(0.07, 6);
-      const retired =
-        response.result!.deterministicProjection.projectionByYear.filter(
+      for (const result of [response.result!, uncentred.result!]) {
+        const retired = result.deterministicProjection.projectionByYear.filter(
           (y) => y.age >= 65,
         );
-      for (const y of retired) expect(y.returnRate).toBeCloseTo(0.05, 6);
-      // Its glide path's own rate, once chosen, moves the trials off the table.
-      setProfileGrowth(db, { growth: "mix" });
-      const uncentred = await caller.projection.computeSimulation(run);
-      expect(uncentred.simulationInputs!.growth).toBe("mix");
+        for (const y of retired) expect(y.returnRate).toBeCloseTo(0.05, 6);
+      }
+      expect(uncentred.simulationInputs!.centred).toBe(false);
       expect(uncentred.simulationInputs!.blendedReturn).not.toBeCloseTo(
         shown.blendedReturn,
         3,
@@ -2292,13 +2295,12 @@ describe("projection router — computeStrategyAnalysis", () => {
   async function retireLaterRuns(
     caller: Caller,
     db: BetterSQLite3Database<typeof sqliteSchema>,
-    pick: { emptyTable: boolean; growth?: GrowthChoice },
+    pick: { emptyTable: boolean },
   ) {
     seedAssetClasses(db);
     seedGlidePath(db);
     seedCorrelations(db);
     if (pick.emptyTable) db.delete(schema.returnRateTable).run();
-    if (pick.growth) setProfileGrowth(db, { growth: pick.growth });
     mcRuns.engineInputs = [];
     // The lever runs whether or not it ranks as a recommendation.
     const response = await caller.projection.computeStrategyAnalysis();
@@ -2340,21 +2342,6 @@ describe("projection router — computeStrategyAnalysis", () => {
       seedFullProjectionData(db);
       const { base, later } = await retireLaterRuns(caller, db, {
         emptyTable: false,
-      });
-      expect(later.returnRates).toEqual(base.returnRates);
-      expect(later.stockShareByAge).toEqual(base.stockShareByAge);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("retire later on growth from the glide path: the same mix rates, with an empty table too", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      seedFullProjectionData(db);
-      const { base, later } = await retireLaterRuns(caller, db, {
-        emptyTable: true,
-        growth: "mix",
       });
       expect(later.returnRates).toEqual(base.returnRates);
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);

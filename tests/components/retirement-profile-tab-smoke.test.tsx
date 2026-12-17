@@ -293,18 +293,17 @@ describe("RetirementProfileTab smoke", () => {
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
   });
 
-  it("holds the profile's growth card: its glide path pick and growth choice, editable by permission", async () => {
+  it("holds the profile's growth card: its glide path pick, editable by permission", async () => {
     setQuery("growthModel.get", {
       retirementProfileId: 1,
       glidePath: "custom",
-      growth: "table",
       assetClasses: [],
       rows: [],
       customRows: [],
+      stocksNowPercent: null,
       mixIssue: "none",
       rates: {
-        source: "table",
-        shape: "step",
+        rateSource: "table",
         now: { table: "0.07", mix: null },
         points: [],
       },
@@ -337,14 +336,13 @@ describe("RetirementProfileTab smoke", () => {
     setQuery("growthModel.get", {
       retirementProfileId: 1,
       glidePath: "custom",
-      growth: "table",
       assetClasses: [],
       rows: [],
       customRows: [],
+      stocksNowPercent: null,
       mixIssue: "none",
       rates: {
-        source: "table",
-        shape: "step",
+        rateSource: "table",
         now: { table: "0.07", mix: null },
         points: [],
       },
@@ -373,7 +371,7 @@ describe("RetirementProfileTab smoke", () => {
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const card = () =>
       within(screen.getByRole("region", { name: "Growth and glide path" }));
-    // The glide path pick and the growth choice.
+    // The glide path pick.
     const radios = () => card().getAllByRole("radio");
     const view = render(<RetirementProfileTab locked />);
     for (const radio of radios()) expect(radio).toBeDisabled();

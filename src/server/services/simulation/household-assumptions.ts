@@ -5,7 +5,11 @@
  */
 import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
+import {
+  SK_SIMULATION_CENTRE_ON_RATE_TABLE,
+  SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
+} from "@/lib/constants/settings-keys";
+import { SIMULATION_CENTRE_LABELS } from "@/lib/config/display-labels/growth";
 import {
   SIMULATION_RETURN_CLAMP_MAX,
   SIMULATION_RETURN_CLAMP_MIN,
@@ -39,6 +43,7 @@ const KEYS = [
   SK_SIMULATION_ASSET_CLASS_OVERRIDES,
   SK_SIMULATION_INFLATION_OVERRIDES,
   SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
+  SK_SIMULATION_CENTRE_ON_RATE_TABLE,
 ];
 
 export type HouseholdAssumptions = {
@@ -48,7 +53,23 @@ export type HouseholdAssumptions = {
   savedInflationOverrides: SavedInflationOverrides;
   /** The return clamp: the saved bounds, else −50% / +100%. */
   clamp: { returnClampMin: number; returnClampMax: number };
+  /** The Simulation's trials centre on the growth rate table; unset or unreadable: off. */
+  centreOnRateTable: boolean;
+  /** A saved assumption this version couldn't read, named; it reads as its default. */
+  unreadable: string[];
 };
+
+/** The centring switch as stored: a boolean, else off with a note naming it. */
+function readCentreSwitch(row: { value: unknown } | undefined) {
+  if (row === undefined) return { centreOnRateTable: false, unreadable: [] };
+  const read = z.boolean().safeParse(row.value);
+  return read.success
+    ? { centreOnRateTable: read.data, unreadable: [] }
+    : {
+        centreOnRateTable: false,
+        unreadable: [SIMULATION_CENTRE_LABELS.unreadable],
+      };
+}
 
 /** The household's saved assumptions, from app_settings rows a request has already read. */
 export function householdAssumptionsFrom(
@@ -74,10 +95,11 @@ export function householdAssumptionsFrom(
       returnClampMin: saved?.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN,
       returnClampMax: saved?.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX,
     },
+    ...readCentreSwitch(row(SK_SIMULATION_CENTRE_ON_RATE_TABLE)),
   };
 }
 
-/** The household's saved assumptions, in one read of their three settings. */
+/** The household's saved assumptions, in one read of their settings. */
 export async function loadHouseholdAssumptions(
   db: Db,
 ): Promise<HouseholdAssumptions> {

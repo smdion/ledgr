@@ -47,8 +47,8 @@ export const retirementProfiles = sqliteTable(
       .notNull()
       .default("default")
       .$type<SimulationPresetKey>(),
-    /** What the profile grows at: `table` (the household's return % table) or `mix` (the glide
-     *  path's own rate). Closed set: GROWTH_CHOICES. */
+    /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
+     *  GROWTH_CHOICES. */
     growth: text("growth").notNull().default("table").$type<GrowthChoice>(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()

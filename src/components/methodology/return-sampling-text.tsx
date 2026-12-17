@@ -11,12 +11,11 @@ export function ReturnSamplingText() {
         real-world behavior.
       </p>
       <p>
-        On Fixed rates, the default growth, each year&apos;s blended return is
-        then centred on the growth rate table: a typical run compounds at the
-        table&apos;s rate at that age, as the fixed-return plan does. The glide
-        path sets only how much returns swing. A profile that grows &quot;From
-        your glide path&quot; draws from the asset classes&apos; own returns
-        instead, and its fixed-return plan compounds at their median rate.
+        By default a typical run compounds at the glide path&apos;s own median
+        rate. When the Simulation is centred on the growth rate table, each
+        year&apos;s blended return is scaled so that a typical run compounds at
+        the table&apos;s rate, as the fixed-return plan does. The fixed-return
+        plan always grows at the table.
       </p>
     </>
   );

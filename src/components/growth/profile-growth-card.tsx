@@ -1,12 +1,9 @@
 "use client";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { GROWTH_CHOICE_LABELS } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
-import { formatPercent } from "@/lib/utils/format";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
 import type { MixSaveRows } from "./growth-draft";
@@ -18,24 +15,21 @@ export type ProfileGrowthCardProps = {
   editable: boolean;
   pending: boolean;
   onPick: (glidePath: ProfileGrowthModel["glidePath"]) => void;
-  onGrowth: (growth: ProfileGrowthModel["growth"]) => void;
   /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
   onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
 
-/** A Retirement profile's card for its own choices: its glide path (one of the three, or Custom
- *  with its own mix) and what it grows at. The system items are edited in Settings. */
+/** A Retirement profile's card for its own choice: its glide path (one of the three, or Custom
+ *  with its own mix). The system items are edited in Settings. */
 export function ProfileGrowthCard({
   model,
   settingsHref,
   editable,
   pending,
   onPick,
-  onGrowth,
   onSaveCustom,
 }: ProfileGrowthCardProps) {
   const isCustom = model.glidePath === "custom";
-  const nowRate = model.rates.now[model.growth];
   return (
     <section
       id={GROWTH_CARD_ANCHOR}
@@ -82,24 +76,6 @@ export function ProfileGrowthCard({
           onSave={onSaveCustom}
         />
       )}
-      <div>
-        <div className="text-label text-muted mb-1 font-medium">Growth</div>
-        <SegmentedControl
-          ariaLabel="Growth"
-          value={model.growth}
-          disabled={!editable || pending}
-          options={GROWTH_CHOICES.map((choice) => ({
-            value: choice,
-            label: GROWTH_CHOICE_LABELS[choice],
-          }))}
-          onChange={onGrowth}
-        />
-        <p className="text-caption text-muted mt-1">
-          {nowRate === null
-            ? "No growth rate applies at your age."
-            : `${formatPercent(Number(nowRate), 1)} growth rate now.`}
-        </p>
-      </div>
     </section>
   );
 }

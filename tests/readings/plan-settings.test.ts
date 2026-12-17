@@ -71,7 +71,7 @@ const baseline = {
 const peek: PlanSettingsPeek = {
   inputs: {
     presetLabel: "Conservative",
-    growth: "table",
+    centred: false,
     assetClasses: [
       { id: 1, name: "Stocks" },
       { id: 2, name: "Bonds" },
@@ -148,8 +148,8 @@ describe("plan_settings meets the reading contract", () => {
       "Married filing jointly",
     );
     expect(k["planSettings.glidePath"]?.[0]?.display).toBe("Conservative");
-    expect(k["planSettings.growth"]?.[0]?.display).toBe(
-      "Fixed rates (your table)",
+    expect(k["planSettings.simulationCentre"]?.[0]?.display).toBe(
+      "Your glide path's own returns",
     );
     expect(k["planSettings.mixWeight"]).toMatchObject([
       { display: "60%", row: { untrusted: "Stocks" } },

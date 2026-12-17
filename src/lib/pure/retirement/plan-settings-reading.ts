@@ -8,7 +8,6 @@ import {
   runningStrategyConfig,
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
@@ -70,7 +69,8 @@ export type PlanSettingsPeek = {
   inputs: {
     /** The name of the profile's glide path the Simulation runs on. */
     presetLabel: string;
-    growth: GrowthChoice;
+    /** The trials centre on the growth rate table (the household's setting). */
+    centred: boolean;
     assetClasses: readonly { id: number; name: string }[];
     currentAllocation: Readonly<Record<number, number>>;
     blendedReturn: number;
@@ -85,9 +85,9 @@ export type PlanSettingsPeek = {
   notConfigured?: SimulationNotConfigured;
 };
 
-/** The Simulation's settings: glide path, growth, today's mix (classes above 0), blended return
- *  and volatility, inflation and its spread. Under a raise strategy, also the budget's buying
- *  power in the plan's last year and, once run, the deepest cut. */
+/** The Simulation's settings: glide path, its centre, today's mix (classes above 0), blended
+ *  return and volatility, inflation and its spread. Under a raise strategy, also the budget's
+ *  buying power in the plan's last year and, once run, the deepest cut. */
 function simulationOf(
   inputs: NonNullable<PlanSettingsPeek["inputs"]>,
   result: PlanSettingsPeek["result"],
@@ -108,7 +108,7 @@ function simulationOf(
   const raise = inputs.postRetirementInflationRate;
   return {
     glidePathLabel: inputs.presetLabel,
-    growth: inputs.growth,
+    centred: inputs.centred,
     mix,
     blendedReturn: inputs.blendedReturn,
     blendedVolatility: inputs.blendedVol,

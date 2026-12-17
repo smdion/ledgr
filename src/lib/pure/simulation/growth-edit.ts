@@ -3,7 +3,6 @@
  * two mixes are the same, the classes a save must list, the rate rows a save keeps, and the rates
  * shown before any person has an age. `services/simulation/growth-model-edit.ts` uses them.
  */
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import type { GrowthRatesView } from "./growth-model";
 import type { GlidePathEntry } from "./random";
 import { redundantReturnRateIds } from "./return-rate-breakpoints";
@@ -97,19 +96,13 @@ export function refusedMixClasses(
 /** The growth rates when no person gives the plan an age: the table's rows as they are, no rate
  *  "now", and no rate from the mix or the rule (both need the plan's ages). */
 export function ratesWithoutAges(
-  growth: GrowthChoice,
   table: readonly { age: number; rate: number }[],
 ): GrowthRatesView {
   return {
-    source: growth,
     rateSource: table.length > 0 ? "table" : "rule",
-    shape: growth === "table" ? "step" : "perAge",
     now: { table: null, mix: null },
-    points:
-      growth === "table"
-        ? [...table]
-            .sort((a, b) => a.age - b.age)
-            .map((r) => ({ age: r.age, rate: storedText(r.rate) }))
-        : [],
+    points: [...table]
+      .sort((a, b) => a.age - b.age)
+      .map((r) => ({ age: r.age, rate: storedText(r.rate) })),
   };
 }

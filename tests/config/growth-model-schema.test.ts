@@ -79,15 +79,13 @@ describe("growth model contract", () => {
     const model = profileGrowthModelSchema.safeParse({
       retirementProfileId: 1,
       glidePath: "custom",
-      growth: "table",
       assetClasses: [{ id: 1, name: "Stocks", isActive: true }],
       rows: [{ age: 130, allocations: [{ assetClassId: 9, share: 1.2 }] }],
       customRows: null,
+      stocksNowPercent: null,
       mixIssue: "off_100",
       rates: {
-        source: "table",
         rateSource: "table",
-        shape: "step",
         now: { table: null, mix: null },
         points: [{ age: 20, rate: "" }],
       },

@@ -1,6 +1,7 @@
 /**
  * A profile's growth model, one definition: its glide path (a system one or its own Custom
- * rows), its growth choice, and the household-wide assumptions every glide path shares.
+ * rows), the growth rate table the Fixed-return plan grows at, and the household-wide
+ * assumptions every glide path shares (the centring switch among them).
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -167,21 +168,21 @@ describe("growth model", () => {
   });
 
   it("a stored key this version doesn't know reads as its default, with a note naming it", async () => {
+    // The stored growth column is no longer read, so even a value no version knows says nothing.
     const id = profile("GM Unknown", "balanced", "wild");
     const m = await loadGrowthModel(ctx.rawDb, id);
     expect(m.glidePath).toBe("default");
-    expect(m.growth).toBe("table");
-    expect(m.unreadable).toHaveLength(2);
+    expect(m).not.toHaveProperty("growth");
+    expect(m.unreadable).toHaveLength(1);
     expect(m.unreadable[0]).toContain("balanced");
-    expect(m.unreadable[1]).toContain("wild");
   });
 
-  it("no profile: Moderate on the return table", async () => {
+  it("no profile: Moderate, with the Simulation not centred", async () => {
     const m = await loadGrowthModel(ctx.rawDb, null);
     expect(m).toMatchObject({
       profileId: null,
       glidePath: "default",
-      growth: "table",
+      centreOnRateTable: false,
     });
     expect(m.unreadable).toEqual([]);
     expect(m.mix[0]!.allocations[stocks]).toBeCloseTo(0.6);
@@ -264,44 +265,74 @@ describe("growth model", () => {
       .run();
   });
 
-  it("growth rates: the table's rows from today's age, or the mix's median rate by age", async () => {
+  it("the centring switch: off by default, on when saved, and off with a note when unreadable", async () => {
+    const key = "simulation_centre_on_rate_table";
+    const read = () => loadGrowthModel(ctx.rawDb, onModerate);
+    expect((await read()).centreOnRateTable).toBe(false);
+    ctx.db.insert(sqlite.appSettings).values({ key, value: true }).run();
+    expect((await read()).centreOnRateTable).toBe(true);
+    // The fixed rates don't move with it.
+    expect(planGrowthRates(await read(), plan)).toEqual([
+      { label: "Age 30", rate: 0.08 },
+      { label: "Age 50", rate: 0.06 },
+    ]);
+    ctx.db
+      .update(sqlite.appSettings)
+      .set({ value: "yes" })
+      .where(eq(sqlite.appSettings.key, key))
+      .run();
+    const unreadable = await read();
+    expect(unreadable.centreOnRateTable).toBe(false);
+    expect(unreadable.unreadable).toEqual([
+      expect.stringContaining(
+        "centre the Simulation on your growth rate table",
+      ),
+    ]);
+    ctx.db
+      .delete(sqlite.appSettings)
+      .where(eq(sqlite.appSettings.key, key))
+      .run();
+  });
+
+  it("growth rates: the Fixed-return plan always grows at the table's rows from today's age, never the mix", async () => {
     const onTable = await loadGrowthModel(ctx.rawDb, onModerate);
     expect(planGrowthRates(onTable, plan)).toEqual([
       { label: "Age 30", rate: 0.08 },
       { label: "Age 50", rate: 0.06 },
     ]);
-    const mixModel = {
-      ...(await loadGrowthModel(ctx.rawDb, onCustom)),
-      growth: "mix" as const,
-    };
-    const rates = planGrowthRates(mixModel, plan)!;
-    expect(rates[0]!.label).toBe("Age 40");
-    expect(rates.length).toBeGreaterThan(10);
+    // A profile on another mix, even one whose stored growth column says "mix", grows alike.
+    const storedMix = profile("GM Stored mix", "custom", "mix");
+    customMix(storedMix, 0.3);
+    const onMix = await loadGrowthModel(ctx.rawDb, storedMix);
+    expect(planGrowthRates(onMix, plan)).toEqual(
+      planGrowthRates(onTable, plan),
+    );
+    // The mix's median rate is still there for the Simulation's readers.
+    const mixRates = mixGrowthRates(onMix, plan)!;
+    expect(mixRates[0]!.label).toBe("Age 40");
     // 30% stocks at 9%, 70% bonds at 4%: the median rate sits between the two classes' means.
-    expect(rates[0]!.rate).toBeGreaterThan(0.04);
-    expect(rates[0]!.rate).toBeLessThan(0.09);
-    expect(rates).toEqual(mixGrowthRates(mixModel, plan));
+    expect(mixRates[0]!.rate).toBeGreaterThan(0.04);
+    expect(mixRates[0]!.rate).toBeLessThan(0.09);
   });
 
-  it("growth rates: none when the table has no row at or below today's age, or the mix can't run", async () => {
+  it("growth rates: none when the table has no row at or below today's age; a mix that can't run doesn't stop them", async () => {
     const onTable = await loadGrowthModel(ctx.rawDb, onModerate);
     const young = { ...plan, currentAge: 20 };
     expect(hasGrowthRate(onTable, plan)).toBe(true);
     expect(hasGrowthRate(onTable, young)).toBe(false);
     // The rows after today's age still list, as the plan's payload always listed them.
     expect(planGrowthRates(onTable, young)).toHaveLength(2);
-    const noMix = {
-      ...(await loadGrowthModel(ctx.rawDb, none())),
-      growth: "mix" as const,
-    };
-    expect(planGrowthRates(noMix, plan)).toBeNull();
+    const noMix = await loadGrowthModel(ctx.rawDb, none());
+    expect(hasGrowthRate(noMix, plan)).toBe(true);
+    expect(planGrowthRates(noMix, plan)).toHaveLength(2);
     const view = growthModelView(noMix, plan);
     expect(view.mixIssue).toBe("no_rows");
     expect(view.rates).toMatchObject({
-      source: "mix",
-      shape: "perAge",
       now: { table: "0.080000", mix: null },
-      points: [],
+      points: [
+        { age: 30, rate: "0.080000" },
+        { age: 50, rate: "0.060000" },
+      ],
     });
     function none() {
       return ctx.db
@@ -312,12 +343,11 @@ describe("growth model", () => {
     }
   });
 
-  it("fills the wire shape: the table's steps, or one mix rate a year", async () => {
+  it("fills the wire shape: the table's steps and both rates today", async () => {
     const onTable = await loadGrowthModel(ctx.rawDb, onModerate);
     const tableView = growthModelView(onTable, plan);
     expect(tableView.rates).toMatchObject({
-      source: "table",
-      shape: "step",
+      rateSource: "table",
       now: { table: "0.080000" },
       points: [
         { age: 30, rate: "0.080000" },
@@ -325,10 +355,6 @@ describe("growth model", () => {
       ],
     });
     expect(tableView.rates.now.mix).toMatch(/^0\.\d{6}$/);
-    const mixView = growthModelView({ ...onTable, growth: "mix" }, plan).rates;
-    expect(mixView.shape).toBe("perAge");
-    expect(mixView.points[0]).toMatchObject({ age: 40 });
-    expect(mixView.points[1]!.age).toBe(41);
   });
 
   it("checks a typed table against the rule's line for the plan's retirement age, never a glide path's", async () => {
@@ -346,7 +372,6 @@ describe("growth model", () => {
       age: 41,
       shipped: 0.079,
     });
-    expect(growthAboveShipped({ ...onTable, growth: "mix" }, plan)).toBeNull();
   });
 
   it("an empty table grows at the rule's line, sliding to 5.5% at the plan's retirement age", async () => {
@@ -374,7 +399,6 @@ describe("growth model", () => {
     expect(hasGrowthRate(onRule, plan)).toBe(true);
     expect(growthAboveShipped(onRule, plan)).toBeNull();
     expect(growthModelView(onRule, plan).rates).toMatchObject({
-      source: "table",
       rateSource: "rule",
       now: { table: "0.077500" },
     });

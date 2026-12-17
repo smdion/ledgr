@@ -1,5 +1,5 @@
-/** The Profile settings band's Growth chip: text while locked, the growth and glide path pickers
- *  that save to the profile while editing. Invented data only. */
+/** The Profile settings band's Mix chip: text while locked, a picker of the four mixes that saves
+ *  to the profile while editing. There is no growth choice. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import {
@@ -10,6 +10,7 @@ import {
   utilsCalledPaths,
 } from "./trpc-mock";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
+import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text: string }) => (
@@ -26,16 +27,14 @@ const { ProfileGrowthChips } =
 const model: ProfileGrowthModel = {
   retirementProfileId: 3,
   glidePath: "conservative",
-  growth: "table",
   assetClasses: [],
   rows: [],
   customRows: null,
+  stocksNowPercent: 62.6,
   mixIssue: "none",
   rates: {
-    source: "table",
     rateSource: "table",
-    shape: "step",
-    now: { table: "0.081", mix: null },
+    now: { table: "0.081", mix: "0.07" },
     points: [],
   },
   notes: [],
@@ -43,6 +42,7 @@ const model: ProfileGrowthModel = {
 };
 
 const CARD = "/profiles?tab=retirement#growth-and-glide-path";
+const name = SIMULATION_PRESET_LABELS;
 
 beforeEach(() => {
   resetTrpcMock();
@@ -50,60 +50,28 @@ beforeEach(() => {
 });
 
 describe("ProfileGrowthChips", () => {
-  it("on Fixed rates reads as one chip naming the rate now and what the glide path swings", () => {
+  it("reads as one Mix chip naming the mix and its stock share now", () => {
     render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
-    expect(screen.getByText("Growth")).toBeTruthy();
+    expect(screen.getByText("Mix")).toBeTruthy();
     expect(screen.getByTestId("tip")).toHaveTextContent(
-      "the glide path's mix sets only how much the Simulation's yearly returns swing",
+      "The Fixed-return plan grows at your growth rate table.",
     );
     expect(
-      screen.getByText(
-        "Fixed rates · 8.1% now · swings: Small (Fewer stocks mix)",
-      ),
+      screen.getByText(`${name.conservative} · 63% stocks now`),
     ).toBeTruthy();
-    expect(screen.queryByText("Glide path")).toBeNull();
+    expect(screen.queryByText("Growth")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("from the glide path names the glide path, and says when no rate applies today", () => {
+  it("names the mix alone while it has no stock share today", () => {
     setQuery("growthModel.get", {
       ...model,
-      growth: "mix",
-      rates: { ...model.rates, now: { table: "0.081", mix: null } },
+      glidePath: "custom",
+      stocksNowPercent: null,
     });
     render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
-    const text = "Fewer stocks glide path · no growth rate at your age";
-    expect(screen.getByText(text)).toBeTruthy();
-  });
-
-  it("on Fixed rates names each glide path by its swing size, and Custom by its mix", () => {
-    const cases = [
-      ["aggressive", "Large (More stocks mix)"],
-      ["default", "Medium (Balanced mix)"],
-      ["custom", "Custom mix"],
-    ] as const;
-    for (const [glidePath, name] of cases) {
-      setQuery("growthModel.get", { ...model, glidePath });
-      const { unmount } = render(
-        <ProfileGrowthChips retirementProfileId={3} editable={false} />,
-      );
-      expect(
-        screen.getByText(`Fixed rates · 8.1% now · swings: ${name}`),
-      ).toBeTruthy();
-      unmount();
-    }
-  });
-
-  it("from the glide path keeps the glide path's own name", () => {
-    setQuery("growthModel.get", {
-      ...model,
-      glidePath: "aggressive",
-      growth: "mix",
-      rates: { ...model.rates, now: { table: "0.081", mix: "0.08" } },
-    });
-    render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
-    expect(screen.getByText("More stocks glide path · 8.0% now")).toBeTruthy();
+    expect(screen.getByText(name.custom)).toBeTruthy();
   });
 
   it("shows the growth model's notes", () => {
@@ -111,30 +79,21 @@ describe("ProfileGrowthChips", () => {
     render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
     expect(screen.getByRole("note")).toHaveTextContent("A note to read.");
   });
-
-  it("names no set-aside mix", () => {
-    render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
-    expect(screen.queryByText(/saved mix/)).toBeNull();
-  });
 });
 
 describe("ProfileGrowthChips while editing", () => {
   const edit = () =>
     render(<ProfileGrowthChips retirementProfileId={3} editable />);
 
-  it("on Fixed rates offers the four glide paths by swing size and saves a pick to the profile, refreshing its readers", async () => {
+  it("offers the four mixes and saves a pick to the profile, refreshing its readers", async () => {
     edit();
-    const glide = screen.getByRole("combobox", { name: "Glide path" });
-    expect(glide).toHaveValue("conservative");
+    const mix = screen.getByRole("combobox", { name: "Mix" });
+    expect(mix).toHaveValue("conservative");
     expect(
-      Array.from(glide.querySelectorAll("option")).map((o) => o.textContent),
-    ).toEqual([
-      "Large (More stocks mix)",
-      "Medium (Balanced mix)",
-      "Small (Fewer stocks mix)",
-      "Custom mix",
-    ]);
-    fireEvent.change(glide, { target: { value: "aggressive" } });
+      Array.from(mix.querySelectorAll("option")).map((o) => o.textContent),
+    ).toEqual([name.aggressive, name.default, name.conservative, name.custom]);
+    expect(screen.queryByRole("combobox", { name: "Growth" })).toBeNull();
+    fireEvent.change(mix, { target: { value: "aggressive" } });
     expect(mutationCalls("growthModel.setGlidePath")).toEqual([
       { retirementProfileId: 3, glidePath: "aggressive" },
     ]);
@@ -148,44 +107,6 @@ describe("ProfileGrowthChips while editing", () => {
         ]),
       ),
     );
-  });
-
-  it("holds the growth choice first, then the glide path as what Fixed rates swing", () => {
-    edit();
-    const growth = screen.getByRole("combobox", { name: "Growth" });
-    const glide = screen.getByRole("combobox", { name: "Glide path" });
-    expect(
-      Array.from(growth.querySelectorAll("option")).map((o) => o.textContent),
-    ).toEqual(["Fixed rates", "From your glide path"]);
-    expect(screen.getByText("· 8.1% now")).toBeTruthy();
-    expect(screen.getByText("· swings:")).toBeTruthy();
-    expect(
-      growth.compareDocumentPosition(glide) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.change(growth, { target: { value: "mix" } });
-    expect(mutationCalls("growthModel.setGrowth")).toEqual([
-      { retirementProfileId: 3, growth: "mix" },
-    ]);
-    expect(screen.queryByRole("link")).toBeNull();
-  });
-
-  it("from the glide path, puts the glide path picker before today's rate with no swings word", () => {
-    setQuery("growthModel.get", {
-      ...model,
-      growth: "mix",
-      rates: { ...model.rates, now: { table: "0.081", mix: "0.08" } },
-    });
-    edit();
-    expect(screen.getByText("· 8.0% now")).toBeTruthy();
-    expect(screen.queryByText("· swings:")).toBeNull();
-    const glide = screen.getByRole("combobox", { name: "Glide path" });
-    expect(
-      Array.from(glide.querySelectorAll("option")).map((o) => o.textContent),
-    ).toEqual(["More stocks", "Balanced", "Fewer stocks", "Custom"]);
-    expect(
-      glide.compareDocumentPosition(screen.getByText("· 8.0% now")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("links Custom's rows to the profile when Custom is the pick", () => {
@@ -214,16 +135,15 @@ describe("ProfileGrowthChips while editing", () => {
       reset,
     });
     edit();
-    fireEvent.change(screen.getByRole("combobox", { name: "Growth" }), {
-      target: { value: "mix" },
+    fireEvent.change(screen.getByRole("combobox", { name: "Mix" }), {
+      target: { value: "default" },
     });
     expect(reset).toHaveBeenCalled();
   });
 
-  it("disables both pickers while a save is pending", () => {
-    setMutationState("growthModel.setGrowth", { isPending: true });
+  it("disables the picker while a save is pending", () => {
+    setMutationState("growthModel.setGlidePath", { isPending: true });
     edit();
-    expect(screen.getByRole("combobox", { name: "Glide path" })).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "Growth" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Mix" })).toBeDisabled();
   });
 });

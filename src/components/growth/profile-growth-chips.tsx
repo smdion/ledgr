@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { trpc } from "@/lib/trpc";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
-import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import {
-  GROWTH_CHIP_LABELS,
-  GROWTH_CHOICE_LABELS,
-  SWING_PICK_LABELS,
-  growthChipText,
-} from "@/lib/config/display-labels/simulation";
+  SIMULATION_PRESET_LABELS,
+  glidePathStocksText,
+} from "@/lib/config/display-labels/retirement-projection";
+import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 import { HelpTip } from "@/components/ui/help-tip";
 import { chipCls, labelCls } from "@/components/retirement/assumptions-band";
@@ -52,9 +49,9 @@ function ChipSelect<K extends string>({
   );
 }
 
-/** The Profile settings band's Growth chip: the growth choice with the glide path and today's
- *  rate. Editing, it holds both pickers, which save as the profile's growth card does; locked,
- *  it is text. Custom's rows are edited only in the profile. */
+/** The Profile settings band's Mix chip: the glide path with its stock share today. Editing, it
+ *  is a picker of the four mixes, which saves as the profile's growth card does; locked, it is
+ *  text. Custom's rows are edited only in the profile. */
 export function ProfileGrowthChips({
   retirementProfileId,
   editable,
@@ -66,48 +63,26 @@ export function ProfileGrowthChips({
   const { data } = trpc.growthModel.get.useQuery({ retirementProfileId });
   const writes = useProfileGrowthWrites(retirementProfileId);
   if (!data) return null;
-  const nowRate = data.rates.now[data.growth];
-  const rateText =
-    nowRate === null
-      ? GROWTH_CHIP_LABELS.noRateNow
-      : GROWTH_CHIP_LABELS.rateNow(Number(nowRate));
-  const fixed = data.growth === "table";
-  const glidePicker = (
-    <ChipSelect
-      label={GROWTH_CHIP_LABELS.glidePath}
-      value={data.glidePath}
-      keys={SIMULATION_PRESET_KEYS}
-      labels={fixed ? SWING_PICK_LABELS : SIMULATION_PRESET_LABELS}
-      disabled={writes.pending}
-      onChange={writes.pick}
-    />
-  );
 
   return (
     <>
       <span className={chipCls}>
         <span className={labelCls}>
-          {GROWTH_CHIP_LABELS.growth}
-          <HelpTip text={GROWTH_CHIP_LABELS.tip} />
+          {MIX_CHIP_LABELS.mix}
+          <HelpTip text={MIX_CHIP_LABELS.tip} />
         </span>
         {editable ? (
-          <>
-            <ChipSelect
-              label={GROWTH_CHIP_LABELS.growth}
-              value={data.growth}
-              keys={GROWTH_CHOICES}
-              labels={GROWTH_CHOICE_LABELS}
-              disabled={writes.pending}
-              onChange={writes.setGrowth}
-            />
-            {!fixed && glidePicker}
-            <span>· {rateText}</span>
-            {fixed && <span>· {GROWTH_CHIP_LABELS.swings}</span>}
-            {fixed && glidePicker}
-          </>
+          <ChipSelect
+            label={MIX_CHIP_LABELS.mix}
+            value={data.glidePath}
+            keys={SIMULATION_PRESET_KEYS}
+            labels={SIMULATION_PRESET_LABELS}
+            disabled={writes.pending}
+            onChange={writes.pick}
+          />
         ) : (
           <span className="font-medium">
-            {growthChipText(data.growth, data.glidePath, rateText)}
+            {glidePathStocksText(data.glidePath, data.stocksNowPercent)}
           </span>
         )}
       </span>
@@ -116,7 +91,7 @@ export function ProfileGrowthChips({
           href={GROWTH_CARD_HREF}
           className="text-caption text-blue-600 underline"
         >
-          {GROWTH_CHIP_LABELS.editCustom}
+          {MIX_CHIP_LABELS.editCustom}
         </Link>
       )}
       {editable && writes.error && (

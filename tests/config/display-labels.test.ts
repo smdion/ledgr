@@ -171,7 +171,7 @@ describe("the Simulation's blended return says it is today's", () => {
   it("reads one label and meaning on the row, the tile and the chat", () => {
     const row = blendedReturnRow({
       blendedMedianRate: 0.07,
-      growth: "table",
+      centred: true,
     });
     expect(row.label).toBe(GROWTH_RATE_TODAY.label);
     expect(row.label).toMatch(/today/i);

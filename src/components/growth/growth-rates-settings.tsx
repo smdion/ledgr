@@ -176,8 +176,8 @@ function SourceLine({
   if (rates.source === "table")
     return (
       <p className="text-muted mb-3 text-xs">
-        A typed table, for every profile on Fixed rates. Use Money Guy rule goes
-        back to the {source} rule, sliding to{" "}
+        A typed table, for every profile&apos;s Fixed-return plan. Use Money Guy
+        rule goes back to the {source} rule, sliding to{" "}
         {formatPercent(Number(rates.rule.endRate), 1)} at each profile&apos;s
         retirement age.
       </p>
@@ -189,7 +189,7 @@ function SourceLine({
       {rates.retirementAge !== null &&
         ` Shown for the active profile, retiring at ${rates.retirementAge}.`}
       {editable &&
-        " Editing a rate starts a typed table from this line, for every profile on Fixed rates."}
+        " Editing a rate starts a typed table from this line, for every profile's Fixed-return plan."}
     </p>
   );
 }

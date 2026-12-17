@@ -1,6 +1,6 @@
 /**
- * The growth model's procedures (config/growth-model.schema.ts): a profile's glide path pick,
- * growth choice and Custom rows; the three system glide paths; the fixed-rate table. Profile
+ * The growth model's procedures (config/growth-model.schema.ts): a profile's glide path pick
+ * and Custom rows; the three system glide paths; the fixed-rate table. Profile
  * writes need the scenario permission; the household-wide ones are admin's.
  */
 import {
@@ -13,7 +13,6 @@ import {
   saveGrowthRatesInputSchema,
   saveSystemGlidePathInputSchema,
   setGlidePathInputSchema,
-  setGrowthInputSchema,
   useSetAsideInputSchema,
 } from "@/lib/config/growth-model.schema";
 import {
@@ -26,7 +25,6 @@ import {
   getProfileGrowthModel,
   saveCustomGlidePath,
   setProfileGlidePath,
-  setProfileGrowth,
 } from "@/server/services/simulation/growth-model-edit";
 import {
   getGrowthRates,
@@ -44,7 +42,7 @@ import {
 } from "../trpc";
 
 export const growthModelRouter = createTRPCRouter({
-  /** A profile's glide path pick, mix in effect, Custom rows, growth choice and rates. */
+  /** A profile's glide path pick, mix in effect, Custom rows, stock share and rates. */
   get: protectedProcedure
     .input(profileGrowthModelInputSchema)
     .query(({ ctx, input }) =>
@@ -54,10 +52,6 @@ export const growthModelRouter = createTRPCRouter({
   setGlidePath: scenarioProcedure
     .input(setGlidePathInputSchema)
     .mutation(({ ctx, input }) => setProfileGlidePath(ctx, input)),
-  /** Sets what the profile grows at; returns the model as read after. */
-  setGrowth: scenarioProcedure
-    .input(setGrowthInputSchema)
-    .mutation(({ ctx, input }) => setProfileGrowth(ctx, input)),
   /** Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT. */
   saveCustomGlidePath: scenarioProcedure
     .input(saveCustomGlidePathInputSchema)
@@ -93,13 +87,13 @@ export const systemGlidePathsRouter = createTRPCRouter({
 
 export const growthRatesRouter = createTRPCRouter({
   /** The fixed rates: the typed table, or the shipped rule with the active profile's line; the
-   *  rule's source, and the profiles on Fixed rates. */
+   *  rule's source, and the profiles, whose Fixed-return plans grow at them. */
   get: protectedProcedure.query(({ ctx }) => getGrowthRates(ctx.db, ctx.scope)),
-  /** Replaces the table for every profile on Fixed rates; a stale revision is a CONFLICT. */
+  /** Replaces the table every Fixed-return plan grows at; a stale revision is a CONFLICT. */
   save: adminProcedure
     .input(saveGrowthRatesInputSchema)
     .mutation(({ ctx, input }) => saveGrowthRates(ctx.db, ctx.scope, input)),
-  /** Empties the table: every profile on Fixed rates grows at the shipped rule. */
+  /** Empties the table: every Fixed-return plan grows at the shipped rule. */
   reset: adminProcedure
     .input(resetGrowthRatesInputSchema)
     .mutation(({ ctx, input }) => resetGrowthRates(ctx.db, ctx.scope, input)),

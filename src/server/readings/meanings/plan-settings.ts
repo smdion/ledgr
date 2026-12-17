@@ -8,7 +8,6 @@ import {
   FIRST_YEAR_RATE_TIP,
 } from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import type { Meaning } from "@/server/tools/figures";
 
 const TODAY = "Deflated by the plan's inflation as the Retirement page does.";
@@ -125,10 +124,10 @@ export const PLAN_SETTINGS_MEANINGS = {
       "The active Retirement Profile's glide path: the mix by age the Simulation runs on. Custom is the profile's own mix. Every glide path runs the household's one set of asset-class figures.",
     calculation: "SIM-16",
   },
-  growth: {
-    label: "Growth",
+  simulationCentre: {
+    label: "Simulation centre",
     means:
-      "What the profile grows at. Fixed rates: the return table's rate at each age, which a typical Simulation run also compounds at. From your glide path: the mix's own median compounding rate.",
+      "What a typical Simulation run compounds at: by default the glide path's own median rate; when the Simulation is centred, the growth rate table's rate at each age, the rate the Fixed-return plan grows at.",
     calculation: "SIM-31",
   },
   mixWeight: {
@@ -181,11 +180,9 @@ export const PLAN_SETTINGS_MEANINGS = {
   },
 } satisfies Record<string, Meaning>;
 
-/** The two growth choices, as the design names them. */
-export const GROWTH_LABELS: Record<GrowthChoice, string> = {
-  table: "Fixed rates (your table)",
-  mix: "From your glide path",
-};
+/** What the Simulation centres on, by the household's setting. */
+export const simulationCentreLabel = (centred: boolean) =>
+  centred ? "Your growth rate table" : "Your glide path's own returns";
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "The first year spends the Retirement budget.",

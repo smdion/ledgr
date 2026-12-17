@@ -1,5 +1,5 @@
 // Where the growth model is edited, for the read-only screens' Edit links: a profile's glide path
-// pick, Custom mix and growth choice in its Retirement profile, the system glide paths and the
+// pick and Custom mix in its Retirement profile, the system glide paths and the
 // rate table in Settings.
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import { profilesHref } from "./profile-tabs";
@@ -8,7 +8,7 @@ import { settingsHref } from "./settings-sections";
 /** The Retirement profile's growth card's element id. */
 export const GROWTH_CARD_ANCHOR = "growth-and-glide-path";
 
-/** The viewed profile's glide path pick, Custom mix and growth choice. */
+/** The viewed profile's glide path pick and Custom mix. */
 export const GROWTH_CARD_HREF = `${profilesHref("retirement")}#${GROWTH_CARD_ANCHOR}`;
 
 /** The three system glide paths and the growth rate table. */

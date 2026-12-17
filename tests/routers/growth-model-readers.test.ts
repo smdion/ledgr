@@ -183,7 +183,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     expect(await health(customProfile)).not.toBe(await health(moderateProfile));
   });
 
-  it("a profile on the mix's growth with no usable mix can't run, and says so", async () => {
+  it("a profile with no usable mix still has its Fixed-return plan; only the Simulation can't run", async () => {
     const copy = await caller.retirement.retirementProfiles.duplicate({
       sourceProfileId: moderateProfile,
       name: "Readers Empty",
@@ -194,27 +194,45 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       .run();
     const payload = await payloadOf(copy!.id);
     expect(payload.growthModel.mixIssue).toBe("no_rows");
-    expect(payload.notConfigured).toBe("mix_not_set_up");
-    expect(payload.relevantReturnRates).toEqual([]);
+    expect(payload.notConfigured).toBeNull();
+    expect(payload.baseEngineInput.returnRates).toEqual([
+      { label: "Age 35", rate: 0.07 },
+    ]);
+    const run = await simulate(copy!.id);
+    expect(run.result).toBeNull();
+    expect(run.notConfigured).toBeTruthy();
   });
 
-  it("the fixed-return plan runs at the return table, or at the mix's median rate when the profile chooses it", async () => {
+  it("the Fixed-return plan always runs at the return table, whatever the mix or the stored growth column", async () => {
     const table = [{ label: "Age 35", rate: 0.07 }];
-    const onTable = await payloadOf(customProfile);
-    expect(onTable.baseEngineInput.returnRates).toEqual(table);
     db.update(schema.retirementProfiles)
       .set({ growth: "mix" })
       .where(eq(schema.retirementProfiles.id, customProfile))
       .run();
-    const onMix = await payloadOf(customProfile);
-    const rates = onMix.baseEngineInput.returnRates;
-    expect(rates[0]!.label).toBe(`Age ${onMix.age}`);
-    expect(rates.length).toBeGreaterThan(20);
-    expect(rates[0]!.rate).not.toBe(0.07);
-    // The other profile is still on the table.
-    expect(
-      (await payloadOf(moderateProfile)).baseEngineInput.returnRates,
-    ).toEqual(table);
+    for (const id of [customProfile, moderateProfile])
+      expect((await payloadOf(id)).baseEngineInput.returnRates).toEqual(table);
+  });
+
+  it("the Simulation draws from the mix uncentred by default; Settings' switch centres it on the table", async () => {
+    const key = "simulation_centre_on_rate_table";
+    const median = (run: Awaited<ReturnType<typeof simulate>>) =>
+      run.simulationInputs!.blendedMedianRate;
+    // All in the first class: its own median is not the table's 7%.
+    const own = await simulate(customProfile);
+    expect(own.simulationInputs!.centred).toBe(false);
+    expect(Math.abs(median(own) - 0.07)).toBeGreaterThan(0.005);
+    db.insert(schema.appSettings).values({ key, value: true }).run();
+    const centred = await simulate(customProfile);
+    expect(centred.simulationInputs!.centred).toBe(true);
+    expect(median(centred)).toBeCloseTo(0.07, 2);
+    expect(centred.result!.percentileBands).not.toEqual(
+      own.result!.percentileBands,
+    );
+    // The run's fixed-return line stays on the table either way, so it doesn't move.
+    expect(centred.result!.deterministicProjection.projectionByYear).toEqual(
+      own.result!.deterministicProjection.projectionByYear,
+    );
+    db.delete(schema.appSettings).where(eq(schema.appSettings.key, key)).run();
   });
 
   it("a stored pick this version doesn't know reads as Moderate, with a note naming it", async () => {

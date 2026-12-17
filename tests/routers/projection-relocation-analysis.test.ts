@@ -1173,7 +1173,7 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
     );
   });
 
-  it("grows at the active profile's growth: the table by default, its glide path's own rate when chosen", async () => {
+  it("grows at the growth rate table, never at the active profile's glide path", async () => {
     const input = {
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -1194,33 +1194,25 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
       .set({ growth: "mix" })
       .where(eq(schema.retirementProfiles.id, retirementProfileId))
       .run();
+    // The stored growth column is no longer read: the analysis stays on the table.
     const onMix = await caller.projection.computeRelocationAnalysis(input);
-    expect(onMix.result!.projectionByYear).not.toEqual(
+    expect(onMix.result!.projectionByYear).toEqual(
       onTable.result!.projectionByYear,
     );
 
-    // A Custom glide path with no rows: the mix can't be used, so growth from it has no rate.
-    // No analysis then, never a stand-in rate.
+    // A Custom glide path with no rows doesn't stop it: the mix sets only the Simulation.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
     (db as any)
       .update(schema.retirementProfiles)
       .set({ glidePath: "custom" })
       .where(eq(schema.retirementProfiles.id, retirementProfileId))
       .run();
-    const unusable = await caller.projection.computeRelocationAnalysis(input);
-    expect(unusable).toMatchObject({
-      result: null,
-      budgetInfo: null,
-      notConfigured: "mix_not_set_up",
-    });
+    const noMix = await caller.projection.computeRelocationAnalysis(input);
+    expect(noMix.result!.projectionByYear).toEqual(
+      onTable.result!.projectionByYear,
+    );
 
-    // The table choice with an empty table: no rate either, and no analysis, as the projection.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-    (db as any)
-      .update(schema.retirementProfiles)
-      .set({ growth: "table" })
-      .where(eq(schema.retirementProfiles.id, retirementProfileId))
-      .run();
+    // An empty table: no rate, and no analysis, as the projection.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
     noGrowthRateToday(db as any);
     const noTable = await caller.projection.computeRelocationAnalysis(input);

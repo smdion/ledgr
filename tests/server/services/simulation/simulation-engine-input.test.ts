@@ -1,7 +1,8 @@
 /**
- * The Simulation's engine input (simulation-engine-input.ts). Uncentred, its fixed-return line
- * runs at the mix's median rate. Centred, it keeps the household's return table: the table is
- * what the trials centre on, so swapping in the mix's rates would make every scale 1.
+ * The Simulation's engine input (simulation-engine-input.ts). It keeps the plan's fixed rates
+ * whether or not the run is centred: the run's fixed-return line grows at the growth rate
+ * table, never at the mix. Centred, the table is what the trials centre on, so the scales are
+ * not all 1.
  */
 import { describe, it, expect, vi } from "vitest";
 import type { Db } from "@/lib/db";
@@ -10,7 +11,7 @@ import { centredReturnScales } from "@/lib/pure/simulation/return-centre";
 import { buildCorrelationMatrix } from "@/lib/pure/simulation/random";
 
 vi.mock("@/server/services/simulation/simulation-stock-share", () => ({
-  simulationStockShareByAge: async () => undefined,
+  simulationStockShareByAge: async () => ({ 35: 0.8 }),
 }));
 
 const classes = [
@@ -36,30 +37,14 @@ const household = { ...plan, returnRates: table };
 const db = {} as Db;
 
 describe("simulationEngineInput", () => {
-  it("runs the fixed-return line on the mix's rates when not centred", async () => {
-    const input = await simulationEngineInput(
-      db,
-      household,
-      glidePath,
-      classes,
-      correlations,
-      false,
-    );
-    expect(input.returnRates).toHaveLength(31);
-    expect(input.returnRates[0]).toMatchObject({ label: "Age 35" });
-    expect(input.returnRates[0]!.rate).not.toBe(0.06);
+  it("keeps the plan's fixed rates and adds the mix's stock share", async () => {
+    const input = await simulationEngineInput(db, household, glidePath);
+    expect(input.returnRates).toEqual(table);
+    expect(input.stockShareByAge).toEqual({ 35: 0.8 });
   });
 
-  it("keeps the household's return table when centred, so the scales are not all 1", async () => {
-    const input = await simulationEngineInput(
-      db,
-      household,
-      glidePath,
-      classes,
-      correlations,
-      true,
-    );
-    expect(input.returnRates).toEqual(table);
+  it("centred on those rates, the scales are not all 1", async () => {
+    const input = await simulationEngineInput(db, household, glidePath);
     const scales = centredReturnScales({
       ages: [35, 45, 55],
       assetClasses: classes,

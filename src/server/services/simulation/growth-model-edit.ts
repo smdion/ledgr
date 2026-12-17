@@ -1,6 +1,6 @@
 /**
- * A Retirement Profile's growth model as its screen reads and edits it: the pick, the growth
- * choice and the profile's own Custom rows. Each write holds the profile row's lock and returns
+ * A Retirement Profile's growth model as its screen reads and edits it: the pick and the
+ * profile's own Custom rows. Each write holds the profile row's lock and returns
  * the model as read after it; only the Custom rows' save checks the read's revision.
  */
 import { createHash } from "crypto";
@@ -10,7 +10,6 @@ import type {
   ProfileGrowthModel,
   saveCustomGlidePathInputSchema,
   setGlidePathInputSchema,
-  setGrowthInputSchema,
 } from "@/lib/config/growth-model.schema";
 import type { z } from "zod/v4";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -25,7 +24,10 @@ import {
   type WireMixRow,
 } from "@/lib/pure/simulation/growth-edit";
 import { mixIssueOf } from "@/lib/pure/simulation/growth-model";
-import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
+import {
+  computeCurrentStockAllocationPercent,
+  glidePathFromRows,
+} from "@/lib/pure/simulation/stock-share";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
@@ -90,11 +92,11 @@ function customRowsOf(db: DbOrTx, profileId: number) {
   return db.select().from(c).where(eq(c.profileId, profileId));
 }
 
-/** What a stale tab is refused by: the pick, the growth choice and the Custom rows as stored. */
+/** What a stale tab is refused by: the pick and the Custom rows as stored. */
 const profileRevision = (
-  row: { glidePath: string; growth: string },
+  row: { glidePath: string },
   custom: readonly WireMixRow[],
-) => revisionOf({ glidePath: row.glidePath, growth: row.growth, custom });
+) => revisionOf({ glidePath: row.glidePath, custom });
 
 /** The profile's growth model as its screen reads it. */
 export async function getProfileGrowthModel(
@@ -109,26 +111,32 @@ export async function getProfileGrowthModel(
     .where(eq(r.id, profileId))
     .then(firstRow);
   if (!row) throw notFound();
-  const [model, stored, classes, plan] = await Promise.all([
+  const [model, stored, classes, plan, classBucketRows] = await Promise.all([
     loadGrowthModel(db, profileId),
     customRowsOf(db, profileId),
     loadGrowthClasses(db),
     profilePlanAges(db, ctx.scope.asOf, profileId),
+    db.select().from(schema.assetClassBuckets),
   ]);
   const custom = wireMix(glidePathFromRows(stored));
   const rows = wireMix(model.mix);
   return {
     retirementProfileId: profileId,
     glidePath: model.glidePath,
-    growth: model.growth,
     assetClasses: editorClasses(classes, rows, custom),
     rows,
     customRows: custom.length > 0 ? custom : null,
+    stocksNowPercent: plan
+      ? computeCurrentStockAllocationPercent(
+          { mix: model.mix, classBucketRows },
+          plan.currentAge,
+        )
+      : null,
     ...(plan
       ? growthModelView(model, plan)
       : {
           mixIssue: model.mixIssue,
-          rates: ratesWithoutAges(model.growth, model.returnTable),
+          rates: ratesWithoutAges(model.returnTable),
         }),
     notes: model.unreadable,
     revision: profileRevision(row, custom),
@@ -178,22 +186,6 @@ export async function setProfileGlidePath(
     await tx
       .update(schema.retirementProfiles)
       .set({ glidePath: input.glidePath })
-      .where(eq(schema.retirementProfiles.id, id));
-  });
-  return getProfileGrowthModel(ctx, id);
-}
-
-/** Sets what the profile grows at: the fixed-rate table or its glide path's rate. */
-export async function setProfileGrowth(
-  ctx: Ctx,
-  input: z.infer<typeof setGrowthInputSchema>,
-) {
-  const id = input.retirementProfileId;
-  await ctx.db.transaction(async (tx) => {
-    await lockedProfile(tx, id);
-    await tx
-      .update(schema.retirementProfiles)
-      .set({ growth: input.growth })
       .where(eq(schema.retirementProfiles.id, id));
   });
   return getProfileGrowthModel(ctx, id);

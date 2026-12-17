@@ -132,7 +132,8 @@ describe("system glide paths and growth rates, on two classes of the household's
             rate: b.rate.toFixed(6),
           })),
     );
-    expect(before.usedBy).toBe(1);
+    // Every profile's Fixed-return plan grows at it, whatever its stored growth column says.
+    expect(before.usedBy).toBe(2);
     const saved = await ctx.caller.growthRates.save({
       rows: [
         { age: 40, rate: "0.070000" },

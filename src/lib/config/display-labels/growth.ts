@@ -33,6 +33,13 @@ export function setAsideText(
   return `Your Simulation used the ${label} glide path before you had a retirement profile. It is saved.`;
 }
 
+/** The stored choice to centre the Simulation on the growth rate table: its note when the stored
+ *  value can't be read. */
+export const SIMULATION_CENTRE_LABELS = {
+  unreadable:
+    "The saved choice to centre the Simulation on your growth rate table can't be read by this version, so the Simulation isn't centred.",
+} as const;
+
 /** Why a mix can't be a profile's glide path today, by the server's issue. */
 export const MIX_ISSUE_TEXT = {
   none: "",

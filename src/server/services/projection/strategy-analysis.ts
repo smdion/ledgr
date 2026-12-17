@@ -70,7 +70,7 @@ export async function computeStrategyComparison(
       notConfigured: payload.notConfigured,
     };
   const simulation = simulationInputsOf(payload.growthModel);
-  const centred = payload.growthModel.growth === "table";
+  const centred = payload.growthModel.centreOnRateTable;
   const {
     mcAssetClasses,
     mcCorrelations,
@@ -87,9 +87,6 @@ export async function computeStrategyComparison(
     ctx.db,
     baseEngineInput,
     mcGlidePath,
-    mcAssetClasses,
-    mcCorrelations,
-    centred,
   );
   // No runnable Simulation: strategies show without Success or Stability.
   const hasMcData = notConfigured === null;
@@ -276,19 +273,12 @@ export async function analyzeStrategy(
     };
   const simulation = simulationInputsOf(payload.growthModel);
   const { notConfigured } = simulation;
-  const centred = payload.growthModel.growth === "table";
+  const centred = payload.growthModel.centreOnRateTable;
 
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;
   const onSimulationReturns = (input: typeof baseEngineInput) =>
-    simulationEngineInput(
-      ctx.db,
-      input,
-      simulation.mcGlidePath,
-      simulation.mcAssetClasses,
-      simulation.mcCorrelations,
-      centred,
-    );
+    simulationEngineInput(ctx.db, input, simulation.mcGlidePath);
 
   if (notConfigured)
     return {

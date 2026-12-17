@@ -1,17 +1,12 @@
-/** A Retirement Profile's growth model: its one glide path (a system one in
- *  `mc_preset_glide_paths`, or its own Custom rows), its growth choice (the return table, or the
- *  mix's median rate), and the one household-wide set of asset-class figures, spread and clamp. */
+/** A Retirement Profile's growth model: its glide path (a system one or its own Custom rows),
+ *  which the Simulation draws from; the growth rate table, which the Fixed-return plan grows at;
+ *  and the household-wide asset-class figures, spread, clamp and centring switch. */
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
-import {
-  DEFAULT_GROWTH_CHOICE,
-  GROWTH_CHOICES,
-  type GrowthChoice,
-  type GrowthRateSource,
-} from "@/lib/constants/growth-choice";
+import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
@@ -60,7 +55,6 @@ export type GrowthReads = {
 };
 
 const glidePathKey = z.enum(GLIDE_PATH_KEYS);
-const growthChoice = z.enum(GROWTH_CHOICES);
 
 type AssetClass = {
   id: number;
@@ -74,7 +68,9 @@ export type GrowthModel = {
   profileId: number | null;
   /** The pick: a stored key this version doesn't know reads as `default`. */
   glidePath: GlidePathKey;
-  growth: GrowthChoice;
+  /** The Simulation's trials centre on the growth rate table (a household setting, off by
+   *  default); off, they draw from the mix's own returns. */
+  centreOnRateTable: boolean;
   /** The pick's name, by its key (SIMULATION_PRESET_LABELS); the name a row stores is not read. */
   label: string;
   /** Custom always; a system glide path only while its row exists. */
@@ -102,27 +98,17 @@ export type GrowthModel = {
   unreadable: string[];
 };
 
-/** Reads the profile's pick and growth choice as the code knows them. */
-export function readPick(
-  profile: { glidePath: string; growth: string } | undefined,
-) {
+/** Reads the profile's pick as the code knows it. */
+export function readPick(profile: { glidePath: string } | undefined) {
   const stored = profile?.glidePath;
   const pick = glidePathKey.safeParse(stored);
   const pickNote =
     profile && !pick.success
-      ? `This profile's glide path "${stored}" is not one this version knows, so it uses Moderate.`
-      : null;
-  const choice = growthChoice.safeParse(profile?.growth);
-  const growthNote =
-    profile && !choice.success
-      ? `This profile's growth choice "${profile.growth}" is not one this version knows, so it uses your growth rates.`
+      ? `This profile's glide path "${stored}" is not one this version knows, so it uses ${SIMULATION_PRESET_LABELS[DEFAULT_SIMULATION.preset]}.`
       : null;
   return {
     glidePath: pick.data ?? DEFAULT_SIMULATION.preset,
-    growth: choice.data ?? DEFAULT_GROWTH_CHOICE,
-    /** The glide path's own note, for a reader of the pick alone. */
     pickNote,
-    unreadable: [pickNote, growthNote].filter((note) => note !== null),
   };
 }
 
@@ -155,7 +141,7 @@ async function loadPickMix(
 
 /**
  * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
- * that names no profile, reads as Moderate on the return table. `previewKey` reads that glide
+ * that names no profile, reads as the default glide path. `previewKey` reads that glide
  * path in place of the profile's pick (a test of one glide path by its key).
  */
 export async function loadGrowthModel(
@@ -185,6 +171,7 @@ export async function loadGrowthModel(
         .orderBy(asc(schema.returnRateTable.age)),
     ]);
   const { savedAssetOverrides, savedInflationOverrides, clamp } = assumptions;
+  const { centreOnRateTable } = assumptions;
   const pick = readPick(profile);
   if (previewKey) pick.glidePath = previewKey;
   const mixRows = await loadPickMix(db, pick.glidePath, profile?.id ?? null);
@@ -202,7 +189,7 @@ export async function loadGrowthModel(
   return {
     profileId: profile?.id ?? null,
     glidePath: pick.glidePath,
-    growth: pick.growth,
+    centreOnRateTable,
     label: SIMULATION_PRESET_LABELS[pick.glidePath],
     found: mixRows.found,
     mix,
@@ -226,7 +213,10 @@ export async function loadGrowthModel(
       mix,
       correlations,
     ),
-    unreadable: pick.unreadable,
+    unreadable: [
+      ...(pick.pickNote === null ? [] : [pick.pickNote]),
+      ...assumptions.unreadable,
+    ],
   };
 }
 
@@ -298,13 +288,12 @@ export const fixedRateLine = (model: GrowthModel, plan: PlanYears) =>
 const lineFloor = (line: readonly ReturnBand[], plan: PlanAges) =>
   line.filter((r) => r.age <= plan.currentAge).sort((a, b) => b.age - a.age)[0];
 
-/** The growth rates the plan runs at: the fixed rates' rows from today's age (with the floor
- *  row), or the mix's median rate for each age. Null: the mix has no rate. */
+/** The growth rates the Fixed-return plan runs at: the fixed rates' rows from today's age, with
+ *  the floor row. The mix never sets them; it sets only the Simulation's draws. */
 export function planGrowthRates(
   model: GrowthModel,
   plan: PlanYears,
-): { label: string; rate: number }[] | null {
-  if (model.growth === "mix") return mixGrowthRates(model, plan);
+): { label: string; rate: number }[] {
   const line = fixedRateLine(model, plan);
   const floor = lineFloor(line, plan);
   return line
@@ -312,19 +301,13 @@ export function planGrowthRates(
     .map((r) => ({ label: `Age ${r.age}`, rate: r.rate }));
 }
 
-/** Whether the growth choice has a rate at today's age: a fixed-rate row at or below it, or a
- *  usable mix. Without one a projection can't run. */
-export function hasGrowthRate(model: GrowthModel, plan: PlanYears): boolean {
-  return model.growth === "mix"
-    ? mixGrowthRates(model, plan) !== null
-    : lineFloor(fixedRateLine(model, plan), plan) !== undefined;
-}
+/** Whether the fixed rates have a row at or below today's age. Without one a projection can't
+ *  run. */
+export const hasGrowthRate = (model: GrowthModel, plan: PlanYears) =>
+  lineFloor(fixedRateLine(model, plan), plan) !== undefined;
 
-/** Why a projection can't run, by the growth that has no rate today. */
-const NO_GROWTH_RATE: Record<GrowthChoice, ProjectionNotConfigured> = {
-  table: "no_return_rate",
-  mix: "mix_not_set_up",
-};
+/** Why a projection can't run: the fixed rates have no rate today. */
+const NO_GROWTH_RATE: ProjectionNotConfigured = "no_return_rate";
 
 /** The plan's average growth rate in its working years (accumulationAverageRate), or why there
  *  is none when the projection couldn't run either (hasGrowthRate). The rates are the plan's
@@ -348,17 +331,13 @@ export function averageGrowthRate(
     : null;
   const rate =
     rates && accumulationAverageRate(rates, currentAge, retirementAge);
-  return rate == null
-    ? { notConfigured: NO_GROWTH_RATE[model.growth] }
-    : { rate };
+  return rate == null ? { notConfigured: NO_GROWTH_RATE } : { rate };
 }
 
-/** The plan's rates, and why the projection can't run when the choice has none today. */
+/** The plan's rates, and why the projection can't run when the fixed rates have none today. */
 export const planGrowth = (model: GrowthModel, plan: PlanYears) => ({
-  rates: planGrowthRates(model, plan) ?? [],
-  notConfigured: hasGrowthRate(model, plan)
-    ? null
-    : NO_GROWTH_RATE[model.growth],
+  rates: planGrowthRates(model, plan),
+  notConfigured: hasGrowthRate(model, plan) ? null : NO_GROWTH_RATE,
 });
 
 /** The model as the growth-model screens read it (`profileGrowthModelSchema`'s `rates` and
@@ -367,7 +346,6 @@ export function growthModelView(model: GrowthModel, plan: PlanYears) {
   return {
     mixIssue: model.mixIssue,
     rates: growthRatesView({
-      growth: model.growth,
       rateSource: growthRateSource(model),
       table: fixedRateLine(model, plan),
       mixRates: mixGrowthRates(model, plan),
@@ -377,13 +355,12 @@ export function growthModelView(model: GrowthModel, plan: PlanYears) {
 }
 
 /** A typed table's first plan age above the shipped rule's line for this plan; null on the rule
- *  itself, and for growth from the glide path, which the rule doesn't describe. */
+ *  itself. */
 export function growthAboveShipped(
   model: GrowthModel,
   plan: PlanYears,
 ): GrowthAboveShipped | null {
-  if (model.growth !== "table" || growthRateSource(model) === "rule")
-    return null;
+  if (growthRateSource(model) === "rule") return null;
   const above = firstAgeAboveShipped(
     model.returnTable,
     ruleLine(model.rule, planRetirementAge(plan)),

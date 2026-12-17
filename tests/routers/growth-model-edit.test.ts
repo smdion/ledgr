@@ -1,6 +1,6 @@
 /**
- * A profile's growth model as the Retirement screen reads and edits it: the pick, the growth
- * choice and the profile's own Custom rows.
+ * A profile's growth model as the Retirement screen reads and edits it: the pick and the
+ * profile's own Custom rows.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -73,13 +73,12 @@ describe("a profile's growth model, on two classes of the household's own", () =
     });
     expect(m).toMatchObject({
       glidePath: "default",
-      growth: "table",
       customRows: null,
       mixIssue: "none",
       rows: [mix(40, 0.6, stocks, bonds)],
     });
     expect(m.assetClasses.map((c) => c.id)).toEqual([stocks, bonds]);
-    expect(m.rates.source).toBe("table");
+    expect(m).not.toHaveProperty("growth");
     await expect(
       ctx.caller.growthModel.get({ retirementProfileId: 999999 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -128,7 +127,7 @@ describe("a profile's growth model, on two classes of the household's own", () =
     expect(other.customRows).toBeNull();
   });
 
-  it("the pick and the growth choice are set apart; Custom keeps its rows when not picked", async () => {
+  it("Custom keeps its rows when not picked; there is no growth choice to write", async () => {
     const id = { retirementProfileId: profileId };
     const moved = await ctx.caller.growthModel.setGlidePath({
       ...id,
@@ -141,12 +140,8 @@ describe("a profile's growth model, on two classes of the household's own", () =
       glidePath: "custom",
     });
     expect(back.glidePath).toBe("custom");
-    const grown = await ctx.caller.growthModel.setGrowth({
-      ...id,
-      growth: "mix",
-    });
-    expect(grown.growth).toBe("mix");
-    expect(grown.rates.source).toBe("mix");
+    expect(back).not.toHaveProperty("growth");
+    expect("setGrowth" in ctx.caller.growthModel).toBe(false);
   });
 
   it("a stored pick this version doesn't know reads as Moderate and says so", async () => {
@@ -182,9 +177,9 @@ describe("a profile's growth model, on two classes of the household's own", () =
     );
     try {
       await expect(
-        viewer.caller.growthModel.setGrowth({
+        viewer.caller.growthModel.setGlidePath({
           retirementProfileId: otherId,
-          growth: "mix",
+          glidePath: "conservative",
         }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
       // Each caller opens its own database.
@@ -194,11 +189,11 @@ describe("a profile's growth model, on two classes of the household's own", () =
         .returning()
         .get().id;
       await expect(
-        planner.caller.growthModel.setGrowth({
+        planner.caller.growthModel.setGlidePath({
           retirementProfileId: own,
-          growth: "mix",
+          glidePath: "conservative",
         }),
-      ).resolves.toMatchObject({ growth: "mix" });
+      ).resolves.toMatchObject({ glidePath: "conservative" });
     } finally {
       viewer.cleanup();
       planner.cleanup();

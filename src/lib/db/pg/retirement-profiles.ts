@@ -51,8 +51,8 @@ export const retirementProfiles = pgTable(
       .notNull()
       .default("default")
       .$type<SimulationPresetKey>(),
-    /** What the profile grows at: `table` (the household's return % table) or `mix` (the glide
-     *  path's own rate). Closed set: GROWTH_CHOICES. */
+    /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
+     *  GROWTH_CHOICES. */
     growth: varchar("growth", { length: 10 })
       .notNull()
       .default("table")

@@ -103,7 +103,7 @@ export async function computeCoastFireSimulation(
     returnClampMin,
     returnClampMax,
     inflationRisk,
-    centreOnReturnRates: true,
+    centreOnReturnRates: payload.growthModel.centreOnRateTable,
   });
   // peekOnly always reads the real cache, as the Simulation's run does.
   const cached =
@@ -139,7 +139,7 @@ export async function computeCoastFireSimulation(
       correlations: mcCorrelations,
       glidePath: mcGlidePath,
       inflationRisk,
-      centreOnReturnRates: true,
+      centreOnReturnRates: payload.growthModel.centreOnRateTable,
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,

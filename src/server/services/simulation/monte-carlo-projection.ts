@@ -137,17 +137,13 @@ export async function computeMonteCarloProjection(
 
   const { returnClampMin, returnClampMax } = model;
 
-  // The trials centre on the growth in effect. On the return table a typical run compounds at
-  // the table, as the fixed-return line does. On the mix the line compounds at the mix's
-  // median rate (portfolioMedianRate), so it tracks the trials' median.
-  const centred = model.growth === "table";
+  // The trials draw from the mix's own returns, or centre on the growth rate table when
+  // the household's setting is on. The run's fixed-return line always grows at the table.
+  const centred = model.centreOnRateTable;
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
     mcGlidePath,
-    mcAssetClasses,
-    mcCorrelations,
-    centred,
   );
 
   // Cache key covers every trial input plus an explicit client seed's value: the same
@@ -251,8 +247,8 @@ export async function computeMonteCarloProjection(
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,
-      /** What the profile grows at; on the return table the trials centre on it. */
-      growth: model.growth,
+      /** The trials centre on the growth rate table (the household's setting), or draw from the mix. */
+      centred,
       presetLabel: model.label,
       presetDescription: glidePathDescription(model.label),
       blendedReturn: shown.expectedReturn,

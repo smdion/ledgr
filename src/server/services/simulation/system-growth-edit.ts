@@ -51,12 +51,10 @@ const SYSTEM_KEYS = GLIDE_PATH_KEYS.filter(
 );
 type Classes = Awaited<ReturnType<typeof loadGrowthClasses>>;
 
-/** Each profile's pick and growth choice as the readers take them. */
+/** Each profile's pick as the readers take it. */
 async function profilePicks(db: DbOrTx) {
   const r = schema.retirementProfiles;
-  const rows = await db
-    .select({ glidePath: r.glidePath, growth: r.growth })
-    .from(r);
+  const rows = await db.select({ glidePath: r.glidePath }).from(r);
   return rows.map((row) => readPick(row));
 }
 
@@ -223,7 +221,7 @@ async function storedRates(db: DbOrTx) {
 }
 
 /** The fixed rates: the typed table, or while it is empty the shipped rule with the active
- *  profile's line; the rule's source, and the profiles on Fixed rates. */
+ *  profile's line; the rule's source, and the profiles, whose Fixed-return plans grow at it. */
 export async function getGrowthRates(
   db: Db,
   scope: RequestScope,
@@ -257,7 +255,7 @@ export async function getGrowthRates(
       startRate: rateText(rule.startRate),
       endRate: rateText(rule.endRate),
     },
-    usedBy: picks.filter((p) => p.growth === "table").length,
+    usedBy: picks.length,
     revision: revisionOf(rows),
   };
 }
@@ -286,7 +284,7 @@ async function writeRates(
   return getGrowthRates(db, scope);
 }
 
-/** Saves the fixed-rate table: every profile on Fixed rates changes. */
+/** Saves the fixed-rate table: every profile's Fixed-return plan changes. */
 export function saveGrowthRates(
   db: Db,
   scope: RequestScope,

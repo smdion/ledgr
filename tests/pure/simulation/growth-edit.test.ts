@@ -70,21 +70,18 @@ describe("growth model edits", () => {
       { age: 50, rate: 0.06 },
       { age: 0, rate: 0.1 },
     ];
-    expect(ratesWithoutAges("table", table)).toEqual({
-      source: "table",
+    expect(ratesWithoutAges(table)).toEqual({
       rateSource: "table",
-      shape: "step",
       now: { table: null, mix: null },
       points: [
         { age: 0, rate: "0.100000" },
         { age: 50, rate: "0.060000" },
       ],
     });
-    expect(ratesWithoutAges("mix", table).points).toEqual([]);
   });
 
   it("ratesWithoutAges on an empty table names the rule, with no line (it needs the plan's ages)", () => {
-    expect(ratesWithoutAges("table", [])).toMatchObject({
+    expect(ratesWithoutAges([])).toMatchObject({
       rateSource: "rule",
       points: [],
     });

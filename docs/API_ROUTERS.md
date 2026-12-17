@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**430 procedures across 33 routers.**
+**429 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -147,20 +147,19 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | --------------------------------- | -------- | -------------------- | ----------------- | --------------------------------------------------------------------------------------- |
 | `growthModel.discardSetAside`     | mutation | `adminProcedure`     | `growth-model.ts` | Drops one set-aside mix; a stale revision is a CONFLICT.                                |
 | `growthModel.dismissNote`         | mutation | `adminProcedure`     | `growth-model.ts` | Clears one note; a stale revision is a CONFLICT.                                        |
-| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's glide path pick, mix in effect, Custom rows, growth choice and rates.       |
+| `growthModel.get`                 | query    | `protectedProcedure` | `growth-model.ts` | A profile's glide path pick, mix in effect, Custom rows, stock share and rates.         |
 | `growthModel.getSetAside`         | query    | `protectedProcedure` | `growth-model.ts` | The mixes the move to one glide path set aside, and its notes to the household.         |
 | `growthModel.saveCustomGlidePath` | mutation | `scenarioProcedure`  | `growth-model.ts` | Replaces the profile's Custom rows and picks Custom; a stale revision is a CONFLICT.    |
 | `growthModel.setGlidePath`        | mutation | `scenarioProcedure`  | `growth-model.ts` | Picks a system glide path or Custom; refused when the pick can't run today.             |
-| `growthModel.setGrowth`           | mutation | `scenarioProcedure`  | `growth-model.ts` | Sets what the profile grows at; returns the model as read after.                        |
 | `growthModel.useSetAside`         | mutation | `adminProcedure`     | `growth-model.ts` | Makes a set-aside mix a profile's Custom glide path; its old Custom rows are set aside. |
 
 ## `growthRates`
 
-| Procedure           | Kind     | Auth                 | Source            | Description                                                                                                                               |
-| ------------------- | -------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `growthRates.get`   | query    | `protectedProcedure` | `growth-model.ts` | The fixed rates: the typed table, or the shipped rule with the active profile's line; the rule's source, and the profiles on Fixed rates. |
-| `growthRates.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Empties the table: every profile on Fixed rates grows at the shipped rule.                                                                |
-| `growthRates.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table for every profile on Fixed rates; a stale revision is a CONFLICT.                                                      |
+| Procedure           | Kind     | Auth                 | Source            | Description                                                                                                                                                       |
+| ------------------- | -------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `growthRates.get`   | query    | `protectedProcedure` | `growth-model.ts` | The fixed rates: the typed table, or the shipped rule with the active profile's line; the rule's source, and the profiles, whose Fixed-return plans grow at them. |
+| `growthRates.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Empties the table: every Fixed-return plan grows at the shipped rule.                                                                                             |
+| `growthRates.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Replaces the table every Fixed-return plan grows at; a stale revision is a CONFLICT.                                                                              |
 
 ## `historical`
 
