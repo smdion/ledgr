@@ -46,7 +46,7 @@ export function SimulationBar({
   setShowAssumptions,
 }: SimulationBarProps) {
   // The first retirement year that spends: its `spending` (under the active strategy and
-  // overrides, not si.withdrawalRate), as a rate a year, feeds the "starting income" tile.
+  // overrides, not si.withdrawalRate), as a rate a year, feeds the "Year 1 spending" tile.
   const firstDecumYear: EngineDecumulationYear | null =
     (result && firstSpendingYear(result.projectionByYear)) ?? null;
 

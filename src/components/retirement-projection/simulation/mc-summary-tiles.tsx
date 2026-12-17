@@ -131,7 +131,7 @@ export function SimulationRunTiles({
               text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           </div>
-          <div className="text-micro text-faint">starting income</div>
+          <div className="text-micro text-faint">Year 1 spending</div>
           {/* A unit label, not an amount. */}
           <div className="text-micro text-faint" data-privacy-visible>
             {dollarMode === "nominal" ? "future $" : "today's $"}
