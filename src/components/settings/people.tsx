@@ -80,7 +80,7 @@ export function PeopleSettings() {
               return (
                 <FormSelect
                   aria-label={`${r.name}'s spouse`}
-                  title="Who files a joint return with this person: Social Security spousal benefits and the RMD spouse table use it"
+                  title="Who files a joint return with this person. It decides Social Security spousal benefits, the RMD spouse table, spousal IRA room and the shared family HSA limit."
                   value={r.spousePersonId ?? ""}
                   disabled={spouseMut.isPending}
                   onChange={(e) =>
