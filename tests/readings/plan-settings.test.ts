@@ -179,7 +179,7 @@ describe("plan_settings meets the reading contract", () => {
     });
   });
 
-  it("carries the first-year rate: the first retirement year's need after Social Security over the balance carried in", async () => {
+  it("carries the first-year rate: the first retirement year's draw from savings over the balance carried in", async () => {
     const withBalances = {
       ...baseline,
       result: {

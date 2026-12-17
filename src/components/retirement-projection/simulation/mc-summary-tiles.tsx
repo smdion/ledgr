@@ -9,6 +9,11 @@ import { inflationRangeText } from "@/lib/config/display-labels/retirement-proje
 import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
 import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
+import {
+  FIRST_YEAR_RATE_LABEL,
+  FIRST_YEAR_RATE_TIP,
+  FIRST_YEAR_SPENDING_LABEL,
+} from "@/lib/config/display-labels/withdrawal";
 import { simulationSpread } from "./simulation-raise";
 import {
   formatCurrency,
@@ -24,7 +29,7 @@ export type SimulationRateTilesProps = {
     >["simulationInputs"]
   >;
   mixLines: string[];
-  /** Year 1 rate (yearOneRate), and whether the strategy keeps it as its anchor rate. */
+  /** The first-year rate (yearOneRate), and whether the strategy keeps it as its anchor rate. */
   rate: number | null;
   anchors: boolean;
 };
@@ -79,11 +84,11 @@ export function SimulationRateTiles({
             {formatPercent(rate, 2)}
             <HelpTip
               maxWidth={260}
-              text={`Year 1's draw (spending less Social Security, before tax; or the withdrawal, when Social Security comes on top) over the balance carried into it.${anchors ? " Your strategy keeps it as its anchor rate and defends it with guardrails." : ""}`}
+              text={`${FIRST_YEAR_RATE_TIP}${anchors ? " Your strategy keeps it as its anchor rate and defends it with guardrails." : ""}`}
             />
           </div>
           <div className="text-micro text-faint">
-            {anchors ? "anchor rate" : "Year 1 rate"}
+            {anchors ? "anchor rate" : FIRST_YEAR_RATE_LABEL}
           </div>
           <div className="text-micro text-faint">of your balance</div>
         </div>
@@ -131,7 +136,9 @@ export function SimulationRunTiles({
               text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           </div>
-          <div className="text-micro text-faint">Year 1 spending</div>
+          <div className="text-micro text-faint">
+            {FIRST_YEAR_SPENDING_LABEL}
+          </div>
           {/* A unit label, not an amount. */}
           <div className="text-micro text-faint" data-privacy-visible>
             {dollarMode === "nominal" ? "future $" : "today's $"}

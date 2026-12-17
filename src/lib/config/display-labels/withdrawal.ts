@@ -9,14 +9,18 @@ export const SUSTAINABLE_WITHDRAWAL_LABEL =
 export const SUSTAINABLE_WITHDRAWAL_TIP =
   "The first retirement year's withdrawal before tax, in today's dollars (from the Retirement projection).";
 
-/** The name of the first retirement year's draw as a share of the balance carried into it: the
- *  Projection Health table's column and the plan settings reading. */
+/** The name of the first retirement year's draw as a share of the balance carried into it
+ *  (yearOneRate): the Projection Health table's column, the plan settings reading and the
+ *  Simulation's tile. */
 export const FIRST_YEAR_RATE_LABEL = "First-year rate";
 
-/** What the first-year rate is: the first retirement year's need after Social Security, over the
- *  balance carried in. */
+/** What the first-year rate is (yearOneRate): the draw differs by how the strategy sizes it. */
 export const FIRST_YEAR_RATE_TIP =
-  "The first retirement year's need after Social Security, as a share of the balance carried into it.";
+  "The first retirement year's draw from savings, as a share of the balance carried into it. The draw is that year's spending less Social Security, before tax, or the whole withdrawal, tax included, when the strategy sizes it from your balance.";
+
+/** The name of the first retirement year's spending under the active strategy: the
+ *  Simulation's tile. */
+export const FIRST_YEAR_SPENDING_LABEL = "First-year spending";
 
 /** The name of any one year's draw from retirement accounts: the Retirement chart's line and
  *  year box. "Portfolio" is non-retirement money, so it is not used here. */

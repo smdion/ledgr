@@ -5,7 +5,7 @@ import type {
 import { yearlyRate } from "./yearly-rate";
 
 /**
- * Year 1 rate: the first retirement year's portfolio draw a year (yearlyRate) over the balance
+ * First-year rate: the first retirement year's portfolio draw a year (yearlyRate) over the balance
  * carried in. The draw is spending less Social Security, or a withdrawal-sized year's amount
  * (Social Security on top). Null while Social Security covers it, or with no such year or balance.
  */

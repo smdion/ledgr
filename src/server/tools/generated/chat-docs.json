@@ -1639,7 +1639,7 @@
       {
         "id": "WDR-09",
         "section": "Strategies",
-        "computes": "Year 1 rate: the first retirement year's draw a year over the balance carried in; Guardrails keeps it as its anchor rate",
+        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; Guardrails keeps it as its anchor rate",
         "authority": "Ledgr's own rule (GLOSSARY: Guyton-Klinger)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

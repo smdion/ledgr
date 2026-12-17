@@ -78,7 +78,7 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
     expect(tips()).toContain(`the withdrawal strategy below (${label})`);
   });
 
-  it("the Year 1 spending tile names an unknown key as Fixed Real", () => {
+  it("the first-year spending tile names an unknown key as Fixed Real", () => {
     render(
       <SimulationRunTiles
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the year's fields the tile reads
