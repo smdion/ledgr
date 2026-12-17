@@ -518,7 +518,11 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/settings",
     file: "settings/page.tsx",
-    calls: [call("budget.computeActiveSummary", none), call("people.list")],
+    calls: [
+      call("budget.computeActiveSummary", none),
+      call("people.list"),
+      call("people.getReturnSetup"),
+    ],
     notOnLoad: Object.fromEntries(
       [
         "settings.taxData.listSectionSources",

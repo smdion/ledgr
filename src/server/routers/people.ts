@@ -14,6 +14,10 @@ import {
   lockPeopleRows,
 } from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
+import {
+  loadReturnSetup,
+  storeReturnFiler,
+} from "@/server/services/household/return-filer";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
@@ -118,6 +122,17 @@ export const peopleProcedures = {
       )
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
         storeSpousePair(ctx.db, id, spousePersonId),
+      ),
+    /** This year's return status and who files a one-person one (null: the primary person). */
+    getReturnSetup: protectedProcedure.query(({ ctx }) =>
+      loadReturnSetup(ctx.db, ctx.scope.asOf),
+    ),
+    /** Stores (or with null clears) who files the household's one-person return (Single, HOH,
+     *  QSS); refuses someone outside the household. */
+    setReturnFiler: adminProcedure
+      .input(z.object({ personId: zId.nullable() }))
+      .mutation(({ ctx, input: { personId } }) =>
+        storeReturnFiler(ctx.db, personId),
       ),
     /**
      * Refused while they own a debt, are the primary person, or have a real job or Roth basis;

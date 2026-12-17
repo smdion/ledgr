@@ -13,6 +13,7 @@ import {
 } from "@/lib/config/display-labels";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DataTable, DataTableFormActions } from "./data-table";
+import { PeopleReturnSetup } from "./people-return";
 
 export function PeopleSettings() {
   const user = useUser();
@@ -137,6 +138,7 @@ export function PeopleSettings() {
             : undefined
         }
       />
+      <PeopleReturnSetup people={people} />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**430 procedures across 33 routers.**
+**432 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -269,13 +269,15 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `people`
 
-| Procedure          | Kind     | Auth                 | Source      | Description                                                                                                                                                                                                                                              |
-| ------------------ | -------- | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `people.create`    | mutation | `adminProcedure`     | `people.ts` | Add a person with their speculative-job peg and their rows in every Retirement profile (cloned from the primary person's); returns the person. Marked primary, they replace the primary person. Sets onboarding complete unless it is already a boolean. |
-| `people.delete`    | mutation | `adminProcedure`     | `people.ts` | Refused while they own a debt, are the primary person, or have a real job or Roth basis; their speculative job, retirement rows and changes by year go with them.                                                                                        |
-| `people.list`      | query    | `protectedProcedure` | `people.ts` | Every person in the household, by id; `alsoMarkedPrimary` on anyone marked primary who isn't the primary person.                                                                                                                                         |
-| `people.setSpouse` | mutation | `adminProcedure`     | `people.ts` | Stores (or with null clears) a person's spouse on the household's joint return: one pair, each row naming the other; linking replaces any earlier pair. Returns everyone.                                                                                |
-| `people.update`    | mutation | `adminProcedure`     | `people.ts` | Saves a person; marked primary, they replace the primary person.                                                                                                                                                                                         |
+| Procedure               | Kind     | Auth                 | Source      | Description                                                                                                                                                                                                                                              |
+| ----------------------- | -------- | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `people.create`         | mutation | `adminProcedure`     | `people.ts` | Add a person with their speculative-job peg and their rows in every Retirement profile (cloned from the primary person's); returns the person. Marked primary, they replace the primary person. Sets onboarding complete unless it is already a boolean. |
+| `people.delete`         | mutation | `adminProcedure`     | `people.ts` | Refused while they own a debt, are the primary person, or have a real job or Roth basis; their speculative job, retirement rows and changes by year go with them.                                                                                        |
+| `people.getReturnSetup` | query    | `protectedProcedure` | `people.ts` | This year's return status and who files a one-person one (null: the primary person).                                                                                                                                                                     |
+| `people.list`           | query    | `protectedProcedure` | `people.ts` | Every person in the household, by id; `alsoMarkedPrimary` on anyone marked primary who isn't the primary person.                                                                                                                                         |
+| `people.setReturnFiler` | mutation | `adminProcedure`     | `people.ts` | Stores (or with null clears) who files the household's one-person return (Single, HOH, QSS); refuses someone outside the household.                                                                                                                      |
+| `people.setSpouse`      | mutation | `adminProcedure`     | `people.ts` | Stores (or with null clears) a person's spouse on the household's joint return: one pair, each row naming the other; linking replaces any earlier pair. Returns everyone.                                                                                |
+| `people.update`         | mutation | `adminProcedure`     | `people.ts` | Saves a person; marked primary, they replace the primary person.                                                                                                                                                                                         |
 
 ## `performance`
 

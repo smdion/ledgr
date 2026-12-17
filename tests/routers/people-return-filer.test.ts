@@ -1,0 +1,80 @@
+/**
+ * people.setReturnFiler and people.getReturnSetup: who files a one-person return is stored as an app
+ * setting, cleared with null, refused for someone outside the household, and read back only while
+ * it names someone; this year's status comes with it.
+ */
+import "./setup-mocks";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import {
+  createTestCallerFor,
+  seedAppSetting,
+  seedPerson,
+  viewerSession,
+} from "./setup";
+import { peopleProcedures } from "@/server/routers/people";
+import {
+  SK_TAX_FILING_STATUS,
+  SK_TAX_RETURN_FILER,
+} from "@/lib/constants/settings-keys";
+
+const createTestCaller = createTestCallerFor({ ...peopleProcedures });
+
+type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
+
+describe("people.setReturnFiler", () => {
+  let t: Ctx;
+  let ann: number;
+  let ben: number;
+
+  beforeEach(async () => {
+    t = await createTestCaller();
+    ann = await seedPerson(t.db, "Ann", "1960-05-01");
+    ben = await seedPerson(t.db, "Ben", "1990-02-10");
+    seedAppSetting(t.db, SK_TAX_FILING_STATUS, "HOH");
+  });
+  afterEach(() => t.cleanup());
+
+  it("reads no filer until one is chosen, with this year's status", async () => {
+    expect(await t.caller.people.getReturnSetup()).toEqual({
+      filingStatus: "HOH",
+      filerId: null,
+    });
+  });
+
+  it("stores the filer, and null clears it", async () => {
+    await t.caller.people.setReturnFiler({ personId: ben });
+    expect((await t.caller.people.getReturnSetup()).filerId).toBe(ben);
+    await t.caller.people.setReturnFiler({ personId: null });
+    expect((await t.caller.people.getReturnSetup()).filerId).toBeNull();
+  });
+
+  it("refuses someone outside the household, keeping the stored filer", async () => {
+    await t.caller.people.setReturnFiler({ personId: ann });
+    await expect(
+      t.caller.people.setReturnFiler({ personId: 9_999 }),
+    ).rejects.toThrow(/No such person/);
+    expect((await t.caller.people.getReturnSetup()).filerId).toBe(ann);
+  });
+
+  it("a stored filer who is gone reads as none", async () => {
+    await t.caller.people.setReturnFiler({ personId: ben });
+    await t.caller.people.delete({ id: ben });
+    expect((await t.caller.people.getReturnSetup()).filerId).toBeNull();
+  });
+
+  it("a stored value that isn't an id reads as none", async () => {
+    seedAppSetting(t.db, SK_TAX_RETURN_FILER, "Ann");
+    expect((await t.caller.people.getReturnSetup()).filerId).toBeNull();
+  });
+
+  it("is an admin's", async () => {
+    const viewer = await createTestCaller(viewerSession);
+    try {
+      await expect(
+        viewer.caller.people.setReturnFiler({ personId: null }),
+      ).rejects.toThrow();
+    } finally {
+      viewer.cleanup();
+    }
+  });
+});

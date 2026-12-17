@@ -21,6 +21,11 @@ export function manyPrimaryPeopleNote(
   return `${listed} are ${names.length === 2 ? "both" : "all"} marked Primary User. Ledgr uses ${readName}, the one listed first, as the primary person. ${remedyText(PICK_PRIMARY_PERSON, canTake)}`;
 }
 
+/** The choice of who files a Single, Head of household or Qualifying surviving spouse return. */
+export const RETURN_FILER_LABEL = "Files the return";
+export const RETURN_FILER_TITLE =
+  "Whose 65+ deduction amounts and Medicare surcharges this year's taxes and the projection count; unset: the primary person";
+
 /** Beside Primary User in the form of a person stored as primary whom Ledgr doesn't use
  *  (the box starts unchecked). */
 export function unusedPrimaryMarkHint(readName: string): string {

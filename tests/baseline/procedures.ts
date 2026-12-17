@@ -97,6 +97,7 @@ const pageInput = (ctx: ProcedureContext) => ({
 
 export const PROCEDURES: BaselineProcedure[] = [
   { path: "people.list" },
+  { path: "people.getReturnSetup" },
   { path: "jobs.list" },
   { path: "contribution.accounts.list" },
   { path: "paycheck.earnings.list" },
