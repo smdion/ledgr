@@ -4428,7 +4428,7 @@
     }
    },
    "retired": true,
-   "status": "unreachable"
+   "status": "already_coast"
   }
  },
  "projection.computeSimulation": {
@@ -8869,6 +8869,7 @@
      "name": "Cash"
     }
    ],
+   "centred": false,
    "dbAssetClasses": [
     {
      "name": "US Equities"
@@ -8889,7 +8890,6 @@
      "name": "Cash"
     }
    ],
-   "growth": "table",
    "hasAssetClassOverrides": false,
    "preset": "default",
    "presetDescription": "Balanced glide path: a mix of asset classes by age.",
