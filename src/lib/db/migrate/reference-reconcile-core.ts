@@ -4,6 +4,8 @@
  * path for both dialects (a tiny SQL adapter); values are compared parsed, not as stored text.
  */
 import * as withholdingTables from "../../pure/tax/withholding-tables";
+import { checkShippedClass } from "./shipped-asset-class";
+import type { ShippedAssetClass } from "./shipped-asset-class";
 export type RefDialect = "pg" | "sqlite";
 type Rows = Record<string, unknown>[];
 /** One statement with `?` placeholders; the driver sends back its rows. */
@@ -546,13 +548,7 @@ export const SIMULATION_PRESETS_FORMAT_VERSION = 1;
  *  table; rows refer to each other by asset class `name` and preset `key`, never by id. */
 export type SimulationPresetsFile = {
   formatVersion: number;
-  asset_class_params: {
-    name: string;
-    mean_return: number;
-    std_dev: number;
-    sort_order: number;
-    is_active: boolean;
-  }[];
+  asset_class_params: ShippedAssetClass[];
   asset_class_correlations: {
     class_a: string;
     class_b: string;
@@ -625,6 +621,7 @@ export function parseSimulationPresets(text: string): SimulationPresetsFile {
         if (col === "preset" && !presets.has(String(v)))
           fail(`unknown preset ${v}`);
       }
+  for (const c of f.asset_class_params) checkShippedClass(c, fail);
   for (const r of f.asset_class_correlations)
     if (!(Math.abs(r.correlation) <= 1))
       fail(`correlation ${r.class_a}/${r.class_b} is outside [-1, 1]`);
@@ -663,11 +660,11 @@ function* presetSeedSteps(
   let inserted = 0;
 
   for (const c of file.asset_class_params) {
+    // The parser holds a class row to the table's columns (checkShippedClass).
     yield insert("asset_class_params", {
-      name: c.name,
+      ...c,
       mean_return: dec(c.mean_return),
       std_dev: dec(c.std_dev),
-      sort_order: c.sort_order,
       is_active: bool(c.is_active),
     });
     inserted++;

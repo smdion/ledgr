@@ -40,6 +40,7 @@ import {
   MATCH_TAX_TREATMENT_VALUES,
   PORTFOLIO_TAX_TYPE_VALUES,
   RETIREMENT_BEHAVIOR_VALUES,
+  RETURN_FIGURE_KIND_VALUES,
   SECURITY_FACT_SOURCE_VALUES,
   SECURITY_KIND_VALUES,
   TARGET_MODE_VALUES,
@@ -186,6 +187,7 @@ export function closedSetColumns(): ClosedSetColumn[] {
       kindOverride: INVESTMENT_TRANSACTION_KIND_VALUES,
     }),
     ...columnsOf(s.assetClassBuckets, { bucket: COMPOSITION_BUCKET_VALUES }),
+    ...columnsOf(s.assetClassParams, { kind: RETURN_FIGURE_KIND_VALUES }),
   ];
 }
 

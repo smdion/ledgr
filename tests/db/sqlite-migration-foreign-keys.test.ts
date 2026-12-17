@@ -13,6 +13,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { linkMigratorData } from "./migrator-data";
 
 const REPO = process.cwd();
 const TAG = "0099_test_recreate_people";
@@ -36,8 +37,7 @@ describe("SQLite table recreates in the real migrator", () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-sqlite-fk-"));
     fs.cpSync(path.join(REPO, "drizzle-sqlite"), folder(), { recursive: true });
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

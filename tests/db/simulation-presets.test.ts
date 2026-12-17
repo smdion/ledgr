@@ -63,21 +63,42 @@ describe("seeding the shipped presets", () => {
     const classes = new Map(
       (
         db
-          .prepare("SELECT id, name, mean_return FROM asset_class_params")
+          .prepare(
+            "SELECT id, name, mean_return, std_dev, source, first_year, last_year, kind FROM asset_class_params",
+          )
           .all() as {
           id: number;
           name: string;
           mean_return: string;
+          std_dev: string;
+          source: string | null;
+          first_year: number | null;
+          last_year: number | null;
+          kind: string | null;
         }[]
       ).map((c) => [c.id, c]),
     );
-    for (const c of file.asset_class_params)
+    for (const c of file.asset_class_params) {
+      const row = [...classes.values()].find((r) => r.name === c.name);
       expect(
-        Number(
-          [...classes.values()].find((r) => r.name === c.name)?.mean_return,
-        ),
+        row && {
+          mean_return: Number(row.mean_return),
+          std_dev: Number(row.std_dev),
+          source: row.source,
+          first_year: row.first_year,
+          last_year: row.last_year,
+          kind: row.kind,
+        },
         c.name,
-      ).toBe(c.mean_return);
+      ).toEqual({
+        mean_return: c.mean_return,
+        std_dev: c.std_dev,
+        source: c.source,
+        first_year: c.first_year,
+        last_year: c.last_year,
+        kind: c.kind,
+      });
+    }
     const glide = db
       .prepare(
         "SELECT p.key, g.age, g.asset_class_id, g.allocation FROM mc_preset_glide_paths g JOIN mc_presets p ON p.id = g.preset_id",
@@ -197,6 +218,35 @@ describe("seeding the shipped presets", () => {
     expect(rows.every((r) => r.class_a !== r.class_b)).toBe(true);
     expect(new Set(pairs).size).toBe(pairs.length);
     expect(pairs).toHaveLength((classes.length * (classes.length - 1)) / 2);
+  });
+
+  it("refuses a class row with an unknown key, without a text source, with years that aren't a whole-year span or both null, or with a kind the sampler doesn't read", () => {
+    const file = readSimulationPresetsFile();
+    const withClass = (row: object) =>
+      JSON.stringify({
+        ...file,
+        asset_class_params: file.asset_class_params.map((r, j) =>
+          j === 0 ? { ...r, ...row } : r,
+        ),
+      });
+    expect(() =>
+      parseSimulationPresets(withClass({ source: undefined })),
+    ).toThrow(/has no source/);
+    expect(() => parseSimulationPresets(withClass({ years: null }))).toThrow(
+      /has an unknown key years/,
+    );
+    for (const years of [
+      { first_year: 1928, last_year: null },
+      { first_year: "1928", last_year: 2025 },
+      { first_year: 2025, last_year: 1928 },
+      { first_year: 1928.5, last_year: 2025 },
+    ])
+      expect(() => parseSimulationPresets(withClass(years))).toThrow(
+        /years are not a span of whole years/,
+      );
+    expect(() =>
+      parseSimulationPresets(withClass({ kind: "geometric" })),
+    ).toThrow(/figure kind is unknown/);
   });
 });
 

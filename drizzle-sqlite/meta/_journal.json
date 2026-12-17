@@ -295,6 +295,13 @@
       "when": 1797495268655,
       "tag": "0041_v0113_more_stocks_mix",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797516684766,
+      "tag": "0042_v0113_asset_class_source",
+      "breakpoints": true
     }
   ]
 }

@@ -41,6 +41,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/migration-converters.ts",
         "src/lib/db/migrate/reference-reconcile-core.ts",
         "src/lib/db/migrate/reference-return-rates.ts",
+        "src/lib/db/migrate/shipped-asset-class.ts",
         "src/lib/db/migrate/v0102-match-rate.ts",
         "src/lib/db/migrate/v0102-match-value.ts",
         "src/lib/db/migrate/v0106-retirement-people.ts",

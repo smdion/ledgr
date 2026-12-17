@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
 import { renameDisplayNameActive } from "@/lib/db/migrate/v0102-display-name-custom";
 import { RENAME_CASES } from "./display-name-custom-cases";
+import { linkMigratorData } from "./migrator-data";
 
 const TAG = "0014_v0102_display_name_custom";
 const REPO = process.cwd();
@@ -118,8 +119,7 @@ describe("migration 0014 through the real migrator (SQLite)", () => {
     fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
       recursive: true,
     });
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

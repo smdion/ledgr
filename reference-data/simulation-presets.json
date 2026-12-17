@@ -6,42 +6,66 @@
       "mean_return": 0.1,
       "std_dev": 0.16,
       "sort_order": 1,
-      "is_active": true
+      "is_active": true,
+      "source": "Ledgr estimate, unsourced",
+      "first_year": null,
+      "last_year": null,
+      "kind": "arithmetic"
     },
     {
       "name": "International Equities",
       "mean_return": 0.08,
       "std_dev": 0.17,
       "sort_order": 2,
-      "is_active": true
+      "is_active": true,
+      "source": "Ledgr estimate, unsourced",
+      "first_year": null,
+      "last_year": null,
+      "kind": "arithmetic"
     },
     {
       "name": "US Bonds",
       "mean_return": 0.05,
       "std_dev": 0.05,
       "sort_order": 3,
-      "is_active": true
+      "is_active": true,
+      "source": "Ledgr estimate, unsourced",
+      "first_year": null,
+      "last_year": null,
+      "kind": "arithmetic"
     },
     {
       "name": "International Bonds",
       "mean_return": 0.045,
       "std_dev": 0.05,
       "sort_order": 4,
-      "is_active": true
+      "is_active": true,
+      "source": "Ledgr estimate, unsourced",
+      "first_year": null,
+      "last_year": null,
+      "kind": "arithmetic"
     },
     {
       "name": "TIPS",
       "mean_return": 0.035,
       "std_dev": 0.04,
       "sort_order": 5,
-      "is_active": true
+      "is_active": true,
+      "source": "Ledgr estimate, unsourced",
+      "first_year": null,
+      "last_year": null,
+      "kind": "arithmetic"
     },
     {
       "name": "Cash",
       "mean_return": 0.03,
       "std_dev": 0.01,
       "sort_order": 6,
-      "is_active": true
+      "is_active": true,
+      "source": "Ledgr estimate, unsourced",
+      "first_year": null,
+      "last_year": null,
+      "kind": "arithmetic"
     }
   ],
   "asset_class_correlations": [

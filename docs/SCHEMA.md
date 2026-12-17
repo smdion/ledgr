@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0041_v0113_more_stocks_mix`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0042_v0113_asset_class_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -52,6 +52,7 @@
 | 0039 | v0113_one_active_budget_profile        | yes        | yes    |
 | 0040 | v0113_filing_status                    | yes        | yes    |
 | 0041 | v0113_more_stocks_mix                  | yes        | yes    |
+| 0042 | v0113_asset_class_source               | yes        | yes    |
 
 ## Relations
 
@@ -148,6 +149,10 @@ erDiagram
     numeric_12_6 std_dev
     integer sort_order
     boolean is_active
+    text source
+    integer first_year
+    integer last_year
+    text kind
   }
   brokerage_goals {
     serial id PK
@@ -1193,6 +1198,10 @@ erDiagram
 | std_dev     | numeric(12, 6) | yes      |         |        |
 | sort_order  | integer        | yes      | `0`     |        |
 | is_active   | boolean        | yes      | `true`  |        |
+| source      | text           |          |         |        |
+| first_year  | integer        |          |         |        |
+| last_year   | integer        |          |         |        |
+| kind        | text           |          |         |        |
 
 ### brokerage_goals
 

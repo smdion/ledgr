@@ -27,6 +27,7 @@ import {
   runConverterSqlite,
 } from "@/lib/db/migrate/migration-converters";
 import { runSQLite } from "../../db-migrate";
+import { linkMigratorData } from "./migrator-data";
 
 const TAG = "0015_v0102_dead_data";
 
@@ -251,8 +252,7 @@ describe("the hook in the real SQLite migrator", () => {
       path.join(dir, "drizzle-sqlite"),
       { recursive: true },
     );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

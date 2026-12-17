@@ -62,6 +62,7 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "contributionAccounts.ownership": "checked",
   "contributionLimits.origin": "checked",
   "assetClassBuckets.bucket": "checked",
+  "assetClassParams.kind": "checked",
   "debts.kind": "checked",
   "utilityService.kind": "checked",
   "utilityService.usageUnit": "checked",

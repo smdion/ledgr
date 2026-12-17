@@ -12,7 +12,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { decimal } from "../pg-decimal";
 import { retirementProfiles } from "./retirement-profiles";
-import type { CompositionBucket } from "@/lib/config/enum-values";
+import type {
+  CompositionBucket,
+  ReturnFigureKind,
+} from "@/lib/config/enum-values";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 15. Monte Carlo (asset classes + presets + glide paths)
@@ -27,6 +30,13 @@ export const assetClassParams = pgTable(
     stdDev: decimal("std_dev", { precision: 12, scale: 6 }).notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
+    /** Where the mean and volatility come from: a published series, or
+     *  "Ledgr estimate, unsourced". */
+    source: text("source"),
+    /** The first and last year that series covers; null when unsourced. */
+    firstYear: integer("first_year"),
+    lastYear: integer("last_year"),
+    kind: text("kind").$type<ReturnFigureKind>(),
   },
   (table) => [index("asset_class_params_is_active_idx").on(table.isActive)],
 );
