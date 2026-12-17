@@ -8,7 +8,7 @@
 import { promptText } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/hooks/use-toast";
 
-interface CloneMutation {
+interface DuplicateMutation {
   mutateAsync: (input: {
     sourceProfileId: number;
     name: string;
@@ -16,16 +16,16 @@ interface CloneMutation {
   isPending: boolean;
 }
 
-interface UseCloneProfileReturn {
+interface UseDuplicateProfileReturn {
   /** Prompts for a new name (pre-filled from the source), then fires the mutation. */
-  clone: (sourceProfileId: number, currentName: string) => Promise<void>;
+  duplicate: (sourceProfileId: number, currentName: string) => Promise<void>;
   isPending: boolean;
 }
 
-export function useCloneProfile(
-  mutation: CloneMutation,
-): UseCloneProfileReturn {
-  const clone = async (sourceProfileId: number, currentName: string) => {
+export function useDuplicateProfile(
+  mutation: DuplicateMutation,
+): UseDuplicateProfileReturn {
+  const duplicate = async (sourceProfileId: number, currentName: string) => {
     const name = await promptText(
       "New profile name",
       undefined,
@@ -47,5 +47,5 @@ export function useCloneProfile(
     }
   };
 
-  return { clone, isPending: mutation.isPending };
+  return { duplicate, isPending: mutation.isPending };
 }

@@ -135,7 +135,7 @@ export function RetirementProfileManager({
     setActiveRetirementId(id);
   };
 
-  const handleStartDuplicate = (sourceId: number) => {
+  const startDuplicate = (sourceId: number) => {
     setError(null);
     setDuplicateSourceId(sourceId);
     setDuplicateName("");
@@ -162,7 +162,7 @@ export function RetirementProfileManager({
       <div className="flex items-center gap-1.5">
         <ProfileSidebarHeader
           onCreate={
-            admin && viewed ? () => handleStartDuplicate(viewed.id) : undefined
+            admin && viewed ? () => startDuplicate(viewed.id) : undefined
           }
           createLabel={`New profile (copy of ${viewed?.name ?? ""})`}
         />
@@ -199,7 +199,7 @@ export function RetirementProfileManager({
             onActivate={
               admin && !isActive ? () => handleActivate(profile.id) : undefined
             }
-            onClone={admin ? () => handleStartDuplicate(profile.id) : undefined}
+            onDuplicate={admin ? () => startDuplicate(profile.id) : undefined}
             onDelete={
               admin && canDeleteAny
                 ? () => handleDelete(profile.id, profile.name)

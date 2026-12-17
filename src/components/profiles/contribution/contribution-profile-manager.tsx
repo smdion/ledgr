@@ -41,7 +41,7 @@ export function ContributionProfileManager({
     updateContributionAccount,
     deleteMutation,
     renameMutation,
-    cloneProfile,
+    duplicate,
     effectiveSelectedId,
     activeProfileName,
     isViewingNonActive,
@@ -133,7 +133,7 @@ export function ContributionProfileManager({
               canDeleteAny={canDeleteAny}
               planNamesUsing={planNamesUsing}
               deleteMutation={deleteMutation}
-              cloneProfile={cloneProfile}
+              duplicate={duplicate}
             />
 
             {/* Right: detail panel / inline editor */}

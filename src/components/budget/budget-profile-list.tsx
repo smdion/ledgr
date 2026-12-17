@@ -5,7 +5,7 @@
 import { hasPermission, useUser } from "@/lib/context/user-context";
 import { BudgetProfileSidebar } from "./budget-profile-sidebar";
 import { useBudgetProfileMutations } from "./use-budget-profile-mutations";
-import { useCloneProfile } from "./use-clone-profile";
+import { useDuplicateProfile } from "./use-clone-profile";
 
 type SidebarProps = React.ComponentProps<typeof BudgetProfileSidebar>;
 
@@ -27,7 +27,7 @@ export function BudgetProfileList(
     renameProfile,
     duplicateProfile,
   } = useBudgetProfileMutations();
-  const { clone } = useCloneProfile(duplicateProfile);
+  const { duplicate } = useDuplicateProfile(duplicateProfile);
 
   return (
     <BudgetProfileSidebar
@@ -37,7 +37,7 @@ export function BudgetProfileList(
       onCreateProfile={(name) => createProfile.mutate({ name })}
       onSetActiveProfile={(id) => setActiveProfile.mutate({ id })}
       onDeleteProfile={(id) => deleteProfile.mutate({ id })}
-      onCloneProfile={clone}
+      onDuplicateProfile={duplicate}
     />
   );
 }

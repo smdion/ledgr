@@ -62,7 +62,7 @@ function renderSidebar(profiles: BudgetProfileListEntry[]) {
       onCreateProfile={vi.fn()}
       onSetActiveProfile={vi.fn()}
       onDeleteProfile={vi.fn()}
-      onCloneProfile={vi.fn()}
+      onDuplicateProfile={vi.fn()}
     />,
   );
 }

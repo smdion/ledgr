@@ -49,7 +49,7 @@ type Props = {
   onCreateProfile: (name: string) => void;
   onSetActiveProfile: (profileId: number) => void;
   onDeleteProfile: (profileId: number) => void;
-  onCloneProfile: (profileId: number, currentName: string) => void;
+  onDuplicateProfile: (profileId: number, currentName: string) => void;
 };
 
 export function BudgetProfileSidebar({
@@ -63,7 +63,7 @@ export function BudgetProfileSidebar({
   onCreateProfile,
   onSetActiveProfile,
   onDeleteProfile,
-  onCloneProfile,
+  onDuplicateProfile,
 }: Props) {
   const planNamesUsing = usePlanNamesUsing();
   const canTake = canTakeStep(useUser());
@@ -103,7 +103,9 @@ export function BudgetProfileSidebar({
                 ? () => onSetActiveProfile(p.id)
                 : undefined
             }
-            onClone={canEdit ? () => onCloneProfile(p.id, p.name) : undefined}
+            onDuplicate={
+              canEdit ? () => onDuplicateProfile(p.id, p.name) : undefined
+            }
             onDelete={
               canEdit && !p.isActive
                 ? async () => {

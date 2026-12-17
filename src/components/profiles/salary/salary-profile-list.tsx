@@ -68,7 +68,7 @@ export function SalaryProfilePane({
 export type SalaryProfileListProps = {
   canDeleteAny: boolean;
   canEdit: boolean;
-  cloneProfile: (sourceProfileId: number, currentName: string) => Promise<void>;
+  duplicate: (sourceProfileId: number, currentName: string) => Promise<void>;
   creatingNew: boolean;
   effectiveSelectedId: number | null;
   globalActiveSalaryId: number | null;
@@ -83,7 +83,7 @@ export type SalaryProfileListProps = {
 export function SalaryProfileList({
   canDeleteAny,
   canEdit,
-  cloneProfile,
+  duplicate,
   creatingNew,
   effectiveSelectedId,
   globalActiveSalaryId,
@@ -126,7 +126,7 @@ export function SalaryProfileList({
               ? () => handleDelete(p.id, p.name)
               : undefined
           }
-          onClone={canEdit ? () => cloneProfile(p.id, p.name) : undefined}
+          onDuplicate={canEdit ? () => duplicate(p.id, p.name) : undefined}
           meta={
             p.description ??
             (p.pinnedCount === 0

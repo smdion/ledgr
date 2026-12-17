@@ -12,7 +12,7 @@ import {
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { confirm } from "@/components/ui/confirm-dialog";
-import type { useCloneProfile } from "@/components/budget/use-clone-profile";
+import type { useDuplicateProfile } from "@/components/budget/use-clone-profile";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Tabs } from "@/components/ui/tabs";
 import {
@@ -174,7 +174,7 @@ export function ProfileList({
   canDeleteAny,
   planNamesUsing,
   deleteMutation,
-  cloneProfile,
+  duplicate,
 }: {
   canEdit: boolean;
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
@@ -192,7 +192,7 @@ export function ProfileList({
   deleteMutation: ReturnType<
     typeof trpc.contributionProfile.delete.useMutation
   >;
-  cloneProfile: ReturnType<typeof useCloneProfile>["clone"];
+  duplicate: ReturnType<typeof useDuplicateProfile>["duplicate"];
 }) {
   return (
     <div className="space-y-1.5">
@@ -237,7 +237,7 @@ export function ProfileList({
                 }
               : undefined
           }
-          onClone={canEdit ? () => cloneProfile(p.id, p.name) : undefined}
+          onDuplicate={canEdit ? () => duplicate(p.id, p.name) : undefined}
           meta={
             <>
               <span>{formatCurrency(p.summary.annualContributions)}/yr</span>

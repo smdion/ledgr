@@ -28,7 +28,7 @@ type ProfileListRowProps = {
   /** Row actions — each is only rendered when its handler is provided.
    *  `onActivate` additionally hides itself once `isActive` is true. */
   onActivate?: () => void;
-  onClone?: () => void;
+  onDuplicate?: () => void;
   onDelete?: () => void;
 
   /** Type-specific summary line (Budget: $/yr + mode count; Contribution:
@@ -47,12 +47,12 @@ export function ProfileListRow({
   onSelect,
   onRename,
   onActivate,
-  onClone,
+  onDuplicate,
   onDelete,
   meta,
   metaTag,
 }: ProfileListRowProps) {
-  const hasRowActions = onActivate || onClone || onDelete;
+  const hasRowActions = onActivate || onDuplicate || onDelete;
   return (
     <div
       {...asButton(() => onSelect())}
@@ -108,8 +108,8 @@ export function ProfileListRow({
                 activate
               </TextAction>
             )}
-            {onClone && (
-              <TextAction tone="neutral" onClick={onClone}>
+            {onDuplicate && (
+              <TextAction tone="neutral" onClick={onDuplicate}>
                 duplicate
               </TextAction>
             )}

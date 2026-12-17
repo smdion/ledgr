@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
-import { useCloneProfile } from "@/components/budget/use-clone-profile";
+import { useDuplicateProfile } from "@/components/budget/use-clone-profile";
 
 export function useProfileManagerState() {
   const utils = trpc.useUtils();
@@ -59,7 +59,7 @@ export function useProfileManagerState() {
       setSelectedProfileId(created.id);
     },
   });
-  const { clone: cloneProfile } = useCloneProfile(duplicateMutation);
+  const { duplicate } = useDuplicateProfile(duplicateMutation);
 
   // Local selection, else the active profile (a gone row reads as none:
   // useActiveContributionProfile, and nothing writes another id).
@@ -95,7 +95,7 @@ export function useProfileManagerState() {
     updateContributionAccount,
     deleteMutation,
     renameMutation,
-    cloneProfile,
+    duplicate,
     effectiveSelectedId,
     activeProfileName,
     isViewingNonActive,
