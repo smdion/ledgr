@@ -349,7 +349,7 @@ describe("the shipped presets match the methodology page", () => {
 
   it("asset class parameters: the table's mean return and standard deviation", () => {
     const stated: Record<string, [number, number]> = {
-      "US Equities": [0.1, 0.16],
+      "US Equities": [0.118547, 0.194034],
       "International Equities": [0.08, 0.17],
       "US Bonds": [0.05, 0.05],
       TIPS: [0.035, 0.04],

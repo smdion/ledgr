@@ -696,24 +696,20 @@ describe("answer key: the shipped presets", () => {
     // Damodaran, "Historical Returns on Stocks, Bonds and Bills: 1928-2025"
     // (NYU Stern, histretSP), S&P 500 with dividends, nominal, 98 years:
     // arithmetic mean 11.8547%, sample (n − 1) standard deviation
-    // 19.4034%, stored to 6 decimals as 0.118547 and 0.194034. The presets
-    // scale the row (Conservative's deviation 0.194034 × 1.15 = 0.223139).
-    // Today the row is 0.10 / 0.16, which fits no published window.
-    xfail({
-      id: "sim/SM5 [SIM-06]",
-      todo: 'v0.11.3 Simulation "Re-source mean and volatility from one published series" (decision F1)',
-      run: () => {
-        const row = presets.asset_class_params.find(
-          (c) => c.name === "US Equities",
-        )!;
-        return {
-          mean: Number(row.mean_return),
-          stdDev: Number(row.std_dev),
-        };
-      },
-      expected: { mean: 0.118547, stdDev: 0.194034 },
-      today: { mean: 0.1, stdDev: 0.16 },
-      tolerance: 0.0000005,
+    // 19.4034%, stored to 6 decimals as 0.118547 and 0.194034. Every glide
+    // path reads the row as stored. The row names that series and its years, and reads as arithmetic.
+    it("sim/SM5 [SIM-06] the stock row is 0.118547 / 0.194034 from histretSP, 1928-2025", () => {
+      const row = presets.asset_class_params.find(
+        (c) => c.name === "US Equities",
+      )!;
+      expect(Number(row.mean_return)).toBeCloseTo(0.118547, 6);
+      expect(Number(row.std_dev)).toBeCloseTo(0.194034, 6);
+      expect(row.source).toContain("histretSP");
+      expect([row.first_year, row.last_year, row.kind]).toEqual([
+        1928,
+        2025,
+        "arithmetic",
+      ]);
     });
   });
 
@@ -833,11 +829,11 @@ describe("answer key: the worst 5% sentence", () => {
 
 describe("answer key: Simulation cases waiting on an item", () => {
   // K7: displayed volatility on the Default preset at 65 (weights
-  // .40/.20/.25/.09/.06) is 9.24% by the blendedReturnStats formula, not
-  // the 11.47% Σ w·s shown; F1 re-sources those rows, so the figure goes
-  // stale. K5 covers the formula on invented rows meanwhile.
+  // .40/.20/.25/.09/.06) by the blendedReturnStats formula, worked by hand
+  // on the shipped rows (US stocks 0.118547 / 0.194034). K5 covers the
+  // formula on invented rows meanwhile.
   it.todo(
-    'sim/K7: blocked on v0.11 Simulation "Decided: re-source mean and volatility from one published series" (decision F1)',
+    "sim/K7: blocked on working the Default mix at 65 by hand on the re-sourced rows",
   );
   // K9 (SP-24): three trials, nominal 100 / 200 / 400 at index 4 / 1 / 2,
   // give real 25 / 200 / 200: median 200 (the forbidden median-then-

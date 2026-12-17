@@ -3,13 +3,13 @@
   "asset_class_params": [
     {
       "name": "US Equities",
-      "mean_return": 0.1,
-      "std_dev": 0.16,
+      "mean_return": 0.118547,
+      "std_dev": 0.194034,
       "sort_order": 1,
       "is_active": true,
-      "source": "Ledgr estimate, unsourced",
-      "first_year": null,
-      "last_year": null,
+      "source": "Damodaran, Historical Returns on Stocks, Bonds and Bills (NYU Stern, histretSP), S&P 500 incl. dividends",
+      "first_year": 1928,
+      "last_year": 2025,
       "kind": "arithmetic"
     },
     {

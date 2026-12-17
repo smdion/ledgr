@@ -9,7 +9,7 @@ import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
   makeTrinityInput,
   makeMCInput,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   make7525GlidePath,
   trinityHorizon,
 } from "./benchmark-helpers";
@@ -54,7 +54,7 @@ describe("Withdrawal rate sensitivity", () => {
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -110,7 +110,7 @@ describe("Withdrawal rate sensitivity", () => {
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });

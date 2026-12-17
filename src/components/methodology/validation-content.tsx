@@ -67,8 +67,8 @@ export function ValidationContent() {
         </h4>
         <p>
           We validate against <strong>cFIREsim</strong>, the most widely-used
-          FIRE backtesting tool, using Ibbotson historical return assumptions
-          for apples-to-apples comparison:
+          FIRE backtesting tool, using historical stock returns (Damodaran,
+          S&amp;P 500 1928&ndash;2025) for apples-to-apples comparison:
         </p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
@@ -247,15 +247,15 @@ export function ValidationContent() {
                 "Asset Class",
                 "Published Range",
                 "Our Value",
-                "Sources",
+                "Range Sources",
               ]}
             />
             <tbody className="divide-y">
               <tr>
                 <td className="py-1.5 pr-3">US Equities</td>
-                <td className="pr-3">4&ndash;11% / 12&ndash;20% vol</td>
-                <td className="pr-3">7.5&ndash;10% / 16% vol</td>
-                <td>Ibbotson, Vanguard VCMM</td>
+                <td className="pr-3">4&ndash;12% / 12&ndash;20% vol</td>
+                <td className="pr-3">11.9% / 19.4% vol</td>
+                <td>Damodaran (1928&ndash;2025), Vanguard VCMM</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Int&apos;l Equities</td>
@@ -496,7 +496,7 @@ export function ValidationContent() {
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Inputs are reasonable</td>
-                <td className="pr-3">Vanguard, Morningstar, Ibbotson</td>
+                <td className="pr-3">Vanguard, Morningstar, Damodaran</td>
                 <td>Within published range</td>
               </tr>
               <tr>

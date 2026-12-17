@@ -15,7 +15,7 @@ import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
   makeMCInput,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   make5050GlidePath,
 } from "../../benchmarks/benchmark-helpers";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
@@ -203,7 +203,7 @@ describe("Monte Carlo honesty (acceptance criterion 11)", () => {
     const mcOpts = {
       numTrials: 100,
       seed: 42,
-      assetClasses: IBBOTSON_CLASSES,
+      assetClasses: HISTORICAL_CLASSES,
       correlations: STOCK_BOND_CORRELATIONS,
       glidePath: make5050GlidePath(),
     };
@@ -249,7 +249,7 @@ describe("Monte Carlo honesty (acceptance criterion 11)", () => {
         {
           numTrials: 20,
           seed: 42,
-          assetClasses: IBBOTSON_CLASSES,
+          assetClasses: HISTORICAL_CLASSES,
           correlations: STOCK_BOND_CORRELATIONS,
           glidePath: make5050GlidePath(),
         },

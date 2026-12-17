@@ -17,7 +17,7 @@ import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
   makeTrinityInput,
   makeMCInput,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   TOLERANCES,
   make5050GlidePath,
   make7525GlidePath,
@@ -61,7 +61,7 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 5000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make5050GlidePath(),
       });
@@ -103,7 +103,7 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 5000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make5050GlidePath(),
       });
@@ -141,7 +141,7 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 5000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make5050GlidePath(),
       });
@@ -162,7 +162,7 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 5000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -183,14 +183,14 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       const mc20 = makeMCInput(engine20, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
       const mc30 = makeMCInput(engine30, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -208,14 +208,14 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
       const mc30 = makeMCInput(engine30, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
       const mc40 = makeMCInput(engine40, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });

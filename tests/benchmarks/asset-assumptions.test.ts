@@ -3,7 +3,7 @@
  *
  * Validates that our return/volatility assumptions fall within the range of
  * published expectations from major institutions (Vanguard VCMM, Morningstar,
- * Ibbotson SBBI historical data).
+ * Damodaran's historical stock returns).
  *
  * These are "documentation tests" — they assert our parameters are reasonable,
  * not that they match any single source exactly.
@@ -15,14 +15,15 @@ import {
 } from "@/lib/pure/simulation/random";
 import { ASSET_CLASSES, CORRELATIONS } from "./benchmark-helpers";
 
-// Published ranges (union of Vanguard VCMM 2024, Morningstar 2024, Ibbotson 1926-2023)
+// Published ranges (union of Vanguard VCMM 2024, Morningstar 2024, and for
+// US stocks Damodaran histretSP 1928-2025: arithmetic 11.85%, SD 19.40%)
 const PUBLISHED_RANGES: Record<
   string,
   { minReturn: number; maxReturn: number; minVol: number; maxVol: number }
 > = {
   "US Equities": {
     minReturn: 0.04,
-    maxReturn: 0.11,
+    maxReturn: 0.12,
     minVol: 0.12,
     maxVol: 0.2,
   },
@@ -100,7 +101,7 @@ describe("Asset class assumptions — vs published data", () => {
     // From DB: 8.5% at age 20 declining 0.1%/yr to 5.5% flat from age 55+
     it("starting return (8.5%) is within equity-heavy blended range", () => {
       // 90% equity at ~7.5% + 10% bonds at ~3.8% = ~7.13%
-      // 8.5% is above the blended MC but below historical equity (10.3%)
+      // 8.5% is above the blended MC but below historical equity (11.85%)
       expect(0.085).toBeGreaterThanOrEqual(0.05);
       expect(0.085).toBeLessThanOrEqual(0.11);
     });
@@ -130,8 +131,8 @@ describe("Asset class assumptions — vs published data", () => {
       const effectiveReturn = ASSET_CLASSES[0]!.meanReturn * returnMult;
       const effectiveVol = ASSET_CLASSES[0]!.stdDev * volMult;
 
-      expect(effectiveReturn).toBe(0.1); // full 10% historical
-      expect(effectiveVol).toBeCloseTo(0.144, 4); // 16% × 0.9 = tighter than historical
+      expect(effectiveReturn).toBe(0.118547); // full 11.85% historical
+      expect(effectiveVol).toBeCloseTo(0.174631, 6); // 19.40% × 0.9 = tighter than historical
     });
 
     it("default preset: no haircut, uses DB historical returns as-is", () => {
@@ -139,9 +140,9 @@ describe("Asset class assumptions — vs published data", () => {
       const volMult = 1.0;
       const effectiveReturn = ASSET_CLASSES[0]!.meanReturn * returnMult;
 
-      // 10% × 1.0 = 10% — matches historical averages (Ibbotson ~10.3%)
-      expect(effectiveReturn).toBe(0.1);
-      expect(ASSET_CLASSES[0]!.stdDev * volMult).toBe(0.16); // historical vol
+      // 11.85% × 1.0: Damodaran histretSP's arithmetic mean, 1928-2025
+      expect(effectiveReturn).toBe(0.118547);
+      expect(ASSET_CLASSES[0]!.stdDev * volMult).toBe(0.194034); // historical vol
     });
 
     it("conservative preset: explicit lower returns, higher vol", () => {
@@ -163,7 +164,8 @@ describe("Asset class assumptions — vs published data", () => {
       }
 
       // Vol should be elevated but not extreme
-      const effectiveEquityVol = 0.15 * volMult;
+      const effectiveEquityVol = ASSET_CLASSES[0]!.stdDev * volMult;
+      expect(effectiveEquityVol).toBeCloseTo(0.223139, 6);
       expect(effectiveEquityVol).toBeLessThan(0.25);
     });
   });

@@ -732,8 +732,8 @@ export function HelpContent() {
           <li>
             <strong>Accumulation phase</strong> &mdash; The years where
             you&rsquo;re saving and investing. The projection models portfolio
-            growth across thousands of simulated return sequences calibrated to
-            historical data.{" "}
+            growth across thousands of simulated return sequences (US stocks
+            from 1928&ndash;2025 history, the rest Ledgr estimates).{" "}
             <NavLink href="/retirement/accumulation-methodology">
               Read the methodology
             </NavLink>

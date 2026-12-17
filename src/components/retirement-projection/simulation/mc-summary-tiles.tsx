@@ -67,7 +67,7 @@ export function SimulationRateTiles({
           />
         </div>
         <div className="text-micro text-faint">volatility</div>
-        <div className="text-micro text-faint">8–16%</div>
+        <div className="text-micro text-faint">8–19%</div>
       </div>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">

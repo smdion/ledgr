@@ -16,7 +16,7 @@ import {
   makeTrinityInput,
   makeMCInput,
   ASSET_CLASSES,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   CORRELATIONS,
   CURRENT_GLIDE_PATH,
   make7525GlidePath,
@@ -47,12 +47,12 @@ describe("cFIREsim apples-to-apples comparison", () => {
         inflationRate: 0.03,
       });
 
-      // Use Ibbotson historical returns (10.3% equity, 5.5% bonds) to match cFIREsim's data
+      // Historical returns (11.85% stocks, 1928-2025; 5.5% bonds), a stand-in for cFIREsim's data
       const mc = calculateMonteCarlo(
         makeMCInput(engineInput, {
           numTrials: 10000,
           seed: 42,
-          assetClasses: IBBOTSON_CLASSES,
+          assetClasses: HISTORICAL_CLASSES,
           correlations: [{ classAId: 1, classBId: 3, correlation: -0.1 }],
           glidePath: make7525GlidePath(),
           inflationRisk: { meanRate: 0.03, stdDev: 0.012 },
@@ -118,7 +118,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
         makeMCInput(engineInput, {
           numTrials: 10000,
           seed: 42,
-          assetClasses: IBBOTSON_CLASSES,
+          assetClasses: HISTORICAL_CLASSES,
           correlations: [{ classAId: 1, classBId: 3, correlation: -0.1 }],
           glidePath: make7525GlidePath(),
           inflationRisk: { meanRate: 0.03, stdDev: 0.012 },
@@ -134,7 +134,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
   );
 
   it(
-    "SWR sweep with Ibbotson returns matches cFIREsim curve",
+    "SWR sweep with historical returns matches cFIREsim curve",
     { timeout: 300_000 },
     () => {
       const results: { swr: number; success: number }[] = [];
@@ -182,7 +182,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
           makeMCInput(engineInput, {
             numTrials: 5000,
             seed: 42,
-            assetClasses: IBBOTSON_CLASSES,
+            assetClasses: HISTORICAL_CLASSES,
             correlations: [{ classAId: 1, classBId: 3, correlation: -0.1 }],
             glidePath: make7525GlidePath(),
             inflationRisk: { meanRate: 0.03, stdDev: 0.012 },
@@ -216,16 +216,15 @@ describe("cFIREsim apples-to-apples comparison", () => {
   );
 
   it(
-    "Default preset tracks close to Ibbotson/cFIREsim (no artificial bias)",
+    "Default preset tracks close to historical/cFIREsim (no artificial bias)",
     { timeout: 300_000 },
     () => {
-      // Default preset uses 1.0x return multiplier (DB values are forward-looking, no haircut).
-      // It should track reasonably close to Ibbotson/cFIREsim historical results.
-      // The only difference is asset class returns (DB forward-looking vs Ibbotson historical)
-      // and glide path (Vanguard TDF vs flat 75/25).
+      // Default preset uses 1.0x return multiplier (the shipped figures, no haircut).
+      // It differs from the historical run by its other classes' figures
+      // and its glide path (Vanguard TDF vs flat 75/25).
       const results: {
         swr: number;
-        ibbotson: number;
+        historical: number;
         default_preset: number;
       }[] = [];
 
@@ -268,12 +267,12 @@ describe("cFIREsim apples-to-apples comparison", () => {
           },
         });
 
-        // Ibbotson (historical) — cFIREsim equivalent
+        // Historical — cFIREsim equivalent
         const mcHist = calculateMonteCarlo(
           makeMCInput(engineInput, {
             numTrials: 5000,
             seed: 42,
-            assetClasses: IBBOTSON_CLASSES,
+            assetClasses: HISTORICAL_CLASSES,
             correlations: [{ classAId: 1, classBId: 3, correlation: -0.1 }],
             glidePath: make7525GlidePath(),
             inflationRisk: { meanRate: 0.03, stdDev: 0.012 },
@@ -294,31 +293,30 @@ describe("cFIREsim apples-to-apples comparison", () => {
 
         results.push({
           swr: swr * 100,
-          ibbotson: mcHist.successRate * 100,
+          historical: mcHist.successRate * 100,
           default_preset: mcDefault.successRate * 100,
         });
       }
 
       console.log(
-        "\n=== Ibbotson (cFIREsim-equivalent) vs Default preset (DB returns, Vanguard GP) ===",
+        "\n=== Historical (cFIREsim-equivalent) vs Default preset (shipped figures, Vanguard GP) ===",
       );
       console.table(
         results.map((r) => ({
           "SWR (%)": r.swr.toFixed(1),
-          "Ibbotson / 75-25 (%)": r.ibbotson.toFixed(1),
+          "Historical / 75-25 (%)": r.historical.toFixed(1),
           "Default / Vanguard GP (%)": r.default_preset.toFixed(1),
-          "Delta (pp)": (r.ibbotson - r.default_preset).toFixed(1),
+          "Delta (pp)": (r.historical - r.default_preset).toFixed(1),
         })),
       );
 
-      // Default uses DB forward-looking returns (7.5% US equity vs Ibbotson 10.3%)
-      // and a Vanguard glide path (less equity than flat 75/25). No artificial multiplier.
-      // The gap from Ibbotson is purely from return assumptions, not an added bias.
-      // At 3% SWR the gap is small (~7pp), widening at higher SWRs where returns matter more.
+      // Default holds the same stock figures and a Vanguard glide path (less
+      // equity than flat 75/25). No artificial multiplier: any gap comes from
+      // the mix and the other classes' figures, not an added bias.
       const at3 = results.find((r) => Math.abs(r.swr - 3) < 0.01)!;
       const at4 = results.find((r) => Math.abs(r.swr - 4) < 0.01)!;
-      expect(at3.default_preset).toBeGreaterThan(85); // Close to Ibbotson at low SWR
-      expect(at4.default_preset).toBeGreaterThan(50); // Lower than Ibbotson but reasonable
+      expect(at3.default_preset).toBeGreaterThan(85); // Close to historical at low SWR
+      expect(at4.default_preset).toBeGreaterThan(50); // A reasonable rate at 4%
       expect(at4.default_preset).toBeLessThan(100);
     },
   );

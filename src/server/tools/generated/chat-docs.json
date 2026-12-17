@@ -1811,10 +1811,10 @@
         "id": "SIM-06",
         "section": "Simulation",
         "computes": "Return and volatility of each asset class",
-        "authority": "Ibbotson & Harrington, _SBBI 2021 Summary Edition_",
-        "status": "Unverified",
-        "tests": "1 test case worked out by hand is known to fail today.",
-        "gaps": "Known Gap: the stored stock figures fit no published series."
+        "authority": "US stocks: Damodaran, _Historical Returns on Stocks, Bonds and Bills_, S&P 500 incl. dividends, 1928–2025, nominal, arithmetic mean and sample SD. The other classes: Ledgr's own rule (Ledgr estimates, no source)",
+        "status": "Verified (US stocks; the other classes cite no source)",
+        "tests": "1 test case worked out by hand passes.",
+        "gaps": "The other classes (international stocks, bonds, TIPS, cash) are Ledgr estimates, unsourced, until re-sourced (a later release)"
       },
       {
         "id": "SIM-07",
@@ -3322,8 +3322,8 @@
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 98 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 573 pass and 16 are known to fail today. Each failing case names the change that fixes it.",
+        "- 99 calculations follow a law or publication that was read and checked against the rule. 7 more cite a source that is not checked yet.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 574 pass and 15 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

@@ -182,33 +182,33 @@ export function MethodologyContent() {
             <tbody className="divide-y">
               <tr>
                 <td className="py-1.5 pr-3">US Equities</td>
-                <td className="pr-3">~10%</td>
-                <td className="pr-3">~16%</td>
-                <td>Ibbotson SBBI 1926-present</td>
+                <td className="pr-3">~11.9%</td>
+                <td className="pr-3">~19.4%</td>
+                <td>Damodaran, S&amp;P 500 with dividends, 1928&ndash;2025</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Int&apos;l Equities</td>
                 <td className="pr-3">~8%</td>
                 <td className="pr-3">~17%</td>
-                <td>MSCI EAFE / ACWI ex-US</td>
+                <td>Ledgr estimate, unsourced</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">US Bonds</td>
                 <td className="pr-3">~5%</td>
                 <td className="pr-3">~5%</td>
-                <td>Bloomberg US Agg</td>
+                <td>Ledgr estimate, unsourced</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">TIPS</td>
                 <td className="pr-3">~3.5%</td>
                 <td className="pr-3">~4%</td>
-                <td>Barclays TIPS Index</td>
+                <td>Ledgr estimate, unsourced</td>
               </tr>
               <tr>
                 <td className="py-1.5 pr-3">Cash</td>
                 <td className="pr-3">~3%</td>
                 <td className="pr-3">~1%</td>
-                <td>3-month T-bill</td>
+                <td>Ledgr estimate, unsourced</td>
               </tr>
             </tbody>
           </table>
