@@ -7,8 +7,8 @@ import {
   computeMortgageBalance,
   getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
-import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
+import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { portfolioByTaxTypeFrom } from "@/lib/pure/net-worth/tax-location";
@@ -34,7 +34,7 @@ export const comparisonProcedures = {
       const asOfDate = ctx.scope.asOf;
 
       // Fetch shared data needed for both dates
-      const [mortgageLoans, extraPayments, settings, allSnapshots] =
+      const [mortgageLoans, extraPayments, settings, allSnapshots, items] =
         await Promise.all([
           ctx.db.select().from(schema.mortgageLoans),
           ctx.db
@@ -46,10 +46,9 @@ export const comparisonProcedures = {
             .select()
             .from(schema.portfolioSnapshots)
             .orderBy(asc(schema.portfolioSnapshots.snapshotDate)),
+          ctx.db.select().from(schema.homeImprovementItems),
         ]);
 
-      const setting = parseAppSettings(settings);
-      const homeImprovements = setting("current_home_improvements", 0);
       const homeValue = (() => {
         const activeMortgage = getActiveMortgageLoan(mortgageLoans);
         if (!activeMortgage) return 0;
@@ -60,7 +59,8 @@ export const comparisonProcedures = {
           );
         }
         return (
-          toNumber(activeMortgage.propertyValuePurchase) + homeImprovements
+          toNumber(activeMortgage.propertyValuePurchase) +
+          computeHomeImpCumulative(items, asOfDate.getFullYear())
         );
       })();
       // Resolved once, threaded into getEffectiveCash/

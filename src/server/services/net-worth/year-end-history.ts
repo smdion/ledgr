@@ -7,7 +7,7 @@ import { getAllPeople } from "@/server/data/people";
 import { safeDivide } from "@/lib/utils/math";
 import { parseLocalDateOnly, localMidnight } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { parseAppSettings } from "@/lib/pure/household/app-settings";
+import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
   mergeSalaryProfileJobFields,
@@ -261,7 +261,6 @@ async function computeYearEndHistory(
         (portfolioByType[a.accountType] ?? 0) + a.amount;
     }
 
-    const setting = parseAppSettings(settings);
     const perfStamp = findStoredStamp(settings, "performance_last_updated");
     const { cash } = await getEffectiveCash(db, settings);
     const otherAssets = await getEffectiveOtherAssets(db, settings, asOfDate);
@@ -364,9 +363,10 @@ async function computeYearEndHistory(
       cash,
       houseValue,
       otherAssets,
-      homeImprovements:
-        homeImprovementsCumulativeByYear.get(currentYear) ??
-        setting("current_home_improvements", 0),
+      homeImprovements: computeHomeImpCumulative(
+        homeImprovementItems,
+        currentYear,
+      ),
       mortgageBalance,
       otherLiabilities,
       grossIncome: gross.grossIncome,

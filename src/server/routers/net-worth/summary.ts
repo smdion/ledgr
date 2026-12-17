@@ -9,7 +9,6 @@ import {
   leftOutMortgageNotes,
 } from "@/lib/pure/debts/mortgage-balance";
 import { getLatestSnapshot } from "@/server/data/snapshots";
-import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
@@ -100,8 +99,6 @@ export const summaryProcedures = {
         });
       }
 
-      // Current-state values from app_settings (editable, not tied to year-end snapshots)
-      const setting = parseAppSettings(settings);
       // Resolved once and passed to getEffectiveCash/getEffectiveCreditCardDebt
       // below instead of each querying it.
       const { getActiveBudgetApi } = await import("@/lib/budget-api");
@@ -140,9 +137,8 @@ export const summaryProcedures = {
         asOf: ctx.scope.asOf,
       });
       const otherLiabilities = otherLiabilitiesParts.total;
-      const homeImprovements = setting("current_home_improvements", 0);
 
-      // Home values: market (estimated) and cost basis (purchase + improvements)
+      // Home value at market (estimated); its cost basis is the year-end row's
       const asOfDate = ctx.scope.asOf;
       const activeMortgage = getActiveMortgageLoan(mortgageLoans);
       const homeValueEstimated = activeMortgage
@@ -150,9 +146,6 @@ export const summaryProcedures = {
             activeMortgage.propertyValueEstimated ??
               activeMortgage.propertyValuePurchase,
           )
-        : 0;
-      const homeValuePurchase = activeMortgage
-        ? toNumber(activeMortgage.propertyValuePurchase)
         : 0;
       const mortgageBalance = computeMortgageBalance(
         mortgageLoans,
@@ -182,7 +175,7 @@ export const summaryProcedures = {
             aawScoreMarket: currentRow.aawScoreMarket,
             aawScoreCostBasis: currentRow.aawScoreCostBasis,
             fiProgress: currentRow.fiProgress,
-            homeValueConservative: homeValuePurchase + homeImprovements,
+            homeValueConservative: currentRow.houseValueCostBasis,
           }
         : null;
 
