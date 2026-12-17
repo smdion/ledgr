@@ -179,7 +179,7 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     expect(select).not.toBeDisabled();
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
     expect(screen.getByText("Spending raise")).toBeInTheDocument();
-    expect(screen.getByText("Budget Source")).toBeInTheDocument();
+    expect(screen.getByText("Budget profile")).toBeInTheDocument();
     // The rest of the tab still renders.
     expect(screen.getByText("Plan Assumptions")).toBeInTheDocument();
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
@@ -215,7 +215,7 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     expect(strategySelect().value).toBe("fixed");
     expect(screen.queryByText(/Your saved strategy/)).toBeNull();
     expect(screen.getByText("Spending raise")).toBeInTheDocument();
-    expect(screen.getByText("Budget Source")).toBeInTheDocument();
+    expect(screen.getByText("Budget profile")).toBeInTheDocument();
   });
 
   it("assumptions band: the key as unknown, the note, Fixed's chips; a pick saves", async () => {

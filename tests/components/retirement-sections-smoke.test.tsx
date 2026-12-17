@@ -483,12 +483,44 @@ describe("PerPhaseBudgetSection smoke", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Budget Source")).toBeInTheDocument();
+    expect(screen.getByText("Budget profile")).toBeInTheDocument();
     expect(screen.getByText("Set amount")).toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: /Baseline/ }),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["fixed", "spends your Retirement budget; a Budget change"],
+    ["rmd_spending", "spends your Retirement budget until the RMD age"],
+    ["constant_percentage", 'what "vs budget" and Coast FIRE measure against'],
+  ])(
+    "%s: says how it spends, and never locks the budget",
+    (withdrawalStrategy, words) => {
+      render(
+        <PerPhaseBudgetSection
+          {...baseProps}
+          settings={{ ...baseSettings, withdrawalStrategy }}
+          budgetProfileSummaries={[
+            {
+              id: 1,
+              name: "Baseline",
+              isActive: true,
+              columnLabels: ["Lean", "Fat"],
+              columnMonths: null,
+              columnTotals: [4000, 6000],
+              weightedAnnualTotal: null,
+            },
+          ]}
+        />,
+      );
+      expect(screen.getByText(/^How .* spends/).textContent).toContain(words);
+      // The Budget profile picker, then its Column picker.
+      for (const picker of screen.getAllByRole("combobox"))
+        expect(picker).toBeEnabled();
+      expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    },
+  );
 
   it("shows 'Using the amount you set' and hides the picker when decExpenseOverride is set", () => {
     render(

@@ -211,7 +211,7 @@ describe("RetirementProfileTab smoke", () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     render(<RetirementProfileTab locked={false} />);
-    fireEvent.change(screen.getByRole("combobox", { name: "Budget Source" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Budget profile" }), {
       target: { value: "8" },
     });
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([

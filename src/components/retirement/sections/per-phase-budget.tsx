@@ -1,7 +1,7 @@
 /**
- * Decumulation Budget Source picker (profile + column or weighted summary) and Salary Override.
- * Null without budget profiles. When the strategy ignores the budget, an amber banner shows and
- * the controls are disabled; they also follow `isEditable`.
+ * The Retirement budget: Budget profile picker (profile + column or weighted summary) and Set
+ * amount, under one line on how the strategy spends it. Null without budget profiles. Every
+ * strategy reads the budget at least as the reference, so the controls follow `isEditable` only.
  */
 "use client";
 
@@ -9,10 +9,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import {
-  seedsFromBudget,
-  type SpendingRule,
-} from "@/lib/config/withdrawal-strategies";
+import { BUDGET_USE_WORDS } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
 
@@ -40,8 +38,6 @@ export function PerPhaseBudgetSection({
   isEditable,
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
-  const usesPostRetirementRaise = meta.spendingRule.laterYears === "raise";
-  const budgetNotUsed = !seedsFromBudget(meta.spendingRule);
   const profiles = budgetProfileSummaries;
   if (profiles.length === 0) return null;
 
@@ -57,26 +53,15 @@ export function PerPhaseBudgetSection({
 
   return (
     <div>
-      {(budgetNotUsed || !usesPostRetirementRaise) && (
-        <div className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600">
-          {`${meta.label} computes spending from ${
-            meta.spendingRule.yearOne === "formula"
-              ? "your portfolio balance using IRS/endowment formulas"
-              : budgetNotUsed
-                ? "a strategy-specific portfolio percentage"
-                : "your Retirement budget"
-          }.`}
-          {dimmedSettingsNote(budgetNotUsed, usesPostRetirementRaise)}
-        </div>
-      )}
-      <div
-        className={`grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2 ${budgetNotUsed ? "opacity-40" : ""}`}
-      >
-        {/* Retirement budget source */}
+      <p className="text-muted mb-2 text-xs">
+        How {meta.label} spends: {meta.label}{" "}
+        {BUDGET_USE_WORDS[retirementBudgetUse(meta.spendingRule)]}.
+      </p>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
         <div>
           <span className="text-muted">
-            Budget Source
-            <HelpTip text={budgetTip(meta, "source")} />
+            Budget profile
+            <HelpTip text="What you need each year in retirement, Social Security included: a Budget profile's column, or an amount you set." />
           </span>
           <div className="flex flex-col gap-1 font-medium">
             {decumulationExpenseOverride ? (
@@ -86,10 +71,10 @@ export function PerPhaseBudgetSection({
             ) : (
               <>
                 <select
-                  aria-label="Budget Source"
+                  aria-label="Budget profile"
                   className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                   value={decumulationBudgetProfileId ?? ""}
-                  disabled={!isEditable || budgetNotUsed}
+                  disabled={!isEditable}
                   onChange={(e) =>
                     setDecumulationBudgetProfileId(
                       e.target.value ? Number(e.target.value) : null,
@@ -119,7 +104,7 @@ export function PerPhaseBudgetSection({
                   <select
                     className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                     value={decumulationBudgetColumn}
-                    disabled={!isEditable || budgetNotUsed}
+                    disabled={!isEditable}
                     onChange={(e) =>
                       setDecumulationBudgetCol(Number(e.target.value))
                     }
@@ -137,11 +122,10 @@ export function PerPhaseBudgetSection({
             )}
           </div>
         </div>
-        {/* Retirement salary override */}
         <div>
           <span className="text-muted">
             Set amount
-            <HelpTip text={budgetTip(meta, "amount")} />
+            <HelpTip text="A flat yearly Retirement budget, used instead of the Budget profile." />
           </span>
           <div className="flex items-center gap-1 font-medium">
             <InlineEdit
@@ -156,7 +140,7 @@ export function PerPhaseBudgetSection({
               parseInput={(v) => v.replace(/[^0-9]/g, "")}
               type="number"
               className="text-sm"
-              isEditable={isEditable && !budgetNotUsed}
+              isEditable={isEditable}
             />
             {decumulationExpenseOverride && (
               <button
@@ -172,33 +156,4 @@ export function PerPhaseBudgetSection({
       </div>
     </div>
   );
-}
-
-/** Names the settings this strategy doesn't use. */
-function dimmedSettingsNote(
-  budgetNotUsed: boolean,
-  usesPostRetirementRaise: boolean,
-) {
-  const dimmed: string[] = [];
-  if (budgetNotUsed) dimmed.push("budget source", "initial withdrawal rate");
-  if (!usesPostRetirementRaise) dimmed.push("spending raise");
-  return dimmed.length > 0
-    ? ` Dimmed settings (${dimmed.join(", ")}) are not used by this strategy.`
-    : "";
-}
-
-/** The Budget Source and Set amount tips: what the budget is, and what the
- *  chosen strategy does with it (config flags, not strategy names). */
-function budgetTip(
-  meta: { label: string; spendingRule: SpendingRule },
-  field: "source" | "amount",
-): string {
-  const use = !seedsFromBudget(meta.spendingRule)
-    ? `${meta.label} sizes its withdrawals from your balance; this is the need its spending is checked against.`
-    : meta.spendingRule.laterYears === "raise"
-      ? "Grows by inflation until withdrawals start, then by your Spending raise."
-      : "Grows with inflation less the strategy's decline rate.";
-  return field === "source"
-    ? `What you need each year in retirement, Social Security included. ${use} Set an amount yourself or use a budget profile.`
-    : `Set a flat yearly amount as your Retirement budget, used instead of the budget profile. ${use}`;
 }
