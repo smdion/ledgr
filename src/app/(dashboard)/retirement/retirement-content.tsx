@@ -61,13 +61,16 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
   );
 }
 
-/** The Profile settings band, with the active profile's glide path and growth chips (none while
- *  no profile is chosen). */
+/** The Profile settings band, with the shown profile's Growth chip. */
 function ProfileBand(props: ComponentProps<typeof AssumptionsBand>) {
-  const profile = props.profiles.find((p) => p.id === props.activeProfileId);
   return (
     <AssumptionsBand {...props}>
-      {profile && <ProfileGrowthChips retirementProfileId={profile.id} />}
+      {(editable, profileId) => (
+        <ProfileGrowthChips
+          retirementProfileId={profileId}
+          editable={editable}
+        />
+      )}
     </AssumptionsBand>
   );
 }

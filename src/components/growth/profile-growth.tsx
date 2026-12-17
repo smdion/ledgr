@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
 import { ProfileGrowthCard } from "./profile-growth-card";
 import { GrowthModelNotes } from "./growth-model-notes";
+import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
 /** A Retirement profile's growth card, read and saved through the growth model's procedures,
  *  with the notes the move to one glide path left. */
@@ -19,27 +20,10 @@ export function ProfileGrowth({
   locked: boolean;
 }) {
   const user = useUser();
-  const utils = trpc.useUtils();
-  const input = { retirementProfileId };
-  const query = trpc.growthModel.get.useQuery(input);
+  const query = trpc.growthModel.get.useQuery({ retirementProfileId });
   const profiles = trpc.retirement.retirementProfiles.list.useQuery();
   const profile = profiles.data?.find((p) => p.id === retirementProfileId);
-  const afterWrite = () =>
-    Promise.all([
-      utils.growthModel.get.invalidate(),
-      utils.growthRates.get.invalidate(),
-      utils.systemGlidePaths.list.invalidate(),
-      utils.projection.invalidate(),
-    ]);
-  const pick = trpc.growthModel.setGlidePath.useMutation({
-    onSuccess: afterWrite,
-  });
-  const growth = trpc.growthModel.setGrowth.useMutation({
-    onSuccess: afterWrite,
-  });
-  const saveCustom = trpc.growthModel.saveCustomGlidePath.useMutation({
-    onSuccess: afterWrite,
-  });
+  const writes = useProfileGrowthWrites(retirementProfileId);
 
   if (queryPending(query))
     return (
@@ -51,8 +35,7 @@ export function ProfileGrowth({
     );
   const model = query.data;
   if (!model) return null;
-  const writes = [pick, growth, saveCustom];
-  const failed = writes.find((w) => w.error)?.error;
+  const failed = writes.error;
 
   return (
     <div className="bg-surface-elevated mb-4 rounded-lg border p-3 print:hidden">
@@ -61,7 +44,7 @@ export function ProfileGrowth({
         editable={isAdmin(user) && !locked}
         retirementProfileId={retirementProfileId}
         profileName={profile?.name ?? null}
-        onUsed={afterWrite}
+        onUsed={writes.afterWrite}
       />
       {failed && (
         <p role="alert" className="mb-2 text-xs text-red-600">
@@ -72,16 +55,10 @@ export function ProfileGrowth({
         model={model}
         settingsHref={GROWTH_SETTINGS_HREF}
         editable={hasPermission(user, "scenario") && !locked}
-        pending={writes.some((w) => w.isPending)}
-        onPick={(glidePath) => pick.mutate({ ...input, glidePath })}
-        onGrowth={(choice) => growth.mutate({ ...input, growth: choice })}
-        onSaveCustom={(rows) =>
-          saveCustom.mutateAsync({
-            ...input,
-            rows,
-            expectedRevision: model.revision,
-          })
-        }
+        pending={writes.pending}
+        onPick={writes.pick}
+        onGrowth={writes.setGrowth}
+        onSaveCustom={(rows) => writes.saveCustom(rows, model.revision)}
       />
     </div>
   );

@@ -42,8 +42,8 @@ type Props = {
   /** Make another profile the active one (admin only — same as the header). */
   onActivate: (id: number) => void;
   admin: boolean;
-  /** More chips, before the Social Security chip, in the band's chip styles. */
-  children?: ReactNode;
+  /** More chips before the Social Security chip, given the band's editable state and profile. */
+  children?: (editable: boolean, profileId: number) => ReactNode;
 };
 
 /** The band's chip styles, for its own chips and the ones a page adds. */
@@ -249,7 +249,7 @@ export function AssumptionsBand({
           )}
         </span>
 
-        {children}
+        {children?.(editable, profileId)}
         {Number(settings.socialSecurityMonthly) > 0 ||
         perPersonSettings?.some((p) => Number(p.socialSecurityMonthly) > 0) ? (
           <button

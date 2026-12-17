@@ -83,6 +83,7 @@ export interface MutationState {
   isSuccess?: boolean;
   error?: unknown;
   data?: unknown;
+  reset?: () => void;
 }
 
 // ── State ────────────────────────────────────────────────────────────────

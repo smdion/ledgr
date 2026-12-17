@@ -1,7 +1,7 @@
 /**
  * A Retirement Profile's growth model as its screen reads and edits it: the pick, the growth
- * choice and the profile's own Custom rows. Each write checks the read's revision under the
- * profile row's lock, so a stale tab is refused, and returns the model as read after it.
+ * choice and the profile's own Custom rows. Each write holds the profile row's lock and returns
+ * the model as read after it; only the Custom rows' save checks the read's revision.
  */
 import { createHash } from "crypto";
 import { asc, eq } from "drizzle-orm";
