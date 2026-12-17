@@ -43,6 +43,8 @@ export interface KeyPerson {
    *  $0 job that ended before 2026 marks the retired one, so the other's
    *  working years are gap years (the engine needs a job per earner). */
   job?: { salary: number; lastYear: number };
+  /** Their stored spouse, by place in `people` (1 = the first). */
+  spouse?: number;
 }
 
 export interface KeyHousehold {
@@ -399,6 +401,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
             annualAmount: p.socialSecurity ?? 0,
             startAge: 67,
             birthYear: p.birthYear,
+            ...(p.spouse !== undefined && { spousePersonId: p.spouse }),
           }))
         : undefined,
     birthYear: primary.birthYear,
