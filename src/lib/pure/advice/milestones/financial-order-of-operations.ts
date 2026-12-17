@@ -1,9 +1,7 @@
 /** The Financial Order of Operations steps, from deductibles to debt-free. */
 import { settingsLocationLabel } from "@/lib/config/settings-sections";
-import {
-  LIMIT_FILLED_TOLERANCE,
-  type MilestoneChecklistItem,
-} from "@/lib/config/milestones";
+import { LIMIT_FILLED_TOLERANCE } from "@/lib/config/milestones";
+import type { MilestoneChecklistItem } from "@/lib/config/milestone-checklist";
 import {
   formatCurrency,
   formatNumber,

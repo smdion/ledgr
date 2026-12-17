@@ -1,15 +1,15 @@
 /** Housing and protection: the mortgage owed, the protection checklist, housing cost, paid-off home. */
+import { HOUSING_COST_SHARE } from "@/lib/config/milestones";
 import {
-  HOUSING_COST_SHARE,
   MILESTONE_CHECKLIST_TODOS,
   PROTECTION_CHECKLIST_AGE,
-  type MilestoneChecklistItem,
-} from "@/lib/config/milestones";
+} from "@/lib/config/milestone-checklist";
 import { NO_MORTGAGE_OWED_HEADLINE } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
 import { owedHomeResult } from "@/lib/pure/advice/milestones/paid-off-home";
+import { termLifeNotNeeded } from "@/lib/pure/advice/milestones/term-life";
 import type {
   MilestoneInput,
   MilestoneResult,
@@ -28,10 +28,10 @@ export function protection(
   input: MilestoneInput,
   now: MilestoneYear,
 ): MilestoneResult {
-  const selfInsured = now.fiProgress >= 1;
-  const items: MilestoneChecklistItem[] = selfInsured
-    ? ["will", "healthDirective"]
-    : ["will", "termLife", "healthDirective"];
+  const noTermLife = termLifeNotNeeded(input, now);
+  const items = noTermLife
+    ? (["will", "healthDirective"] as const)
+    : (["will", "termLife", "healthDirective"] as const);
   const done = items.filter((k) => input.checklist[k] === true).length;
   return result("protection", {
     status:
@@ -43,10 +43,8 @@ export function protection(
     value: { kind: "count", amount: done },
     target: { kind: "count", amount: items.length },
     progress: done / items.length,
-    headline: `${done} of ${items.length} done: wills, ${selfInsured ? "" : "term life insurance, "}health-care directives`,
-    note: selfInsured
-      ? "Term life insurance isn't needed: investments have reached the FI target, so the household is self-insured"
-      : null,
+    headline: `${done} of ${items.length} done: wills, ${noTermLife ? "" : "term life insurance, "}health-care directives`,
+    note: noTermLife && `Term life insurance isn't needed: ${noTermLife}`,
     nextStep:
       done < items.length
         ? `Still to do: ${formatList(

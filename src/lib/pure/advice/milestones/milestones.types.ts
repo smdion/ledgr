@@ -14,14 +14,16 @@ import {
   DEFAULT_CHECKPOINT_SOURCE,
   DEFAULT_SAVINGS_TARGET_SOURCE,
   MAX_CUSTOM_GOALS,
-  MILESTONE_CHECKLIST_ITEMS,
   SAVINGS_TARGET_SOURCES,
   type CheckpointSource,
   type CustomGoalMetric,
-  type MilestoneChecklistItem,
   type MilestoneDefinition,
   type SavingsTargetSource,
 } from "@/lib/config/milestones";
+import {
+  MILESTONE_CHECKLIST_ITEMS,
+  type MilestoneChecklistItem,
+} from "@/lib/config/milestone-checklist";
 import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {

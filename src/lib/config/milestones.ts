@@ -192,9 +192,6 @@ export const HOUSING_COST_SHARE = { max: 0.25, stretch: 0.3 };
 /** Money Guy's 50s milestone: the house paid off (or able to be) by 60. */
 export const PAID_OFF_HOME_BY_AGE = 60;
 
-/** Money Guy's 40s "protect and plan" list. */
-export const PROTECTION_CHECKLIST_AGE = 40;
-
 /** Bogleheads 5/25 rebalancing bands: rebalance when an asset class is off
  *  its target by more than 5 percentage points or 25% of the target. */
 export const REBALANCE_BANDS = {
@@ -220,28 +217,8 @@ export const HOLDINGS_MIN_COVERAGE = 0.75;
 export const LIMIT_FILLED_TOLERANCE = 0.99;
 
 // ---------------------------------------------------------------------------
-// Checklist (ticked by an admin) and custom goals
+// Custom goals (the checklist is in config/milestone-checklist.ts)
 // ---------------------------------------------------------------------------
-
-export const MILESTONE_CHECKLIST_ITEMS = {
-  deductibles: "Cash covers our insurance deductibles",
-  prepaid: "We're saving ahead for big known costs (college, cars, weddings)",
-  will: "Wills are written",
-  termLife: "Term life insurance is in place",
-  healthDirective: "Health-care directives are signed",
-} as const;
-
-export type MilestoneChecklistItem = keyof typeof MILESTONE_CHECKLIST_ITEMS;
-
-/** The same items as a to-do, for a milestone's next step. */
-export const MILESTONE_CHECKLIST_TODOS: Record<MilestoneChecklistItem, string> =
-  {
-    deductibles: "keep enough cash to cover your insurance deductibles",
-    prepaid: "save ahead for big known costs",
-    will: "write wills",
-    termLife: "put term life insurance in place",
-    healthDirective: "sign health-care directives",
-  };
 
 export const CUSTOM_GOAL_METRICS = {
   netWorth: "Net worth",
@@ -571,7 +548,7 @@ const MILESTONES = [
     group: "safety",
     source: "moneyGuy",
     title: "Protect and plan",
-    rule: "Wills, term life insurance and health-care directives — Money Guy's 40s checklist.",
+    rule: "Wills, term life insurance and health-care directives — Money Guy's 40s checklist. Term life only while someone depends on your income and investments are short of the FI target.",
     focus: { topic: "milestone", milestoneId: "protection" },
   },
 

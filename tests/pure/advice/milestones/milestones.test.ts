@@ -602,6 +602,29 @@ describe("saving, safety and home", () => {
     });
   });
 
+  it("term life is asked unless the household ticks that no one depends on its income", () => {
+    const protectionWith = (noDependants: boolean | undefined) => {
+      const input = makeInput({
+        checklist: { will: true, healthDirective: true, noDependants },
+      });
+      input.years[2] = { ...input.years[2]!, age: 45, fiProgress: 0.5 };
+      return byId(evaluateMilestones(input), "protection");
+    };
+    expect(protectionWith(true)).toMatchObject({
+      status: "reached",
+      headline: "2 of 2 done: wills, health-care directives",
+      note: "Term life insurance isn't needed: no one depends on your income",
+      nextStep: null,
+    });
+    for (const unticked of [false, undefined])
+      expect(protectionWith(unticked)).toMatchObject({
+        status: "behind",
+        headline:
+          "2 of 3 done: wills, term life insurance, health-care directives",
+        note: null,
+      });
+  });
+
   it("3/5/25 housing bands", () => {
     const at = (cost: number) =>
       byId(

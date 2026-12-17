@@ -11,10 +11,12 @@ import {
   type SavingsTargetSource,
   type CheckpointSource,
   MAX_CUSTOM_GOALS,
-  MILESTONE_CHECKLIST_ITEMS,
   type CustomGoalMetric,
-  type MilestoneChecklistItem,
 } from "@/lib/config/milestones";
+import {
+  MILESTONE_CHECKLIST_ITEMS,
+  type MilestoneChecklistItem,
+} from "@/lib/config/milestone-checklist";
 import {
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CHECKPOINT_SOURCE,
