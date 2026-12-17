@@ -1847,16 +1847,16 @@
         "id": "SIM-10",
         "section": "Simulation",
         "computes": "Plan outcome and failure reason",
-        "authority": "Ledgr's own rule (GLOSSARY: Success rate)",
+        "authority": "Ledgr's own rule (GLOSSARY: Success rate; a year a strategy sized from the balance is due its Retirement budget less Social Security, since its own need is derived from the money)",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand passes.",
-        "gaps": "none known"
+        "tests": "5 test cases worked out by hand pass.",
+        "gaps": "IRMAA paid on top of the budget is left out of a balance-sized year's due amount."
       },
       {
         "id": "SIM-11",
         "section": "Simulation",
         "computes": "Spending and budget stability",
-        "authority": "Ledgr's own rule (75% is Ledgr's choice; a year whose need goes unmet reads 0%, as the plan judge fails it; otherwise a year with no baseline reads 100%)",
+        "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass. 1 more is known to fail today.",
         "gaps": "\"vs budget\" compares the strategy's target, not spending delivered. A raise strategy's baseline in a year the money runs short prices the need at the tax rate of what was drawn, so it understates the tax on the part not drawn. Once nothing is left, the baseline is the after-tax need with no tax"
@@ -3332,7 +3332,7 @@
       "text": [
         "- 156 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 376 pass and 15 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 380 pass and 15 are known to fail today."
       ]
     },
     {
