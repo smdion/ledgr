@@ -863,8 +863,8 @@ export function HelpContent() {
             tax brackets by filing status.
           </li>
           <li>
-            <strong>Growth and glide paths</strong> &mdash; The growth rate
-            table and the three glide paths every retirement profile picks from.
+            <strong>Growth and glide paths</strong> &mdash; Growth rates (Money
+            Guy&apos;s rule, or a typed table) and the three glide paths.
           </li>
           <li>
             <strong>Integrations</strong> &mdash; Connect YNAB or Actual Budget.

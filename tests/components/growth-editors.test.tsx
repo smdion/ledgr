@@ -1,13 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { GlidePathMixEditor } from "@/components/growth/glide-path-mix-editor";
-import { GrowthRatesEditor } from "@/components/growth/growth-rates-editor";
-import {
-  mixDraft,
-  mixDraftRows,
-  rateDraft,
-  rateDraftRows,
-} from "@/components/growth/growth-draft";
+import { GrowthRatesSettings } from "@/components/growth/growth-rates-settings";
+import { mixDraft, mixDraftRows } from "@/components/growth/growth-draft";
+import type { GrowthRates } from "@/lib/config/growth-model.schema";
 
 const assetClasses = [
   { id: 1, name: "Stocks", isActive: true },
@@ -43,9 +39,6 @@ describe("growth drafts", () => {
     expect(mixDraftRows(mixDraft(thirds, assetClasses), assetClasses)).toEqual({
       rows: thirds,
     });
-    expect(rateDraftRows(rateDraft([{ age: 20, rate: "0.123456" }]))).toEqual({
-      rows: [{ age: 20, rate: "0.123456" }],
-    });
   });
 
   it("treats a cleared cell as a problem, never 0%", () => {
@@ -61,21 +54,6 @@ describe("growth drafts", () => {
     draft[0]!.cells[2] = "20";
     expect(mixDraftRows(draft, assetClasses)).toEqual({
       problem: "Age 30 adds up to 110%, not 100%.",
-    });
-  });
-
-  it("treats a cleared rate as a problem", () => {
-    expect(rateDraftRows([{ id: 0, age: "20", percent: "" }])).toEqual({
-      problem: "Age 20: fill in the rate.",
-    });
-    expect(rateDraftRows([{ id: 0, age: "20", percent: "7" }])).toEqual({
-      rows: [{ age: 20, rate: "0.07" }],
-    });
-  });
-
-  it("refuses an age that isn't a whole number, never rounding it", () => {
-    expect(rateDraftRows([{ id: 0, age: "3.5", percent: "7" }])).toEqual({
-      problem: "Age 3.5: use a whole number of years.",
     });
   });
 
@@ -159,34 +137,121 @@ describe("GlidePathMixEditor", () => {
   });
 });
 
-describe("GrowthRatesEditor", () => {
-  it("names the source and the profiles that use the table", () => {
+describe("GrowthRatesSettings", () => {
+  const onRule: GrowthRates = {
+    source: "rule",
+    line: [
+      { age: 0, rate: "0.100000" },
+      { age: 21, rate: "0.098000" },
+      { age: 22, rate: "0.055000" },
+    ],
+    retirementAge: 22,
+    rule: {
+      name: "Wealth Multiplier",
+      url: "https://example.test/",
+      startAge: 20,
+      startRate: "0.100000",
+      endRate: "0.055000",
+    },
+    usedBy: 2,
+    revision: "r",
+  };
+  const renderWith = (rates: GrowthRates, editable = true) => {
+    const onSave = vi.fn(() => Promise.resolve());
+    const onReset = vi.fn();
     render(
-      <GrowthRatesEditor
-        rates={{
-          source: "rule",
-          line: [{ age: 20, rate: "0.1" }],
-          retirementAge: 60,
-          rule: {
-            name: "Wealth Multiplier",
-            url: "https://example.test/",
-            startAge: 20,
-            startRate: "0.100000",
-            endRate: "0.055000",
-          },
-          usedBy: 1,
-          revision: "r",
-        }}
-        editable
+      <GrowthRatesSettings
+        rates={rates}
+        editable={editable}
         pending={false}
-        onSave={vi.fn()}
-        onReset={vi.fn()}
+        onSave={onSave}
+        onReset={onReset}
       />,
     );
-    expect(screen.getByText("Wealth Multiplier")).toBeTruthy();
-    expect(screen.getByText("Used by 1 profile")).toBeTruthy();
+    return { onSave, onReset };
+  };
+
+  it("on the rule: names Money Guy, whose line it shows and the profiles on it, with no reset", () => {
+    renderWith(onRule);
+    expect(screen.getByText("Money Guy").getAttribute("href")).toBe(
+      "https://example.test/",
+    );
     expect(
-      (screen.getByText("Reset to shipped") as HTMLButtonElement).disabled,
-    ).toBe(true);
+      screen.getByText(/sliding to 5\.5% at each profile's retirement age/),
+    ).toBeTruthy();
+    expect(screen.getByText(/retiring at 22/)).toBeTruthy();
+    expect(screen.getByText("Used by 2 profiles")).toBeTruthy();
+    expect(screen.queryByText("Reset to shipped")).toBeNull();
+    expect(screen.getByText("0–20")).toBeTruthy();
+    expect(screen.getByText("22+")).toBeTruthy();
+  });
+
+  it("an edited rate saves the whole line with the change, as a typed table", () => {
+    const { onSave } = renderWith(onRule);
+    fireEvent.click(screen.getByLabelText(/Growth rate from age 21/));
+    const input = screen.getByLabelText("Growth rate from age 21");
+    fireEvent.change(input, { target: { value: "9" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSave).toHaveBeenCalledWith([
+      { age: 0, rate: "0.100000" },
+      { age: 21, rate: "0.09" },
+      { age: 22, rate: "0.055000" },
+    ]);
+  });
+
+  it("a deleted row saves the line without it, after a confirm", async () => {
+    const { onSave } = renderWith({ ...onRule, source: "table" });
+    fireEvent.click(screen.getAllByText("Delete")[1]!);
+    fireEvent.click(screen.getByText("Confirm"));
+    expect(onSave).toHaveBeenCalledWith([
+      { age: 0, rate: "0.100000" },
+      { age: 22, rate: "0.055000" },
+    ]);
+    await waitFor(() => expect(screen.getAllByText("Delete")).toHaveLength(3));
+  });
+
+  it("adds an age in order, and names a rate already in effect there", () => {
+    const { onSave } = renderWith(onRule);
+    fireEvent.click(screen.getByText("+ Age"));
+    const [age, rate] = screen.getAllByRole("spinbutton");
+    fireEvent.change(age!, { target: { value: "10" } });
+    fireEvent.change(rate!, { target: { value: "10" } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(screen.getByText(/Age 10 already gets 10\.00%/)).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.change(rate!, { target: { value: "9.5" } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(onSave).toHaveBeenCalledWith([
+      { age: 0, rate: "0.100000" },
+      { age: 10, rate: "0.095" },
+      { age: 21, rate: "0.098000" },
+      { age: 22, rate: "0.055000" },
+    ]);
+  });
+
+  it("a typed table offers Reset to shipped; the last row can't be deleted", () => {
+    const { onReset } = renderWith({
+      ...onRule,
+      source: "table",
+      line: [{ age: 0, rate: "0.070000" }],
+    });
+    expect(screen.getByText(/A typed table, for every profile/)).toBeTruthy();
+    expect(screen.queryByText("Delete")).toBeNull();
+    fireEvent.click(screen.getByText("Reset to shipped"));
+    fireEvent.click(screen.getByText("Confirm"));
+    expect(onReset).toHaveBeenCalled();
+  });
+
+  it("a viewer reads the line and edits nothing", () => {
+    renderWith({ ...onRule, source: "table" }, false);
+    expect(screen.queryByText("+ Age")).toBeNull();
+    expect(screen.queryByText("Delete")).toBeNull();
+    expect(screen.queryByText("Reset to shipped")).toBeNull();
+    expect(screen.queryByLabelText(/Growth rate from age/)).toBeNull();
+  });
+
+  it("with no retirement age, says where to set one", () => {
+    renderWith({ ...onRule, line: [], retirementAge: null });
+    expect(screen.getByText(/Set a retirement age/)).toBeTruthy();
   });
 });

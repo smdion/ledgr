@@ -81,9 +81,7 @@ describe("GrowthModelNotes", () => {
       />,
     );
     expect(screen.getByText("A stored pick was unreadable.")).toBeTruthy();
-    expect(
-      screen.getByText(/filled your empty growth rate table/),
-    ).toBeTruthy();
+    expect(screen.getByText(/growth rate table was empty/)).toBeTruthy();
     expect(screen.queryByText("Discard")).toBeNull();
   });
 });
