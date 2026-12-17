@@ -995,7 +995,7 @@
       "computeContributionSummary.results.map()": 365
     },
     "src/server/services/demo/demo-seed.ts": {
-      "seedProfile": 408
+      "seedProfile": 407
     },
     "src/server/services/investments/current-balances.ts": {
       "computeCurrentBalances": 370

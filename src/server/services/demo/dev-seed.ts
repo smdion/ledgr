@@ -13,6 +13,7 @@ import type { Db } from "@/lib/db";
 import { loadEnvFile } from "@/lib/db/env-file";
 import { log } from "@/lib/logger";
 import { writeStamp } from "@/lib/utils/clock";
+import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
 import { seedProfile } from "@/server/services/demo/demo-seed";
 
 export const DEV_SEED_DEFAULT_HOUSEHOLD = "dual-income-family";
@@ -38,13 +39,15 @@ export async function seedDevDatabase(
       "The database already holds a household. The dev seed loads into an empty database only: point .env at a new one and run pnpm db:migrate first.",
     );
   // A migrated install starts with a default Salary and Contribution
-  // profile, set active; the household brings its own, as a demo schema does.
+  // profile, set active, and the filing-status marker; the household brings
+  // its own, as a demo schema does.
   await db
     .delete(schema.appSettings)
     .where(
       inArray(schema.appSettings.key, [
         SK_ACTIVE_CONTRIB_PROFILE_ID,
         SK_ACTIVE_SALARY_PROFILE_ID,
+        SETTLED_MARKER.key,
       ]),
     );
   await db.delete(schema.contributionProfiles);

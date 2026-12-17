@@ -21,7 +21,7 @@ const HOUSEHOLD_TIMEZONE_KEY = "household_timezone";
 /** The household's zone: its setting when Intl knows it (JSON text or the
  *  bare name, as a backup holds it), else undefined (the process zone, as
  *  applyHouseholdTimeZone falls back). */
-function householdZone(settings: readonly unknown[] | undefined) {
+export function householdZone(settings: readonly unknown[] | undefined) {
   const row = (settings ?? [])
     .filter(isRow)
     .find((s) => s["key"] === HOUSEHOLD_TIMEZONE_KEY);
@@ -30,7 +30,7 @@ function householdZone(settings: readonly unknown[] | undefined) {
 }
 
 /** `day`'s year in `zone`, or in the process zone when there is none. */
-function yearIn(day: Date, zone: string | undefined): number {
+export function yearIn(day: Date, zone: string | undefined): number {
   if (!zone) return day.getFullYear();
   const year = new Intl.DateTimeFormat("en-US", {
     timeZone: zone,

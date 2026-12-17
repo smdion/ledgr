@@ -180,6 +180,12 @@ describe("the budget changes tag", () => {
     );
     expect(changes(tables)).toEqual(AFTER);
     expect(tables).not.toHaveProperty("retirement_budget_overrides");
-    expect(tables["app_settings"]).toEqual([]);
+    // Only the later filing-status tag's marker is left.
+    expect(tables["app_settings"]).toEqual([
+      expect.objectContaining({
+        key: "tax_filing_status_upgrade",
+        value: '"settled"',
+      }),
+    ]);
   });
 });

@@ -262,6 +262,9 @@ describe("the Retirement budget tag", () => {
       TAGS.at(-1)!,
     );
     expect(budgets(tables)).toEqual(PROFILES.map(() => AFTER));
-    expect(keysLeft(tables)).toEqual([OTHER_SETTING.key]);
+    expect(keysLeft(tables)).toEqual([
+      OTHER_SETTING.key,
+      "tax_filing_status_upgrade",
+    ]);
   });
 });

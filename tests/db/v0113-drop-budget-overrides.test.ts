@@ -47,6 +47,12 @@ const changes = (t: Record<string, unknown[]>) =>
     }))
     .sort((a, b) => a.profileId - b.profileId || a.year - b.year);
 
+/** The marker the later filing-status tag writes on a restore to the tip. */
+const FILING_MARKER = expect.objectContaining({
+  key: "tax_filing_status_upgrade",
+  value: '"settled"',
+});
+
 describe("the drop tag", () => {
   it("is the journal's tag after the person-values tag in both dialects, its converter before the SQL", () => {
     expect(TAGS.indexOf(DROP_BUDGET_OVERRIDES_TAG)).toBe(
@@ -111,7 +117,7 @@ describe("the drop tag", () => {
       TAGS.at(-1)!,
     );
     expect(changes(tables)).toEqual(AFTER);
-    expect(tables["app_settings"]).toEqual([OTHER_SETTING]);
+    expect(tables["app_settings"]).toEqual([OTHER_SETTING, FILING_MARKER]);
     expect(tables).not.toHaveProperty(DROPPED_BUDGET_TABLE);
   });
 
@@ -137,7 +143,7 @@ describe("the drop tag", () => {
     expect(changes(tables)).toEqual([
       { profileId: PROFILES[1]!.id, year: 2060, monthly: 2500, notes: null },
     ]);
-    expect(tables["app_settings"]).toEqual([OTHER_SETTING]);
+    expect(tables["app_settings"]).toEqual([OTHER_SETTING, FILING_MARKER]);
     expect(tables).not.toHaveProperty(DROPPED_BUDGET_TABLE);
   });
 });

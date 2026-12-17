@@ -26,6 +26,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import pgJournal from "../../drizzle/meta/_journal.json";
 import { VALUE_ACCOUNTS, VALUE_PROFILES } from "./match-value-cases";
 import { ACCOUNT_CASES, PROFILE_CASES } from "./match-rate-cases";
+import { UPGRADE_DAY } from "./filing-status-cases";
 
 // These cases hold shapes the stored-JSON tag refuses by design (tested in
 // its own files): the restore here runs the converters before it.
@@ -156,7 +157,7 @@ describe("the restore step runs every converter in journal order", () => {
 
   it("convertBackupInOrder runs 0016 before 0017, and notes each", () => {
     const tables = at0016();
-    const runs = convertBackupInOrder(tables);
+    const runs = convertBackupInOrder(tables, undefined, [], UPGRADE_DAY);
     expect(runs.map((r) => r.tag).slice(0, 2)).toEqual([
       MATCH_RATE_TAG,
       MATCH_VALUE_TAG,

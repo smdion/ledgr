@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { withSettledMarker } from "./filing-status-cases";
 import {
   transformBackupToCurrentSchema,
   KNOWN_SCHEMA_VERSIONS,
@@ -759,14 +760,14 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
   for (const tag of ["v0.7_final", "0000_v8_initial_schema"]) {
     it(`round-trips a fully-current export unchanged (${tag})`, () => {
       const tables = currentShapeBackup();
-      const before = JSON.stringify(tables);
+      const after = JSON.stringify(withSettledMarker(tables));
       const result = transformBackupToCurrentSchema(
         tables,
         tag,
         CURRENT_VERSION,
       );
-      // No table added or dropped, no row changed.
-      expect(JSON.stringify(result.tables)).toBe(before);
+      // No table added or dropped, no row changed; the filing-status marker added.
+      expect(JSON.stringify(result.tables)).toBe(after);
     });
 
     it(`is importable (${tag})`, () => {

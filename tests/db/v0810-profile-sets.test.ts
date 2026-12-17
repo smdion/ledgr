@@ -329,6 +329,7 @@ describe("restoring a pre-v0.8.10 backup", () => {
     );
     expect(rows["app_settings"]!.map((s) => s["key"])).toEqual([
       "active_salary_profile_id",
+      "tax_filing_status_upgrade",
     ]);
     expect(rows["scenarios"]![0]).not.toHaveProperty("overrides");
     expect(rows["scenarios"]![0]).not.toHaveProperty("is_baseline");

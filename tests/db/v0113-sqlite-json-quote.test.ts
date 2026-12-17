@@ -19,6 +19,7 @@ import {
   expectSqliteReplaySafe,
 } from "./converter-replay";
 import { AFTER, SETTINGS, TAG, storedBefore } from "./sqlite-json-quote-cases";
+import { SETTLED_MARKER } from "./filing-status-cases";
 
 const BEFORE_TAG = "0032_v0112_part_d";
 
@@ -84,7 +85,7 @@ describe("the JSON-quote tag", () => {
       "postgres",
       undefined,
     );
-    expect(tables["app_settings"]).toEqual([setting]);
+    expect(tables["app_settings"]).toEqual([setting, SETTLED_MARKER]);
   });
 
   it("a backup naming no dialect reads as this install's (so on PostgreSQL as the case above)", () => {

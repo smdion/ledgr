@@ -22,6 +22,7 @@ import {
   GROWTH_MODEL_RETIRED_KEYS,
 } from "@/lib/db/migrate/v0113-growth-model";
 import { BONUS_DESTINATIONS_KEY } from "@/lib/db/migrate/v0810-profile-sets";
+import { FILING_STATUS_UPGRADE_KEY } from "@/lib/db/migrate/v0113-filing-status";
 import {
   passOnAsStored,
   readStoredShape,
@@ -69,6 +70,7 @@ const CONVERTER_SETTING_KEYS: readonly string[] = [
   BONUS_DESTINATIONS_KEY,
   GROWTH_MODEL_MERGE_KEY,
   ...GROWTH_MODEL_RETIRED_KEYS,
+  FILING_STATUS_UPGRADE_KEY,
 ];
 
 /** The chat's model choice, which only the chat router writes. */

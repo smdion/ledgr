@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants/settings-keys";
 import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
+import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
 import { seedRetirementSettings } from "./demo-retirement-settings";
 
 /** Seed a demo profile into the given database connection (already on the demo schema). */
@@ -320,8 +321,7 @@ export async function seedProfile(
   }
 
   // 15. Account performance (per-account yearly breakdown)
-  // These three guard the DEMO_PROFILES fixture's own consistency — a
-  // malformed constant is a dev bug, not a user error. Left as plain Error.
+  // Its three throws guard the fixture constant: a dev bug, so a plain Error.
   for (const ap of profile.accountPerformance) {
     if (!ap.perfAccountLabel) {
       throw new Error(
@@ -414,8 +414,8 @@ export async function seedProfile(
     });
   }
 
-  // 20. App settings
-  for (const as_ of profile.appSettings) {
+  // 20. App settings, and the filing-status marker every install holds
+  for (const as_ of [...profile.appSettings, SETTLED_MARKER]) {
     await db.insert(schema.appSettings).values({
       key: as_.key,
       value: as_.value,

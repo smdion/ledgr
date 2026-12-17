@@ -74,13 +74,17 @@ describe("settings.appSettings", () => {
   describe("list", () => {
     it("returns only the migration-seeded settings on a fresh DB", async () => {
       // 0008_kill_live_sentinel backfills the two active-profile keys so they
-      // always name a real row, so a fresh DB is no longer setting-free.
+      // always name a real row; the filing-status tag leaves its marker.
       const rows = await caller.settings.appSettings.list();
       expect(Array.isArray(rows)).toBe(true);
       expect(rows.map((r: { key: string }) => r.key).sort()).toEqual([
         "active_contrib_profile_id",
         "active_salary_profile_id",
+        "tax_filing_status_upgrade",
       ]);
+      expect(
+        rows.find((r) => r.key === "tax_filing_status_upgrade")?.value,
+      ).toBe("settled");
     });
 
     it("returns seeded settings ordered by key", async () => {
@@ -203,22 +207,24 @@ describe("settings.appSettings", () => {
       "simulation_preset",
       "simulation_return_centre",
       "current_glide_path",
+      "tax_filing_status_upgrade",
     ])(
       "refuses %s, a key the restore's data steps read and remove",
       async (key) => {
+        const rows = () =>
+          db
+            .select()
+            .from(sqliteSchema.appSettings)
+            .where(eq(sqliteSchema.appSettings.key, key))
+            .all();
+        const before = rows();
         await expect(
           caller.settings.appSettings.upsert({ key, value: 1 }),
         ).rejects.toThrow(/reload the page/);
         await expect(
           caller.settings.appSettings.delete({ key }),
         ).rejects.toThrow(/reload the page/);
-        expect(
-          db
-            .select()
-            .from(sqliteSchema.appSettings)
-            .where(eq(sqliteSchema.appSettings.key, key))
-            .all(),
-        ).toEqual([]);
+        expect(rows()).toEqual(before);
       },
     );
 

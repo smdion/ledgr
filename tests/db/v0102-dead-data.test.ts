@@ -95,7 +95,7 @@ describe("a backup from before 0015, restored", () => {
         ).not.toThrow();
       expect(
         (tables.app_settings as { key: string }[]).map((r) => r.key),
-      ).toEqual(["theme"]);
+      ).toEqual(["theme", "tax_filing_status_upgrade"]);
     });
 
   it("the column is gone from the schema the restore checks against", () => {

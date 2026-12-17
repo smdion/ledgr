@@ -17,6 +17,8 @@ import { HOUSEHOLDS } from "../baseline/households";
 import { exportBackup } from "@/lib/db/backup/version-logic";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import pgJournal from "../../drizzle/meta/_journal.json";
+import { FILING_STATUS_UPGRADE_KEY } from "@/lib/db/migrate/v0113-filing-status";
+import { withSettledMarker } from "../db/filing-status-cases";
 
 const V0101 = "0013_v097_loan_feed";
 const CURRENT = pgJournal.entries.at(-1)!.tag;
@@ -25,14 +27,19 @@ const OLD_NAME = "Invented old name";
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 
-/** The household as a backup holds it: every versioned table, JSON-safe. */
+/** The household as a backup holds it: every versioned table, JSON-safe,
+ *  without the filing-status marker, which no v0.10.1 backup holds. */
 async function exported(household: Household): Promise<Tables> {
   const { caller, rawDb, cleanup } = await createTestCaller();
   try {
     await seedHousehold(caller, household);
-    return JSON.parse(
+    const tables = JSON.parse(
       JSON.stringify((await exportBackup(rawDb, { asAdmin: true })).tables),
     ) as Tables;
+    tables["app_settings"] = tables["app_settings"]!.filter(
+      (s) => s["key"] !== FILING_STATUS_UPGRADE_KEY,
+    );
+    return tables;
   } finally {
     await cleanup();
   }
@@ -119,7 +126,9 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
         CURRENT,
       );
       expect(transformed).toBe(true);
-      expect(tables).toEqual(withOverlay(withMatchRates(expected)));
+      expect(tables).toEqual(
+        withSettledMarker(withOverlay(withMatchRates(expected))),
+      );
       expect(input).toEqual(before);
     },
   );
@@ -137,7 +146,9 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
     const { retirement_profiles: added, ...others } = out;
     const { retirement_profiles: _none, ...unchanged } = input;
     expect(others).toEqual(
-      withOverlay(withMatchRates(structuredClone(unchanged))),
+      withSettledMarker(
+        withOverlay(withMatchRates(structuredClone(unchanged))),
+      ),
     );
     // The settings rows already name profile 1, so they now point at it.
     expect(

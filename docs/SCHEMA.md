@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0039_v0113_one_active_budget_profile`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0040_v0113_filing_status`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -50,6 +50,7 @@
 | 0037 | v0113_retirement_person_values         | yes        | yes    |
 | 0038 | v0113_drop_retirement_budget_overrides | yes        | yes    |
 | 0039 | v0113_one_active_budget_profile        | yes        | yes    |
+| 0040 | v0113_filing_status                    | yes        | yes    |
 
 ## Relations
 

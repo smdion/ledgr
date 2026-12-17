@@ -69,6 +69,10 @@ import {
   ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
   ONE_ACTIVE_BUDGET_PROFILE_TAG,
 } from "./v0113-one-active-budget-profile";
+import {
+  FILING_STATUS_CONVERTER,
+  FILING_STATUS_TAG,
+} from "./v0113-filing-status";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -134,6 +138,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [RETIREMENT_PERSON_VALUES_TAG]: RETIREMENT_PERSON_VALUES_CONVERTER,
   [DROP_BUDGET_OVERRIDES_TAG]: DROP_BUDGET_OVERRIDES_CONVERTER,
   [ONE_ACTIVE_BUDGET_PROFILE_TAG]: ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
+  [FILING_STATUS_TAG]: FILING_STATUS_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

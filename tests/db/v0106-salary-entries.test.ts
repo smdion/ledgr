@@ -26,6 +26,7 @@ import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transform
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import pgJournal from "../../drizzle/meta/_journal.json";
 import { expectRestoreReplaySafe } from "./converter-replay";
+import { SETTLED_MARKER } from "./filing-status-cases";
 import {
   PROFILES,
   REFUSED,
@@ -104,7 +105,7 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       "postgres",
       undefined,
     );
-    expect(tables["app_settings"]).toEqual([setting]);
+    expect(tables["app_settings"]).toEqual([setting, SETTLED_MARKER]);
   });
 
   it("a backup naming no dialect (before v0.8.3) converts as this install's (SQLite here)", () => {

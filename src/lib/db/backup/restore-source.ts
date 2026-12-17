@@ -1,7 +1,7 @@
 /** A backup's or a version's tables brought to the current schema as their
  *  source wrote them: the converters read a jsonb string scalar from a
  *  PostgreSQL source as JSON text, as the live migration does (selectPg). */
-import { isRow } from "../migrate/converter-rows";
+import { isRow, parsedJson } from "../migrate/converter-rows";
 import { transformBackupToCurrentSchema } from "./backup-transforms";
 import { convertTimestampsFor } from "./restore-timestamps";
 import { schemaColumnsOfType } from "./schema-columns";
@@ -58,8 +58,9 @@ export function transformFromSource(
   return result;
 }
 
-/** A PostgreSQL source's string scalars are JSON text while the steps run,
- *  and any one no converter rewrote is its string again after. */
+/** A PostgreSQL source's string scalars are JSON text while the steps run.
+ *  After, each one that is JSON text of a string is that string again: one
+ *  no converter rewrote, or one a converter wrote in the form it reads. */
 function transformedFrom(
   tables: Record<string, unknown[]>,
   versions: { from: string; to: string },
@@ -74,16 +75,10 @@ function transformedFrom(
     input[table] = rows.map((r) =>
       typeof r === "object" && r !== null ? { ...r } : r,
     );
-  const wrapped = new Set<string>();
-  eachStringScalar(input, (value, table, column) => {
-    const text = JSON.stringify(value);
-    wrapped.add(`${table}.${column}\u0000${text}`);
-    return text;
-  });
+  eachStringScalar(input, (value) => JSON.stringify(value));
   const result = transformBackupToCurrentSchema(input, from, to, madeAt);
-  eachStringScalar(result.tables, (value, table, column) => {
-    if (!wrapped.has(`${table}.${column}\u0000${value}`)) return value;
-    const original: unknown = JSON.parse(value);
+  eachStringScalar(result.tables, (value) => {
+    const original = parsedJson(value);
     return typeof original === "string" ? original : value;
   });
   return result;
