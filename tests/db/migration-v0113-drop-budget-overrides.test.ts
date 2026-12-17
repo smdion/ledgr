@@ -13,6 +13,7 @@ import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { reconcileSqliteReferenceData, runSQLite } from "../../db-migrate";
 import { installSqliteBefore } from "./install-before";
+import { linkMigratorData } from "./migrator-data";
 import { childFailure } from "../helpers/child-failure";
 import { OLD_ROWS, PEOPLE, PROFILES } from "./budget-changes-cases";
 import {
@@ -21,9 +22,13 @@ import {
   SETTINGS,
   TAG,
 } from "./drop-budget-overrides-cases";
+import { insertsBeforeTag } from "./asset-class-source-cases";
+import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 
 const REPO = process.cwd();
 const FOLDER = "drizzle-sqlite";
+/** The preset rows such an install held, as shipped then. */
+const PRESETS = readSimulationPresetsFile();
 
 describe("the drop tag through the real migrator (SQLite)", () => {
   let dir: string;
@@ -35,8 +40,7 @@ describe("the drop tag through the real migrator (SQLite)", () => {
     fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
       recursive: true,
     });
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
@@ -54,6 +58,8 @@ describe("the drop tag through the real migrator (SQLite)", () => {
     installSqliteBefore(dir, TAG);
     reconcileSqliteReferenceData(); // an install then held its reference rows
     const db = open();
+    for (const s of insertsBeforeTag(PRESETS, "sqlite"))
+      db.prepare(s.sql).run(...s.params);
     for (const p of PEOPLE)
       db.prepare(
         "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES (?, ?, '1980-01-01', ?)",
