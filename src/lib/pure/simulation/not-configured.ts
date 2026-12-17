@@ -4,17 +4,13 @@
  */
 import { NO_RETURN_RATE_MESSAGE } from "./return-rate-breakpoints";
 
-/** Why a projection can't run: the profile's growth has no rate at today's age. On the
- *  return table that is no row at or below it; on the glide path, any reason the Simulation
- *  can't run on it (SimulationNotConfigured names which). */
+/** Why a projection can't run: the growth rate table has no row at or below today's age. */
 export type ProjectionNotConfigured =
   keyof typeof PROJECTION_NOT_CONFIGURED_MESSAGE;
 
 /** What each projection not-configured state tells the household. */
 export const PROJECTION_NOT_CONFIGURED_MESSAGE = {
   no_return_rate: NO_RETURN_RATE_MESSAGE,
-  mix_not_set_up:
-    "This profile grows at its glide path's rate, and the Simulation can't run on that glide path, so projections can't run.",
 };
 
 /** Whether a not-configured reason is the projection's, not the Simulation's. */

@@ -304,7 +304,6 @@ describe("RetirementProfileTab smoke", () => {
       mixIssue: "none",
       rates: {
         rateSource: "table",
-        now: { table: "0.07", mix: null },
         points: [],
       },
       notes: [],
@@ -343,7 +342,6 @@ describe("RetirementProfileTab smoke", () => {
       mixIssue: "none",
       rates: {
         rateSource: "table",
-        now: { table: "0.07", mix: null },
         points: [],
       },
       notes: [],

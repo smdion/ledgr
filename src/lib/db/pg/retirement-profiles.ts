@@ -44,7 +44,7 @@ export const retirementProfiles = pgTable(
       precision: 14,
       scale: 2,
     }),
-    /** The profile's one glide path: a system one (`aggressive`, `default` = Moderate,
+    /** The profile's one glide path: a system one (`aggressive`, `default` = Balanced,
      *  `conservative`, in `mc_preset_glide_paths`) or `custom` (its own rows in
      *  `retirement_profile_glide_paths`). Closed set: SIMULATION_PRESET_KEYS. */
     glidePath: varchar("glide_path", { length: 20 })

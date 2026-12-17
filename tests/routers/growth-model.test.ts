@@ -14,7 +14,6 @@ import {
   growthModelView,
   hasGrowthRate,
   loadGrowthModel,
-  mixGrowthRates,
   planGrowthRates,
 } from "@/server/services/simulation/growth-model";
 
@@ -307,12 +306,6 @@ describe("growth model", () => {
     expect(planGrowthRates(onMix, plan)).toEqual(
       planGrowthRates(onTable, plan),
     );
-    // The mix's median rate is still there for the Simulation's readers.
-    const mixRates = mixGrowthRates(onMix, plan)!;
-    expect(mixRates[0]!.label).toBe("Age 40");
-    // 30% stocks at 9%, 70% bonds at 4%: the median rate sits between the two classes' means.
-    expect(mixRates[0]!.rate).toBeGreaterThan(0.04);
-    expect(mixRates[0]!.rate).toBeLessThan(0.09);
   });
 
   it("growth rates: none when the table has no row at or below today's age; a mix that can't run doesn't stop them", async () => {
@@ -328,7 +321,6 @@ describe("growth model", () => {
     const view = growthModelView(noMix, plan);
     expect(view.mixIssue).toBe("no_rows");
     expect(view.rates).toMatchObject({
-      now: { table: "0.080000", mix: null },
       points: [
         { age: 30, rate: "0.080000" },
         { age: 50, rate: "0.060000" },
@@ -343,18 +335,15 @@ describe("growth model", () => {
     }
   });
 
-  it("fills the wire shape: the table's steps and both rates today", async () => {
+  it("fills the wire shape: the table's steps", async () => {
     const onTable = await loadGrowthModel(ctx.rawDb, onModerate);
-    const tableView = growthModelView(onTable, plan);
-    expect(tableView.rates).toMatchObject({
+    expect(growthModelView(onTable, plan).rates).toEqual({
       rateSource: "table",
-      now: { table: "0.080000" },
       points: [
         { age: 30, rate: "0.080000" },
         { age: 50, rate: "0.060000" },
       ],
     });
-    expect(tableView.rates.now.mix).toMatch(/^0\.\d{6}$/);
   });
 
   it("checks a typed table against the rule's line for the plan's retirement age, never a glide path's", async () => {
@@ -400,7 +389,8 @@ describe("growth model", () => {
     expect(growthAboveShipped(onRule, plan)).toBeNull();
     expect(growthModelView(onRule, plan).rates).toMatchObject({
       rateSource: "rule",
-      now: { table: "0.077500" },
     });
+    const points = growthModelView(onRule, plan).rates.points;
+    expect(points.find((p) => p.age === 40)?.rate).toBe("0.077500");
   });
 });

@@ -25,7 +25,6 @@ import type {
   SimulationNotConfigured,
 } from "@/lib/pure/simulation/not-configured";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
-import { medianReturnRates } from "@/lib/pure/simulation/median-return-rates";
 import {
   growthRatesView,
   mixIssueOf,
@@ -170,8 +169,12 @@ export async function loadGrowthModel(
         .from(schema.returnRateTable)
         .orderBy(asc(schema.returnRateTable.age)),
     ]);
-  const { savedAssetOverrides, savedInflationOverrides, clamp } = assumptions;
-  const { centreOnRateTable } = assumptions;
+  const {
+    savedAssetOverrides,
+    savedInflationOverrides,
+    clamp,
+    centreOnRateTable,
+  } = assumptions;
   const pick = readPick(profile);
   if (previewKey) pick.glidePath = previewKey;
   const mixRows = await loadPickMix(db, pick.glidePath, profile?.id ?? null);
@@ -252,27 +255,6 @@ export async function loadActiveMix(db: Db) {
   };
 }
 
-/**
- * The mix's median compounding rate for each plan age, on `classes` (the model's, or a run's
- * with changes on top); null when the mix can't be used.
- */
-export function mixGrowthRates(
-  model: GrowthModel,
-  plan: PlanAges,
-  classes: readonly AssetClass[] = model.assetClasses,
-): { label: string; rate: number }[] | null {
-  if (
-    simulationNotConfigured(
-      { found: model.found },
-      classes,
-      model.mix,
-      model.correlations,
-    )
-  )
-    return null;
-  return medianReturnRates(plan, model.mix, classes, model.correlations);
-}
-
 /** Where the fixed rates come from: the typed table, or the rule while the table is empty. */
 export const growthRateSource = (model: GrowthModel): GrowthRateSource =>
   model.returnTable.length > 0 ? "table" : "rule";
@@ -348,8 +330,6 @@ export function growthModelView(model: GrowthModel, plan: PlanYears) {
     rates: growthRatesView({
       rateSource: growthRateSource(model),
       table: fixedRateLine(model, plan),
-      mixRates: mixGrowthRates(model, plan),
-      currentAge: plan.currentAge,
     }),
   };
 }

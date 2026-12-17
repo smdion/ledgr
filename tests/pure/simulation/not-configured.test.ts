@@ -29,11 +29,10 @@ describe("SIMULATION_NOT_CONFIGURED_MESSAGE", () => {
 
 describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
   it("names each reason a projection can't run, and only those are the projection's", () => {
-    expect(Object.keys(PROJECTION_NOT_CONFIGURED_MESSAGE).sort()).toEqual([
-      "mix_not_set_up",
+    expect(Object.keys(PROJECTION_NOT_CONFIGURED_MESSAGE)).toEqual([
       "no_return_rate",
     ]);
-    expect(isProjectionNotConfigured("mix_not_set_up")).toBe(true);
+    expect(isProjectionNotConfigured("mix_not_set_up")).toBe(false);
     expect(isProjectionNotConfigured("no_return_rate")).toBe(true);
     expect(isProjectionNotConfigured("no_glide_path")).toBe(false);
     expect(isProjectionNotConfigured("toString")).toBe(false);
@@ -41,9 +40,6 @@ describe("PROJECTION_NOT_CONFIGURED_MESSAGE", () => {
   });
 
   it("tells the household why projections can't run", () => {
-    expect(PROJECTION_NOT_CONFIGURED_MESSAGE.mix_not_set_up).toMatch(
-      /glide path.*can't run\.$/,
-    );
     expect(PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate).toMatch(
       /^Set a growth rate first/,
     );

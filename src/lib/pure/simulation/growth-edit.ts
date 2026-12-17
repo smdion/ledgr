@@ -93,14 +93,13 @@ export function refusedMixClasses(
   return null;
 }
 
-/** The growth rates when no person gives the plan an age: the table's rows as they are, no rate
- *  "now", and no rate from the mix or the rule (both need the plan's ages). */
+/** The growth rates when no person gives the plan an age: the table's rows as they are, and no
+ *  line from the rule (it needs the plan's ages). */
 export function ratesWithoutAges(
   table: readonly { age: number; rate: number }[],
 ): GrowthRatesView {
   return {
     rateSource: table.length > 0 ? "table" : "rule",
-    now: { table: null, mix: null },
     points: [...table]
       .sort((a, b) => a.age - b.age)
       .map((r) => ({ age: r.age, rate: storedText(r.rate) })),

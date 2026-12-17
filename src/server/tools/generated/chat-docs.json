@@ -2026,7 +2026,7 @@
       {
         "id": "SIM-31",
         "section": "Simulation",
-        "computes": "The growth rates the Fixed-return plan runs at: the growth rate table's rows (or the Money Guy rule's line while it is empty), never the glide path; the median compounding rate of the profile's mix (SIM-18) at each age, for the Simulation's readers; and whether the mix can be used",
+        "computes": "The growth rates the Fixed-return plan runs at: the growth rate table's rows (or the Money Guy rule's line while it is empty), never the glide path; and whether the mix can be used",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",

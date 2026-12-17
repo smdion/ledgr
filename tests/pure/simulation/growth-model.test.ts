@@ -42,45 +42,21 @@ describe("growthRatesView", () => {
     { age: 50, rate: 0.06 },
     { age: 30, rate: 0.08 },
   ];
-  const mixRates = [
-    { label: "Age 40", rate: 0.07 },
-    { label: "Age 41", rate: 0.0695 },
-  ];
-  it("the fixed rates' steps in age order, and both rates today", () => {
-    expect(
-      growthRatesView({
-        rateSource: "table",
-        table,
-        mixRates,
-        currentAge: 40,
-      }),
-    ).toEqual({
+  it("the fixed rates' steps in age order", () => {
+    expect(growthRatesView({ rateSource: "table", table })).toEqual({
       rateSource: "table",
-      now: { table: "0.080000", mix: "0.070000" },
       points: [
         { age: 30, rate: "0.080000" },
         { age: 50, rate: "0.060000" },
       ],
     });
   });
-  it("the points are always the fixed rates, never the mix's", () => {
-    const view = growthRatesView({
-      rateSource: "rule",
-      table,
-      mixRates,
-      currentAge: 40.5,
-    });
-    expect(view.rateSource).toBe("rule");
-    expect(view.points.map((p) => p.age)).toEqual([30, 50]);
-  });
-  it("has no rate where neither has one", () => {
-    const view = growthRatesView({
-      rateSource: "table",
-      table: [],
-      mixRates: null,
-      currentAge: 40,
-    });
-    expect(view.now).toEqual({ table: null, mix: null });
-    expect(view.points).toEqual([]);
+  it("names where the rates come from, and has no points without a line", () => {
+    expect(growthRatesView({ rateSource: "rule", table }).rateSource).toBe(
+      "rule",
+    );
+    expect(growthRatesView({ rateSource: "table", table: [] }).points).toEqual(
+      [],
+    );
   });
 });

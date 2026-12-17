@@ -5,7 +5,6 @@
  */
 import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import { GLIDE_PATH_WEIGHT_TOLERANCE } from "./monte-carlo";
-import { returnRateAtAge } from "./return-rate-breakpoints";
 import type { GlidePathEntry } from "./random";
 
 /** What is wrong with a mix: `no_rows` (none stored), `gone_class` (a row names a class that is
@@ -36,9 +35,6 @@ export type GrowthRatePoint = { age: number; rate: string };
 export type GrowthRatesView = {
   /** Where the fixed rates come from: the shipped rule or the typed table. */
   rateSource: GrowthRateSource;
-  /** At the plan's current age: the Fixed-return plan's rate and the mix's median rate, which
-   *  the Simulation draws around (null: none). */
-  now: { table: string | null; mix: string | null };
   /** The Fixed-return plan's breakpoints, in age order. */
   points: GrowthRatePoint[];
 };
@@ -46,29 +42,15 @@ export type GrowthRatesView = {
 const RATE_DECIMALS = 6;
 const rateText = (rate: number) => rate.toFixed(RATE_DECIMALS);
 
-/**
- * The fixed rates and both rates today. `mixRates` is null when the mix can't be used
- * (`mixIssue` is not "none", or the classes can't draw returns). `table` is the fixed rates'
- * line: the typed table, or the rule's line for the plan.
- */
+/** The fixed rates as the screens read them. `table` is the fixed rates' line: the typed
+ *  table, or the rule's line for the plan. */
 export function growthRatesView(args: {
   rateSource: GrowthRateSource;
   table: readonly { age: number; rate: number }[];
-  mixRates: readonly { label: string; rate: number }[] | null;
-  currentAge: number;
 }): GrowthRatesView {
-  const { rateSource, table, mixRates, currentAge } = args;
-  const tableNow = returnRateAtAge(
-    table.map((r) => [r.age, r.rate] as const),
-    currentAge,
-  );
-  const mixNow = mixRates?.[0]?.rate ?? null;
+  const { rateSource, table } = args;
   return {
     rateSource,
-    now: {
-      table: tableNow === null ? null : rateText(tableNow),
-      mix: mixNow === null ? null : rateText(mixNow),
-    },
     points: [...table]
       .sort((a, b) => a.age - b.age)
       .map((r) => ({ age: r.age, rate: rateText(r.rate) })),

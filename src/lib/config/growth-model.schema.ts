@@ -84,12 +84,6 @@ const mixIssueSchema = z.enum(["none", "no_rows", "off_100", "gone_class"]);
 /** A stored rate as read, never refused. */
 const storedRateSchema = z.object({ age: z.number(), rate: z.string() });
 
-/** Today's rates: the Fixed-return plan's (the table) and the mix's median, side by side. */
-const growthNowSchema = z.object({
-  table: z.string().nullable(),
-  mix: z.string().nullable(),
-});
-
 // ── The profile's growth model ──
 
 export const profileGrowthModelInputSchema = z.object({
@@ -109,7 +103,6 @@ export const profileGrowthModelSchema = z.object({
   mixIssue: mixIssueSchema,
   rates: z.object({
     rateSource: growthRateSourceSchema,
-    now: growthNowSchema,
     points: z.array(storedRateSchema),
   }),
   /** A stored value this version can't read, each named: it reads as its default and the

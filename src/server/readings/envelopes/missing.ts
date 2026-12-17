@@ -15,7 +15,6 @@ const NOT_READY = {
   not_set_up:
     "Not set up: add a person and configure retirement settings (Settings → General: People, then Retirement) to see the Projection.",
   no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
-  mix_not_set_up: `${PROJECTION_NOT_CONFIGURED_MESSAGE.mix_not_set_up} The Simulation's notice names why. The Retirement profile on the Profiles page sets the glide path and the growth choice.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
 
@@ -23,7 +22,6 @@ const NOT_READY = {
 const SET_UP_ON = {
   not_set_up: where("Settings", "Retirement"),
   no_return_rate: where("Settings", "Reference Data", "Growth and glide paths"),
-  mix_not_set_up: where("Profiles", "Growth and glide path"),
 };
 
 /** The Projection's setup, where a reading's fixed-return answer comes from. */

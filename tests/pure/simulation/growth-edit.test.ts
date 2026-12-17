@@ -72,7 +72,6 @@ describe("growth model edits", () => {
     ];
     expect(ratesWithoutAges(table)).toEqual({
       rateSource: "table",
-      now: { table: null, mix: null },
       points: [
         { age: 0, rate: "0.100000" },
         { age: 50, rate: "0.060000" },

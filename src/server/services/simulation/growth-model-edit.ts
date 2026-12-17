@@ -47,6 +47,27 @@ export function loadGrowthClasses(db: DbOrTx) {
 }
 type GrowthClass = Awaited<ReturnType<typeof loadGrowthClasses>>[number];
 
+/** Every asset class in display order and the composition buckets that say which hold stocks,
+ *  in one read. */
+async function loadClassesWithBuckets(db: DbOrTx) {
+  const a = schema.assetClassParams;
+  const b = schema.assetClassBuckets;
+  const rows = await db
+    .select({ id: a.id, name: a.name, isActive: a.isActive, bucket: b.bucket })
+    .from(a)
+    .leftJoin(b, eq(b.assetClassId, a.id))
+    .orderBy(asc(a.sortOrder), asc(a.id));
+  const classes = new Map<number, GrowthClass>();
+  for (const { id, name, isActive } of rows)
+    classes.set(id, { id, name, isActive });
+  return {
+    classes: [...classes.values()],
+    classBucketRows: rows.flatMap((r) =>
+      r.bucket === null ? [] : [{ assetClassId: r.id, bucket: r.bucket }],
+    ),
+  };
+}
+
 export const activeIdsOf = (classes: readonly GrowthClass[]) =>
   new Set(classes.filter((c) => c.isActive).map((c) => c.id));
 
@@ -111,13 +132,14 @@ export async function getProfileGrowthModel(
     .where(eq(r.id, profileId))
     .then(firstRow);
   if (!row) throw notFound();
-  const [model, stored, classes, plan, classBucketRows] = await Promise.all([
-    loadGrowthModel(db, profileId),
-    customRowsOf(db, profileId),
-    loadGrowthClasses(db),
-    profilePlanAges(db, ctx.scope.asOf, profileId),
-    db.select().from(schema.assetClassBuckets),
-  ]);
+  const [model, stored, { classes, classBucketRows }, plan] = await Promise.all(
+    [
+      loadGrowthModel(db, profileId),
+      customRowsOf(db, profileId),
+      loadClassesWithBuckets(db),
+      profilePlanAges(db, ctx.scope.asOf, profileId),
+    ],
+  );
   const custom = wireMix(glidePathFromRows(stored));
   const rows = wireMix(model.mix);
   return {
