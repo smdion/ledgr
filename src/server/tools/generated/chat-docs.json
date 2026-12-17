@@ -1495,7 +1495,7 @@
       {
         "id": "ENG-38",
         "section": "Engine",
-        "computes": "Defaults: withdrawal rate 4%, return 7%, inflation 3%, limit growth 2%, contribution rate",
+        "computes": "Defaults: withdrawal rate 4%, return 7%, inflation 3%, limit growth 2%, contribution rate (with no pay only; pay and no contributions is 0%)",
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
@@ -2264,7 +2264,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "Today's cost basis counts every item dated in or before the as-of year, so an item dated after it is left out."
       },
       {
         "id": "HH-24",
