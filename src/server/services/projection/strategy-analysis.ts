@@ -275,12 +275,20 @@ export async function analyzeStrategy(
       strategyLabel: "",
     };
   const simulation = simulationInputsOf(payload.growthModel);
-  const { mcAssetClasses, mcCorrelations, mcGlidePath, notConfigured } =
-    simulation;
+  const { notConfigured } = simulation;
   const centred = payload.growthModel.growth === "table";
 
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;
+  const onSimulationReturns = (input: typeof baseEngineInput) =>
+    simulationEngineInput(
+      ctx.db,
+      input,
+      simulation.mcGlidePath,
+      simulation.mcAssetClasses,
+      simulation.mcCorrelations,
+      centred,
+    );
 
   if (notConfigured)
     return {
@@ -297,14 +305,7 @@ export async function analyzeStrategy(
   const activeParams = userStrategyParams[activeStrategy] ?? {};
 
   const simulationBaseEngineInput = {
-    ...(await simulationEngineInput(
-      ctx.db,
-      baseEngineInput,
-      mcGlidePath,
-      mcAssetClasses,
-      mcCorrelations,
-      centred,
-    )),
+    ...(await onSimulationReturns(baseEngineInput)),
     ...saved,
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
@@ -474,8 +475,8 @@ export async function analyzeStrategy(
     } else {
       // Global lever — modify the engine input field directly
       if (lever.field === "retirementAge") {
-        // Everyone works the extra years. The payload is rebuilt with the later
-        // ages, so every window tied to the retirement year moves with it.
+        // Everyone works the extra years. The payload is rebuilt with the later ages, so
+        // every window tied to the retirement year moves with it, the growth rule's line too.
         const shifted = await buildEnginePayload(ctx.db, data, {
           ...profiles,
           asOf: ctx.scope.asOf,
@@ -484,9 +485,7 @@ export async function analyzeStrategy(
         if (!shifted) continue;
         variantInput = {
           ...variantInput,
-          ...shifted.baseEngineInput,
-          returnRates: variantInput.returnRates,
-          stockShareByAge: variantInput.stockShareByAge,
+          ...(await onSimulationReturns(shifted.baseEngineInput)),
           accumulationOverrides: variantInput.accumulationOverrides,
           decumulationOverrides: variantInput.decumulationOverrides,
           decumulationDefaults: variantInput.decumulationDefaults,

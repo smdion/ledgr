@@ -40,6 +40,8 @@ import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
+import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
+import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -56,8 +58,16 @@ vi.mock("@/lib/budget-api", () => ({
 // projection cache, not the simulation's statistics (pure/simulation/
 // monte-carlo* and the worker client have their own tests), and a full-size
 // run here cost minutes. The real engine still runs, so results are real;
-// `mcRuns` counts runs so cache tests can prove a hit doesn't recompute.
-const mcRuns = vi.hoisted(() => ({ count: 0 }));
+// `mcRuns` counts runs so cache tests can prove a hit doesn't recompute, and
+// keeps each run's engine input for the cases that compare a lever's rates.
+const mcRuns = vi.hoisted(() => ({
+  count: 0,
+  engineInputs: [] as {
+    retirementYear: number;
+    returnRates: { label: string; rate: number }[];
+    stockShareByAge?: unknown;
+  }[],
+}));
 // Blocks that never read a rate's value (the cache blocks, the strategy
 // comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
@@ -69,6 +79,7 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       input: Parameters<typeof calculateMonteCarlo>[0],
     ) => {
       mcRuns.count++;
+      mcRuns.engineInputs.push(input.engineInput);
       return calculateMonteCarlo({
         ...input,
         numTrials: Math.min(input.numTrials, mcTrialCap.value),
@@ -2273,6 +2284,81 @@ describe("projection router — computeStrategyAnalysis", () => {
       expect(response.strategyLabel).toBe("Guardrails (Guyton-Klinger)");
       // G-K has levers on decreasePercent/increasePercent — analyzer should find applicable levers
       expect(response.diagnosis).toBeTruthy();
+    } finally {
+      cleanup();
+    }
+  });
+
+  /** The baseline run's engine input and the "retire 2 years later" run's. */
+  async function retireLaterRuns(
+    caller: Caller,
+    db: BetterSQLite3Database<typeof sqliteSchema>,
+    pick: { emptyTable: boolean; growth?: GrowthChoice },
+  ) {
+    seedAssetClasses(db);
+    seedGlidePath(db);
+    seedCorrelations(db);
+    if (pick.emptyTable) db.delete(schema.returnRateTable).run();
+    if (pick.growth) setProfileGrowth(db, { growth: pick.growth });
+    mcRuns.engineInputs = [];
+    // The lever runs whether or not it ranks as a recommendation.
+    const response = await caller.projection.computeStrategyAnalysis();
+    expect(response.baseline).not.toBeNull();
+    const base = mcRuns.engineInputs[0]!;
+    const later = mcRuns.engineInputs.find(
+      (i) => i.retirementYear === base.retirementYear + 2,
+    );
+    assert(later);
+    return { base, later };
+  }
+
+  const ageOf = (label: string) => Number(label.replace("Age ", ""));
+
+  it("retire later on the growth rule: the rates slide to 5.5% at the later age", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { base, later } = await retireLaterRuns(caller, db, {
+        emptyTable: true,
+      });
+      const rule = shippedGrowthRates();
+      expect(base.returnRates.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
+      expect(later.returnRates.at(-1)).toEqual({
+        label: "Age 67",
+        rate: 0.055,
+      });
+      for (const { label, rate } of later.returnRates)
+        expect(rate).toBe(ruleRateAtAge(rule, 67, ageOf(label)));
+      expect(later.stockShareByAge).toEqual(base.stockShareByAge);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("retire later on a typed table: the same rates", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { base, later } = await retireLaterRuns(caller, db, {
+        emptyTable: false,
+      });
+      expect(later.returnRates).toEqual(base.returnRates);
+      expect(later.stockShareByAge).toEqual(base.stockShareByAge);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("retire later on growth from the glide path: the same mix rates, with an empty table too", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { base, later } = await retireLaterRuns(caller, db, {
+        emptyTable: true,
+        growth: "mix",
+      });
+      expect(later.returnRates).toEqual(base.returnRates);
+      expect(later.stockShareByAge).toEqual(base.stockShareByAge);
     } finally {
       cleanup();
     }
