@@ -89,6 +89,21 @@ describe("RecommendationsContent", () => {
     ).toBeInTheDocument();
   });
 
+  it("later FOO steps sit under After that, not in the area cards", async () => {
+    role = "viewer";
+    recommendations.push({ ...rec("foo6", "Step six"), later: true });
+    await renderPage();
+    expect(screen.getByText("Start here")).toBeInTheDocument();
+    expect(screen.getByText("After that")).toBeInTheDocument();
+    expect(screen.getAllByText("Do Step six")).toHaveLength(1);
+  });
+
+  it("with no later step there is no After that heading", async () => {
+    role = "viewer";
+    await renderPage();
+    expect(screen.queryByText("After that")).toBeNull();
+  });
+
   it("each dismissal sends only its own change (the server merges them)", async () => {
     role = "admin";
     await renderPage();

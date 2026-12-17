@@ -51,7 +51,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
     planInput.input,
     { enabled: planInput.ready },
   );
-  const ranked = rankRecommendations([
+  const all = [
     ...capRecommendations(contribs.data, today),
     // A fund the cheaper-equivalent item already names (with its saving)
     // isn't repeated by the fund-costs milestone.
@@ -77,8 +77,9 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
     }),
     ...recommendationsFromFunds(cash),
     ...recommendationsFromPlanSettings(plan.data?.simulation),
-  ]);
-  const { shown, dismissed } = applyDismissals(ranked, dismissals, today);
+  ];
+  // Ranked after dismissals: a dismissed FOO step leaves the next one first.
+  const { shown, dismissed } = applyDismissals(all, dismissals, today);
   return {
     ...milestones,
     // Wait for the data-source checks too, or "Nothing to do" flashes
@@ -91,7 +92,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       contribs.isLoading ||
       !planInput.ready ||
       plan.isLoading,
-    recommendations: shown,
+    recommendations: rankRecommendations(shown),
     dismissed,
   };
 }
@@ -106,12 +107,18 @@ export function useTopPaycheckAction(): string | null {
   const contribs = trpc.contribution.computeSummary.useQuery(
     useContributionSummaryInput(),
   );
-  const ranked = rankRecommendations([
-    ...capRecommendations(contribs.data, today),
-    ...recommendationsFromMilestones(results),
-  ]);
-  const { shown } = applyDismissals(ranked, dismissals, today);
-  return shown.find((r) => r.area === "paycheck")?.action ?? null;
+  const { shown } = applyDismissals(
+    [
+      ...capRecommendations(contribs.data, today),
+      ...recommendationsFromMilestones(results),
+    ],
+    dismissals,
+    today,
+  );
+  return (
+    rankRecommendations(shown).find((r) => r.area === "paycheck")?.action ??
+    null
+  );
 }
 
 /** The IRS-limit items from the contribution summary, per person and joint. */

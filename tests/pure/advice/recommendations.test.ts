@@ -6,6 +6,7 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 import { retirementValue } from "@/lib/pure/advice/recommendations";
+import { MILESTONE_RECOMMENDATIONS } from "@/lib/config/recommendations";
 import { makeInput, makeSavings } from "../../fixtures/milestones";
 
 const recs = (overrides: Parameters<typeof makeInput>[0] = {}) =>
@@ -62,13 +63,63 @@ describe("recommendations from milestones", () => {
       source: "moneyGuy",
     });
     const ranked = rankRecommendations([
-      r("foo6", "soon", 1_000),
-      r("foo5", "soon", 5_000),
+      r("rebalance", "soon", 1_000),
+      r("fundCosts", "soon", 5_000),
       r("emergencyFund", "now", null),
       // One-time dollars never outrank yearly ones by size.
       r("savingsRate", "soon", 50_000, "oneTime"),
     ]).map((x) => x.id);
-    expect(ranked).toEqual(["emergencyFund", "foo5", "foo6", "savingsRate"]);
+    expect(ranked).toEqual([
+      "emergencyFund",
+      "fundCosts",
+      "rebalance",
+      "savingsRate",
+    ]);
+
+    // FOO items by step: the first open one leads ("do this next"); later steps follow every
+    // other item, in step order, marked `later`, whatever their urgency or dollars.
+    const step = (
+      id: string,
+      fooStep: number,
+      urgency: Recommendation["urgency"],
+      amount: number | null,
+    ) => ({ ...r(id, urgency, amount), fooStep });
+    const foo = rankRecommendations([
+      step("foo6", 6, "now", 9_000),
+      r("savingsRate", "soon", 4_000),
+      step("foo5", 5, "soon", 5_000),
+      r("rebalance", "now", 1_000),
+      step("foo3", 3, "soon", null),
+      step("emergencyFund", 4, "now", null),
+    ]);
+    expect(foo.map((x) => [x.id, x.later ?? false])).toEqual([
+      ["foo3", false],
+      ["rebalance", false],
+      ["emergencyFund", true],
+      ["foo5", true],
+      ["foo6", true],
+    ]);
+    // The savings rate folds into step 6 only while an earlier step is open.
+    expect(
+      rankRecommendations([
+        step("foo6", 6, "soon", 9_000),
+        r("savingsRate", "soon", 4_000),
+      ]).map((x) => [x.id, x.later ?? false]),
+    ).toEqual([
+      ["foo6", false],
+      ["savingsRate", false],
+    ]);
+  });
+
+  it("each FOO item's configured step is its milestone's own (`foo<step>`)", () => {
+    for (const m of MILESTONE_RECOMMENDATIONS)
+      if (m.fooStep !== undefined && m.id.startsWith("foo"))
+        expect(m.id).toBe(`foo${m.fooStep}`);
+    // The emergency fund item is step 4's (foo4 reads the same result).
+    expect(
+      MILESTONE_RECOMMENDATIONS.find((m) => m.id === "emergencyFund")?.fooStep,
+    ).toBe(4);
+    expect(recs().find((x) => x.id === "foo6")?.fooStep).toBe(6);
   });
 
   it("nothing to do when everything is reached", () => {
@@ -89,6 +140,8 @@ describe("recommendations from milestones", () => {
       context: "No IRA or HSA set up",
       impact: null,
     });
+    // A step still to set up isn't an open step (currentFooStep skips it): it carries no step.
+    expect(list.find((r) => r.id === "foo5")?.fooStep).toBeUndefined();
     // An unknown with no step to take stays on the Milestones page.
     expect(list.map((r) => r.id)).not.toContain("foo6");
     expect(recs({ efundMonths: null }).map((r) => r.id)).not.toContain(

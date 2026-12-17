@@ -38,6 +38,10 @@ export type Recommendation = {
   source: MilestoneSource | "ledgr";
   /** An error to fix: it can be snoozed but never dismissed for good. */
   snoozeOnly?: boolean;
+  /** The FOO step the item acts on (config `fooStep`). */
+  fooStep?: number;
+  /** Set only by rankRecommendations: a FOO step after the first open one ("After that"). */
+  later?: true;
 };
 
 /**
@@ -64,7 +68,7 @@ export function recommendationsFromMilestones(
 ): Recommendation[] {
   const byId = new Map(results.map((r) => [r.id, r]));
   const out: Recommendation[] = [];
-  for (const { id, area, setUp } of MILESTONE_RECOMMENDATIONS) {
+  for (const { id, area, setUp, fooStep } of MILESTONE_RECOMMENDATIONS) {
     const r = byId.get(id);
     if (!r || !r.nextStep) continue;
     const toSetUp = setUp && r.status === "unknown";
@@ -81,6 +85,8 @@ export function recommendationsFromMilestones(
       yearlySaving: r.yearlySaving,
       focus: r.focus,
       source: r.source,
+      // An open step is a behind one, as currentFooStep reads it; a step to set up waits.
+      fooStep: r.status === "behind" ? fooStep : undefined,
     });
   }
   return out;
@@ -91,11 +97,16 @@ const URGENCY_ORDER: Record<RecommendationUrgency, number> = {
   soon: 1,
 };
 
-/**
- * Urgency first, then — only among the same kind of dollars — the larger
- * yearly amount, then the configured order (areas, then each area's list).
- * One-time and yearly dollars are never compared with each other.
- */
+/** An item that folds into a later FOO step's item while that step waits. */
+const FOLDS_INTO = new Map<string, string>(
+  MILESTONE_RECOMMENDATIONS.flatMap((m) =>
+    m.foldsInto ? [[m.id, m.foldsInto]] : [],
+  ),
+);
+
+/** FOO items by step: the first open one leads; later ones are `later`, last, in step order, and an
+ *  item folding into one is left out. Then urgency, the larger yearly amount (one-time and yearly
+ *  never compared) and the configured order (areas, then each area's list). */
 export function rankRecommendations(
   recommendations: readonly Recommendation[],
 ): Recommendation[] {
@@ -105,11 +116,22 @@ export function rankRecommendations(
   );
   const perYear = (r: Recommendation) =>
     r.impact?.kind === "perYear" ? r.impact.amount : 0;
-  return [...recommendations].sort(
-    (a, b) =>
-      URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] ||
-      perYear(b) - perYear(a) ||
-      (areaOrder.get(a.area) ?? 99) - (areaOrder.get(b.area) ?? 99) ||
-      (configOrder.get(a.id) ?? 99) - (configOrder.get(b.id) ?? 99),
+  const first = Math.min(...recommendations.map((r) => r.fooStep ?? Infinity));
+  // The first open step leads (-1), later steps follow everything else by step.
+  const place = (r: Recommendation) =>
+    r.fooStep === undefined ? 0 : r.fooStep === first ? -1 : r.fooStep;
+  const later = new Set(
+    recommendations.filter((r) => place(r) > 0).map((r) => r.id),
   );
+  return recommendations
+    .filter((r) => !later.has(FOLDS_INTO.get(r.id) ?? ""))
+    .map((r) => (later.has(r.id) ? { ...r, later: true as const } : r))
+    .sort(
+      (a, b) =>
+        place(a) - place(b) ||
+        URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] ||
+        perYear(b) - perYear(a) ||
+        (areaOrder.get(a.area) ?? 99) - (areaOrder.get(b.area) ?? 99) ||
+        (configOrder.get(a.id) ?? 99) - (configOrder.get(b.id) ?? 99),
+    );
 }

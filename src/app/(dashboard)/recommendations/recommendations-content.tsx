@@ -9,6 +9,7 @@ import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { RECOMMENDATION_AREAS } from "@/lib/config/recommendations";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   RecommendationRow,
   URGENCY_STYLE,
@@ -141,9 +142,9 @@ export function RecommendationsContent() {
       </div>
     );
 
-  const top = recommendations.slice(0, TOP_COUNT);
-  // The area cards hold the rest — "Start here" items aren't repeated.
-  const rest = recommendations.slice(TOP_COUNT);
+  const ranked = recommendations.filter((r) => !r.later);
+  const top = ranked.slice(0, TOP_COUNT);
+  const rest = ranked.slice(TOP_COUNT);
   const counts = (["now", "soon"] as const)
     .map((urgency) => ({
       urgency,
@@ -177,10 +178,10 @@ export function RecommendationsContent() {
             </span>
           ))}
         </div>
-        <h3 className="text-caption text-muted mb-1.5 font-medium tracking-wide uppercase">
-          Start here
-        </h3>
-        <div className="space-y-1">{top.map(row)}</div>
+        <RowGroup title="Start here">{top.map(row)}</RowGroup>
+        <RowGroup title="After that">
+          {recommendations.filter((r) => r.later).map(row)}
+        </RowGroup>
       </Card>
       {/* Two columns that end level; cards never move as you use them. */}
       <BalancedColumns
@@ -212,6 +213,25 @@ export function RecommendationsContent() {
       />
       <Disclaimer />
     </div>
+  );
+}
+
+/** A titled run of rows in the opening card; nothing when it has none. */
+function RowGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode[];
+}) {
+  if (children.length === 0) return null;
+  return (
+    <>
+      <h3 className="text-caption text-muted mt-3 mb-1.5 font-medium tracking-wide uppercase first:mt-0">
+        {title}
+      </h3>
+      <div className="space-y-1">{children}</div>
+    </>
   );
 }
 

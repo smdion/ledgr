@@ -47,19 +47,23 @@ export const MILESTONE_RECOMMENDATIONS: readonly {
   id: BuiltInMilestoneId;
   area: RecommendationArea;
   setUp?: true;
+  /** The FOO step the item acts on (`foo<step>`; the emergency fund is step 4's). */
+  fooStep?: number;
+  /** A FOO step this item folds into while an earlier step is open (it says the same). */
+  foldsInto?: BuiltInMilestoneId;
 }[] = [
-  { id: "foo2", area: "paycheck" },
-  { id: "foo6", area: "paycheck" },
-  { id: "foo5", area: "paycheck", setUp: true },
-  { id: "savingsRate", area: "paycheck" },
+  { id: "foo2", area: "paycheck", fooStep: 2 },
+  { id: "foo6", area: "paycheck", fooStep: 6 },
+  { id: "foo5", area: "paycheck", setUp: true, fooStep: 5 },
+  { id: "savingsRate", area: "paycheck", foldsInto: "foo6" },
   { id: "pfRetirementRate", area: "paycheck" },
   // FOO step 3 (high-interest debt): judged from the Liabilities debts
   // list (each debt's rate against Money Guy's line for its owner's age).
-  { id: "foo3", area: "moneyMoves" },
+  { id: "foo3", area: "moneyMoves", fooStep: 3 },
   { id: "goalHorizon", area: "moneyMoves" },
   { id: "moneyGuyCheckpoints", area: "moneyMoves" },
   { id: "fidelityCheckpoints", area: "moneyMoves" },
-  { id: "emergencyFund", area: "safety" },
+  { id: "emergencyFund", area: "safety", fooStep: 4 },
   { id: "protection", area: "safety" },
   { id: "housing", area: "home" },
   { id: "paidOffHome", area: "home" },
