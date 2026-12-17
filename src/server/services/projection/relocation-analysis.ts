@@ -38,7 +38,7 @@ import {
   isRetirementParent,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { limitAge } from "@/lib/pure/household/age";
+import { ageInYearOf } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import {
@@ -158,7 +158,7 @@ export async function computeRelocationAnalysis(
     ? parseLocalDateOnly(snapshotData.snapshot.snapshotDate)
     : ctx.scope.asOf;
   const year = referenceDate.getFullYear();
-  const age = limitAge(primaryPerson.dateOfBirth, year);
+  const age = ageInYearOf(primaryPerson.dateOfBirth, year);
 
   // Portfolio — only retirement-category accounts from latest balance snapshot
   let portfolioTotal = 0;

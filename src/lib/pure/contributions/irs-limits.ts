@@ -8,7 +8,7 @@ import {
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
-import { limitAge } from "@/lib/pure/household/age";
+import { ageInYearOf } from "@/lib/pure/household/age";
 import { sumBy } from "@/lib/utils/math";
 
 /** The limit row an account's base IRS limit comes from: the coverage
@@ -89,7 +89,7 @@ export function ficaCapContext(
 ): { limits: Record<string, number>; ageAtYearEnd: number | null } {
   return {
     limits,
-    ageAtYearEnd: dateOfBirth === null ? null : limitAge(dateOfBirth, year),
+    ageAtYearEnd: dateOfBirth === null ? null : ageInYearOf(dateOfBirth, year),
   };
 }
 
@@ -122,7 +122,7 @@ export function payrollFicaExemptCap(
 
 /**
  * The prior year's IRS limit for an account type that takes prior-year money, else 0. `age` is
- * this tax year's Dec 31 age (`limitAge`), so last year's is one less. Null when the prior year's
+ * this tax year's Dec 31 age (`ageInYearOf`), so last year's is one less. Null when the prior year's
  * tax data lacks a limit row it needs: the room is unknown, never $0.
  */
 export function resolvePriorYearLimit(

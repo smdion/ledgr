@@ -48,7 +48,7 @@ import {
 } from "@/lib/pure/contributions/account-type-snapshots";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import { isPriorYearContributionWindow } from "@/lib/utils/date";
-import { limitAge } from "@/lib/pure/household/age";
+import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
@@ -318,7 +318,7 @@ export async function computeContributionSummary(
       const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);
       const yearPay = jobPay.find((js) => js.job.id === activeJob.id)!;
       const yearCompensation = roundToCents(yearPay.totalComp);
-      const age = limitAge(person.dateOfBirth, currentYear);
+      const age = ageInYearOf(person.dateOfBirth, currentYear);
 
       const {
         bonusDate,
@@ -626,7 +626,7 @@ export async function computeContributionSummary(
   // A joint row's IRS limit reads the oldest member's Dec 31 age for any catch-up.
   const householdAge = Math.max(
     0,
-    ...people.map((p) => limitAge(p.dateOfBirth, currentYear)),
+    ...people.map((p) => ageInYearOf(p.dateOfBirth, currentYear)),
   );
   jointAccountRows(
     effectiveContributions,

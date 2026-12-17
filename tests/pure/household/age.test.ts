@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  limitAge,
+  ageInYearOf,
   ageOnDate,
   countPeople,
   countReachingAgeRule,
@@ -88,8 +88,8 @@ describe("countReachingAgeRule", () => {
 
 describe("limitAge", () => {
   it("is the year minus the stored birth year", () => {
-    expect(limitAge("1980-12-31", 2026)).toBe(46);
-    expect(limitAge("1980-01-01", 2026)).toBe(46);
+    expect(ageInYearOf("1980-12-31", 2026)).toBe(46);
+    expect(ageInYearOf("1980-01-01", 2026)).toBe(46);
   });
 });
 

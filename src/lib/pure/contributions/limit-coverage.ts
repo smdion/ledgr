@@ -8,7 +8,7 @@ import {
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
-import { limitAge } from "@/lib/pure/household/age";
+import { ageInYearOf } from "@/lib/pure/household/age";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import type { CapContext, CapRow } from "./contribution-caps.types";
@@ -150,7 +150,7 @@ export function othersPriorYear(
     if (money === 0) continue;
     const limit = resolvePriorYearLimit(
       type,
-      limitAge(p.dateOfBirth, priorYear.year + 1),
+      ageInYearOf(p.dateOfBirth, priorYear.year + 1),
       HSA_FAMILY_COVERAGE,
       priorYear.limits,
     );
