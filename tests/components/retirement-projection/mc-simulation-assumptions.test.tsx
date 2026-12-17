@@ -72,8 +72,6 @@ function baseInputs(
     correlations: [],
     returnClampMin: -1,
     returnClampMax: 1,
-    returnMultiplier: 1,
-    volMultiplier: 1,
     ...overrides,
   };
 }

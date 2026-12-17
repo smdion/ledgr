@@ -267,9 +267,6 @@ export async function computeMonteCarloProjection(
       correlations: mcCorrelations,
       returnClampMin,
       returnClampMax,
-      // No glide path scales the asset-class figures any more.
-      returnMultiplier: 1,
-      volMultiplier: 1,
     },
     savedOverrides,
   };
