@@ -13,9 +13,7 @@ import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
-import { NetWorthComposition } from "@/components/net-worth/net-worth-composition";
-import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilities-cards";
-import { MetricsRow } from "@/components/net-worth/metrics-row";
+import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards";
 import { YoYTable } from "@/components/net-worth/yoy-table";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
@@ -32,20 +30,6 @@ const JourneyToAbundanceChart = dynamic(
   () =>
     import("@/components/net-worth/journey-to-abundance-chart").then((m) => ({
       default: m.JourneyToAbundanceChart,
-    })),
-  { loading: () => <SkeletonChart />, ssr: false },
-);
-const NetWorthLocationPie = dynamic(
-  () =>
-    import("@/components/net-worth/net-worth-location-pie").then((m) => ({
-      default: m.NetWorthLocationPie,
-    })),
-  { loading: () => <SkeletonChart />, ssr: false },
-);
-const TaxLocationPie = dynamic(
-  () =>
-    import("@/components/net-worth/tax-location-pie").then((m) => ({
-      default: m.TaxLocationPie,
     })),
   { loading: () => <SkeletonChart />, ssr: false },
 );
@@ -151,16 +135,9 @@ export function NetWorthContent() {
     snapshotDate,
     performanceLastUpdated,
     portfolioTotal,
-    portfolioAccounts,
     homeValueEstimated,
-    mortgageBalance,
     cash,
-    cashSource,
-    cashMissingAccounts,
     otherAssets,
-    otherAssetItems,
-    otherAssetsSyncSource,
-    otherLiabilitiesParts,
     hasHouse,
   } = data;
 
@@ -308,76 +285,15 @@ export function NetWorthContent() {
             />
           </CardBoundary>
 
-          {/* Pie Charts: Net Worth Location + Tax Location */}
-          <CardBoundary title="Net Worth Allocation">
-            <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NetWorthLocationPie
-                portfolioTotal={portfolioTotal}
-                houseValue={displayHomeValue}
-                cash={cash}
-                otherAssets={otherAssets}
-              />
-              <TaxLocationPie
-                byTaxType={byTaxType}
-                portfolioTotal={portfolioTotal}
-              />
-            </div>
-          </CardBoundary>
-
-          {/* Net Worth Composition */}
-          <CardBoundary title="Net Worth Composition">
-            <NetWorthComposition
-              portfolioTotal={portfolioTotal}
-              displayHomeValue={displayHomeValue}
-              cash={cash}
-              otherAssets={otherAssets}
-              totalLiabilities={result.totalLiabilities}
-              displayNetWorth={displayNetWorth}
-              hasHouse={hasHouse}
-            />
-          </CardBoundary>
-
-          {/* Asset & Liability breakdown */}
-          <CardBoundary title="Assets & Liabilities">
-            <AssetsLiabilitiesCards
-              portfolioTotal={portfolioTotal}
-              portfolioAccounts={portfolioAccounts}
-              byTaxType={byTaxType}
-              cash={cash}
-              cashSource={cashSource}
-              cashMissingAccounts={cashMissingAccounts}
-              displayHomeValue={displayHomeValue}
-              otherAssets={otherAssets}
-              otherAssetItems={otherAssetItems}
-              otherAssetsSyncSource={otherAssetsSyncSource}
-              mortgageBalance={mortgageBalance}
-              otherLiabilities={otherLiabilitiesParts}
-              totalLiabilities={result.totalLiabilities}
-              useMarketValue={useMarketValue}
-              hasHouse={hasHouse}
-              onSettingUpdate={handleSettingUpdate}
-            />
-          </CardBoundary>
-
-          {/* Metrics row */}
-          <CardBoundary title="Key Metrics">
-            <MetricsRow
-              wealthScore={
-                useMarketValue
-                  ? result.wealthScoreMarket
-                  : result.wealthScoreCostBasis
-              }
-              aawScore={
-                useMarketValue
-                  ? result.aawScoreMarket
-                  : result.aawScoreCostBasis
-              }
-              fiProgress={result.fiProgress}
-              fiTarget={data.fiTarget}
-              netWorthMarket={result.netWorthMarket}
-              netWorthCostBasis={result.netWorthCostBasis}
-            />
-          </CardBoundary>
+          <NetWorthTodayCards
+            data={data}
+            result={result}
+            displayHomeValue={displayHomeValue}
+            displayNetWorth={displayNetWorth}
+            byTaxType={byTaxType}
+            useMarketValue={useMarketValue}
+            handleSettingUpdate={handleSettingUpdate}
+          />
 
           {/* YoY History Table */}
           <CardBoundary title="Year-over-Year History">
