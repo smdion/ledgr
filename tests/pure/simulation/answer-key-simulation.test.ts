@@ -591,12 +591,13 @@ describe("answer key: the shipped presets", () => {
     });
   });
 
-  describe("sim/SM10 [SIM-16] Aggressive's stock share is never below Default's", () => {
-    // Decision F6: at every glide-path age, Aggressive holds at least
-    // Default's stock share (US plus International Equities). The figure
-    // is the largest shortfall, 0 once it holds. Today, from the shipped
-    // glide paths: 65: .60 − .58 = .02; 75: .55 − .43 = .12;
-    // 85: .50 − .35 = .15, so the largest is .15.
+  describe("sim/SM10 [SIM-16] More stocks holds at least Balanced's stock share, and Balanced at least Fewer stocks'", () => {
+    // Decision F6 (Q-GROWTH-SPLIT): at every age, More stocks (`aggressive`)
+    // holds at least Balanced's (`default`) stock share (US plus
+    // International Equities), and Balanced at least Fewer stocks'
+    // (`conservative`). From the shipped glide paths, More stocks less
+    // Balanced: 25: .95 − .90; 35: .92 − .87; 45: .85 − .77; 55: .73 − .63;
+    // 65: .62 − .60; 75: .57 − .55; 85: .52 − .50. The smallest gap is .02.
     const STOCK_CLASSES = new Set(["US Equities", "International Equities"]);
     const stockShare = (preset: string) => {
       const byAge = new Map<number, number>();
@@ -605,27 +606,18 @@ describe("answer key: the shipped presets", () => {
           byAge.set(g.age, (byAge.get(g.age) ?? 0) + Number(g.allocation));
       return byAge;
     };
-    xfail({
-      id: "sim/SM10 [SIM-16]",
-      todo: "v0.11.3 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
-      run: () => {
-        const aggressive = stockShare("aggressive");
-        const defaults = stockShare("default");
-        expect([...aggressive.keys()]).toEqual([...defaults.keys()]);
-        const shortfalls = [...defaults].map(
-          ([age, share]) => share - aggressive.get(age)!,
-        );
-        return { largestShortfall: Math.max(0, ...shortfalls) };
-      },
-      expected: { largestShortfall: 0 },
-      today: { largestShortfall: 0.15 },
-      tolerance: 1e-9,
+    it("sim/SM10 [SIM-16] at each shipped age, More stocks leads Balanced by at least .02", () => {
+      const more = stockShare("aggressive");
+      const balanced = stockShare("default");
+      expect([...more.keys()]).toEqual([...balanced.keys()]);
+      const gaps = [...balanced].map(([age, share]) => more.get(age)! - share);
+      expect(Math.min(...gaps)).toBeCloseTo(0.02, 9);
     });
     // Between two shipped ages the run reads the glide path by linear
-    // interpolation of each class. Age 68 is 0.3 of the way from 65 to 75:
-    // Default .60 + .3 × (.55 − .60) = .585, Aggressive .58 + .3 × (.43 −
-    // .58) = .535, shortfall .05. Age 80 is halfway from 75 to 85: Default
-    // .525, Aggressive .39, shortfall .135.
+    // interpolation of each class, so each gap is a straight line between
+    // its ends. Age 68 is 0.3 of the way from 65 to 75: Balanced .60 + .3 ×
+    // (.55 − .60) = .585, More stocks .62 + .3 × (.57 − .62) = .605. Age 60
+    // is halfway from 55 to 65: Balanced .615, More stocks .675.
     const classIndex = new Map(
       presets.asset_class_params.map((c, i) => [c.name, i]),
     );
@@ -643,19 +635,20 @@ describe("answer key: the shipped presets", () => {
       const at = interpolateAllocations(glidePath, age);
       return stockIds.reduce((sum, id) => sum + (at[id] ?? 0), 0);
     };
-    const shortfallAt = (age: number) =>
-      Math.max(
-        0,
-        interpolatedShare("default", age) -
-          interpolatedShare("aggressive", age),
-      );
-    xfail({
-      id: "sim/SM10:between [SIM-16]",
-      todo: "v0.11.3 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
-      run: () => ({ at68: shortfallAt(68), at80: shortfallAt(80) }),
-      expected: { at68: 0, at80: 0 },
-      today: { at68: 0.05, at80: 0.135 },
-      tolerance: 1e-9,
+    it("sim/SM10:between [SIM-05] ages 68 and 60, interpolated as the run reads them", () => {
+      expect(interpolatedShare("default", 68)).toBeCloseTo(0.585, 9);
+      expect(interpolatedShare("aggressive", 68)).toBeCloseTo(0.605, 9);
+      expect(interpolatedShare("default", 60)).toBeCloseTo(0.615, 9);
+      expect(interpolatedShare("aggressive", 60)).toBeCloseTo(0.675, 9);
+    });
+    it("sim/SM10:every-age [SIM-05] More stocks ≥ Balanced ≥ Fewer stocks at every age the run can reach", () => {
+      for (let age = 18; age <= 110; age++) {
+        const more = interpolatedShare("aggressive", age);
+        const balanced = interpolatedShare("default", age);
+        const fewer = interpolatedShare("conservative", age);
+        expect(more, `age ${age}`).toBeGreaterThanOrEqual(balanced - 1e-9);
+        expect(balanced, `age ${age}`).toBeGreaterThanOrEqual(fewer - 1e-9);
+      }
     });
   });
 });

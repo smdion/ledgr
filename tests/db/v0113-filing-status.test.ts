@@ -49,8 +49,10 @@ afterEach(() => {
 });
 
 describe("the filing-status tag", () => {
-  it("is the journal's last tag in both dialects, its converter after the SQL, growing app_settings only", () => {
-    expect(TAGS.at(-1)).toBe(TAG);
+  it("is the journal's tag after the one-active-budget-profile tag in both dialects, its converter after the SQL, growing app_settings only", () => {
+    expect(TAGS.indexOf(TAG)).toBe(
+      TAGS.indexOf("0039_v0113_one_active_budget_profile") + 1,
+    );
     expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
     expect(tagConverters(TAG)).toEqual([FILING_STATUS_CONVERTER]);
     expect(FILING_STATUS_CONVERTER.runs).toBe("afterSql");

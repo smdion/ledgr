@@ -73,6 +73,10 @@ import {
   FILING_STATUS_CONVERTER,
   FILING_STATUS_TAG,
 } from "./v0113-filing-status";
+import {
+  MORE_STOCKS_MIX_CONVERTER,
+  MORE_STOCKS_MIX_TAG,
+} from "./v0113-more-stocks-mix";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -139,6 +143,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [DROP_BUDGET_OVERRIDES_TAG]: DROP_BUDGET_OVERRIDES_CONVERTER,
   [ONE_ACTIVE_BUDGET_PROFILE_TAG]: ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
   [FILING_STATUS_TAG]: FILING_STATUS_CONVERTER,
+  [MORE_STOCKS_MIX_TAG]: MORE_STOCKS_MIX_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

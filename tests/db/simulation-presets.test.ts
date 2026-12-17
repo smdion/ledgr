@@ -236,13 +236,13 @@ describe("the shipped presets match the methodology page", () => {
         ).toBeCloseTo(1, 9);
   });
 
-  it("Aggressive's stored rows (multipliers unread), 95% stocks at 25 down to 35% at 85", () => {
+  it("Aggressive's stored rows (multipliers unread), 95% stocks at 25 down to 52% at 85", () => {
     expect(preset("aggressive").vol_multiplier).toBe(0.9);
     expect(preset("aggressive").return_multiplier).toBe(1);
     expect(first("aggressive")[0]).toBe(25);
     expect(stockShare(first("aggressive")[1])).toBeCloseTo(0.95, 9);
     expect(last("aggressive")[0]).toBe(85);
-    expect(stockShare(last("aggressive")[1])).toBeCloseTo(0.35, 9);
+    expect(stockShare(last("aggressive")[1])).toBeCloseTo(0.52, 9);
   });
 
   it("Default and Aggressive spread inflation by the default the page states", () => {

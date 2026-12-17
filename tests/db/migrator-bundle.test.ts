@@ -68,6 +68,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0113-drop-budget-overrides.ts",
         "src/lib/db/migrate/v0113-one-active-budget-profile.ts",
         "src/lib/db/migrate/v0113-filing-status.ts",
+        "src/lib/db/migrate/v0113-more-stocks-mix.ts",
         "src/lib/db/migrate/v0106-active-fields.ts",
         "src/lib/db/migrate/v0106-performance-category.ts",
         "src/lib/db/migrate/v0106-retired-limits.ts",
