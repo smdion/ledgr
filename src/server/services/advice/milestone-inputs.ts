@@ -222,12 +222,16 @@ export async function loadMilestoneInputs(
   const asOfYear = asOfDate.getFullYear();
   const ownYears = finalizedYears(perfRows, asOfYear);
   // Every row carries the FI basis's target; with no rows, read the basis
-  // itself (the target needs no snapshot).
+  // itself (the target needs no snapshot) from all of app_settings.
   const fiTarget: number =
     history[0]?.fiTarget ??
-    (await loadFiBasis(db, asOfDate, input).then((basis) =>
-      computeFiTarget(basis.annualExpenses, basis.withdrawalRate),
-    ));
+    (await db
+      .select()
+      .from(schema.appSettings)
+      .then((settings) => loadFiBasis(db, asOfDate, settings, people, input))
+      .then((basis) =>
+        computeFiTarget(basis.annualExpenses, basis.withdrawalRate),
+      ));
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).

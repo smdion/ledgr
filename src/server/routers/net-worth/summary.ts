@@ -161,11 +161,11 @@ export const summaryProcedures = {
       );
       const warnings = leftOutMortgageNotes(mortgageLoans);
 
-      // The rows' metrics, and the FI basis they were computed from
-      const [yearEndHistory, fiBasis] = await Promise.all([
-        buildYearEndHistory(ctx.db, asOfDate, input),
-        loadFiBasis(ctx.db, asOfDate, input),
-      ]);
+      // The rows' metrics, and the FI basis every row carries (read only with no rows)
+      const yearEndHistory = await buildYearEndHistory(ctx.db, asOfDate, input);
+      const fiBasis =
+        yearEndHistory[0] ??
+        (await loadFiBasis(ctx.db, asOfDate, settings, people, input));
       const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
       // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)

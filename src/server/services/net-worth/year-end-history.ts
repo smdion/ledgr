@@ -105,7 +105,6 @@ async function computeYearEndHistory(
     snapshotData,
     propTaxRows,
     people,
-    fiBasis,
     homeImprovementItems,
   ] = await Promise.all([
     db
@@ -125,12 +124,12 @@ async function computeYearEndHistory(
     getLatestSnapshot(db),
     db.select().from(schema.propertyTaxes),
     getAllPeople(db),
-    loadFiBasis(db, asOfDate, targeting),
     db
       .select()
       .from(schema.homeImprovementItems)
       .orderBy(asc(schema.homeImprovementItems.year)),
   ]);
+  const fiBasis = await loadFiBasis(db, asOfDate, settings, people, targeting);
 
   // Bonus terms resolve against the globally-ACTIVE Salary Profile: this
   // builds a permanent net_worth_annual record, a recorded fact.
