@@ -59,11 +59,12 @@ export function goalHorizon(
       note: [mixNote, note].filter(Boolean).join(" · ") || null,
     });
   }
+  // A past goal still open holds the milestone short of reached.
   return result("goalHorizon", {
-    status: mid.length ? "onTrack" : "reached",
+    status: mid.length || past.length ? "onTrack" : "reached",
     headline: mid.length
       ? `${mid.length} goal${mid.length === 1 ? "" : "s"} ${GOAL_HORIZON_YEARS.cash}–${GOAL_HORIZON_YEARS.conservative} years out`
-      : `Every brokerage goal is ${GOAL_HORIZON_YEARS.conservative}+ years out`,
+      : `Every brokerage goal${past.length ? " ahead" : ""} is ${GOAL_HORIZON_YEARS.conservative}+ years out`,
     nextStep: mid.length
       ? `Shift these goals' money to a conservative stock/bond mix as they get closer: ${list(mid)}`
       : null,

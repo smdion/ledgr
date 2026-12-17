@@ -20,6 +20,7 @@ import {
   type MilestoneSource,
 } from "@/lib/config/milestones";
 import { MilestoneRow } from "@/components/milestones/milestone-row";
+import { hiddenAsNoData } from "@/lib/pure/advice/milestones/milestones.shared";
 import {
   BalancedColumns,
   type ColumnItem,
@@ -93,7 +94,7 @@ export function MilestonesContent() {
   const shown = results.filter(
     (r) =>
       (source === null || r.source === source) &&
-      !(hideUnknown && r.status === "unknown"),
+      !(hideUnknown && hiddenAsNoData(r)),
   );
   const fooResults = results.filter((r) => r.group === "foo");
 

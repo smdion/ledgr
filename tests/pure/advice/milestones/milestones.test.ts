@@ -1799,7 +1799,7 @@ describe("r/personalfinance", () => {
         { name: "Cabin", targetYear: 2040 },
       ]),
     ).toMatchObject({
-      status: "reached",
+      status: "onTrack",
       note: "Boat (2020) is past its year: update or close it",
     });
     expect(

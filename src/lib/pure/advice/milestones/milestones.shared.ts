@@ -176,6 +176,11 @@ export function result(
   };
 }
 
+/** What "Hide not enough data" hides: a milestone that can't be judged and has no note to show. */
+export function hiddenAsNoData(r: Pick<MilestoneResult, "status" | "note">) {
+  return r.status === "unknown" && r.note === null;
+}
+
 export function reachedNote(
   reachedYear: number,
   years: readonly MilestoneYear[],
