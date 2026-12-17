@@ -7,13 +7,15 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { WarningLines } from "@/components/ui/warning-lines";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
 import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards";
+import { todayFigures } from "@/components/net-worth/today-figures";
+import { NetWorthHero } from "@/components/net-worth/net-worth-hero";
 import { YoYTable } from "@/components/net-worth/yoy-table";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
@@ -141,12 +143,11 @@ export function NetWorthContent() {
     hasHouse,
   } = data;
 
-  const displayNetWorth = useMarketValue
-    ? result.netWorthMarket
-    : result.netWorthCostBasis;
-  const displayHomeValue = useMarketValue
-    ? homeValueEstimated
-    : result.homeValueConservative;
+  const { displayNetWorth, displayHomeValue } = todayFigures(
+    result,
+    useMarketValue,
+    homeValueEstimated,
+  );
 
   return (
     <div>
@@ -180,46 +181,20 @@ export function NetWorthContent() {
       />
 
       {/* Hero: Net Worth with toggle — always shown */}
-      <div className="mb-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm tracking-wide uppercase opacity-80">
-            Net Worth
-          </p>
+      <NetWorthHero
+        displayNetWorth={displayNetWorth}
+        liveSinceSnapshot={liveSinceSnapshot}
+        hasHouse={hasHouse}
+        useMarketValue={useMarketValue}
+        toggle={
           <button
             onClick={() => setUseMarketValue(!useMarketValue)}
             className="bg-surface-primary/20 hover:bg-surface-primary/30 rounded-full px-3 py-1 text-xs transition-colors"
           >
             {useMarketValue ? "Market Value" : "Cost Basis"}
           </button>
-        </div>
-        <p className="text-3xl font-bold sm:text-4xl">
-          {formatCurrency(displayNetWorth)}
-        </p>
-        {(() => {
-          const today = liveSinceSnapshot?.estimate;
-          if (!today || !liveSinceSnapshot.snapshotDate) return null;
-          return (
-            <p className="mt-1 text-sm opacity-80">
-              ≈ {formatCurrency(displayNetWorth + today.change)} with current
-              balances ({today.change >= 0 ? "+" : "−"}
-              {formatCurrency(Math.abs(today.change))} since your{" "}
-              {formatDate(liveSinceSnapshot.snapshotDate, "medium")} snapshot,{" "}
-              {today.accounts} linked account{today.accounts === 1 ? "" : "s"}
-              {today.estimatedTo
-                ? `, ${today.estimateIsPartial ? "partly " : ""}estimated to the ${formatDate(today.estimatedTo, "medium")} close`
-                : ""}
-              )
-            </p>
-          );
-        })()}
-        {hasHouse && (
-          <p className="mt-1 text-sm opacity-70">
-            {useMarketValue
-              ? "Using current market value for home"
-              : "Using purchase price + improvements for home"}
-          </p>
-        )}
-      </div>
+        }
+      />
 
       {viewMode === "spreadsheet" ? (
         <SpreadsheetView

@@ -296,9 +296,6 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "ratchet/no-jsx-iife": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 4
     }

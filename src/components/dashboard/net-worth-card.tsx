@@ -11,6 +11,7 @@ import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { MortgagePayoff } from "./mortgage-payoff";
 import { PlanPaceLine } from "./plan-pace-line";
+import { todayFigures } from "@/components/net-worth/today-figures";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 
 function NetWorthCardImpl() {
@@ -36,13 +37,8 @@ function NetWorthCardImpl() {
       </Card>
     );
 
-  const result = data.result;
-  const displayNW = useMarket
-    ? result.netWorthMarket
-    : result.netWorthCostBasis;
-  const homeValue = useMarket
-    ? data.homeValueEstimated
-    : result.homeValueConservative;
+  const { displayNetWorth: displayNW, displayHomeValue: homeValue } =
+    todayFigures(data.result, useMarket, data.homeValueEstimated);
 
   // Freshness footer: the snapshot half shows when a snapshot exists; the
   // budget-API half only when a budget API drives cash (cashSource !== "manual").

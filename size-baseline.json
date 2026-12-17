@@ -15,7 +15,7 @@
     "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
     "src/app/(dashboard)/historical/historical-content.tsx": 931,
     "src/app/(dashboard)/house/house-content.tsx": 727,
-    "src/app/(dashboard)/networth/networth-content.tsx": 326,
+    "src/app/(dashboard)/networth/networth-content.tsx": 301,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 798,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
@@ -494,7 +494,7 @@
       "MilestonesContent": 217
     },
     "src/app/(dashboard)/networth/networth-content.tsx": {
-      "NetWorthContent": 287
+      "NetWorthContent": 260
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
       "PaycheckContent": 574,
@@ -651,7 +651,7 @@
       "NetWorthCompare": 329
     },
     "src/components/net-worth/spreadsheet/spreadsheet-view.tsx": {
-      "SpreadsheetView": 190
+      "SpreadsheetView": 185
     },
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": {
       "SpreadsheetYearOverYearTable": 293,

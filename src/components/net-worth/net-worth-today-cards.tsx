@@ -1,6 +1,6 @@
 "use client";
 
-/** The Net Worth page's cards of today's figures: allocation, composition, assets and liabilities, metrics. */
+/** Today's net worth figures: the Net Worth page's cards of them, and the pies the spreadsheet view shares. */
 
 import dynamic from "next/dynamic";
 import { SkeletonChart } from "@/components/ui/skeleton";
@@ -25,6 +25,42 @@ const TaxLocationPie = dynamic(
     })),
   { loading: () => <SkeletonChart />, ssr: false },
 );
+
+/** Where today's net worth sits, and its tax locations. */
+export function NetWorthPies({
+  portfolioTotal,
+  houseValue,
+  cash,
+  otherAssets,
+  byTaxType,
+  yearLabel,
+  className,
+}: {
+  portfolioTotal: number;
+  houseValue: number;
+  cash: number;
+  otherAssets: number;
+  byTaxType: Map<string, number>;
+  yearLabel?: number;
+  className: string;
+}) {
+  return (
+    <div className={className}>
+      <NetWorthLocationPie
+        portfolioTotal={portfolioTotal}
+        houseValue={houseValue}
+        cash={cash}
+        otherAssets={otherAssets}
+        yearLabel={yearLabel}
+      />
+      <TaxLocationPie
+        byTaxType={byTaxType}
+        portfolioTotal={portfolioTotal}
+        yearLabel={yearLabel}
+      />
+    </div>
+  );
+}
 
 type Summary = RouterOutputs["netWorth"]["computeSummary"];
 
@@ -62,18 +98,14 @@ export function NetWorthTodayCards({
     <>
       {/* Pie Charts: Net Worth Location + Tax Location */}
       <CardBoundary title="Net Worth Allocation">
-        <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <NetWorthLocationPie
-            portfolioTotal={portfolioTotal}
-            houseValue={displayHomeValue}
-            cash={cash}
-            otherAssets={otherAssets}
-          />
-          <TaxLocationPie
-            byTaxType={byTaxType}
-            portfolioTotal={portfolioTotal}
-          />
-        </div>
+        <NetWorthPies
+          portfolioTotal={portfolioTotal}
+          houseValue={displayHomeValue}
+          cash={cash}
+          otherAssets={otherAssets}
+          byTaxType={byTaxType}
+          className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2"
+        />
       </CardBoundary>
 
       {/* Net Worth Composition */}
