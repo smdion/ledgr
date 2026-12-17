@@ -1858,11 +1858,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -1928,11 +1923,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -1949,6 +1939,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2000,11 +1995,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2070,11 +2060,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2091,6 +2076,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2142,11 +2132,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2212,11 +2197,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2233,6 +2213,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2284,11 +2269,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2354,11 +2334,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2375,6 +2350,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2426,11 +2406,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2496,11 +2471,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2517,6 +2487,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2568,14 +2543,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2641,11 +2608,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2662,6 +2624,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2713,14 +2680,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2786,11 +2745,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2807,6 +2761,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -2858,14 +2817,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2931,11 +2882,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -2952,6 +2898,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3003,14 +2954,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3076,11 +3019,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3097,6 +3035,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3148,14 +3091,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3221,11 +3156,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3242,6 +3172,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3293,14 +3228,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3366,11 +3293,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3387,6 +3309,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3438,14 +3365,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3511,11 +3430,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3532,6 +3446,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3583,14 +3502,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3656,11 +3567,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3677,6 +3583,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3728,14 +3639,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3801,11 +3704,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3822,6 +3720,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -3873,14 +3776,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3946,11 +3841,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -3967,6 +3857,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4018,14 +3913,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4091,11 +3978,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4112,6 +3994,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4163,14 +4050,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4236,11 +4115,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4257,6 +4131,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4308,14 +4187,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4381,11 +4252,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4402,6 +4268,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4453,14 +4324,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4526,11 +4389,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4547,6 +4405,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4598,14 +4461,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4671,11 +4526,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4692,6 +4542,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4743,14 +4598,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4816,11 +4663,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4837,6 +4679,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -4888,14 +4735,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4961,11 +4800,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -4982,6 +4816,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -5033,14 +4872,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5106,11 +4937,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -5127,6 +4953,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -5178,14 +5009,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5251,11 +5074,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -5272,6 +5090,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -5323,14 +5146,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5396,11 +5211,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -5417,6 +5227,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -5468,14 +5283,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5541,11 +5348,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -5562,6 +5364,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -5613,18 +5420,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        },
-        {
-         "includesNiit": true,
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5690,11 +5485,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -5711,6 +5501,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13099,11 +12894,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13169,11 +12959,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -13190,6 +12975,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13241,11 +13031,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13311,11 +13096,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -13332,6 +13112,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13383,11 +13168,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13453,11 +13233,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -13474,6 +13249,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13525,11 +13305,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13595,11 +13370,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -13616,6 +13386,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13667,11 +13442,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13737,11 +13507,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -13758,6 +13523,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13809,11 +13579,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13879,11 +13644,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -13900,6 +13660,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -13951,11 +13716,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14021,11 +13781,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14042,6 +13797,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14093,11 +13853,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14163,11 +13918,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14184,6 +13934,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14235,11 +13990,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14305,11 +14055,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14326,6 +14071,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14377,11 +14127,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14447,11 +14192,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14468,6 +14208,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14519,11 +14264,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14589,11 +14329,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14610,6 +14345,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14661,11 +14401,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14731,11 +14466,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14752,6 +14482,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14803,11 +14538,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14873,11 +14603,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -14894,6 +14619,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -14945,11 +14675,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15015,11 +14740,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15036,6 +14756,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15087,11 +14812,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15157,11 +14877,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15178,6 +14893,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15229,11 +14949,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15299,11 +15014,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15320,6 +15030,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15371,11 +15086,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15441,11 +15151,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15462,6 +15167,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15513,11 +15223,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15583,11 +15288,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15604,6 +15304,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15655,11 +15360,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15725,11 +15425,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15746,6 +15441,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15797,11 +15497,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15867,11 +15562,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -15888,6 +15578,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -15939,11 +15634,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16009,11 +15699,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16030,6 +15715,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -16081,11 +15771,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16151,11 +15836,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16172,6 +15852,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -16223,11 +15908,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16293,11 +15973,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16314,6 +15989,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -16365,11 +16045,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16435,11 +16110,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16456,6 +16126,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -16507,11 +16182,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16577,11 +16247,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16598,6 +16263,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -16649,11 +16319,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16719,11 +16384,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16740,6 +16400,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -16791,11 +16456,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        }
-       ],
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16861,11 +16521,6 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "401k"
         },
         {
@@ -16882,6 +16537,11 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
         }
        ],
        "spendingSource": "budget",
@@ -18753,11 +18413,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -18823,11 +18478,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -18844,6 +18494,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -18895,11 +18550,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -18965,11 +18615,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -18986,6 +18631,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19037,11 +18687,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19107,11 +18752,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19128,6 +18768,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19179,11 +18824,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19249,11 +18889,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19270,6 +18905,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19321,11 +18961,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19391,11 +19026,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19412,6 +19042,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19463,14 +19098,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19536,11 +19163,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19557,6 +19179,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19608,14 +19235,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19681,11 +19300,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19702,6 +19316,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19753,14 +19372,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19826,11 +19437,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19847,6 +19453,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -19898,14 +19509,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19971,11 +19574,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -19992,6 +19590,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20043,14 +19646,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20116,11 +19711,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20137,6 +19727,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20188,14 +19783,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20261,11 +19848,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20282,6 +19864,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20333,14 +19920,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20406,11 +19985,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20427,6 +20001,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20478,14 +20057,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20551,11 +20122,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20572,6 +20138,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20623,14 +20194,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20696,11 +20259,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20717,6 +20275,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20768,14 +20331,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20841,11 +20396,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -20862,6 +20412,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -20913,14 +20468,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20986,11 +20533,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21007,6 +20549,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21058,14 +20605,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21131,11 +20670,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21152,6 +20686,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21203,14 +20742,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21276,11 +20807,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21297,6 +20823,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21348,14 +20879,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21421,11 +20944,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21442,6 +20960,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21493,14 +21016,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21566,11 +21081,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21587,6 +21097,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21638,14 +21153,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21711,11 +21218,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21732,6 +21234,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21783,14 +21290,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21856,11 +21355,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -21877,6 +21371,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -21928,14 +21427,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22001,11 +21492,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -22022,6 +21508,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -22073,14 +21564,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22146,11 +21629,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -22167,6 +21645,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -22218,18 +21701,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22295,11 +21766,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -22316,6 +21782,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -22367,18 +21838,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22444,11 +21903,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -22465,6 +21919,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -22516,18 +21975,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "includesNiit": true,
-        "source": "brokerage"
-       }
-      ],
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22593,11 +22040,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -22614,6 +22056,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",

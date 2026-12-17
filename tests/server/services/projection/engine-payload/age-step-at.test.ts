@@ -22,8 +22,8 @@ describe("ageStepAt", () => {
     });
   });
 
-  it("none before the first step (today's caps apply)", () => {
-    expect(ageStepAt(steps, 2039)).toBeUndefined();
-    expect(ageStepAt([], 2045)).toBeUndefined();
+  it("throws before the first step: step 0 is the projection's first year", () => {
+    expect(() => ageStepAt(steps, 2039)).toThrow();
+    expect(() => ageStepAt([], 2045)).toThrow();
   });
 });

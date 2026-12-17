@@ -19,6 +19,7 @@ import { describe, it, expect, assert } from "vitest";
 import {
   createTestCallerFor,
   adminSession,
+  seedActiveContributions,
   seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
@@ -86,6 +87,7 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
       parentCategory: "Retirement",
     })
     .run();
+  seedActiveContributions(db, "20");
 }
 
 describe("projection router — computeTaxProjection", () => {
@@ -165,8 +167,8 @@ describe("projection router — computeTaxProjection", () => {
     }
   });
 
-  // The figures the old 22 KB golden file held that move, by name, and
-  // the ones that don't, once. This household has ACA awareness off, so
+  // The figures that move, by name, and the ones that don't, once. The
+  // 401k saves 20% of pay until 65. This household has ACA awareness off, so
   // every row is "not checked" with no "ACA lost" flag (verdict N8;
   // answer-key ret/A31, `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
   it("every TaxYearRow's figures, by name", async () => {
@@ -177,14 +179,17 @@ describe("projection router — computeTaxProjection", () => {
       // Headline figures first.
       expect(res.rows).toHaveLength(26);
       expect(res.rows[0]!.federalTax).toBe(189.71);
-      expect(res.rows[0]!.income.rothConversion).toBe(236161.82);
-      // Each conversion's tax includes the tax on its own brokerage sale's gain.
-      expect(res.rows.at(-1)!.cumulativeTax).toBe(74141.86);
-      // That gain is investment income: 2055's NIIT is in its conversion's tax.
-      expect(res.rows[0]!.niit).toBe(779.57);
-      // It holds 2079-2080's Social Security past the budget (511.26 and
-      // 1,264.16), reinvested and grown at 5% to the end.
-      expect(res.rows.at(-1)!.retirementBalance).toBe(13943582.95);
+      expect(res.rows[0]!.income.rothConversion).toBe(38061.9);
+      expect(res.rows.at(-1)!.cumulativeTax).toBe(763214.68);
+      expect(res.rows[0]!.niit).toBe(0);
+      expect(res.rows.at(-1)!.retirementBalance).toBe(11183066.62);
+      // RMDs start at 75 (2065), and each one past the need is reinvested.
+      const rmdYears = res.rows.filter(
+        (r) => r.income.requiredMinimumDistribution > 0,
+      );
+      expect(rmdYears.map((r) => r.year)[0]).toBe(2065);
+      expect(rmdYears).toHaveLength(16);
+      for (const r of rmdYears) expect(r.rmdExcess).toBeGreaterThan(0);
       // What holds on every row.
       for (const r of res.rows) {
         expect(r).toMatchObject({
@@ -193,16 +198,14 @@ describe("projection router — computeTaxProjection", () => {
           acaStatus: "not_checked",
           irmaaSurcharge: 0,
           qcdAmount: 0,
-          rmdExcess: 0,
           rmdShortfall: 0,
           unmetNeed: 0,
-          income: { requiredMinimumDistribution: 0 },
           balanceByTaxType: { hsa: 0 },
         });
         expect(r.flags).not.toContain("ACA lost");
       }
       // 2057 is the claim year: Social Security from the June birth month,
-      // 77,252.48 × 7/12 = 45,063.95, so that year draws and converts more.
+      // 77,252.48 × 7/12 = 45,063.95.
       // Each year: year, age, federal tax, cumulative tax, Traditional
       // withdrawal, Roth conversion and its tax, other withdrawal, Social
       // Security and its taxable part, LTCG rate, Roth balance, retirement
@@ -227,32 +230,32 @@ describe("projection router — computeTaxProjection", () => {
       ).toEqual(
         // prettier-ignore
         [
-        [2055, 65, 189.71, 31252.469999999998, 81745.73, 236161.82, 31062.76, 0, 0, 0, 0.15, 247969.91, 4351433.93, ["Roth conversion"]],
-        [2056, 66, 150.09, 63560.56, 83745.01, 243699.77, 32158, 0, 0, 0, 0.15, 516253.16, 4447307.46, ["Roth conversion"]],
-        [2057, 67, 0, 74141.86, 40620.84, 104320.08, 10581.3, 0, 45063.95, 38304.36, 0, 651601.9, 4615910.58, ["Roth conversion"]],
-        [2058, 68, 0, 74141.86, 0, 0, 0, 0, 79570.06, 3892.51, 0, 675512.3, 4838036.41, []],
-        [2059, 69, 0, 74141.86, 0, 0, 0, 0, 81957.16, 4489.29, 0, 700819.21, 5071469.53, []],
-        [2060, 70, 0, 74141.86, 0, 0, 0, 0, 84415.87, 5103.97, 0, 727610.03, 5316792.87, []],
-        [2061, 71, 0, 74141.86, 0, 0, 0, 0, 86948.35, 5737.09, 0, 755977.32, 5574619.3, []],
-        [2062, 72, 0, 74141.86, 0, 0, 0, 0, 89556.8, 6661.64, 0, 786019.12, 5845593.2, []],
-        [2063, 73, 0, 74141.86, 0, 0, 0, 0, 92243.5, 7803.49, 0, 817839.26, 6130392.04, []],
-        [2064, 74, 0, 74141.86, 0, 0, 0, 0, 95010.81, 8979.59, 0, 851547.67, 6429728.09, []],
-        [2065, 75, 0, 74141.86, 0, 0, 0, 0, 97861.13, 10190.98, 0, 887260.71, 6744350.15, []],
-        [2066, 76, 0, 74141.86, 0, 0, 0, 0, 100796.97, 11438.71, 0, 925101.58, 7075045.49, []],
-        [2067, 77, 0, 74141.86, 0, 0, 0, 0, 103820.88, 12723.87, 0, 965200.61, 7422641.72, []],
-        [2068, 78, 0, 74141.86, 0, 0, 0, 0, 106935.5, 14047.59, 0, 1007695.75, 7788008.92, []],
-        [2069, 79, 0, 74141.86, 0, 0, 0, 0, 110143.57, 15411.02, 0, 1052732.94, 8172061.77, []],
-        [2070, 80, 0, 74141.86, 0, 0, 0, 0, 113447.88, 16815.35, 0, 1100466.56, 8575761.83, []],
-        [2071, 81, 0, 74141.86, 0, 0, 0, 0, 116851.31, 18261.81, 0, 1151059.88, 9000119.91, []],
-        [2072, 82, 0, 74141.86, 0, 0, 0, 0, 120356.85, 19751.66, 0, 1204685.58, 9446198.61, []],
-        [2073, 83, 0, 74141.86, 0, 0, 0, 0, 123967.56, 21286.21, 0, 1261526.26, 9915114.94, []],
-        [2074, 84, 0, 74141.86, 0, 0, 0, 0, 127686.58, 22866.8, 0, 1321774.97, 10408043.08, []],
-        [2075, 85, 0, 74141.86, 0, 0, 0, 0, 131517.18, 24494.8, 0, 1385635.78, 10926217.3, []],
-        [2076, 86, 0, 74141.86, 0, 0, 0, 0, 135462.7, 26171.65, 0, 1453324.39, 11470934.99, []],
-        [2077, 87, 0, 74141.86, 0, 0, 0, 0, 139526.58, 27898.8, 0, 1525068.78, 12043559.91, []],
-        [2078, 88, 0, 74141.86, 0, 0, 0, 0, 143712.37, 29677.76, 0, 1601109.86, 12645525.55, []],
-        [2079, 89, 0, 74141.86, 0, 0, 0, 0, 148023.75, 31510.09, 0, 1681165.35, 13278338.65, []],
-        [2080, 90, 0, 74141.86, 0, 0, 0, 0, 152464.46, 33397.4, 0, 1765223.62, 13943582.95, []],
+        [2055, 65, 189.71, 3995.9, 81745.73, 38061.9, 3806.19, 0, 0, 0, 0, 39965, 3830385.15, ["Roth conversion"]],
+        [2056, 66, 150.09, 4145.99, 83745.01, 0, 0, 0, 0, 0, 0, 41963.25, 3933972.15, []],
+        [2057, 67, 0, 4145.99, 40620.84, 11789.58, 0, 0, 45063.95, 32301.04, 0, 56440.47, 4088018.87, ["Roth conversion"]],
+        [2058, 68, 0, 4145.99, 8256.85, 37600.19, 0, 0, 79570.06, 41395.76, 0, 98742.69, 4283750.12, ["Roth conversion"]],
+        [2059, 69, 0, 4145.99, 8065.43, 38658.13, 0, 0, 81957.16, 43146.82, 0, 144270.86, 4489468.92, ["Roth conversion"]],
+        [2060, 70, 0, 4145.99, 7857.28, 39758.8, 0, 0, 84415.87, 44950.41, 0, 193231.14, 4705692.22, ["Roth conversion"]],
+        [2061, 71, 0, 4145.99, 7631.63, 40903.74, 0, 0, 86948.35, 46808.11, 0, 245841.62, 4932963.62, ["Roth conversion"]],
+        [2062, 72, 0, 4145.99, 7387.68, 42094.56, 0, 0, 89556.8, 48721.54, 0, 302332.99, 5171854.74, ["Roth conversion"]],
+        [2063, 73, 0, 4145.99, 7124.59, 43332.93, 0, 0, 92243.5, 50692.38, 0, 362949.22, 5422966.66, ["Roth conversion"]],
+        [2064, 74, 0, 4145.99, 6841.48, 44620.58, 0, 0, 95010.81, 52722.35, 0, 427948.29, 5686931.44, ["Roth conversion"]],
+        [2065, 75, 21183.93, 40963.45, 213779.8, 130279.4, 15633.53, 0, 97861.13, 83181.96, 0.15, 586139.07, 5925755.33, ["RMD", "Roth conversion"]],
+        [2066, 76, 21526.24, 78956.93, 217749.8, 136631.18, 16467.24, 0, 100796.97, 85677.42, 0.15, 758908.76, 6175627.77, ["RMD", "Roth conversion"]],
+        [2067, 77, 21703.24, 118167.22, 220375.7, 144636.7, 17507.05, 0, 103820.88, 88247.75, 0.15, 948722.73, 6437082.3, ["RMD", "Roth conversion"]],
+        [2068, 78, 21928.65, 158635.49, 223439.58, 152523.2, 18539.62, 0, 106935.5, 90895.18, 0.15, 1156308.23, 6710679.85, ["RMD", "Roth conversion"]],
+        [2069, 79, 22078.53, 200405.94, 225909.64, 161332.02, 19691.92, 0, 110143.57, 93622.03, 0.15, 1383522.26, 6997007.27, ["RMD", "Roth conversion"]],
+        [2070, 80, 22135.83, 243525.65000000002, 227644.77, 171214.14, 20983.88, 0, 113447.88, 96430.7, 0.15, 1632473.22, 7296678.91, ["RMD", "Roth conversion"]],
+        [2071, 81, 21938.54, 288048.96, 227296.07, 183528.61, 22584.77, 0, 116851.31, 99323.61, 0.15, 1906801.92, 7610333.36, ["RMD", "Roth conversion"]],
+        [2072, 82, 21737.42, 334027.25, 226954.32, 196195.1, 24240.87, 0, 120356.85, 102303.32, 0.15, 2208146.87, 7938645.53, ["RMD", "Roth conversion"]],
+        [2073, 83, 21214.47, 381525.03, 223970.67, 211873.22, 26283.31, 0, 123967.56, 105372.43, 0.15, 2541021.09, 8282311.54, ["RMD", "Roth conversion"]],
+        [2074, 84, 20631.4, 430602.42000000004, 220527.31, 228391.91, 28445.99, 0, 127686.58, 108533.59, 0.15, 2907883.65, 8642068.25, ["RMD", "Roth conversion"]],
+        [2075, 85, 19633.69, 481338.20000000007, 213671.03, 248715.77, 31102.09, 0, 131517.18, 111789.6, 0.15, 3314429.39, 9018671.15, ["RMD", "Roth conversion"]],
+        [2076, 86, 18319.55, 533814.5900000001, 204221.53, 272036.86, 34156.84, 0, 135462.7, 115143.3, 0.15, 3765789.56, 9412911.32, ["RMD", "Roth conversion"]],
+        [2077, 87, 16621.55, 588124.6500000001, 191618.35, 298927.8, 37688.51, 0, 139526.58, 118597.59, 0.15, 4267953.23, 9825609.5, ["RMD", "Roth conversion"]],
+        [2078, 88, 14302.12, 644384.5900000001, 173882.92, 331379.62, 41957.82, 0, 143712.37, 122155.51, 0.15, 4829299.49, 10257604.68, ["RMD", "Roth conversion"]],
+        [2079, 89, 11627.79, 702708.0700000001, 152773.66, 367646.75, 46695.69, 0, 148023.75, 125820.19, 0.15, 5456793.55, 10709782.08, ["RMD", "Roth conversion"]],
+        [2080, 90, 8723.54, 763214.68, 124826.05, 411206.97, 51783.07, 0, 152464.46, 129594.79, 0.15, 6161400.55, 11183066.62, ["RMD", "Roth conversion"]],
         ],
       );
     } finally {

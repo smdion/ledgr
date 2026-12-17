@@ -10,11 +10,13 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
+  seedActiveContributions,
   seedContributionProfile,
   seedFirstProfileWithRaise,
   seedPerformanceAccount,
   seedStandardDataset,
 } from "./setup";
+import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -389,6 +391,14 @@ describe("projection router — computeProjection", () => {
       (
         await caller.projection.computeProjection(input)
       ).result!.projectionByYear.at(-1)!.retirementBalance;
+    // A 0% Changes by year row moves the result only when the 401k saves.
+    const activeKey = eq(schema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID);
+    const priorActive = db
+      .select()
+      .from(schema.appSettings)
+      .where(activeKey)
+      .get();
+    seedActiveContributions(db, "20");
     const before = await endOf({});
     const year = new Date().getFullYear() + 2;
     const saved = [{ year, contributionRate: 0 }];
@@ -409,6 +419,8 @@ describe("projection router — computeProjection", () => {
         overrideType: "accumulation",
         overrides: [],
       });
+      db.delete(schema.appSettings).where(activeKey).run();
+      if (priorActive) db.insert(schema.appSettings).values(priorActive).run();
     }
   });
 

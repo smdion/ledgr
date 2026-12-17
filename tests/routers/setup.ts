@@ -29,6 +29,7 @@ import {
 } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
@@ -765,6 +766,37 @@ export function seedContributionProfile(
     .returning({ id: sqliteSchema.contributionProfiles.id })
     .get();
   return result.id;
+}
+
+/** Make an active Contribution Profile that saves `percent` of salary into
+ *  each contribution account seeded so far. Without one, nothing is saved. */
+export function seedActiveContributions(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  percent: string,
+): number {
+  const accounts = db.select().from(sqliteSchema.contributionAccounts).all();
+  const profileId = seedContributionProfile(db, {
+    name: `Saves ${percent}%`,
+    contributionActiveFields: {
+      contributionAccounts: Object.fromEntries(
+        accounts.map((a) => [
+          String(a.id),
+          {
+            contributionMethod: "percent_of_salary",
+            contributionValue: percent,
+          },
+        ]),
+      ),
+    },
+  });
+  db.insert(sqliteSchema.appSettings)
+    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: String(profileId) })
+    .onConflictDoUpdate({
+      target: sqliteSchema.appSettings.key,
+      set: { value: String(profileId) },
+    })
+    .run();
+  return profileId;
 }
 
 /**

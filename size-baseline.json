@@ -426,12 +426,12 @@
     "src/server/services/profiles/salary-profile.ts": 161,
     "src/server/services/projection/coast-fire.ts": 250,
     "src/server/services/projection/engine-payload/age-steps.ts": 94,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 746,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 736,
     "src/server/services/projection/engine-payload/load.ts": 127,
     "src/server/services/projection/engine-payload/profile-switches.ts": 356,
     "src/server/services/projection/projection-cache.ts": 183,
     "src/server/services/projection/relocation-analysis.ts": 350,
-    "src/server/services/projection/relocation-projection.ts": 356,
+    "src/server/services/projection/relocation-projection.ts": 346,
     "src/server/services/projection/strategy-analysis.ts": 562,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 21,
@@ -1024,7 +1024,7 @@
       "computeCoastFireSimulation": 198
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 667
+      "buildEnginePayload": 658
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 276
@@ -1033,7 +1033,7 @@
       "computeRelocationAnalysis": 278
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 325
+      "computeRelocationFiProjection": 315
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 308,

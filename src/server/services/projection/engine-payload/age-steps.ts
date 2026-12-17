@@ -52,8 +52,7 @@ export function profileSwitchFrom(
     profileContribCtx,
   );
 
-  // Compute per-profile contribution rate ceiling (retirement
-  // contributions only — see retirementContributions)
+  // The profile's rate ceiling, on retirement contributions only.
   const switchedTotalComp = sumBy(resolved.jobSalaries, (js) => js.totalComp);
   const switchedContribRate = safeDivide(
     retirementContributions(data.contributionSpecs),
@@ -83,12 +82,13 @@ export function profileSwitchFrom(
   };
 }
 
-/** A profile's age steps as of `year`: the latest step by then, moved to
- *  start at `year` (undefined before the first). */
+/** A profile's age step as of `year`: the latest step by then, moved to
+ *  start at `year`. Step 0 is the projection's first year, so none before it. */
 export function ageStepAt(
   steps: readonly ProfileSwitch[],
   year: number,
-): ProfileSwitch | undefined {
+): ProfileSwitch {
   const step = steps.filter((s) => s.year <= year).at(-1);
-  return step ? { ...step, year } : undefined;
+  if (!step) throw new Error(`No age step by ${year}`);
+  return { ...step, year };
 }

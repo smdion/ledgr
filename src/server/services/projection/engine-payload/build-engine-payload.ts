@@ -49,14 +49,13 @@ import {
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
 import { sumBy, safeDivide } from "@/lib/utils/math";
-import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
 import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
 import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import { buildProfileSwitches, loadSwitchProfiles } from "./profile-switches";
-import { capAgeSteps, profileSwitchFrom } from "./age-steps";
+import { ageStepAt, capAgeSteps, profileSwitchFrom } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
@@ -448,8 +447,8 @@ export async function buildEnginePayload(
       capHousehold,
       lastAccumulationYear,
     });
-  // The active profile capped at each later year's ages until the first switch:
-  // a year whose ages cap it differently (50, 60–63, 64) switches to it then.
+  // The active profile capped at each year's ages until the first switch: step 0
+  // is year 0; a later year whose ages cap it differently (50, 60–63, 64) switches.
   const firstContribSwitchYear = Math.min(
     ...profileSwitchOverrides
       .filter(
@@ -464,17 +463,15 @@ export async function buildEnginePayload(
     { ...capHousehold, activeJobs, jobSalaries },
     currentYear,
     Math.min(firstContribSwitchYear - 1, lastAccumulationYear),
-  )
-    .slice(1)
-    .map((step) =>
-      profileSwitchFrom(
-        step.year,
-        step.capped.map(toContribDataRow),
-        { activeJobs: contribDataJobs, jobSalaries },
-        profileContribCtx,
-      ),
-    );
-  profileSwitches.push(...activeAgeSteps);
+  ).map((step) =>
+    profileSwitchFrom(
+      step.year,
+      step.capped.map(toContribDataRow),
+      { activeJobs: contribDataJobs, jobSalaries },
+      profileContribCtx,
+    ),
+  );
+  profileSwitches.push(...activeAgeSteps.slice(1));
   profileSwitches.sort((a, b) => a.year - b.year);
   addAccountNotes(unlinkedSpecsNote(contributionSpecs, profileSwitches));
   // A switch row's salary goes after the plain rows, so it wins a year both set.
@@ -516,16 +513,9 @@ export async function buildEnginePayload(
   };
   const realSplits = splitsOf(contribByCategory);
 
-  // As for a profile switch's rate: contributing, but not to retirement money,
-  // is a 0% retirement rate (the fallback would invent 25% of salary); only
-  // missing data falls back.
+  // Year 0's retirement rate is its age step's, a profile switch's rule.
   const derivedAccumulationDefaults = {
-    contributionRate:
-      displayContribRate > 0
-        ? displayContribRate
-        : contributionSpecs.length > 0 && totalCompensation > 0
-          ? 0
-          : FALLBACK_CONTRIBUTION_RATE,
+    contributionRate: ageStepAt(activeAgeSteps, currentYear).contributionRate,
     routingMode: "waterfall" as const,
     accountOrder: getDefaultAccumulationOrder(),
     accountSplits: realSplits.accountSplits,

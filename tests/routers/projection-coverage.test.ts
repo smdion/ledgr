@@ -22,6 +22,7 @@ import {
   seedPerformanceAccount,
   seedSnapshot,
   seedContributionProfile,
+  seedActiveContributions,
   seedJob,
   seedFirstProfileWithRaise,
   seedAppSetting,
@@ -524,6 +525,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
+      seedActiveContributions(db, "20");
 
       const base = await projectionRows(caller);
       const capped = await projectionRows(caller, {
@@ -537,9 +539,8 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         ],
       });
 
-      // The fixture saves ~25% of pay (401k + savings goal); contributionRate
-      // is the total-savings ceiling, so 15% from 2030 saves less — and
-      // leaves earlier years alone.
+      // The 401k saves 20% of pay; contributionRate is the retirement-savings
+      // ceiling, so 15% from 2030 saves less, and leaves earlier years alone.
       const at = (rows: typeof base, year: number) =>
         rows.find((r) => r.year === year)!.allAccountsBalance;
       expect(at(capped, 2029)).toBe(at(base, 2029));
@@ -1530,6 +1531,7 @@ describe("projection router — computeStrategyComparison", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
+      seedActiveContributions(db, "20");
       // endRetirementBalance comes from the deterministic projection: no
       // simulation needs to run.
       clearSimulationPresets(db);

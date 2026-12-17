@@ -182,19 +182,9 @@ export async function computeRelocationFiProjection(
         ...(currentBase.profileSwitches ?? []).filter(
           (ps) => ps.year < moveYear,
         ),
-        // The relocation profile as capped by the move year's ages
-        // (its latest age step by then), else as capped today.
-        ageStepAt(relocPayload.activeAgeSteps, moveYear) ?? {
-          year: moveYear,
-          contributionSpecs: relocBase.contributionSpecs,
-          employerMatchRateByCategory: relocBase.employerMatchRateByCategory,
-          // Never borrow the current profile's amounts: they also feed
-          // brokerage intentional-contribution detection every year.
-          baseYearContributions: relocBase.baseYearContributions,
-          baseYearEmployerMatch: relocBase.baseYearEmployerMatch,
-          employerMatchByParentCat: relocBase.employerMatchByParentCat,
-          contributionRate: relocBase.accumulationDefaults.contributionRate,
-        },
+        // The relocation profile as capped by the move year's ages (its latest
+        // age step by then), never the current profile's amounts.
+        ageStepAt(relocPayload.activeAgeSteps, moveYear),
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
       decumulationAnnualExpenses: isWorkingYear(currentBase, moveYear)

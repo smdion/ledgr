@@ -15,6 +15,7 @@ import {
   seedBudgetProfile,
   seedBudgetItem,
   seedContributionProfile,
+  seedActiveContributions,
   seedFirstProfileWithRaise,
   seedPerformanceAccount,
   adminSession,
@@ -454,6 +455,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     try {
       const { currentProfileId, relocProfileId } =
         await seedRelocationDataset(db);
+      seedActiveContributions(db, "20");
       const nextYear = new Date().getFullYear() + 2;
 
       const result = await caller.projection.computeRelocationFiProjection({
@@ -1289,9 +1291,9 @@ describe("projection.relocation — move-year handoff", () => {
   };
 
   describe("a move in the projection's first year has one verdict", () => {
-    // The Retirement budget (today's Budget) holds a line linked to a Portfolio brokerage: the
-    // relocation's Contribution Profile saves $12,000 a year there, the current one $0, so each
-    // scenario retires on its own amount. The relocation fails now; a move in year 0 is that run.
+    // The Retirement budget holds a line linked to a Portfolio brokerage: the relocation's profile
+    // saves $12,000 a year there and 0% to the 401k, the current one $0 and 20%. Each scenario
+    // retires on its own amount. The relocation fails now; a move in year 0 is that run.
     async function query(
       moveYear: (plain: {
         baseYear: number;
@@ -1305,6 +1307,11 @@ describe("projection.relocation — move-year handoff", () => {
         const { currentProfileId, relocProfileId } =
           await seedRelocationDataset(db);
         const [person] = db.select().from(schema.people).all();
+        // The dataset's 401k: pay with no retirement contribution saves 0%.
+        const [retirement401k] = db
+          .select()
+          .from(schema.contributionAccounts)
+          .all();
         const account = db
           .insert(schema.contributionAccounts)
           .values({
@@ -1333,11 +1340,15 @@ describe("projection.relocation — move-year handoff", () => {
           amounts: [0],
           contributionAccountId: account.id,
         });
-        const savingYearly = (value: string) =>
+        const savingYearly = (value: string, retirementPercent: string) =>
           seedContributionProfile(db, {
             name: `Saves ${value}`,
             contributionActiveFields: {
               contributionAccounts: {
+                [String(retirement401k!.id)]: {
+                  contributionMethod: "percent_of_salary",
+                  contributionValue: retirementPercent,
+                },
                 [String(account.id)]: {
                   contributionMethod: "fixed_annual",
                   contributionValue: value,
@@ -1348,9 +1359,9 @@ describe("projection.relocation — move-year handoff", () => {
         const scenarios = {
           ...baseInput,
           currentProfileId,
-          currentContributionProfileId: savingYearly("0"),
+          currentContributionProfileId: savingYearly("0", "20"),
           relocationProfileId: relocProfileId,
-          relocationContributionProfileId: savingYearly("12000"),
+          relocationContributionProfileId: savingYearly("12000", "0"),
         };
         const plain = await caller.projection.computeRelocationFiProjection({
           ...scenarios,
