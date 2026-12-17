@@ -13,7 +13,7 @@ export function growthModelNote(kind: string, value?: string): string {
     case "centrePreset":
       return "Your Simulation now grows at your growth rates, like the year-by-year projection. To grow from the glide path instead, choose it under Growth below.";
     case "ratesFilled":
-      return "Your growth rate table was empty, so your profiles grow at Ledgr's shipped rates. See them in Settings → Reference Data.";
+      return "Your growth rate table was empty, so your profiles grow at Ledgr's default rates (the Money Guy rule). See them in Settings → Reference Data.";
     default:
       return `A note this version of Ledgr can't read (${kind}).`;
   }

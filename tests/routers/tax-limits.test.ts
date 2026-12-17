@@ -772,7 +772,7 @@ describe("settings.contributionLimits — provenance", () => {
       const row = await ira2026(caller);
       await expect(
         caller.settings.contributionLimits.delete({ id: row.id }),
-      ).rejects.toThrow(/Reset to shipped/);
+      ).rejects.toThrow(/Reset to default/);
       const own = await caller.settings.contributionLimits.create({
         taxYear: 2099,
         limitType: "ira_limit",

@@ -83,7 +83,7 @@ function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
       `The plan's fixed growth rate at age ${above.age} is ` +
       `${formatPercent(above.rate, 1)} a year. That is above the ` +
       `${formatPercent(above.shipped, 1)} that ${above.sourceName}, ` +
-      `Ledgr's shipped growth rates, uses at that age. See the ` +
+      `Ledgr's default growth rates, uses at that age. See the ` +
       `${STRESS_SCENARIO_LABELS.weak} row to see how the projection holds ` +
       `up if growth is lower.`,
   };

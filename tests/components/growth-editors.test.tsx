@@ -109,9 +109,13 @@ describe("GlidePathMixEditor", () => {
         pending={false}
       />,
     );
-    fireEvent.click(screen.getByText("Reset to shipped"));
+    fireEvent.click(screen.getByText("Reset to default"));
     expect(onReset).not.toHaveBeenCalled();
-    expect(screen.getByText(/for 2 profiles/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Put Moderate glide path back to Ledgr's default for 2 profiles?",
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByText("Confirm"));
     expect(onReset).toHaveBeenCalledOnce();
   });
@@ -129,9 +133,9 @@ describe("GlidePathMixEditor", () => {
     const { rerender } = render(
       <GlidePathMixEditor {...props} pending={false} />,
     );
-    expect(screen.queryByText("Reset to shipped")).toBeNull();
+    expect(screen.queryByText("Reset to default")).toBeNull();
     rerender(<GlidePathMixEditor {...props} usedBy={1} pending={false} />);
-    fireEvent.click(screen.getByText("Reset to shipped"));
+    fireEvent.click(screen.getByText("Reset to default"));
     rerender(<GlidePathMixEditor {...props} usedBy={1} pending />);
     expect(screen.getByText("Confirm").closest("button")).toBeDisabled();
   });
@@ -181,7 +185,7 @@ describe("GrowthRatesSettings", () => {
     ).toBeTruthy();
     expect(screen.getByText(/retiring at 22/)).toBeTruthy();
     expect(screen.getByText("Used by 2 profiles")).toBeTruthy();
-    expect(screen.queryByText("Reset to shipped")).toBeNull();
+    expect(screen.queryByText("Use Money Guy rule")).toBeNull();
     expect(screen.getByText("0–20")).toBeTruthy();
     expect(screen.getByText("22+")).toBeTruthy();
   });
@@ -229,7 +233,7 @@ describe("GrowthRatesSettings", () => {
     ]);
   });
 
-  it("a typed table offers Reset to shipped; the last row can't be deleted", () => {
+  it("a typed table offers Use Money Guy rule; the last row can't be deleted", () => {
     const { onReset } = renderWith({
       ...onRule,
       source: "table",
@@ -237,7 +241,12 @@ describe("GrowthRatesSettings", () => {
     });
     expect(screen.getByText(/A typed table, for every profile/)).toBeTruthy();
     expect(screen.queryByText("Delete")).toBeNull();
-    fireEvent.click(screen.getByText("Reset to shipped"));
+    fireEvent.click(screen.getByText("Use Money Guy rule"));
+    expect(
+      screen.getByText(
+        "Put the growth rates back to the Money Guy rule for 2 profiles?",
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByText("Confirm"));
     expect(onReset).toHaveBeenCalled();
   });
@@ -246,7 +255,7 @@ describe("GrowthRatesSettings", () => {
     renderWith({ ...onRule, source: "table" }, false);
     expect(screen.queryByText("+ Age")).toBeNull();
     expect(screen.queryByText("Delete")).toBeNull();
-    expect(screen.queryByText("Reset to shipped")).toBeNull();
+    expect(screen.queryByText("Use Money Guy rule")).toBeNull();
     expect(screen.queryByLabelText(/Growth rate from age/)).toBeNull();
   });
 

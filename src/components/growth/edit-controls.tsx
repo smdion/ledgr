@@ -64,16 +64,20 @@ export function EditBar({
   );
 }
 
-/** "Reset to shipped", asking first and naming how many profiles it reaches. Confirm waits
- *  while a save is pending. */
+/** A reset to Ledgr's default (`to` names it), asking first and naming how many profiles it
+ *  reaches. Confirm waits while a save is pending. */
 export function ResetToShipped({
   what,
+  label,
+  to,
   usedBy,
   disabled,
   pending,
   onReset,
 }: {
   what: string;
+  label: string;
+  to: string;
   usedBy: number;
   disabled: boolean;
   pending: boolean;
@@ -86,16 +90,16 @@ export function ResetToShipped({
         variant="ghost"
         size="sm"
         disabled={disabled}
-        aria-label={`Reset ${what} to shipped`}
+        aria-label={`Put ${what} back to ${to}`}
         onClick={() => setAsking(true)}
       >
-        Reset to shipped
+        {label}
       </Button>
     );
   return (
     <span className="flex items-center gap-2">
       <span className="text-caption text-muted">
-        Reset {what} to the shipped version for {profileCount(usedBy)}?
+        Put {what} back to {to} for {profileCount(usedBy)}?
       </span>
       <Button
         variant="ghost"

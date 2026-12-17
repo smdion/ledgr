@@ -205,7 +205,7 @@ export function resetSystemGlidePath(
     if (shipped.refused.length > 0)
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: `The shipped glide path uses ${shipped.refused.join(", ")}, which no longer exists or is turned off.`,
+        message: `Ledgr's default glide path uses ${shipped.refused.join(", ")}, which no longer exists or is turned off.`,
       });
     await assertActiveClasses(tx, shipped.rows);
     return shipped.rows;

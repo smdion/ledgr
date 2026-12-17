@@ -55,7 +55,7 @@
       {
         "id": "TAX-06",
         "section": "Tax",
-        "computes": "Shipped withholding tables, each status and year, derived from the year's rate tables and standard deduction",
+        "computes": "Ledgr's withholding tables, each status and year, derived from the year's rate tables and standard deduction",
         "authority": "Pub 15-T (2024, 2025, 2026; 2027 early-release draft) § 1 and Worksheet 1A line 1g; Rev. Proc. 2023-34, 2024-40, 2025-32, 2026-35",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
@@ -172,7 +172,7 @@
       {
         "id": "TAX-19",
         "section": "Tax",
-        "computes": "Shipped long-term gains thresholds",
+        "computes": "Ledgr's long-term gains thresholds",
         "authority": "Rev. Proc. 2024-40 (2025), Rev. Proc. 2025-32 (2026), Rev. Proc. 2026-35 § 3.03 (2027)",
         "status": "Verified",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
@@ -280,7 +280,7 @@
       {
         "id": "TAX-31",
         "section": "Tax",
-        "computes": "Whether the shipped tax data is current",
+        "computes": "Whether Ledgr's tax data is current",
         "authority": "Ledgr's own rule: IRS publication calendar",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
@@ -604,7 +604,7 @@
       {
         "id": "LIM-02",
         "section": "Limits",
-        "computes": "Shipped limits",
+        "computes": "Ledgr's limits",
         "authority": "Notice 2026-66; Rev. Proc. 2026-24 (HSA, 2027); the 2025 and 2026 notices",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
@@ -982,7 +982,7 @@
       {
         "id": "RET-15",
         "section": "Retirement rules",
-        "computes": "Shipped IRMAA thresholds",
+        "computes": "Ledgr's IRMAA thresholds",
         "authority": "CMS Parts B and D notices (2026, 2027)",
         "status": "Verified",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
@@ -1928,10 +1928,10 @@
         "id": "SIM-20",
         "section": "Simulation",
         "computes": "Stress scenarios, and the rosy-assumptions flag",
-        "authority": "Ledgr's own rule. The flag's growth line is the shipped rule's line for the plan's retirement age (SIM-34): Money Guy's Wealth Multiplier, 10% a year to age 20, sliding evenly to 5.5% at the retirement age",
-        "status": "Ledgr's own rule; the shipped rates as published",
+        "authority": "Ledgr's own rule. The flag's growth line is the Money Guy rule's line for the plan's retirement age (SIM-34): Money Guy's Wealth Multiplier, 10% a year to age 20, sliding evenly to 5.5% at the retirement age",
+        "status": "Ledgr's own rule; the default rates as published",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "Each stress row moves every rate in the plan's return table by 2 points, down (Weak markets) or up (Strong markets), at every age. Weak markets is not limited at zero, so a low band can go negative. Inflation, pay and the withdrawal strategy stay the plan's. The flag judges the fixed growth rate in effect at each plan age, from today's age to the plan's end age, against the shipped rate in effect at that age, both at the table's 6 decimals. It names the first age above. Only a typed table is judged: a profile on the rule never flags, and a typed rate above the rule's line does. Growth from the glide path is not judged: the shipped rates describe no mix. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation. Each scenario's nest egg is the Retirement page's fixed-return figure at retirement, in today's dollars at the plan's inflation. The \"Your projection\" row is the same run on the same input with no rate moved. It equals the nest egg reading's fixed-return figure at retirement, so the plan and its stress rows share one retirement age and one inflation."
+        "gaps": "Each stress row moves every rate in the plan's return table by 2 points, down (Weak markets) or up (Strong markets), at every age. Weak markets is not limited at zero, so a low band can go negative. Inflation, pay and the withdrawal strategy stay the plan's. The flag judges the fixed growth rate in effect at each plan age, from today's age to the plan's end age, against the default rate in effect at that age, both at the table's 6 decimals. It names the first age above. Only a typed table is judged: a profile on the rule never flags, and a typed rate above the rule's line does. Growth from the glide path is not judged: the default rates describe no mix. Salary growth is judged on its nominal value (above 4%), while the scenarios state it after inflation. Each scenario's nest egg is the Retirement page's fixed-return figure at retirement, in today's dollars at the plan's inflation. The \"Your projection\" row is the same run on the same input with no rate moved. It equals the nest egg reading's fixed-return figure at retirement, so the plan and its stress rows share one retirement age and one inflation."
       },
       {
         "id": "SIM-21",
@@ -2053,11 +2053,11 @@
       {
         "id": "SIM-34",
         "section": "Simulation",
-        "computes": "The shipped growth rule: the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
+        "computes": "Ledgr's default growth rule (the Money Guy rule): the fixed rate a profile grows at while the household's return table is empty, 10% a year to age 20, sliding evenly to 5.5% at the plan's retirement age, and 5.5% after",
         "authority": "Money Guy, Wealth Multiplier, with the end age moved to the plan's retirement age (owner, 12-16)",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals"
+        "gaps": "The retirement age is the plan's: the primary person's age in the year the last earner retires, not each person's own setting. A plan retiring at or before 20 reads 10% below its retirement age and 5.5% from it. Each rate is rounded to the table's 6 decimals. The Strategy analysis's \"retire later\" lever draws the line at its later age: the lever's success rate and its fixed-return line both read that line. A typed table and growth from the glide path keep their rates"
       },
       {
         "id": "HH-01",

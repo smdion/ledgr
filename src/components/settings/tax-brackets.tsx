@@ -202,9 +202,9 @@ export function TaxBracketsSettings({ year }: { year: number }) {
                               await resetMutation.mutateAsync({ id: tb.id });
                         }}
                         className="text-caption ml-2 font-normal text-blue-600 hover:underline"
-                        title="You changed these tables — put back the ones Ledgr ships"
+                        title="You changed these tables — put back Ledgr's default"
                       >
-                        Reset to shipped
+                        Reset to default
                       </button>
                     )}
                 </h3>

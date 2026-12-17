@@ -148,7 +148,7 @@ describe("detectRosyAssumptions", () => {
     expect(flag?.message).toContain("7.0%");
     expect(flag?.message).toContain("6.9%");
     expect(flag?.message).toContain("A Published Table");
-    expect(flag?.message).toContain("shipped growth rates");
+    expect(flag?.message).toContain("Ledgr's default growth rates");
   });
 
   it("flags inflation < 2.5%", () => {

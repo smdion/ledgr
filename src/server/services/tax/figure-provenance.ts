@@ -163,7 +163,7 @@ export async function refuseShippedDelete(
     throw new TRPCError({
       code: "BAD_REQUEST",
       message:
-        "Ledgr ships this figure — use Reset to shipped instead of deleting it.",
+        "This is one of Ledgr's figures — use Reset to default instead of deleting it.",
     });
 }
 

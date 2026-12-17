@@ -142,6 +142,8 @@ export function GrowthRatesSettings({
         <div className="mt-2">
           <ResetToShipped
             what="the growth rates"
+            label="Use Money Guy rule"
+            to="the Money Guy rule"
             usedBy={rates.usedBy}
             disabled={pending}
             pending={pending}
@@ -174,8 +176,8 @@ function SourceLine({
   if (rates.source === "table")
     return (
       <p className="text-muted mb-3 text-xs">
-        A typed table, for every profile on Fixed rates. Reset to shipped goes
-        back to {source}, sliding to{" "}
+        A typed table, for every profile on Fixed rates. Use Money Guy rule goes
+        back to the {source} rule, sliding to{" "}
         {formatPercent(Number(rates.rule.endRate), 1)} at each profile&apos;s
         retirement age.
       </p>

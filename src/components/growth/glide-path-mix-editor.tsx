@@ -20,7 +20,7 @@ export type GlidePathMixEditorProps = {
   editable: boolean;
   /** Profiles that read this mix, for a system glide path. */
   usedBy?: number;
-  /** Where "Reset to shipped" goes; absent for a profile's own Custom. */
+  /** Where "Reset to default" goes; absent for a profile's own Custom. */
   onReset?: () => void;
   isShipped?: boolean;
   /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
@@ -161,6 +161,8 @@ export function GlidePathMixEditor({
         <div className="mt-1">
           <ResetToShipped
             what={title}
+            label="Reset to default"
+            to="Ledgr's default"
             usedBy={usedBy}
             disabled={(isShipped ?? false) || pending}
             pending={pending}
