@@ -3120,7 +3120,7 @@
       "count": 7
     }
   },
-  "src/lib/config/milestones.ts": {
+  "src/lib/config/milestone-definitions.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }

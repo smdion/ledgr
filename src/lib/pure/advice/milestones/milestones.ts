@@ -1,7 +1,7 @@
 /**
  * Milestones: the one place financial rules and milestones are judged (`evaluateMilestones()`),
- * for every surface. Pure: callers pass the household's figures; thresholds and wording are in
- * `lib/config/milestones.ts`. Reached dates from yearly history, expected from the projection.
+ * for every surface. Pure, on the household's figures; thresholds in `lib/config/milestones.ts`,
+ * wording in `milestone-definitions.ts`. Reached dates from history, expected from the projection.
  */
 import {
   FIDELITY_CHECKPOINTS,

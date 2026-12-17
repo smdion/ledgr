@@ -5,14 +5,16 @@
  */
 import {
   CHECKPOINT_START_AGE,
-  MILESTONE_BY_ID,
   MONEY_GUY_NAPKIN_RETURN,
   MONEY_GUY_SAVINGS_RATE,
-  type BuiltInMilestoneId,
   type CheckpointSource,
   type IncomeCheckpoint,
   type MilestoneDefinition,
 } from "@/lib/config/milestones";
+import {
+  MILESTONE_BY_ID,
+  type BuiltInMilestoneId,
+} from "@/lib/config/milestone-definitions";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";

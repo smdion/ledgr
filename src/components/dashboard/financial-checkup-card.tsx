@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { formatSavingsRate } from "@/lib/utils/format";
-import { CHECKUP_MILESTONES } from "@/lib/config/milestones";
+import { CHECKUP_MILESTONES } from "@/lib/config/milestone-definitions";
 import { type MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";

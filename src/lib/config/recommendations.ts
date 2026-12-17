@@ -1,7 +1,7 @@
 /** Which judged results become a "to do" and where they sit on the Recommendations page.
  *  Urgency comes from the result (alert → now, behind → soon); order within an area follows
  *  this list after urgency and dollars. */
-import type { BuiltInMilestoneId } from "@/lib/config/milestones";
+import type { BuiltInMilestoneId } from "@/lib/config/milestone-definitions";
 
 export type RecommendationArea =
   "paycheck" | "moneyMoves" | "safety" | "home" | "investing" | "plan" | "data";
