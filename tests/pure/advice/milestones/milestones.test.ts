@@ -1211,6 +1211,7 @@ describe("input builders", () => {
     const people = [
       {
         name: "Pat",
+        spouse: true,
         accountTypes: [
           acct("401k", 10_000, 23_500),
           acct("403b", 5_000, 23_500),
@@ -1306,7 +1307,13 @@ describe("input builders", () => {
     // With a per-person HSA alongside, they share the one household limit.
     expect(
       milestoneLimits(
-        [{ name: "Pat", accountTypes: [acct("hsa", 1_000, 8_750)] }],
+        [
+          {
+            name: "Pat",
+            spouse: true,
+            accountTypes: [acct("hsa", 1_000, 8_750)],
+          },
+        ],
         [acct("hsa", 7_000, 8_750, 7_000, "family")],
         "MFJ",
       ),
@@ -1327,8 +1334,8 @@ describe("input builders", () => {
       hsaCoverageType,
     });
     const people = [
-      { name: "Pat", accountTypes: [hsa(4_400, "self_only")] },
-      { name: "Sam", accountTypes: [hsa(2_000, "self_only")] },
+      { name: "Pat", spouse: true, accountTypes: [hsa(4_400, "self_only")] },
+      { name: "Sam", spouse: true, accountTypes: [hsa(2_000, "self_only")] },
     ];
     expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
       { owner: "Pat", contributed: 4_400, limit: 4_400 },
@@ -1339,6 +1346,7 @@ describe("input builders", () => {
       people[0]!,
       {
         name: "Sam",
+        spouse: true,
         accountTypes: [{ ...hsa(2_000, "family"), limit: 8_750 }],
       },
     ];
@@ -1347,6 +1355,47 @@ describe("input builders", () => {
     ]);
     // …but only for a married couple.
     expect(milestoneLimits(family, [], "Single")).toHaveLength(2);
+  });
+
+  it("only the return's spouses share a family HSA limit: another adult's HSA is their own", () => {
+    const hsa = (employeeContrib: number, cover: string, limit: number) => ({
+      categoryKey: "hsa",
+      accountType: "hsa",
+      parentCategory: "Retirement",
+      limit,
+      employeeContrib,
+      totalContrib: employeeContrib,
+      payrollDeductedContrib: 0,
+      bonusContrib: 0,
+      nonPayrollContrib: 0,
+      hsaCoverageType: cover,
+    });
+    const who = (
+      name: string,
+      account: ReturnType<typeof hsa>,
+      spouse = true,
+    ) => ({
+      name,
+      spouse,
+      accountTypes: [account],
+    });
+    const couple = [
+      who("Pat", hsa(4_000, "family", 8_750)),
+      who("Sam", hsa(3_000, "family", 8_750)),
+    ];
+    const parent = who("Lee", hsa(2_000, "self_only", 5_400), false);
+    expect(milestoneLimits([...couple, parent], [], "MFJ")).toMatchObject([
+      { owner: "Household", contributed: 7_000, limit: 8_750 },
+      { owner: "Lee", contributed: 2_000, limit: 5_400 },
+    ]);
+    // The parent's family coverage doesn't make the spouses share.
+    const selfOnly = [
+      who("Pat", hsa(3_000, "self_only", 4_400)),
+      who("Sam", hsa(3_000, "self_only", 4_400)),
+    ];
+    const familyParent = who("Lee", hsa(2_000, "family", 9_750), false);
+    const rows = milestoneLimits([...selfOnly, familyParent], [], "MFJ");
+    expect(rows).toHaveLength(3);
   });
 
   it("a limited account with no limit entered is not enough data, not dropped", () => {
@@ -1461,7 +1510,7 @@ describe("input builders", () => {
       contributions: {
         people: [
           {
-            person: { name: "Pat" },
+            person: { id: 1, name: "Pat" },
             result: {},
             totalCompensation: 100_000,
             salary: 100_000,
@@ -1586,7 +1635,7 @@ describe("input builders", () => {
       compensation: 100_000,
     };
     const earner = (name: string, result: object | null) => ({
-      person: { name },
+      person: { id: name === "Sam" ? 1 : 2, name },
       result,
       totalCompensation: result ? 100_000 : 0,
       salary: result ? 100_000 : 0,

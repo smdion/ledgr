@@ -262,7 +262,7 @@
     "src/lib/pure/contributions/cap-pass.ts": 186,
     "src/lib/pure/contributions/category-totals.ts": 149,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
-    "src/lib/pure/contributions/contribution-caps.ts": 517,
+    "src/lib/pure/contributions/contribution-caps.ts": 507,
     "src/lib/pure/contributions/contribution-caps.types.ts": 45,
     "src/lib/pure/contributions/contribution-order.ts": 83,
     "src/lib/pure/contributions/contribution-rows.ts": 105,
@@ -934,10 +934,10 @@
       "computeTaxBucketProjection": 180
     },
     "src/lib/pure/advice/milestones/input.ts": {
-      "buildMilestoneInput": 190
+      "buildMilestoneInput": 189
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
-      "capContributionsByLimitGroup": 194
+      "capContributionsByLimitGroup": 185
     },
     "src/lib/pure/contributions/profile-contrib-data.ts": {
       "buildProfileContribData": 216
@@ -991,7 +991,7 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 576,
+      "computeContributionSummary": 575,
       "computeContributionSummary.results.map()": 365
     },
     "src/server/services/demo/demo-seed.ts": {
@@ -1024,7 +1024,7 @@
       "computeCoastFireSimulation": 198
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 658
+      "buildEnginePayload": 657
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 276

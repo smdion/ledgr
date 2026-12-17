@@ -4,6 +4,7 @@
  */
 import { sumBy } from "@/lib/utils/math";
 import type { CapPerson, CapRow } from "./contribution-caps.types";
+import type { LimitCoverage } from "./limit-coverage";
 
 /** Every month of the year, as a covered-months mask. */
 export const WHOLE_YEAR = 0xfff;
@@ -21,16 +22,17 @@ function monthShare(mask: number): number {
 type Size = { base: number; catchup: number };
 
 /** A limit held to the months an HSA covers (IRC 223(b)(2)): the catch-up at the person's own
- *  months; the base at theirs, or on a shared family limit (223(b)(5)) at the months any spouse
- *  with HSA rows is covered (everyone's when only joint rows hold it). No coverage variant: as is. */
+ *  months; the base at theirs, or for a spouse on a shared family limit (223(b)(5)) at the months
+ *  any spouse with HSA rows is covered (both when neither has rows). No coverage variant: as is. */
 export function monthsFor(
-  coverageMatters: boolean,
-  sharedFamily: boolean,
+  coverage: Pick<LimitCoverage, "matters" | "sharedFamily" | "pooled">,
   people: readonly CapPerson[],
   byPerson: ReadonlyMap<number, unknown>,
 ) {
-  const family =
-    byPerson.size > 0 ? [...byPerson.keys()] : people.map((p) => p.id);
+  const { matters: coverageMatters, sharedFamily, pooled } = coverage;
+  const spouses = people.map((p) => p.id).filter(pooled);
+  const withRows = spouses.filter((id) => byPerson.has(id));
+  const family = withRows.length > 0 ? withRows : spouses;
   const mask = (id: number) =>
     people.find((p) => p.id === id)?.coveredMonths ?? WHOLE_YEAR;
   return <Unsized extends string>(
@@ -38,7 +40,7 @@ export function monthsFor(
     pid: number,
   ): Size | Unsized => {
     if (typeof size === "string" || !coverageMatters) return size;
-    const base = sharedFamily ? family : [pid];
+    const base = sharedFamily && pooled(pid) ? family : [pid];
     return {
       base: size.base * monthShare(base.reduce((m, id) => m | mask(id), 0)),
       catchup: size.catchup * monthShare(mask(pid)),

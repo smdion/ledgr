@@ -7,6 +7,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
+import { returnSpouses, type SpouseLink } from "@/lib/config/filing-status";
 import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -50,13 +51,14 @@ export type CoverageRow = Pick<
 
 /**
  * The coverage `accountType`'s limit group reads from `rows` (others are skipped): each person's
- * own, the joint rows', and whether spouses share one family limit. `limitFor` is the coverage a
- * person's limit is sized at; joint rows (null) are held to a household sum, Family only if shared.
+ * own, the joint rows', and whether `spouses` (returnSpouses) share one family limit. `limitFor` is
+ * the coverage a limit is sized at; joint rows (null) are held to a household sum, Family if shared.
  */
 export function limitCoverage(
   accountType: AccountCategory,
   filingStatus: string,
   rows: readonly CoverageRow[],
+  spouses: readonly number[],
 ) {
   const group = getLimitGroup(accountType);
   const matters =
@@ -73,24 +75,30 @@ export function limitCoverage(
     [...own].map(([pid, c]) => [pid, matters ? combinedCoverage(c) : null]),
   );
   const joint = matters ? combinedCoverage(jointRows) : null;
-  const sharedFamily = sharesHouseholdLimit(accountType, filingStatus, [
-    ...byPerson.values(),
-    joint,
-  ]);
+  const pooled = (personId: number | null) =>
+    personId === null || spouses.includes(personId);
+  const sharedFamily =
+    spouses.length === 2 &&
+    sharesHouseholdLimit(accountType, filingStatus, [
+      ...spouses.map((id) => byPerson.get(id) ?? null),
+      joint,
+    ]);
   const limitFor = (personId: number | null) =>
-    sharedFamily
+    sharedFamily && pooled(personId)
       ? HSA_FAMILY_COVERAGE
       : personId === null
         ? null
         : (byPerson.get(personId) ?? null);
-  return { matters, byPerson, joint, sharedFamily, limitFor };
+  return { matters, byPerson, joint, sharedFamily, pooled, limitFor };
 }
+export type LimitCoverage = ReturnType<typeof limitCoverage>;
 
-/** The cap pass's rows (spouses' included) and filing status, and whose limit is asked for (null:
+/** The cap pass's rows (everyone's), filing status and people, and whose limit is asked for (null:
  *  a joint row's). */
 export type CoverageHousehold = {
   rows: readonly CoverageRow[];
   filingStatus: CapContext["filingStatus"];
+  people: readonly SpouseLink[];
   personId: number | null;
 };
 
@@ -102,8 +110,9 @@ export function personLimitCoverage(
 ): string | null {
   const type = categoriesWithIrsLimit().find((c) => c === accountType);
   if (!type) return null;
-  const { rows, filingStatus, personId } = household;
-  return limitCoverage(type, filingStatus, rows).limitFor(personId);
+  const { rows, filingStatus, people, personId } = household;
+  const spouses = returnSpouses(filingStatus, people);
+  return limitCoverage(type, filingStatus, rows, spouses).limitFor(personId);
 }
 
 /** The household as the prior year's room reads it: the cap's rows with their stored prior-year
@@ -122,14 +131,17 @@ export type PriorYearHousehold = Omit<CoverageHousehold, "rows"> & {
 
 /** Others' prior-year money held against a person's prior-year limit: each other spouse's past
  *  their own catch-up under a family limit both share (the cap's othersShare, for that year).
- *  Null when a spouse's limit lacks a row it needs: the room is unknown. */
+ *  0 for anyone outside the return's spouses. Null when a spouse's limit lacks a row it needs. */
 export function othersPriorYear(
   accountType: string,
   household: PriorYearHousehold,
 ): number | null {
   const type = categoriesWithIrsLimit().find((c) => c === accountType);
-  const { rows, filingStatus, personId, priorYear } = household;
-  if (!type || !limitCoverage(type, filingStatus, rows).sharedFamily) return 0;
+  const { rows, filingStatus, people, personId, priorYear } = household;
+  const spouses = returnSpouses(filingStatus, people);
+  const coverage = type && limitCoverage(type, filingStatus, rows, spouses);
+  if (!coverage || !coverage.sharedFamily || !coverage.pooled(personId))
+    return 0;
   const keys = getAccountTypeConfig(type).irsLimitKeys;
   const base = keys
     ? priorYear.limits[irsLimitBaseKey(keys, HSA_FAMILY_COVERAGE)]
@@ -137,7 +149,7 @@ export function othersPriorYear(
   const group = getLimitGroup(type);
   let others = 0;
   for (const p of priorYear.people) {
-    if (p.id === personId) continue;
+    if (p.id === personId || !spouses.includes(p.id)) continue;
     const money = sumBy(
       rows.filter(
         (r) =>

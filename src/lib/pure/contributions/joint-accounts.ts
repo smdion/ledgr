@@ -34,9 +34,9 @@ export function jointAccountRows(
   householdAge: number,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
-  filingStatus: string,
+  cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
 ) {
-  const household = { rows: contributions, filingStatus };
+  const household = { ...cap, rows: contributions };
   for (const { row: c, annual, periodsPerYear } of jointRowAmounts(
     contributions,
     jobs,

@@ -1027,6 +1027,33 @@ function coupleHsa(
 const total = (xs: (number | null)[]) =>
   xs.reduce<number>((s, x) => s + (x ?? 0), 0);
 
+/**
+ * 2026 MFJ: spouses A and B (40, linked) and a parent (60) who files their own return, an HSA
+ * row each ([A, B, parent]); `months` = the spouses' covered months. Capped, as [A, B, parent].
+ */
+function householdHsa(
+  coverages: [string, string, string],
+  amounts: [number, number, number],
+  months?: number,
+): number[] {
+  const made = coverages.map((c, k) =>
+    row({
+      personId: k + 1,
+      accountType: "hsa",
+      hsaCoverageType: c,
+      employeeAnnual: amounts[k]!,
+    }),
+  );
+  const spouse = (id: number, spouseId: number) => ({
+    ...person(id, 2026, 40, 150_000),
+    spouseId,
+    coveredMonths: months,
+  });
+  const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
+  const capped = cap(2026, people, made, "MFJ");
+  return made.map((r) => capped.get(r.id)!.cappedAnnual);
+}
+
 describe("limits: HSA", () => {
   it("limits/C118 [LIM-08] self-only (2026, 54): 4,400", () => {
     // Rev. Proc. 2025-19 § 2.01(1): 4,400. Under 55, no catch-up.
@@ -1154,6 +1181,63 @@ describe("limits: HSA", () => {
       [{ coverage: FAMILY, amount: 20_000 }, null],
     );
     cents(a!, 8_750);
+  });
+
+  it("limits/HSp-a [LIM-08] a parent's HSA stays out of the spouses' family limit (2026 MFJ, spouses 40 family 8,000 each; parent 60 self-only 4,000): 8,750 + 4,000", () => {
+    // Only spouses share a family limit (223(b)(5)): A and B share 8,750;
+    // the parent keeps their own self-only 4,400 + 1,000 catch-up = 5,400.
+    const [a, b, parent] = householdHsa(
+      [FAMILY, FAMILY, SELF],
+      [8_000, 8_000, 4_000],
+    );
+    cents(
+      { spouses: a! + b!, parent: parent! },
+      { spouses: 8_750, parent: 4_000 },
+    );
+  });
+
+  it("limits/HSp-b [LIM-08] a parent's family coverage doesn't make the spouses share (2026 MFJ, spouses self-only 4,400 each; parent family 5,000): 4,400 / 4,400 / 5,000", () => {
+    // Neither spouse has family coverage: 4,400 each (223(b)(2)(A)). The
+    // parent's own family limit is 8,750 + 1,000 = 9,750.
+    const [a, b, parent] = householdHsa(
+      [SELF, SELF, FAMILY],
+      [4_400, 4_400, 5_000],
+    );
+    cents(
+      { a: a!, b: b!, parent: parent! },
+      { a: 4_400, b: 4_400, parent: 5_000 },
+    );
+  });
+
+  it("limits/HSp-c [LIM-08] the shared limit's months are the spouses' (2026 MFJ, spouses family Jan–Jun 8,000 each; parent self-only all year 1,000): 4,375 + 1,000", () => {
+    // 223(b)(2): 8,750 × 6/12 = 4,375 for the couple, whatever months the
+    // parent is covered.
+    const [a, b, parent] = householdHsa(
+      [FAMILY, FAMILY, SELF],
+      [8_000, 8_000, 1_000],
+      0x3f,
+    );
+    cents(
+      { spouses: a! + b!, parent: parent! },
+      { spouses: 4_375, parent: 1_000 },
+    );
+  });
+
+  it("limits/HSp-d [LIM-08] a joint family HSA row is the spouses' (2026 MFJ, spouses 40 with no own HSA; parent 60 with no HSA; joint 20,000): 8,750", () => {
+    // The joint row holds the spouses' shared family limit, 8,750
+    // (223(b)(5)); a parent with no HSA adds no room to it.
+    const joint = row({
+      personId: null,
+      accountType: "hsa",
+      hsaCoverageType: FAMILY,
+      employeeAnnual: 20_000,
+    });
+    const spouse = (id: number, spouseId: number) => ({
+      ...person(id, 2026, 40, 150_000),
+      spouseId,
+    });
+    const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
+    cents(cap(2026, people, [joint], "MFJ").get(joint.id)!.cappedAnnual, 8_750);
   });
 
   it("limits/C134 [LIM-08] last-month rule, December coverage fed in (Pub 969 Ex. 1; 2025, family from Dec 1, 53): 8,550", () => {

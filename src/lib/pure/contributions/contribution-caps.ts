@@ -8,7 +8,7 @@ import {
   getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
+import { returnSpouses } from "@/lib/config/filing-status";
 import {
   irsLimitBaseKey,
   irsLimitOrNull,
@@ -16,7 +16,6 @@ import {
 import {
   compensationOf,
   holdIraRowsToCompensation,
-  iraSpouses,
 } from "@/lib/pure/contributions/ira-compensation";
 import { ageInYear } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -167,12 +166,12 @@ function sizeLimit(
   return limit === null ? "no-limit-data" : { base, catchup: limit - base };
 }
 
-/** The household's limit from per-person sizes: a shared family limit
- *  counts its base once plus each spouse's catch-up. */
-const householdOf = (sizes: readonly Size[], sharedFamily: boolean) =>
-  sharedFamily
-    ? (sizes[0]?.base ?? 0) + sumBy(sizes, (z) => z.catchup)
-    : sumBy(sizes, (z) => z.base + z.catchup);
+/** The household's limit from per-person sizes: a shared family limit (`pooled`) counts its
+ *  base once plus each spouse's catch-up; anyone else's (`own`) counts whole. */
+const householdOf = (pooled: readonly Size[], own: readonly Size[] = []) =>
+  (pooled[0]?.base ?? 0) +
+  sumBy(pooled, (z) => z.catchup) +
+  sumBy(own, (z) => z.base + z.catchup);
 
 const ageMap = (ctx: CapContext) =>
   new Map(
@@ -233,21 +232,17 @@ export function capContributionsByLimitGroup(
   const flag = (index: readonly number[], reason: CapReason) =>
     index.forEach((i) => (reasonOf[i] ??= reason));
   const { groups } = limitGroupsOf(rows, reasonOf);
+  const spouses = returnSpouses(ctx.filingStatus, ctx.people);
 
   for (const [group, { byPerson, joint }] of groups) {
     // Types sharing a limit group share these settings (config test).
     const type = rows[[...byPerson.values()][0]?.[0] ?? joint[0]!]!
       .accountType as AccountCategory;
     const cfg = getAccountTypeConfig(type);
-    const {
-      matters: coverageMatters,
-      byPerson: coverage,
-      joint: jointCoverage,
-      sharedFamily,
-    } = limitCoverage(type, ctx.filingStatus, rows);
-
-    const held = monthsFor(coverageMatters, sharedFamily, ctx.people, byPerson);
-    const sizeFor = (pid: number, cov: string | null) =>
+    const coverage = limitCoverage(type, ctx.filingStatus, rows, spouses);
+    const { matters: coverageMatters, sharedFamily, pooled } = coverage;
+    const held = monthsFor(coverage, ctx.people, byPerson);
+    const sizeFor = (pid: number, cov = coverage.limitFor(pid)) =>
       held(sizeLimit(type, ageOf.get(pid) ?? null, cov, ctx.limits), pid);
     /** Employer money that counts for these rows at `factor`. */
     const employerOf = (index: readonly number[], factor = 1) =>
@@ -293,60 +288,56 @@ export function capContributionsByLimitGroup(
       }
     };
 
-    if (sharedFamily) {
-      // Both spouses use the family limit; each one's catch-up is their own.
-      const sized = [...byPerson].map(([pid, idx]) => ({
-        pid,
-        idx,
-        size: sizeFor(pid, HSA_FAMILY_COVERAGE),
-      }));
-      const unsized = sized.find((s) => typeof s.size === "string");
-      if (unsized) {
-        // Only a missing limit row gets here (coverage is family).
-        sized.forEach((s) => flag(s.idx, unsized.size as CapReason));
-      } else if (sized.length > 0) {
-        const sizes = sized.map((s) => s.size as Size);
-        groupLimits.set(group, householdOf(sizes, true));
-        for (const s of sized)
-          if (ageOf.get(s.pid) == null) flag(s.idx, "no-birth-date");
-        apply(
-          sized.map((s, k) => participant(s.pid, s.idx, sizes[k], true)),
-          sizes[0]!.base,
-        );
+    const inPool = (pid: number) => sharedFamily && pooled(pid);
+    // The spouses share the family limit; each one's catch-up is their own.
+    const sized = [...byPerson]
+      .filter(([pid]) => inPool(pid))
+      .map(([pid, idx]) => ({ pid, idx, size: sizeFor(pid) }));
+    const unsized = sized.find((s) => typeof s.size === "string");
+    if (unsized) {
+      // Only a missing limit row gets here (coverage is family).
+      sized.forEach((s) => flag(s.idx, unsized.size as CapReason));
+    } else if (sized.length > 0) {
+      const sizes = sized.map((s) => s.size as Size);
+      groupLimits.set(group, householdOf(sizes));
+      for (const s of sized)
+        if (ageOf.get(s.pid) == null) flag(s.idx, "no-birth-date");
+      apply(
+        sized.map((s, k) => participant(s.pid, s.idx, sizes[k], true)),
+        sizes[0]!.base,
+      );
+    }
+    for (const [pid, index] of byPerson) {
+      if (inPool(pid)) continue;
+      const size = sizeFor(pid);
+      if (typeof size === "string") {
+        flag(index, size);
+        continue;
       }
-    } else {
-      for (const [pid, index] of byPerson) {
-        const size = sizeFor(pid, coverage.get(pid) ?? null);
-        if (typeof size === "string") {
-          flag(index, size);
-          continue;
-        }
-        if (ageOf.get(pid) == null) flag(index, "no-birth-date");
-        if (coverageMatters && coverage.get(pid) == null)
-          flag(index, "no-coverage");
-        const whole = size.base + size.catchup;
-        apply([participant(pid, index, size)], whole);
-        groupLimits.set(group, (groupLimits.get(group) ?? 0) + whole);
-      }
+      if (ageOf.get(pid) == null) flag(index, "no-birth-date");
+      if (coverageMatters && coverage.byPerson.get(pid) == null)
+        flag(index, "no-coverage");
+      const whole = size.base + size.catchup;
+      apply([participant(pid, index, size)], whole);
+      groupLimits.set(group, (groupLimits.get(group) ?? 0) + whole);
     }
 
     // Joint rows: held to the room the household's limits leave after everyone's own rows (no
     // one's own limit applies; flagged to choose an owner). An unsizable household leaves them.
+    // On a shared family limit they are the spouses': anyone else counts only with HSA rows.
     if (joint.length === 0) continue;
-    const householdSizes = ctx.people.map((p) =>
-      sizeFor(
-        p.id,
-        sharedFamily
-          ? HSA_FAMILY_COVERAGE
-          : (coverage.get(p.id) ?? jointCoverage),
-      ),
+    const counted = ctx.people.filter(
+      (p) => !sharedFamily || inPool(p.id) || byPerson.has(p.id),
     );
-    if (
-      householdSizes.length === 0 ||
-      householdSizes.some((z) => typeof z === "string")
-    )
-      continue;
-    const household = householdOf(householdSizes as Size[], sharedFamily);
+    const householdSizes = counted.map((p) =>
+      sizeFor(p.id, coverage.limitFor(p.id) ?? coverage.joint),
+    );
+    const unsizable = householdSizes.some((z) => typeof z === "string");
+    if (unsizable || householdSizes.length === 0) continue;
+    const sizes = householdSizes as Size[];
+    const at = (pool: boolean) =>
+      sizes.filter((_, k) => inPool(counted[k]!.id) === pool);
+    const household = householdOf(at(true), at(false));
     groupLimits.set(group, household);
     const ownedRoom = household - sumBy([...ownedMoney.values()], (m) => m);
     const left = Math.max(0, ownedRoom);
@@ -390,7 +381,6 @@ export function capContributionsByLimitGroup(
       maxOf[i] = Math.min(maxOf[i] ?? Infinity, Math.max(0, room - others));
     }
   };
-  const spouses = iraSpouses(ctx.filingStatus, ctx.people);
   holdIraRowsToCompensation(bounded, spouses, compensation, rows, holdTo, kept);
 
   const out = new Map<number, CappedContribution>();

@@ -13,6 +13,8 @@ const hsa = (personId: number | null, hsaCoverageType: string | null) => ({
   accountType: "hsa",
   hsaCoverageType,
 });
+/** The joint return's spouses (returnSpouses): people 1 and 2. */
+const SPOUSES = [1, 2];
 
 describe("combinedCoverage", () => {
   it("is Family when any coverage is, else the first one given", () => {
@@ -39,28 +41,72 @@ describe("sharesHouseholdLimit", () => {
 
 describe("limitCoverage", () => {
   it("married with one spouse on Family: every limit is sized at Family", () => {
-    const c = limitCoverage("hsa", "MFJ", [
-      hsa(1, "self_only"),
-      hsa(2, "family"),
-    ]);
+    const c = limitCoverage(
+      "hsa",
+      "MFJ",
+      [hsa(1, "self_only"), hsa(2, "family")],
+      SPOUSES,
+    );
     expect(c.sharedFamily).toBe(true);
     expect(c.limitFor(1)).toBe("family");
     expect(c.limitFor(2)).toBe("family");
   });
 
   it("a row with no coverage stored is sized at Family when its group shares a Family limit", () => {
-    const c = limitCoverage("hsa", "MFJ", [hsa(1, null), hsa(2, "family")]);
+    const c = limitCoverage(
+      "hsa",
+      "MFJ",
+      [hsa(1, null), hsa(2, "family")],
+      SPOUSES,
+    );
     expect(c.byPerson.get(1)).toBeNull();
     expect(c.limitFor(1)).toBe("family");
   });
 
+  it("someone beside the spouses keeps their own coverage, and their Family doesn't make the spouses share", () => {
+    const shared = limitCoverage(
+      "hsa",
+      "MFJ",
+      [hsa(1, "family"), hsa(2, "self_only"), hsa(3, "self_only")],
+      SPOUSES,
+    );
+    expect(shared.sharedFamily).toBe(true);
+    expect(shared.limitFor(2)).toBe("family");
+    expect(shared.limitFor(3)).toBe("self_only");
+    const apart = limitCoverage(
+      "hsa",
+      "MFJ",
+      [hsa(1, "self_only"), hsa(2, "self_only"), hsa(3, "family")],
+      SPOUSES,
+    );
+    expect(apart.sharedFamily).toBe(false);
+    expect(apart.limitFor(1)).toBe("self_only");
+    expect(apart.limitFor(3)).toBe("family");
+  });
+
+  it("no spouses known (three people, no pair chosen): nothing is shared", () => {
+    const c = limitCoverage(
+      "hsa",
+      "MFJ",
+      [hsa(1, "family"), hsa(2, "self_only")],
+      [],
+    );
+    expect(c.sharedFamily).toBe(false);
+    expect(c.limitFor(2)).toBe("self_only");
+  });
+
   it("unmarried: each person at their own coverage, Family if any of their rows is", () => {
-    const c = limitCoverage("hsa", "Single", [
-      hsa(1, "self_only"),
-      hsa(1, "family"),
-      hsa(2, "self_only"),
-      hsa(null, null),
-    ]);
+    const c = limitCoverage(
+      "hsa",
+      "Single",
+      [
+        hsa(1, "self_only"),
+        hsa(1, "family"),
+        hsa(2, "self_only"),
+        hsa(null, null),
+      ],
+      [],
+    );
     expect(c.sharedFamily).toBe(false);
     expect(c.limitFor(1)).toBe("family");
     expect(c.limitFor(2)).toBe("self_only");
@@ -75,10 +121,12 @@ describe("limitCoverage", () => {
       hsa(null, "family"),
       hsa(null, null),
     ];
-    const single = limitCoverage("hsa", "Single", rows);
+    const single = limitCoverage("hsa", "Single", rows, []);
     expect(single.joint).toBe("family");
     expect(single.limitFor(null)).toBeNull();
-    expect(limitCoverage("hsa", "MFJ", rows).limitFor(null)).toBe("family");
+    expect(limitCoverage("hsa", "MFJ", rows, SPOUSES).limitFor(null)).toBe(
+      "family",
+    );
   });
 
   it("reads only the rows of the type's limit group, and no coverage for a type without a variant", () => {
@@ -86,19 +134,29 @@ describe("limitCoverage", () => {
       hsa(1, "self_only"),
       { ...hsa(2, "family"), accountType: "401k" },
     ];
-    expect(limitCoverage("hsa", "MFJ", rows).limitFor(1)).toBe("self_only");
-    const k = limitCoverage("401k", "MFJ", rows);
+    expect(limitCoverage("hsa", "MFJ", rows, SPOUSES).limitFor(1)).toBe(
+      "self_only",
+    );
+    const k = limitCoverage("401k", "MFJ", rows, SPOUSES);
     expect(k.matters).toBe(false);
     expect(k.limitFor(2)).toBeNull();
   });
 });
 
 describe("personLimitCoverage", () => {
-  const rows = [hsa(1, "self_only"), hsa(2, "family")];
+  const rows = [hsa(1, "self_only"), hsa(2, "family"), hsa(3, "self_only")];
+  const people = [
+    { id: 1, spouseId: 2 },
+    { id: 2, spouseId: 1 },
+    { id: 3, spouseId: null },
+  ];
 
   it("is the coverage the person's limit is sized at, the spouse's rows included", () => {
-    const married = { rows, filingStatus: "MFJ", personId: 1 };
+    const married = { rows, filingStatus: "MFJ", people, personId: 1 };
     expect(personLimitCoverage("hsa", married)).toBe("family");
+    expect(personLimitCoverage("hsa", { ...married, personId: 3 })).toBe(
+      "self_only",
+    );
     expect(
       personLimitCoverage("hsa", { ...married, filingStatus: "Single" }),
     ).toBe("self_only");
@@ -109,6 +167,7 @@ describe("personLimitCoverage", () => {
       personLimitCoverage("brokerage", {
         rows,
         filingStatus: "MFJ",
+        people,
         personId: 1,
       }),
     ).toBeNull();
@@ -134,13 +193,19 @@ describe("othersPriorYear", () => {
   ) => ({
     rows,
     filingStatus,
-    personId: 1,
+    people: [
+      { id: 1, spouseId: 2 },
+      { id: 2, spouseId: 1 },
+      { id: 3, spouseId: null },
+    ],
+    personId: 1 as number | null,
     priorYear: {
       year: 2025,
       limits,
       people: [
         { id: 1, dateOfBirth: "1984-06-01" },
         { id: 2, dateOfBirth: samBirth },
+        { id: 3, dateOfBirth: "1965-06-01" },
       ],
     },
   });
@@ -151,6 +216,16 @@ describe("othersPriorYear", () => {
       withPriorYear(hsa(2, "family"), "2500"),
     ];
     expect(othersPriorYear("hsa", household(rows))).toBe(2500);
+  });
+
+  it("counts only the return's spouses: a parent's money stays out, and the parent shares none", () => {
+    const rows = [
+      withPriorYear(hsa(1, "self_only"), "1000"),
+      withPriorYear(hsa(2, "family"), "2500"),
+      withPriorYear(hsa(3, "family"), "3000"),
+    ];
+    expect(othersPriorYear("hsa", household(rows))).toBe(2500);
+    expect(othersPriorYear("hsa", { ...household(rows), personId: 3 })).toBe(0);
   });
 
   it("leaves out the part a spouse's own catch-up holds, and money for another year", () => {

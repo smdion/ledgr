@@ -193,8 +193,8 @@
         "computes": "Extra standard deduction at 65+",
         "authority": "IRC § 63(f); Rev. Proc. 2025-32, Rev. Proc. 2026-35 § 3.15(3)",
         "status": "Verified",
-        "tests": "3 test cases worked out by hand pass. 2 more are known to fail today.",
-        "gaps": "A Single or HOH return with two people 65+ gets two add-ons. Every household member 65+ counts toward the joint return's 65+ figures (§63(f) add-on, OBBBA senior deduction, IRMAA's 65+ count), not only the two spouses — a third adult of 65+ overstates the deduction. No blindness add-on: no input asks for it"
+        "tests": "6 test cases worked out by hand pass. 2 more are known to fail today.",
+        "gaps": "Only the people on the return count toward its 65+ figures. A joint return of three or more people with no spouse pair chosen counts nobody, which understates. A one-person return counts its filer, chosen in Settings → People, else the primary person. With no known filing status, everyone in the household counts, which overstates. The 65 test reads the birth year, not the full date. No blindness add-on: no input asks for it"
       },
       {
         "id": "TAX-22",
@@ -658,10 +658,10 @@
       {
         "id": "LIM-08",
         "section": "Limits",
-        "computes": "HSA limit: self-only or family, shared by spouses",
+        "computes": "HSA limit: self-only or family, shared by the joint return's spouses",
         "authority": "IRC § 223(b)(2), (b)(5), (b)(8); Pub 969 (2025); Rev. Proc. 2025-19, Rev. Proc. 2026-24",
         "status": "Verified",
-        "tests": "12 test cases worked out by hand pass.",
+        "tests": "16 test cases worked out by hand pass.",
         "gaps": "Covered months come from the HSA jobs' dates: COBRA or a spouse's coverage after a job ends isn't known, nor the testing period after a last-month year. A spouse whose HSA job ends before Dec 1 isn't held to their own months' share of the family limit (§ 223(b)(5)), and an ended job's HSA money over the limit on its own is held to that spouse's own base and catch-up"
       },
       {
@@ -3323,7 +3323,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 99 calculations follow a law or publication that was read and checked against the rule. 7 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 574 pass and 15 are known to fail today. Each failing case names the change that fixes it.",
+        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 581 pass and 15 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

@@ -2,6 +2,7 @@
  *  the other rows' money and the year's employer money, as the cap pass sizes it. */
 import type { ContributionSpec } from "./types/contribution-spec";
 import { getLimitGroup } from "../../config/account-types";
+import { returnSpouses } from "../../config/filing-status";
 import { safeDivide, sumBy } from "../../utils/math";
 import { limitCoverage } from "../contributions/limit-coverage";
 import {
@@ -16,9 +17,11 @@ export const withStoredAmounts = <S extends ContributionSpec>(
   specs: readonly S[],
 ): S[] => specs.map((s) => (s.maximize ? { ...s, maximize: undefined } : s));
 
-/** Who shares a maximize row's room: its person in its limit group, or the household where the
- *  group's limit is one family limit; null when the row doesn't maximize or has no IRS limit. */
-function roomKeys(specs: readonly ContributionSpec[], filingStatus: string) {
+/** Who shares a maximize row's room: its person in its limit group, or the return's spouses where
+ *  they share one family limit; null when the row doesn't maximize or has no IRS limit. */
+function roomKeys(specs: readonly ContributionSpec[], year: YearCapInput) {
+  const { filingStatus } = year.ctx;
+  const spouses = returnSpouses(filingStatus, year.people);
   const coverage = specs.map((s) => ({
     personId: s.personId ?? null,
     accountType: s.category,
@@ -27,8 +30,10 @@ function roomKeys(specs: readonly ContributionSpec[], filingStatus: string) {
   return specs.map((s) => {
     const group = getLimitGroup(s.category);
     if (!s.maximize || group === null) return null;
-    const { sharedFamily } = limitCoverage(s.category, filingStatus, coverage);
-    const who = sharedFamily ? "household" : String(s.personId ?? null);
+    const shared = limitCoverage(s.category, filingStatus, coverage, spouses);
+    const pid = s.personId ?? null;
+    const who =
+      shared.sharedFamily && shared.pooled(pid) ? "household" : String(pid);
     return `${who}:${group}`;
   });
 }
@@ -43,7 +48,7 @@ export function maximizedMoney(
   money: readonly number[],
   year: YearCapInput,
 ): readonly number[] {
-  const keys = roomKeys(specs, year.ctx.filingStatus);
+  const keys = roomKeys(specs, year);
   if (keys.every((k) => k === null)) return money;
   const { capped } = capSpecMoney(
     specs,

@@ -1,6 +1,7 @@
 /** The Projection's contributions table: each contribution spec, and each
  *  active account no contribution pays. */
 import { moneyParent } from "@/lib/config/account-types";
+import { returnSpouses } from "@/lib/config/filing-status";
 import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-specs";
@@ -36,7 +37,8 @@ export function projectionContributionSpecs(
     baseEngineInput.individualAccounts,
     baseEngineInput,
   );
-  const { filingStatus } = baseEngineInput.irsLimitCaps;
+  const { filingStatus, people: capPeople } = baseEngineInput.irsLimitCaps;
+  const spouses = returnSpouses(filingStatus, capPeople);
   const coverageRows = baseEngineInput.contributionSpecs.map((s) => ({
     personId: s.personId ?? null,
     accountType: s.category,
@@ -53,7 +55,12 @@ export function projectionContributionSpecs(
     // stable id (personId/ownerName are null for every joint row).
     const contribution = activeContributions.find((c) => c.id === id);
     // As the cap pass reads it: the engine's specs and filing status.
-    const coverage = limitCoverage(rest.category, filingStatus, coverageRows);
+    const coverage = limitCoverage(
+      rest.category,
+      filingStatus,
+      coverageRows,
+      spouses,
+    );
     const parentCategory =
       contribution?.parentCategory ??
       (contribution?.performanceAccountId

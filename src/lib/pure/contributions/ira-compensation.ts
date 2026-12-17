@@ -1,29 +1,9 @@
 import { sumBy } from "@/lib/utils/math";
-import {
-  parseReturnFilingStatus,
-  spousePair,
-  type SpouseLink,
-} from "@/lib/config/filing-status";
-import { SPOUSAL_IRA_FILING_STATUSES } from "@/lib/config/tax-params";
 import type { CapContext, CapRow } from "./contribution-caps.types";
 import { isAlreadyIn } from "./already-in";
 
-/** The ids of the two spouses whose pay a spousal IRA joins (IRC 219(c)): the joint return's pair
- *  (spousePair). None on another status, or with no pair known. Anyone else files their own return. */
-export function iraSpouses(
-  filingStatus: string | null,
-  people: readonly SpouseLink[],
-): number[] {
-  const status = parseReturnFilingStatus(filingStatus);
-  const pair =
-    status && SPOUSAL_IRA_FILING_STATUSES.includes(status)
-      ? spousePair(status, people, (p) => p)
-      : null;
-  return pair ? pair.map((p) => p.id) : [];
-}
-
 /** Holds each limit group's IRA rows (`bounded`) to taxable compensation:
- *  own pay, and for a spouse with less pay the other spouse's room (`spouses`, iraSpouses). */
+ *  own pay, and for a spouse with less pay the other spouse's room (`spouses`, returnSpouses). */
 export function holdIraRowsToCompensation(
   bounded: Map<string, number[]>,
   spouses: readonly number[],

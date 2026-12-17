@@ -52,6 +52,7 @@ import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { returnSpouses } from "@/lib/config/filing-status";
 import { loadYearIrsLimits } from "@/server/services/contributions/year-irs-limits";
 import {
   incompleteRowNotes,
@@ -140,9 +141,8 @@ export async function computeContributionSummary(
     number,
     { contributions: number; employerMatch: number }
   >();
-  // With the portfolio permission, actuals are live (Performance + what
-  // SimpleFIN has seen since + what's on its way, through today) — see
-  // investments/live-contributions. Those accounts need no stale-gap fill.
+  // With the portfolio permission, actuals are live (Performance + what SimpleFIN has seen since +
+  // what's on its way, through today; investments/live-contributions): no stale-gap fill.
   const live = ctx.scope.can("portfolio")
     ? await loadLiveContributions(ctx.db, ctx.scope.asOf)
     : null;
@@ -187,9 +187,8 @@ export async function computeContributionSummary(
     }),
   );
 
-  // Salaries come from the What-If sandbox first; the Salary Profile (no
-  // salaryProfileId = the active one) fills the gaps. The Contribution Profile
-  // sets account/job fields only.
+  // Salaries come from the What-If sandbox first; the Salary Profile (no salaryProfileId = the
+  // active one) fills the gaps. The Contribution Profile sets account/job fields only.
   const effectiveSalaryMap = applySandboxSalaryEntries(
     input?.sandboxSalaryEntries,
     new Map(),
@@ -342,8 +341,8 @@ export async function computeContributionSummary(
       });
 
       const household = {
+        ...capHousehold,
         rows: effectiveContributions,
-        filingStatus: capHousehold.filingStatus,
         personId: person.id,
         priorYear: { year: priorYear, limits: priorYearLimitsRecord, people },
       };
@@ -639,7 +638,7 @@ export async function computeContributionSummary(
     householdAge,
     limitsRecord,
     jointAccountTypes,
-    capHousehold.filingStatus,
+    capHousehold,
   );
 
   const jointTotals = {
@@ -654,8 +653,9 @@ export async function computeContributionSummary(
   return {
     people: results,
     limits: limitsRecord,
-    /** The cap pass's filing status — whether an HSA limit is shared. */
+    /** The cap pass's filing status and return spouses: whether an HSA limit is shared. */
     filingStatus: capHousehold.filingStatus,
+    spouses: returnSpouses(capHousehold.filingStatus, capHousehold.people),
     jointAccountTypes,
     jointTotals,
     unknownTypeNotes: [...contributionAccounts.notes, ...pageNotes],
