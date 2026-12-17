@@ -1,6 +1,7 @@
 /** Money Guy's paid-off home by 60 for a mortgage still owed: the schedule, the "or able to
  *  be" test against liquid investments, and the extra principal that owns it sooner. */
 import {
+  FOO_LAST_STEP,
   HOUSING_COST_SHARE,
   PAID_OFF_HOME_BY_AGE,
 } from "@/lib/config/milestones";
@@ -76,7 +77,7 @@ function extraPrincipalStep(
 ): { nextStep: string | null; note: string | null } {
   const by = PAID_OFF_HOME_BY_AGE;
   if (now.age >= by) return { nextStep: null, note: null };
-  if (fooStep !== null && fooStep < 9)
+  if (fooStep !== null && fooStep < FOO_LAST_STEP)
     return {
       nextStep: null,
       note: `Extra principal comes after FOO step ${fooStep}`,

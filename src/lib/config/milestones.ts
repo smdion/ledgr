@@ -104,9 +104,8 @@ export type IncomeCheckpoint = { age: number; multiple: number };
 /** The age the income-multiple glide starts from (0× — first full-time pay). */
 export const CHECKPOINT_START_AGE = 22;
 
-/** Money Guy: liquid investments (retirement + brokerage + HSA + cash, no
- *  home or business) as a multiple of gross income. 20× at 65 = 80% income
- *  replacement × 25 (the 4% rule). */
+/** Money Guy: liquid investments (retirement + brokerage + HSA + cash, no home or business) as a
+ *  multiple of gross income. 20× at 65 = 80% income replacement × 25 (the 4% rule). */
 export const MONEY_GUY_CHECKPOINTS: readonly IncomeCheckpoint[] = [
   { age: 30, multiple: 1 },
   { age: 40, multiple: 3 },
@@ -157,8 +156,7 @@ export const SAVINGS_TARGET_SOURCES = {
 export type SavingsTargetSource = keyof typeof SAVINGS_TARGET_SOURCES;
 export const DEFAULT_SAVINGS_TARGET_SOURCE: SavingsTargetSource = "moneyGuy";
 
-/** r/personalfinance: save at least 15%, up to 20%, of pre-tax income for
- *  retirement before other goals. */
+/** r/personalfinance: save at least 15%, up to 20%, of pre-tax income for retirement first. */
 export const PF_RETIREMENT_RATE = { min: 0.15, upper: 0.2 };
 
 /** r/personalfinance: money for goals sooner than 3–5 years belongs in
@@ -184,15 +182,17 @@ export const MONEY_GUY_SAVINGS_RATE = 0.25;
 /** Months of essential expenses. Money Guy: 3–6 months by FOO step 4. */
 export const EMERGENCY_FUND_MONTHS = { min: 3, full: 6, alertBelow: 1 };
 
-/** Money Guy 3/5/25: housing costs under 25% of gross pay (up to ~30% is
- *  reasonable in a high-cost area). */
+/** Money Guy 3/5/25: housing under 25% of gross pay (up to ~30% is reasonable in a high-cost area). */
 export const HOUSING_COST_SHARE = { max: 0.25, stretch: 0.3 };
 
 /** Money Guy's 50s milestone: the house paid off (or able to be) by 60. */
 export const PAID_OFF_HOME_BY_AGE = 60;
 
-/** Bogleheads 5/25 rebalancing bands: rebalance when an asset class is off
- *  its target by more than 5 percentage points or 25% of the target. */
+/** The FOO's last step: debt-free, the mortgage included (`foo9`). */
+export const FOO_LAST_STEP = 9;
+
+/** Bogleheads 5/25 rebalancing bands: rebalance when an asset class is off its target by more
+ *  than 5 percentage points or 25% of the target. */
 export const REBALANCE_BANDS = {
   absolute: 0.05,
   relative: 0.25,

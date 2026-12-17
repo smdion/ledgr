@@ -1,10 +1,9 @@
-/**
- * Milestones: the one place financial rules and milestones are judged (`evaluateMilestones()`),
- * for every surface. Pure, on the household's figures; thresholds in `lib/config/milestones.ts`,
- * wording in `milestone-definitions.ts`. Reached dates from history, expected from the projection.
- */
+/** Milestones: the one place financial rules and milestones are judged (`evaluateMilestones()`),
+ *  for every surface. Pure, on the household's figures; thresholds in `lib/config/milestones.ts`,
+ *  wording in `milestone-definitions.ts`. Reached dates from history, expected from the projection. */
 import {
   FIDELITY_CHECKPOINTS,
+  FOO_LAST_STEP,
   MONEY_GUY_CHECKPOINTS,
 } from "@/lib/config/milestones";
 import { checkpointBalance } from "@/lib/pure/advice/milestones/milestones.shared";
@@ -88,7 +87,7 @@ export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
 export function currentFooStep(
   results: readonly MilestoneResult[],
 ): number | null {
-  for (let step = 1; step <= 9; step++) {
+  for (let step = 1; step <= FOO_LAST_STEP; step++) {
     const r = results.find((x) => x.id === `foo${step}`);
     if (r && r.status === "behind") return step;
   }
