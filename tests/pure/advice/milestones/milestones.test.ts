@@ -1221,6 +1221,7 @@ describe("input builders", () => {
       },
       {
         name: "Sam",
+        spouse: true,
         accountTypes: [
           // An IRA the household keeps in Portfolio.
           acct("ira", 7_000, 7_000, 7_000, "Portfolio"),
@@ -1403,6 +1404,7 @@ describe("input builders", () => {
       [
         {
           name: "Pat",
+          spouse: false,
           accountTypes: [
             {
               categoryKey: "401k",
@@ -1521,6 +1523,7 @@ describe("input builders", () => {
           },
         ],
         jointAccountTypes: [],
+        spouses: [],
       },
       efund: efundOf(20_000, 4_000, 4),
       mortgage: {
@@ -1679,6 +1682,7 @@ describe("input builders", () => {
       contributions: {
         people: [earner("Sam", {})],
         jointAccountTypes: [account],
+        spouses: [],
       },
     });
     expect(jointOnly.savings?.saved).toBeGreaterThan(0);
@@ -2263,6 +2267,7 @@ describe("input builders: the context recommendations use", () => {
       [
         {
           name: "Pat",
+          spouse: false,
           checksLeft: 5,
           salary: 78_000,
           periodsPerYear: 26,
@@ -2281,6 +2286,7 @@ describe("input builders: the context recommendations use", () => {
       [
         {
           name: "Pat",
+          spouse: false,
           checksLeft: 5,
           accountTypes: [
             acct({ payrollDeductedContrib: 10_000 }),
@@ -2307,6 +2313,7 @@ describe("input builders: the context recommendations use", () => {
         [
           {
             name: "Pat",
+            spouse: false,
             checksLeft: 5,
             salary,
             periodsPerYear: 26,

@@ -167,7 +167,7 @@ export function milestoneLimits(
     checksLeft?: number | null;
     salary?: number | null;
     periodsPerYear?: number;
-    spouse?: boolean; // a joint-return spouse (returnSpouses): only they share a family HSA limit
+    spouse: boolean; // a joint-return spouse (returnSpouses): only they share a family HSA limit
   }[],
   joint: readonly LimitAccount[],
   filingStatus = "", // the household's filing status (whether an HSA limit is shared)
@@ -477,7 +477,7 @@ export function buildMilestoneInput(raw: {
     /** The year's IRS limits, by key. */
     limits?: Record<string, number>;
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
-    spouses?: readonly number[];
+    spouses: readonly number[];
   } | null;
   highIncomeThreshold: number;
   /** SimpleFIN deposit months (investments.computeBuyingMonths). */
@@ -550,7 +550,7 @@ export function buildMilestoneInput(raw: {
     const named = people.map((p) => ({
       ...p,
       name: p.person.name,
-      spouse: c.spouses?.includes(p.person.id),
+      spouse: c.spouses.includes(p.person.id),
     }));
     const accounts = people
       .flatMap((p) => p.accountTypes)
