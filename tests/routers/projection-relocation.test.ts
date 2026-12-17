@@ -1393,7 +1393,7 @@ describe("projection.relocation — move-year handoff", () => {
 
     it("a move in the earliest move year holds", async () => {
       const { plain, moved } = await query((p) => p.earliestRelocateYear);
-      // This household has one, after year 0 (2027 under the fixed clock).
+      // This household has one, after year 0 (2026 under the fixed clock).
       expect(plain.earliestRelocateYear).toBeGreaterThan(plain.baseYear);
       expect(moved!.blended!.succeeds).toBe(true);
     });
