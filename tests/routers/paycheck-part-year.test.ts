@@ -150,6 +150,11 @@ describe("paycheck: no job now, one that ended this year", () => {
       startDate: "2010-03-01",
       endDate: OLD_END,
     });
+    // The household's return status (a W-4 never stands in for it).
+    ctx.db
+      .insert(schema.appSettings)
+      .values({ key: "tax_filing_status", value: "Single" })
+      .run();
   });
   afterAll(() => {
     ctx.cleanup();

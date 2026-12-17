@@ -29,7 +29,7 @@ describe("contribution.computeHighIncomeLine", () => {
     });
   });
 
-  it("a Single W-4 gives the single line; the household setting moves it", async () => {
+  it("a saved Single status gives the single line; saving MFJ moves it", async () => {
     const personId = await seedPerson(ctx.db, "Example Earner", "1985-06-15");
     seedJob(ctx.db, personId, {
       employerName: "Example Co",
@@ -38,6 +38,10 @@ describe("contribution.computeHighIncomeLine", () => {
       payWeek: "even",
       startDate: "2020-01-01",
       w4FilingStatus: "Single",
+    });
+    await ctx.caller.settings.appSettings.upsert({
+      key: "tax_filing_status",
+      value: "Single",
     });
     expect(await ctx.caller.contribution.computeHighIncomeLine()).toEqual({
       threshold: 100_000,

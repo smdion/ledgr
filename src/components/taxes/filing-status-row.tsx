@@ -3,7 +3,7 @@
 /**
  * This year's filing status on the Taxes page — the household setting
  * (lib/pure/tax/filing-status.ts). Admins set it here; unset, it follows the
- * active Retirement Profile's status, else a W-4, and says which.
+ * active Retirement Profile's status and says so.
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { FocusTarget } from "@/components/ui/focus-target";

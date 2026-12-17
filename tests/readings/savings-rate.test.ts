@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_TAX_FILING_STATUS,
   SK_HIGH_INCOME_THRESHOLD,
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
@@ -107,6 +108,8 @@ async function household(settings: Record<string, unknown> = {}) {
   });
   const saved = {
     [SK_ACTIVE_CONTRIB_PROFILE_ID]: contributionProfileId,
+    // The household's return status (a W-4 never stands in for it).
+    [SK_TAX_FILING_STATUS]: "MFJ",
     ...settings,
   };
   for (const [key, value] of Object.entries(saved))

@@ -48,7 +48,7 @@ export async function loadCapHousehold(
   limits: Record<string, number> | null,
   asOf: Date,
   taxYear = asOf.getFullYear(),
-  /** The request's Salary Profile (What-If included) for a W-4 stand-in. */
+  /** Not read: this year's filing status reads no Salary Profile. */
   salaryProfileActiveMap?: SalaryProfileActiveMap,
 ): Promise<
   CapRequestHousehold & { filingStatusSource: FilingStatusSource | null }

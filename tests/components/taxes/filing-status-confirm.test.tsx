@@ -24,14 +24,14 @@ beforeEach(() => {
 });
 
 describe("FilingStatusConfirm", () => {
-  it("names a W-4's status but offers no Confirm: the admin picks, and nothing is preselected", async () => {
-    // The wizard stored MFJ on every job by default; one click would make
-    // that stand-in the household's stored status (decision B1).
-    summary = { filingStatus: "MFJ", filingStatusSource: "w4" };
+  it("names a status the upgrade filled from a W-4 but offers no Confirm: the admin picks, and nothing is preselected", async () => {
+    // The wizard stored MFJ on every job by default; one click would
+    // confirm that W-4 as the household's status (decision B1).
+    summary = { filingStatus: "MFJ", filingStatusSource: "upgradeW4" };
     render(<FilingStatusConfirm />);
     expect(
       screen.getByText(
-        /Choose your filing status: this year's taxes use Married filing jointly, taken from the W-4/,
+        /Choose your filing status: this year's taxes use Married filing jointly, taken from the W-4 at the upgrade, which sets withholding/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -78,18 +78,6 @@ describe("FilingStatusConfirm", () => {
     expect(screen.getByRole("combobox")).toHaveValue("");
   });
 
-  it("asks once more for a status the upgrade filled from a W-4: the picker, nothing preselected", () => {
-    summary = { filingStatus: "MFJ", filingStatusSource: "upgradeW4" };
-    render(<FilingStatusConfirm />);
-    expect(
-      screen.getByText(
-        /Choose your filing status: this year's taxes use Married filing jointly, taken from the W-4 at the upgrade, which sets withholding/,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox")).toHaveValue("");
-  });
-
   it("is gone once the household setting holds the status", () => {
     summary = { filingStatus: "MFJ", filingStatusSource: "household" };
     const { container } = render(<FilingStatusConfirm />);
@@ -98,7 +86,7 @@ describe("FilingStatusConfirm", () => {
 
   it("isn't shown to someone who can't save settings", () => {
     admin = false;
-    summary = { filingStatus: "MFJ", filingStatusSource: "w4" };
+    summary = { filingStatus: "MFJ", filingStatusSource: "upgradeW4" };
     const { container } = render(<FilingStatusConfirm />);
     expect(container).toBeEmptyDOMElement();
   });

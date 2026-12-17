@@ -6,6 +6,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 import {
   seedAppSetting,
@@ -58,6 +59,11 @@ export const MONTHLY_BUDGET = BUDGET_ITEMS.reduce(
   (sum, item) => sum + (item.amounts[ACTIVE_COLUMN] ?? 0),
   0,
 );
+
+/** The household's saved return status, the W-4 box its jobs hold (a W-4 never stands in for it). */
+function filesJointly(db: Db) {
+  seedAppSetting(db, SK_TAX_FILING_STATUS, "MFJ");
+}
 
 /** A person born on `born`; the first one seeded is the primary person. */
 function person(db: Db, p: { name: string; born: string }, primary: boolean) {
@@ -208,6 +214,7 @@ export async function couple(
   const job = seedJob(db, alex, { annualSalary: "120000" });
   const sam = person(db, SAM, false);
   seedJob(db, sam, { annualSalary: "80000", employerName: "OtherCo" });
+  filesJointly(db);
   budget(db);
   const account = accounts(db, retirementMoney, PORTFOLIO_MONEY);
   saving(db, alex, job, account);
@@ -360,6 +367,7 @@ export async function investor(db: Db) {
 export async function single(db: Db) {
   const alex = person(db, ALEX, true);
   seedJob(db, alex, { annualSalary: "110000" });
+  filesJointly(db);
   budget(db);
   accounts(db, RETIREMENT_MONEY, PORTFOLIO_MONEY);
   plan(db, alex, { withdrawalStrategy: "vanguard_dynamic" });
@@ -377,6 +385,7 @@ export async function retired(db: Db) {
 export async function failing(db: Db) {
   const alex = person(db, ALEX, true);
   seedJob(db, alex, { annualSalary: "60000" });
+  filesJointly(db);
   budget(db);
   accounts(db, 20_000, 0);
   plan(db, alex, { retirementAge: 45 });
@@ -386,6 +395,7 @@ export async function failing(db: Db) {
 export async function notSetUp(db: Db) {
   const alex = person(db, ALEX, true);
   seedJob(db, alex, { annualSalary: "90000" });
+  filesJointly(db);
 }
 
 export const HOUSEHOLDS = {

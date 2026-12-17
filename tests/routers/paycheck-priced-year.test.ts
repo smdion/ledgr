@@ -14,7 +14,10 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_TAX_FILING_STATUS,
+} from "@/lib/constants/settings-keys";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 
@@ -63,6 +66,8 @@ async function priced(now: string, dateOfBirth: string) {
       .prepare("DELETE FROM app_settings WHERE key = ?")
       .run(SK_ACTIVE_CONTRIB_PROFILE_ID);
     seedAppSetting(ctx.db, SK_ACTIVE_CONTRIB_PROFILE_ID, profileId);
+    // The household's return status (a W-4 never stands in for it).
+    seedAppSetting(ctx.db, SK_TAX_FILING_STATUS, "MFJ");
     const s = await ctx.caller.paycheck.computeSummary();
     const net = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
     if ("refusal" in net) throw new Error(net.refusal);

@@ -1,6 +1,6 @@
 /**
  * Filing status, one chain: this year's return = household setting, else the active Retirement
- * Profile's, else a W-4 (server/services/tax/filing-status.ts); retirement years = the profile's or
+ * Profile's (server/services/tax/filing-status.ts); retirement years = the profile's or
  * this year's; none known: FILING_STATUS_IF_UNKNOWN, and Ledgr asks. See lib/config/filing-status*.ts.
  */
 import {
@@ -17,7 +17,7 @@ import {
 /** Where this year's filing status came from — shown beside it. "upgradeW4":
  *  the household setting, filled from a W-4 at the upgrade and not yet confirmed. */
 export type FilingStatusSource =
-  "household" | "upgradeW4" | "retirementProfile" | "w4";
+  "household" | "upgradeW4" | "retirementProfile";
 
 export function taxFilingStatusSetting(
   appSettings: readonly { key: string; value: unknown }[],

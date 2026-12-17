@@ -2,7 +2,7 @@
 
 /** The one-time filing status prompt (Taxes, Paycheck), for an admin while
  *  the status isn't the household's own. The Retirement Profile's can be
- *  confirmed; a W-4's (withholding only) is named, never preselected. */
+ *  confirmed; one the upgrade filled from a W-4 is named, never preselected. */
 import { Button } from "@/components/ui/button";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";

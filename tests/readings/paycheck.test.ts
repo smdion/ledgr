@@ -7,7 +7,10 @@
 import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_TAX_FILING_STATUS,
+} from "@/lib/constants/settings-keys";
 import { personSavedIn } from "@/lib/pure/contributions/contributions-reading";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import type { Envelope } from "@/server/readings/envelope";
@@ -101,6 +104,11 @@ async function household() {
     .insert(schema.appSettings)
     .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
     .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+    .run();
+  // The household's return status (a W-4 never stands in for it).
+  t.db
+    .insert(schema.appSettings)
+    .values({ key: SK_TAX_FILING_STATUS, value: "MFJ" })
     .run();
   return { ...t, alex, sam };
 }

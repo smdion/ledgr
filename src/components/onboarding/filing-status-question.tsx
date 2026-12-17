@@ -2,8 +2,8 @@
 
 /**
  * The first-run wizard's filing status question: saved as the household's
- * return status as soon as it's picked, so no W-4 stands in for it. Left
- * unanswered, the Taxes and Paycheck pages ask later.
+ * return status as soon as it's picked. Left unanswered, the Taxes and
+ * Paycheck pages ask later.
  */
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";

@@ -12,7 +12,7 @@ export const RETURN_FILING_STATUS_VALUES = [
 export type ReturnFilingStatusSpelling =
   (typeof RETURN_FILING_STATUS_VALUES)[number];
 /** The marker is optional, so a literal is either status, but a value
- *  typed W-4 is not a return status: w4StandInForReturn converts one. */
+ *  typed W-4 is not a return status. */
 export type ReturnFilingStatus = ReturnFilingStatusSpelling & {
   readonly __filing?: "return";
 };

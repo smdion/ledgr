@@ -43,7 +43,7 @@ export const SK_SAVINGS_PROJECTION_YEARS = "savings_projection_years";
 export const SK_PAYCHECK_TAX_YEAR = "paycheck_tax_year";
 /** Dollars below the Roth IRA phase-out start "direct contribution OK" needs; unset = the range's width. */
 export const SK_ROTH_IRA_DIRECT_MARGIN = "roth_ira_direct_margin";
-/** The filing status on this year's tax return (MFJ / Single / HOH); unset = the active Retirement Profile's, else a W-4. */
+/** The filing status on this year's tax return (MFJ / Single / HOH); unset = the active Retirement Profile's. */
 export const SK_TAX_FILING_STATUS = "tax_filing_status";
 /** "fromW4": the upgrade filled tax_filing_status from a W-4, not yet confirmed; "settled" or unset: nothing to confirm. */
 export const SK_TAX_FILING_STATUS_UPGRADE = "tax_filing_status_upgrade";

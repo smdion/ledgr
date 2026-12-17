@@ -9,8 +9,6 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedJob, seedPerson, TEST_NOW } from "./setup";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
-import { type SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
-import { w4FilingStatusOf } from "@/server/services/profiles/salary-profile";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";
@@ -49,11 +47,11 @@ describe("paycheck: the household's filing status", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("with no household setting, the W-4 fills in — for the tax and the IRS limits alike", async () => {
+  it("with no household setting and no profile status, a W-4 never stands in: none known, and Ledgr asks", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
-    expect(s.filingStatus).toBe("Single");
-    expect(s.filingStatusSource).toBe("w4");
-    expect(s.rothIra?.filingStatus).toBe("Single");
+    expect(s.filingStatus).toBeNull();
+    expect(s.filingStatusSource).toBeNull();
+    expect(recommendationsFromFilingStatus(s.filingStatus)).toHaveLength(1);
     const people = ctx.db.select().from(schema.people).all();
     expect(
       (
@@ -65,10 +63,10 @@ describe("paycheck: the household's filing status", () => {
           TEST_NOW.getFullYear(),
         )
       ).filingStatus,
-    ).toBe("Single");
+    ).toBe("");
   });
 
-  it("the household setting wins over the W-4", async () => {
+  it("the Retirement Profile's status applies when the household has none", async () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId,
       retirementAge: 65,
@@ -304,36 +302,5 @@ describe("a status the upgrade filled from a W-4: unconfirmed until a write", ()
       ctx.caller.settings.appSettings.delete({ key: MARKER }),
     ).rejects.toThrow(/reload the page/);
     expect(marker()).toBe("fromW4");
-  });
-});
-
-describe("w4FilingStatusOf: the request's Salary Profile", () => {
-  let ctx: Awaited<ReturnType<typeof createTestCaller>>;
-  let personId: number;
-  let jobId: number;
-  beforeAll(async () => {
-    ctx = await createTestCaller();
-    personId = await seedPerson(ctx.db, "Example Earner", "1985-06-15");
-    jobId = seedJob(ctx.db, personId, {
-      employerName: "Example Co",
-      annualSalary: "90000",
-      payPeriod: "biweekly",
-      payWeek: "even",
-      startDate: "2020-01-01",
-      w4FilingStatus: "Single",
-    });
-  });
-  afterAll(() => ctx.cleanup());
-
-  it("reads a What-If's W-4 when given its map, else the active profile's", async () => {
-    expect(await w4FilingStatusOf(ctx.rawDb, [personId], TEST_NOW)).toBe(
-      "Single",
-    );
-    const whatIf = new Map([
-      [jobId, { w4FilingStatus: "HOH" } as never],
-    ]) as SalaryProfileActiveMap;
-    expect(
-      await w4FilingStatusOf(ctx.rawDb, [personId], TEST_NOW, whatIf),
-    ).toBe("HOH");
   });
 });

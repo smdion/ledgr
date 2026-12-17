@@ -283,10 +283,10 @@ export async function computePaycheckSummary(
     householdIncome,
     householdTax,
     /** The tax-return filing status the household tax was figured for
-     *  (null: none set and no W-4 to stand in). */
+     *  (null: none saved, and the active Retirement Profile is on Auto). */
     filingStatus: householdFilingStatus,
-    /** Where it came from: the household setting, the active
-     *  Retirement Profile, or a W-4 standing in. */
+    /** Where it came from: the household setting (confirmed, or filled
+     *  from a W-4 at the upgrade), or the active Retirement Profile. */
     filingStatusSource: householdFilingStatus
       ? capHousehold.filingStatusSource
       : null,

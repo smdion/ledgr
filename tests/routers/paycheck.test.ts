@@ -1380,6 +1380,11 @@ describe("paycheck router — household income and tax include the bonus", () =>
       startDate: "2021-01-01",
       w4FilingStatus: "MFJ",
     });
+    // The household's return status (a W-4 never stands in for it).
+    ctx.db
+      .insert(schema.appSettings)
+      .values({ key: "tax_filing_status", value: "MFJ" })
+      .run();
   });
 
   afterAll(() => cleanup());

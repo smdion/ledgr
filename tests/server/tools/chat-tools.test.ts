@@ -160,6 +160,10 @@ describe("the chat's tools", () => {
       })
       .run();
     seedFirstProfileWithRaise(db, "0.03", { retirementAge: 62, endAge: 92 });
+    // The household's return status (a W-4 never stands in for it).
+    db.insert(schema.appSettings)
+      .values({ key: "tax_filing_status", value: "MFJ" })
+      .run();
     db.insert(schema.returnRateTable)
       .values([
         { age: 30, rateOfReturn: "0.06" },
