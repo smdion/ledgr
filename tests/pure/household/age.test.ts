@@ -86,7 +86,7 @@ describe("countReachingAgeRule", () => {
   });
 });
 
-describe("limitAge", () => {
+describe("ageInYearOf", () => {
   it("is the year minus the stored birth year", () => {
     expect(ageInYearOf("1980-12-31", 2026)).toBe(46);
     expect(ageInYearOf("1980-01-01", 2026)).toBe(46);
