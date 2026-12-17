@@ -38,7 +38,7 @@ import {
   isRetirementParent,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { ageOnDate } from "@/lib/pure/household/age";
+import { limitAge } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import {
@@ -154,11 +154,11 @@ export async function computeRelocationAnalysis(
     relocSummaries,
   );
 
-  // Age on a selected historical snapshot's calendar day, else today
+  // The plan's age by year (as householdTimeline), in the latest snapshot's year, else today's
   const referenceDate = snapshotData?.snapshot.snapshotDate
     ? parseLocalDateOnly(snapshotData.snapshot.snapshotDate)
     : ctx.scope.asOf;
-  const age = ageOnDate(primaryPerson.dateOfBirth, referenceDate);
+  const age = limitAge(primaryPerson.dateOfBirth, referenceDate.getFullYear());
 
   // Portfolio — only retirement-category accounts from latest balance snapshot
   let portfolioTotal = 0;

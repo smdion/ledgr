@@ -1217,6 +1217,57 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
   });
 });
 
+describe("projection.computeRelocationAnalysis -- the plan's age", () => {
+  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let cleanup: () => void;
+  let profileId: number;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    caller = ctx.caller;
+    cleanup = ctx.cleanup;
+    const db = ctx.db;
+
+    // Born in September: 34 on the snapshot's day (2025-06-15), 35 in the plan's year.
+    const personId = await seedPerson(db, "Autumn Person", "1990-09-15");
+    await markPrimary(db, personId);
+    await seedRetirementSettings(db, personId, { retirementAge: 65 });
+    seedJob(db, personId);
+    profileId = await insertBudgetProfile(db, "Age Budget");
+    await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
+    // The table starts at the plan's age, as the projection reads it.
+    await seedReturnRate(db, 35, "0.06");
+    const perfAcctId = seedPerformanceAccount(db, {
+      parentCategory: "Retirement",
+      ownerPersonId: personId,
+    });
+    seedSnapshot(db, "2025-06-15", [
+      { performanceAccountId: perfAcctId, amount: "200000", taxType: "preTax" },
+    ]);
+  });
+
+  afterAll(() => cleanup());
+
+  it("counts the age by year, as the projection does, not by birthday", async () => {
+    const input = {
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    };
+    const projection = await caller.projection.computeProjection({});
+    const analysis = await caller.projection.computeRelocationAnalysis(input);
+    expect(analysis.result).not.toBeNull();
+    const years = analysis.result!.projectionByYear;
+    expect(years[0]!.age).toBe(35);
+    expect(years[0]!.age).toBe(
+      Math.floor(projection.result!.projectionByYear[0]!.age),
+    );
+    // 35 to 64: thirty working years before 65.
+    expect(years).toHaveLength(30);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Tests -- retirement scenarios
 // ---------------------------------------------------------------------------

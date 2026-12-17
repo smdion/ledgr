@@ -4,6 +4,7 @@
  * year); the projection runs to the last person's end age.
  */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
+import { ageInYear } from "@/lib/utils/date";
 
 type TimelinePerson = {
   personId: number;
@@ -54,7 +55,7 @@ export function householdTimeline(input: {
     people.find((p) => p.personId === primaryPersonId) ?? people[0];
   if (!primary) throw new Error("householdTimeline needs at least one person");
   return {
-    currentAge: baseYear - primary.birthYear,
+    currentAge: ageInYear(primary.birthYear, baseYear),
     retirementYear: planRetirementYear(people, earnerIds),
     projectionEndYear: Math.max(...people.map((p) => p.birthYear + p.endAge)),
     retirementYearByPerson: Object.fromEntries(
