@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Button } from "@/components/ui/button";
+import { CHAT_PANEL } from "@/lib/config/display-labels/chat";
 import { type ChatReply, readChatReply, UNREACHABLE } from "./read-chat-reply";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -70,14 +71,18 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <SlidePanel isOpen onClose={onClose} title="Ask about your figures">
+    <SlidePanel isOpen onClose={onClose} title={CHAT_PANEL.title}>
       <div className="flex h-full flex-col gap-3">
         <div className="flex-1 space-y-3" aria-live="polite">
           {messages.length === 0 && (
-            <p className="text-muted text-sm">
-              Ask about your retirement projection, net worth, paycheck, budget
-              or Coast FIRE. The conversation clears when you close this panel.
-            </p>
+            <div className="text-muted space-y-2 text-sm">
+              <ul className="list-disc space-y-1 pl-5">
+                {CHAT_PANEL.intro.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p>{CHAT_PANEL.clears}</p>
+            </div>
           )}
           {messages.map((m) => (
             <div

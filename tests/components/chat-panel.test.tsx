@@ -111,6 +111,28 @@ describe("ChatButton", () => {
     });
   });
 
+  it("opens on an intro that says what the chat can do and that it is in beta, gone once a question is asked", async () => {
+    trpcMock.setQuery("chat.getStatus", { credentials: "ok", available: true });
+    await renderButton();
+    fireEvent.click(screen.getByRole("button", { name: "Ask Ledgr" }));
+    await screen.findByRole("dialog");
+    const lines = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(lines).toEqual([
+      "Ask about your own figures: retirement, pay and savings, budget and spending, net worth, investments and how Ledgr works.",
+      "It can't change your settings or data, and it explains rather than advises.",
+      "It can be wrong, so check a figure on its page.",
+      "Chat is in beta: it doesn't cover every page yet.",
+    ]);
+    expect(
+      screen.getByText("The conversation clears when you close this panel."),
+    ).toBeVisible();
+
+    fetchMock.mockReturnValueOnce(answered("An answer"));
+    await ask("A question");
+    await screen.findByText("An answer");
+    expect(screen.queryByText(/Chat is in beta/)).toBeNull();
+  });
+
   it("clears the thread when the drawer closes", async () => {
     trpcMock.setQuery("chat.getStatus", { credentials: "ok", available: true });
     await renderButton();

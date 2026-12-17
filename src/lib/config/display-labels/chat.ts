@@ -1,0 +1,38 @@
+// The chat panel's own text: its title and the intro it shows before the first question.
+import { formatList } from "@/lib/utils/format-list";
+
+/** What the chat answers, each topic with the chat tools that answer it. A test holds this list
+ *  to the chat's tool registry both ways, so the intro names every tool's topic and no other. */
+export const CHAT_TOPICS = [
+  {
+    words: "retirement",
+    tools: [
+      "retirement_verdict",
+      "nest_egg",
+      "plan_settings",
+      "retirement_withdrawal",
+      "year_detail",
+      "coast_fire",
+    ],
+  },
+  { words: "pay and savings", tools: ["paycheck", "savings_rate"] },
+  {
+    words: "budget and spending",
+    tools: ["budget", "merchant_spending", "emergency_fund"],
+  },
+  { words: "net worth", tools: ["net_worth_history"] },
+  { words: "investments", tools: ["asset_mix"] },
+  { words: "how Ledgr works", tools: ["explain_ledgr"] },
+] as const;
+
+export const CHAT_PANEL = {
+  title: "Ask about your figures",
+  /** The intro's lines: what the chat can do, what it can't, and that it is in beta. */
+  intro: [
+    `Ask about your own figures: ${formatList(CHAT_TOPICS.map((topic) => topic.words))}.`,
+    "It can't change your settings or data, and it explains rather than advises.",
+    "It can be wrong, so check a figure on its page.",
+    "Chat is in beta: it doesn't cover every page yet.",
+  ],
+  clears: "The conversation clears when you close this panel.",
+} as const;
