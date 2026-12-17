@@ -59,7 +59,7 @@ export const retirementSettingsInput = z.object({
    *  Omitted by the UI's first save (no profile yet) and by API callers without profiles. */
   profileId: zId.nullable().optional(),
   /** The saver's ages and optional Social Security amount, read only when this save
-   *  makes their per-person row (a first save), which refuses without the ages. */
+   *  makes their per-person row (the usual case is a first save), which refuses without the ages. */
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
   socialSecurityMonthly: zNonNegativeDecimal.optional(),
