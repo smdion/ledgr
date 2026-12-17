@@ -9,7 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatPercent } from "@/lib/utils/format";
-import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -26,7 +26,7 @@ export function RealizedVsAssumedCard() {
   const primaryYear = calendarYear(String(primary?.dateOfBirth ?? ""));
   const { rows, leftOut, realizedAnnual, assumedAnnual } = realizedVsAssumed(
     perf.annualRows
-      .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
+      .filter((r) => r.category === PERF_CATEGORY_ALL)
       .map((r) => ({ ...r, returnPct: r.annualReturnPct })),
     primaryYear > 1900 ? primaryYear : null,
     rates.map((r) => ({ age: r.age, rate: Number(r.rate) })),

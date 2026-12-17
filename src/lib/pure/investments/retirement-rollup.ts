@@ -5,7 +5,7 @@ import { isRetirementMoney } from "@/lib/config/account-types";
 import {
   accountTypeToPerformanceCategory,
   FULLY_RETIREMENT_PERF_CATEGORIES,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import { getEffectiveCategory } from "./annual-rollups";
@@ -74,9 +74,7 @@ export function withRetirementRollup(
   const categoryRows = annualRows.filter(
     (r) => r.category !== PERF_CATEGORY_RETIREMENT,
   );
-  const typeRows = categoryRows.filter(
-    (r) => r.category !== PERF_CATEGORY_PORTFOLIO,
-  );
+  const typeRows = categoryRows.filter((r) => r.category !== PERF_CATEGORY_ALL);
   const years = [...new Set(typeRows.map((r) => r.year))].sort((a, b) => a - b);
   const rollup: RetirementRollupRow[] = [];
   const unsplitYears: number[] = [];

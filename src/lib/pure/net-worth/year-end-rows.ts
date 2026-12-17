@@ -4,7 +4,7 @@ import { storedPortfolioByType } from "./year-end-columns";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import {
   accountTypeToPerformanceCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import type { isRetirementParent } from "@/lib/config/account-types";
 import {
@@ -233,7 +233,7 @@ export function yearEndPerformance(
   >();
   // 1. Populate from finalized annual_performance rows (non-Portfolio categories)
   for (const row of annualPerfRows) {
-    if (!row.isFinalized || row.category === PERF_CATEGORY_PORTFOLIO) continue;
+    if (!row.isFinalized || row.category === PERF_CATEGORY_ALL) continue;
     const yearMap = perfByCategoryByYear.get(row.year) ?? {};
     yearMap[row.category] = {
       endingBalance: toNumber(row.endingBalance),
@@ -330,7 +330,7 @@ export function yearEndPerformanceSummary(
 
   // 1. Finalized Portfolio annual rows (authoritative)
   for (const row of annualPerfRows) {
-    if (!row.isFinalized || row.category !== PERF_CATEGORY_PORTFOLIO) continue;
+    if (!row.isFinalized || row.category !== PERF_CATEGORY_ALL) continue;
     perfSummaryByYear.set(row.year, {
       beginningBalance: toNumber(row.beginningBalance),
       contributions: toNumber(row.totalContributions),

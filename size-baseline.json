@@ -553,7 +553,7 @@
       "ContributionRow": 421
     },
     "src/components/contributions/contribution-accounts-create-form.tsx": {
-      "CreateAccountForm": 195
+      "CreateAccountForm": 193
     },
     "src/components/contributions/contribution-accounts.tsx": {
       "ContributionAccountsSettings": 383

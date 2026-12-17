@@ -1,7 +1,7 @@
 import { eq, asc, desc, and } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import {
   computeMortgageBalance,
@@ -192,9 +192,7 @@ export const summaryProcedures = {
       const [finalized] = await ctx.db
         .select({ year: a.year, balance: a.endingBalance })
         .from(a)
-        .where(
-          and(eq(a.category, PERF_CATEGORY_PORTFOLIO), eq(a.isFinalized, true)),
-        )
+        .where(and(eq(a.category, PERF_CATEGORY_ALL), eq(a.isFinalized, true)))
         .orderBy(desc(a.year))
         .limit(1);
       return {

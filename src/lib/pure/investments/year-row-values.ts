@@ -3,7 +3,7 @@
  *  all written by. */
 import {
   isRollupCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { toNumber } from "@/lib/utils/numbers";
 import { sumBy } from "@/lib/utils/math";
@@ -161,7 +161,7 @@ function preCategoryHistory(
   const firsts = firstByCategory(earlier);
   const first = Math.min(...[...firsts.values()].map((r) => r.year));
   const last = latestByCategory(earlier.filter((r) => r.year < first)).get(
-    PERF_CATEGORY_PORTFOLIO,
+    PERF_CATEGORY_ALL,
   );
   const openings: YearRow[] = [...firsts.values()];
   for (const [category, row] of thisYear)
@@ -223,9 +223,9 @@ export function pageOpenings(rows: readonly PageRow[]): Map<string, Lifetime> {
   const shown = rows.map(pageYear);
   const firsts = firstByCategory(shown);
   const [portfolio] = shown
-    .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
+    .filter((r) => r.category === PERF_CATEGORY_ALL)
     .sort((a, b) => a.year - b.year);
-  if (portfolio) firsts.set(PERF_CATEGORY_PORTFOLIO, portfolio);
+  if (portfolio) firsts.set(PERF_CATEGORY_ALL, portfolio);
   return new Map(
     [...firsts].map(([c, r]) => [c, openingLifetime(undefined, r)]),
   );
@@ -264,7 +264,7 @@ export function fillPageLifetimes(
   );
   for (const row of rows)
     if (
-      row.category === PERF_CATEGORY_PORTFOLIO &&
+      row.category === PERF_CATEGORY_ALL &&
       !kept(row) &&
       categoryYears.has(row.year)
     )

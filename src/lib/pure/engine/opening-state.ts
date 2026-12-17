@@ -15,7 +15,7 @@ import {
   overflowTargetCategory,
 } from "../../config/account-types";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "../../config/display-labels";
 import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "../../config/display-labels/retirement-projection";
@@ -99,7 +99,7 @@ function withProjectedParts(
       projectedPart({
         category: overflowCategory,
         taxType: getAccountTypeConfig(overflowCategory).taxBucketKey,
-        parentCategory: PERF_CATEGORY_PORTFOLIO,
+        parentCategory: PERF_CATEGORY_ALL,
       }),
     );
   for (const slice of [...unclaimedSlices(flows), ...matchSlices(flows)])

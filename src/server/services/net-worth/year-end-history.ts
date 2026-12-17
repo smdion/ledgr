@@ -31,7 +31,7 @@ import {
 import { PAY_PERIOD_CONFIG } from "@/lib/config/pay-periods";
 import {
   accountTypeToPerformanceCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
@@ -308,7 +308,7 @@ async function computeYearEndHistory(
       (a) => a.year === currentYear,
     );
     const currentPortfolioRow = annualPerfRows.find(
-      (r) => r.year === currentYear && r.category === PERF_CATEGORY_PORTFOLIO,
+      (r) => r.year === currentYear && r.category === PERF_CATEGORY_ALL,
     );
     let perfSummary: {
       beginningBalance: number;

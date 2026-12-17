@@ -4,7 +4,7 @@ import { PerformanceTable } from "@/components/performance/performance-table";
 import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
   UNCOUNTED_ROW_HELP,
   UNCOUNTED_ROW_LABEL,
@@ -163,7 +163,7 @@ describe("PerformanceTable", () => {
     ["a Retirement rollup row", { ...annualRows[0]!, id: -1 }, false],
     [
       "a stored Portfolio rollup row",
-      { ...categoryRow, category: PERF_CATEGORY_PORTFOLIO, id: 2 },
+      { ...categoryRow, category: PERF_CATEGORY_ALL, id: 2 },
       false,
     ],
   ];

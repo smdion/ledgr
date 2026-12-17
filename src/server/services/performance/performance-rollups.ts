@@ -7,7 +7,7 @@ import { and, eq, gt, lt, max } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import {
@@ -182,10 +182,7 @@ async function rebuildOpenYear(
     categories.set(category, row);
     await upsert(category, row);
   }
-  await upsert(
-    PERF_CATEGORY_PORTFOLIO,
-    portfolioRow(categories, yearRows, prevRows),
-  );
+  await upsert(PERF_CATEGORY_ALL, portfolioRow(categories, yearRows, prevRows));
 
   // Retirement is a read-time rollup over account-type categories; a stored
   // row would only ever be a stale copy.
@@ -254,17 +251,16 @@ async function carryEditIntoLockedYear(
     new Map(),
     new Map([
       [
-        PERF_CATEGORY_PORTFOLIO,
+        PERF_CATEGORY_ALL,
         Array.from(deltas.values()).reduce(addRollups, sumAccounts([])),
       ],
     ]),
-  ).get(PERF_CATEGORY_PORTFOLIO);
+  ).get(PERF_CATEGORY_ALL);
   if (!net) return;
-  if (existing.has(PERF_CATEGORY_PORTFOLIO))
-    await carry(PERF_CATEGORY_PORTFOLIO, net);
+  if (existing.has(PERF_CATEGORY_ALL)) await carry(PERF_CATEGORY_ALL, net);
   // No stored Portfolio row this year (the page sums one on read): later
   // years' stored Portfolio lifetime totals still include this year.
-  else await carryLifetimeForward(tx, year, PERF_CATEGORY_PORTFOLIO, net);
+  else await carryLifetimeForward(tx, year, PERF_CATEGORY_ALL, net);
 }
 
 /** Later years' lifetime totals in `category` move by what the edit moved, under their locks

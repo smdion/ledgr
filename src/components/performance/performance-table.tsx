@@ -13,7 +13,7 @@ import type {
 } from "./types";
 import {
   accountTypeToPerformanceCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import { isRetirementMoney } from "@/lib/config/account-types";
@@ -169,7 +169,7 @@ export function PerformanceTable({
             const yearAccountsAll = accountRows
               .filter((a) => {
                 if (a.year !== year) return false;
-                if (activeCategory === PERF_CATEGORY_PORTFOLIO) return true;
+                if (activeCategory === PERF_CATEGORY_ALL) return true;
                 if (activeCategory === PERF_CATEGORY_RETIREMENT)
                   return isRetirementMoney(a.parentCategory);
                 return (

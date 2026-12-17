@@ -2,7 +2,7 @@
  *  next year's opening rows and the year's gross income.
  *  finalizePerformanceYear writes them in one transaction. */
 import { toNumber } from "@/lib/utils/numbers";
-import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { findActiveJob, type JobLike } from "@/lib/pure/household/profiles";
 import {
   resolvePersonYearIncome,
@@ -77,7 +77,7 @@ export function nextYearAnnualRow(
   }[],
 ) {
   const catAccounts =
-    category === PERF_CATEGORY_PORTFOLIO
+    category === PERF_CATEGORY_ALL
       ? activeAccounts
       : activeAccounts.filter(
           (a) => getEffectiveCategory(a, finalizeLookups) === category,

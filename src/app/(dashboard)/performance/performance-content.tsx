@@ -21,7 +21,7 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   accountTypeToPerformanceCategory,
 } from "@/lib/config/display-labels";
 import { PageHeader } from "@/components/ui/page-header";
@@ -72,7 +72,7 @@ export function PerformanceContent() {
   const { data } = performance;
   const { data: freshness } = trpc.settings.getDataFreshness.useQuery();
   const utils = trpc.useUtils();
-  const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_PORTFOLIO);
+  const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_ALL);
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set());
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [showUpdatePerformance, setShowUpdatePerformance] = useState(false);

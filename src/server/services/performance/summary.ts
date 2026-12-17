@@ -9,7 +9,7 @@ import {
   getAnnualPerformance,
 } from "@/server/data/performance-rows";
 import { accountDisplayName } from "@/lib/utils/format";
-import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
@@ -89,7 +89,7 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
 
   // Lifetime totals: use most recent Portfolio row (lifetime fields are now always computed)
   const portfolioRows = categoryRows
-    .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
+    .filter((r) => r.category === PERF_CATEGORY_ALL)
     .sort((a, b) => b.year - a.year);
   const latestPortfolio = portfolioRows[0] ?? null;
 
