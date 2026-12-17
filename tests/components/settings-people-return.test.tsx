@@ -80,14 +80,51 @@ describe("PeopleSettings: who files the return", () => {
     ).toBeInTheDocument();
   });
 
+  it("a joint return of three with no pair chosen says so, with who can choose", () => {
+    const three = [...two, person(3, "Cal")];
+    setQuery("people.list", three);
+    setup("MFJ");
+    const { unmount } = render(<PeopleSettings />);
+    expect(
+      screen.getByText(/The spouses on your joint return aren't chosen\./),
+    ).toHaveTextContent(/Choose each spouse in the Spouse column\.$/);
+    expect(screen.queryByText(/Files the return/)).toBeNull();
+    unmount();
+    currentRole = "viewer";
+    render(<PeopleSettings />);
+    expect(screen.getByText(/An admin can choose them\./)).toBeInTheDocument();
+  });
+
+  it("no spouse note once the pair is chosen, for two people, or a one-person return", () => {
+    const paired = [
+      { ...person(1, "Ann"), spousePersonId: 2 },
+      { ...person(2, "Ben"), spousePersonId: 1 },
+      person(3, "Cal"),
+    ];
+    setQuery("people.list", paired);
+    setup("MFJ");
+    const { unmount } = render(<PeopleSettings />);
+    expect(screen.queryByText(/aren't chosen/)).toBeNull();
+    unmount();
+    setQuery("people.list", two);
+    const second = render(<PeopleSettings />);
+    expect(screen.queryByText(/aren't chosen/)).toBeNull();
+    second.unmount();
+    setQuery("people.list", [...two, person(3, "Cal")]);
+    setup("HOH");
+    render(<PeopleSettings />);
+    expect(screen.queryByText(/aren't chosen/)).toBeNull();
+  });
+
   it("hidden for a joint return both ways, an unknown status and one person", () => {
     setup("MFJ", "MFJ");
     const { unmount } = render(<PeopleSettings />);
     expect(screen.queryByText(/Files the return/)).toBeNull();
     unmount();
     setup(null);
-    render(<PeopleSettings />).unmount();
+    const unknown = render(<PeopleSettings />);
     expect(screen.queryByText(/Files the return/)).toBeNull();
+    unknown.unmount();
     setQuery("people.list", [person(1, "Ann")]);
     setup("QSS", "Single");
     render(<PeopleSettings />);

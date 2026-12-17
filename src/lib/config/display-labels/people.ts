@@ -26,6 +26,18 @@ export const RETURN_FILER_LABEL = "Files the return";
 export const RETURN_FILER_TITLE =
   "Whose 65+ deduction amounts and Medicare surcharges this year's taxes and the projection count; unset: the primary person";
 
+/** Choosing a joint return's spouses: the Spouse column's picker (`people.setSpouse`, admin only). */
+const CHOOSE_SPOUSES: Remedy = {
+  gate: "admin",
+  how: "Choose each spouse in the Spouse column.",
+  what: "choose them",
+};
+
+/** A joint return of three or more people with no spouse pair chosen: what it leaves out. */
+export function chooseSpousesHint(canTake: CanTake): string {
+  return `The spouses on your joint return aren't chosen. Until they are, Ledgr counts no spousal IRA room, no spousal Social Security, no RMD spouse table and no one's 65+ deduction amounts. ${remedyText(CHOOSE_SPOUSES, canTake)}`;
+}
+
 /** Beside Primary User in the form of a person stored as primary whom Ledgr doesn't use
  *  (the box starts unchecked). */
 export function unusedPrimaryMarkHint(readName: string): string {
