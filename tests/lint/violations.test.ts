@@ -1294,7 +1294,7 @@ describe("RULES.md violations sweep", () => {
       expect.fail(
         `Found ${violations.length} hardcoded-perf-category violations. ` +
           `Import PERF_CATEGORY_DEFAULT / PERF_CATEGORY_HSA / PERF_CATEGORY_BROKERAGE ` +
-          `/ PERF_CATEGORY_RETIREMENT / PERF_CATEGORY_PORTFOLIO from ` +
+          `/ PERF_CATEGORY_RETIREMENT / PERF_CATEGORY_ALL from ` +
           `@/lib/config/display-labels instead of comparing or indexing ` +
           `with literal strings.\n` +
           formatViolations("Violations", violations),

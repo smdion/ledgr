@@ -1387,7 +1387,7 @@
       {
         "id": "ENG-26",
         "section": "Engine",
-        "computes": "Sustainable withdrawal, and its present value",
+        "computes": "Sustainable withdrawal: year 1's portfolio withdrawal before tax, as a year's rate. With no spending year in the projection, it is the retirement year's balance × the withdrawal rate. It is not a safe-rate figure. Its present value is the Simulation's: each trial's figure ÷ that trial's price level in the same year",
         "authority": "Ledgr's own rule (engine definition)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

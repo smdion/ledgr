@@ -50,7 +50,7 @@ export type SpendingRule = {
    *  over the balance kept as the anchor rate ("budget_anchor"); the strategy's own Withdrawal %
    *  of the balance; or a formula on the balance (IRS factor, age table). */
   yearOne: "budget" | "budget_anchor" | "own_percent" | "formula";
-  /** Later years: last year's amount raised by the Post-Retirement Raise; grown by inflation
+  /** Later years: last year's amount raised by the Spending raise; grown by inflation
    *  (less a decline); or re-sized from the balance. */
   laterYears: "raise" | "inflation" | "balance";
   /** Until the RMD age it spends the Retirement budget grown by inflation (RMD-Based). */

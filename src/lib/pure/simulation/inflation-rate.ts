@@ -1,5 +1,5 @@
 /**
- * The plan's inflation rate and post-retirement raise as the engine runs
+ * The plan's inflation rate and Spending raise as the engine runs
  * them. The engine, its inflation path and every view that compounds the
  * plan's flat rate read them here.
  */

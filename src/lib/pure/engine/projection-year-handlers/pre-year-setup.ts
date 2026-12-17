@@ -186,7 +186,7 @@ export function runPreYearSetup(
 
   // Fires once, on the first year that isn't a working year (a mid-year
   // retirement included); the budget is grown to then by CPI, not by the
-  // post-retirement raise.
+  // Spending raise.
   const seedYear = seedRetirementSpending(
     isAccumulation,
     state,

@@ -19,7 +19,7 @@ export const PERF_CATEGORY_BROKERAGE = "Brokerage";
 /** Performance category for HSA accounts. */
 export const PERF_CATEGORY_HSA = "HSA";
 
-/** Performance category for the combined Portfolio view. */
+/** Performance category for every account combined; stored as "Portfolio". */
 export const PERF_CATEGORY_ALL = "Portfolio";
 
 /** A performance category's tab name, where it isn't the category itself. */

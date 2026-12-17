@@ -25,7 +25,7 @@ export type CoastFireAnswer =
 export type CoastFireResult = CoastFireAnswer & {
   /** Retirement money at the end of the plan under the coast scenario. */
   endRetirementBalance: number;
-  /** Sustainable annual withdrawal at retirement under the coast scenario. */
+  /** Year 1's portfolio withdrawal before tax, a year's rate, under the coast scenario. */
   sustainableWithdrawal: number;
   /** Projected expenses at the first decumulation year (nominal, inflated). */
   projectedExpensesAtRetirement: number;

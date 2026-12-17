@@ -289,7 +289,7 @@ export const MIN_RETURN_RATE = -1;
 export const MAX_INFLATION_RATE = 0.2;
 export const MIN_INFLATION_RATE = -0.1;
 
-/** The post-retirement raise's range: the engine clamps to it, a settings save refuses. */
+/** The Spending raise's range: the engine clamps to it, a settings save refuses. */
 export const MIN_POST_RETIREMENT_RAISE = -0.1;
 export const MAX_POST_RETIREMENT_RAISE = 0.2;
 

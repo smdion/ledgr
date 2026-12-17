@@ -14,7 +14,7 @@ import type { ProjectionInput } from "./types/projection-result";
 export type InflationPath = {
   /** General inflation this year. */
   rate(yearIndex: number): number;
-  /** Post-retirement raise this year. */
+  /** The Spending raise this year. */
   postRate(yearIndex: number): number;
   /** Price level at this index against index 0. */
   growth(yearIndex: number): number;
@@ -33,7 +33,7 @@ export type InflationPath = {
   ): number;
 };
 
-/** Yearly growth rate of retirement spending: the post-retirement raise, or
+/** Yearly growth rate of retirement spending: the Spending raise, or
  *  the inflation rate when no raise is set, each held to the engine's bounds. */
 export function retirementSpendingGrowth(rates: {
   inflationRate: number;

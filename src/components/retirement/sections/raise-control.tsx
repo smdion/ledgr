@@ -8,7 +8,7 @@ import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
 import type { Settings, UpsertSettingsMutation } from "./types";
 
-/** The post-retirement raise's control: "Follow inflation" (no raise set) or a raise a year in
+/** The Spending raise's control: "Follow inflation" (no raise set) or a raise a year in
  *  dollars. Typing a rate sets it; the Follow inflation button clears it. */
 export function RaiseControl({
   settings,

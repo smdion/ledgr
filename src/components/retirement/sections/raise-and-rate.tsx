@@ -1,5 +1,5 @@
 /**
- * Post-Retirement Raise + Withdrawal Rate row. Each input is dimmed and read-only per the active
+ * Spending raise + Withdrawal Rate row. Each input is dimmed and read-only per the active
  * strategy's `spendingRule`: the raise unless later years grow by it, the rate unless year 1
  * spends the Retirement budget; the rate label reads "Withdrawal Rate" for `yearOne: "budget"`.
  */

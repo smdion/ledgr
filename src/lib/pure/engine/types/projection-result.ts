@@ -199,7 +199,7 @@ export type ProjectionInput = {
   annualExpenses: number;
   /** Expense growth rate during accumulation (pre-retirement). */
   inflationRate: number;
-  /** The post-retirement raise, read by the inflation path's `postRate` for
+  /** The Spending raise, read by the inflation path's `postRate` for
    *  a raise strategy's retirement spending. Absent: inflation alone. */
   postRetirementRaise?: number;
   /** A Simulation trial's yearly inflation shocks (engine/inflation-path.ts).
@@ -366,7 +366,7 @@ export type EngineDecumulationYear = YearRowBase & {
   brokerageContribution: number;
   /** Brokerage ramp amount continuing post-retirement. */
   brokerageRampContribution: number;
-  /** Target annual withdrawal (portfolio × withdrawal rate). */
+  /** The year's portfolio withdrawal before tax: its need grossed up for tax, or as sized. */
   targetWithdrawal: number;
   /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
   grossedUpNeed: number;
