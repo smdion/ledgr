@@ -1264,9 +1264,9 @@ describe("each retirement profile stands alone", () => {
   afterAll(() => cleanup());
 
   it("the planned retirement year never comes from another profile's row", async () => {
-    const { householdRetirementYear } =
+    const { householdWithdrawalsStart } =
       await import("@/server/services/profiles/retirement-year");
-    expect(await householdRetirementYear(appDb, new Date())).toBeNull();
+    expect(await householdWithdrawalsStart(appDb, new Date())).toBeNull();
   });
 });
 
@@ -1303,9 +1303,9 @@ describe("the planned retirement year reads each age as the engine does", () => 
   afterAll(() => cleanup());
 
   it("a person with no per-person row is planned at the household age", async () => {
-    const { householdRetirementYear } =
+    const { householdWithdrawalsStart } =
       await import("@/server/services/profiles/retirement-year");
-    expect(await householdRetirementYear(appDb, new Date())).toBe(1990 + 62);
+    expect(await householdWithdrawalsStart(appDb, new Date())).toBe(1990 + 62);
   });
 });
 

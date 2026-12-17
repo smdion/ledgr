@@ -1,4 +1,4 @@
-import { planRetirementYear } from "@/lib/pure/household/household-timeline";
+import { planWithdrawalsStartYear } from "@/lib/pure/household/household-timeline";
 import { projectionJobs } from "@/lib/pure/household/profiles";
 import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -33,15 +33,15 @@ async function plannedRetirements(db: Db) {
 
 /**
  * The first year of withdrawals under the active retirement profile, as the
- * engine counts it (planRetirementYear). Null when nobody has a planned age.
+ * engine counts it (planWithdrawalsStartYear). Null when nobody has a planned age.
  */
-export async function householdRetirementYear(db: Db, asOf: Date) {
+export async function householdWithdrawalsStart(db: Db, asOf: Date) {
   const [planned, jobs] = await Promise.all([
     plannedRetirements(db),
     db.select().from(schema.jobs),
   ]);
   if (planned.length === 0) return null;
-  return planRetirementYear(
+  return planWithdrawalsStartYear(
     planned,
     projectionJobs(jobs, asOf).map((j) => j.personId),
   );

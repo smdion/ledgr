@@ -4,7 +4,7 @@ import {
   planAgeInYear,
   planEndAge,
   planRetirementAge,
-  planRetirementYear,
+  planWithdrawalsStartYear,
 } from "@/lib/pure/household/household-timeline";
 
 /** Fictional households: the timeline must handle any of them. */
@@ -101,7 +101,7 @@ describe("householdTimeline", () => {
 describe("planRetirementYear", () => {
   it("matches the timeline", () => {
     const people = [person(1, 1987, 55), person(2, 1991, 55)];
-    expect(planRetirementYear(people, [1, 2])).toBe(
+    expect(planWithdrawalsStartYear(people, [1, 2])).toBe(
       timeline(people, [1, 2]).retirementYear,
     );
   });

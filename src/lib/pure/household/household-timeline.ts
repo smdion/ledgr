@@ -26,7 +26,7 @@ type HouseholdTimeline = {
 
 /** The first year of withdrawals: the last earner's own retirement year,
  *  or the last person's with no earners. */
-export function planRetirementYear(
+export function planWithdrawalsStartYear(
   people: readonly {
     personId: number;
     birthYear: number;
@@ -56,7 +56,7 @@ export function householdTimeline(input: {
   if (!primary) throw new Error("householdTimeline needs at least one person");
   return {
     currentAge: ageInYear(primary.birthYear, baseYear),
-    retirementYear: planRetirementYear(people, earnerIds),
+    retirementYear: planWithdrawalsStartYear(people, earnerIds),
     projectionEndYear: Math.max(...people.map((p) => p.birthYear + p.endAge)),
     retirementYearByPerson: Object.fromEntries(
       people

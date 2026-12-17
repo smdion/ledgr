@@ -16,7 +16,7 @@ import { getTiingoApiKey } from "@/lib/tiingo/connection";
 import { valuationDateFor } from "@/lib/pure/investments/market-calendar";
 import { addDays } from "@/lib/utils/date";
 import { loadLatestHoldings } from "@/server/data/investments";
-import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
+import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { computeCurrentBalances } from "@/server/services/investments/current-balances";
 import {
   getDailyMarketCloses,
@@ -34,7 +34,7 @@ async function benchmarkTickers(db: Db, asOf: Date) {
     .from(schema.accountPerformance);
   const fromYear = first?.year;
   if (fromYear == null) return new Map<string, number>();
-  const retirementYear = await householdRetirementYear(db, asOf);
+  const retirementYear = await householdWithdrawalsStart(db, asOf);
   return new Map(
     [
       ...BENCHMARKS.map((b) => resolveBenchmark(b, retirementYear)?.ticker),

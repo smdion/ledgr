@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
 import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import type { RequestScope } from "@/server/data/request-scope";
-import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
+import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import {
   capResolvedProfile,
   loadCapHousehold,
@@ -279,7 +279,7 @@ export async function computeRelocationAnalysis(
   const profileRows = activeProfileRows(profilePeople, settings.personId);
   if (!profileRows) return { result: null, budgetInfo: null };
   // When the plan's withdrawals start, as the primary person's age.
-  const plannedYear = await householdRetirementYear(ctx.db, ctx.scope.asOf);
+  const plannedYear = await householdWithdrawalsStart(ctx.db, ctx.scope.asOf);
   const retirementAge =
     plannedYear !== null
       ? age + plannedYear - year

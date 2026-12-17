@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
-import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
+import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { Db } from "@/lib/db";
@@ -238,7 +238,7 @@ export async function switchProfileLimitWarning(
     db
       .select({ id: schema.contributionProfiles.id })
       .from(schema.contributionProfiles),
-    householdRetirementYear(db, asOf),
+    householdWithdrawalsStart(db, asOf),
   ]);
   const lastWorkingYear =
     retirementYear !== null ? retirementYear - 1 : thisYear;

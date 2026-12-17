@@ -12,7 +12,7 @@ import {
   BUCKET_INDEX_PROXIES,
   resolveBenchmark,
 } from "@/lib/config/benchmarks";
-import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
+import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
 import {
   firstRealYear,
   runBenchmark,
@@ -203,7 +203,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       const currentYear = ctx.scope.asOf.getFullYear();
 
       const [retirementYear, tiingoKey] = await Promise.all([
-        householdRetirementYear(ctx.db, ctx.scope.asOf),
+        householdWithdrawalsStart(ctx.db, ctx.scope.asOf),
         getTiingoApiKey(ctx.db),
       ]);
       const benchmarks = BENCHMARKS.map((def) => {
