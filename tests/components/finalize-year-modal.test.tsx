@@ -62,7 +62,7 @@ const flagged: AccountRow = {
   accountLabel: "Jordan 401k (Example Funds)",
   ownerName: "Jordan",
   ownerPersonId: 1,
-  ownershipType: "individual",
+  partsOwner: null,
   beginningBalance: 150000,
   totalContributions: 12000,
   yearlyGainLoss: 16000,

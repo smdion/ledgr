@@ -1,8 +1,8 @@
 import type { Db } from "@/lib/db";
-import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import { getLatestSnapshot } from "@/server/data/snapshots";
+import { listTrackedAccounts } from "@/server/data/account-names";
 import { getAllPeople } from "@/server/data/people";
 import {
   getAccountPerformance,
@@ -24,19 +24,12 @@ import {
   performanceAccountRows,
   performanceBalanceMismatch,
 } from "@/lib/pure/investments/performance-account-rows";
-import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 
 export async function computePerformanceSummary(ctx: { db: Db }) {
   const [annual, stored, perfAccounts, people, basisRows] = await Promise.all([
     getAnnualPerformance(ctx.db),
     getAccountPerformance(ctx.db),
-    ctx.db
-      .select()
-      .from(schema.performanceAccounts)
-      .orderBy(
-        asc(schema.performanceAccounts.displayOrder),
-        asc(schema.performanceAccounts.id),
-      ),
+    listTrackedAccounts(ctx.db),
     getAllPeople(ctx.db),
     ctx.db.select().from(schema.accountBasis),
   ]);
@@ -106,9 +99,8 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     id: pa.id,
     institution: pa.institution,
     accountLabel: accountDisplayName(pa),
-    ownerName: resolveOwnerName(pa.ownerPersonId, peopleMap),
     ownerPersonId: pa.ownerPersonId,
-    ownershipType: pa.ownershipType,
+    partsOwner: pa.partsOwner,
     parentCategory: pa.parentCategory,
     accountType: pa.accountType,
     isActive: pa.isActive,

@@ -51,7 +51,6 @@ describe("performance.computeSummary with rows naming a gone row", () => {
           kept,
         ]);
         expect(summary.accountRows[0]!.ownerName).toBeNull();
-        expect(summary.masterAccounts[0]!.ownerName).toBeNull();
         expect(summary.notes).toEqual([
           expect.stringContaining('"Fidelity: Row 4242"'),
           expect.stringContaining("names an owner who isn't among"),

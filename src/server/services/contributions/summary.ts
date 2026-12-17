@@ -31,6 +31,7 @@ import { buildSandboxContribRow } from "@/server/services/contributions/profile"
 import { toNumber } from "@/lib/utils/numbers";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { getAllPeople } from "@/server/data/people";
+import { listTrackedAccounts } from "@/server/data/account-names";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import type {
   AccountTypeSnapshot,
@@ -115,14 +116,7 @@ export async function computeContributionSummary(
     inPriorYearWindow
       ? loadYearIrsLimits(ctx.db, priorYear)
       : Promise.resolve({}),
-    ctx.db
-      .select({
-        id: schema.performanceAccounts.id,
-        parentCategory: schema.performanceAccounts.parentCategory,
-        accountLabel: schema.performanceAccounts.accountLabel,
-        displayName: schema.performanceAccounts.displayName,
-      })
-      .from(schema.performanceAccounts),
+    listTrackedAccounts(ctx.db),
     ctx.db
       .select({
         performanceAccountId: schema.accountPerformance.performanceAccountId,

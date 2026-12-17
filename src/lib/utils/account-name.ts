@@ -1,5 +1,32 @@
 import { getDisplayConfig } from "@/lib/config/account-types";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
+
+/**
+ * An account's owner, derived from its parts: one person → that person, several → all
+ * named ("Alex & Sam"), "Joint" only when every part is really joint (no owner under a
+ * joint account). With no parts, the account's own owner; null when no one is known.
+ */
+export function ownerFromParts(
+  parts: readonly { ownerPersonId: number | null }[],
+  names: ReadonlyMap<number, string>,
+  account: { ownershipType?: string | null; ownerPersonId?: number | null },
+): string | null {
+  const joint = account.ownershipType === "joint";
+  if (parts.length === 0)
+    return joint
+      ? JOINT_OWNER_LABEL
+      : resolveOwnerName(account.ownerPersonId, names);
+  const ids = parts.map(
+    (p) => p.ownerPersonId ?? (joint ? null : (account.ownerPersonId ?? null)),
+  );
+  if (ids.every((id) => id === null)) return joint ? JOINT_OWNER_LABEL : null;
+  const people = [...new Set(ids)]
+    .flatMap((id) => (id == null ? [] : [id]))
+    .sort((a, b) => a - b)
+    .flatMap((id) => resolveOwnerName(id, names) ?? []);
+  return people.length > 0 ? people.join(" & ") : null;
+}
 
 /**
  * Programmatic account label: {Owner?} {Label?} {SubType || Type} ({Institution}),
@@ -22,9 +49,9 @@ export function buildAccountLabel(params: {
   return `${name} (${params.institution})`;
 }
 
-/** An account's display name: displayName > built from its parts when the
- *  owner is known > the stored accountLabel > built with no owner. Every page
- *  uses this, never an inline `displayName ?? accountLabel`. */
+/** An account's display name: displayName > built from its parts when the owner
+ *  (`partsOwner` first, from ownerFromParts) is known > the stored accountLabel >
+ *  built with no owner. Every page uses this, never `displayName ?? accountLabel`. */
 export function accountDisplayName(
   account: {
     accountType?: string;
@@ -34,17 +61,17 @@ export function accountDisplayName(
     displayName?: string | null;
     accountLabel?: string | null;
     ownershipType?: string | null;
+    partsOwner?: string | null;
   },
   ownerName?: string,
 ): string {
   // Priority 1: user-set friendly name
   if (account.displayName) return account.displayName;
 
-  // Joint accounts always show "Joint" prefix; individual accounts use the
-  // provided ownerName. When ownershipType is absent the caller's ownerName
-  // is used as-is (backward-compat for objects that don't carry the field).
+  // A joint row shows "Joint"; otherwise the caller's ownerName.
   const effectiveOwner =
-    account.ownershipType === "joint" ? JOINT_OWNER_LABEL : ownerName;
+    account.partsOwner ??
+    (account.ownershipType === "joint" ? JOINT_OWNER_LABEL : ownerName);
 
   // Priority 2: the label built from its parts whenever the owner is known
   // (joint, or the caller's owner name), so a person's rename shows at once;

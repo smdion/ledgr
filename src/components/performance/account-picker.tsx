@@ -36,9 +36,7 @@ export function AccountPicker({
   for (const m of visibleAccounts) {
     if (
       search &&
-      !accountDisplayName(m, m.ownerName ?? undefined)
-        .toLowerCase()
-        .includes(search.toLowerCase()) &&
+      !accountDisplayName(m).toLowerCase().includes(search.toLowerCase()) &&
       !m.institution.toLowerCase().includes(search.toLowerCase())
     ) {
       continue;
@@ -181,8 +179,7 @@ export function AccountPicker({
                         onChange={() => toggle(m.id)}
                       />
                       <span className={m.isActive ? "" : "text-faint"}>
-                        {m.institution} —{" "}
-                        {accountDisplayName(m, m.ownerName ?? undefined)}
+                        {m.institution} — {accountDisplayName(m)}
                         {!m.isActive && " (closed)"}
                       </span>
                     </label>

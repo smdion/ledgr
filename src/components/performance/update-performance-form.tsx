@@ -93,16 +93,12 @@ export function UpdatePerformanceForm({
         performanceAccountId: a.performanceAccountId,
         accountType: a.accountType,
         subType: a.subType,
-        displayName: accountDisplayName(
-          {
-            institution: a.institution,
-            // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-            accountLabel: a.accountLabel,
-            accountType: a.accountType ?? undefined,
-            ownershipType: a.ownershipType,
-          },
-          a.ownerName ?? undefined,
-        ),
+        displayName: accountDisplayName({
+          institution: a.institution,
+          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
+          accountLabel: a.accountLabel,
+          accountType: a.accountType ?? undefined,
+        }),
         institution: a.institution,
         parentCategory: a.parentCategory,
         beginningBalance: String(a.beginningBalance),

@@ -84,16 +84,12 @@ export function UpdateBasisForm({
           (a.basisByOwner?.length ?? 0) > 1 && o.ownerName
             ? `${o.ownerName} — `
             : ""
-        }${accountDisplayName(
-          {
-            institution: a.institution,
-            // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
-            accountLabel: a.accountLabel,
-            accountType: a.accountType ?? undefined,
-            ownershipType: a.ownershipType,
-          },
-          o.ownerName ?? undefined,
-        )}`,
+        }${accountDisplayName({
+          institution: a.institution,
+          // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
+          accountLabel: a.accountLabel,
+          accountType: a.accountType ?? undefined,
+        })}`,
         ...basisEntryOf(o),
         original: basisEntryOf(o),
         recorded: o.recorded !== false,

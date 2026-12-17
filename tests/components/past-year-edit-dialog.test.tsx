@@ -65,7 +65,7 @@ const account = {
   year: 2030,
   institution: "Inst",
   accountLabel: "Brokerage",
-  ownershipType: "individual",
+  partsOwner: null,
   accountType: "brokerage",
 } as AccountRow;
 

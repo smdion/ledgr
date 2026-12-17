@@ -468,7 +468,6 @@ export function PerformanceContent() {
           // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
           accountLabel: a.accountLabel,
           accountType: a.accountType,
-          ownershipType: a.ownershipType,
         })}`
       : "An account";
   };
