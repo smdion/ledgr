@@ -16,8 +16,11 @@ import { loadHoldingsOverview } from "@/server/services/investments/holdings-ove
 import { loadBuyingMonths } from "@/server/services/investments/buying-months";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
-import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
-import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
+import {
+  computeFiTarget,
+  wealthFormulaIncome,
+} from "@/lib/pure/net-worth/net-worth";
+import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import {
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CHECKPOINT_SOURCE,
@@ -38,7 +41,7 @@ import { firstFullSalary } from "@/lib/pure/debts/debt-rules";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
 import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
-import { ageOnDate } from "@/lib/pure/household/age";
+import { ageOnDate, householdAverageAge } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
@@ -218,12 +221,18 @@ export async function loadMilestoneInputs(
     settingRows.find((r) => r.key === key)?.value ?? null;
   const asOfYear = asOfDate.getFullYear();
   const ownYears = finalizedYears(perfRows, asOfYear);
-  const current = asOfYearRow(history);
+  // Every row carries the FI basis's target; with no rows, read the basis
+  // itself (the target needs no snapshot).
+  const fiTarget: number =
+    history[0]?.fiTarget ??
+    (await loadFiBasis(db, asOfDate, input).then((basis) =>
+      computeFiTarget(basis.annualExpenses, basis.withdrawalRate),
+    ));
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).
   const today = calendarDateOf(asOfDate);
-  const householdAge = current?.averageAge ?? 0;
+  const householdAge = householdAverageAge(people, asOfYear);
   const ageOf = (personId: number | null) => {
     const p = people.find((x) => x.id === personId);
     return p ? ageOnDate(p.dateOfBirth, asOfDate) : householdAge;
@@ -268,7 +277,7 @@ export async function loadMilestoneInputs(
         grossIncome: wealthFormulaIncome(row),
       }),
     ),
-    fiTarget: current?.fiTarget ?? 0,
+    fiTarget,
     debts,
     otherDebt: {
       manual: otherDebt.manual,

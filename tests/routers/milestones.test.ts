@@ -203,6 +203,8 @@ describe("milestones.recordReached", () => {
     ctx = await createTestCaller(viewerSession);
     const personId = await seedPerson(ctx.db, "Test Person", "1990-01-01");
     seedJob(ctx.db, personId);
+    // A snapshot gives the household today's row, the year milestones judge.
+    seedSnapshot(ctx.db, "2026-02-01");
   });
   afterAll(() => ctx.cleanup());
 
@@ -246,6 +248,7 @@ describe("milestones.recordReached on a household with contributions", () => {
     ctx = await createTestCaller(viewerSession);
     const personId = await seedPerson(ctx.db, "Test Person", "1990-01-01");
     const jobId = seedJob(ctx.db, personId);
+    seedSnapshot(ctx.db, "2026-02-01");
     // $36,000 a year (30%) on a $120,000 salary: $20,000 to a 401k, the
     // rest to a brokerage account.
     const plan = seedContributionAccount(ctx.db, { personId, jobId });

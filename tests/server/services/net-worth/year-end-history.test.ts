@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
-import { seedJob, seedPerson } from "../../../routers/setup";
+import { seedJob, seedPerson, seedSnapshot } from "../../../routers/setup";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 
 // ---------------------------------------------------------------------------
@@ -27,14 +27,22 @@ describe("buildYearEndHistory", () => {
     clearSharedBuilds();
   });
 
-  it("returns an array with at least a current-year row when DB is empty", async () => {
+  it("has no current-year row with no portfolio snapshot", async () => {
     const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);
-    expect(Array.isArray(rows)).toBe(true);
-    // Should have at least a current-year YTD row
-    const currentYear = AS_OF.getFullYear();
-    const currentRow = rows.find((r) => r.year === currentYear);
-    expect(currentRow).toBeDefined();
-    expect(currentRow!.isCurrent).toBe(true);
+    expect(rows).toEqual([]);
+  });
+
+  it("has a live current-year row once a snapshot exists", async () => {
+    const other = await createTestDb();
+    try {
+      seedSnapshot(other.db, "2026-02-01");
+      const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+      const currentRow = rows.find((r) => r.year === AS_OF.getFullYear());
+      expect(currentRow?.isCurrent).toBe(true);
+      expect(currentRow?.snapshotDate).toBe("2026-02-01");
+    } finally {
+      other.cleanup();
+    }
   });
 
   it("caches the history until the shared builds are cleared", async () => {
@@ -106,6 +114,7 @@ describe("buildYearEndHistory", () => {
   it("the live row's gross income reads this year's recorded salary first, as finalizing does", async () => {
     const other = await createTestDb();
     try {
+      seedSnapshot(other.db, "2026-02-01");
       const alex = await seedPerson(other.db, "Alex");
       seedJob(other.db, alex, { annualSalary: "120000" });
       const sam = await seedPerson(other.db, "Sam");
@@ -128,6 +137,7 @@ describe("buildYearEndHistory", () => {
   it("the live row counts one current job per person, the one started first", async () => {
     const other = await createTestDb();
     try {
+      seedSnapshot(other.db, "2026-02-01");
       const sam = await seedPerson(other.db, "Sam");
       seedJob(other.db, sam, { annualSalary: "50000" });
       seedJob(other.db, sam, {
@@ -146,6 +156,7 @@ describe("buildYearEndHistory", () => {
     const ytdRatioOf = async (secondJob: boolean) => {
       const other = await createTestDb();
       try {
+        seedSnapshot(other.db, "2026-02-01");
         const sam = await seedPerson(other.db, "Sam");
         seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
         if (secondJob)
@@ -171,6 +182,7 @@ describe("buildYearEndHistory", () => {
     const ytdRatioOf = async (oddJob: boolean) => {
       const other = await createTestDb();
       try {
+        seedSnapshot(other.db, "2026-02-01");
         const sam = await seedPerson(other.db, "Sam");
         seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
         if (oddJob) {

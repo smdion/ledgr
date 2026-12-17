@@ -27,7 +27,7 @@ function NetWorthCardImpl() {
   const [useMarket, setUseMarket] = useState(true);
   if (queryPending(summary))
     return <CardQueryBoundary title="Net Worth" query={summary} />;
-  if (!data)
+  if (!data?.result)
     return (
       <Card title="Net Worth" href="/networth">
         <p className="text-faint text-sm">
@@ -36,13 +36,13 @@ function NetWorthCardImpl() {
       </Card>
     );
 
-  const { result } = data;
+  const result = data.result;
   const displayNW = useMarket
     ? result.netWorthMarket
     : result.netWorthCostBasis;
   const homeValue = useMarket
     ? data.homeValueEstimated
-    : data.homeValueConservative;
+    : result.homeValueConservative;
 
   // Freshness footer: the snapshot half shows when a snapshot exists; the
   // budget-API half only when a budget API drives cash (cashSource !== "manual").

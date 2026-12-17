@@ -17,6 +17,7 @@ import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
+import { computeFiTarget } from "@/lib/pure/net-worth/net-worth";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
@@ -153,8 +154,6 @@ export const summaryProcedures = {
       const homeValuePurchase = activeMortgage
         ? toNumber(activeMortgage.propertyValuePurchase)
         : 0;
-      const homeValueConservative = homeValuePurchase + homeImprovements;
-
       const mortgageBalance = computeMortgageBalance(
         mortgageLoans,
         extraPayments,
@@ -167,8 +166,9 @@ export const summaryProcedures = {
         buildYearEndHistory(ctx.db, asOfDate, input),
         loadFiBasis(ctx.db, asOfDate, input),
       ]);
-      const currentRow = asOfYearRow(yearEndHistory);
+      const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
+      // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)
       const result = currentRow
         ? {
             netWorthMarket: currentRow.netWorthMarket,
@@ -182,23 +182,9 @@ export const summaryProcedures = {
             aawScoreMarket: currentRow.aawScoreMarket,
             aawScoreCostBasis: currentRow.aawScoreCostBasis,
             fiProgress: currentRow.fiProgress,
-            fiTarget: currentRow.fiTarget,
-            warnings,
+            homeValueConservative: homeValuePurchase + homeImprovements,
           }
-        : {
-            netWorthMarket: 0,
-            netWorthCostBasis: 0,
-            netWorth: 0,
-            totalAssets: 0,
-            totalLiabilities: 0,
-            wealthScoreMarket: 0,
-            wealthScoreCostBasis: 0,
-            aawScoreMarket: 0,
-            aawScoreCostBasis: 0,
-            fiProgress: 0,
-            fiTarget: 0,
-            warnings,
-          };
+        : null;
 
       const performanceLastUpdated = currentRow?.perfLastUpdated ?? null;
 
@@ -234,7 +220,6 @@ export const summaryProcedures = {
         people: people.map((p) => ({ id: p.id, name: p.name })),
         hasHouse: !!activeMortgage,
         homeValueEstimated,
-        homeValueConservative,
         mortgageBalance,
         cash,
         cashSource,
@@ -246,8 +231,14 @@ export const summaryProcedures = {
         otherLiabilities,
         /** Its parts — the card edits only the typed figure. */
         otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
+        // Needs no snapshot: today's Budget over the withdrawal rate
+        fiTarget: computeFiTarget(
+          fiBasis.annualExpenses,
+          fiBasis.withdrawalRate,
+        ),
         withdrawalRate: fiBasis.withdrawalRate,
         withdrawalRateIsDefault: fiBasis.withdrawalRateIsDefault,
+        warnings,
       };
     }),
 };

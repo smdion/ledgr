@@ -48,9 +48,12 @@ beforeEach(() => resetTrpcMock());
 import { NetWorthCard } from "@/components/dashboard/net-worth-card";
 
 const mockData = {
-  result: { netWorthMarket: 670000, netWorthCostBasis: 620000 },
+  result: {
+    netWorthMarket: 670000,
+    netWorthCostBasis: 620000,
+    homeValueConservative: 380000,
+  },
   homeValueEstimated: 400000,
-  homeValueConservative: 380000,
   portfolioTotal: 500000,
   cash: 20000,
   hasHouse: true,

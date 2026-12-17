@@ -13,6 +13,7 @@ import {
   createViewerSessionWithPermissions,
   seedJob,
   seedPerson,
+  seedSnapshot,
   viewerSession,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -132,6 +133,8 @@ describe("milestones.recordReached — what the input reads, by viewer", () => {
       try {
         const personId = await seedPerson(db, "Test Person", "1990-01-01");
         seedJob(db, personId);
+        // A snapshot gives the household today's row, the year judged.
+        seedSnapshot(db, "2026-02-01");
         await caller.milestones.recordReached();
         return (await caller.milestones.getFirstReached())?.reached ?? {};
       } finally {

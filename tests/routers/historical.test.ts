@@ -8,7 +8,12 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { createTestCallerFor, seedPerson, seedJob } from "./setup";
+import {
+  createTestCallerFor,
+  seedPerson,
+  seedJob,
+  seedSnapshot,
+} from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -511,6 +516,8 @@ describe("historical router — current year auto-fill", () => {
     db = ctx.db;
     cleanup = ctx.cleanup;
 
+    // A snapshot gives the history its in-progress row for this year.
+    seedSnapshot(db, "2026-02-01");
     personId = await seedPerson(db, "Current Earner", "1990-01-01");
     // seedJob writes a complete entry into the globally-active Salary
     // Profile by default (see setup.ts's seedDefaultSalaryProfileEntry).
@@ -552,6 +559,7 @@ describe("historical router — this year's set bonus", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     cleanup = ctx.cleanup;
+    seedSnapshot(ctx.db, "2026-02-01");
     personId = await seedPerson(ctx.db, "Set Bonus", "1990-01-01");
     seedJob(ctx.db, personId, {
       employerName: "SetCo",

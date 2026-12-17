@@ -16,6 +16,7 @@ import {
   createTestCallerFor,
   seedJob,
   seedPerson,
+  seedSnapshot,
 } from "./setup";
 import { historicalRouter } from "@/server/routers/historical";
 import { paycheckRouter } from "@/server/routers/paycheck";
@@ -29,6 +30,8 @@ const createTestCaller = createTestCallerFor({
 async function bonusesWithSetBonusFor(year: number) {
   const ctx = await createTestCaller(adminSession);
   try {
+    // A snapshot gives the history its live row for this year.
+    seedSnapshot(ctx.db, "2026-02-01");
     const personId = await seedPerson(ctx.db, "Set Bonus", "1985-06-15");
     seedJob(ctx.db, personId, {
       annualSalary: "100000",

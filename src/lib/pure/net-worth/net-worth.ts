@@ -26,7 +26,7 @@ export function wealthFormulaIncome(row: {
  * FI Target = Annual Expenses ÷ Withdrawal Rate — the accumulation-phase
  * "how big does my portfolio need to be" figure.
  */
-function computeFiTarget(
+export function computeFiTarget(
   annualExpenses: number,
   withdrawalRate: number,
 ): number {

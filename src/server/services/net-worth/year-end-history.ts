@@ -249,18 +249,17 @@ async function computeYearEndHistory(
     perfByParentCategoryByYear,
   });
 
-  // Append current year from live data if not already in history
+  // Today's live row, when the year isn't finalized; with no portfolio
+  // snapshot there is none (today's figures are absent, not $0).
   const currentYear = asOfDate.getFullYear();
   const hasCurrentYear = history.some((h) => h.year === currentYear);
-  if (!hasCurrentYear) {
-    const portfolioTotal = snapshotData?.total ?? 0;
+  if (!hasCurrentYear && snapshotData) {
+    const portfolioTotal = snapshotData.total;
     // Group snapshot accounts by accountType for portfolio breakdown
     const portfolioByType: Record<string, number> = {};
-    if (snapshotData) {
-      for (const a of snapshotData.accounts) {
-        portfolioByType[a.accountType] =
-          (portfolioByType[a.accountType] ?? 0) + a.amount;
-      }
+    for (const a of snapshotData.accounts) {
+      portfolioByType[a.accountType] =
+        (portfolioByType[a.accountType] ?? 0) + a.amount;
     }
 
     const setting = parseAppSettings(settings);
@@ -385,18 +384,14 @@ async function computeYearEndHistory(
       perfReturnPct: perfSummary?.returnPct ?? null,
       perfByAccount: perfByAccountByYear.get(currentYear) ?? [],
       perfLastUpdated: perfStamp ?? null,
-      snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
+      snapshotDate: snapshotData.snapshot.snapshotDate,
       // Local calendar-day difference: the date-only snapshotDate parsed as UTC
       // midnight would read a same-day snapshot as a day old part of every day.
-      snapshotAgeDays: snapshotData
-        ? Math.round(
-            (localMidnight(asOfDate).getTime() -
-              parseLocalDateOnly(
-                snapshotData.snapshot.snapshotDate,
-              ).getTime()) /
-              86_400_000,
-          )
-        : null,
+      snapshotAgeDays: Math.round(
+        (localMidnight(asOfDate).getTime() -
+          parseLocalDateOnly(snapshotData.snapshot.snapshotDate).getTime()) /
+          86_400_000,
+      ),
       performanceByCategory: (() => {
         // Prefer pre-computed data from account_performance rows
         const preComputed = perfByCategoryByYear.get(currentYear);
@@ -461,9 +456,7 @@ async function computeYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       // The current year reads the latest snapshot's rows.
-      portfolioByTaxLocation: snapshotData
-        ? portfolioByTaxLocationFrom(snapshotData.accounts)
-        : null,
+      portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
       // YTD ratio from paycheck schedule (salary-weighted average across jobs).
       // Uses perfLastUpdated as the reference date — annualization should match
       // the point in time when performance data was recorded, not today.

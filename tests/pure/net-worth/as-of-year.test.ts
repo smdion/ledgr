@@ -8,18 +8,28 @@ describe("asOfYearRow", () => {
       { year: 2024, isCurrent: false },
       { year: 2025, isCurrent: true },
     ];
-    expect(asOfYearRow(rows)).toBe(rows[1]);
+    expect(asOfYearRow(rows, 2025)).toBe(rows[1]);
   });
 
-  it("picks the latest row when no row is live", () => {
+  it("picks the as-of year's row when that year is finalized", () => {
+    const rows = [
+      { year: 2024, isCurrent: false },
+      { year: 2025, isCurrent: false },
+      { year: 2026, isCurrent: false },
+    ];
+    expect(asOfYearRow(rows, 2025)).toBe(rows[1]);
+  });
+
+  // No portfolio snapshot yet: no live row, and an earlier year is not today.
+  it("is null when only earlier years have rows", () => {
     const rows = [
       { year: 2023, isCurrent: false },
       { year: 2024, isCurrent: false },
     ];
-    expect(asOfYearRow(rows)).toBe(rows[1]);
+    expect(asOfYearRow(rows, 2025)).toBeNull();
   });
 
   it("is null with no rows", () => {
-    expect(asOfYearRow([])).toBeNull();
+    expect(asOfYearRow([], 2025)).toBeNull();
   });
 });

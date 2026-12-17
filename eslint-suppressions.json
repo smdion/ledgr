@@ -4869,7 +4869,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 1
     }
   },
   "src/server/services/budget/account-balances.ts": {
@@ -5034,20 +5034,12 @@
       "count": 1
     }
   },
-  "src/server/services/net-worth/year-assets.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/server/services/net-worth/year-end-history.ts": {
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 15
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/server/services/paycheck/job-net-pay.ts": {

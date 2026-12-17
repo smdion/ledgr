@@ -65,7 +65,7 @@ describe("mortgage router", () => {
         const netWorth = await ctx.caller.netWorth.computeSummary();
         for (const warnings of [
           liabilities.result.warnings,
-          netWorth.result.warnings,
+          netWorth.warnings,
         ]) {
           expect(warnings).toHaveLength(1);
           expect(warnings[0]).toContain("Old loan");
@@ -83,9 +83,9 @@ describe("mortgage router", () => {
         expect(
           (await ctx.caller.mortgage.computeActiveSummary()).result.warnings,
         ).toEqual([]);
-        expect(
-          (await ctx.caller.netWorth.computeSummary()).result.warnings,
-        ).toEqual([]);
+        expect((await ctx.caller.netWorth.computeSummary()).warnings).toEqual(
+          [],
+        );
         expect(
           computeMortgageBalance(saved, [], new Date("2022-12-31")),
         ).toBeGreaterThan(0);

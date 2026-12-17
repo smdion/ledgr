@@ -137,7 +137,7 @@ export function NetWorthContent() {
     );
   }
 
-  if (!data) {
+  if (!data?.result) {
     return (
       <EmptyState
         message="No net worth data available."
@@ -146,14 +146,13 @@ export function NetWorthContent() {
     );
   }
 
+  const result = data.result;
   const {
-    result,
     snapshotDate,
     performanceLastUpdated,
     portfolioTotal,
     portfolioAccounts,
     homeValueEstimated,
-    homeValueConservative,
     mortgageBalance,
     cash,
     cashSource,
@@ -170,7 +169,7 @@ export function NetWorthContent() {
     : result.netWorthCostBasis;
   const displayHomeValue = useMarketValue
     ? homeValueEstimated
-    : homeValueConservative;
+    : result.homeValueConservative;
 
   return (
     <div>
@@ -374,7 +373,7 @@ export function NetWorthContent() {
                   : result.aawScoreCostBasis
               }
               fiProgress={result.fiProgress}
-              fiTarget={result.fiTarget}
+              fiTarget={data.fiTarget}
               netWorthMarket={result.netWorthMarket}
               netWorthCostBasis={result.netWorthCostBasis}
             />
@@ -390,7 +389,7 @@ export function NetWorthContent() {
           {/* FI target explanation */}
           <CardBoundary title="Financial Independence">
             <FinancialIndependenceCard
-              fiTarget={result.fiTarget}
+              fiTarget={data.fiTarget}
               fiProgress={result.fiProgress}
               portfolioTotal={portfolioTotal}
               cash={cash}
@@ -401,9 +400,9 @@ export function NetWorthContent() {
         </>
       )}
 
-      {result.warnings.length > 0 && (
+      {data.warnings.length > 0 && (
         <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={result.warnings} />
+          <WarningLines warnings={data.warnings} />
         </div>
       )}
     </div>
