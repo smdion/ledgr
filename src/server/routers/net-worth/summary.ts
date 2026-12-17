@@ -215,13 +215,10 @@ export const summaryProcedures = {
         otherLiabilities,
         /** Its parts — the card edits only the typed figure. */
         otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
-        // Needs no snapshot: today's Budget over the withdrawal rate
-        fiTarget: computeFiTarget(
-          fiBasis.annualExpenses,
-          fiBasis.withdrawalRate,
-        ),
-        withdrawalRate: fiBasis.withdrawalRate,
-        withdrawalRateIsDefault: fiBasis.withdrawalRateIsDefault,
+        // Needs no snapshot: today's Budget over the FI rate
+        fiTarget: computeFiTarget(fiBasis.annualExpenses, fiBasis.fiRate),
+        fiRate: fiBasis.fiRate,
+        fiRateIsDefault: fiBasis.fiRateIsDefault,
         warnings,
       };
     }),

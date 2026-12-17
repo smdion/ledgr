@@ -72,7 +72,7 @@ export function yearEndWealthMetrics(
       effectiveIncome,
       lifetimeEarnings: cumulativeEarnings,
       annualExpenses: basis.annualExpenses,
-      withdrawalRate: basis.withdrawalRate,
+      fiRate: basis.fiRate,
       asOfDate: parseLocalDateOnly(row.yearEndDate),
     };
     const result = calculateNetWorth(nwInput);
@@ -91,7 +91,7 @@ export function yearEndWealthMetrics(
     row.effectiveIncome = effectiveIncome;
     row.lifetimeEarnings = cumulativeEarnings;
     row.annualExpenses = basis.annualExpenses;
-    row.withdrawalRate = basis.withdrawalRate;
-    row.withdrawalRateIsDefault = basis.withdrawalRateIsDefault;
+    row.fiRate = basis.fiRate;
+    row.fiRateIsDefault = basis.fiRateIsDefault;
   }
 }

@@ -194,10 +194,10 @@ describe("netWorth router", () => {
       expect(result.asOfYear).toBe(current?.year);
     });
 
-    it("withdrawalRate matches seeded retirement settings", async () => {
+    it("fiRate matches the seeded profile's FI rate", async () => {
       const result = await caller.netWorth.computeSummary();
-      expect(typeof result.withdrawalRate).toBe("number");
-      expect(result.withdrawalRate).toBeCloseTo(0.04);
+      expect(typeof result.fiRate).toBe("number");
+      expect(result.fiRate).toBeCloseTo(0.04);
     });
   });
 

@@ -1,7 +1,7 @@
 /**
  * Net worth with the home at market value (NW+) or cost + improvements (NW-), plus
  * Wealth Score (NW ÷ lifetime earnings), AAW (Money Guy's expected NW; ≥2 PAW,
- * ≤0.5 UAW) and FI Progress (NW ÷ expenses/withdrawal rate).
+ * ≤0.5 UAW) and FI Progress (NW ÷ expenses/FI rate).
  */
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
 import { safeDivide } from "../../utils/math";
@@ -34,14 +34,14 @@ export function wealthFormulaIncome(row: {
 }
 
 /**
- * FI Target = Annual Expenses ÷ Withdrawal Rate — the accumulation-phase
+ * FI Target = Annual Expenses ÷ FI rate — the accumulation-phase
  * "how big does my portfolio need to be" figure.
  */
 export function computeFiTarget(
   annualExpenses: number,
-  withdrawalRate: number,
+  fiRate: number,
 ): number {
-  return Number(safeDivide(annualExpenses, withdrawalRate));
+  return Number(safeDivide(annualExpenses, fiRate));
 }
 
 export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
@@ -58,7 +58,7 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     effectiveIncome,
     lifetimeEarnings,
     annualExpenses,
-    withdrawalRate,
+    fiRate,
   } = input;
 
   // Warn if mortgage exists but no home value — net worth appears artificially negative
@@ -110,7 +110,7 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   );
 
   // FI Progress uses portfolio (investable assets, not home equity)
-  const fiTarget = computeFiTarget(annualExpenses, withdrawalRate);
+  const fiTarget = computeFiTarget(annualExpenses, fiRate);
   const fiProgress = Number(safeDivide(portfolioTotal + cash, fiTarget));
 
   return {

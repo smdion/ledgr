@@ -49,7 +49,7 @@ describe("Net Worth with no portfolio snapshot yet", () => {
   it("still computes the FI target from today's Budget", async () => {
     const summary = await ctx.caller.netWorth.computeSummary();
     expect(summary.fiTarget).toBeGreaterThan(0);
-    expect(summary.withdrawalRate).toBeGreaterThan(0);
+    expect(summary.fiRate).toBeGreaterThan(0);
     // With no rows at all, Advice reads the same target from the basis.
     const inputs = await ctx.caller.milestones.computeInputs({});
     expect(inputs.years).toEqual([]);

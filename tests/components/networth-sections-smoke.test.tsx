@@ -152,7 +152,7 @@ describe("FinancialIndependenceCard smoke", () => {
     fiProgress: 0.5,
     portfolioTotal: 480000,
     cash: 20000,
-    withdrawalRate: 0.04,
+    fiRate: 0.04,
   };
 
   it("asks for a retirement setup when there's no projection yet", () => {

@@ -13,7 +13,7 @@ export type NetWorthInput = {
   effectiveIncome: number; // combinedAgi, optionally 3yr averaged (was: annualSalary)
   lifetimeEarnings: number; // cumulative AGI through this year
   annualExpenses: number;
-  withdrawalRate: number; // e.g. 0.04 for the 4% rule: the active Retirement Profile's FI rate
+  fiRate: number; // e.g. 0.04 for the 4% rule: the active Retirement Profile's FI rate
   asOfDate: Date;
 };
 

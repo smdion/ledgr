@@ -484,7 +484,7 @@ describe("net worth edge cases", () => {
     effectiveIncome: 0,
     lifetimeEarnings: 0,
     annualExpenses: 0,
-    withdrawalRate: 0.04,
+    fiRate: 0.04,
     asOfDate: JAN_1,
   };
 
@@ -521,11 +521,11 @@ describe("net worth edge cases", () => {
     expect(result.netWorth).toBe(5000);
   });
 
-  it("handles zero withdrawal rate", () => {
+  it("handles a zero FI rate", () => {
     const result = calculateNetWorth({
       ...baseNW,
       annualExpenses: 50000,
-      withdrawalRate: 0,
+      fiRate: 0,
     });
     // FI target = 50000 / 0 → safeDivide returns 0
     expect(result.fiTarget).toBe(0);

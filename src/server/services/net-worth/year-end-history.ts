@@ -497,8 +497,8 @@ async function computeYearEndHistory(
       effectiveIncome: 0,
       lifetimeEarnings: 0,
       annualExpenses: 0,
-      withdrawalRate: 0,
-      withdrawalRateIsDefault: false,
+      fiRate: 0,
+      fiRateIsDefault: false,
     });
   }
 

@@ -12,8 +12,8 @@ export function FinancialIndependenceCard({
   fiProgress,
   portfolioTotal,
   cash,
-  withdrawalRate,
-  withdrawalRateIsDefault,
+  fiRate,
+  fiRateIsDefault,
 }: {
   fiTarget: number;
   /** The year whose dollars fiTarget is in. */
@@ -22,8 +22,8 @@ export function FinancialIndependenceCard({
   fiProgress: number | null;
   portfolioTotal: number;
   cash: number;
-  withdrawalRate: number;
-  withdrawalRateIsDefault?: boolean;
+  fiRate: number;
+  fiRateIsDefault?: boolean;
 }) {
   const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
   return (
@@ -40,7 +40,7 @@ export function FinancialIndependenceCard({
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">Annual Expenses</span>
           <span className="font-medium">
-            {formatCurrency(fiTarget * withdrawalRate)}
+            {formatCurrency(fiTarget * fiRate)}
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
@@ -49,10 +49,10 @@ export function FinancialIndependenceCard({
             <HelpTip text="Set in Retirement settings. Applied to your portfolio to determine FI target (expenses / rate)." />
           </span>
           <span className="text-right font-medium">
-            {formatPercent(withdrawalRate)}
-            {withdrawalRateIsDefault && (
+            {formatPercent(fiRate)}
+            {fiRateIsDefault && (
               <span className="block text-xs font-normal text-amber-600 dark:text-amber-400">
-                using default {formatPercent(withdrawalRate, 1)} — configure in
+                using default {formatPercent(fiRate, 1)} — configure in
                 Retirement settings
               </span>
             )}

@@ -284,8 +284,8 @@ export function NetWorthContent() {
               fiProgress={result?.fiProgress ?? null}
               portfolioTotal={portfolioTotal}
               cash={cash}
-              withdrawalRate={data.withdrawalRate}
-              withdrawalRateIsDefault={data.withdrawalRateIsDefault}
+              fiRate={data.fiRate}
+              fiRateIsDefault={data.fiRateIsDefault}
             />
           </CardBoundary>
         </>

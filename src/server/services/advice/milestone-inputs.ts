@@ -229,9 +229,7 @@ export async function loadMilestoneInputs(
       .select()
       .from(schema.appSettings)
       .then((settings) => loadFiBasis(db, asOfDate, settings, input))
-      .then((basis) =>
-        computeFiTarget(basis.annualExpenses, basis.withdrawalRate),
-      ));
+      .then((basis) => computeFiTarget(basis.annualExpenses, basis.fiRate)));
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).

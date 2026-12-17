@@ -108,7 +108,7 @@ export type YearEndRow = {
   aawScoreCostBasis: number;
   /** (portfolioTotal + cash) / fiTarget. */
   fiProgress: number;
-  /** annualExpenses / withdrawalRate. */
+  /** annualExpenses / fiRate. */
   fiTarget: number;
   /** Market-value net worth (home at estimated value). */
   netWorthMarket: number;
@@ -126,9 +126,9 @@ export type YearEndRow = {
   /** Annual expenses from budget. */
   annualExpenses: number;
   /** The active Retirement Profile's FI rate. */
-  withdrawalRate: number;
-  /** True when withdrawalRate is the default 4% (no FI rate stored on the profile). */
-  withdrawalRateIsDefault: boolean;
+  fiRate: number;
+  /** True when fiRate is the default 4% (no FI rate stored on the profile). */
+  fiRateIsDefault: boolean;
 };
 
 export function homeFiguresByYear(
@@ -510,8 +510,8 @@ export function storedYearEndRows({
       effectiveIncome: 0,
       lifetimeEarnings: 0,
       annualExpenses: 0,
-      withdrawalRate: 0,
-      withdrawalRateIsDefault: false,
+      fiRate: 0,
+      fiRateIsDefault: false,
     };
   });
   return { history };

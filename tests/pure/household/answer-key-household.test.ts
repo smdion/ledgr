@@ -83,7 +83,7 @@ const nothing: NetWorthInput = {
   effectiveIncome: 100_000,
   lifetimeEarnings: 1_000_000,
   annualExpenses: 80_000,
-  withdrawalRate: 0.04,
+  fiRate: 0.04,
   asOfDate: AS_OF,
 };
 const netWorth = (v: Partial<NetWorthInput>) =>
@@ -253,7 +253,7 @@ describe("household: the FI number and progress", () => {
 
   it("household/C98 [HH-26] expenses 80,000 at 3.5%: 2,285,714.29", () => {
     // 80,000 / 0.035 = 2,285,714.2857.
-    cents(netWorth({ withdrawalRate: 0.035 }).fiTarget, 2_285_714.29);
+    cents(netWorth({ fiRate: 0.035 }).fiTarget, 2_285_714.29);
   });
 
   it("household/C99 [HH-26] liquid 500,000 against 2,000,000: 25.00%", () => {
@@ -275,8 +275,7 @@ describe("household: the FI number and progress", () => {
     // Today the caller (`server/services/net-worth/year-end-history.ts`) passes the Budget and
     // the Initial Withdrawal Rate: 120,000 / 0.04 = 3,000,000. The fix
     // gives the FI target its own inputs; this run changes with it.
-    run: () =>
-      netWorth({ annualExpenses: 120_000, withdrawalRate: 0.04 }).fiTarget,
+    run: () => netWorth({ annualExpenses: 120_000, fiRate: 0.04 }).fiTarget,
     expected: 1_250_000,
     today: 3_000_000,
   });

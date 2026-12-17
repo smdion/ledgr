@@ -5,15 +5,15 @@ import { profileFiRate } from "./net-worth";
 /** The same for every year-end row. */
 export type FiBasis = {
   annualExpenses: number;
-  withdrawalRate: number;
-  withdrawalRateIsDefault: boolean;
+  fiRate: number;
+  fiRateIsDefault: boolean;
 };
 
 /** The active Retirement Profile's FI rate. */
-export function fiWithdrawalRate(
+export function activeFiRate(
   settings: { key: string; value: unknown }[],
   retirementProfileRows: { id: number; fiRate: string | null }[],
-): { withdrawalRate: number; withdrawalRateIsDefault: boolean } {
+): { fiRate: number; fiRateIsDefault: boolean } {
   const activeProfileId = resolveRetirementProfileIdFrom(
     settings,
     retirementProfileRows,
@@ -21,8 +21,5 @@ export function fiWithdrawalRate(
   const fiRate = profileFiRate(
     retirementProfileRows.find((p) => p.id === activeProfileId),
   );
-  return {
-    withdrawalRate: fiRate.rate,
-    withdrawalRateIsDefault: fiRate.isDefault,
-  };
+  return { fiRate: fiRate.rate, fiRateIsDefault: fiRate.isDefault };
 }

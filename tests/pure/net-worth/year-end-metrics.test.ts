@@ -9,11 +9,8 @@ import type { FiBasis } from "@/lib/pure/net-worth/fi-basis";
 import type { YearEndRow } from "@/lib/pure/net-worth/year-end-rows";
 
 /** A basis of $60,000 a year at the given rate. */
-function basis(
-  withdrawalRate: number,
-  withdrawalRateIsDefault: boolean,
-): FiBasis {
-  return { annualExpenses: 60000, withdrawalRate, withdrawalRateIsDefault };
+function basis(fiRate: number, fiRateIsDefault: boolean): FiBasis {
+  return { annualExpenses: 60000, fiRate, fiRateIsDefault };
 }
 
 function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
@@ -63,8 +60,8 @@ function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
     effectiveIncome: 0,
     lifetimeEarnings: 0,
     annualExpenses: 0,
-    withdrawalRate: 0,
-    withdrawalRateIsDefault: false,
+    fiRate: 0,
+    fiRateIsDefault: false,
     ...fields,
   };
 }
@@ -108,8 +105,8 @@ describe("yearEndWealthMetrics", () => {
       houseValueCostBasis: 0,
       netWorthCostBasis: 250000,
       annualExpenses: 60000,
-      withdrawalRate: 0.035,
-      withdrawalRateIsDefault: false,
+      fiRate: 0.035,
+      fiRateIsDefault: false,
     });
     expect(second).toMatchObject({
       averageAge: 43,

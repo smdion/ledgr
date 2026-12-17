@@ -19,7 +19,7 @@ describe("calculateNetWorth", () => {
     effectiveIncome: 230000, // combinedAgi (optionally averaged)
     lifetimeEarnings: 1700000, // cumulative AGI
     annualExpenses: 84000, // ~$7,000/month
-    withdrawalRate: 0.04,
+    fiRate: 0.04,
     asOfDate: AS_OF_DATE,
   };
 
@@ -85,8 +85,8 @@ describe("calculateNetWorth", () => {
       expect(result.fiProgress).toBe(0);
     });
 
-    it("handles zero withdrawal rate without error", () => {
-      const result = calculateNetWorth({ ...input, withdrawalRate: 0 });
+    it("handles a zero FI rate without error", () => {
+      const result = calculateNetWorth({ ...input, fiRate: 0 });
       expect(result.fiTarget).toBe(0);
     });
   });
