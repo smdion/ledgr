@@ -1,26 +1,21 @@
 /** A retired or gap year's standard deduction, grown to the year. */
-import { countReachingAgeRule } from "@/lib/pure/household/age";
 import { returnDeductions } from "@/lib/pure/tax/return-deductions";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { growAmount } from "../bracket-growth";
+import { countOnReturn } from "../return-people";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The base deduction plus the §63(f) senior add-on, grown from the limits
  *  year, then the OBBBA senior deduction (not indexed) on top. */
 export function yearStandardDeduction(
-  perPersonBirthYears: ProjectionContext["input"]["perPersonBirthYears"],
+  input: ProjectionContext["input"],
   year: number,
   age: number,
   taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
   taxYears: ProjectionLoopState["taxYears"],
   taxGrowth: number,
 ) {
-  const seniorCount = countReachingAgeRule(
-    perPersonBirthYears,
-    age,
-    "taxAge65",
-    year,
-  );
+  const seniorCount = countOnReturn(input, age, "taxAge65", year);
   // The senior deduction phases out on last year's recorded MAGI; with
   // none, the MAGI is unknown and the deduction is $0.
   const phaseoutIncome = [...taxYears.values()].at(-1);

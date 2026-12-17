@@ -5,9 +5,11 @@ import {
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
 import { reachesAgeRule } from "@/lib/pure/household/age";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";
 import { medicareLiabilityKey } from "@/lib/config/tax-params";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
+import { returnPersonIds } from "@/lib/pure/tax/return-people";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import { liabilityBracketInput } from "@/server/services/paycheck/liability-bracket-input";
 
@@ -17,7 +19,13 @@ type Earnings = Parameters<typeof calculateHouseholdTax>[0]["people"][number];
  *  deductions of the people on it (ages and the senior deduction's window in the year being
  *  priced, not the tables'), FICA per person; null without that status's standard table. */
 export function householdReturnTax(
-  results: { person: { dateOfBirth: string }; earnings: Earnings | null }[],
+  results: {
+    person: Pick<
+      typeof schema.people.$inferSelect,
+      "id" | "dateOfBirth" | "spousePersonId" | "isPrimaryUser"
+    >;
+    earnings: Earnings | null;
+  }[],
   filingStatus: string,
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
@@ -34,17 +42,18 @@ export function householdReturnTax(
   );
   if (!bracketRow) return null;
   priced.add(bracketRow);
-  // People 65+ in the year, at most as many as the return has.
-  const over65 = Math.min(
-    results.filter((r) =>
-      reachesAgeRule(
-        calendarYear(r.person.dateOfBirth),
-        "taxAge65",
-        pricedYear,
-      ),
-    ).length,
-    filingRules(status).peopleOnReturn,
+  // The return's people 65+ in the year being priced; the primary person files a one-person return.
+  const people = results.map((r) => r.person);
+  const onReturn = returnPersonIds(
+    status,
+    people.map((p) => ({ id: p.id, spouseId: p.spousePersonId })),
+    getPrimaryPerson(people)?.id,
   );
+  const over65 = people.filter(
+    (p) =>
+      onReturn.includes(p.id) &&
+      reachesAgeRule(calendarYear(p.dateOfBirth), "taxAge65", pricedYear),
+  ).length;
   return calculateHouseholdTax({
     people: results.flatMap((r) => (r.earnings ? [r.earnings] : [])),
     taxBrackets: liabilityBracketInput(bracketRow, limitsMap),

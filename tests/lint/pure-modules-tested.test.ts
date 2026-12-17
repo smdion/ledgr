@@ -41,7 +41,6 @@ const UNTESTED_KNOWN = [
   "contributions/spec-account.ts",
   "debts/debt-balance.ts",
   "engine/conversion-categories.ts",
-  "engine/conversion-irmaa-cap.ts",
   "engine/conversion-room.ts",
   "engine/gap-year-draw.ts",
   "engine/gap-year-need.ts",

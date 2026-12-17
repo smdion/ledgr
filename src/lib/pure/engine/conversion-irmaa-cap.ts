@@ -8,19 +8,17 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
 import { largestUnder } from "./conversion-tax";
-import { countReachingAgeRule } from "@/lib/pure/household/age";
+import { countOnReturn } from "./return-people";
 
-/** Whether anyone is on Medicare in the premium year that reads `year`'s
+/** Whether anyone on the return is on Medicare in the premium year that reads `year`'s
  *  MAGI, two years on (42 USC 1395r(i)(4)(B)(i)): only an enrollee pays
  *  IRMAA, so without one a conversion can't raise a premium. */
 export function premiumYearHasEnrollee(
-  perPersonBirthYears: readonly number[] | undefined,
+  input: Parameters<typeof countOnReturn>[0],
   age: number,
   year: number,
 ): boolean {
-  return (
-    countReachingAgeRule(perPersonBirthYears, age + 2, "medicare", year + 2) > 0
-  );
+  return countOnReturn(input, age + 2, "medicare", year + 2) > 0;
 }
 
 /** What the cap reads: its terms when on (`irmaaCapTerms`) and the return's status. */

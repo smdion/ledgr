@@ -133,7 +133,7 @@ export function irmaaCapTerms(
   const { age, year } = thisYear;
   const on =
     (input.irmaaAwareRothConversions ?? input.enableIrmaaAwareness) &&
-    premiumYearHasEnrollee(input.perPersonBirthYears, age, year);
+    premiumYearHasEnrollee(input, age, year);
   if (!on) return undefined;
   const brackets = thisYear.tables.grownIrmaaBracketsForCap;
   return { brackets, year: irmaaCapYear(ctx, thisYear, flow) };
