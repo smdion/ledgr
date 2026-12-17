@@ -94,7 +94,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     targetAge: alreadyRetired ? currentAge : engineSettings.retirementAge,
     personFiltered: isPersonFiltered,
   });
-  // The run's glide path, when not Moderate, is named next to its range.
+  // The run's glide path, when not Balanced, is named next to its range.
   const simInputs = viewSimulation.inputs;
   const presetNote =
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset

@@ -79,7 +79,7 @@ export const growthModelRouter = createTRPCRouter({
 });
 
 export const systemGlidePathsRouter = createTRPCRouter({
-  /** Aggressive, Moderate and Conservative, each with its shipped rows and the profiles on it. */
+  /** More stocks, Balanced and Fewer stocks, each with its shipped rows and the profiles on it. */
   list: protectedProcedure.query(({ ctx }) => listSystemGlidePaths(ctx.db)),
   /** Saves a system glide path for every profile on it; a stale revision is a CONFLICT. */
   save: adminProcedure

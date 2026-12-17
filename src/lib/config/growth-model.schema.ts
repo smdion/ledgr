@@ -10,7 +10,7 @@ import {
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
 /** A profile's pick: one of the three system glide paths or Custom. The stored keys are
- *  unchanged: `default` is shown as Moderate (labels: config/display-labels). */
+ *  unchanged: `default` is shown as Balanced (labels: config/display-labels). */
 export const glidePathKeySchema = z.enum(SIMULATION_PRESET_KEYS);
 /** The three system glide paths: every pick but Custom. */
 export const systemGlidePathKeySchema = glidePathKeySchema.exclude(["custom"]);
@@ -119,7 +119,7 @@ export const profileGrowthModelSchema = z.object({
     points: z.array(storedRateSchema),
   }),
   /** A stored pick or growth choice this version can't read, each named: it reads as its
-   *  default (Moderate, Fixed rates) and the screen says so. */
+   *  default (Balanced, Fixed rates) and the screen says so. */
   notes: z.array(z.string()),
   revision: z.string(),
 });

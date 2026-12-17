@@ -58,7 +58,7 @@ describe("ProfileGrowthChips", () => {
     );
     expect(
       screen.getByText(
-        "Fixed rates · 8.1% now · swings: Small (Conservative mix)",
+        "Fixed rates · 8.1% now · swings: Small (Fewer stocks mix)",
       ),
     ).toBeTruthy();
     expect(screen.queryByText("Glide path")).toBeNull();
@@ -73,14 +73,14 @@ describe("ProfileGrowthChips", () => {
       rates: { ...model.rates, now: { table: "0.081", mix: null } },
     });
     render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
-    const text = "Conservative glide path · no growth rate at your age";
+    const text = "Fewer stocks glide path · no growth rate at your age";
     expect(screen.getByText(text)).toBeTruthy();
   });
 
   it("on Fixed rates names each glide path by its swing size, and Custom by its mix", () => {
     const cases = [
-      ["aggressive", "Large (Aggressive mix)"],
-      ["default", "Medium (Moderate mix)"],
+      ["aggressive", "Large (More stocks mix)"],
+      ["default", "Medium (Balanced mix)"],
       ["custom", "Custom mix"],
     ] as const;
     for (const [glidePath, name] of cases) {
@@ -103,7 +103,7 @@ describe("ProfileGrowthChips", () => {
       rates: { ...model.rates, now: { table: "0.081", mix: "0.08" } },
     });
     render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
-    expect(screen.getByText("Aggressive glide path · 8.0% now")).toBeTruthy();
+    expect(screen.getByText("More stocks glide path · 8.0% now")).toBeTruthy();
   });
 
   it("shows the growth model's notes", () => {
@@ -129,9 +129,9 @@ describe("ProfileGrowthChips while editing", () => {
     expect(
       Array.from(glide.querySelectorAll("option")).map((o) => o.textContent),
     ).toEqual([
-      "Large (Aggressive mix)",
-      "Medium (Moderate mix)",
-      "Small (Conservative mix)",
+      "Large (More stocks mix)",
+      "Medium (Balanced mix)",
+      "Small (Fewer stocks mix)",
       "Custom mix",
     ]);
     fireEvent.change(glide, { target: { value: "aggressive" } });
@@ -181,7 +181,7 @@ describe("ProfileGrowthChips while editing", () => {
     const glide = screen.getByRole("combobox", { name: "Glide path" });
     expect(
       Array.from(glide.querySelectorAll("option")).map((o) => o.textContent),
-    ).toEqual(["Aggressive", "Moderate", "Conservative", "Custom"]);
+    ).toEqual(["More stocks", "Balanced", "Fewer stocks", "Custom"]);
     expect(
       glide.compareDocumentPosition(screen.getByText("· 8.0% now")) &
         Node.DOCUMENT_POSITION_FOLLOWING,

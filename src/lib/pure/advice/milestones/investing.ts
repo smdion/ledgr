@@ -198,7 +198,7 @@ export function goalHorizon(input: MilestoneInput): MilestoneResult {
       status: "behind",
       headline: `${soon.length} brokerage goal${soon.length === 1 ? "" : "s"} due within ${GOAL_HORIZON_YEARS.cash} years`,
       nextStep: `Move money for ${list(soon)} out of stocks into savings, CDs or I bonds — due within ${GOAL_HORIZON_YEARS.cash} years`,
-      note: mid.length ? `Conservative mix for: ${list(mid)}` : null,
+      note: mid.length ? `Shift toward bonds for: ${list(mid)}` : null,
     });
   }
   return result("goalHorizon", {

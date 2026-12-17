@@ -170,7 +170,7 @@ describe("the extract", () => {
     // A row with only a code note reads as none known.
     expect(gaps("HH-22")).toBe("none known");
     expect(gaps("SIM-05")).toBe(
-      "Aggressive stays below Moderate in retirement.",
+      "More stocks stays below Balanced in retirement.",
     );
     expect(gaps("PAY-10")).toBe("Per-check figure averages the year.");
     for (const row of rows) {

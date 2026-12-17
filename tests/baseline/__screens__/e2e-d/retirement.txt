@@ -30,7 +30,7 @@ Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
 Simulation— what was run
-Moderate?Tax-aware?
+Balanced?Tax-aware?
 0.49%?
 growth rate today
 5–10%

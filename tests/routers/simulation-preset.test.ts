@@ -117,9 +117,9 @@ describe("glide paths by key", () => {
       key: "aggressive" | "default" | "conservative" | "custom",
     ) => (await loadGrowthModel(ctx.rawDb, null, undefined, key)).label;
     // The row above stores "default" as its name; a stored name is never shown.
-    expect(await name("default")).toBe("Moderate");
-    expect(await name("conservative")).toBe("Conservative");
-    expect(await name("aggressive")).toBe("Aggressive");
+    expect(await name("default")).toBe("Balanced");
+    expect(await name("conservative")).toBe("Fewer stocks");
+    expect(await name("aggressive")).toBe("More stocks");
     expect(await name("custom")).toBe("Custom");
   });
 

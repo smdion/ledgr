@@ -17,6 +17,10 @@ import {
   glidePathDescription,
   growthRateToday,
 } from "@/lib/config/display-labels/simulation";
+import {
+  glidePathStocksText,
+  SIMULATION_PRESET_LABELS,
+} from "@/lib/config/display-labels/retirement-projection";
 import { PLAN_SETTINGS_MEANINGS } from "@/server/readings/meanings/plan-settings";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {
@@ -206,10 +210,29 @@ describe("savings pool words", () => {
   });
 });
 
+describe("glide path names", () => {
+  it("name the three built-in glide paths by what they hold, by stored key", () => {
+    expect(SIMULATION_PRESET_LABELS).toEqual({
+      aggressive: "More stocks",
+      default: "Balanced",
+      conservative: "Fewer stocks",
+      custom: "Custom",
+    });
+  });
+
+  it("add the stock share now, rounded, when the mix's data gives one", () => {
+    expect(glidePathStocksText("default", 62.6)).toBe(
+      "Balanced · 63% stocks now",
+    );
+    expect(glidePathStocksText("custom", 0)).toBe("Custom · 0% stocks now");
+    expect(glidePathStocksText("aggressive", null)).toBe("More stocks");
+  });
+});
+
 describe("glidePathDescription", () => {
   it("says only that a glide path is a mix, for a system glide path and Custom alike", () => {
-    expect(glidePathDescription("Moderate")).toBe(
-      "Moderate glide path: a mix of asset classes by age.",
+    expect(glidePathDescription("Balanced")).toBe(
+      "Balanced glide path: a mix of asset classes by age.",
     );
     expect(glidePathDescription("Custom")).toBe(
       "Custom glide path: a mix of asset classes by age.",

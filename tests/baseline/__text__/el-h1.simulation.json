@@ -9956,8 +9956,8 @@
    "growth": "table",
    "hasAssetClassOverrides": false,
    "preset": "default",
-   "presetDescription": "Moderate glide path: a mix of asset classes by age.",
-   "presetLabel": "Moderate",
+   "presetDescription": "Balanced glide path: a mix of asset classes by age.",
+   "presetLabel": "Balanced",
    "taxMode": "advanced",
    "withdrawalStrategy": "fixed"
   }

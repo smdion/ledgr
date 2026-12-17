@@ -31,7 +31,7 @@ vs $43,800.00 expenses
 Simulated: not run yet
 Run
 Simulation— what was run
-Moderate?Tax-aware?
+Balanced?Tax-aware?
 7.75%?
 growth rate today
 5–10%

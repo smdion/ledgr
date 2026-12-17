@@ -139,7 +139,7 @@ async function systemGlidePaths(db: Db, keys: readonly SystemKey[]) {
   );
 }
 
-/** The three system glide paths: Aggressive, Moderate, Conservative. */
+/** The three system glide paths: More stocks, Balanced, Fewer stocks. */
 export const listSystemGlidePaths = (db: Db) =>
   systemGlidePaths(db, SYSTEM_KEYS);
 

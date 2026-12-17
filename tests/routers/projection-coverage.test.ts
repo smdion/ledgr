@@ -897,7 +897,7 @@ describe("projection router — computeSimulation", () => {
       });
       expect(response.result).not.toBeNull();
       expect(response.simulationInputs!.preset).toBe("default");
-      expect(response.simulationInputs!.presetLabel).toBe("Moderate");
+      expect(response.simulationInputs!.presetLabel).toBe("Balanced");
     } finally {
       cleanup();
     }

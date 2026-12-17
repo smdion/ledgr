@@ -497,9 +497,12 @@ describe("ratchet/no-retired-ui-word", () => {
           "const d = <p>Preset&apos;s centre</p>;",
           "const e = <Card title={`Target mix for ${age}`} />;",
           "const f = <p>Typical markets</p>;",
+          "const g = <p>Moderate glide path</p>;",
+          "const h = <Card title={`Aggressive mix at ${age}`} />;",
+          "const i = <p>{'Small (Conservative mix)'}</p>;",
         ].join("\n"),
       ),
-    ).toEqual([1, 2, 3, 4, 5, 6]);
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it("passes the growth model's own words and other cases", () => {
@@ -511,6 +514,8 @@ describe("ratchet/no-retired-ui-word", () => {
           "const b = <p>Fixed rates (your table)</p>;",
           "const c = <p>Growth rates and the target mix of each class</p>;",
           "const d = <p>Each preset's key</p>;",
+          "const e = <p>Moderate. Workable, Aggressive Savings</p>;",
+          "const f = <p>Balanced glide path · More stocks mix</p>;",
         ].join("\n"),
       ),
     ).toEqual([]);

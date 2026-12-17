@@ -12,19 +12,29 @@ import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
-/** Each Simulation preset's name, by its stored key. Every surface reads these, never the name a
- *  preset's row stores. */
+/** Each glide path's name, by its stored key: the three built-in ones say what they hold.
+ *  Every surface reads these, never the name a preset's row stores. */
 export const SIMULATION_PRESET_LABELS = {
-  aggressive: "Aggressive",
-  default: "Moderate",
-  conservative: "Conservative",
+  aggressive: "More stocks",
+  default: "Balanced",
+  conservative: "Fewer stocks",
   custom: "Custom",
 } as const satisfies Record<SimulationPresetKey, string>;
+
+/** A glide path's name with its stock share at the household's age, e.g. "Balanced · 63% stocks
+ *  now". `stockPercent` is 0–100 from the mix's data; null (no class mapped) gives the name alone. */
+export const glidePathStocksText = (
+  key: SimulationPresetKey,
+  stockPercent: number | null,
+) =>
+  stockPercent === null
+    ? SIMULATION_PRESET_LABELS[key]
+    : `${SIMULATION_PRESET_LABELS[key]} · ${Math.round(stockPercent)}% stocks now`;
 
 const STRESS_SHIFT_POINTS = Math.round(STRESS_GROWTH_SHIFT * 100);
 
 /** Projection Health's two stress rows, by key: each moves the profile's growth rate by
- *  `STRESS_GROWTH_SHIFT`. "Conservative" names only a glide path. */
+ *  `STRESS_GROWTH_SHIFT`. */
 export const STRESS_SCENARIO_LABELS = {
   weak: "Weak markets",
   strong: "Strong markets",

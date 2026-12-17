@@ -104,8 +104,8 @@ export const SWING_PICK_LABELS = {
   custom: `${SIMULATION_PRESET_LABELS.custom} mix`,
 } as const satisfies Record<SimulationPresetKey, string>;
 
-/** The Growth chip's read-only text, e.g. "Fixed rates · 8.1% now · swings: Small (Conservative
- *  mix)" or "Aggressive glide path · 8.0% now". */
+/** The Growth chip's read-only text, e.g. "Fixed rates · 8.1% now · swings: Small (Fewer stocks
+ *  mix)" or "More stocks glide path · 8.0% now". */
 export const growthChipText = (
   growth: GrowthChoice,
   glidePath: SimulationPresetKey,

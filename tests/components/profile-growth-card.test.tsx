@@ -48,8 +48,8 @@ describe("ProfileGrowthCard", () => {
         onSaveCustom={vi.fn()}
       />,
     );
-    expect(screen.getByText("Moderate")).toBeTruthy();
-    expect(screen.getByText("Moderate glide path")).toBeTruthy();
+    expect(screen.getByText("Balanced")).toBeTruthy();
+    expect(screen.getByText("Balanced glide path")).toBeTruthy();
     expect(screen.queryByText("Save")).toBeNull();
     expect(screen.getByText("7.0% growth rate now.")).toBeTruthy();
     fireEvent.click(screen.getByText("From your glide path"));
