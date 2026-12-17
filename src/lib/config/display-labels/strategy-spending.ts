@@ -1,5 +1,3 @@
-import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
-
 /** How a strategy's spending reads the Retirement budget and its Budget changes: every year, in
  *  year 1 only, until the RMD age, or only as the reference (retirementBudgetUse). */
 export type BudgetUse =
@@ -17,18 +15,9 @@ export const BUDGET_USE_WORDS: Record<BudgetUse, string> = {
     'sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against',
 };
 
-/** The Simulation's rate tip. No strategy reads this rate to compute spending; year 1 of the
- *  rest (not own_percent or formula) spends the Retirement budget. */
-export function rateTipFor(
-  strategy: string,
-  { yearOne, laterYears }: SpendingRule,
-): string {
-  return yearOne === "formula"
-    ? `Reference rate only — ${strategy} computes withdrawals from the IRS RMD factor, not this rate.`
-    : yearOne === "own_percent"
-      ? `Reference rate only — ${strategy} computes withdrawals as a percentage of your portfolio balance directly (see Strategy Params for its actual rate), not this field.`
-      : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement budget${yearOne === "budget_anchor" ? ", adjusted by guardrails" : laterYears === "inflation" ? " and its own annual decline schedule" : ""}, not this rate.`;
-}
+/** Why the Initial Withdrawal Rate sets no strategy's spending, and what it does set. */
+export const INITIAL_RATE_REASON =
+  "No withdrawal strategy reads this rate. It sets the FI target, Relocation's targets and the Initial Rate view.";
 
 /** The long-horizon tip: what to lower to spend less, by how the strategy reads the budget. */
 export function longHorizonTip(

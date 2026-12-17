@@ -77,73 +77,22 @@ function baseInputs(
 }
 
 describe("SimulationAssumptions — withdrawal rate tooltip", () => {
-  it("labels Guyton-Klinger as budget-seeded, not balance-derived", () => {
-    render(
-      <SimulationAssumptions
-        firstBand={FIRST_BAND}
-        inputs={baseInputs({ withdrawalStrategy: "guyton_klinger" })}
-        numTrials={200}
-        people={PEOPLE}
-      />,
-    );
-    const trigger = screen.getByTitle(
-      /Retirement budget, adjusted by guardrails/,
-    );
-    expect(trigger).toBeInTheDocument();
-    // Must NOT get the balance-derived claim — GK has no "actual rate" in
-    // Strategy Params, and it doesn't compute balance × rate.
-    expect(
-      screen.queryByTitle(
-        /computes withdrawals as a percentage of your portfolio balance directly/,
-      ),
-    ).not.toBeInTheDocument();
-  });
-
-  it("labels Constant Percentage as balance-derived", () => {
-    render(
-      <SimulationAssumptions
-        firstBand={FIRST_BAND}
-        inputs={baseInputs({ withdrawalStrategy: "constant_percentage" })}
-        numTrials={200}
-        people={PEOPLE}
-      />,
-    );
-    expect(
-      screen.getByTitle(
-        /computes withdrawals as a percentage of your portfolio balance directly/,
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("labels RMD-Based Spending with the IRS-formula tip", () => {
-    render(
-      <SimulationAssumptions
-        firstBand={FIRST_BAND}
-        inputs={baseInputs({ withdrawalStrategy: "rmd_spending" })}
-        numTrials={200}
-        people={PEOPLE}
-      />,
-    );
-    expect(
-      screen.getByTitle(/computes withdrawals from the IRS RMD factor/),
-    ).toBeInTheDocument();
-  });
-
-  it("Fixed strategy shows the budget-driven reference-rate tip", () => {
-    render(
-      <SimulationAssumptions
-        firstBand={FIRST_BAND}
-        inputs={baseInputs()}
-        numTrials={200}
-        people={PEOPLE}
-      />,
-    );
-    expect(
-      screen.getByTitle(
-        /Your actual spending is driven by the Retirement budget/,
-      ),
-    ).toBeInTheDocument();
-  });
+  it.each(["guyton_klinger", "constant_percentage", "rmd_spending", "fixed"])(
+    "%s: the rate's one reason, read by no strategy",
+    (withdrawalStrategy) => {
+      render(
+        <SimulationAssumptions
+          firstBand={FIRST_BAND}
+          inputs={baseInputs({ withdrawalStrategy })}
+          numTrials={200}
+          people={PEOPLE}
+        />,
+      );
+      expect(
+        screen.getByTitle(/No withdrawal strategy reads this rate/),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
     render(
@@ -154,7 +103,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         people={PEOPLE}
       />,
     );
-    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
   });
 });

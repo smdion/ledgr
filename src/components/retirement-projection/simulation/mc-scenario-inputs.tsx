@@ -1,7 +1,10 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { BUDGET_USE_WORDS, rateTipFor } from "@/lib/config/display-labels";
+import {
+  BUDGET_USE_WORDS,
+  INITIAL_RATE_REASON,
+} from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
@@ -10,19 +13,18 @@ import type { Dispatch, SetStateAction } from "react";
 
 export function withdrawalRateRows(inputs: SimulationInputs) {
   const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
-  const isDynamic = !cfg.noSpendingRule;
   return (
     <>
       <AssumptionRow
-        label={isDynamic ? "Initial Withdrawal Rate" : "Withdrawal Rate"}
+        label="Initial Withdrawal Rate"
         {...(inputs.gkAnchorRange
           ? anchorRateRow(inputs.gkAnchorRange)
           : {
               value: formatPercent(inputs.withdrawalRate, 1),
-              tip: rateTipFor(cfg.label, cfg.spendingRule),
+              tip: INITIAL_RATE_REASON,
             })}
       />
-      {isDynamic && (
+      {!cfg.noSpendingRule && (
         <AssumptionRow
           label="Spending Strategy"
           value={cfg.label}
@@ -32,9 +34,7 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
       )}
       {inputs.decumulationExpenseOverride != null && (
         <AssumptionRow
-          label={
-            isDynamic ? "Year-1 Retirement Expenses" : "Retirement Expenses"
-          }
+          label="Set amount"
           value={`${formatCurrency(inputs.decumulationExpenseOverride)}/yr`}
           tip={`Your Retirement budget, set as an amount. ${cfg.label} ${BUDGET_USE_WORDS[retirementBudgetUse(cfg.spendingRule)]}.`}
           highlight

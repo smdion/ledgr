@@ -79,5 +79,5 @@ export const MIX_CHIP_LABELS = {
  *  fractions), in place of the setting no strategy reads. */
 export const anchorRateRow = (range: { p25: number; p75: number }) => ({
   value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
-  tip: `The rate the guardrails anchor on, across the ${MIDDLE_HALF.toLowerCase()}: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Withdrawal Rate setting, which no strategy reads.`,
+  tip: `The rate the guardrails anchor on, across the ${MIDDLE_HALF.toLowerCase()}: the first year's spending less Social Security, over each run's balance when retirement starts. Runs differ because their balances differ. It is not the Initial Withdrawal Rate setting, which no strategy reads.`,
 });
