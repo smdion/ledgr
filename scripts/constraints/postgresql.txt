@@ -58,6 +58,7 @@ budget_items: unique index budget_items_profile_cat_sub_idx (profile_id, categor
 budget_profiles: index budget_profiles_is_active_idx (is_active)
 budget_profiles: primary key (id)
 budget_profiles: unique index budget_profiles_name_unique (name)
+budget_profiles: unique index budget_profiles_one_active_idx (is_active) partial
 change_log: index change_log_changed_at_idx (changed_at)
 change_log: index change_log_table_record_idx (table_name, record_id)
 change_log: primary key (id)

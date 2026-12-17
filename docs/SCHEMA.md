@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0038_v0113_drop_retirement_budget_overrides`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0039_v0113_one_active_budget_profile`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -49,6 +49,7 @@
 | 0036 | v0113_first_admin_latch                | yes        | yes    |
 | 0037 | v0113_retirement_person_values         | yes        | yes    |
 | 0038 | v0113_drop_retirement_budget_overrides | yes        | yes    |
+| 0039 | v0113_one_active_budget_profile        | yes        | yes    |
 
 ## Relations
 
@@ -1289,6 +1290,7 @@ erDiagram
 | is_active     | boolean                  | yes      | `false` |             |
 | created_at    | timestamp with time zone | yes      | `now()` |             |
 
+- Unique: (is_active) where is_active = true
 - `column_labels`: type `string[]`; shape `columnLabelsSchema` (lib/db/shapes/json-schemas.ts), parsed on write
 - `column_months`: type `number[]`; shape `columnMonthsSchema` (lib/db/shapes/json-schemas.ts), parsed on write
 

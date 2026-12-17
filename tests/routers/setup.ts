@@ -373,11 +373,18 @@ export async function seedBudgetProfile(
   name = "Test Budget",
   isActive = true,
 ): Promise<number> {
+  // At most one profile is active: a later one asked as active is seeded
+  // inactive, and the first stays the one every read picks.
+  const held = db
+    .select({ id: sqliteSchema.budgetProfiles.id })
+    .from(sqliteSchema.budgetProfiles)
+    .where(eq(sqliteSchema.budgetProfiles.isActive, true))
+    .get();
   const result = db
     .insert(sqliteSchema.budgetProfiles)
     .values({
       name,
-      isActive,
+      isActive: isActive && held === undefined,
       columnLabels: ["Standard"],
     })
     .returning({ id: sqliteSchema.budgetProfiles.id })

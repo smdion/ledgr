@@ -31,6 +31,7 @@
   "budget_items_profile_cat_sub_idx",
   "budget_items_profile_id_idx",
   "budget_profiles_is_active_idx",
+  "budget_profiles_one_active_idx",
   "cashPct",
   "cash_pct",
   "change_log_changed_at_idx",

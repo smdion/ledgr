@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { jsonb } from "../pg-jsonb";
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
@@ -33,7 +34,14 @@ export const budgetProfiles = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [index("budget_profiles_is_active_idx").on(table.isActive)],
+  (table) => [
+    index("budget_profiles_is_active_idx").on(table.isActive),
+    // At most one active budget profile. Older data is repaired first by
+    // the tag's converter (migrate/v0113-one-active-budget-profile.ts).
+    uniqueIndex("budget_profiles_one_active_idx")
+      .on(table.isActive)
+      .where(sql`${table.isActive} = true`),
+  ],
 );
 
 export const budgetItems = pgTable(

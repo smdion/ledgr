@@ -737,7 +737,9 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     cheapProfileId = await insertBudgetProfile(db, "Cheap City");
     await insertBudgetItem(db, cheapProfileId, "Essentials", "Rent", [1000]);
 
-    expensiveProfileId = await insertBudgetProfile(db, "Expensive City");
+    expensiveProfileId = await insertBudgetProfile(db, "Expensive City", {
+      isActive: false,
+    });
     await insertBudgetItem(
       db,
       expensiveProfileId,
@@ -1875,7 +1877,9 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
       [500],
     );
 
-    relocProfileId = await insertBudgetProfile(db, "Relocation City");
+    relocProfileId = await insertBudgetProfile(db, "Relocation City", {
+      isActive: false,
+    });
     await insertBudgetItem(db, relocProfileId, "Essentials", "Rent", [3500]);
     await insertBudgetItem(
       db,

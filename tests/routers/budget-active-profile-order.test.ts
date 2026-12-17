@@ -1,5 +1,6 @@
 /**
- * Two budget profiles marked active (no index stops it) read as the lowest
+ * Two budget profiles marked active (in a database without the one-active
+ * index, which the tests drop) read as the lowest
  * id on either database, whatever order the rows are stored in: PostgreSQL
  * returns a table's rows in storage order, SQLite in id order.
  */
@@ -50,7 +51,10 @@ const accountsOnly = async (_db: unknown, _service: unknown, key: string) =>
 const LOW = 40;
 const HIGH = 50;
 
+/** The profiles, all marked active, with the one-active index dropped: the
+ *  reads' lowest-id fallback is what these tests hold. */
 function seedActive(ids: number[]) {
+  t.sqlite.exec("DROP INDEX budget_profiles_one_active_idx");
   for (const id of ids)
     t.db
       .insert(schema.budgetProfiles)
