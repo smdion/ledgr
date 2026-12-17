@@ -89,7 +89,7 @@ describe("mutations no other router test calls", () => {
       firstPaymentDate: "2022-09-01",
       propertyValuePurchase: "350000",
     });
-    const [profile] = await ctx.caller.budget.listProfiles();
+    const [profile] = await ctx.caller.budget.computeProfileTotals();
     const item = await ctx.caller.budget.createItem({
       profileId: profile!.id,
       category: "Housing",
@@ -117,7 +117,7 @@ describe("mutations no other router test calls", () => {
   });
 
   it("savings.goalProfileAllocations.upsert sets a goal's funding; resetAllToZero clears every goal's", async () => {
-    const [profile] = await ctx.caller.budget.listProfiles();
+    const [profile] = await ctx.caller.budget.computeProfileTotals();
     expect(profile).toBeDefined();
     const goal = await ctx.caller.savings.savingsGoals.create({
       name: "Car",

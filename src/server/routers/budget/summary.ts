@@ -46,7 +46,7 @@ export const summaryProcedures = {
    * active Contribution/Salary Profiles, minus that profile's spending and savings
    * allocations. Computed here, where each profile's allocations already resolve.
    */
-  listProfiles: protectedProcedure.query(async ({ ctx }) => {
+  computeProfileTotals: protectedProcedure.query(async ({ ctx }) => {
     const profiles = await listedProfiles(ctx.db);
 
     // Intentional batch load: fetch all items once and distribute across profiles

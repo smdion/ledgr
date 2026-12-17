@@ -8,7 +8,7 @@
  * syncBudgetToApi, listApiActuals,
  * addColumn/removeColumn with columnMonths,
  * computeActiveSummary with contribution-linked items,
- * listProfiles with weighted columnMonths.
+ * computeProfileTotals with weighted columnMonths.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
@@ -1820,7 +1820,7 @@ describe("budget router — addColumn with columnMonths set", () => {
       // Add column — should extend months with 0
       await caller.budget.addColumn({ label: "Extra" });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive);
       expect(main!.columnMonths).toEqual([12, 0]);
     } finally {
@@ -1842,7 +1842,7 @@ describe("budget router — removeColumn with columnMonths set", () => {
       // Remove column 1
       await caller.budget.removeColumn({ colIndex: 1 });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive);
       expect(main!.columnMonths).toEqual([8]);
     } finally {
@@ -1852,10 +1852,10 @@ describe("budget router — removeColumn with columnMonths set", () => {
 });
 
 // ---------------------------------------------------------------------------
-// listProfiles — weighted annual total
+// computeProfileTotals — weighted annual total
 // ---------------------------------------------------------------------------
 
-describe("budget router — listProfiles weighted annual total", () => {
+describe("budget router — computeProfileTotals weighted annual total", () => {
   it("computes weighted annualTotal when columnMonths are set", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -1877,7 +1877,7 @@ describe("budget router — listProfiles weighted annual total", () => {
       // Set months: col0=9, col1=3
       await caller.budget.updateColumnMonths({ columnMonths: [9, 3] });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive)!;
       // col0 total = 2000 + 600 + 200 = 2800, weighted * 9 = 25200
       // col1 total = items * 100 each, weighted * 3
@@ -2166,10 +2166,10 @@ describe("budget router — computeActiveSummary sandbox support", () => {
 // fetchContributionProfile returns null — i.e. NO profile is applied, not
 // "the globally-active one". So Unspent ignored the active Contribution
 // Profile, the active Salary Profile, any Plan pin, and any Plan-level salary
-// override. It is now computed inside budget.listProfiles, which resolves
+// override. It is now computed inside budget.computeProfileTotals, which resolves
 // each profile's own per-column pins.
 // ---------------------------------------------------------------------------
-describe("budget router — listProfiles computes Unspent under the resolved profiles", () => {
+describe("budget router — computeProfileTotals computes Unspent under the resolved profiles", () => {
   /** Household whose ACTIVE Contribution Profile is not the raw job default. */
   async function seedHouseholdWithActiveContribProfile() {
     const ctx = await createTestCaller(adminSession);
@@ -2227,7 +2227,7 @@ describe("budget router — listProfiles computes Unspent under the resolved pro
     const { caller, contribProfileId, cleanup } =
       await seedHouseholdWithActiveContribProfile();
     try {
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive)!;
 
       const reference = await caller.paycheck.computeSummary({
@@ -2248,7 +2248,7 @@ describe("budget router — listProfiles computes Unspent under the resolved pro
   it("matches paycheck.computeSummary with no input, which reads the active Contribution Profile", async () => {
     const { caller, cleanup } = await seedHouseholdWithActiveContribProfile();
     try {
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive)!;
       const noInput = netMonthlyFrom(await caller.paycheck.computeSummary());
       expect(main.netMonthly).toBeCloseTo(noInput, 6);
@@ -2277,7 +2277,7 @@ describe("budget router — listProfiles computes Unspent under the resolved pro
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedBudgetProfile(db, "No Earners", true);
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles[0]!.netMonthly).toBeNull();
       expect(profiles[0]!.unspentMonthly).toBeNull();
     } finally {
@@ -2614,7 +2614,7 @@ describe("budget router — item/column mutations target explicit profileId", ()
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedStandardDataset(db);
-      const activeProfileId = (await caller.budget.listProfiles()).find(
+      const activeProfileId = (await caller.budget.computeProfileTotals()).find(
         (p) => p.isActive,
       )!.id;
       const viewedProfileId = await seedBudgetProfile(db, "Viewed", false);
@@ -2652,7 +2652,7 @@ describe("budget router — item/column mutations target explicit profileId", ()
         profileId: viewedProfileId,
       });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const viewed = profiles.find((p) => p.id === viewedProfileId)!;
       const active = profiles.find((p) => p.isActive)!;
       expect(viewed.columnLabels).toEqual(["Standard", "Renamed"]);
@@ -2665,7 +2665,7 @@ describe("budget router — item/column mutations target explicit profileId", ()
         colIndex: 1,
         profileId: viewedProfileId,
       });
-      const afterRemove = (await caller.budget.listProfiles()).find(
+      const afterRemove = (await caller.budget.computeProfileTotals()).find(
         (p) => p.id === viewedProfileId,
       )!;
       expect(afterRemove.columnLabels).toEqual(["Standard"]);

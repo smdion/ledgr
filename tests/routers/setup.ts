@@ -5,7 +5,7 @@
  * Usage:
  *   const createTestCaller = createTestCallerFor({ budget: budgetRouter });
  *   const { caller, db, cleanup } = await createTestCaller();
- *   const result = await caller.budget.listProfiles();
+ *   const result = await caller.budget.computeProfileTotals();
  *   cleanup();
  */
 // First: a per-process ENCRYPTION_KEY, before any module that imports

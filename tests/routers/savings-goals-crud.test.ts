@@ -282,7 +282,7 @@ describe("savings.savingsGoals additional coverage", () => {
   });
 
   it("creating a goal seeds a $0/no-percent funding row for every existing budget profile", async () => {
-    const [existing] = await caller.budget.listProfiles();
+    const [existing] = await caller.budget.computeProfileTotals();
     const profile =
       existing ?? (await caller.budget.createProfile({ name: "Funding Test" }));
     const created = await caller.savings.savingsGoals.create({

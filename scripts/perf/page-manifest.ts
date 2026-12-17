@@ -129,7 +129,7 @@ const BUDGET_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
       budgetProfile != null ? { profileId: budgetProfile } : null,
     ),
     call("savings.goalProfileAllocations.listSummaries"),
-    call("budget.listProfiles"),
+    call("budget.computeProfileTotals"),
     call("savings.extraPaycheckRouting.list"),
     call("sync.getActiveBudgetApi"),
     call("paycheck.computeSummary", active),

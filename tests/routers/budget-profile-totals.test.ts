@@ -1,5 +1,5 @@
 /**
- * budget.listProfiles' annual total is the Budget page's: the one
+ * budget.computeProfileTotals' annual total is the Budget page's: the one
  * computeBudgetAnnualTotal that budget.computeActiveSummary's
  * weightedAnnualTotal reads. A stored columnMonths of [] weights no column,
  * so the profile is one column all year there, not $0.
@@ -36,7 +36,7 @@ function seedProfile(columnMonths: number[] | null): number {
   return id;
 }
 
-describe("budget.listProfiles annual total", () => {
+describe("budget.computeProfileTotals annual total", () => {
   it.each([
     ["[] (no weights)", [], 12_000],
     ["null (one column)", null, 12_000],
@@ -45,7 +45,7 @@ describe("budget.listProfiles annual total", () => {
     "columnMonths %s: the Budget page's total",
     async (_label, columnMonths, expected) => {
       const id = seedProfile(columnMonths);
-      const [listed] = await t.caller.budget.listProfiles();
+      const [listed] = await t.caller.budget.computeProfileTotals();
       const page = await t.caller.budget.computeActiveSummary();
       expect(listed!.id).toBe(id);
       expect(listed!.annualTotal).toBe(expected);
@@ -56,7 +56,7 @@ describe("budget.listProfiles annual total", () => {
   it("columnMonths []: every read returns no blend (null), as for one column", async () => {
     seedProfile([]);
     const [choice] = await t.caller.budget.listProfileChoices();
-    const [listed] = await t.caller.budget.listProfiles();
+    const [listed] = await t.caller.budget.computeProfileTotals();
     const page = await t.caller.budget.computeActiveSummary();
     expect(choice!.columnMonths).toBeNull();
     expect(listed!.columnMonths).toBeNull();
@@ -66,7 +66,7 @@ describe("budget.listProfiles annual total", () => {
   it("columnMonths []: adding a column keeps it one column, not a blend", async () => {
     const id = seedProfile([]);
     await t.caller.budget.addColumn({ label: "Extra", profileId: id });
-    const [listed] = await t.caller.budget.listProfiles();
+    const [listed] = await t.caller.budget.computeProfileTotals();
     expect(listed!.columnMonths).toBeNull();
     expect(listed!.annualTotal).toBe(12_000);
   });

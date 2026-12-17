@@ -266,7 +266,7 @@ export async function seedHousehold(
     columnLabels: ["Standard"],
   });
   const budget = need(
-    (await call.budget.listProfiles()).find(
+    (await call.budget.computeProfileTotals()).find(
       (p) => p.name === "Household budget",
     ),
     "budget profile",

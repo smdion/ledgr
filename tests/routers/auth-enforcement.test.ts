@@ -19,7 +19,7 @@ describe("auth enforcement", () => {
       // Passing null session — should fail on any protected route
       try {
         // The tRPC middleware checks ctx.session — null session should throw UNAUTHORIZED
-        await expect(caller.budget.listProfiles()).rejects.toThrow();
+        await expect(caller.budget.computeProfileTotals()).rejects.toThrow();
       } finally {
         cleanup();
       }
@@ -81,7 +81,7 @@ describe("auth enforcement", () => {
     it("can list budget profiles", async () => {
       const { caller, cleanup } = await createTestCaller(viewerSession);
       try {
-        const result = await caller.budget.listProfiles();
+        const result = await caller.budget.computeProfileTotals();
         expect(Array.isArray(result)).toBe(true);
       } finally {
         cleanup();

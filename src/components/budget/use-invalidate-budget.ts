@@ -21,14 +21,14 @@ export function useInvalidateBudget(): {
   const invalidateSummary = useCallback(() => {
     utils.budget.computeActiveSummary.invalidate();
     utils.budget.listApiActuals.invalidate();
-    utils.budget.listProfiles.invalidate();
+    utils.budget.computeProfileTotals.invalidate();
     utils.savings.invalidate();
   }, [utils]);
 
   // The profile list and its totals.
   const invalidateProfiles = useCallback(() => {
     utils.budget.listProfileChoices.invalidate();
-    utils.budget.listProfiles.invalidate();
+    utils.budget.computeProfileTotals.invalidate();
   }, [utils]);
 
   const invalidateSummaryAndProfiles = useCallback(() => {

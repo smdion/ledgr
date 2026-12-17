@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Budget profile mutations: each invalidates listProfiles on success;
+ * Budget profile mutations: each invalidates listProfileChoices and computeProfileTotals on success;
  * set-active and create also bust computeActiveSummary.
  */
 

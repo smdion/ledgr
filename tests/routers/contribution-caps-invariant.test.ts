@@ -220,7 +220,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     const summary = await t.caller.budget.computeActiveSummary();
     const item = summary.rawItems!.find((i) => i.id === itemId)!;
     expect(item.contribAmounts![0]).toBeCloseTo(LIMIT / 12, 2);
-    const listed = (await t.caller.budget.listProfiles()).find(
+    const listed = (await t.caller.budget.computeProfileTotals()).find(
       (p) => p.id === budgetProfileId,
     )!;
     expect(JSON.stringify(listed)).not.toContain(String(CONFIGURED / 12));

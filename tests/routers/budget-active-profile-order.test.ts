@@ -83,9 +83,9 @@ describe.each([
     expect(summary.profile?.id).toBe(LOW);
   });
 
-  it("listProfiles marks only the lowest id active and names the other", async () => {
+  it("computeProfileTotals marks only the lowest id active and names the other", async () => {
     seedActive(order);
-    const listed = await t.caller.budget.listProfiles();
+    const listed = await t.caller.budget.computeProfileTotals();
     const read = listed.filter((p) => p.isActive);
     const others = listed.filter((p) => p.alsoMarkedActive);
     expect(read.map((p) => p.id)).toEqual([LOW]);
