@@ -74,7 +74,7 @@ function profileStatus(
   return RETURN_STATUSES.includes(status) ? status : null;
 }
 
-/** The W-4 box w4FilingStatusOf reads: the primary person first, then by id;
+/** The W-4 box this tag stores: the primary person first, then by id;
  *  each one's non-speculative jobs held in `year`, current ones first, then
  *  the latest ended, then by id; the active Salary Profile's readable entry. */
 function w4Box(

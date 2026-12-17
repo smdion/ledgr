@@ -22,7 +22,6 @@ const createTestCaller = createTestCallerFor({});
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
 const demo = DEMO_PROFILES["single-income"]!;
-const seededOn = new Date("2026-06-15T12:00:00Z");
 let ctx: Ctx;
 
 beforeEach(async () => {
@@ -53,7 +52,7 @@ async function seedDemoPerson() {
 describe("seedRetirementSettings", () => {
   it("gives each person of the profile it adopts the demo's raise rate", async () => {
     const person = await seedDemoPerson();
-    await seedRetirementSettings(ctx.rawDb, demo, [person], seededOn);
+    await seedRetirementSettings(ctx.rawDb, demo, [person]);
     expect(Number(ratesByPerson().get(person.id))).toBe(
       Number(demo.retirementSettings.salaryAnnualIncrease),
     );
@@ -66,7 +65,7 @@ describe("seedRetirementSettings", () => {
       salaryAnnualIncrease: "0.07",
     });
     const person = await seedDemoPerson();
-    await seedRetirementSettings(ctx.rawDb, demo, [person], seededOn);
+    await seedRetirementSettings(ctx.rawDb, demo, [person]);
     expect(Number(ratesByPerson().get(other))).toBe(0.07);
   });
 });

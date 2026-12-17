@@ -284,16 +284,12 @@ export async function upsertRetirementSettings(
     const newRowHouseholdSize =
       existing.length > 0 || resolvedInput.householdSize !== undefined
         ? resolvedInput.householdSize
-        : await newRowAcaHouseholdSize(tx, {
+        : newRowAcaHouseholdSize({
             rowStatus: resolvedInput.filingStatus,
             people: await tx
-              .select({
-                id: schema.people.id,
-                isPrimaryUser: schema.people.isPrimaryUser,
-              })
+              .select({ id: schema.people.id })
               .from(schema.people),
             appSettings: await tx.select().from(schema.appSettings),
-            asOf: ctx.scope.asOf,
           });
     const saved =
       existing.length > 0

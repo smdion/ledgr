@@ -194,7 +194,6 @@ export async function loadPaycheckData(
     pickedYear == null ? null : limitsRecord,
     asOfDate,
     pricedYear,
-    salaryProfileActiveMap,
   );
   const effectiveContributions = capForRequest(
     sandboxed,

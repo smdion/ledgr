@@ -20,15 +20,13 @@ type PerPersonValues = NonNullable<
 export async function seedRetirementSettings(
   db: DbOrTx,
   profile: DemoProfile,
-  people: readonly { id: number; name: string; isPrimaryUser: boolean }[],
-  seededOn: Date,
+  people: readonly { id: number; name: string }[],
 ) {
   const personIdByName = new Map(people.map((p) => [p.name, p.id]));
-  const householdSize = await newRowAcaHouseholdSize(db, {
+  const householdSize = newRowAcaHouseholdSize({
     rowStatus: NEW_HOUSEHOLD_ROW.filingStatus,
     people,
     appSettings: profile.appSettings,
-    asOf: seededOn,
   });
   const rs = profile.retirementSettings;
   const personId = personIdByName.get(rs.personName)!;

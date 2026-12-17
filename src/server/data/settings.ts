@@ -8,18 +8,20 @@ import {
   SK_TAX_FILING_STATUS_UPGRADE,
 } from "@/lib/constants/settings-keys";
 
-/** Insert one app setting, or replace the whole stored value on a key
- *  conflict (SQLite and PostgreSQL alike). To change part of a stored map
- *  without losing a concurrent writer's part, use `mergeSettingAtomically`. */
-export async function upsertSetting(
+/** Insert one app setting, or replace the whole stored value on a key conflict (SQLite and
+ *  PostgreSQL alike); the saved row. To change part of a stored map without losing a
+ *  concurrent writer's part, use `mergeSettingAtomically`. */
+export function upsertSetting(
   db: Pick<Db, "insert"> | DbOrTx,
   key: string,
   value: unknown,
-): Promise<void> {
-  await db
+) {
+  return db
     .insert(schema.appSettings)
     .values({ key, value })
-    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } });
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+    .returning()
+    .then(firstRow);
 }
 
 /** Save one app setting, or delete it on null (the default applies); the
@@ -35,12 +37,7 @@ export function writeAppSetting(db: Db, key: string, value: unknown) {
         .where(eq(schema.appSettings.key, key));
       return null;
     }
-    return tx
-      .insert(schema.appSettings)
-      .values({ key, value })
-      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-      .returning()
-      .then(firstRow);
+    return upsertSetting(tx, key, value);
   });
 }
 

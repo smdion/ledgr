@@ -23,7 +23,7 @@ const loadAppSettings = (db: DbOrTx) => db.select().from(schema.appSettings);
 export const requestAppSettings = ({ db, scope }: Ctx) =>
   db === scope.db ? scope.load(loadAppSettings) : loadAppSettings(db);
 
-/** Built once per request and day; the first call's asOf builds it. */
+/** Built once per request and day. */
 export function householdHighIncomeLine(ctx: Ctx) {
   const { db, scope } = ctx;
   const shared = db === scope.db;
@@ -37,12 +37,10 @@ export function householdHighIncomeLine(ctx: Ctx) {
       appSettings,
       getPrimaryPerson([...people])?.id ?? null,
     );
-    const { status } = await thisYearFilingStatus(db, {
+    const { status } = thisYearFilingStatus(
       appSettings,
-      profileStatus: settings?.filingStatus,
-      people,
-      asOf: scope.asOf,
-    });
+      settings?.filingStatus,
+    );
     return defaultHighIncomeLine(status, people.length);
   };
   if (!shared) return build();

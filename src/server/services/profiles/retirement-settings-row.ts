@@ -5,7 +5,6 @@ import type * as schema from "@/lib/db/schema";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { acaHouseholdSize } from "@/lib/config/aca-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import type { DbOrTx } from "@/lib/db";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 
 /** The insert type with the switch and the IRMAA choice required. */
@@ -20,21 +19,12 @@ export const DEFAULT_ROTH_BRACKET_OVERLAY = false;
 
 /** A new row's ACA household size when the writer sends none (it stays editable): from the
  *  people and this year's return status as `thisYearFilingStatus` resolves it for this row. */
-export async function newRowAcaHouseholdSize(
-  db: DbOrTx,
-  args: {
-    rowStatus: ReturnFilingStatus | null;
-    people: readonly { id: number; isPrimaryUser: boolean }[];
-    appSettings: readonly { key: string; value: unknown }[];
-    asOf: Date;
-  },
-): Promise<number> {
-  const { status } = await thisYearFilingStatus(db, {
-    appSettings: args.appSettings,
-    profileStatus: args.rowStatus,
-    people: args.people,
-    asOf: args.asOf,
-  });
+export function newRowAcaHouseholdSize(args: {
+  rowStatus: ReturnFilingStatus | null;
+  people: readonly unknown[];
+  appSettings: readonly { key: string; value: unknown }[];
+}): number {
+  const { status } = thisYearFilingStatus(args.appSettings, args.rowStatus);
   return acaHouseholdSize(args.people.length, status);
 }
 
@@ -44,8 +34,8 @@ type WithoutSwitch = Omit<RetirementSettingsInsert, "rothBracketOverlay">;
  *  keeps its own choice (the column's default is the older "inside"). */
 export const DEFAULT_IRMAA_ON_TOP_OF_BUDGET = true;
 
-/** The demo's new household row: filing status "Auto" (null, from the jobs'
- *  W-4), and the overlay and the IRMAA choice a new household starts with. */
+/** The demo's new household row: filing status "Auto" (null, this year's
+ *  status), and the overlay and the IRMAA choice a new household starts with. */
 export const NEW_HOUSEHOLD_ROW = {
   filingStatus: null,
   rothBracketOverlay: DEFAULT_ROTH_BRACKET_OVERLAY,

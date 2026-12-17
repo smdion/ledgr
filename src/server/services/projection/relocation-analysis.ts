@@ -241,7 +241,6 @@ export async function computeRelocationAnalysis(
     null,
     ctx.scope.asOf,
     referenceDate.getFullYear(),
-    salaryProfileActiveMap,
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);

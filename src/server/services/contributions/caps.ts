@@ -17,10 +17,7 @@ import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
-import {
-  type SalaryProfileActiveMap,
-  mergeSalaryProfileJobFields,
-} from "@/lib/pure/household/compensation";
+import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { Db } from "@/lib/db";
 import { capForSaveCheck } from "@/lib/pure/contributions/cap-request";
@@ -34,8 +31,8 @@ import {
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/** The household's cap context for a request: birth years, spouses, the year's limits, `asOf`'s
- *  filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps. */
+/** The household's cap context for a request: birth years, spouses, the year's limits, this
+ *  year's filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
@@ -48,8 +45,6 @@ export async function loadCapHousehold(
   limits: Record<string, number> | null,
   asOf: Date,
   taxYear = asOf.getFullYear(),
-  /** Not read: this year's filing status reads no Salary Profile. */
-  salaryProfileActiveMap?: SalaryProfileActiveMap,
 ): Promise<
   CapRequestHousehold & { filingStatusSource: FilingStatusSource | null }
 > {
@@ -63,13 +58,7 @@ export async function loadCapHousehold(
     getPrimaryPerson([...people])?.id ?? null,
   );
   // This year's return; unknown: married rules off, never assumed.
-  const thisYear = await thisYearFilingStatus(db, {
-    appSettings,
-    profileStatus: settings?.filingStatus,
-    people,
-    asOf,
-    salaryProfileActiveMap,
-  });
+  const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {
     people: people.map((p) => ({
       id: p.id,

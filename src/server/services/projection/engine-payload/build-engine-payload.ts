@@ -151,13 +151,7 @@ export async function buildEnginePayload(
   // this year's) — lib/pure/tax/filing-status.ts. Nothing known: the cautious
   // fallback, and the household is asked (a recommendation).
   const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
-  const thisYearFiling = await thisYearFilingStatus(db, {
-    appSettings: allAppSettings,
-    profileStatus,
-    people,
-    asOf: opts.asOf,
-    salaryProfileActiveMap,
-  });
+  const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
     profileStatus,
     thisYearFiling.status,
