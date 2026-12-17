@@ -13,7 +13,9 @@ import {
   SK_CHAT_MODEL,
   SK_DATA_BROWSER_TABLE,
   SK_ONBOARDING_COMPLETED,
+  SK_TAX_FILING_STATUS_UPGRADE,
 } from "@/lib/constants/settings-keys";
+import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
 import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget";
@@ -61,6 +63,7 @@ export function readStoredSetting<S extends z.ZodType>(
 /** The settings that hold one value of a closed set: their writer's shape. */
 export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
   [SK_DATA_BROWSER_TABLE]: z.enum(KNOWN_TABLE_NAMES),
+  [SK_TAX_FILING_STATUS_UPGRADE]: z.enum(FILING_STATUS_UPGRADE_VALUES),
 };
 
 /** Keys a restore converter reads or removes: a setting write refuses them. */

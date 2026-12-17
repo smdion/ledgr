@@ -7,8 +7,8 @@ import type {
   W4FilingStatus,
 } from "@/lib/config/filing-status";
 import {
+  householdFilingStatus,
   readProfileFilingStatus,
-  taxFilingStatusSetting,
   type FilingStatusSource,
 } from "@/lib/pure/tax/filing-status";
 import { type SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
@@ -52,8 +52,8 @@ export async function thisYearFilingStatus(
   status: ReturnFilingStatus | null;
   source: FilingStatusSource | null;
 }> {
-  const household = taxFilingStatusSetting(args.appSettings);
-  if (household) return { status: household, source: "household" };
+  const household = householdFilingStatus(args.appSettings);
+  if (household) return household;
   const profile = readProfileFilingStatus(args.profileStatus ?? null).value;
   if (profile) return { status: profile, source: "retirementProfile" };
   const w4 = await w4FilingStatusOf(

@@ -2,6 +2,11 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { isPostgres, type Db, type DbOrTx } from "@/lib/db";
 import { execRaw } from "@/lib/db/compat";
+import { firstRow } from "@/lib/utils/first-row";
+import {
+  SK_TAX_FILING_STATUS,
+  SK_TAX_FILING_STATUS_UPGRADE,
+} from "@/lib/constants/settings-keys";
 
 /** Insert one app setting, or replace the whole stored value on a key
  *  conflict (SQLite and PostgreSQL alike). To change part of a stored map
@@ -15,6 +20,28 @@ export async function upsertSetting(
     .insert(schema.appSettings)
     .values({ key, value })
     .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } });
+}
+
+/** Save one app setting, or delete it on null (the default applies); the
+ *  saved row, or null. A write of the household's filing status also settles
+ *  the upgrade marker, in the same transaction, so the confirm prompt ends. */
+export function writeAppSetting(db: Db, key: string, value: unknown) {
+  return db.transaction(async (tx) => {
+    if (key === SK_TAX_FILING_STATUS)
+      await upsertSetting(tx, SK_TAX_FILING_STATUS_UPGRADE, "settled");
+    if (value === null) {
+      await tx
+        .delete(schema.appSettings)
+        .where(eq(schema.appSettings.key, key));
+      return null;
+    }
+    return tx
+      .insert(schema.appSettings)
+      .values({ key, value })
+      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+      .returning()
+      .then(firstRow);
+  });
 }
 
 /**

@@ -1,5 +1,36 @@
 import { describe, it, expect } from "vitest";
-import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
+import {
+  householdFilingStatus,
+  readProfileFilingStatus,
+} from "@/lib/pure/tax/filing-status";
+
+describe("householdFilingStatus", () => {
+  const status = { key: "tax_filing_status", value: "MFJ" };
+  const marker = (value: unknown) => ({
+    key: "tax_filing_status_upgrade",
+    value,
+  });
+
+  it("is the household's own with no marker, or a settled one", () => {
+    const own = { status: "MFJ", source: "household" };
+    expect(householdFilingStatus([status])).toEqual(own);
+    expect(householdFilingStatus([status, marker("settled")])).toEqual(own);
+  });
+
+  it("is the upgrade's W-4 while the marker says fromW4", () => {
+    expect(householdFilingStatus([status, marker("fromW4")])).toEqual({
+      status: "MFJ",
+      source: "upgradeW4",
+    });
+  });
+
+  it("reads an unknown marker as settled, and no status as none", () => {
+    expect(householdFilingStatus([status, marker("later")])?.source).toBe(
+      "household",
+    );
+    expect(householdFilingStatus([marker("fromW4")])).toBeNull();
+  });
+});
 
 describe("readProfileFilingStatus", () => {
   it("reads null as Auto and a known status as itself, with no note", () => {

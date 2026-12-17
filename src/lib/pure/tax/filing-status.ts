@@ -9,10 +9,15 @@ import {
   type ReturnFilingStatus,
   type W4FilingStatus,
 } from "@/lib/config/filing-status";
-import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+import {
+  SK_TAX_FILING_STATUS,
+  SK_TAX_FILING_STATUS_UPGRADE,
+} from "@/lib/constants/settings-keys";
 
-/** Where this year's filing status came from — shown beside it. */
-export type FilingStatusSource = "household" | "retirementProfile" | "w4";
+/** Where this year's filing status came from — shown beside it. "upgradeW4":
+ *  the household setting, filled from a W-4 at the upgrade and not yet confirmed. */
+export type FilingStatusSource =
+  "household" | "upgradeW4" | "retirementProfile" | "w4";
 
 export function taxFilingStatusSetting(
   appSettings: readonly { key: string; value: unknown }[],
@@ -20,6 +25,18 @@ export function taxFilingStatusSetting(
   return parseReturnFilingStatus(
     appSettings.find((s) => s.key === SK_TAX_FILING_STATUS)?.value,
   );
+}
+
+/** The household setting and its source; an absent or unknown marker reads as settled. */
+export function householdFilingStatus(
+  appSettings: readonly { key: string; value: unknown }[],
+): { status: ReturnFilingStatus; source: "household" | "upgradeW4" } | null {
+  const status = taxFilingStatusSetting(appSettings);
+  if (!status) return null;
+  const marker = appSettings.find(
+    (s) => s.key === SK_TAX_FILING_STATUS_UPGRADE,
+  )?.value;
+  return { status, source: marker === "fromW4" ? "upgradeW4" : "household" };
 }
 
 /** The W-4 Step 1(c) box for the household's stated status, for a new job's W-4 ("Married

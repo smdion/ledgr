@@ -25,9 +25,10 @@ export function filingStatusLabel(status: string): string {
 /** Where a filing status not saved for the household came from (the
  *  sources lib/pure/tax/filing-status.ts names besides "household"). */
 export const FILING_STATUS_SOURCE_LABELS: Record<
-  "retirementProfile" | "w4",
+  "upgradeW4" | "retirementProfile" | "w4",
   string
 > = {
+  upgradeW4: "the W-4 at the upgrade",
   retirementProfile: "the Retirement Profile",
   w4: "the W-4",
 };

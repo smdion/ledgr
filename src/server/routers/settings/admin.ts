@@ -45,7 +45,11 @@ import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingValue } from "./_shared";
 import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
-import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
+import {
+  mergeSettingAtomically,
+  upsertSetting,
+  writeAppSetting,
+} from "@/server/data/settings";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
 import {
@@ -200,22 +204,7 @@ export const adminProcedures = {
               message: `Invalid ${input.key}: ${parsed.error.issues[0]?.message ?? "bad value"}`,
             });
         }
-        if (input.value === null) {
-          await ctx.db
-            .delete(schema.appSettings)
-            .where(eq(schema.appSettings.key, input.key));
-          if (isTimeZone) applyHouseholdTimeZone(null);
-          return null;
-        }
-        const result = await ctx.db
-          .insert(schema.appSettings)
-          .values(input)
-          .onConflictDoUpdate({
-            target: schema.appSettings.key,
-            set: { value: input.value },
-          })
-          .returning()
-          .then(firstRow);
+        const result = await writeAppSetting(ctx.db, input.key, input.value);
         // Server date math moves to the new zone right away.
         if (isTimeZone) applyHouseholdTimeZone(input.value);
         return result;
@@ -233,11 +222,7 @@ export const adminProcedures = {
       ),
     delete: adminProcedure
       .input(z.object({ key: writableSettingKey }))
-      .mutation(({ ctx, input }) =>
-        ctx.db
-          .delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, input.key)),
-      ),
+      .mutation(({ ctx, input }) => writeAppSetting(ctx.db, input.key, null)),
   }),
 
   // ══ RBAC GROUP MAPPING ══

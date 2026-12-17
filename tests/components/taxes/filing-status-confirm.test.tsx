@@ -78,6 +78,18 @@ describe("FilingStatusConfirm", () => {
     expect(screen.getByRole("combobox")).toHaveValue("");
   });
 
+  it("asks once more for a status the upgrade filled from a W-4: the picker, nothing preselected", () => {
+    summary = { filingStatus: "MFJ", filingStatusSource: "upgradeW4" };
+    render(<FilingStatusConfirm />);
+    expect(
+      screen.getByText(
+        /Choose your filing status: this year's taxes use Married filing jointly, taken from the W-4 at the upgrade, which sets withholding/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("");
+  });
+
   it("is gone once the household setting holds the status", () => {
     summary = { filingStatus: "MFJ", filingStatusSource: "household" };
     const { container } = render(<FilingStatusConfirm />);

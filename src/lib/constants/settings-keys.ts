@@ -45,6 +45,8 @@ export const SK_PAYCHECK_TAX_YEAR = "paycheck_tax_year";
 export const SK_ROTH_IRA_DIRECT_MARGIN = "roth_ira_direct_margin";
 /** The filing status on this year's tax return (MFJ / Single / HOH); unset = the active Retirement Profile's, else a W-4. */
 export const SK_TAX_FILING_STATUS = "tax_filing_status";
+/** "fromW4": the upgrade filled tax_filing_status from a W-4, not yet confirmed; "settled" or unset: nothing to confirm. */
+export const SK_TAX_FILING_STATUS_UPGRADE = "tax_filing_status_upgrade";
 /** Dollars of HSA cash to keep uninvested; unset = the year's HDHP minimum deductible for the coverage. */
 export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 

@@ -4,7 +4,12 @@
  * confirm it; every install gets the marker, and a replay writes nothing. Invented rows only.
  */
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { FILING_STATUS_CONVERTER } from "@/lib/db/migrate/v0113-filing-status";
+import {
+  FILING_STATUS_CONVERTER,
+  FILING_STATUS_UPGRADE_AT_TAG,
+} from "@/lib/db/migrate/v0113-filing-status";
+import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
+import { SK_TAX_FILING_STATUS_UPGRADE } from "@/lib/constants/settings-keys";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { parsedJson } from "@/lib/db/migrate/converter-rows";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
@@ -52,6 +57,11 @@ describe("the filing-status tag", () => {
     expect(FILING_STATUS_CONVERTER.rowCounts).toEqual({
       grows: ["app_settings"],
     });
+  });
+
+  it("writes the marker the live code reads: its key and closed set", () => {
+    expect(MARKER_KEY).toBe(SK_TAX_FILING_STATUS_UPGRADE);
+    expect(FILING_STATUS_UPGRADE_AT_TAG).toEqual(FILING_STATUS_UPGRADE_VALUES);
   });
 
   describe.each([

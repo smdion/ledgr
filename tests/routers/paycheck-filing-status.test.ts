@@ -231,6 +231,82 @@ describe("a Retirement Profile's filing status: Auto, saves, the fallback", () =
   });
 });
 
+describe("a status the upgrade filled from a W-4: unconfirmed until a write", () => {
+  let ctx: Awaited<ReturnType<typeof createTestCaller>>;
+  const MARKER = "tax_filing_status_upgrade";
+  const marker = () =>
+    ctx.db
+      .select({ v: schema.appSettings.value })
+      .from(schema.appSettings)
+      .where(eq(schema.appSettings.key, MARKER))
+      .get()?.v;
+  const rows: [string, string][] = [
+    ["tax_filing_status", "MFJ"],
+    [MARKER, "fromW4"],
+  ];
+  const filled = () => {
+    for (const [key, value] of rows)
+      ctx.db
+        .insert(schema.appSettings)
+        .values({ key, value })
+        .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+        .run();
+  };
+
+  beforeAll(async () => {
+    ctx = await createTestCaller();
+    await seedPerson(ctx.db, "Example Filer", "1985-06-15");
+  });
+  afterAll(() => ctx.cleanup());
+
+  it("reads the stored status, named as the upgrade's W-4", async () => {
+    filled();
+    const s = await ctx.caller.paycheck.computeSummary();
+    expect(s.filingStatus).toBe("MFJ");
+    expect(s.filingStatusSource).toBe("upgradeW4");
+  });
+
+  it("a save of the status, the same one included, settles the marker", async () => {
+    filled();
+    await ctx.caller.settings.appSettings.upsert({
+      key: "tax_filing_status",
+      value: "MFJ",
+    });
+    expect(marker()).toBe("settled");
+    expect(
+      (await ctx.caller.paycheck.computeSummary()).filingStatusSource,
+    ).toBe("household");
+  });
+
+  it("clearing the status, by either mutation, settles the marker", async () => {
+    filled();
+    await ctx.caller.settings.appSettings.upsert({
+      key: "tax_filing_status",
+      value: null,
+    });
+    expect(marker()).toBe("settled");
+    filled();
+    await ctx.caller.settings.appSettings.delete({ key: "tax_filing_status" });
+    expect(marker()).toBe("settled");
+  });
+
+  it("another setting's write leaves the marker, and no setting write names the marker", async () => {
+    filled();
+    await ctx.caller.settings.appSettings.upsert({
+      key: "theme",
+      value: "dark",
+    });
+    expect(marker()).toBe("fromW4");
+    await expect(
+      ctx.caller.settings.appSettings.upsert({ key: MARKER, value: "settled" }),
+    ).rejects.toThrow(/reload the page/);
+    await expect(
+      ctx.caller.settings.appSettings.delete({ key: MARKER }),
+    ).rejects.toThrow(/reload the page/);
+    expect(marker()).toBe("fromW4");
+  });
+});
+
 describe("w4FilingStatusOf: the request's Salary Profile", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   let personId: number;

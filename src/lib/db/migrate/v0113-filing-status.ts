@@ -26,6 +26,9 @@ export const FILING_STATUS_TAG = "0040_v0113_filing_status";
 /** The keys and closed sets as of this tag. */
 const STATUS_KEY = "tax_filing_status";
 export const FILING_STATUS_UPGRADE_KEY = "tax_filing_status_upgrade";
+/** The marker's values: the status was filled from a W-4 and isn't confirmed
+ *  yet, or there is nothing to confirm. */
+export const FILING_STATUS_UPGRADE_AT_TAG = ["fromW4", "settled"] as const;
 /** The marker a writer of current data stores beside a status it saves (or
  *  none): every install holds the marker, so this tag passes over its data. */
 export const SETTLED_MARKER = {

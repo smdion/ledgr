@@ -138,6 +138,10 @@ export const FILING_STATUS_ORDER: readonly ReturnFilingStatus[] = [
     filingTable(FILING_STATUS_RULES, b).order,
 );
 
+/** The filing-status upgrade marker's values: the status was filled from a W-4
+ *  and isn't confirmed yet, or there is nothing to confirm. */
+export const FILING_STATUS_UPGRADE_VALUES = ["fromW4", "settled"] as const;
+
 /** A stored or sent value as a return status; null when it isn't one. */
 export function parseReturnFilingStatus(
   value: unknown,
