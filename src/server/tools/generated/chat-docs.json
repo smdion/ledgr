@@ -545,7 +545,7 @@
         "authority": "Form W-4 (2026); IRC § 2.",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Until the household states its status (the first-run wizard asks; Taxes and Paycheck ask an existing install once), the active Retirement Profile's status or the primary person's W-4 stands in. No MFS. QSS is this year's return only: with no death year, projection years file as Single"
+        "gaps": "Until the household states its status (the first-run wizard asks; Taxes and Paycheck ask an existing install once), the active Retirement Profile's status applies, else none (Single, with the ask). No MFS. QSS is this year's return only: with no death year, projection years file as Single"
       },
       {
         "id": "PAY-29",
@@ -1109,10 +1109,10 @@
         "id": "RET-29",
         "section": "Retirement rules",
         "computes": "Full retirement age by birth year",
-        "authority": "42 USC § 416(l); 20 CFR §§ 404.409, 404.102",
+        "authority": "42 USC § 416(l); 20 CFR §§ 404.409, 404.102; a missing start age read as the first whole age at or after it is Ledgr's own rule",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "none known"
+        "gaps": "A person with no start age stored and a full retirement age in months (born 1938–1942, 1955–1959) claims at the next whole age, past their full retirement age"
       },
       {
         "id": "RET-30",
@@ -1472,7 +1472,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "Each person's ages and Social Security are on their per-person row only; a person with no row reads the household person's ages"
       },
       {
         "id": "ENG-36",
