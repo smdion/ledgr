@@ -1,8 +1,8 @@
 "use client";
 
-/** Settings → People's return setup for a household of two or more people: who files a one-person
- *  return (Single, HOH, QSS), this year's or the active Retirement Profile's, and a note when this
- *  year's joint return has no spouse pair chosen. */
+/** Settings → People's Tax return section, for a household of two or more people: who files a
+ *  one-person return (Single, HOH, QSS), this year's or the active Retirement Profile's, and a
+ *  note when this year's joint return has no spouse pair chosen. */
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin, canTakeStep } from "@/lib/context/user-context";
 import { FormSelect } from "@/components/forms";
@@ -12,9 +12,11 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import {
   RETURN_FILER_LABEL,
   RETURN_FILER_TITLE,
+  RETURN_SETUP_NOTHING_TO_SET,
   chooseSpousesHint,
 } from "@/lib/config/display-labels";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 
 type Person = {
   id: number;
@@ -26,20 +28,25 @@ type Person = {
 export function PeopleReturnSetup({ people }: { people: readonly Person[] }) {
   const user = useUser();
   const utils = trpc.useUtils();
-  const { data } = trpc.people.getReturnSetup.useQuery();
+  const query = trpc.people.getReturnSetup.useQuery();
   // Who files feeds this year's taxes and the projection.
   const filerMut = trpc.people.setReturnFiler.useMutation({
     onSuccess: () => utils.invalidate(),
   });
-  if (!data || people.length < 2) return null;
+  const { data } = query;
+  if (queryPending(query) || !data)
+    return <SettingsQueryBoundary query={query} />;
   // This year's taxes read this year's status; the projection reads the Retirement Profile's.
   const onePerson = [data.filingStatus, data.profileFilingStatus].some(
     (status) => status !== null && filingRules(status).peopleOnReturn === 1,
   );
   const filerId = data.filerId ?? getPrimaryPerson(people)?.id;
+  const unchosen = spousesUnchosen(data.filingStatus, people);
+  if (!onePerson && !unchosen)
+    return <p className="text-muted text-sm">{RETURN_SETUP_NOTHING_TO_SET}</p>;
   return (
     <>
-      {spousesUnchosen(data.filingStatus, people) && (
+      {unchosen && (
         <StoredDataNotes notes={[chooseSpousesHint(canTakeStep(user))]} />
       )}
       {onePerson && !isAdmin(user) && (

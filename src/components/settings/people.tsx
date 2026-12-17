@@ -7,7 +7,9 @@ import { useUser, isAdmin, canTakeStep } from "@/lib/context/user-context";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import {
+  RETURN_SETUP_TITLE,
   manyPrimaryPeopleNote,
   unusedPrimaryMarkHint,
 } from "@/lib/config/display-labels";
@@ -26,6 +28,7 @@ export function PeopleSettings() {
   const createMut = trpc.people.create.useMutation({ onSuccess });
   const updateMut = trpc.people.update.useMutation({ onSuccess });
   const spouseMut = trpc.people.setSpouse.useMutation({ onSuccess });
+  const [returnOpen, setReturnOpen] = useState(false);
   const people = data ?? [];
   const nameOf = (id: number | null) =>
     people.find((p) => p.id === id)?.name ?? null;
@@ -138,7 +141,15 @@ export function PeopleSettings() {
             : undefined
         }
       />
-      <PeopleReturnSetup people={people} />
+      {people.length >= 2 && (
+        <CollapsibleSection
+          title={RETURN_SETUP_TITLE}
+          open={returnOpen}
+          onToggle={() => setReturnOpen(!returnOpen)}
+        >
+          <PeopleReturnSetup people={people} />
+        </CollapsibleSection>
+      )}
     </div>
   );
 }

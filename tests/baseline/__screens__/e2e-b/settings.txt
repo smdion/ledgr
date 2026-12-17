@@ -34,6 +34,7 @@ Jordan (if filing jointly)
 Yes
 Edit
 Delete
+Tax return
 Retirement
 Controls for the retirement projection page.
 Auto-load simulation

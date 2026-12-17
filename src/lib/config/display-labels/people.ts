@@ -26,6 +26,11 @@ export const RETURN_FILER_LABEL = "Files the return";
 export const RETURN_FILER_TITLE =
   "Whose 65+ deduction amounts and Medicare surcharges this year's taxes and the projection count; unset: the primary person";
 
+/** Settings → People's Tax return section: its title, and its body when it has nothing to show. */
+export const RETURN_SETUP_TITLE = "Tax return";
+export const RETURN_SETUP_NOTHING_TO_SET =
+  "Nothing to set: neither this year's return nor the Retirement Profile's is a one-person return, and no spouses need choosing.";
+
 /** Choosing a joint return's spouses: the Spouse column's picker (`people.setSpouse`, admin only). */
 const CHOOSE_SPOUSES: Remedy = {
   gate: "admin",
