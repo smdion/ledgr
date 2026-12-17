@@ -123,7 +123,7 @@ describe("milestones.recordReached — what the input reads, by viewer", () => {
 
   it("goals far out record goalHorizon only for a viewer who may see them", async () => {
     // Every goal past the conservative horizon judges goalHorizon reached
-    // (investing.ts goalHorizon); the Milestones page shows goals only with
+    // (goal-horizon.ts goalHorizon); the Milestones page shows goals only with
     // the brokerage permission (use-milestones.ts), so recording must too.
     reads.goals.mockResolvedValue([{ name: "Far goal", targetYear: 2200 }]);
     const recorded = async (

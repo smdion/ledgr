@@ -1,9 +1,8 @@
-/** Investing: rebalancing, the mega backdoor, goal horizon and fund costs. */
+/** Investing: rebalancing, the mega backdoor and fund costs. */
 import {
   HOLDINGS_MIN_COVERAGE,
   LOW_COST_EXPENSE_RATIO,
   REBALANCE_BANDS,
-  GOAL_HORIZON_YEARS,
   PF_FUND_EXPENSE_RATIO,
 } from "@/lib/config/milestones";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
@@ -173,42 +172,6 @@ export function megaBackdoor(input: MilestoneInput): MilestoneResult {
           `${r.owner}: ${formatCurrency(r.room)} of the ${formatCurrency(r.limit)} limit left`,
       )
       .join(" · "),
-  });
-}
-
-export function goalHorizon(input: MilestoneInput): MilestoneResult {
-  const goals = input.brokerageGoals;
-  if (!goals || goals.length === 0) {
-    return result("goalHorizon", {
-      status: "unknown",
-      headline: "No brokerage goals",
-    });
-  }
-  const yearsOut = (g: { targetYear: number }) => g.targetYear - input.asOfYear;
-  const soon = goals.filter((g) => yearsOut(g) <= GOAL_HORIZON_YEARS.cash);
-  const mid = goals.filter(
-    (g) =>
-      yearsOut(g) > GOAL_HORIZON_YEARS.cash &&
-      yearsOut(g) <= GOAL_HORIZON_YEARS.conservative,
-  );
-  const list = (gs: typeof goals) =>
-    gs.map((g) => `${g.name} (${g.targetYear})`).join(", ");
-  if (soon.length > 0) {
-    return result("goalHorizon", {
-      status: "behind",
-      headline: `${soon.length} brokerage goal${soon.length === 1 ? "" : "s"} due within ${GOAL_HORIZON_YEARS.cash} years`,
-      nextStep: `Move money for ${list(soon)} out of stocks into savings, CDs or I bonds — due within ${GOAL_HORIZON_YEARS.cash} years`,
-      note: mid.length ? `Shift toward bonds for: ${list(mid)}` : null,
-    });
-  }
-  return result("goalHorizon", {
-    status: mid.length ? "onTrack" : "reached",
-    headline: mid.length
-      ? `${mid.length} goal${mid.length === 1 ? "" : "s"} ${GOAL_HORIZON_YEARS.cash}–${GOAL_HORIZON_YEARS.conservative} years out`
-      : `Every brokerage goal is ${GOAL_HORIZON_YEARS.conservative}+ years out`,
-    nextStep: mid.length
-      ? `Shift these goals' money to a conservative stock/bond mix as they get closer: ${list(mid)}`
-      : null,
   });
 }
 

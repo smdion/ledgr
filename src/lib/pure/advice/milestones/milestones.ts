@@ -29,9 +29,9 @@ import {
 import {
   investing,
   megaBackdoor,
-  goalHorizon,
   fundCosts,
 } from "@/lib/pure/advice/milestones/investing";
+import { goalHorizon } from "@/lib/pure/advice/milestones/goal-horizon";
 import { customGoal } from "@/lib/pure/advice/milestones/custom-goals";
 import { journey } from "@/lib/pure/advice/milestones/journey";
 import { foo } from "@/lib/pure/advice/milestones/financial-order-of-operations";

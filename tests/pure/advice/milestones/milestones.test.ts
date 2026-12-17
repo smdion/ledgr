@@ -1784,6 +1784,37 @@ describe("r/personalfinance", () => {
     expect(at([{ name: "Cabin", targetYear: 2040 }]).status).toBe("reached");
   });
 
+  it("a goal past its year isn't judged: it asks to be updated or closed", () => {
+    const at = (goals: { name: string; targetYear: number }[]) =>
+      byId(run({ brokerageGoals: goals }), "goalHorizon");
+    expect(at([{ name: "Boat", targetYear: 2020 }])).toMatchObject({
+      status: "unknown",
+      headline: "1 brokerage goal past its year",
+      note: "Boat (2020) is past its year: update or close it",
+      nextStep: null,
+    });
+    expect(
+      at([
+        { name: "Boat", targetYear: 2020 },
+        { name: "Cabin", targetYear: 2040 },
+      ]),
+    ).toMatchObject({
+      status: "reached",
+      note: "Boat (2020) is past its year: update or close it",
+    });
+    expect(
+      at([
+        { name: "Boat", targetYear: 2020 },
+        { name: "Car", targetYear: 2028 },
+      ]),
+    ).toMatchObject({
+      status: "behind",
+      nextStep:
+        "Move money for Car (2028) out of stocks into savings, CDs or I bonds — due within 3 years",
+      note: "Boat (2020) is past its year: update or close it",
+    });
+  });
+
   it("judges each fund against its category's bar", () => {
     const holdings = milestoneHoldings({
       allocation: { total: 100, unknown: 0, rows: [] },
