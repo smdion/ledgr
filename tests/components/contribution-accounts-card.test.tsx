@@ -60,6 +60,7 @@ const baseAccount = {
   displayName: null,
   ownerPersonId: 1,
   ownershipType: "individual",
+  partsOwner: null,
   parentCategory: "Retirement",
   isActive: true,
   displayOrder: 0,
@@ -98,6 +99,66 @@ describe("AccountCard", () => {
       />,
     );
     expect(screen.getByText("Owner not found")).toBeInTheDocument();
+  });
+
+  describe("an account whose parts belong to different people", () => {
+    const part = (id: number, ownerPersonId: number) => ({
+      id,
+      taxType: "preTax",
+      subType: null,
+      label: null,
+      amount: "1000",
+      accountType: "ira",
+      ownerPersonId,
+      isActive: true,
+    });
+    const renderMixed = () =>
+      render(
+        <AccountCard
+          {...defaultProps}
+          account={{
+            ...baseAccount,
+            accountType: "ira",
+            institution: "Acme Invest",
+            accountLabel: "Joint IRA (Acme Invest)",
+            ownerPersonId: null,
+            ownershipType: "joint",
+            partsOwner: "Alex & Sam",
+          }}
+          portfolioSubs={[part(1, 1), part(2, 2)]}
+          isExpanded={true}
+          onPerfUpdate={vi.fn()}
+        />,
+      );
+
+    it("shows the parts' owners and the name built from them", () => {
+      renderMixed();
+      expect(screen.getByText("Alex & Sam")).toBeInTheDocument();
+      expect(
+        screen.getAllByText("Alex & Sam IRA (Acme Invest)").length,
+      ).toBeGreaterThan(0);
+      expect(screen.queryByText("Joint IRA (Acme Invest)")).toBeNull();
+    });
+
+    it("makes Owner read-only, set on each sub-account", () => {
+      renderMixed();
+      expect(screen.getByTestId("select-Owner").dataset.options).toBe(
+        "Set on each sub-account",
+      );
+    });
+
+    it("keeps Owner editable when every part has one owner", () => {
+      // A part with no owner under a person's account is that person's.
+      render(
+        <AccountCard
+          {...defaultProps}
+          portfolioSubs={[part(1, 1), { ...part(2, 1), ownerPersonId: null }]}
+          isExpanded={true}
+          onPerfUpdate={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("select-Owner").dataset.options).toBe("Alice");
+    });
   });
 
   it("renders balance", () => {

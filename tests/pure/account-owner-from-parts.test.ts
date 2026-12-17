@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { accountDisplayName, ownerFromParts } from "@/lib/utils/account-name";
+import {
+  accountDisplayName,
+  ownerFromParts,
+  partOwnerIds,
+} from "@/lib/utils/account-name";
 
 /** Q-OWNER-FROM-PARTS: an account's owner is derived from its parts. */
 const names = new Map([
@@ -67,6 +71,15 @@ describe("ownerFromParts", () => {
       ),
     ).toBe("Alex");
     expect(ownerFromParts([{ ownerPersonId: 9 }], names, joint)).toBeNull();
+  });
+});
+
+describe("partOwnerIds", () => {
+  it("lists each distinct owner, a part with none taking a person's account's owner", () => {
+    const parts = [{ ownerPersonId: null }, { ownerPersonId: 1 }];
+    expect(partOwnerIds(parts, individual)).toEqual([1]);
+    expect(partOwnerIds(parts, joint)).toEqual([null, 1]);
+    expect(partOwnerIds([], joint)).toEqual([]);
   });
 });
 
