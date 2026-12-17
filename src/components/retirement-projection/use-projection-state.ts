@@ -4,6 +4,7 @@ import type { AccumOverride, DecumOverride } from "./types";
 import { useProjectionFormState } from "./use-projection-form-state";
 import { useProjectionQueries } from "./use-projection-queries";
 import { useProjectionDerived } from "./use-projection-derived";
+import { useAccountsWithoutContributions } from "./use-accounts-without-contributions";
 
 import type { UseProjectionStateProps } from "./use-projection-state.types";
 
@@ -11,6 +12,10 @@ export function useProjectionState(props: UseProjectionStateProps) {
   const form = useProjectionFormState();
   const queries = useProjectionQueries(form, props);
   const derived = useProjectionDerived(form, queries, props);
+  const accountsWithoutContributions = useAccountsWithoutContributions(
+    queries.engineQuery.data,
+    props.parentCategoryFilter,
+  );
 
   // Persistent override setters — update state AND save to DB
   const setAccumOverrides = useCallback(
@@ -72,5 +77,6 @@ export function useProjectionState(props: UseProjectionStateProps) {
 
     // Derived data
     ...derived,
+    accountsWithoutContributions,
   };
 }

@@ -301,6 +301,20 @@ $0.00
 1 warning
 Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
 How contributions & distributions are projected
+How Contributions Are Projected?
+Account
+Tax Type
+Amount
+Match
+Scaling
+Joint IRA (Schwab)
+No contributions
+Joint Brokerage (Vanguard)
+After-tax
+No contributions
+Sam HSA (Fidelity)
+HSA
+No contributions
 Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
 Full methodology →

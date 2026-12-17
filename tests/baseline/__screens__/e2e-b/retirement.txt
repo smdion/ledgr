@@ -338,6 +338,9 @@ HSA · Family
 $7,800.00/yr
 —
 Scales w/ IRS limits
+Riley IRA (Vanguard)
+Roth
+No contributions
 Match grows with salary. Look for +m in the table and hover for breakdown.
 Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
