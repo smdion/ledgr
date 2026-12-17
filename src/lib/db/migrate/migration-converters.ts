@@ -61,6 +61,10 @@ import {
   RETIREMENT_PERSON_VALUES_CONVERTER,
   RETIREMENT_PERSON_VALUES_TAG,
 } from "./v0113-retirement-person-values";
+import {
+  DROP_BUDGET_OVERRIDES_CONVERTER,
+  DROP_BUDGET_OVERRIDES_TAG,
+} from "./v0113-drop-budget-overrides";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -124,6 +128,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [SQLITE_JSON_QUOTE_TAG]: SQLITE_JSON_QUOTE_CONVERTER,
   [GROWTH_MODEL_TAG]: GROWTH_MODEL_CONVERTER,
   [RETIREMENT_PERSON_VALUES_TAG]: RETIREMENT_PERSON_VALUES_CONVERTER,
+  [DROP_BUDGET_OVERRIDES_TAG]: DROP_BUDGET_OVERRIDES_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

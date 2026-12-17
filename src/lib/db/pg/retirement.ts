@@ -319,31 +319,6 @@ export const retirementSalaryOverrides = pgTable(
   ],
 );
 
-export const retirementBudgetOverrides = pgTable(
-  "retirement_budget_overrides",
-  {
-    id: serial("id").primaryKey(),
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
-    projectionYear: integer("projection_year").notNull(),
-    overrideMonthlyBudget: decimal("override_monthly_budget", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    notes: text("notes"),
-    createdBy: text("created_by"),
-    updatedBy: text("updated_by"),
-  },
-  (table) => [
-    uniqueIndex("retirement_budget_overrides_person_year_idx").on(
-      table.personId,
-      table.projectionYear,
-    ),
-    index("retirement_budget_overrides_person_id_idx").on(table.personId),
-  ],
-);
-
 export const projectionOverrides = pgTable(
   "projection_overrides",
   {

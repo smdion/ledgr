@@ -68,7 +68,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   // FKs both people (tier 0) and retirement_profiles (tier 0, ordered above).
   { name: "retirement_profile_people", tier: 1, scope: "household" },
   { name: "retirement_salary_overrides", tier: 1, scope: "household" },
-  { name: "retirement_budget_overrides", tier: 1, scope: "household" },
   { name: "retirement_budget_changes", tier: 1, scope: "household" }, // FK retirement_profiles (tier 0)
   { name: "projection_overrides", tier: 1, scope: "household" },
   { name: "asset_class_correlations", tier: 1, scope: "household" },

@@ -1,6 +1,6 @@
 /** The budget changes tag, live and on restore: each year's budget change,
  *  stored per person, is copied onto every Retirement Profile with its amount
- *  unchanged. The per-person rows stay where they are, unread. */
+ *  unchanged. Tag 0038 drops the per-person table and the marker setting. */
 // No import from migration-converters.ts, which registers this one.
 import { storedInteger } from "../../utils/stored-integer";
 import type { Row } from "./converter-rows";
@@ -42,6 +42,7 @@ function rowPerYear(rows: readonly Row[], primaryId: unknown) {
 
 // Gated on a missing row: the copy writes the marker setting, so a replay or
 // a restore of a backup made after it copies nothing. No old row, no marker.
+// Past tag 0038 the old table reads as absent, so a replay copies nothing.
 export const BUDGET_CHANGES_CONVERTER = {
   tables: ["app_settings", "people", "retirement_profiles", OLD],
   runs: "afterSql",

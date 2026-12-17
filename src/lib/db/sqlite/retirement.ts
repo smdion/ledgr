@@ -257,28 +257,6 @@ export const retirementSalaryOverrides = sqliteTable(
   ],
 );
 
-export const retirementBudgetOverrides = sqliteTable(
-  "retirement_budget_overrides",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
-    projectionYear: integer("projection_year").notNull(),
-    overrideMonthlyBudget: decimalText("override_monthly_budget").notNull(),
-    notes: text("notes"),
-    createdBy: text("created_by"),
-    updatedBy: text("updated_by"),
-  },
-  (table) => [
-    uniqueIndex("retirement_budget_overrides_person_year_idx").on(
-      table.personId,
-      table.projectionYear,
-    ),
-    index("retirement_budget_overrides_person_id_idx").on(table.personId),
-  ],
-);
-
 export const projectionOverrides = sqliteTable(
   "projection_overrides",
   {

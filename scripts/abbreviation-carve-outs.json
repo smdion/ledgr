@@ -161,8 +161,6 @@
   "relocationContribProfile",
   "retirement_budget_changes_profile_id_idx",
   "retirement_budget_changes_profile_year_idx",
-  "retirement_budget_overrides_person_id_idx",
-  "retirement_budget_overrides_person_year_idx",
   "retirement_coastfire_mc_autoload",
   "retirement_mc_autoload",
   "retirement_profile_gp_asset_class_idx",

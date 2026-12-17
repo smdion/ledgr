@@ -543,8 +543,6 @@ function transformV01xToV020(
 
   // 0006: Add audit columns to override tables
   if (index < versionIndex("0006_goofy_rawhide_kid")) {
-    addColumnDefault(tables, "retirement_budget_overrides", "created_by", null);
-    addColumnDefault(tables, "retirement_budget_overrides", "updated_by", null);
     addColumnDefault(tables, "retirement_salary_overrides", "created_by", null);
     addColumnDefault(tables, "retirement_salary_overrides", "updated_by", null);
   }

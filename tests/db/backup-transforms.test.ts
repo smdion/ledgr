@@ -21,7 +21,6 @@ function makeBackup(overrides?: Record<string, unknown[]>) {
     annual_performance: [],
     account_performance: [],
     retirement_salary_overrides: [],
-    retirement_budget_overrides: [],
     retirement_settings: [],
     contribution_accounts: [],
     savings_goals: [],
@@ -174,7 +173,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
 
   // ---- 0006: audit columns ----
 
-  it("adds created_by/updated_by null for pre-0006 backups", () => {
+  it("adds created_by/updated_by null for pre-0006 backups, and drops the per-person budget table", () => {
     const tables = makeBackup({
       retirement_budget_overrides: [{ id: 1, amount: "5000" }],
       retirement_salary_overrides: [{ id: 1, new_salary: "100000" }],
@@ -185,10 +184,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       CURRENT_VERSION,
     );
 
-    const budgetOverride = result.tables
-      .retirement_budget_overrides![0] as Record<string, unknown>;
-    expect(budgetOverride.created_by).toBeNull();
-    expect(budgetOverride.updated_by).toBeNull();
+    expect(result.tables).not.toHaveProperty("retirement_budget_overrides");
 
     const salaryOverride = result.tables
       .retirement_salary_overrides![0] as Record<string, unknown>;
@@ -314,11 +310,8 @@ describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
     expect(salaryOverride.created_by).toBeNull();
     expect(salaryOverride.updated_by).toBeNull();
 
-    // Budget overrides: audit cols
-    const budgetOverride = result.tables
-      .retirement_budget_overrides![0] as Record<string, unknown>;
-    expect(budgetOverride.created_by).toBeNull();
-    expect(budgetOverride.updated_by).toBeNull();
+    // Per-person budget changes: tag 0038 drops their table
+    expect(result.tables).not.toHaveProperty("retirement_budget_overrides");
 
     // Retirement settings: filing_status
     const settings = result.tables.retirement_settings![0] as Record<

@@ -201,9 +201,6 @@ export const peopleProcedures = {
           await tx
             .delete(schema.retirementSalaryOverrides)
             .where(eq(schema.retirementSalaryOverrides.personId, input.id));
-          await tx
-            .delete(schema.retirementBudgetOverrides)
-            .where(eq(schema.retirementBudgetOverrides.personId, input.id));
           return tx.delete(schema.people).where(eq(schema.people.id, input.id));
         });
       }),

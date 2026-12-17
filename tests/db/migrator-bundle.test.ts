@@ -65,6 +65,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0113-sqlite-json-quote.ts",
         "src/lib/db/migrate/v0113-growth-model.ts",
         "src/lib/db/migrate/v0113-retirement-person-values.ts",
+        "src/lib/db/migrate/v0113-drop-budget-overrides.ts",
         "src/lib/db/migrate/v0106-active-fields.ts",
         "src/lib/db/migrate/v0106-performance-category.ts",
         "src/lib/db/migrate/v0106-retired-limits.ts",

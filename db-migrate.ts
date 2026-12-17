@@ -34,6 +34,7 @@ import {
   MIGRATION_CONVERTERS,
   runConverterPg,
   runConverterSqlite,
+  tagConverters,
 } from "./src/lib/db/migrate/migration-converters";
 import { writeStamp } from "./src/lib/utils/clock";
 
@@ -361,8 +362,18 @@ export function backupColumnTypes(
   };
 }
 
+/** Every versioned table, then each table a registered converter's tag drops
+ *  that this database still holds: an earlier tag's restore still reads it. */
+export function preUpgradeBackupTables(present: ReadonlySet<string>) {
+  const dropped = Object.keys(MIGRATION_CONVERTERS).flatMap((tag) =>
+    tagConverters(tag).flatMap((c) => c.rowCounts?.drops ?? []),
+  );
+  const extra = dropped.filter((t) => present.has(t));
+  return [...new Set([...VERSION_TABLE_NAMES, ...extra])];
+}
+
 /**
- * Export a JSON snapshot of every VERSION_TABLE_NAMES table and write it to
+ * Export a JSON snapshot of every preUpgradeBackupTables table and write it to
  * disk — the safety net before any schema change (squash or normal
  * upgrade). Same "pre-upgrade-backup-*.json" format from every call site.
  *
@@ -383,7 +394,7 @@ async function writePreMigrationBackupPg(
       "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
     );
     const present = new Set(existing.map((r) => r.tablename));
-    for (const tableName of VERSION_TABLE_NAMES) {
+    for (const tableName of preUpgradeBackupTables(present)) {
       if (!present.has(tableName)) {
         tables[tableName] = [];
         continue;
