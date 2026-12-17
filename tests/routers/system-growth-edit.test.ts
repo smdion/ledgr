@@ -108,7 +108,7 @@ describe("system glide paths and growth rates, on two classes of the household's
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
-  it("refuses Reset to shipped while a shipped class is gone", async () => {
+  it("refuses Reset to default while a shipped class is gone", async () => {
     await expect(
       ctx.caller.systemGlidePaths.reset({ key: "default" }),
     ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
@@ -189,7 +189,7 @@ describe("system glide paths and growth rates, on two classes of the household's
   });
 });
 
-describe("Reset to shipped, on the shipped classes", () => {
+describe("Reset to default, on the shipped classes", () => {
   let ctx: Ctx;
   beforeAll(async () => {
     ctx = await createTestCaller(adminSession);

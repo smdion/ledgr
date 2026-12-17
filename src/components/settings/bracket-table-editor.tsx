@@ -22,7 +22,7 @@ export type BracketRow<TEntry> = {
   taxYear: number;
   filingStatus: string;
   brackets: TEntry[];
-  /** Ledgr ships this table (Reset to shipped, never deleted). */
+  /** Ledgr ships this table (Reset to default, never deleted). */
   shipped?: boolean;
   /** Where it came from — "user" once the household changed it. */
   origin?: string;

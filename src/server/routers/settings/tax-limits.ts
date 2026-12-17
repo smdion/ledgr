@@ -216,7 +216,7 @@ export const taxLimitsProcedures = {
   }),
 
   contributionLimits: createTRPCRouter({
-    /** Each row says whether Ledgr ships it (Reset to shipped vs delete). */
+    /** Each row says whether Ledgr ships it (Reset to default vs delete). */
     list: protectedProcedure.query(async ({ ctx }) => {
       const rows = await ctx.db
         .select()
@@ -269,7 +269,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -352,7 +352,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(withContinuityWarning(data));
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -431,7 +431,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -514,7 +514,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -597,7 +597,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {

@@ -1,7 +1,7 @@
 /**
- * Reset to shipped, for the four bracket tables (the contribution limits'
+ * Reset to default, for the four bracket tables (the contribution limits'
  * own case is in tax-limits.test.ts): a shipped 2026 row the household
- * changed becomes the household's; Reset to shipped hands it back to the
+ * changed becomes the household's; Reset to default hands it back to the
  * tax-data file, which puts the shipped figures back. On SQLite, like every
  * mutation (mutations-on-sqlite.test.ts).
  */
@@ -33,7 +33,7 @@ async function withCaller(run: (caller: Caller) => Promise<void>) {
   }
 }
 
-describe("Reset to shipped puts each table's shipped figures back", () => {
+describe("Reset to default puts each table's shipped figures back", () => {
   it("settings.taxBrackets", () =>
     withCaller(async (caller) => {
       const find = async () =>

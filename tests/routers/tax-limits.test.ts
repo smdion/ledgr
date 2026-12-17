@@ -673,7 +673,7 @@ describe("settings.contributionLimits — provenance", () => {
     }
   });
 
-  it("changing it makes it the household's; Reset to shipped puts the shipped value back", async () => {
+  it("changing it makes it the household's; Reset to default puts the shipped value back", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const row = await ira2026(caller);
