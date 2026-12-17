@@ -3,7 +3,7 @@
  * draws its share of its target, unless the RMD, whole by law, forces more.
  */
 import { describe, expect, it } from "vitest";
-import { yearlyDraw, yearlyRate } from "@/lib/pure/engine/yearly-rate";
+import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { calculateProjection, firstSpendingYear } from "@/lib/pure/engine";
 import { acct, household } from "../fixtures/two-person-household";
 

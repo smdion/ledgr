@@ -3,7 +3,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
-import { yearlyRate } from "@/lib/pure/engine";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { ProjectionState } from "../projection-table-types";
 import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
 import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";

@@ -1,12 +1,8 @@
 /** A projection's spending-stability reading: the retirement years that spend, each draw, raise
  *  baseline, spending and budget a rate a year (UD-01). One rule for the Simulation (trial-run.ts)
  *  and the stability chart; each grows the anchor year's draw by its own inflation. */
-import {
-  shortfallFloor,
-  spendingYears,
-  yearlyDraw,
-  yearlyRate,
-} from "../engine";
+import { shortfallFloor, spendingYears } from "../engine";
+import { yearlyDraw, yearlyRate } from "../retirement/yearly-rate";
 import type { EngineYearProjection, ProjectionInput } from "../engine/types";
 import { strategySpending } from "../retirement/strategy-spending";
 import { safeDivide } from "../../utils/math";

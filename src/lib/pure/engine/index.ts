@@ -7,7 +7,6 @@ export {
   spendingYears,
 } from "@/lib/pure/retirement/spending-years";
 export { isWorkingYear } from "./projection-year-handlers/year-phase";
-export { yearlyDraw, yearlyRate } from "./yearly-rate";
 export { openingParts, syntheticOpeningParts } from "./opening-parts";
 export { specOwners } from "./opening-state";
 export { conversionOff } from "./conversion-room";

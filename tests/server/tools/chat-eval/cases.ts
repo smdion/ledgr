@@ -7,8 +7,9 @@ import { expect } from "vitest";
 import { LEDGR_PAGES } from "@/server/tools/chat-prompt";
 import { SUSTAINABLE_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
-import { yearlyRate, firstSpendingYear } from "@/lib/pure/engine";
+import { firstSpendingYear } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { savedPlanInputOf } from "@/lib/pure/retirement/saved-plan-input";
 import type { createTestCaller } from "../../../routers/setup-app";
 import {

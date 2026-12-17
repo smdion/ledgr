@@ -9,7 +9,7 @@ import { performRothConversion } from "../roth-conversion";
 import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
-import { yearlyRate } from "../yearly-rate";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { isRetirementTraditional, perOwnerRmds } from "./helpers";

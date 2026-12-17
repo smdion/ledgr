@@ -11,7 +11,7 @@ import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { rankStrategyLevers } from "@/lib/pure/retirement/strategy-levers";
 import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
-import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
+import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";

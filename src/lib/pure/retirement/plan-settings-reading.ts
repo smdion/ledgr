@@ -8,7 +8,6 @@ import {
   runningStrategyConfig,
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
-import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
@@ -26,6 +25,7 @@ import { budgetBuyingPower } from "./budget-buying-power";
 import { buildStrategyParams } from "./projection-settings";
 import { firstSpendingYear } from "./spending-years";
 import { yearOneRate } from "./strategy-spending";
+import { yearlyRate } from "./yearly-rate";
 
 type Settings = Readonly<Record<string, unknown>> & {
   retirementYear: number;

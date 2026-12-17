@@ -6,8 +6,9 @@
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
-import { calculateProjection, firstSpendingYear, yearlyRate } from "../engine";
+import { calculateProjection, firstSpendingYear } from "../engine";
 import { yearOneWithdrawal } from "./withdrawal-reading";
+import { yearlyRate } from "./yearly-rate";
 import type { AccountCategory } from "../../config/account-types";
 import type {
   ProfileSwitch,

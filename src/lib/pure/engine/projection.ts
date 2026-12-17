@@ -9,7 +9,7 @@ import type {
 } from "./types/projection-result";
 import { firstSpendingYear } from "@/lib/pure/retirement/spending-years";
 import { roundToCents } from "../../utils/math";
-import { yearlyRate } from "./yearly-rate";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { validateEngineInputs } from "./input-validation";
 import { coverNegativeParts, type UncoveredPart } from "./opening-cover";
 import { resolveDecumulationConfig } from "./override-resolution";

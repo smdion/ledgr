@@ -4,7 +4,8 @@
  * 40,000, a 1,000,000 Traditional IRA, as of Mar 7 2026 (10/12 of the year left).
  */
 import { describe, expect, it } from "vitest";
-import { calculateProjection, yearlyRate } from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { stabilityReading } from "@/lib/pure/simulation/stability-reading";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { acct, household } from "../fixtures/two-person-household";
