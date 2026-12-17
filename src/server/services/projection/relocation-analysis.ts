@@ -157,7 +157,8 @@ export async function computeRelocationAnalysis(
   const referenceDate = snapshotData?.snapshot.snapshotDate
     ? parseLocalDateOnly(snapshotData.snapshot.snapshotDate)
     : ctx.scope.asOf;
-  const age = limitAge(primaryPerson.dateOfBirth, referenceDate.getFullYear());
+  const year = referenceDate.getFullYear();
+  const age = limitAge(primaryPerson.dateOfBirth, year);
 
   // Portfolio — only retirement-category accounts from latest balance snapshot
   let portfolioTotal = 0;
@@ -174,7 +175,6 @@ export async function computeRelocationAnalysis(
     filterActiveJobs(allJobs, referenceDate),
     salaryProfileActiveMap,
   );
-  const year = referenceDate.getFullYear();
   const jobSalaries = activeJobs.map((j) => {
     const comp = resolveCompensation(salaryProfileActiveMap, j.id, year);
     return {
@@ -240,7 +240,7 @@ export async function computeRelocationAnalysis(
     people,
     null,
     ctx.scope.asOf,
-    referenceDate.getFullYear(),
+    year,
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);
@@ -282,7 +282,7 @@ export async function computeRelocationAnalysis(
   const plannedYear = await householdRetirementYear(ctx.db, ctx.scope.asOf);
   const retirementAge =
     plannedYear !== null
-      ? age + plannedYear - referenceDate.getFullYear()
+      ? age + plannedYear - year
       : householdPersonValues(profileRows).retirementAge;
   const growth = averageGrowthRate(
     growthModel,
