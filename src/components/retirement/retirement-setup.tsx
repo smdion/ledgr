@@ -104,7 +104,10 @@ function FirstSettingsForm({ personId }: { personId: number }) {
           />
         </FormField>
       ))}
-      <p className="text-faint text-sm">Everyone starts with these.</p>
+      <p className="text-faint text-sm">
+        Everyone starts with these ages and inflation. The Social Security
+        amount is yours only.
+      </p>
       <Button type="submit" size="sm" disabled={!complete || create.isPending}>
         Create retirement settings
       </Button>
