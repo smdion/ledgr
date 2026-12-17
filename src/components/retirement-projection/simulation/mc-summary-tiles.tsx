@@ -5,14 +5,10 @@ import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionState } from "../projection-table-types";
-import {
-  inflationRangeText,
-  RAISE_WORDS,
-  spendingRaiseText,
-} from "@/lib/config/display-labels";
+import { inflationRangeText } from "@/lib/config/display-labels";
 import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
-import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
+import { simulationSpread } from "./simulation-raise";
 import {
   formatCurrency,
   formatPercent,
@@ -124,7 +120,6 @@ export function SimulationRunTiles({
   dollarMode,
   mcr,
 }: SimulationRunTilesProps) {
-  const raise = simulationSpendingRaise(si);
   return (
     <>
       {firstDecumYear && (
@@ -156,21 +151,21 @@ export function SimulationRunTiles({
           {formatPercent(si.inflationRate, 2)}
           <HelpTip
             maxWidth={280}
-            text={`Your inflation rate, varied in each trial (±${formatPercent(si.inflationRisk.stdDev, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security and tax brackets. Today's dollars use each trial's own inflation. A raise strategy grows spending by your post-retirement raise (${formatPercent(si.postRetirementInflationRate, 2)}) in place of inflation, and each year's draw moves the raise by the same amount, so the gap between the two holds. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`}
+            lines={[
+              `Your inflation rate, varied in each trial (±${formatPercent(si.inflationRisk.stdDev, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security and tax brackets. Today's dollars use each trial's own inflation. A raise strategy grows spending by your post-retirement raise (${formatPercent(si.postRetirementInflationRate, 2)}) in place of inflation, and each year's draw moves the raise by the same amount, so the gap between the two holds. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`,
+              ...(simulationSpread(si) === undefined
+                ? []
+                : [
+                    inflationRangeText(
+                      si.inflationRate,
+                      si.inflationRisk.stdDev,
+                    ),
+                  ]),
+            ]}
           />
         </div>
         <div className="text-micro text-faint">inflation</div>
         <div className="text-micro text-faint">typical 2–3%</div>
-        {simulationSpread(si) !== undefined && (
-          <div className="text-micro text-faint">
-            {inflationRangeText(si.inflationRate, si.inflationRisk.stdDev)}
-          </div>
-        )}
-        {raise !== undefined && (
-          <div className="text-micro text-faint">
-            {RAISE_WORDS.spending}: {spendingRaiseText(raise)}
-          </div>
-        )}
       </div>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
