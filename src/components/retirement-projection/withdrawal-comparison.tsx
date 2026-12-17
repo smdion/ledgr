@@ -12,6 +12,7 @@ import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
 import { simulationToneClass } from "@/lib/config/simulation-bar";
+import { STRATEGY_STABILITY_TIP } from "@/lib/config/display-labels/simulation-results";
 import {
   strategyChartRows,
   type ChartMetric,
@@ -109,9 +110,7 @@ export function WithdrawalComparisonCard({
                   </span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="% of scenarios where spending never drops below 75% of the strategy's own baseline: its year-by-year target, or, for a strategy without raises, its first drawing year's withdrawal (inflation-adjusted). Measures self-consistency.">
-                    Stab. (Strat)
-                  </span>
+                  <span title={STRATEGY_STABILITY_TIP}>Stab. (Strat)</span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
                   <span title="% of scenarios where spending never drops below 75% of your stated Retirement budget (inflation-adjusted). Measures whether your actual needs are met.">

@@ -1,6 +1,7 @@
 "use client";
 
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { STABILITY_BASELINE } from "@/lib/config/display-labels/simulation-results";
 import {
   stabilityReading,
   strategyBaselines,
@@ -205,10 +206,9 @@ export function SpendingStabilityChart({
             Withdrawal as % of{" "}
             {isStrategy
               ? usesRaise
-                ? "the strategy's own year-by-year target"
-                : "the first drawing year's amount"
-              : "Retirement budget"}{" "}
-            (inflation-adjusted)
+                ? STABILITY_BASELINE.raise
+                : STABILITY_BASELINE.noRaise
+              : STABILITY_BASELINE.budget}
           </span>
         </h5>
       </div>
