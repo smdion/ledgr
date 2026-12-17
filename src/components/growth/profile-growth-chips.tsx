@@ -8,6 +8,7 @@ import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement
 import {
   GROWTH_CHIP_LABELS,
   GROWTH_CHOICE_LABELS,
+  SWING_PICK_LABELS,
   growthChipText,
 } from "@/lib/config/display-labels/simulation";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
@@ -76,7 +77,7 @@ export function ProfileGrowthChips({
       label={GROWTH_CHIP_LABELS.glidePath}
       value={data.glidePath}
       keys={SIMULATION_PRESET_KEYS}
-      labels={SIMULATION_PRESET_LABELS}
+      labels={fixed ? SWING_PICK_LABELS : SIMULATION_PRESET_LABELS}
       disabled={writes.pending}
       onChange={writes.pick}
     />
@@ -106,11 +107,7 @@ export function ProfileGrowthChips({
           </>
         ) : (
           <span className="font-medium">
-            {growthChipText(
-              data.growth,
-              SIMULATION_PRESET_LABELS[data.glidePath],
-              rateText,
-            )}
+            {growthChipText(data.growth, data.glidePath, rateText)}
           </span>
         )}
       </span>

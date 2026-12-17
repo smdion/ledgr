@@ -3,8 +3,11 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import { formatPercent } from "@/lib/utils/percent";
+import type { SimulationPresetKey } from "@/lib/constants";
+import type { SystemGlidePath } from "@/lib/config/growth-model.schema";
 import {
   FIXED_RETURN_PLAN,
+  SIMULATION_PRESET_LABELS,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
 import { SIMULATION_BANDS } from "./simulation-runs";
@@ -78,22 +81,39 @@ export const GROWTH_CHOICE_LABELS: Record<GrowthChoice, string> = {
 export const GROWTH_CHIP_LABELS = {
   glidePath: "Glide path",
   growth: "Growth",
-  swings: "swings",
+  swings: "swings:",
   noRateNow: "no growth rate at your age",
   rateNow: (rate: number) => `${formatPercent(rate, 1)} now`,
-  tip: "With Fixed rates, your growth rate table sets the growth, and the glide path sets only how much the Simulation swings. From your glide path, its mix sets both.",
+  tip: "With Fixed rates, your growth rate table sets the growth, and the glide path's mix sets only how much the Simulation's yearly returns swing. From your glide path, its mix sets both.",
   editCustom: "Edit Custom glide path",
 } as const;
 
-/** The Growth chip's read-only text, e.g. "Fixed rates · 8.1% now · swings Aggressive". */
+/** On Fixed rates a system glide path sets only how big the Simulation's swings are. Custom has
+ *  no size word. */
+export const SWING_SIZE_LABELS = {
+  aggressive: "Large",
+  default: "Medium",
+  conservative: "Small",
+} as const satisfies Record<SystemGlidePath["key"], string>;
+
+/** A glide path's name on Fixed rates, in the Growth chip and its picker. */
+export const SWING_PICK_LABELS = {
+  aggressive: `${SWING_SIZE_LABELS.aggressive} (${SIMULATION_PRESET_LABELS.aggressive} mix)`,
+  default: `${SWING_SIZE_LABELS.default} (${SIMULATION_PRESET_LABELS.default} mix)`,
+  conservative: `${SWING_SIZE_LABELS.conservative} (${SIMULATION_PRESET_LABELS.conservative} mix)`,
+  custom: `${SIMULATION_PRESET_LABELS.custom} mix`,
+} as const satisfies Record<SimulationPresetKey, string>;
+
+/** The Growth chip's read-only text, e.g. "Fixed rates · 8.1% now · swings: Small (Conservative
+ *  mix)" or "Aggressive glide path · 8.0% now". */
 export const growthChipText = (
   growth: GrowthChoice,
-  glidePath: string,
+  glidePath: SimulationPresetKey,
   rateText: string,
 ) =>
   growth === "table"
-    ? `${GROWTH_CHOICE_LABELS.table} · ${rateText} · ${GROWTH_CHIP_LABELS.swings} ${glidePath}`
-    : `${glidePath} glide path · ${rateText}`;
+    ? `${GROWTH_CHOICE_LABELS.table} · ${rateText} · ${GROWTH_CHIP_LABELS.swings} ${SWING_PICK_LABELS[glidePath]}`
+    : `${SIMULATION_PRESET_LABELS[glidePath]} glide path · ${rateText}`;
 
 /** Under Guardrails "Initial Withdrawal Rate" shows the range the runs anchored on (rates are
  *  fractions), in place of the setting no strategy reads. */
