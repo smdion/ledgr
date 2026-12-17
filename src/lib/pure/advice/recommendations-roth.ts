@@ -3,6 +3,11 @@
  * from config's dated windows. No rule is judged here.
  */
 import { ROTH_RECOMMENDATION_WINDOWS as W } from "@/lib/config/recommendations";
+import {
+  getAccountTypeConfig,
+  getAllCategories,
+  isRothIncomeLimited,
+} from "@/lib/config/account-types";
 import type {
   Recommendation,
   RecommendationUrgency,
@@ -21,7 +26,17 @@ export function recommendationsFromRothIra(
   taxYear: number,
   /** Today, YYYY-MM-DD. */
   today: string,
+  /** The FOO steps open now (openFooSteps). */
+  openSteps: ReadonlySet<number>,
 ): Recommendation[] {
+  // The FOO step of the account type whose Roth is income-limited (the IRA), while it is open.
+  const fooStep = getAllCategories()
+    .filter(isRothIncomeLimited)
+    .flatMap((c) => {
+      const s = getAccountTypeConfig(c).fooStep;
+      return s !== null && openSteps.has(s) ? [s] : [];
+    })[0];
+  const step = fooStep === undefined ? {} : { fooStep };
   const j = view?.judgement;
   if (!view || !j) return [];
   const usesBackdoor = view.routes.some((r) => r.route === "backdoor");
@@ -61,6 +76,7 @@ export function recommendationsFromRothIra(
             ? { topic: "contributionElections" }
             : { topic: "rothIra" },
           source: "ledgr",
+          ...step,
         },
       ]
     : [];
@@ -82,6 +98,7 @@ export function recommendationsFromRothIra(
       impact: null,
       focus: { topic: "rothIra" },
       source: "ledgr",
+      ...step,
     });
   return out;
 }

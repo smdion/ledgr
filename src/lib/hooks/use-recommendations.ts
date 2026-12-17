@@ -26,6 +26,7 @@ import { classesUnderTarget } from "@/lib/pure/advice/milestones/investing";
 import { recommendationsFromFunds } from "@/lib/pure/advice/recommendations-funds";
 import { recommendationsFromPlanSettings } from "@/lib/pure/advice/recommendations-plan";
 import {
+  openFooSteps,
   rankRecommendations,
   recommendationsFromMilestones,
   type Recommendation,
@@ -69,6 +70,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       roth.view,
       roth.taxYear ?? Number(today.slice(0, 4)),
       today,
+      openFooSteps(milestones.results),
     ),
     ...recommendationsFromCash({
       ...cash,

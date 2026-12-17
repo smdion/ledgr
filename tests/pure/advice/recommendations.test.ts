@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import {
+  openFooSteps,
   rankRecommendations,
   recommendationsFromMilestones,
   type Recommendation,
@@ -112,6 +113,60 @@ describe("recommendations from milestones", () => {
       ["foo6", false],
       ["savingsRate", false],
     ]);
+  });
+
+  it("a Roth IRA item at step 5 waits under an earlier step and never sets the lead itself", () => {
+    const item = (
+      id: string,
+      area: Recommendation["area"],
+      fooStep?: number,
+    ): Recommendation => ({
+      id,
+      area,
+      urgency: "soon",
+      title: id,
+      action: id,
+      context: "",
+      impact: null,
+      focus: { topic: "netWorth" },
+      source: id === "rothIra" ? "ledgr" : "moneyGuy",
+      ...(fooStep === undefined ? {} : { fooStep }),
+    });
+    const ranked = (list: Recommendation[]) =>
+      rankRecommendations(list).map((x) => [x.id, x.later ?? false]);
+    // An earlier step open: the Roth IRA item waits under "After that".
+    expect(
+      ranked([item("rothIra", "moneyMoves", 5), item("foo3", "moneyMoves", 3)]),
+    ).toEqual([
+      ["foo3", false],
+      ["rothIra", true],
+    ]);
+    // Step 5's own item dismissed while step 6 is open: the lead stays step 6's, and the Roth
+    // IRA item (an earlier step) leads beside it, in area order.
+    expect(
+      ranked([item("rothIra", "moneyMoves", 5), item("foo6", "paycheck", 6)]),
+    ).toEqual([
+      ["foo6", false],
+      ["rothIra", false],
+    ]);
+  });
+
+  it("the open FOO steps are the behind FOO milestones' configured steps", () => {
+    const behind = new Set(["foo3", "emergencyFund", "savingsRate"]);
+    const results = evaluateMilestones(makeInput()).map((r) => ({
+      ...r,
+      status: behind.has(r.id) ? ("behind" as const) : ("reached" as const),
+    }));
+    // The savings rate carries no step; the emergency fund is step 4's.
+    expect(openFooSteps(results)).toEqual(new Set([3, 4]));
+    // A step still to set up isn't open.
+    expect(
+      openFooSteps(
+        results.map((r) =>
+          r.id === "foo3" ? { ...r, status: "unknown" as const } : r,
+        ),
+      ),
+    ).toEqual(new Set([4]));
   });
 
   it("each FOO item's configured step is its milestone's own (`foo<step>`)", () => {

@@ -58,6 +58,9 @@ export function retirementValue(
   return yearlyRates.reduce((v, rate) => v * (1 + rate) + amount, 0);
 }
 
+/** An open FOO step is a behind one, as currentFooStep reads it; a step to set up waits. */
+const isOpenStep = (r: MilestoneResult) => r.status === "behind";
+
 /** Behind (or alerting) milestones with a next step, in their configured area, and a
  *  `setUp` one still unknown. Urgency is the milestone's own: alert → now, else soon. */
 export function recommendationsFromMilestones(
@@ -85,11 +88,22 @@ export function recommendationsFromMilestones(
       yearlySaving: r.yearlySaving,
       focus: r.focus,
       source: r.source,
-      // An open step is a behind one, as currentFooStep reads it; a step to set up waits.
-      fooStep: r.status === "behind" ? fooStep : undefined,
+      fooStep: isOpenStep(r) ? fooStep : undefined,
     });
   }
   return out;
+}
+
+/** The FOO steps open now: each configured step whose milestone is open. */
+export function openFooSteps(
+  results: readonly MilestoneResult[],
+): ReadonlySet<number> {
+  const open = new Set(results.filter(isOpenStep).map((r) => r.id));
+  return new Set(
+    MILESTONE_RECOMMENDATIONS.flatMap((m) =>
+      m.fooStep !== undefined && open.has(m.id) ? [m.fooStep] : [],
+    ),
+  );
 }
 
 const URGENCY_ORDER: Record<RecommendationUrgency, number> = {
@@ -116,12 +130,16 @@ export function rankRecommendations(
   );
   const perYear = (r: Recommendation) =>
     r.impact?.kind === "perYear" ? r.impact.amount : 0;
-  const first = Math.min(...recommendations.map((r) => r.fooStep ?? Infinity));
-  // A "now" item with no step leads (-2), then the first open step (-1); later steps follow
-  // everything else by step.
+  // The lead step comes from the milestone items only, so any subset holding them agrees on it.
+  const first = Math.min(
+    ...recommendations.map((r) =>
+      configOrder.has(r.id) ? (r.fooStep ?? Infinity) : Infinity,
+    ),
+  );
+  // A "now" item with no step leads (-2), then the lead step and any earlier one (-1).
   const place = (r: Recommendation) => {
     if (r.fooStep === undefined) return r.urgency === "now" ? -2 : 0;
-    return r.fooStep === first ? -1 : r.fooStep;
+    return r.fooStep <= first ? -1 : r.fooStep;
   };
   const later = new Set(
     recommendations.filter((r) => place(r) > 0).map((r) => r.id),
