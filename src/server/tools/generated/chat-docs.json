@@ -775,7 +775,7 @@
       {
         "id": "LIM-21",
         "section": "Limits",
-        "computes": "Contributions by category, and display specs",
+        "computes": "Contributions by category, display specs, and the active accounts no shown spec pays",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
