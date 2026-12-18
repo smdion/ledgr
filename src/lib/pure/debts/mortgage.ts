@@ -2,7 +2,7 @@
  * Mortgage calculator: amortizes each loan independently, follows refinance chains
  * (`refinancedFromId`), and compares extra-payment and what-if schedules against the baseline.
  */
-import { utcDayOf } from "../../utils/date";
+import { payCalendarDay, utcDayOf } from "../../utils/date";
 import { calendarDateOf } from "../../utils/calendar-date";
 import type {
   MortgageInput,
@@ -98,7 +98,7 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       const result = amortizeWhatIf(
         loan,
         extraPayments,
-        asOfDate,
+        payCalendarDay(asOfDate),
         scenario,
         baseline.paidOffDate,
       );
@@ -242,7 +242,7 @@ function amortizeLoan(
 function amortizeWhatIf(
   loan: MortgageLoanInput,
   existingExtras: MortgageExtraPayment[],
-  asOfDate: Date,
+  asOfDate: ReturnType<typeof payCalendarDay>,
   scenario: MortgageWhatIf,
   end: Date | undefined,
 ): { payoffDate: Date; totalInterestLife: number; totalMonths: number } {

@@ -5,6 +5,7 @@ import type {
   MortgageLoanInput,
   MortgageLoanResult,
 } from "./mortgage.types";
+import { payCalendarDay } from "../../utils/date";
 
 /**
  * Adds N months to a date, clamping the day to the last day of the target month.
@@ -47,7 +48,20 @@ export function loanEndedOn(
 ): Date | undefined {
   if (!loan.isActive) return loanEndDate(loan, loans);
   const end = loan.paidOffDate;
-  return end && asOfDate >= end ? end : undefined;
+  return end && endReached(loan, loans, asOfDate) ? end : undefined;
+}
+
+/** Has a loan's end come by `asOfDate`? A Paid Off Date is a stored day, reached on the as-of's
+ *  pay-calendar day. An inactive loan's refinance end is a schedule date (12:00 UTC), reached at
+ *  the instant, as its successor's `owedFrom` is. An active loan ends only at its Paid Off Date. */
+export function endReached(
+  loan: MortgageLoanInput,
+  loans: readonly MortgageLoanInput[],
+  asOfDate: Date,
+): boolean {
+  if (loan.paidOffDate) return payCalendarDay(asOfDate) >= loan.paidOffDate;
+  const end = loan.isActive ? undefined : loanEndDate(loan, loans);
+  return end !== undefined && asOfDate >= end;
 }
 
 /** A schedule's rows paid before a loan's end: a payment due that day is part of the payoff. */

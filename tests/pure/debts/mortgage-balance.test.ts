@@ -375,7 +375,7 @@ describe("owedMortgageBalance", () => {
         whatIfScenarios: [],
         asOfDate,
       });
-      const owed = owedMortgageBalance(result, asOfDate);
+      const owed = owedMortgageBalance(result, loanInputs, asOfDate);
       expect(owed).toBe(computeMortgageBalance(rows, [], asOfDate));
       return { owed, every: sumBy(result.loans, (l) => l.currentBalance) };
     };

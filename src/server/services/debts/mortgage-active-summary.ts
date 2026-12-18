@@ -62,6 +62,6 @@ export async function computeMortgageActiveSummary(ctx: {
     whatIfScenarios: whatIfRows,
     activeLoanId: activeLoan?.id ?? null,
     activeLoanResult: activeLoanResult ?? null,
-    mortgageBalance: owedMortgageBalance(result, ctx.scope.asOf),
+    mortgageBalance: owedMortgageBalance(result, loanInputs, ctx.scope.asOf),
   };
 }
