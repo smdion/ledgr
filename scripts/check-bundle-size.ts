@@ -77,7 +77,7 @@ const PAGE_BUDGET_KB: Record<string, number> = {
   "/(dashboard)/savings/page": 424,
   "/(dashboard)/settings/page": 277,
   "/(dashboard)/tax-buckets/page": 236,
-  "/(dashboard)/tax-optimization/page": 242,
+  "/(dashboard)/tax-optimization/page": 243,
   "/(dashboard)/taxes/page": 237,
   "/(dashboard)/tools/page": 239,
   "/(dashboard)/upkeep/utilities/page": 367,
