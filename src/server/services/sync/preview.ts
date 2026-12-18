@@ -13,6 +13,7 @@ import {
   loadBudgetItemLinks,
   loadSavingsGoalLinks,
 } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
@@ -57,7 +58,7 @@ export async function computeSyncPreview(
     getApiConnection(ctx.db, service),
     ctx.db.select().from(schema.appSettings),
     ctx.db.select().from(schema.budgetProfiles),
-    ctx.db.select().from(schema.savingsGoals),
+    loadSavingsFunds(ctx.db),
     ctx.db
       .select()
       .from(schema.portfolioSnapshots)
@@ -166,7 +167,6 @@ export async function computeSyncPreview(
     );
   }
 
-  // Match each budget item to API categories
   const { usedApiIds, budgetMatches } = matchBudgetItems(
     budgetItemRows,
     apiCats,

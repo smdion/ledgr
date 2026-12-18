@@ -322,7 +322,6 @@ export function FundManagementSection({
       id: raw.id,
       name: raw.name,
       isActive: raw.isActive,
-      isEmergencyFund: raw.isEmergencyFund,
       targetDate: raw.targetDate ?? null,
       [field]: value,
     });
@@ -380,7 +379,6 @@ export function FundManagementSection({
         id: raw.id,
         name: raw.name,
         isActive: raw.isActive,
-        isEmergencyFund: raw.isEmergencyFund,
         targetDate: raw.targetDate ?? null,
         ...otherFields,
       });
@@ -485,7 +483,6 @@ export function FundManagementSection({
                         id: efundGoal.id,
                         name: efundGoal.name,
                         isActive: efundGoal.isActive,
-                        isEmergencyFund: efundGoal.isEmergencyFund,
                         targetDate: efundGoal.targetDate ?? null,
                         targetMonths: months,
                       });
@@ -591,7 +588,6 @@ export function FundManagementSection({
                       id: child.id,
                       name: child.name,
                       isActive: child.isActive,
-                      isEmergencyFund: child.isEmergencyFund,
                       targetDate: child.targetDate ?? null,
                       parentGoalId: newParentId,
                     });

@@ -1,4 +1,4 @@
-import { eq, asc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import {
@@ -15,6 +15,7 @@ import {
   loadSavingsGoalLinks,
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
 import {
   updateInputOf,
@@ -257,10 +258,7 @@ export const goalProcedures = {
     // General-purpose list (the Savings page uses computeSummary instead); its API
     // link fields still reflect the resolved link, not the raw columns.
     list: protectedProcedure.query(async ({ ctx }) => {
-      const rows = await ctx.db
-        .select()
-        .from(schema.savingsGoals)
-        .orderBy(asc(schema.savingsGoals.priority));
+      const rows = await loadSavingsFunds(ctx.db);
       const active = await getActiveBudgetApi(ctx.db);
       const links =
         active === "none"

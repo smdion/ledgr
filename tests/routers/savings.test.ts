@@ -1873,6 +1873,47 @@ describe("savings.pushContributionsToApi", () => {
     },
   );
 
+  it("with two funds marked, the second is pushed its own monthly amount, not the emergency fund's target", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
+      seedBudgetItem(ctx.db, budgetId, { isEssential: true, amounts: [2_000] });
+      const mark = { isEmergencyFund: true, targetMonths: 3 };
+      const second = seedSavingsGoal(ctx.db, {
+        name: "Second",
+        ...mark,
+        priority: 2,
+      });
+      const first = seedSavingsGoal(ctx.db, {
+        name: "First",
+        ...mark,
+        priority: 1,
+      });
+      seedSavingsGoalAllocation(ctx.db, second, budgetId, {
+        monthlyContribution: "100",
+      });
+      for (const goalId of [first, second])
+        await ctx.caller.savings.linkGoalToApi({
+          goalId,
+          service: "ynab",
+          apiCategoryId: `cat-${goalId}`,
+          apiCategoryName: "Linked",
+        });
+      const write = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("ynab");
+      vi.mocked(getClientForService).mockResolvedValueOnce(
+        goalClient(write) as unknown as BudgetAPIClient,
+      );
+      await ctx.caller.savings.pushContributionsToApi();
+      expect(write.mock.calls).toEqual([
+        [`cat-${first}`, 6_000],
+        [`cat-${second}`, 100],
+      ]);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
   it("leaves a deactivated fund's category alone", async () => {
     const ctx = await createTestCaller();
     try {

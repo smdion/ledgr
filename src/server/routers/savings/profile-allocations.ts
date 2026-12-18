@@ -1,4 +1,4 @@
-import { eq, asc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
@@ -23,6 +23,7 @@ import {
   upsertGoalProfileAllocation,
   resetProfileAllocationsToZero,
 } from "@/server/services/savings/savings-allocation";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
@@ -151,11 +152,8 @@ export const profileAllocationProcedures = {
     list: protectedProcedure
       .input(z.object({ profileId: zId }))
       .query(async ({ ctx, input }) => {
-        const goals = await ctx.db
-          .select()
-          .from(schema.savingsGoals)
-          .where(eq(schema.savingsGoals.isActive, true))
-          .orderBy(asc(schema.savingsGoals.priority));
+        const funds = await loadSavingsFunds(ctx.db);
+        const goals = funds.filter((g) => g.isActive);
         const resolved = await getResolvedGoalAllocations(
           ctx.db,
           goals,

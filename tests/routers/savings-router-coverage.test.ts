@@ -1154,14 +1154,17 @@ describe("savings.listEfundReimbursements", () => {
     }
   });
 
-  it("reads the active e-fund goal, not a deactivated older one", async () => {
+  it.each([
+    ["not a deactivated older one", { isActive: false }],
+    ["the first by priority of two marked", { priority: 9 }],
+  ])("reads the emergency fund the page shows: %s", async (_why, older) => {
     const ctx = await createTestCaller();
     try {
       seedSavingsGoal(ctx.db, {
         name: "Old E-Fund",
         isEmergencyFund: true,
-        isActive: false,
         targetAmount: "5000",
+        ...older,
       });
       const efundGoalId = seedSavingsGoal(ctx.db, {
         name: "E-Fund",

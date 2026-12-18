@@ -210,7 +210,7 @@
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 135,
     "src/components/savings/fund-card.tsx": 538,
-    "src/components/savings/fund-management-section.tsx": 627,
+    "src/components/savings/fund-management-section.tsx": 623,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 661,
@@ -390,7 +390,7 @@
     "src/server/routers/salary-profiles.ts": 286,
     "src/server/routers/savings/api-sync.ts": 15,
     "src/server/routers/savings/index.ts": 28,
-    "src/server/routers/savings/profile-allocations.ts": 330,
+    "src/server/routers/savings/profile-allocations.ts": 328,
     "src/server/routers/settings/admin.ts": 344,
     "src/server/routers/settings/tax-limits.ts": 637,
     "src/server/routers/simplefin/accounts.ts": 80,
@@ -433,14 +433,14 @@
     "src/server/services/projection/relocation-analysis.ts": 344,
     "src/server/services/projection/relocation-projection.ts": 346,
     "src/server/services/projection/strategy-analysis.ts": 562,
-    "src/server/services/savings/summary.ts": 329,
+    "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 21,
     "src/server/services/simulation/monte-carlo-projection.ts": 267,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
     "src/server/services/sync/preview.ts": 409,
-    "src/server/services/sync/savings-goal-push.ts": 187,
+    "src/server/services/sync/savings-goal-push.ts": 184,
     "src/server/services/sync/simplefin.ts": 282,
     "src/server/services/sync/simplefin/ingest.ts": 529,
     "src/server/services/sync/simplefin/sync.ts": 458,
@@ -811,7 +811,7 @@
       "FundCard": 352
     },
     "src/components/savings/fund-management-section.tsx": {
-      "FundManagementSection": 478
+      "FundManagementSection": 474
     },
     "src/components/savings/fund-mini-chart.tsx": {
       "FundMiniChart": 186
@@ -1040,7 +1040,7 @@
       "computeStrategyComparison": 201
     },
     "src/server/services/savings/summary.ts": {
-      "computeSavingsSummary": 309
+      "computeSavingsSummary": 306
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
       "computeMonteCarloProjection": 221
@@ -1049,10 +1049,10 @@
       "pushSnapshotToBudgetApi": 234
     },
     "src/server/services/sync/preview.ts": {
-      "computeSyncPreview": 378
+      "computeSyncPreview": 377
     },
     "src/server/services/sync/savings-goal-push.ts": {
-      "pushContributionsToApi": 161
+      "pushContributionsToApi": 159
     },
     "src/server/services/sync/simplefin/sync.ts": {
       "runSimplefinSync": 190

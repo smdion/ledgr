@@ -1,10 +1,9 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import * as schema from "@/lib/db/schema";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { log } from "@/lib/logger";
 import {
@@ -30,14 +29,12 @@ export async function pushContributionsToApi(
 ) {
   // The service is resolved once: the end of this call refreshes its cache.
   const { service: active, client } = await requireBudgetClient(ctx);
-  const [goals, activeProfile] = await Promise.all([
-    // A deactivated fund's old target is not what the plan funds.
-    ctx.db
-      .select()
-      .from(schema.savingsGoals)
-      .where(eq(schema.savingsGoals.isActive, true)),
+  const [funds, activeProfile] = await Promise.all([
+    loadSavingsFunds(ctx.db),
     getActiveBudgetProfile(ctx.db),
   ]);
+  // A deactivated fund's old target is not what the plan funds.
+  const goals = funds.filter((g) => g.isActive);
 
   const pushGoalLinks = await loadSavingsGoalLinks(
     ctx.db,

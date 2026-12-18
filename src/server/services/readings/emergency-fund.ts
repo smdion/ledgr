@@ -27,8 +27,7 @@ export async function emergencyFundReading(ctx: {
     efund: summary.efund,
     efundColumn: summary.budgetTierLabels[summary.efundTierIndex] ?? null,
     savings: summary.savings,
-    emergencyGoalId:
-      summary.goals.find((g) => g.isActive && g.isEmergencyFund)?.id ?? null,
+    emergencyGoalId: summary.goals.find((g) => g.isEmergencyFund)?.id ?? null,
     cash: {
       amount: cash.cash,
       source: cash.source,
