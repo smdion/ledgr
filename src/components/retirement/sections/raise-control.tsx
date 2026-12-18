@@ -1,8 +1,8 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Button } from "@/components/ui/button";
 import {
-  raiseSettingText,
   RAISE_WORDS,
+  spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
 import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
@@ -34,7 +34,7 @@ export function RaiseControl({
           if (patch) upsertSettings.mutate(patch);
         }}
         formatDisplay={(v) =>
-          raiseSettingText(v === "" ? null : Number(v) / 100)
+          spendingRaiseText(v === "" ? null : Number(v) / 100, { decimals: 2 })
         }
         parseInput={(v) => v.replace(/[^0-9.]/g, "")}
         type="number"

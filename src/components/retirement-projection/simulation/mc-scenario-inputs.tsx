@@ -9,6 +9,7 @@ import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { AssumptionRow } from "./assumption-row";
+import { simulationRaiseText } from "./simulation-raise";
 import type { Dispatch, SetStateAction } from "react";
 
 export function withdrawalRateRows(inputs: SimulationInputs) {
@@ -61,6 +62,7 @@ export function InflationRiskRow({
   setDraftInflationStdDev,
   setEditingInflation,
 }: InflationRiskRowProps) {
+  const spread = inputs.inflationRisk.stdDev;
   return (
     <>
       {editingInflation ? (
@@ -103,16 +105,14 @@ export function InflationRiskRow({
         <div className="flex items-center gap-1">
           <AssumptionRow
             label="Stochastic Inflation"
-            value={`${formatPercent(inputs.inflationRate, 1)} \u00B1 ${formatPercent(inputs.inflationRisk.stdDev, 1)}`}
-            tip={`Your inflation rate, varied in each trial by this standard deviation a year; your Spending raise (${formatPercent(inputs.spendingRaiseRate, 1)}, in dollars) moves with it. Set the rates themselves in your retirement settings — here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
+            value={`${formatPercent(inputs.inflationRate, 1)} \u00B1 ${formatPercent(spread, 1)}`}
+            tip={`Your inflation rate, varied in each trial by this standard deviation a year. Your Spending raise moves with it: ${simulationRaiseText(inputs)}. Set the rates themselves in your retirement settings — here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
           />
           {onInflationRiskChange && (
             <button
               type="button"
               onClick={() => {
-                setDraftInflationStdDev(
-                  (inputs.inflationRisk.stdDev * 100).toFixed(1),
-                );
+                setDraftInflationStdDev((spread * 100).toFixed(1));
                 setEditingInflation(true);
               }}
               className="text-micro text-blue-500 underline hover:text-blue-700"

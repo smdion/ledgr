@@ -111,6 +111,23 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
   });
 });
 
+describe("SimulationAssumptions — the Spending raise in the Stochastic Inflation tip", () => {
+  it.each([
+    [true, /moves with it: 3\.0% a year \(in dollars\)\./],
+    [false, /moves with it: Follow inflation\./],
+  ])("raise set %s", (spendingRaiseSet, text) => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({ spendingRaiseSet })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(screen.getByTitle(text)).toBeInTheDocument();
+  });
+});
+
 describe("SimulationAssumptions — Scenario Inputs years", () => {
   it("Withdrawals Start and Projection Through count from the run's first year, not the clock's", () => {
     render(

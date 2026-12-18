@@ -7,7 +7,11 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
 import { simulationSpendingRaise } from "@/components/retirement-projection/simulation/simulation-raise";
-import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
+import {
+  inflationRangeText,
+  spendingRaiseText,
+} from "@/lib/config/display-labels/retirement-projection";
+import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
 import { makeSettings } from "./fixtures/retirement-settings";
 
 vi.mock("@/components/ui/help-tip", () => ({
@@ -48,6 +52,32 @@ describe("Spending raise control", () => {
     expect(mutate.mock.calls[0]![0]).toMatchObject({
       spendingRaise: null,
     });
+  });
+
+  it("a raise with two decimals shows as saved", () => {
+    renderSetting("0.0225");
+    expect(screen.getByText("2.25% a year (in dollars)")).toBeInTheDocument();
+  });
+});
+
+describe("spendingRaiseText", () => {
+  it("words a raise one way, with the Simulation's spread when there is one", () => {
+    expect(spendingRaiseText(0.025)).toBe("2.5% a year (in dollars)");
+    expect(spendingRaiseText(0.025, { simulationSpread: 0.012 })).toBe(
+      "2.5% a year ± 1.2%, moves with inflation",
+    );
+    expect(spendingRaiseText(null, { simulationSpread: 0.012 })).toBe(
+      "Follow inflation",
+    );
+  });
+
+  it("the Simulation's inflation tip names the raise set, or Follow inflation", () => {
+    expect(inflationTileTip(0.012, 0.025)).toContain(
+      "Your Spending raise: 2.5% a year (in dollars).",
+    );
+    expect(inflationTileTip(0.012, null)).toContain(
+      "Your Spending raise: Follow inflation.",
+    );
   });
 });
 

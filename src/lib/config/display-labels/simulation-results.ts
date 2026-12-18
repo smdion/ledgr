@@ -2,12 +2,12 @@
 // the Budget and Profiles pages read that file for the Mix chip, and only Retirement reads these.
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
-import { RAISE_WORDS } from "./retirement-projection";
+import { RAISE_WORDS, spendingRaiseText } from "./retirement-projection";
 
 /** The Simulation card's inflation tile tip: where each trial's inflation draw goes, and how
- *  each kind of strategy grows spending against it (rates are fractions). */
-export const inflationTileTip = (spread: number, raise: number) =>
-  `Your inflation rate, varied in each trial (±${formatPercent(spread, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security, tax brackets and today's dollars. A raise strategy grows spending by your ${RAISE_WORDS.spending} (${formatPercent(raise, 2)}, in dollars) in place of inflation, moved by each year's draw so the gap holds. Every strategy's Retirement budget grows by it too. Others grow by inflation (Spending Decline less its decline) or re-size from the balance. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`;
+ *  each kind of strategy grows spending against it (rates are fractions; a null raise follows inflation). */
+export const inflationTileTip = (spread: number, raise: number | null) =>
+  `Your inflation rate, varied in each trial (±${formatPercent(spread, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security, tax brackets and today's dollars. A raise strategy grows spending by your ${RAISE_WORDS.spending} in place of inflation, moved by each year's draw so the gap holds. Your ${RAISE_WORDS.spending}: ${spendingRaiseText(raise)}. Every strategy's Retirement budget grows by it too. Others grow by inflation (Spending Decline less its decline) or re-size from the balance. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`;
 
 /** What Yearly Stability measures each year, by view: the strategy view the portfolio
  *  withdrawal, the budget view the spending delivered. */

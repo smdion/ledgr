@@ -21,6 +21,10 @@ export function simulationSpendingRaise(inputs: RaiseInputs): number | null {
   return inputs.spendingRaiseSet ? inputs.spendingRaiseRate : null;
 }
 
+/** That raise in words. */
+export const simulationRaiseText = (inputs: RaiseInputs) =>
+  spendingRaiseText(simulationSpendingRaise(inputs));
+
 /** The run's inflation spread, or undefined when inflation doesn't vary. */
 export const simulationSpread = (inputs: {
   inflationRisk: { stdDev: number };
@@ -37,10 +41,9 @@ export function SpendingRaiseRow({
   return (
     <AssumptionRow
       label={RAISE_WORDS.spending}
-      value={spendingRaiseText(
-        simulationSpendingRaise(inputs),
-        simulationSpread(inputs),
-      )}
+      value={spendingRaiseText(simulationSpendingRaise(inputs), {
+        simulationSpread: simulationSpread(inputs),
+      })}
       tip={spendingRaiseHelp(
         inputs.inflationRate,
         strategy.label,

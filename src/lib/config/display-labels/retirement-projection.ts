@@ -180,24 +180,20 @@ export const spendingRaiseHelp = (
       : `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. Roth conversion sizing still grows your need by it.`
   } ${RAISE_GROWS_BUDGET}`;
 
-/** The spending raise setting's value: "Follow inflation", or the raise a year in dollars. */
-export const raiseSettingText = (raise: number | null) =>
-  raise == null
-    ? RAISE_WORDS.followInflation
-    : `${formatPercent(raise, 2)} a year ${RAISE_WORDS.inDollars}`;
-
 /** Inflation's middle range of yearly draws in a Simulation run: the rate ± one spread. */
 export const inflationRangeText = (inflation: number, spread: number) =>
   `2 years in 3: ${formatPercent(inflation - spread, 1)}–${formatPercent(inflation + spread, 1)}`;
 
-/** The spending raise as a screen shows it: "Follow inflation" when none is set; with the
- *  Simulation's inflation spread, the spread it moves with. Rates are fractions. */
+/** The spending raise in words, "2.5% a year (in dollars)", or "Follow inflation" when none is
+ *  set. With the Simulation's inflation spread, it names the spread it moves with. An edit
+ *  field asks for the 2 decimals it saves. Rates are fractions. */
 export function spendingRaiseText(
   raise: number | null,
-  simulationSpread?: number,
+  options: { simulationSpread?: number; decimals?: 2 } = {},
 ): string {
   if (raise == null) return RAISE_WORDS.followInflation;
-  const rate = formatPercent(raise, 1);
+  const { simulationSpread, decimals = 1 } = options;
+  const rate = `${formatPercent(raise, decimals)} a year`;
   return simulationSpread == null
     ? `${rate} ${RAISE_WORDS.inDollars}`
     : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;

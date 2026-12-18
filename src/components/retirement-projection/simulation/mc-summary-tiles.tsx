@@ -15,7 +15,7 @@ import {
   FIRST_YEAR_RATE_TIP,
   FIRST_YEAR_SPENDING_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
-import { simulationSpread } from "./simulation-raise";
+import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
 import {
   formatCurrency,
   formatPercent,
@@ -152,7 +152,10 @@ export function SimulationRunTiles({
           <HelpTip
             maxWidth={280}
             lines={[
-              inflationTileTip(si.inflationRisk.stdDev, si.spendingRaiseRate),
+              inflationTileTip(
+                si.inflationRisk.stdDev,
+                simulationSpendingRaise(si),
+              ),
               ...(simulationSpread(si) === undefined
                 ? []
                 : [

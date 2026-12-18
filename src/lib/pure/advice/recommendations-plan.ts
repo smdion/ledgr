@@ -5,6 +5,7 @@
  */
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
+import { spendingRaiseText } from "@/lib/config/display-labels/retirement-projection";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import { formatPercent } from "@/lib/utils/format";
 
@@ -23,7 +24,7 @@ function buyingPowerItem(s: Simulation): Recommendation[] {
       urgency: "soon",
       title: "Retirement budget's buying power",
       action: `Check your spending raise: by ${power.to.year} your Retirement budget buys ${formatPercent(power.share, 0)} of what it buys in ${power.from.year}`,
-      context: `After you retire, your budget grows by its Spending raise, ${formatPercent(power.raise, 1)} a year (in dollars), while the Simulation's prices rise ${formatPercent(s.inflation, 1)}. That can be the plan: many households spend less as they age. The Spending raise is set on the Retirement page.`,
+      context: `After you retire, your budget grows by its Spending raise, ${spendingRaiseText(power.raise)}, while the Simulation's prices rise ${formatPercent(s.inflation, 1)}. That can be the plan: many households spend less as they age. The Spending raise is set on the Retirement page.`,
       impact: null,
       focus: { topic: "retirementProjection" },
       source: "ledgr",
