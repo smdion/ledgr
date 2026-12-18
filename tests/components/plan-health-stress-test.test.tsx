@@ -17,6 +17,31 @@ afterEach(() => {
   resetTrpcMock();
 });
 
+describe("PlanHealthCard's assumption callouts", () => {
+  it("flags growth and low inflation for a household with no stored raise", () => {
+    render(
+      <PlanHealthCard
+        projectionInput={latest}
+        planHealth={{
+          accumulationOrder: [],
+          currentAge: 40,
+          currentStockAllocationPercent: null,
+          growthAboveShipped: {
+            age: 51,
+            rate: 0.07,
+            shipped: 0.069,
+            sourceName: "A Published Table",
+          },
+        }}
+        inflationRate={0.02}
+        salaryGrowthRate={null}
+      />,
+    );
+    expect(screen.getByText(/fixed growth rate at age 51/)).toBeInTheDocument();
+    expect(screen.getByText(/inflation assumption \(2\.0%\)/)).toBeVisible();
+  });
+});
+
 describe("PlanHealthCard's stress test", () => {
   it("shows what the stress test's projection left out", () => {
     setQuery("projection.computeStressTest", {

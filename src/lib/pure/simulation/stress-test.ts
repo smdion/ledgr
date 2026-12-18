@@ -89,16 +89,17 @@ function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
   };
 }
 
+/** Each assumption is judged on its own: a missing one (null) raises no flag of its own. */
 export function detectRosyAssumptions(
   growthAboveShipped: GrowthAboveShipped | null,
-  inflationRate: number,
-  salaryGrowthRate: number,
+  inflationRate: number | null,
+  salaryGrowthRate: number | null,
 ): RosyAssumptionFlag[] {
   const flags: RosyAssumptionFlag[] = [];
 
   if (growthAboveShipped) flags.push(rosyGrowth(growthAboveShipped));
 
-  if (inflationRate < 0.025) {
+  if (inflationRate !== null && inflationRate < 0.025) {
     flags.push({
       field: "inflationRate",
       userValue: inflationRate,
@@ -111,7 +112,7 @@ export function detectRosyAssumptions(
     });
   }
 
-  if (salaryGrowthRate > 0.04) {
+  if (salaryGrowthRate !== null && salaryGrowthRate > 0.04) {
     flags.push({
       field: "salaryGrowthRate",
       userValue: salaryGrowthRate,

@@ -111,22 +111,17 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
   }
 
   // Rosy assumptions (a nudge — full stress-test view is the side panel)
-  if (
-    typeof props.inflationRate === "number" &&
-    typeof props.salaryGrowthRate === "number"
-  ) {
-    const rosy: RosyAssumptionFlag[] = detectRosyAssumptions(
-      health?.growthAboveShipped ?? null,
-      props.inflationRate,
-      props.salaryGrowthRate,
+  const rosy: RosyAssumptionFlag[] = detectRosyAssumptions(
+    health?.growthAboveShipped ?? null,
+    props.inflationRate ?? null,
+    props.salaryGrowthRate ?? null,
+  );
+  for (const f of rosy) {
+    callouts.push(
+      <CalloutLine key={`m2-${f.field}`} severity="warn">
+        <strong>Assumptions:</strong> {f.message}
+      </CalloutLine>,
     );
-    for (const f of rosy) {
-      callouts.push(
-        <CalloutLine key={`m2-${f.field}`} severity="warn">
-          <strong>Assumptions:</strong> {f.message}
-        </CalloutLine>,
-      );
-    }
   }
 
   // A common starting point for the withdrawal strategy
