@@ -12,7 +12,7 @@ import type {
   ContributionAccountInput,
 } from "@/lib/pure/paycheck/paycheck.types";
 import { toNumber } from "@/lib/utils/numbers";
-import { payCalendarDayOf } from "@/lib/utils/date";
+import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
 
@@ -88,7 +88,8 @@ export function buildPaycheckInputForJob(
     monthsInBonusYear: resolved.bonusTerms.monthsInBonusYear ?? 12,
     bonusMonth: job.bonusMonth ?? null,
     bonusDayOfMonth: job.bonusDayOfMonth ?? null,
-    asOfDate: resolved.asOfDate,
+    // Its paydays are UTC days: the as-of is its local day on that calendar.
+    asOfDate: payCalendarDay(resolved.asOfDate),
   };
 }
 
@@ -126,7 +127,7 @@ export function jobCheckBasis(
   asOfDate: Date,
 ) {
   return checkBasis({
-    asOfDate,
+    asOfDate: payCalendarDay(asOfDate),
     payPeriod: job.payPeriod!,
     anchorPayDate: jobScheduleDates(job).anchorPayDate,
     ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),

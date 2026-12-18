@@ -38,6 +38,7 @@ import {
 } from "@/lib/pure/paycheck/paycheck-input";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import { toNumber } from "@/lib/utils/numbers";
+import { payCalendarDay } from "@/lib/utils/date";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import {
@@ -182,7 +183,8 @@ export async function loadPaycheckData(
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
   const effectiveJobs = profileResult.jobs;
-  const asOfDate = ctx.scope.asOf;
+  // The request's local day on the pay calendar: what every check count below reads.
+  const asOfDate = payCalendarDay(ctx.scope.asOf);
   contributionAccounts.notes.push(
     ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
   );
