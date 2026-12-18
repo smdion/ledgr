@@ -7,6 +7,7 @@ export * from "./tax-treatments";
 export * from "./performance";
 export * from "./lookup";
 export * from "./wealth";
+export * from "./fi-spending";
 export * from "./investments";
 export * from "./unmet-need";
 export * from "./strategy-spending";

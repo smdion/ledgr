@@ -70,3 +70,4 @@ Investments + cash ?$658,000.00
 Progress42%
 Projected FI Year ?2035
 From your projection
+Covers Today's Budget: your active Budget's yearly expenses, in today's dollars.

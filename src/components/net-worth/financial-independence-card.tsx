@@ -1,6 +1,12 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
+import {
+  FI_SPENDING_BASIS,
+  FI_SPENDING_ISSUE_NOTES,
+  FI_SPENDING_NO_PROJECTION_NOTE,
+} from "@/lib/config/display-labels";
+import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
@@ -16,6 +22,7 @@ export function FinancialIndependenceCard({
   fiRate,
   fiRateIsDefault,
   hasSnapshot,
+  fiSpending,
 }: {
   /** Null with fiProgress: Social Security covers the Retirement budget. */
   fiTarget: number | null;
@@ -28,9 +35,15 @@ export function FinancialIndependenceCard({
   cash: number;
   fiRate: number;
   fiRateIsDefault?: boolean;
+  /** The spending the target covers, and why it isn't the one chosen. */
+  fiSpending: FiSpendingBasis;
 }) {
   const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
   const reached = fiProgress !== null && fiProgress >= 1;
+  const spendingNotes = [
+    ...(fiSpending.noProjection ? [FI_SPENDING_NO_PROJECTION_NOTE] : []),
+    ...fiSpending.budgetIssues.map((issue) => FI_SPENDING_ISSUE_NOTES[issue]),
+  ];
   return (
     <Card
       title={
@@ -119,6 +132,14 @@ export function FinancialIndependenceCard({
               From your projection
             </div>
           )}
+        </div>
+        <div className="text-caption text-faint space-y-1">
+          <p>{FI_SPENDING_BASIS[fiSpending.mode]}</p>
+          {spendingNotes.map((note) => (
+            <p key={note} className="text-amber-600 dark:text-amber-400">
+              {note}
+            </p>
+          ))}
         </div>
       </div>
     </Card>

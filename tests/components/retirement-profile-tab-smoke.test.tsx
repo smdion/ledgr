@@ -267,6 +267,21 @@ describe("RetirementProfileTab smoke", () => {
     expect(inflation().getByText("4.00%")).toBeInTheDocument();
   });
 
+  it("picking the FI target spending saves it to the viewed profile", async () => {
+    setQuery("retirement.retirementProfiles.list", [
+      { id: 1, name: "Current", fiSpending: "todays_budget" },
+    ]);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab locked={false} />);
+    const select = screen.getByRole("combobox", { name: /FI target spending/ });
+    expect(select).toHaveValue("todays_budget");
+    fireEvent.change(select, { target: { value: "retirement_budget" } });
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+      { id: 1, fiSpending: "retirement_budget" },
+    ]);
+  });
+
   it("admin: strategy select and tax controls are enabled", async () => {
     currentRole = "admin";
     const { RetirementProfileTab } =

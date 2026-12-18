@@ -62,3 +62,4 @@ FI Target (expenses / FI rate)$2,250,000.00
 Investments + cash ?$2,440,000.00
 Progress108%
 Projected FI Year ?Reached
+Covers Today's Budget: your active Budget's yearly expenses, in today's dollars.

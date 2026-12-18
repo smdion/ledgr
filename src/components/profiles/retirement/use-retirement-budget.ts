@@ -1,15 +1,17 @@
 "use client";
 
-/** The viewed Retirement Profile's Retirement budget and FI rate, and their writes
- *  (`retirementProfiles.update`); each write recalculates the projection. */
+/** The viewed Retirement Profile's Retirement budget, FI rate and FI target spending, and
+ *  their writes (`retirementProfiles.update`); each recalculates the projection and FI target. */
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
 
 type Patch = {
   retirementBudgetProfileId?: number | null;
   retirementBudgetColumn?: number | null;
   retirementBudgetAmount?: number | null;
   fiRate?: string;
+  fiSpending?: FiSpendingMode;
 };
 
 /** `metadata` is the viewed profile's projection metadata: its typed amount
@@ -50,5 +52,8 @@ export function useRetirementBudget(
     /** The FI rate as the FI target reads it (none stored reads the default). */
     fiRate: profile ? profileFiRate(profile) : null,
     setFiRate: (decimal: string) => save({ fiRate: decimal }),
+    /** The profile's FI target spending; undefined until its row loads. */
+    fiSpending: profile?.fiSpending,
+    setFiSpending: (fiSpending: FiSpendingMode) => save({ fiSpending }),
   };
 }

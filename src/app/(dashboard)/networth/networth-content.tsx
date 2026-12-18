@@ -86,7 +86,6 @@ export function NetWorthContent() {
     [upsertSetting],
   );
 
-  // Derive flat byTaxType from portfolioByTaxLocation (single source — no duplicate computation)
   const byTaxType = useMemo(() => {
     const loc = data?.portfolioByTaxLocation;
     if (!loc) return new Map<string, number>();
@@ -286,6 +285,7 @@ export function NetWorthContent() {
               cash={cash}
               fiRate={data.fiRate}
               fiRateIsDefault={data.fiRateIsDefault}
+              fiSpending={data.fiSpending}
             />
           </CardBoundary>
         </>

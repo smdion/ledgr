@@ -46,6 +46,7 @@ import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useRetirementBudget } from "./use-retirement-budget";
 import { useSettingsSave } from "./use-settings-save";
+import { FiTargetSection } from "./fi-target-section";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
@@ -54,8 +55,7 @@ export function RetirementProfileTab({
   profileId,
   locked,
 }: {
-  /** Retirement profile to view without activating it; omit to use the active profile
-   *  (resolved server-side). */
+  /** Retirement profile to view without activating it; omit for the active one. */
   profileId?: number | null;
   /** The profile tabs' shared padlock; locked shows every section read-only. */
   locked: boolean;
@@ -114,14 +114,12 @@ export function RetirementProfileTab({
     { placeholderData: (prev) => prev },
   );
   const { data } = metadata;
-  // TaxesSection's withdrawal-policy optimizer, on the same viewed profile ids as the
-  // metadata; balances don't change much mid-session, so it stays fresh 5 minutes.
+  // TaxesSection's optimizer, on the same viewed profiles; balances barely move mid-session.
   const bracketOptimizerQuery =
     trpc.projection.computeWithdrawalBracketOptimizer.useQuery(baseInput, {
       staleTime: 5 * 60 * 1000,
     });
-  // Every InlineEdit here saves through upsertSettings and nothing on this page shows the
-  // recompute, so a toast confirms it is queued. Debounced: a burst of edits gives one toast.
+  // Nothing here shows the recompute, so one debounced toast confirms a burst of saves.
   const recalcToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notifyRecalcQueued = useCallback(() => {
     if (recalcToastTimer.current) clearTimeout(recalcToastTimer.current);
@@ -140,14 +138,11 @@ export function RetirementProfileTab({
       notifyRecalcQueued();
     },
   };
-  // Retirement Age, Rule of 55, Projection Through, SS Start Age and SS Benefit
-  // live in `retirement_profile_people`, so each person's write goes through this
-  // mutation (routers/retirement/profile-people.ts), not retirementSettings.upsert.
+  // Per-person fields (`retirement_profile_people`) and each person's raise rate.
   const upsertProfilePerson =
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(
       afterPersonWrite,
     );
-  // Per-person "Pre-Retirement Raise": one (profile, person) raise rate.
   const upsertPersonRaiseRate =
     trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation(
       afterPersonWrite,
@@ -366,6 +361,11 @@ export function RetirementProfileTab({
               <FiRateSection {...retirementBudget} isEditable={editable} />
             </div>
           </div>
+          <FiTargetSection
+            value={retirementBudget.fiSpending}
+            onChange={retirementBudget.setFiSpending}
+            isEditable={editable}
+          />
           {/* Advanced settings */}
           <SocialSecuritySection
             settings={settings}
