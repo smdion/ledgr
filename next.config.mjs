@@ -13,6 +13,9 @@ const nextConfig = {
     ? process.env.ALLOWED_DEV_ORIGINS.split(",")
     : [],
   output: "standalone",
+  // Dependabot and the release process handle upgrades, so `next dev` writes
+  // no upgrade reminders into AGENTS.md.
+  experimental: { agentUpgrade: false },
   serverExternalPackages: [
     "better-sqlite3",
     "pg",
