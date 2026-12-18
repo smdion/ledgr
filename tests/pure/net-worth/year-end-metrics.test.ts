@@ -8,6 +8,7 @@ import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import type { FiBasis } from "@/lib/pure/net-worth/fi-basis";
 import type { YearEndRow } from "@/lib/pure/net-worth/year-end-rows";
 import {
+  TODAYS_BUDGET_BASIS,
   TODAYS_BUDGET_SPENDING,
   retirementBudgetSpending,
   type FiSpending,
@@ -63,6 +64,7 @@ function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
     fiProgress: 0,
     fiTarget: 0,
     fiTargetNotRecorded: false,
+    fiSpendingBasis: TODAYS_BUDGET_BASIS,
     netWorthMarket: 0,
     netWorthCostBasis: 0,
     houseValueCostBasis: 0,
@@ -153,5 +155,34 @@ describe("yearEndWealthMetrics", () => {
     ]);
     yearEndWealthMetrics(rows, [], people, [], basis(0.04, false, spending));
     for (const r of rows) expect(r.fiTarget).toBeCloseTo(48000 / 0.04, 2);
+  });
+
+  it("carries the spending's basis on every row: its mode and issues, never its amounts", () => {
+    const rows = history();
+    const spending = {
+      ...retirementBudgetSpending(70000, []),
+      budgetIssues: ["amount_unreadable" as const],
+    };
+    yearEndWealthMetrics(rows, [], people, [], basis(0.04, false, spending));
+    for (const r of rows)
+      expect(r.fiSpendingBasis).toEqual({
+        mode: "retirement_budget",
+        noProjection: false,
+        budgetIssues: ["amount_unreadable"],
+      });
+    const fallback = history();
+    yearEndWealthMetrics(
+      fallback,
+      [],
+      people,
+      [],
+      basis(0.04, false, { mode: "todays_budget", noProjection: true }),
+    );
+    for (const r of fallback)
+      expect(r.fiSpendingBasis).toEqual({
+        mode: "todays_budget",
+        noProjection: true,
+        budgetIssues: [],
+      });
   });
 });

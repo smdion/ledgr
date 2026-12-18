@@ -55,6 +55,7 @@ import {
 } from "@/lib/pure/net-worth/year-end-rows";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { applyRecordedFiTargets } from "@/lib/pure/net-worth/recorded-fi-target";
+import { TODAYS_BUDGET_BASIS } from "@/lib/pure/net-worth/fi-target";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import { activeProfileIdFrom } from "@/server/data/active-profile";
 
@@ -255,7 +256,6 @@ async function computeYearEndHistory(
   const hasCurrentYear = history.some((h) => h.year === currentYear);
   if (!hasCurrentYear && snapshotData) {
     const portfolioTotal = snapshotData.total;
-    // Group snapshot accounts by accountType for portfolio breakdown
     const portfolioByType: Record<string, number> = {};
     for (const a of snapshotData.accounts) {
       portfolioByType[a.accountType] =
@@ -489,6 +489,7 @@ async function computeYearEndHistory(
       fiProgress: null,
       fiTarget: null,
       fiTargetNotRecorded: false,
+      fiSpendingBasis: TODAYS_BUDGET_BASIS,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten in final pass
       houseValueCostBasis: 0, // overwritten in final pass

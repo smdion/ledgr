@@ -6,7 +6,7 @@
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import { calendarYear } from "@/lib/utils/date";
 import { toNumber } from "@/lib/utils/numbers";
-import { fiProgressAgainst } from "./fi-target";
+import { TODAYS_BUDGET_BASIS, fiProgressAgainst } from "./fi-target";
 import { fiFigures, type FiBasis } from "./fi-basis";
 import type { YearEndRow } from "./year-end-rows";
 
@@ -42,8 +42,8 @@ export function recordedFiTarget(row: StoredFiTarget) {
     : null;
 }
 
-/** Each year finalized before the as-of year reads its recorded target and its
- *  progress against it; one with none keeps today's target, marked not recorded.
+/** Each year finalized before the as-of year reads its recorded target, mode and
+ *  progress; one with none keeps today's target, marked not recorded.
  *  The as-of year shows today's figures, finalized or not. */
 export function applyRecordedFiTargets(
   history: YearEndRow[],
@@ -59,6 +59,7 @@ export function applyRecordedFiTargets(
     row.fiTargetNotRecorded = recorded === null;
     if (recorded === null) continue;
     row.fiTarget = recorded.fiTarget;
+    row.fiSpendingBasis = { ...TODAYS_BUDGET_BASIS, mode: recorded.fiSpending };
     row.fiProgress = fiProgressAgainst(
       recorded.fiTarget,
       row.portfolioTotal + row.cash,

@@ -17,6 +17,7 @@ import {
   storedOrComputedReturn,
   type StoredYearReturn,
 } from "@/lib/pure/investments/annual-rollups";
+import { TODAYS_BUDGET_BASIS, type FiSpendingBasis } from "./fi-target";
 
 /** Per-category performance breakdown (contributions, gains, distributions). */
 export type CategoryPerformance = {
@@ -42,7 +43,6 @@ export type YearEndRow = {
   year: number;
   yearEndDate: string;
   isCurrent: boolean;
-  // Net worth
   netWorth: number;
   // Portfolio (from annual_performance when finalized, otherwise net_worth_annual or live snapshot)
   portfolioTotal: number;
@@ -52,7 +52,6 @@ export type YearEndRow = {
   houseValue: number;
   otherAssets: number;
   homeImprovements: number;
-  // Liabilities
   mortgageBalance: number;
   otherLiabilities: number;
   // Income & tax
@@ -113,6 +112,8 @@ export type YearEndRow = {
   fiTarget: number | null;
   /** A finalized year with no recorded target: fiTarget is today's. */
   fiTargetNotRecorded: boolean;
+  /** The spending fiTarget covers: its mode and notes (a recorded target's mode). */
+  fiSpendingBasis: FiSpendingBasis;
   /** Market-value net worth (home at estimated value). */
   netWorthMarket: number;
   /** Cost-basis net worth (home at purchase + improvements). */
@@ -151,7 +152,6 @@ export function homeFiguresByYear(
       ),
   );
 
-  // Build property tax lookup by year (sum across all loans for a given year)
   const propTaxByYear = new Map<number, number>();
   for (const pt of propTaxRows) {
     propTaxByYear.set(
@@ -208,7 +208,6 @@ export function yearEndPerformance(
     perfPortfolioByYear.set(year, { portfolioTotal, byType });
   }
 
-  // Build per-account performance detail by year (for tooltip breakdowns)
   const perfByAccountByYear = new Map<number, YearEndRow["perfByAccount"]>();
   for (const year of Array.from(allPerfAccountYears)) {
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
@@ -503,6 +502,7 @@ export function storedYearEndRows({
       fiProgress: null,
       fiTarget: null,
       fiTargetNotRecorded: false,
+      fiSpendingBasis: TODAYS_BUDGET_BASIS,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten by yearEndWealthMetrics
       houseValueCostBasis: 0, // overwritten by yearEndWealthMetrics
