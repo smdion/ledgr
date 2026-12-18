@@ -42,7 +42,10 @@ import {
   proRateShown,
   savingsRateShown,
 } from "@/components/retirement-projection/table/contribution-total.model";
-import { salaryShown } from "@/components/retirement-projection/table/projection-table-accum-row.model";
+import {
+  salaryShown,
+  salaryTooltip,
+} from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import { taxTypeContributionShown } from "@/components/retirement-projection/table/tax-type-contribution.model";
 import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
@@ -107,6 +110,37 @@ describe("accumulation row view model", () => {
     expect(displaySalary(yr, "all", deflate)).toBe(
       formatCurrency(yr.projectedSalary / 2),
     );
+  });
+
+  it("salaryTooltip names the filtered person's own raise, not the household's", () => {
+    const perPerson = [
+      { personId: 1, name: "Ann", salaryAnnualIncrease: "0.04" },
+      { personId: 2, name: "Bo", salaryAnnualIncrease: "0.02" },
+    ] as unknown as ProjectionState["enginePerPersonSettings"];
+    const settings = {
+      salaryAnnualIncrease: "0.03",
+    } as unknown as ProjectionState["engineSettings"];
+    const raiseLine = (filter: ProjectionState["personFilter"]) => {
+      const data = dataOf(
+        salaryTooltip(
+          projection,
+          accum(2027),
+          filter !== "all",
+          people,
+          filter,
+          null,
+          settings,
+          perPerson,
+          people,
+          deflate,
+          renderTooltip,
+        ),
+      ) as { lines: { text: string }[] };
+      return data.lines.find((l) => l.text.startsWith("Annual raise"))?.text;
+    };
+    expect(raiseLine(1)).toBe("Annual raise: 4.0%/yr");
+    expect(raiseLine(2)).toBe("Annual raise: 2.0%/yr");
+    expect(raiseLine("all")).toBe("Annual raise: Ann 4.0%, Bo 2.0%/yr");
   });
 
   it("contributionTaxTypeTotals lists the shown own saving by the bucket each part books to, deflated", () => {

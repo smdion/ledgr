@@ -10,7 +10,7 @@ type RaisePeople = ReadonlyArray<{
   salaryAnnualIncrease?: number | string | null;
 }>;
 
-/** The household's rate, or `perPerson` (with `rate` null) when the people's rates differ. */
+/** The shown people's shared rate, or `perPerson` (with `rate` null) when their rates differ. */
 export type SalaryRaises = {
   rate: number | null;
   perPerson?: { name: string; rate: number | null }[];
@@ -25,9 +25,21 @@ export function salaryRaises(
     rate:
       p.salaryAnnualIncrease == null ? null : Number(p.salaryAnnualIncrease),
   }));
-  if (rates.length < 2 || new Set(rates.map((r) => r.rate)).size < 2)
-    return { rate: householdRate };
+  const [first] = rates;
+  if (!first) return { rate: householdRate };
+  // One rate when the people shown share it: their own, not the household person's.
+  if (new Set(rates.map((r) => r.rate)).size < 2) return { rate: first.rate };
   return { rate: null, perPerson: rates };
+}
+
+/** The people a view shows: the one a person filter picks, else everyone. */
+export function peopleShown<P extends { personId: number }>(
+  people: readonly P[] | null | undefined,
+  personFilter: number | "all",
+): readonly P[] | undefined {
+  if (!people) return undefined;
+  if (personFilter === "all") return people;
+  return people.filter((p) => p.personId === personFilter);
 }
 
 const rateLabel = (rate: number | null) =>

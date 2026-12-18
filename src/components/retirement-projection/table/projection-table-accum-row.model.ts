@@ -18,7 +18,10 @@ import {
   PERF_CATEGORY_RETIREMENT,
   taxTypeLabel,
 } from "@/lib/config/display-labels";
-import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
+import {
+  annualRaiseLabel,
+  peopleShown,
+} from "@/lib/pure/household/raise-rates";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildEligibilityNote, ownerAccountLabel } from "./account-notes";
 import {
@@ -173,8 +176,9 @@ export function salaryTooltip(
   }
   if (!yearRow.hasSalaryOverride && engineSettings) {
     const raise = engineSettings.salaryAnnualIncrease;
+    const shown = peopleShown(enginePerPersonSettings, personFilter);
     lines.push({
-      text: `Annual raise: ${annualRaiseLabel(raise == null ? null : Number(raise), enginePerPersonSettings)}/yr`,
+      text: `Annual raise: ${annualRaiseLabel(raise == null ? null : Number(raise), shown)}/yr`,
       style: "meta",
     });
   }

@@ -37,6 +37,7 @@ import {
   yearReadingsOf,
   type YearReading,
 } from "@/lib/pure/retirement/year-reading";
+import { peopleShown } from "@/lib/pure/household/raise-rates";
 import type { ProjectionState } from "./projection-table-types";
 import { renderRetirementLine } from "./retirement-year-line";
 import { reinvestedItems } from "./table/projection-table-decum-row.model";
@@ -44,8 +45,7 @@ import { ProjectionYearTooltip } from "./projection-year-tooltip";
 import { useState } from "react";
 import * as Example from "./example-run-lines";
 
-// The sporadic strategy spending adjustments worth marking, for the chart-data pinning pass and
-// the marker/tooltip build. RMD-Based and Spending-Decline act every year: not events.
+// Sporadic strategy adjustments worth marking; RMD-Based and Spending-Decline act every year.
 const STRATEGY_EVENT_KEYS = [
   "increase",
   "decrease",
@@ -67,7 +67,9 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     result,
     engineSettings,
     isPersonFiltered,
+    personFilter,
     personFilterName,
+    enginePerPersonSettings,
     getPersonYearTotals,
     planYearOf,
     deflate,
@@ -90,7 +92,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   );
   const readingOf = yearReadingsOf({
     settings: engineSettings,
-    perPersonSettings: state.enginePerPersonSettings,
+    perPersonSettings: peopleShown(enginePerPersonSettings, personFilter),
     planYearOf,
     years,
   });
@@ -195,8 +197,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       }
     }
 
-    // The Income overlay's series and the milestone legend (decumulation only),
-    // deflated like every other value in this chart.
+    // The Income overlay's series and the milestone legend (decumulation only), deflated.
     if (yearRow.phase === "decumulation") {
       datum._ssIncome = deflate(yearRow.ssIncome, yearRow.year);
       datum._totalWithdrawal = deflate(yearRow.totalWithdrawal, yearRow.year);
@@ -237,8 +238,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   const faint = runs ? 0.35 : 1;
   const runColors = Example.colorsOf(c);
 
-  // Income overlay (withdrawal + SS, secondary axis) only when there is
-  // nonzero decumulation data; accumulation-only projections have none.
+  // Income overlay (withdrawal + SS, secondary axis) only with nonzero decumulation data.
   const hasIncomeData = chartData.some(
     (d) => Number(d._totalWithdrawal) > 0 || Number(d._ssIncome) > 0,
   );
