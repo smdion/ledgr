@@ -208,7 +208,7 @@ describe("LinkedBalanceCard daily change notes", () => {
     expect(screen.queryByText(/market and deposits not split/)).toBeNull();
     expect(
       screen.getByTitle(
-        "Balance −$150.00; Voya sends no holdings, so market and deposits can't be split",
+        "Balance −$150.00; Voya sends no holdings, so market moves can't be shown",
       ),
     ).toHaveTextContent("—");
     expect(screen.getByText("+$0.00")).toBeInTheDocument();
@@ -285,7 +285,7 @@ describe("LinkedBalanceCard daily change notes", () => {
       "Not in daily changes (no holdings): Sam HSA (Voya) and Joint IRA (Vanguard)",
     );
     expect(line.getAttribute("title")).toBe(
-      "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Sam HSA (Voya) Nov 11 −$140.00, Nov 9 not known, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 11 not known, Nov 6 +$1,520.00.",
+      "These send balances but no holdings, so market moves can't be shown. Balance changes: Sam HSA (Voya) Nov 11 −$140.00, Nov 9 not known, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 11 not known, Nov 6 +$1,520.00.",
     );
     // Only that line names one, by name or by "holdings".
     expect(screen.getAllByText(/holdings/)).toHaveLength(1);

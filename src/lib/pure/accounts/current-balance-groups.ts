@@ -144,7 +144,7 @@ export function noHoldingsInto(
 }
 
 /** Hover on a row whose move can't be shown: "Balance −$140.00; Voya
- *  sends no holdings, so market and deposits can't be split". */
+ *  sends no holdings, so market moves can't be shown". */
 export function noHoldingsTitle(n: {
   institutions: readonly string[];
   balance: number | null;
@@ -158,5 +158,5 @@ export function noHoldingsTitle(n: {
     n.balance === null
       ? "Balance change not known"
       : `Balance ${n.balance >= 0 ? "+" : "−"}${formatCurrency(Math.abs(n.balance))}`;
-  return `${balance}; ${who} no holdings, so market and deposits can't be split`;
+  return `${balance}; ${who} no holdings, so market moves can't be shown`;
 }

@@ -79,7 +79,7 @@ export function noHoldingsLine(
   );
   return {
     text: `Not in daily changes (no holdings): ${listNames(list.map((a) => a.name))}`,
-    detail: `These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: ${changes.join("; ")}.`,
+    detail: `These send balances but no holdings, so market moves can't be shown. Balance changes: ${changes.join("; ")}.`,
   };
 }
 

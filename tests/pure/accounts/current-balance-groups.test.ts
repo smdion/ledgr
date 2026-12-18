@@ -122,12 +122,12 @@ describe("groupCurrentBalances with no holdings", () => {
       noHoldings: { institutions: ["Voya Financial"], balance: -150 },
     });
     expect(noHoldingsTitle(g!.noHoldings!)).toBe(
-      "Balance −$150.00; Voya sends no holdings, so market and deposits can't be split",
+      "Balance −$150.00; Voya sends no holdings, so market moves can't be shown",
     );
     expect(
       noHoldingsTitle({ institutions: ["Voya Financial", "Ally"], balance: 5 }),
     ).toBe(
-      "Balance +$5.00; Voya and Ally send no holdings, so market and deposits can't be split",
+      "Balance +$5.00; Voya and Ally send no holdings, so market moves can't be shown",
     );
   });
 
@@ -153,7 +153,7 @@ describe("groupCurrentBalances with no holdings", () => {
       noHoldings: { institutions: ["Voya Financial"], balance: null },
     });
     expect(noHoldingsTitle(g!.noHoldings!)).toBe(
-      "Balance change not known; Voya sends no holdings, so market and deposits can't be split",
+      "Balance change not known; Voya sends no holdings, so market moves can't be shown",
     );
   });
 
@@ -173,7 +173,7 @@ describe("the accounts that send no holdings", () => {
     expect(noHoldingsLine(unpriced)).toEqual({
       text: "Not in daily changes (no holdings): Voya HSA",
       detail:
-        "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Voya HSA Nov 5 −$150.00, Nov 4 +$200.00.",
+        "These send balances but no holdings, so market moves can't be shown. Balance changes: Voya HSA Nov 5 −$150.00, Nov 4 +$200.00.",
     });
   });
 
