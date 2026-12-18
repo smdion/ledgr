@@ -37,6 +37,7 @@ import { contributionProfileNotes } from "@/server/services/contributions/active
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { openingParts } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
+import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 import {
   resolveRetirementProfileIdFrom,
   pickProfileSettingsRow,
@@ -345,8 +346,8 @@ export async function buildEnginePayload(
 
   inputWarnings.push(...growthModel.unreadable);
 
-  // Expenses — phase-based budget columns
   const selectedScenario = retScenarios.find((s) => s.isSelected);
+  const viewedProfile = retProfiles.find((p) => p.id === settings.profileId);
   const globalColSetting = settingsMap.get(SK_BUDGET_ACTIVE_COLUMN);
   const {
     accProfile,
@@ -364,7 +365,7 @@ export async function buildEnginePayload(
     allBudgetProfiles,
     allBudgetItems,
     globalActiveCol: storedInteger(globalColSetting, 0),
-    retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
+    retirementProfile: viewedProfile,
     opts: profileOpts,
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
@@ -665,7 +666,6 @@ export async function buildEnginePayload(
   };
 
   return {
-    // Computed intermediates needed by callers
     primaryPerson,
     /** The active profile's later age steps (also in profileSwitches). */
     activeAgeSteps,
@@ -724,13 +724,13 @@ export async function buildEnginePayload(
     decProfile,
     decCol,
     retirementBudget,
+    fiRate: profileFiRate(viewedProfile).rate,
     irsGroupLimits,
     perfCategoryMap,
     perfRetirementBehaviorMap,
     perfAccountMap,
     dbSalaryOverrides,
     dbBudgetOverrides: typed.dbBudgetOverrides,
-    // The base engine input (callers add overrides + decumulationDefaults)
     baseEngineInput,
   };
 }

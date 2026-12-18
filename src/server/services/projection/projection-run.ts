@@ -190,9 +190,8 @@ export function knownSavedRouting(settings: {
   withdrawalOrder?: string[] | null;
   withdrawalSplits?: Record<string, number> | null;
 }) {
-  // A stored order that isn't a list, or splits that aren't a record
-  // (written outside the app), read as unset: the config's default. Each
-  // stays stored.
+  // A stored order that isn't a list, or splits that aren't a record (written
+  // outside the app), read as unset (the config's default); each stays stored.
   const order = Array.isArray(settings.withdrawalOrder)
     ? knownCategoryList(settings.withdrawalOrder)
     : { known: null, unknown: [] };
@@ -229,24 +228,24 @@ const SPLITS_NOT_A_RECORD_NOTE =
 const SPLITS_NOT_SHARES_NOTE =
   "The saved withdrawal splits hold a share that isn't a number from 0% to 100%, so the projection uses the default splits. Update Ledgr or set the splits again.";
 
+type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
+  withdrawalStrategy: string;
+  withdrawalRoutingMode: string;
+  withdrawalOrder?: string[] | null;
+  withdrawalSplits?: Record<string, number> | null;
+  rmdExcessHandling?: string | null;
+  qcdMaximize?: boolean | null;
+  rmdSmoothingEnabled?: boolean | null;
+  rmdSmoothingMaxBracketTarget?: string | null;
+  discretionaryWithdrawalOrder?: string | null;
+};
 /**
  * Decumulation defaults from DB settings + client routing overrides, for every run.
  * `notes` names each category a saved order or splits the run reads drops (the
  * client sent none), and a saved strategy this version doesn't know (runs as Fixed).
  */
 export function buildDecumulationDefaults(
-  settings: Parameters<typeof buildStrategyParams>[0] & {
-    withdrawalRate: string | null;
-    withdrawalStrategy: string;
-    withdrawalRoutingMode: string;
-    withdrawalOrder?: string[] | null;
-    withdrawalSplits?: Record<string, number> | null;
-    rmdExcessHandling?: string | null;
-    qcdMaximize?: boolean | null;
-    rmdSmoothingEnabled?: boolean | null;
-    rmdSmoothingMaxBracketTarget?: string | null;
-    discretionaryWithdrawalOrder?: string | null;
-  },
+  settings: DecumulationSettings & { fiRate: number }, // the profile's FI rate
   clientDefaults: z.output<typeof decumulationDefaultsInputSchema>,
   distributionTaxRates: DecumulationDefaults["distributionTaxRates"],
   notes: string[] = [],
@@ -277,7 +276,7 @@ export function buildDecumulationDefaults(
   if (clientDefaults.withdrawalRoutingMode === undefined)
     notes.push(...routingMode.notes);
   return {
-    withdrawalRate: toNumber(settings.withdrawalRate),
+    withdrawalRate: settings.fiRate,
     // The ONE place the routing is resolved, for every caller: a client
     // override (the Retirement page's touched Configure toggle) wins, else
     // the household's saved value; a NULL order or splits is the config's.
@@ -338,7 +337,8 @@ export function setupNotes(
 export async function prepareEngineInput<Base extends object>(
   ctx: { scope: RequestScope },
   payload: {
-    settings: Parameters<typeof buildDecumulationDefaults>[0];
+    settings: DecumulationSettings;
+    fiRate: number;
     distributionTaxRates: Parameters<typeof buildDecumulationDefaults>[2];
     baseEngineInput: Base;
   },
@@ -349,7 +349,7 @@ export async function prepareEngineInput<Base extends object>(
 ) {
   const notes: string[] = [];
   const decumulationDefaults = buildDecumulationDefaults(
-    payload.settings,
+    { ...payload.settings, fiRate: payload.fiRate },
     input.decumulationDefaults,
     payload.distributionTaxRates,
     notes,

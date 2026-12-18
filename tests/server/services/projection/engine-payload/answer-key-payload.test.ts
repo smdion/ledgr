@@ -70,7 +70,7 @@ async function projectFromPayload(appDb: Db, contributionProfileId: number) {
   return calculateProjection({
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
-      payload.settings,
+      { ...payload.settings, fiRate: payload.fiRate },
       { withdrawalTaxPreference: {} },
       payload.distributionTaxRates,
     ),
@@ -634,7 +634,7 @@ async function midYearRetirementPay(
   const y = calculateProjection({
     ...input,
     decumulationDefaults: buildDecumulationDefaults(
-      payload.settings,
+      { ...payload.settings, fiRate: payload.fiRate },
       { withdrawalTaxPreference: {} },
       payload.distributionTaxRates,
     ),
@@ -1078,7 +1078,7 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
       const y = calculateProjection({
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          payload.settings,
+          { ...payload.settings, fiRate: payload.fiRate },
           { withdrawalTaxPreference: {} },
           payload.distributionTaxRates,
         ),
@@ -1173,7 +1173,7 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
       const y = calculateProjection({
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          payload.settings,
+          { ...payload.settings, fiRate: payload.fiRate },
           { withdrawalTaxPreference: {} },
           payload.distributionTaxRates,
         ),

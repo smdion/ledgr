@@ -98,7 +98,7 @@ export async function computeStrategyComparison(
   // so the household's RMD/QCD/routing/order/splits settings apply to all of them
   // (no client override slot: persisted profile defaults).
   const baseDecumulationDefaults = buildDecumulationDefaults(
-    settings,
+    { ...settings, fiRate: payload.fiRate },
     { withdrawalTaxPreference: {} },
     distributionTaxRates,
     settingNotes,
@@ -300,7 +300,7 @@ export async function analyzeStrategy(
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
     decumulationDefaults: buildDecumulationDefaults(
-      settings,
+      { ...settings, fiRate: payload.fiRate },
       { withdrawalTaxPreference: {} },
       distributionTaxRates,
     ),

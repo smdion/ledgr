@@ -105,13 +105,13 @@ export async function computeRelocationFiProjection(
   };
 
   const currentDecumulationDefaults = buildDecumulationDefaults(
-    currentPayload.settings,
+    { ...currentPayload.settings, fiRate: currentPayload.fiRate },
     clientDecumulationDefaults,
     currentPayload.distributionTaxRates,
     settingNotes,
   );
   const relocDecumulationDefaults = buildDecumulationDefaults(
-    relocPayload.settings,
+    { ...relocPayload.settings, fiRate: relocPayload.fiRate },
     clientDecumulationDefaults,
     relocPayload.distributionTaxRates,
     settingNotes,
@@ -228,7 +228,7 @@ export async function computeRelocationFiProjection(
     relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
   // lib/pure/retirement/relocation.ts's formula, on the purchasePrecomp built above.
-  const withdrawalRate = toNumber(relocPayload.settings.withdrawalRate);
+  const withdrawalRate = relocPayload.fiRate;
   const ssMonthly = steadyStateMonthly(purchasePrecomp);
   const relocationFiTarget = safeDivide(
     relocationAnnualExpenses + ssMonthly * 12,

@@ -1,11 +1,6 @@
-/** What the FI target is built from: today's Budget over the withdrawal rate. */
-import { toNumber } from "@/lib/utils/numbers";
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import {
-  resolveRetirementProfileIdFrom,
-  pickProfileSettingsRow,
-} from "@/lib/pure/household/retirement-profile";
+/** What the FI target is built from: today's Budget over the FI rate. */
+import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
+import { profileFiRate } from "./net-worth";
 
 /** The same for every year-end row. */
 export type FiBasis = {
@@ -14,30 +9,20 @@ export type FiBasis = {
   withdrawalRateIsDefault: boolean;
 };
 
-/** The primary person's withdrawal rate on the active retirement profile's
- *  settings row, so it agrees with what the projection uses. */
+/** The active Retirement Profile's FI rate. */
 export function fiWithdrawalRate(
   settings: { key: string; value: unknown }[],
-  people: { id: number; isPrimaryUser: boolean }[],
-  retirementSettingsRows: {
-    profileId: number | null;
-    personId: number;
-    withdrawalRate: string | null;
-  }[],
-  retirementProfileRows: { id: number }[],
+  retirementProfileRows: { id: number; fiRate: string | null }[],
 ): { withdrawalRate: number; withdrawalRateIsDefault: boolean } {
-  const primarySettings = pickProfileSettingsRow(
-    retirementSettingsRows,
-    resolveRetirementProfileIdFrom(settings, retirementProfileRows),
-    getPrimaryPerson(people)?.id ?? null,
+  const activeProfileId = resolveRetirementProfileIdFrom(
+    settings,
+    retirementProfileRows,
   );
-  return primarySettings
-    ? {
-        withdrawalRate: toNumber(primarySettings.withdrawalRate),
-        withdrawalRateIsDefault: false,
-      }
-    : {
-        withdrawalRate: DEFAULT_WITHDRAWAL_RATE,
-        withdrawalRateIsDefault: true,
-      };
+  const fiRate = profileFiRate(
+    retirementProfileRows.find((p) => p.id === activeProfileId),
+  );
+  return {
+    withdrawalRate: fiRate.rate,
+    withdrawalRateIsDefault: fiRate.isDefault,
+  };
 }

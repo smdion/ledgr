@@ -27,7 +27,6 @@ import {
 import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
-import { toNumber } from "@/lib/utils/numbers";
 import { sumBy } from "@/lib/utils/math";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
 import {
@@ -256,7 +255,7 @@ export async function computeMonteCarloProjection(
       blendedVol: shown.volatility,
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
-      withdrawalRate: toNumber(settings.withdrawalRate),
+      withdrawalRate: payload.fiRate,
       withdrawalStrategy: settings.withdrawalStrategy,
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,

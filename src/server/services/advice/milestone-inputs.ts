@@ -228,7 +228,7 @@ export async function loadMilestoneInputs(
     (await db
       .select()
       .from(schema.appSettings)
-      .then((settings) => loadFiBasis(db, asOfDate, settings, people, input))
+      .then((settings) => loadFiBasis(db, asOfDate, settings, input))
       .then((basis) =>
         computeFiTarget(basis.annualExpenses, basis.withdrawalRate),
       ));

@@ -1,4 +1,4 @@
-/** The FI basis: today's Budget and the withdrawal rate the FI target divides it by. */
+/** The FI basis: today's Budget and the FI rate the FI target divides it by. */
 import { asc } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
@@ -8,16 +8,14 @@ import {
 } from "@/server/services/budget/annual-expenses";
 import { fiWithdrawalRate, type FiBasis } from "@/lib/pure/net-worth/fi-basis";
 
-/** `settings` and `people` are the caller's own reads of app_settings and people. */
+/** `settings` is the caller's own read of app_settings. */
 export async function loadFiBasis(
   db: Db,
   asOfDate: Date,
   settings: Parameters<typeof fiWithdrawalRate>[0],
-  people: Parameters<typeof fiWithdrawalRate>[1],
   targeting?: BudgetTargeting,
 ): Promise<FiBasis> {
-  const [retirementSettings, retirementProfiles, expenses] = await Promise.all([
-    db.select().from(schema.retirementSettings),
+  const [retirementProfiles, expenses] = await Promise.all([
     db
       .select()
       .from(schema.retirementProfiles)
@@ -26,11 +24,6 @@ export async function loadFiBasis(
   ]);
   return {
     annualExpenses: expenses,
-    ...fiWithdrawalRate(
-      settings,
-      people,
-      retirementSettings,
-      retirementProfiles,
-    ),
+    ...fiWithdrawalRate(settings, retirementProfiles),
   };
 }

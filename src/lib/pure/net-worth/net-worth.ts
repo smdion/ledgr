@@ -5,10 +5,21 @@
  */
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
 import { safeDivide } from "../../utils/math";
+import { toNumber } from "../../utils/numbers";
 import {
+  DEFAULT_WITHDRAWAL_RATE,
   WEALTH_FORMULA_AGE_CUTOFF,
   WEALTH_FORMULA_BASE_DENOMINATOR,
 } from "../../constants";
+
+/** A Retirement Profile's FI rate: its stored rate, else the default 4%, marked so (no
+ *  profile, or one that had no settings rows at the upgrade). */
+export function profileFiRate(profile: { fiRate: string | null } | undefined) {
+  const stored = profile?.fiRate;
+  return stored == null
+    ? { rate: DEFAULT_WITHDRAWAL_RATE, isDefault: true }
+    : { rate: toNumber(stored), isDefault: false };
+}
 
 /**
  * A year's income for the wealth formula and lifetime earnings: gross pretax, as

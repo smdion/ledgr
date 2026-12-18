@@ -49,6 +49,7 @@ import {
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
+import { loadProfileFiRate } from "@/server/data/profile-fi-rate";
 import {
   activeProfileRows,
   householdPersonValues,
@@ -185,7 +186,6 @@ export async function computeRelocationAnalysis(
       resolvedBonusOverride: null,
     };
   });
-  // Contributions (live data)
   const activeContributions = allContributions.filter(
     (c) =>
       activeJobs.some((j) => j.id === c.jobId) ||
@@ -315,7 +315,7 @@ export async function computeRelocationAnalysis(
     relocationSalaryGrowthRate: raise.rate,
     withdrawalRate: selectedScenario
       ? toNumber(selectedScenario.withdrawalRate)
-      : toNumber(settings.withdrawalRate),
+      : await loadProfileFiRate(ctx.db, settings.profileId),
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: growth.rate,
     asOfDate: referenceDate,

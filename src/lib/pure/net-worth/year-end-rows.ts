@@ -125,9 +125,9 @@ export type YearEndRow = {
   lifetimeEarnings: number;
   /** Annual expenses from budget. */
   annualExpenses: number;
-  /** Withdrawal rate from retirement settings. */
+  /** The active Retirement Profile's FI rate. */
   withdrawalRate: number;
-  /** True when withdrawalRate is the hardcoded default (no retirement settings configured). */
+  /** True when withdrawalRate is the default 4% (no FI rate stored on the profile). */
   withdrawalRateIsDefault: boolean;
 };
 

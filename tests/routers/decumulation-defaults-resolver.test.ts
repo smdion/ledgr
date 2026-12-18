@@ -45,7 +45,7 @@ const NULL_STRATEGY_PARAMS = {
 function makeSettings(overrides: Record<string, unknown> = {}) {
   return {
     ...NULL_STRATEGY_PARAMS,
-    withdrawalRate: "0.04",
+    fiRate: 0.04,
     withdrawalStrategy: "fixed",
     withdrawalRoutingMode: "bracket_filling",
     ...overrides,

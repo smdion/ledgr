@@ -164,7 +164,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          settings,
+          { ...settings, fiRate: payload.fiRate },
           decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),

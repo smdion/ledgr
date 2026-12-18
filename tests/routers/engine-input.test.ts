@@ -34,7 +34,7 @@ const requestCtx = (db: Db, memo?: ReadMemo) => ({
 });
 
 const SETTINGS = {
-  withdrawalRate: "0.04",
+  fiRate: 0.04,
   withdrawalStrategy: "fixed",
   withdrawalRoutingMode: "waterfall",
 } as Parameters<typeof buildDecumulationDefaults>[0];
@@ -54,6 +54,7 @@ describe("prepareEngineInput", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   const payload = {
     settings: SETTINGS,
+    fiRate: 0.04,
     distributionTaxRates: RATES,
     baseEngineInput: { currentAge: 40, profileSwitches: undefined },
   };
@@ -191,6 +192,7 @@ describe('the saved "Changes by year" with per-category fields', () => {
         requestCtx(ctx.rawDb),
         {
           settings: SETTINGS,
+          fiRate: 0.04,
           distributionTaxRates: RATES,
           baseEngineInput: {},
         },

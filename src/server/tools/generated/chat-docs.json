@@ -1499,7 +1499,7 @@
         "authority": "Ledgr's own rule. Bengen 1994's 4% holds for 30 years, 50-75% stocks, his data; the default makes no safety claim",
         "status": "Ledgr's own rule",
         "tests": "No test holds it.",
-        "gaps": "The Initial Withdrawal Rate setting still feeds FI."
+        "gaps": "FI, the Initial Rate view and the engine's rate reference read each Retirement Profile's own FI rate (default 4%)."
       },
       {
         "id": "ENG-39",
@@ -2300,7 +2300,7 @@
         "authority": "Money Guy (25× at 4%); GLOSSARY: FI",
         "status": "Verified",
         "tests": "4 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "The target is today's Budget ÷ the withdrawal rate: the active Budget Profile's active column over the primary person's Initial Withdrawal Rate. It is not the Retirement budget the Retirement page spends, and it ignores Social Security. The projected FI year grows the target from its own as-of year at the held inflation rate, never from the clock's or a selected snapshot's year"
+        "gaps": "The target is today's Budget ÷ the withdrawal rate: the active Budget Profile's active column over the active Retirement Profile's FI rate. It is not the Retirement budget the Retirement page spends, and it ignores Social Security. The projected FI year grows the target from its own as-of year at the held inflation rate, never from the clock's or a selected snapshot's year"
       },
       {
         "id": "HH-27",

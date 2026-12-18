@@ -267,7 +267,7 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          settings,
+          { ...settings, fiRate: payload.fiRate },
           decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),
@@ -402,7 +402,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          settings,
+          { ...settings, fiRate: payload.fiRate },
           decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),

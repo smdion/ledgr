@@ -149,7 +149,7 @@ export const summaryProcedures = {
       const yearEndHistory = await buildYearEndHistory(ctx.db, asOfDate, input);
       const fiBasis =
         yearEndHistory[0] ??
-        (await loadFiBasis(ctx.db, asOfDate, settings, people, input));
+        (await loadFiBasis(ctx.db, asOfDate, settings, input));
       const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
       // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)
