@@ -33,5 +33,5 @@ export type {
   /** @public */ DrawState,
 } from "./draw-position";
 
-export { gapUnmetNeedMaterial, shortfallFloor } from "./gap-year-draw";
+export { gapUnmetNeedMaterial } from "./gap-year-draw";
 export { moneyGone, stillDue } from "./projection-year-handlers/year-funding";
