@@ -15,7 +15,8 @@ const nextConfig = {
   output: "standalone",
   // Dependabot and the release process handle upgrades, so `next dev` writes
   // no upgrade reminders into AGENTS.md.
-  experimental: { agentUpgrade: false },
+  // Minifying each module before chunking compresses worse: pages download more.
+  experimental: { agentUpgrade: false, turbopackMinifyBeforeChunking: false },
   serverExternalPackages: [
     "better-sqlite3",
     "pg",
