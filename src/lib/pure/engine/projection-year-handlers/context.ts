@@ -18,6 +18,7 @@ import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import type { BrokerageGoal, ProjectionContext } from "./types";
+import { workingYearsOf } from "./at-work";
 import { hasPerPersonSalary } from "./other-wages";
 import { returnRatesByAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { EnginePart } from "../../accounts/account-balances.types";
@@ -69,26 +70,7 @@ export function buildProjectionContext(
   }
   const perPersonSalary = hasPerPersonSalary(input);
 
-  // Each person's working years: their job's, ending the year before their
-  // own retirement when that precedes the plan's. Outside them they have no
-  // pay and all their contributions stop (pre-year-setup).
-  const workingYearsByPerson: Record<
-    number,
-    { start: number | null; end: number | null }
-  > = { ...input.workingYearsByPerson };
-  if (input.retirementYearByPerson && perPersonSalary) {
-    for (const [pidStr, retirementYear] of Object.entries(
-      input.retirementYearByPerson,
-    )) {
-      const pid = Number(pidStr);
-      if (retirementYear >= input.retirementYear) continue;
-      const job = workingYearsByPerson[pid];
-      workingYearsByPerson[pid] = {
-        start: job?.start ?? null,
-        end: Math.min(job?.end ?? Infinity, retirementYear - 1),
-      };
-    }
-  }
+  const workingYearsByPerson = workingYearsOf(input);
 
   const inflation = runInflationPath(input, validated);
   const budgetOverrideMap = typedBudgetByYear(input, inflation);

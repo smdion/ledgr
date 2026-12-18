@@ -32,13 +32,36 @@ describe("PlanHealthCard's assumption callouts", () => {
             shipped: 0.069,
             sourceName: "A Published Table",
           },
+          growingPay: [],
         }}
         inflationRate={0.02}
-        salaryGrowthRate={null}
       />,
     );
     expect(screen.getByText(/fixed growth rate at age 51/)).toBeInTheDocument();
     expect(screen.getByText(/inflation assumption \(2\.0%\)/)).toBeVisible();
+  });
+
+  it("flags the raise of the person it belongs to, not the household person's", () => {
+    render(
+      <PlanHealthCard
+        projectionInput={latest}
+        inflationRate={0.03}
+        planHealth={{
+          accumulationOrder: [],
+          currentAge: 40,
+          currentStockAllocationPercent: null,
+          growthAboveShipped: null,
+          growingPay: [
+            { name: "Alex", rate: 0.03 },
+            { name: "Sam", rate: 0.06 },
+          ],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/Sam's salary growth of 6\.00% a year is 2\.91% a year/),
+    ).toBeVisible();
+    expect(screen.queryByText(/Alex's salary growth/)).toBeNull();
   });
 });
 
@@ -83,7 +106,6 @@ describe("PlanHealthCard's stress test", () => {
           { age: 66, rate: 0.05 },
         ]}
         inflationRate={0.03}
-        salaryGrowthRate={0.02}
       />,
     );
     const row = screen.getByText("Your projection").closest("tr");
@@ -105,7 +127,6 @@ describe("PlanHealthCard's stress test", () => {
           { age: 66, rate: 0.05 },
         ]}
         inflationRate={0.03}
-        salaryGrowthRate={0.02}
       />,
     );
     const row = (name: string) => screen.getByText(name).closest("tr");
@@ -130,7 +151,6 @@ describe("PlanHealthCard's stress test", () => {
         projectionInput={viewed}
         returnRates={[{ age: 40, rate: 0.07 }]}
         inflationRate={0.03}
-        salaryGrowthRate={0.02}
       />,
     );
     const row = screen.getByText("Your projection").closest("tr");
@@ -177,7 +197,6 @@ describe("PlanHealthCard's stress test", () => {
         projectionInput={latest}
         returnRates={[{ age: 40, rate: 0.07 }]}
         inflationRate={0.03}
-        salaryGrowthRate={0.02}
       />,
     );
     expect(
@@ -202,7 +221,6 @@ describe("PlanHealthCard's stress test", () => {
         projectionInput={latest}
         returnRates={[{ age: 40, rate: 0.07 }]}
         inflationRate={0.03}
-        salaryGrowthRate={0.02}
       />,
     );
     const row = screen.getByText("Your projection").closest("tr");

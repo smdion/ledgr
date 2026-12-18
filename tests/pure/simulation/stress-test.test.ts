@@ -39,7 +39,7 @@ describe("stress scenarios", () => {
     const [flag] = detectRosyAssumptions(
       { age: 40, rate: 0.15, shipped: 0.08, sourceName: "A source" },
       0.03,
-      0.01,
+      [],
     );
     expect(flag?.message).toContain("Weak markets");
     expect(flag?.message).not.toMatch(/conservative/i);
@@ -133,12 +133,20 @@ describe("detectRosyAssumptions", () => {
     sourceName: "A Published Table",
   };
   const growthFlag = (input: typeof above | null) =>
-    detectRosyAssumptions(input, 0.03, 0.01).find(
+    detectRosyAssumptions(input, 0.03, []).find(
       (f) => f.field === "returnRate",
+    );
+  const raise = (rate: number, name: string | null = null) => ({ name, rate });
+  const salaryFlag = (
+    inflation: number | null,
+    ...raises: { name: string | null; rate: number }[]
+  ) =>
+    detectRosyAssumptions(null, inflation, raises).find(
+      (f) => f.field === "salaryGrowthRate",
     );
 
   it("returns no flags when nothing is above its line", () => {
-    expect(detectRosyAssumptions(null, 0.03, 0.01)).toEqual([]);
+    expect(detectRosyAssumptions(null, 0.03, [raise(0.01)])).toEqual([]);
   });
 
   it("names the age, both rates and what the rate is compared with", () => {
@@ -152,17 +160,61 @@ describe("detectRosyAssumptions", () => {
   });
 
   it("flags inflation < 2.5%", () => {
-    const flags = detectRosyAssumptions(null, 0.02, 0.01);
+    const flags = detectRosyAssumptions(null, 0.02, []);
     expect(flags.find((f) => f.field === "inflationRate")).toBeDefined();
   });
 
-  it("flags salary growth > 4%", () => {
-    const flags = detectRosyAssumptions(null, 0.03, 0.05);
-    expect(flags.find((f) => f.field === "salaryGrowthRate")).toBeDefined();
+  it("judges salary growth after the plan's inflation, above 2% a year", () => {
+    // 4.5% at 2% inflation: 1.045 / 1.02 − 1 = 2.45%. At 3%: 1.46%.
+    const flag = salaryFlag(0.02, raise(0.045));
+    expect(flag?.userValue).toBeCloseTo(0.02451, 5);
+    expect(flag?.threshold).toBe(0.02);
+    expect(salaryFlag(0.03, raise(0.045))).toBeUndefined();
+  });
+
+  it("doesn't flag a raise of exactly 2% after inflation", () => {
+    // 1.0506 / 1.03 = 1.02.
+    expect(salaryFlag(0.03, raise(0.0506))).toBeUndefined();
+    expect(salaryFlag(0.03, raise(0.0507))).toBeDefined();
+  });
+
+  it("never flags a raise that follows inflation, however high", () => {
+    for (const rate of [-0.02, 0, 0.03, 0.08, 0.2])
+      expect(salaryFlag(rate, raise(rate))).toBeUndefined();
+  });
+
+  it("raises no salary flag without an inflation or a raise", () => {
+    expect(salaryFlag(null, raise(0.1))).toBeUndefined();
+    expect(salaryFlag(NaN, raise(0.1))).toBeUndefined();
+    expect(salaryFlag(0.03)).toBeUndefined();
+  });
+
+  it("judges against the inflation the projection runs, held to its range", () => {
+    // A stored 50% runs as 20%: 1.25 / 1.2 − 1 = 4.17%.
+    expect(salaryFlag(0.5, raise(0.25))?.message).toContain(
+      "25.00% a year is 4.17% a year after the plan's 20.00% inflation",
+    );
+  });
+
+  it("says what it compares, and names each person above the line", () => {
+    expect(salaryFlag(0.03, raise(0.0525))?.message).toContain(
+      "Your salary growth of 5.25% a year is 2.18% a year after the plan's 3.00% inflation. " +
+        "Ledgr flags salary growth above 2% a year after inflation.",
+    );
+    const flag = salaryFlag(
+      0.03,
+      raise(0.06, "Alex"),
+      raise(0.03, "Sam"),
+      raise(0.07, "Robin"),
+    );
+    expect(flag?.message).toContain("Alex's salary growth of 6.00%");
+    expect(flag?.message).toContain("Robin's salary growth of 7.00%");
+    expect(flag?.message).not.toContain("Sam");
+    expect(flag?.userValue).toBeCloseTo(1.07 / 1.03 - 1, 10);
   });
 
   it("flags multiple fields when multiple are rosy", () => {
-    const flags = detectRosyAssumptions(above, 0.02, 0.06);
+    const flags = detectRosyAssumptions(above, 0.02, [raise(0.06)]);
     expect(flags.length).toBe(3);
   });
 });

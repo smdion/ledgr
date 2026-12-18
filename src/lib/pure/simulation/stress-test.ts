@@ -4,7 +4,13 @@
  */
 
 import { formatPercent } from "@/lib/utils/format";
-import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
+import {
+  ROSY_REAL_SALARY_GROWTH_ABOVE,
+  STRESS_GROWTH_SHIFT,
+} from "@/lib/config/rosy-assumptions";
+import { budgetBuyingPower } from "@/lib/pure/retirement/budget-buying-power";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import type { GrowingPay } from "@/lib/pure/retirement/growing-pay";
 import {
   STRESS_SCENARIO_DESCRIPTIONS,
   STRESS_SCENARIO_LABELS,
@@ -54,8 +60,8 @@ export function shiftGrowthRates<Band extends { rate: number }>(
 
 /**
  * Flags "rosy" assumptions so the UI can nudge toward the Weak markets row. The growth rate is
- * judged against the shipped rate at the same age; inflation below 2.5% and salary growth above
- * 4% against fixed lines. Every `userValue` and `threshold` is a nominal yearly rate.
+ * judged against the shipped rate at the same age, and inflation against a fixed 2.5%: nominal
+ * yearly rates. Salary growth's `userValue` and `threshold` are yearly rates after inflation.
  */
 export interface RosyAssumptionFlag {
   field: "returnRate" | "inflationRate" | "salaryGrowthRate";
@@ -89,11 +95,46 @@ function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
   };
 }
 
-/** Each assumption is judged on its own: a missing one (null) raises no flag of its own. */
+/** The salary growth flag: each raise above the line after the inflation the projection runs,
+ *  compared at the stored rates' 6 decimals. Its `userValue` is the highest. */
+function rosySalaryGrowth(
+  raises: readonly GrowingPay[],
+  inflationRate: number,
+): RosyAssumptionFlag | null {
+  const inflation = clampInflationRate(inflationRate);
+  const fast = raises
+    .map((raise) => ({
+      ...raise,
+      real: budgetBuyingPower(raise.rate, inflation, 1) - 1,
+    }))
+    .filter(
+      ({ real }) => Number(real.toFixed(6)) > ROSY_REAL_SALARY_GROWTH_ABOVE,
+    );
+  if (fast.length === 0) return null;
+  const compared = fast.map(
+    ({ name, rate, real }) =>
+      `${name === null ? "Your" : `${name}'s`} salary growth of ` +
+      `${formatPercent(rate, 2)} a year is ${formatPercent(real, 2)} a year ` +
+      `after the plan's ${formatPercent(inflation, 2)} inflation.`,
+  );
+  return {
+    field: "salaryGrowthRate",
+    userValue: Math.max(...fast.map(({ real }) => real)),
+    threshold: ROSY_REAL_SALARY_GROWTH_ABOVE,
+    message:
+      `${compared.join(" ")} Ledgr flags salary growth above ` +
+      `${formatPercent(ROSY_REAL_SALARY_GROWTH_ABOVE)} a year after ` +
+      `inflation. Career growth slows after early career and can stall ` +
+      `during recessions. Consider a lower salary growth assumption.`,
+  };
+}
+
+/** Each assumption is judged on its own: a missing one (null, or no raise) raises no flag of its
+ *  own. Salary growth needs the plan's inflation to be judged. */
 export function detectRosyAssumptions(
   growthAboveShipped: GrowthAboveShipped | null,
   inflationRate: number | null,
-  salaryGrowthRate: number | null,
+  raises: readonly GrowingPay[],
 ): RosyAssumptionFlag[] {
   const flags: RosyAssumptionFlag[] = [];
 
@@ -112,18 +153,9 @@ export function detectRosyAssumptions(
     });
   }
 
-  if (salaryGrowthRate !== null && salaryGrowthRate > 0.04) {
-    flags.push({
-      field: "salaryGrowthRate",
-      userValue: salaryGrowthRate,
-      threshold: 0.04,
-      message:
-        `Your assumed salary growth rate (${formatPercent(salaryGrowthRate, 1)}) ` +
-        `is above 4% per year. Career growth slows after early career and ` +
-        `can stall during recessions. Consider a lower salary growth ` +
-        `assumption.`,
-    });
-  }
+  const salaryFlag =
+    inflationRate === null ? null : rosySalaryGrowth(raises, inflationRate);
+  if (salaryFlag) flags.push(salaryFlag);
 
   return flags;
 }

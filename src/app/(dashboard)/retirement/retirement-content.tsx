@@ -17,7 +17,6 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
-import { toNumberOrNull } from "@/lib/utils/numbers";
 import { PageHeader } from "@/components/ui/page-header";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
@@ -266,7 +265,6 @@ export function RetirementContent() {
           planHealth={data.planHealth}
           returnRates={data.returnRateSummary.schedule}
           inflationRate={parseFloat(settings.annualInflation)}
-          salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}
           retirementHorizonYears={settings.endAge - settings.retirementAge}
           hasBudgetLink={!!data.accumulationBudgetProfileId}
           hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}

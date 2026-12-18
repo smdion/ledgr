@@ -4,6 +4,7 @@ import { calendarYear } from "@/lib/utils/date";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
+import { growingPay } from "@/lib/pure/retirement/growing-pay";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import {
   accumulationAverageRate,
@@ -199,6 +200,11 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       accumulationOrder,
       currentStockAllocationPercent,
       growthAboveShipped: growthAboveShipped(growthModel, baseEngineInput),
+      growingPay: growingPay(
+        baseEngineInput,
+        salaryByPerson,
+        perPersonSettings,
+      ),
     },
     combinedSalary: roundToCents(totalCompensation),
     /** Each limit group's household limit, shared limits counted once. */

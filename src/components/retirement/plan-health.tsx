@@ -18,6 +18,7 @@ import {
   shiftGrowthRates,
   type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
+import type { GrowingPay } from "@/lib/pure/retirement/growing-pay";
 import type { GrowthAboveShipped } from "@/lib/pure/simulation/return-rate-breakpoints";
 import {
   recommendWithdrawalStrategy,
@@ -38,17 +39,18 @@ import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.s
 
 interface PlanHealthCardProps {
   /** The server's plan-health facts: the accumulation order, today's age and stock share (the
-   *  glide-path check), and the fixed growth rate's first age above the shipped rate. */
+   *  glide-path check), the fixed growth rate's first age above the shipped rate, and each raise
+   *  on pay the projection grows. */
   planHealth?: {
     accumulationOrder: readonly string[];
     currentAge: number;
     currentStockAllocationPercent: number | null;
     growthAboveShipped: GrowthAboveShipped | null;
+    growingPay: readonly GrowingPay[];
   };
   /** The growth rates the projection runs, by age (the stress rows' range). */
   returnRates?: readonly { age: number; rate: number }[];
   inflationRate?: number;
-  salaryGrowthRate?: number | null;
   /** Retirement horizon for strategy recommendation. */
   retirementHorizonYears?: number;
   hasBudgetLink?: boolean;
@@ -114,7 +116,7 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
   const rosy: RosyAssumptionFlag[] = detectRosyAssumptions(
     health?.growthAboveShipped ?? null,
     props.inflationRate ?? null,
-    props.salaryGrowthRate ?? null,
+    health?.growingPay ?? [],
   );
   for (const f of rosy) {
     callouts.push(
