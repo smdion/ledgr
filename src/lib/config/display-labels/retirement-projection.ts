@@ -10,9 +10,12 @@ import {
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
+import { RAISE_WORDS } from "./spending-raise";
 import { NO_RAISE_WORDS } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
+
+export { RAISE_WORDS, spendingRaiseText } from "./spending-raise";
 
 /** Each glide path's name, by its stored key: the three built-in ones say what they hold.
  *  Every surface reads these, never the name a preset's row stores. */
@@ -153,17 +156,6 @@ export const RAISE_RATE_NOT_SET = "Not set";
 /** A Social Security amount with none stored, where a screen shows the amount. */
 export const SOCIAL_SECURITY_NOT_SET = "Not set";
 
-/** The plan's two growth rates by name. Inflation grows prices, tax brackets and Social
- *  Security; the spending raise grows the Retirement budget, and a raise strategy's retirement
- *  spending, in dollars in place of inflation; in the Simulation it moves with each year's draw. */
-export const RAISE_WORDS = {
-  salary: "Salary raise",
-  spending: "Spending raise",
-  followInflation: "Follow inflation",
-  inDollars: "(in dollars)",
-  movesWithInflation: "moves with inflation",
-} as const;
-
 /** What the spending raise grows under every strategy. */
 const RAISE_GROWS_BUDGET = `Under every strategy it grows the Retirement budget that "vs budget" measures against.`;
 
@@ -183,21 +175,6 @@ export const spendingRaiseHelp = (
 /** Inflation's middle range of yearly draws in a Simulation run: the rate ± one spread. */
 export const inflationRangeText = (inflation: number, spread: number) =>
   `2 years in 3: ${formatPercent(inflation - spread, 1)}–${formatPercent(inflation + spread, 1)}`;
-
-/** The spending raise in words, "2.5% a year (in dollars)", or "Follow inflation" when none is
- *  set. With the Simulation's inflation spread, it names the spread it moves with. An edit
- *  field asks for the 2 decimals it saves. Rates are fractions. */
-export function spendingRaiseText(
-  raise: number | null,
-  options: { simulationSpread?: number; decimals?: 2 } = {},
-): string {
-  if (raise == null) return RAISE_WORDS.followInflation;
-  const { simulationSpread, decimals = 1 } = options;
-  const rate = `${formatPercent(raise, decimals)} a year`;
-  return simulationSpread == null
-    ? `${rate} ${RAISE_WORDS.inDollars}`
-    : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;
-}
 
 /** The strip above the Retirement Projection and Roth & conversions that lists the active
  *  Retirement Profile's own settings, under its name. */

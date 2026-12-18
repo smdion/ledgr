@@ -5,7 +5,7 @@
  */
 import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-reading";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
-import { spendingRaiseText } from "@/lib/config/display-labels/retirement-projection";
+import { spendingRaiseText } from "@/lib/config/display-labels/spending-raise";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import { formatPercent } from "@/lib/utils/format";
 
