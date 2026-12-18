@@ -4,21 +4,52 @@
  */
 import { safeDivide, sumBy } from "../../utils/math";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import type { RetirementBudgetIssue } from "@/lib/config/display-labels/retirement-projection";
 
 /** The yearly spending an FI target covers: the Retirement Profile's "FI
  *  target spending" choice, with the figures Retirement budget mode reads. */
 export type FiSpending =
-  | { mode: Extract<FiSpendingMode, "todays_budget"> }
   | {
-      mode: Extract<FiSpendingMode, "retirement_budget">;
-      /** The profile's Retirement budget, yearly, today's dollars. */
-      retirementBudget: number;
-      /** Each person's resolved yearly benefit, today's dollars, summed. */
-      socialSecurity: number;
-    };
+      mode: Extract<FiSpendingMode, "todays_budget">;
+      /** The Retirement budget is chosen, but no projection runs to read it. */
+      noProjection?: true;
+    }
+  | RetirementBudgetSpending;
+
+type RetirementBudgetSpending = {
+  mode: Extract<FiSpendingMode, "retirement_budget">;
+  /** The profile's Retirement budget, yearly, today's dollars. */
+  retirementBudget: number;
+  /** Each person's resolved yearly benefit, today's dollars, summed. */
+  socialSecurity: number;
+  /** Why the budget read isn't the one the profile chose, where it isn't. */
+  budgetIssues?: readonly RetirementBudgetIssue[];
+};
+
+/** What a screen says of the spending a target covers: its mode and notes. */
+export type FiSpendingBasis = {
+  mode: FiSpendingMode;
+  noProjection: boolean;
+  budgetIssues: readonly RetirementBudgetIssue[];
+};
 
 /** The default choice, which reads no Retirement Profile figure. */
 export const TODAYS_BUDGET_SPENDING: FiSpending = { mode: "todays_budget" };
+
+/** What a screen says of the spending: its mode and notes, never its amounts. */
+export function fiSpendingBasisOf(spending: FiSpending): FiSpendingBasis {
+  return spending.mode === "todays_budget"
+    ? {
+        mode: spending.mode,
+        noProjection: spending.noProjection === true,
+        budgetIssues: [],
+      }
+    : {
+        mode: spending.mode,
+        noProjection: false,
+        budgetIssues: spending.budgetIssues ?? [],
+      };
+}
 
 /** A person's yearly benefit, today's dollars (buildSocialSecurityEntries). */
 type SocialSecurityBenefit = {
@@ -31,7 +62,7 @@ type SocialSecurityBenefit = {
 export function retirementBudgetSpending(
   retirementBudget: number,
   benefits: readonly SocialSecurityBenefit[],
-): FiSpending {
+): RetirementBudgetSpending {
   const resolved = (b: SocialSecurityBenefit) =>
     b.fromSpouseFiling?.annualAmount ?? b.annualAmount;
   return {

@@ -94,8 +94,7 @@ export const summaryProcedures = {
         });
       }
 
-      // Resolved once and passed to getEffectiveCash/getEffectiveCreditCardDebt
-      // below instead of each querying it.
+      // Resolved once for the cash and liability reads below.
       const { getActiveBudgetApi } = await import("@/lib/budget-api");
       const activeBudgetApi = await getActiveBudgetApi(ctx.db);
       const [
@@ -168,7 +167,6 @@ export const summaryProcedures = {
 
       const performanceLastUpdated = currentRow?.perfLastUpdated ?? null;
 
-      // Latest annual performance year (most recent year with data)
       const latestAnnualRow = await ctx.db
         .select({ year: schema.annualPerformance.year })
         .from(schema.annualPerformance)
@@ -215,6 +213,8 @@ export const summaryProcedures = {
         fiTarget: fi.fiTarget,
         fiRate: fi.fiRate,
         fiRateIsDefault: fi.fiRateIsDefault,
+        /** The target's spending: its mode and notes, never its amounts. */
+        fiSpending: fi.fiSpendingBasis,
         warnings,
       };
     }),

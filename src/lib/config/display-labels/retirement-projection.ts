@@ -125,9 +125,27 @@ export function unresolvedLumpSumNote(
 export const PAY_LEFT_OUT_NOTE =
   "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
 
+/** Why a Retirement budget read isn't the one its Retirement Profile chose: its picked Budget
+ *  Profile is gone, or its saved column or amount can't be read. */
+export type RetirementBudgetIssue =
+  "profile_gone" | "column_unreadable" | "amount_unreadable";
+
 /** The projection's note when the Retirement budget names a deleted Budget Profile. */
 export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
   "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. Pick a Budget Profile or type an amount for the Retirement budget.";
+
+/** The projection's note for a Retirement budget issue, naming the Retirement Profile. */
+export function retirementBudgetIssueNote(
+  issue: RetirementBudgetIssue,
+  profileName: string | undefined,
+) {
+  if (issue === "profile_gone") return GONE_RETIREMENT_BUDGET_PROFILE_NOTE;
+  const [part, reads] =
+    issue === "column_unreadable"
+      ? ["column", "this uses the active column"]
+      : ["amount", "this spends the budget's lines"];
+  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. Set it again on its Retirement tab.`;
+}
 
 /** A raise rate with none stored, where a screen shows the rate. */
 export const RAISE_RATE_NOT_SET = "Not set";

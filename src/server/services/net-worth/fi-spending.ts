@@ -33,16 +33,19 @@ export async function loadFiSpendingMode(ctx: {
 
 /** The choice's figures from a payload built for the active Retirement
  *  Profile. With no payload (no primary person, or no settings for the
- *  profile) no projection runs, and the Retirement budget reads Today's Budget. */
+ *  profile) no projection runs, and the target covers Today's Budget, saying so. */
 export function fiSpendingFromPayload(
   mode: FiSpendingMode,
   payload: Awaited<ReturnType<typeof buildEnginePayload>>,
 ): FiSpending {
-  if (mode === "todays_budget" || !payload) return TODAYS_BUDGET_SPENDING;
-  return retirementBudgetSpending(
+  if (mode === "todays_budget") return TODAYS_BUDGET_SPENDING;
+  if (!payload) return { mode: "todays_budget", noProjection: true };
+  const spending = retirementBudgetSpending(
     payload.decumulationExpenses,
     buildSocialSecurityEntries(payload.perPersonSettings, payload.filingStatus),
   );
+  const { issues } = payload.retirementBudget;
+  return issues.length > 0 ? { ...spending, budgetIssues: issues } : spending;
 }
 
 /** A choice's figures for a reader with no payload of its own: Today's

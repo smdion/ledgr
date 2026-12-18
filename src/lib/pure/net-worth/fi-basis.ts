@@ -5,7 +5,12 @@ import {
 } from "@/lib/config/fi-spending";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import { profileFiRate } from "./net-worth";
-import { computeFiTarget, type FiSpending } from "./fi-target";
+import {
+  computeFiTarget,
+  fiSpendingBasisOf,
+  type FiSpending,
+  type FiSpendingBasis,
+} from "./fi-target";
 
 /** The same for every year-end row. A row copies all but `spending`. */
 export type FiBasis = {
@@ -16,8 +21,12 @@ export type FiBasis = {
   spending: FiSpending;
 };
 
-/** Today's FI figures: the basis's rate and target, never its spending amounts. */
-export type FiFigures = Omit<FiBasis, "spending"> & { fiTarget: number | null };
+/** Today's FI figures: the basis's rate and target, and its spending's mode
+ *  and notes, never its spending amounts. */
+export type FiFigures = Omit<FiBasis, "spending"> & {
+  fiTarget: number | null;
+  fiSpendingBasis: FiSpendingBasis;
+};
 
 export function fiFigures(basis: FiBasis): FiFigures {
   return {
@@ -29,6 +38,7 @@ export function fiFigures(basis: FiBasis): FiFigures {
       basis.spending,
       basis.fiRate,
     ),
+    fiSpendingBasis: fiSpendingBasisOf(basis.spending),
   };
 }
 

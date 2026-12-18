@@ -3,6 +3,7 @@
  * projection, the loan-line choices and the column shift all read it here.
  */
 import { storedAmount, storedColumn } from "@/lib/utils/stored-integer";
+import type { RetirementBudgetIssue } from "@/lib/config/display-labels/retirement-projection";
 import { pickBudgetProfileOrActive } from "./picked-profile";
 
 /** The Retirement budget columns a Retirement Profile row stores. */
@@ -23,11 +24,13 @@ export type RetirementBudget<P> = {
   column?: number;
   /** The typed yearly amount; left out when none or unreadable (the budget's lines apply). */
   annualExpenses?: number;
-  notes: string[];
+  /** Why the budget read isn't the one the profile chose, where it isn't. */
+  issues: RetirementBudgetIssue[];
 };
 
 /** The Retirement budget the viewed Retirement Profile holds. A stored column
- *  below 0, or an amount that isn't $0 or more, is left out, with a note. */
+ *  below 0, or an amount that isn't $0 or more, is left out, as an issue. A
+ *  gone pick is one too, unless a typed amount spends no profile. */
 export function resolveRetirementBudget<
   P extends { id: number; isActive: boolean },
 >(
@@ -41,20 +44,17 @@ export function resolveRetirementBudget<
   const savedAmount = holder?.retirementBudgetAmount ?? null;
   const column = storedColumn(savedColumn, undefined);
   const annualExpenses = storedAmount(savedAmount, undefined);
-  const unreadable = (part: string, reads: string) =>
-    `The Retirement budget ${part} saved in Retirement Profile "${holder?.name}" can't be read, so ${reads}. Set it again on its Retirement tab.`;
+  const issues: RetirementBudgetIssue[] = [];
+  if (savedColumn !== null && column === undefined)
+    issues.push("column_unreadable");
+  if (savedAmount !== null && annualExpenses === undefined)
+    issues.push("amount_unreadable");
+  if (pickGone && annualExpenses === undefined) issues.push("profile_gone");
   return {
     profile: pickBudgetProfileOrActive(budgetProfiles, pickedId),
     pickGone,
     column: pickGone ? undefined : column,
     annualExpenses,
-    notes: [
-      ...(savedColumn !== null && column === undefined
-        ? [unreadable("column", "this uses the active column")]
-        : []),
-      ...(savedAmount !== null && annualExpenses === undefined
-        ? [unreadable("amount", "this spends the budget's lines")]
-        : []),
-    ],
+    issues,
   };
 }

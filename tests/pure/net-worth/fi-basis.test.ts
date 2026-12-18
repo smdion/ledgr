@@ -57,6 +57,11 @@ describe("fiFigures", () => {
     expect(fiFigures({ ...basis, spending: TODAYS_BUDGET_SPENDING })).toEqual({
       ...basis,
       fiTarget: 1_500_000,
+      fiSpendingBasis: {
+        mode: "todays_budget",
+        noProjection: false,
+        budgetIssues: [],
+      },
     });
   });
 
@@ -65,5 +70,28 @@ describe("fiFigures", () => {
     const figures = fiFigures({ ...basis, spending });
     expect(figures.fiTarget).toBeCloseTo(1_200_000, 2);
     expect(figures).not.toHaveProperty("spending");
+    expect(figures.fiSpendingBasis).toEqual({
+      mode: "retirement_budget",
+      noProjection: false,
+      budgetIssues: [],
+    });
+  });
+
+  it("carries the Retirement budget's issues and the no-projection fallback", () => {
+    const spending = {
+      ...retirementBudgetSpending(70000, []),
+      budgetIssues: ["profile_gone" as const],
+    };
+    expect(fiFigures({ ...basis, spending }).fiSpendingBasis).toEqual({
+      mode: "retirement_budget",
+      noProjection: false,
+      budgetIssues: ["profile_gone"],
+    });
+    expect(
+      fiFigures({
+        ...basis,
+        spending: { mode: "todays_budget", noProjection: true },
+      }).fiSpendingBasis,
+    ).toEqual({ mode: "todays_budget", noProjection: true, budgetIssues: [] });
   });
 });

@@ -10,8 +10,8 @@ import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
 import { toNumber } from "@/lib/utils/numbers";
 import {
-  GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
   pastTypedBudgetNote,
+  retirementBudgetIssueNote,
 } from "@/lib/config/display-labels/retirement-projection";
 import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import type { RetirementData } from "./load";
@@ -143,12 +143,13 @@ export async function resolvePhaseExpenses(
         ),
     decumulationExpenses,
     decumulationTyped,
-    /** The Retirement budget's source, as resolveRetirementBudget picked it. */
-    retirementBudget,
-    /** A typed amount spends no profile, so a gone pick then goes unsaid. */
-    notes:
-      retirementBudget.pickGone && !decumulationTyped
-        ? [GONE_RETIREMENT_BUDGET_PROFILE_NOTE]
-        : [],
+    /** The Retirement budget's source, as resolveRetirementBudget picked it,
+     *  with its issues and their notes. */
+    retirementBudget: {
+      ...retirementBudget,
+      notes: retirementBudget.issues.map((issue) =>
+        retirementBudgetIssueNote(issue, retirementProfile?.name),
+      ),
+    },
   };
 }

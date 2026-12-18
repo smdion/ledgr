@@ -8,7 +8,8 @@
  * $60,000 Retirement budget: ($60,000 − $12,000) ÷ 4% = $1,200,000. With
  * Sam added at $1,500/mo, both benefits count in full: ($60,000 − $30,000)
  * ÷ 4% = $750,000. At $6,000/mo Social Security covers the Retirement
- * budget: no target (decision H1), not $0.
+ * budget: no target (decision H1), not $0. The summary also names the
+ * spending, with a note where the Retirement budget can't be read as chosen.
  */
 import "./setup-mocks";
 import { describe, it, expect, assert } from "vitest";
@@ -19,11 +20,13 @@ import {
   adminSession,
   type SeededPersonValues,
 } from "./setup";
+import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { netWorthRouter } from "@/server/routers/net-worth";
 import { projectionRouter } from "@/server/routers/projection";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 
 const createTestCaller = createTestCallerFor({
   netWorth: netWorthRouter,
@@ -166,4 +169,82 @@ describe("the FI target reads the active Retirement Profile's FI target spending
     });
     expectEveryReader(read, null);
   });
+});
+
+/** The summary after `change` runs on Alex's household in the given mode. */
+async function readSummary(
+  mode: FiSpendingMode,
+  change: (db: TestDb, sqlite: { pragma: (s: string) => unknown }) => void,
+) {
+  const { caller, db, sqlite, cleanup } = await createTestCaller(adminSession);
+  try {
+    seed(db, { mode, ssMonthly: "1000" });
+    change(db, sqlite);
+    return await caller.netWorth.computeSummary();
+  } finally {
+    cleanup();
+  }
+}
+
+const basis = (fields: Partial<FiSpendingBasis>): FiSpendingBasis => ({
+  mode: "retirement_budget",
+  noProjection: false,
+  budgetIssues: [],
+  ...fields,
+});
+
+/** A Retirement budget that reads today's Budget's lines, less Social Security. */
+const TODAYS_BUDGET_LESS_SS = (TODAYS_BUDGET - 12000) / 0.04;
+
+describe("Net Worth's summary names the spending its FI target covers, never its amounts", () => {
+  it("names Today's Budget mode", async () => {
+    const summary = await readSummary("todays_budget", () => {});
+    expect(summary.fiSpending).toEqual(basis({ mode: "todays_budget" }));
+  });
+
+  it("names Retirement budget mode", async () => {
+    const summary = await readSummary("retirement_budget", () => {});
+    expect(summary.fiSpending).toEqual(basis({}));
+  });
+
+  it("says when the Retirement budget is chosen but no projection runs, so the target covers Today's Budget", async () => {
+    const summary = await readSummary("retirement_budget", (db) => {
+      db.delete(schema.retirementSettings).run();
+    });
+    expect(summary.fiSpending).toEqual(
+      basis({ mode: "todays_budget", noProjection: true }),
+    );
+    expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET / 0.04, 2);
+  });
+
+  it.skipIf(ROUTERS_ON_POSTGRES)(
+    "says when the Retirement budget's picked Budget Profile is gone",
+    async () => {
+      const summary = await readSummary("retirement_budget", (db, sqlite) => {
+        sqlite.pragma("foreign_keys = OFF");
+        db.update(schema.retirementProfiles)
+          .set({ retirementBudgetProfileId: 999, retirementBudgetAmount: null })
+          .run();
+      });
+      expect(summary.fiSpending).toEqual(
+        basis({ budgetIssues: ["profile_gone"] }),
+      );
+      expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET_LESS_SS, 2);
+    },
+  );
+
+  it.skipIf(ROUTERS_ON_POSTGRES)(
+    "says when the Retirement budget's saved amount can't be read",
+    async () => {
+      const summary = await readSummary("retirement_budget", (db) => {
+        db.update(schema.retirementProfiles)
+          .set({ retirementBudgetAmount: "abc" })
+          .run();
+      });
+      expect(summary.fiSpending).toEqual(
+        basis({ budgetIssues: ["amount_unreadable"] }),
+      );
+      expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET_LESS_SS, 2);
+    },
+  );
 });
