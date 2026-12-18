@@ -40,6 +40,7 @@ import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phas
 import { IncomeSection } from "@/components/retirement/sections/income";
 import { TimelineSection } from "@/components/retirement/sections/timeline";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   makePersonSettings,
   makeSettings,
@@ -514,7 +515,11 @@ describe("PerPhaseBudgetSection smoke", () => {
           ]}
         />,
       );
-      expect(screen.getByText(/^How .* spends/).textContent).toContain(words);
+      // The line names the strategy once, then says what it does.
+      const { label } = runningStrategyConfig(withdrawalStrategy);
+      const line = screen.getByText(words, { exact: false }).textContent!;
+      expect(line.startsWith(`${label} `)).toBe(true);
+      expect(screen.queryByText(/^How .* spends/)).toBeNull();
       // The Budget profile picker, then its Column picker.
       for (const picker of screen.getAllByRole("combobox"))
         expect(picker).toBeEnabled();
