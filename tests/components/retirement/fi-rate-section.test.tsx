@@ -37,6 +37,21 @@ describe("FiRateSection", () => {
     expect(screen.getByText("4.00% (default)")).toBeInTheDocument();
   });
 
+  it("saves at most 100%, the router's bound", () => {
+    const setFiRate = vi.fn();
+    render(
+      <FiRateSection
+        fiRate={{ rate: 0.04, isDefault: false }}
+        setFiRate={setFiRate}
+        isEditable
+      />,
+    );
+    saveEdit("150");
+    expect(setFiRate).not.toHaveBeenCalled();
+    saveEdit("100");
+    expect(setFiRate).toHaveBeenCalledWith("1");
+  });
+
   it("saves a whole percent as a decimal, and never an empty or zero rate", () => {
     const setFiRate = vi.fn();
     render(

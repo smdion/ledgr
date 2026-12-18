@@ -27,7 +27,9 @@ export function FiRateSection({ fiRate, setFiRate, isEditable }: Props) {
           value={decimalToWhole(String(fiRate.rate))}
           onSave={(v) => {
             const decimal = wholeToDecimal(v);
-            if (decimal !== null && Number(decimal) > 0) setFiRate(decimal);
+            // The router's bound: above 0, at most 1.
+            if (decimal !== null && Number(decimal) > 0 && Number(decimal) <= 1)
+              setFiRate(decimal);
           }}
           formatDisplay={(v) =>
             `${formatPercent(Number(v) / 100, 2)}${fiRate.isDefault ? " (default)" : ""}`
