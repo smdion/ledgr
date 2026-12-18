@@ -335,8 +335,8 @@
     "src/lib/pure/investments/returns.ts": 317,
     "src/lib/pure/investments/year-close.ts": 93,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
-    "src/lib/pure/net-worth/year-end-metrics.ts": 97,
-    "src/lib/pure/net-worth/year-end-rows.ts": 518,
+    "src/lib/pure/net-worth/year-end-metrics.ts": 94,
+    "src/lib/pure/net-worth/year-end-rows.ts": 514,
     "src/lib/pure/paycheck/bonus.ts": 173,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
@@ -415,7 +415,7 @@
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 282,
     "src/server/services/net-worth/year-assets.ts": 211,
-    "src/server/services/net-worth/year-end-history.ts": 505,
+    "src/server/services/net-worth/year-end-history.ts": 503,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 247,
     "src/server/services/paycheck/summary.ts": 305,
@@ -1007,7 +1007,7 @@
       "createPortfolioSnapshot": 260
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 407
+      "computeYearEndHistory": 406
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 188

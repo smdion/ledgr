@@ -17,7 +17,6 @@ import {
   storedOrComputedReturn,
   type StoredYearReturn,
 } from "@/lib/pure/investments/annual-rollups";
-import { TODAYS_BUDGET_BASIS, type FiSpendingBasis } from "./fi-target";
 
 /** Per-category performance breakdown (contributions, gains, distributions). */
 export type CategoryPerformance = {
@@ -112,8 +111,6 @@ export type YearEndRow = {
   fiTarget: number | null;
   /** A finalized year with no recorded target: fiTarget is today's. */
   fiTargetNotRecorded: boolean;
-  /** The spending fiTarget covers: its mode and notes (a recorded target's mode). */
-  fiSpendingBasis: FiSpendingBasis;
   /** Market-value net worth (home at estimated value). */
   netWorthMarket: number;
   /** Cost-basis net worth (home at purchase + improvements). */
@@ -502,7 +499,6 @@ export function storedYearEndRows({
       fiProgress: null,
       fiTarget: null,
       fiTargetNotRecorded: false,
-      fiSpendingBasis: TODAYS_BUDGET_BASIS,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten by yearEndWealthMetrics
       houseValueCostBasis: 0, // overwritten by yearEndWealthMetrics

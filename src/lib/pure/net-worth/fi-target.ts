@@ -51,10 +51,6 @@ export function fiSpendingBasisOf(spending: FiSpending): FiSpendingBasis {
       };
 }
 
-/** The default choice's basis, with no notes: a row's before its metrics are
- *  set, and what a recorded target's basis starts from. */
-export const TODAYS_BUDGET_BASIS = fiSpendingBasisOf(TODAYS_BUDGET_SPENDING);
-
 /** A person's yearly benefit, today's dollars (buildSocialSecurityEntries). */
 type SocialSecurityBenefit = {
   annualAmount: number;

@@ -587,11 +587,6 @@ describe("buildYearEndHistory: a finalized year's recorded FI target", () => {
         fiTarget: null,
         fiProgress: null,
         fiTargetNotRecorded: false,
-        fiSpendingBasis: {
-          mode: "retirement_budget",
-          noProjection: false,
-          budgetIssues: [],
-        },
       });
       // Today's target: the build's own, which no recorded pair overwrites.
       for (const y of [2022, 2023, 2024])
@@ -599,7 +594,6 @@ describe("buildYearEndHistory: a finalized year's recorded FI target", () => {
           fiTarget: fi.fiTarget,
           fiProgress: fi.fiTarget === null ? null : expect.any(Number),
           fiTargetNotRecorded: true,
-          fiSpendingBasis: fi.fiSpendingBasis,
         });
     } finally {
       ctx.cleanup();

@@ -5,7 +5,6 @@ import { calculateNetWorth, wealthFormulaIncome } from "./net-worth";
 import type { NetWorthInput } from "./net-worth.types";
 import type { YearEndRow } from "./year-end-rows";
 import type { FiBasis } from "./fi-basis";
-import { fiSpendingBasisOf } from "./fi-target";
 import { householdAverageAge } from "@/lib/pure/household/age";
 
 export function yearEndWealthMetrics(
@@ -17,7 +16,6 @@ export function yearEndWealthMetrics(
 ) {
   const setting = parseAppSettings(settings);
   const useSalaryAverage = setting("use_salary_average_3_year", 0) === 1;
-  const fiSpendingBasis = fiSpendingBasisOf(basis.spending);
 
   // Sort by year for cumulative lifetime earnings
   history.sort((a, b) => a.year - b.year);
@@ -92,6 +90,5 @@ export function yearEndWealthMetrics(
     row.annualExpenses = basis.annualExpenses;
     row.fiRate = basis.fiRate;
     row.fiRateIsDefault = basis.fiRateIsDefault;
-    row.fiSpendingBasis = fiSpendingBasis;
   }
 }
