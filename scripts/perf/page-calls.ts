@@ -6,8 +6,9 @@
  * event-loop delay during each pass. Prints medians per page and call, and one `@@PERF-JSON` line.
  *
  *   tsx scripts/perf/page-calls.ts [--pages /,/networth] [--reps 5] [--seed e2e-d] [--network]
- *       [--verbose] [--out <file>] [--now <iso>]
+ *       [--verbose] [--out <file>] [--now <iso>] [--warm-after <seconds>]
  *
+ * `--warm-after` waits that long before the warm pass, as a person's next visit does.
  * `--now` stops every process's clock at that instant (fixed-clock.ts), so counts don't move with
  * the day or with a slow step's cache expiry.
  * The database is the app's own (DATABASE_URL, else SQLITE_PATH), and only a `ledgr_realdata_*`
@@ -277,6 +278,8 @@ async function child(route: string) {
   ]);
   await db.delete(schema.projectionCache);
   const cold = await runPass(open, route);
+  const waitMs = Number(arg("warm-after") ?? 0) * 1000;
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
   const warm = await runPass(open, route);
   process.stdout.write(`${MARK}${JSON.stringify({ route, cold, warm })}\n`);
 }
@@ -442,9 +445,11 @@ async function main() {
   }
   const reps = Number(arg("reps") ?? 5);
   const routes = arg("pages")?.split(",") ?? PAGES.map((p) => p.route);
-  const passOn = ["--network", "--verbose"].filter((flag) =>
-    process.argv.includes(flag),
-  );
+  const warmAfter = arg("warm-after");
+  const passOn = [
+    ...["--network", "--verbose"].filter((flag) => process.argv.includes(flag)),
+    ...(warmAfter ? ["--warm-after", warmAfter] : []),
+  ];
   const report: Record<string, unknown> = {};
   for (const route of routes) {
     const runs: Run[] = [];
