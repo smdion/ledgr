@@ -38,7 +38,8 @@ export function yearRatio(
 export function stabilityReading(years: readonly EngineYearProjection[]) {
   return spendingYears(years).map((y) => ({
     row: y,
-    /** The plan judge fails the year (`unmetNeedMaterial`): its ratios read 0. */
+    /** The plan judge fails the year (`unmetNeedMaterial`): "vs strategy" and the deepest cut
+     *  read it as 0; "vs budget" reads what it delivered. */
     unfunded: y.unmetNeedMaterial === true,
     /** What the year drew, as a rate a year (the strategy view's measure). */
     draw: yearlyDraw(y),
