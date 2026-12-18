@@ -69,7 +69,7 @@
     "src/components/investments/holdings-section.tsx": 643,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
-    "src/components/methodology/decumulation-content.tsx": 855,
+    "src/components/methodology/decumulation-content.tsx": 854,
     "src/components/methodology/methodology-content.tsx": 545,
     "src/components/methodology/validation-content.tsx": 525,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
@@ -636,7 +636,7 @@
       "AccumulationMethodologyContent": 363
     },
     "src/components/methodology/decumulation-content.tsx": {
-      "DecumulationMethodologyContent": 841
+      "DecumulationMethodologyContent": 839
     },
     "src/components/methodology/methodology-content.tsx": {
       "MethodologyContent": 537

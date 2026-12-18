@@ -28,6 +28,10 @@ export const NO_RAISE_WORDS: Record<
   reference: "is sized from your balance",
 };
 
+/** What cutting spending does for how long money lasts: often, never always. */
+export const STRATEGY_LASTING_NOTE =
+  "Strategies that cut spending after losses often last longer, but not in every household.";
+
 /** The rate setting's name on every screen, whatever the strategy. */
 export const INITIAL_RATE_LABEL = "Initial Withdrawal Rate";
 

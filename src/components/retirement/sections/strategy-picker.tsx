@@ -10,6 +10,7 @@ import {
   getAllStrategyKeys,
   getStrategyMeta,
 } from "@/lib/config/withdrawal-strategies";
+import { STRATEGY_LASTING_NOTE } from "@/lib/config/display-labels";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { recommendWithdrawalStrategy } from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
@@ -75,7 +76,9 @@ export function StrategyPickerSection({
       <div className="col-span-2">
         <span className="text-muted">
           Strategy
-          <HelpTip text="How annual spending is determined during retirement. Fixed Real: perfectly predictable income that never changes based on market performance. The others decide each year by their own rule — some adjust after market moves, Spending Decline steps down on a schedule — which protects against depletion (higher success rates) but means your income varies year to year. For every strategy, 'vs budget' compares spending with your Retirement budget. The more a strategy self-corrects, the higher its success rate but the less stable your income. See Full Methodology for detailed guidance on when to use each strategy." />
+          <HelpTip
+            text={`How annual spending is determined during retirement. Fixed Real: perfectly predictable income that never changes based on market performance. The others decide each year by their own rule — some adjust after market moves, Spending Decline steps down on a schedule — so your income varies year to year. ${STRATEGY_LASTING_NOTE} For every strategy, 'vs budget' compares spending with your Retirement budget. See Full Methodology for detailed guidance on when to use each strategy.`}
+          />
         </span>
         <div className="font-medium">
           <select
