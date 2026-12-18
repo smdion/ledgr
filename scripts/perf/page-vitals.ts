@@ -1,7 +1,7 @@
 /**
  * Page vitals (report-only): LCP and CLS per dashboard page on a production build, cold and
- * warm, plus the layout-shift sources and each top-level card's final height (the heights a page
- * can reserve). No gate: it prints a table and writes JSON, and exits 0 whatever the numbers are.
+ * warm, plus the layout-shift sources and how each moved, each top-level card's final height,
+ * and each held part's held and loaded height (`data-held`, src/components/ui/held-heights.ts). No gate: it prints a table and writes JSON, and exits 0 whatever the numbers are.
  *
  *   tsx scripts/perf/page-vitals.ts --dir <standalone dir> [--pages /,/networth] [--reps 5]
  *       [--profile single-income] [--port 3100] [--settle 3000] [--sha <label>] [--out <file.json>]
@@ -32,6 +32,8 @@ export function dashboardRoutes(): string[] {
 
 interface ShiftSource {
   selector: string;
+  fromTop: number;
+  toTop: number;
   fromHeight: number;
   toHeight: number;
 }
@@ -45,6 +47,11 @@ interface Card {
   top: number;
   height: number;
 }
+interface HeldPart {
+  part: string;
+  heldPx: number;
+  loadedPx: number;
+}
 interface Load {
   status: number;
   lcp: number | null;
@@ -53,6 +60,7 @@ interface Load {
   clsTotal: number;
   shifts: Shift[];
   cards: Card[];
+  held: HeldPart[];
 }
 
 const argv = process.argv;
@@ -121,6 +129,8 @@ function collectVitals() {
         value: x.value,
         sources: (x.sources ?? []).map((s) => ({
           selector: sel(s.node),
+          fromTop: Math.round(s.previousRect.top),
+          toTop: Math.round(s.currentRect.top),
           fromHeight: Math.round(s.previousRect.height),
           toHeight: Math.round(s.currentRect.height),
         })),
@@ -146,6 +156,22 @@ function readCards(): Card[] {
       height: Math.round(el.getBoundingClientRect().height),
     };
   });
+}
+
+/** Runs in the page after it settles: each `[data-held]` part's held height and its loaded
+ *  one (a `display: contents` marker measures its first child). */
+function readHeld(): HeldPart[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-held]")).map(
+    (el) => {
+      const box =
+        getComputedStyle(el).display === "contents" ? el.firstElementChild : el;
+      return {
+        part: el.dataset.held ?? "",
+        heldPx: Number(el.dataset.heldPx),
+        loadedPx: Math.round(box?.getBoundingClientRect().height ?? 0),
+      };
+    },
+  );
 }
 
 const PORT = Number(arg("port") ?? 3100);
@@ -215,6 +241,7 @@ async function load(browser: Browser, route: string): Promise<Load> {
       shifts: Shift[];
     }>("window.__vitals");
     const cards = await page.evaluate<Card[]>(`(${readCards.toString()})()`);
+    const held = await page.evaluate<HeldPart[]>(`(${readHeld.toString()})()`);
     return {
       status,
       lcp: v.lcp,
@@ -223,6 +250,7 @@ async function load(browser: Browser, route: string): Promise<Load> {
       clsTotal: v.shifts.reduce((a, s) => a + s.value, 0),
       shifts: v.shifts,
       cards,
+      held,
     };
   } finally {
     await context.close();
@@ -235,8 +263,9 @@ interface PageResult {
   cold: StateResult;
   warm: StateResult;
   /** Layout-shift sources of the cold median-CLS load, when CLS is over 0.1 in either state. */
-  sources: { state: string; selector: string; value: number }[];
+  sources: { state: string; selector: string; value: number; move: string }[];
   cards: Card[];
+  held: HeldPart[];
 }
 interface StateResult {
   loads: number;
@@ -261,21 +290,30 @@ function summarize(loads: Load[]): StateResult {
   };
 }
 
+/** A source's first recorded move, as "top from→to, height from→to" in px (viewport-clipped). */
+function moveText(src: ShiftSource): string {
+  return `top ${src.fromTop}→${src.toTop}, height ${src.fromHeight}→${src.toHeight}`;
+}
+
 /** The shift sources of every load of a state, summed per selector (value split across sources). */
 function shiftSources(state: string, loads: Load[]) {
   const sum = new Map<string, number>();
+  const move = new Map<string, string>();
   for (const l of loads)
     for (const s of l.shifts)
-      for (const src of s.sources)
+      for (const src of s.sources) {
         sum.set(
           src.selector,
           (sum.get(src.selector) ?? 0) + s.value / s.sources.length,
         );
+        if (!move.has(src.selector)) move.set(src.selector, moveText(src));
+      }
   return [...sum.entries()]
     .map(([selector, v]) => ({
       state,
       selector,
       value: v / Math.max(loads.length, 1),
+      move: move.get(selector) ?? "",
     }))
     .sort((a, b) => b.value - a.value)
     .slice(0, 5);
@@ -301,7 +339,9 @@ function table(results: PageResult[], reps: number, sha: string): string {
   for (const r of over) {
     out.push(`### ${r.route}`, "");
     for (const s of r.sources)
-      out.push(`- ${s.state}: \`${s.selector}\` ${s.value.toFixed(3)}`);
+      out.push(
+        `- ${s.state}: \`${s.selector}\` ${s.value.toFixed(3)} (${s.move})`,
+      );
     out.push("");
   }
   out.push("## Top-level card heights (px, final, warm load)", "");
@@ -310,6 +350,17 @@ function table(results: PageResult[], reps: number, sha: string): string {
     out.push(`### ${r.route}`, "", "| card | top | height |", "|---|---|---|");
     for (const c of r.cards)
       out.push(`| ${c.label} | ${c.top} | ${c.height} |`);
+    out.push("");
+  }
+  out.push(
+    "## Held parts (px, warm load): the height each part holds while it loads, and its loaded one",
+    "",
+  );
+  for (const r of results) {
+    if (!r.held.length) continue;
+    out.push(`### ${r.route}`, "", "| part | held | loaded |", "|---|---|---|");
+    for (const h of r.held)
+      out.push(`| ${h.part} | ${h.heldPx} | ${h.loadedPx} |`);
     out.push("");
   }
   return out.join("\n");
@@ -346,6 +397,7 @@ async function main() {
         warm: w,
         sources,
         cards: warm[warm.length - 1]?.cards ?? [],
+        held: warm[warm.length - 1]?.held ?? [],
       });
       console.log(
         `${route} cold LCP ${c.lcpMs?.toFixed(0)} CLS ${c.cls?.toFixed(3)}; warm LCP ${w.lcpMs?.toFixed(0)} CLS ${w.cls?.toFixed(3)}`,
