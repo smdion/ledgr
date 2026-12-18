@@ -3342,7 +3342,7 @@
   },
   "src/lib/pure/accounts/eligibility.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 13

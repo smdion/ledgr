@@ -108,11 +108,12 @@ export type EligibilityRecord = {
   reachableByCategory: Partial<Record<AccountCategory, number>>;
 };
 
+let zeroTemplate: Readonly<Record<string, number>> | undefined;
+
+/** Every category at $0, copied from one map built once (each projected year builds several). */
 function zeroByCategory(): Record<AccountCategory, number> {
-  return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
-    AccountCategory,
-    number
-  >;
+  zeroTemplate ??= Object.fromEntries(getAllCategories().map((c) => [c, 0]));
+  return { ...zeroTemplate } as Record<AccountCategory, number>;
 }
 
 /**
@@ -300,12 +301,10 @@ export function computeNonRetirementExclusion(
     else if (side === "traditional") trad[ia.category] += balance;
   }
 
-  const roundCategoryMap = (
-    m: Record<AccountCategory, number>,
-  ): Record<AccountCategory, number> =>
-    Object.fromEntries(
-      Object.entries(m).map(([k, v]) => [k, roundToCents(v)]),
-    ) as Record<AccountCategory, number>;
+  const roundCategoryMap = (m: Record<AccountCategory, number>) => {
+    for (const c of getAllCategories()) m[c] = roundToCents(m[c]);
+    return m;
+  };
 
   return {
     total: roundCategoryMap(total),
