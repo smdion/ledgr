@@ -58,9 +58,13 @@ type Row = {
   value: string;
   /** The person's own row, paid by no job. */
   noJob?: true;
+  /** Paid by the person's old job, which ended Feb 13; their job since then started Feb 16. */
+  oldJob?: true;
   /** Employer dollars a year. */
   employer?: string;
 };
+const OLD_JOB = { endDate: "2026-02-13" };
+const NEW_JOB = { startDate: "2026-02-16" };
 const own = (payer: Payer, row: Partial<Row> = {}): Row => ({
   payer,
   parentCategory: "Portfolio",
@@ -79,6 +83,11 @@ const payroll = (
   method: "percent_of_salary",
   value: percent,
 });
+const oldPayroll = (
+  payer: Payer,
+  percent: string,
+  parentCategory?: Row["parentCategory"],
+): Row => ({ ...payroll(payer, percent, parentCategory), oldJob: true });
 const joint = (
   monthly: string,
   parentCategory: Row["parentCategory"] = "Portfolio",
@@ -102,13 +111,23 @@ async function household(rows: Row[], synced = false) {
   const t = await createTestCaller();
   open.push(t);
   const { db } = t;
-  const earners = new Map<Payer, { personId: number; jobId: number }>();
+  const earners = new Map<
+    Payer,
+    { personId: number; jobId: number; oldJobId: number | null }
+  >();
   for (const { payer } of rows) {
     if (payer === null || earners.has(payer)) continue;
     const personId = await seedPerson(db, payer, "1988-05-05");
+    const changedJob = rows.some((r) => r.payer === payer && r.oldJob);
     earners.set(payer, {
       personId,
-      jobId: seedJob(db, personId, EARNERS[payer]),
+      oldJobId: changedJob
+        ? seedJob(db, personId, { ...EARNERS[payer], ...OLD_JOB })
+        : null,
+      jobId: seedJob(db, personId, {
+        ...EARNERS[payer],
+        ...(changedJob && NEW_JOB),
+      }),
     });
   }
   const performanceAccountId = seedPerformanceAccount(db, {
@@ -165,7 +184,9 @@ async function household(rows: Row[], synced = false) {
     const earnerOf = r.payer === null ? null : earners.get(r.payer);
     const id = seedContributionAccount(db, {
       personId: earnerOf?.personId ?? null,
-      jobId: r.noJob ? null : (earnerOf?.jobId ?? null),
+      jobId: r.noJob
+        ? null
+        : ((r.oldJob ? earnerOf?.oldJobId : earnerOf?.jobId) ?? null),
       ...(r.employer && {
         employerMatchType: "fixed_annual",
         employerMatchValue: r.employer,
@@ -356,6 +377,100 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
       total: [3000, 12846.15],
       rate: [13, 10.71],
     });
+  });
+});
+
+/** Ana's 5% and Ben's old 5% expect 2 to 1: $2,000 and $1,000 of the account's $3,000. Ben's
+ *  new job has paid 2 checks, $4,615.38, and has 21 to come. */
+describe("the share of Ben's old job, with no joint row", () => {
+  it.each([
+    {
+      who: "his own $500 a month takes it",
+      rows: [own("Ben")],
+      ben: { ytd: [2400, 600], yearEnd: [7400, 600] },
+      household: { ytd: [3000, 65], yearEnd: [8000, 15.07] },
+    },
+    {
+      who: "his own $6,000 once a year takes it",
+      rows: [own("Ben", { method: "fixed_annual", value: "6000" })],
+      ben: { ytd: [2400, 600], yearEnd: [2400, 600] },
+      household: { ytd: [3000, 65], yearEnd: [3000, 5.65] },
+    },
+    {
+      // 5% of $60,000 x 21/26 to come.
+      who: "his new job's 5% takes it",
+      rows: [payroll("Ben", "5")],
+      ben: { ytd: [2400, 600], yearEnd: [4823.08, 600] },
+      household: { ytd: [3000, 65], yearEnd: [5423.08, 10.22] },
+    },
+    {
+      who: "beside Ana's payroll row, his own $500 a month takes it and hers keeps its share",
+      rows: [payroll("Ana", "5"), own("Ben")],
+      ben: { ytd: [800, 200], yearEnd: [5800, 200] },
+      household: { ytd: [3000, 10.83], yearEnd: [12846.15, 7.42] },
+    },
+    {
+      // With no figures of his own, the rate divides by his whole year's pay (LIM-26).
+      who: "with no other row of his, it stays on no card",
+      rows: [payroll("Ana", "5")],
+      ben: { ytd: [0, 0], yearEnd: [0, 0] },
+      household: { ytd: [2000, 2.63], yearEnd: [6846.15, 3.96] },
+    },
+  ])("$who", async ({ rows, ben, household: whole }) => {
+    const h = await household([oldPayroll("Ben", "5"), ...rows]);
+    expect({
+      ben: { ytd: h.of("Ben", "ytd"), yearEnd: h.of("Ben", "blended") },
+      household: {
+        ytd: [h.total("ytd"), h.rate("ytd")],
+        yearEnd: [h.total("blended"), h.rate("blended")],
+      },
+    }).toEqual({ ben, household: whole });
+  });
+
+  it("divides among his rows by what each expects, or equally", async () => {
+    const byPay = await household([
+      oldPayroll("Ben", "5"),
+      payroll("Ben", "6"),
+      payroll("Ben", "2", "Retirement"),
+    ]);
+    const equally = await household([
+      oldPayroll("Ben", "5"),
+      own("Ben"),
+      own("Ben", { value: "100", parentCategory: "Retirement" }),
+    ]);
+    const parts = (h: typeof byPay) => [
+      h.under("Portfolio", "ytd"),
+      h.under("Retirement", "ytd"),
+    ];
+    expect({ byPay: parts(byPay), equally: parts(equally) }).toEqual({
+      byPay: [
+        [1800, 450],
+        [600, 150],
+      ],
+      equally: [
+        [1200, 300],
+        [1200, 300],
+      ],
+    });
+  });
+
+  it("goes to his row under the other parent category when that is his only one", async () => {
+    const h = await household([
+      oldPayroll("Ben", "5", "Retirement"),
+      own("Ben"),
+    ]);
+    expect(h.under("Portfolio", "ytd")).toEqual([2400, 600]);
+    expect(h.under("Retirement", "ytd")).toEqual([0, 0]);
+  });
+
+  it("goes to the joint row, not his own, when the account has one", async () => {
+    const h = await household([
+      oldPayroll("Ben", "5"),
+      own("Ben"),
+      joint("500"),
+    ]);
+    expect(h.of("Ben", "ytd")).toEqual([0, 0]);
+    expect(h.joint("ytd")).toEqual([2400, 600]);
   });
 });
 

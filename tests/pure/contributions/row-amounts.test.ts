@@ -5,7 +5,7 @@ import {
   jointRows,
   rowAnnualContribution,
 } from "@/lib/pure/contributions/row-amounts";
-import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
+import { rowCard, rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 
 const job = (id: number, personId: number, payPeriod: string) => ({
@@ -34,6 +34,39 @@ const row = (
 });
 const asOf = new Date(2026, 2, 7);
 const biweekly = [job(1, 1, "biweekly"), job(2, 2, "biweekly")];
+
+describe("rowCard: whose cards show a row", () => {
+  const ended = { ...job(3, 1, "biweekly"), endDate: "2026-03-06" };
+  const lastDay = { ...job(4, 1, "biweekly"), endDate: "2026-03-07" };
+  const later = { ...job(5, 1, "biweekly"), startDate: "2026-04-01" };
+  const noPay = { ...job(6, 9, "biweekly"), payPeriod: undefined };
+  const jobs = [...biweekly, ended, lastDay, later, noPay];
+  const own = (jobId: number | null, personId = 1) => ({
+    jobId,
+    personId,
+    ownership: "individual" as const,
+  });
+  it.each([
+    ["their current job's", own(1), { card: "person", personId: 1 }],
+    ["their own with no job", own(null), { card: "person", personId: 1 }],
+    [
+      "a joint one their job pays",
+      { ...own(1), personId: null, ownership: "joint" as const },
+      { card: "person", personId: 1 },
+    ],
+    [
+      "a joint one with no job",
+      { ...own(null), personId: null, ownership: "joint" as const },
+      { card: "joint", personId: null },
+    ],
+    ["an ended job's", own(3), { card: null, personId: 1 }],
+    ["a second current job's", own(4), { card: null, personId: null }],
+    ["a job not started", own(5), { card: null, personId: null }],
+    ["a person with no pay", own(null, 9), { card: null, personId: null }],
+  ])("%s", (_, contribution, card) => {
+    expect(rowCard(contribution, jobs, asOf)).toEqual(card);
+  });
+});
 
 describe("jointRows: the household's joint rows with their yearly and monthly money", () => {
   it("reads each method through the one per-row amount, the monthly in cents", () => {

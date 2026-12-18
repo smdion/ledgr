@@ -158,7 +158,12 @@ function snapshots(
   const out: AccountTypeSnapshot[] = [];
   const paying = rows
     .filter((r) => r.performanceAccountId === 7)
-    .map((r) => ({ contribId: r.id, expectedYtd: 0, card: "joint" as const }));
+    .map((r) => ({
+      contribId: r.id,
+      expectedYtd: 0,
+      card: "joint" as const,
+      personId: null,
+    }));
   jointAccountRows(
     rows,
     jobs,

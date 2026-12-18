@@ -219,31 +219,32 @@ describe("splitYtdActuals", () => {
   });
 
   it("a What-If salary moves only the person's current job, not an ended one", () => {
-    // Job 1 ended in March; job 3 is current. A $260,000 What-If doubles
-    // job 3's 6%, so the split of a shared account tips toward it.
+    // Job 1 ended in March; job 3 is current, with 6 checks paid. Person 2's job 4 has paid 13,
+    // as many as job 1 counts: 13 of 32 parts are theirs. A $260,000 What-If doubles job 3's
+    // parts alone: 13 of 38. Person 1's current row also holds the ended job's share.
     const ended = { ...JOB_1, endDate: "2025-03-31" };
     const current = { ...JOB_1, id: 3, startDate: "2025-04-01" };
-    const profile: SalaryProfileActiveMap = new Map([
-      [1, salaryEntry({ salary: 130000 })],
-      [3, salaryEntry({ salary: 130000 })],
-    ]);
+    const other = { ...JOB_1, id: 4, personId: 2 };
+    const profile: SalaryProfileActiveMap = new Map(
+      [1, 3, 4].map((id) => [id, salaryEntry({ salary: 130000 })]),
+    );
     const whatIf: SalaryActiveMap = new Map([[1, { salary: 260000 }]]);
     const split = (map: SalaryActiveMap) =>
       splitYtdActuals(
-        [contrib({ id: 1 }), contrib({ id: 2, jobId: 3 })],
-        [ended, current],
+        [
+          contrib({ id: 1 }),
+          contrib({ id: 2, jobId: 3 }),
+          { ...contrib({ id: 3, jobId: 4 }), personId: 2 },
+        ],
+        [ended, current, other],
         profile,
         map,
         AS_OF,
         new Map([[10, { contributions: 3000, employerMatch: 0 }]]),
       ).contributionActualMap;
-    const base = split(noWhatIf);
-    const sandboxed = split(whatIf);
-    expect(sandboxed.get(2)!.contributions).toBeGreaterThan(
-      base.get(2)!.contributions,
-    );
-    expect(sandboxed.get(1)!.contributions).toBeLessThan(
-      base.get(1)!.contributions,
-    );
+    const employee = (map: SalaryActiveMap) =>
+      [...split(map).values()].map((share) => share.contributions);
+    expect(employee(noWhatIf)).toEqual([0, 1781.25, 1218.75]);
+    expect(employee(whatIf)).toEqual([0, 1973.68, 1026.32]);
   });
 });

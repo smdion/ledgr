@@ -18,6 +18,7 @@ import { safeDivide } from "@/lib/utils/math";
 import {
   type JobLike,
   filterActiveJobs,
+  hasJobEnded,
   whatIfForJob,
 } from "@/lib/pure/household/profiles";
 import {
@@ -136,9 +137,7 @@ function thisYearInput(
         pay.totalComp -
         pay.salary * (1 - share) -
         (pay.bonusGross - bonusGross),
-      ...(job.endDate && dayOf(job.endDate) < dayOf(asOf)
-        ? { ended: true as const }
-        : {}),
+      ...(hasJobEnded(job, asOf) ? { ended: true as const } : {}),
     };
   });
   const people = household.people.map((p): CapPassPerson => {

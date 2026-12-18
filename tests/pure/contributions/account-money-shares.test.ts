@@ -6,11 +6,18 @@ import {
   type PayingRow,
 } from "@/lib/pure/contributions/account-money-shares";
 
+/** Person rows are person 1's; a row no card shows is of an ended job of `endedJobOf`, if any. */
 const row = (
   contribId: number,
   expectedYtd: number,
   card: PayingRow["card"],
-): PayingRow => ({ contribId, expectedYtd, card });
+  endedJobOf: number | null = null,
+): PayingRow => {
+  const ids = { contribId, expectedYtd };
+  if (card === "person") return { ...ids, card, personId: 1 };
+  if (card === "joint") return { ...ids, card, personId: null };
+  return { ...ids, card, personId: endedJobOf };
+};
 const employee = (contributions: number, rows: PayingRow[]) =>
   [
     ...accountMoneyShares({ contributions, employerMatch: 0 }, rows).values(),
@@ -73,9 +80,33 @@ describe("accountMoneyShares", () => {
     expect(employee(300, rows)).toEqual([100, 0, 200]);
   });
 
-  it("leaves a person's share as it is with no joint row", () => {
-    expect(employee(300, [row(1, 100, "person"), row(2, 200, null)])).toEqual([
-      100, 200,
-    ]);
+  it("gives an ended job's share to the person's other rows, by what each expects", () => {
+    const rows = [
+      row(1, 30, "person"),
+      row(2, 10, "person"),
+      row(3, 40, null, 1),
+    ];
+    expect(employee(800, rows)).toEqual([600, 200, 0]);
+  });
+
+  it("divides it equally when the person's other rows expect $0", () => {
+    const rows = [
+      row(1, 0, "person"),
+      row(2, 0, "person"),
+      row(3, 40, null, 1),
+    ];
+    expect(employee(800, rows)).toEqual([400, 400, 0]);
+  });
+
+  it("gives an ended job's share to the joint row when there is one", () => {
+    const rows = [row(1, 0, "person"), row(2, 40, null, 1), row(3, 0, "joint")];
+    expect(employee(800, rows)).toEqual([0, 0, 800]);
+  });
+
+  it("leaves it on no card for another person, or a job that hasn't ended", () => {
+    for (const endedJobOf of [2, null])
+      expect(
+        employee(300, [row(1, 100, "person"), row(2, 200, null, endedJobOf)]),
+      ).toEqual([100, 200]);
   });
 });

@@ -277,7 +277,7 @@
     "src/lib/pure/contributions/savings-rate.ts": 140,
     "src/lib/pure/contributions/summary.types.ts": 104,
     "src/lib/pure/contributions/view-metrics.ts": 183,
-    "src/lib/pure/contributions/ytd-actuals.ts": 129,
+    "src/lib/pure/contributions/ytd-actuals.ts": 116,
     "src/lib/pure/debts/debt-balance.ts": 28,
     "src/lib/pure/debts/mortgage.ts": 331,
     "src/lib/pure/engine/aca-check.ts": 72,

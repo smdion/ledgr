@@ -8,7 +8,7 @@ import {
   type SalaryProfileActiveMap,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
-import { findActiveJob, whatIfForJob } from "@/lib/pure/household/profiles";
+import { whatIfForJob } from "@/lib/pure/household/profiles";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
@@ -19,7 +19,7 @@ import {
   type AccountMoney,
   type PayingRow,
 } from "./account-money-shares";
-import { isHouseholdJointRow, isOnPersonCards } from "./row-pay";
+import { rowCard } from "./row-pay";
 
 /** Split YTD actuals among contributions sharing a performance account by each one's expected
  *  YTD: salary × pct × the job's elapsed pay-period fraction (flat salary per Salary Profile). */
@@ -83,20 +83,6 @@ export function splitYtdActuals(
     jobCache.set(c.jobId, { salary, periodsPerYear, periodsElapsed });
   }
 
-  // The people with cards: those with a current job that has pay.
-  const earners = [...new Set(effectiveJobs.map((j) => j.personId))].flatMap(
-    (personId) => {
-      const job = findActiveJob(effectiveJobs, personId, asOfDate);
-      return job?.payPeriod == null ? [] : [{ personId, jobId: job.id }];
-    },
-  );
-  const cardOf = (c: (typeof activeContributions)[number]) => {
-    if (isHouseholdJointRow(c)) return "joint";
-    return earners.some((e) => isOnPersonCards(c, e.personId, e.jobId))
-      ? "person"
-      : null;
-  };
-
   // Each row's expected YTD, by the account it pays into.
   const byPerfId = new Map<number, PayingRow[]>();
   for (const c of activeContributions) {
@@ -113,7 +99,8 @@ export function splitYtdActuals(
         (jd.periodsElapsed / jd.periodsPerYear)
       : 0;
     const arr = byPerfId.get(c.performanceAccountId) ?? [];
-    arr.push({ contribId: c.id, expectedYtd, card: cardOf(c) });
+    const onCard = rowCard(c, effectiveJobs, asOfDate);
+    arr.push({ contribId: c.id, expectedYtd, ...onCard });
     byPerfId.set(c.performanceAccountId, arr);
   }
 

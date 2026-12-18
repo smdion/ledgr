@@ -5,7 +5,12 @@ import type {
   EmployerMatchType,
 } from "@/lib/config/enum-values";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
-import { personJobIn } from "@/lib/pure/household/profiles";
+import {
+  findActiveJob,
+  hasJobEnded,
+  type JobLike,
+  personJobIn,
+} from "@/lib/pure/household/profiles";
 
 /** A job as a contribution row's pay schedule reads it. */
 export type JobRef = {
@@ -32,6 +37,33 @@ export function isOnPersonCards(
   return row.jobId === null
     ? row.personId === personId && !isHouseholdJointRow(row)
     : row.jobId === activeJobId;
+}
+
+/** Whose cards show a row. `card` null: no card does, and `personId` names the person whose ended
+ *  job pays it (null when it isn't an ended job's). */
+export type RowCard =
+  | { card: "person"; personId: number }
+  | { card: "joint"; personId: null }
+  | { card: null; personId: number | null };
+
+/** The cards a row is on: the household's joint ones, or those of a person whose current job has
+ *  pay. A person with no such job has none. */
+export function rowCard(
+  row: Parameters<typeof isOnPersonCards>[0],
+  jobs: readonly (JobLike & JobRef)[],
+  asOfDate: Date,
+): RowCard {
+  if (isHouseholdJointRow(row)) return { card: "joint", personId: null };
+  const earner = jobs.find(
+    (j) =>
+      j.payPeriod != null &&
+      isOnPersonCards(row, j.personId, j.id) &&
+      findActiveJob(jobs, j.personId, asOfDate) === j,
+  );
+  if (earner) return { card: "person", personId: earner.personId };
+  const job = jobs.find((j) => j.id === row.jobId);
+  const ended = job !== undefined && hasJobEnded(job, asOfDate);
+  return { card: null, personId: ended ? job.personId : null };
 }
 
 /** A household joint row has no pay of its own, so it can take neither a percent of salary nor a

@@ -1,5 +1,6 @@
 /** One tracked account's money so far, shared among the contribution rows that pay into it. */
-import { roundToCents, sumBy } from "@/lib/utils/math";
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
+import type { RowCard } from "./row-pay";
 
 export type AccountMoney = { contributions: number; employerMatch: number };
 
@@ -20,17 +21,22 @@ export function addMoney(
   };
 }
 
-/** A row paying into the account. `card`: whose card shows it; null when none does (its job
- *  ended, or its person has no current job with pay). */
-export type PayingRow = {
-  contribId: number;
-  expectedYtd: number;
-  card: "person" | "joint" | null;
-};
+/** A row paying into the account, and whose card shows it. */
+export type PayingRow = RowCard & { contribId: number; expectedYtd: number };
+
+/** The rows that take the share of one no card shows: the joint ones when there are any, else
+ *  the other rows of the person whose ended job pays it. */
+function takersOf(unshown: PayingRow, rows: readonly PayingRow[]) {
+  const joint = rows.filter((r) => r.card === "joint");
+  if (joint.length > 0) return joint;
+  return rows.filter(
+    (r) => r.card === "person" && r.personId === unshown.personId,
+  );
+}
 
 /** Each row's share by its expected year to date, or equal shares when every row expects $0.
- *  The joint rows, when there are any, take the shares no card shows, equally. Shares add up
- *  to the account's money to the cent. */
+ *  takersOf's rows divide an unshown share the same way; with none, no card shows it. Shares
+ *  add up to the account's money to the cent. */
 export function accountMoneyShares(
   actual: AccountMoney,
   rows: readonly PayingRow[],
@@ -39,20 +45,22 @@ export function accountMoneyShares(
   if (!hasMoney(actual)) return new Map();
   const expectsMoney = rows.some((r) => r.expectedYtd > 0);
   const ownWeight = (r: PayingRow) => (expectsMoney ? r.expectedYtd : 1);
-  const jointRows = rows.filter((r) => r.card === "joint").length;
-  const unshown = sumBy(
-    rows.filter((r) => r.card === null),
-    ownWeight,
-  );
-  const weightOf = (r: PayingRow) => {
-    if (jointRows === 0 || r.card === "person") return ownWeight(r);
-    return r.card === "joint" ? ownWeight(r) + unshown / jointRows : 0;
-  };
-  const total = sumBy(rows, weightOf);
+  const weights = new Map(rows.map((r) => [r, ownWeight(r)]));
+  for (const unshown of rows.filter((r) => r.card === null)) {
+    const takers = takersOf(unshown, rows);
+    if (takers.length === 0) continue;
+    const takersWeight = sumBy(takers, ownWeight);
+    for (const r of takers) {
+      const part = safeDivide(ownWeight(r), takersWeight, 1 / takers.length);
+      weights.set(r, weights.get(r)! + ownWeight(unshown) * part);
+    }
+    weights.set(unshown, 0);
+  }
+  const total = sumBy(rows, (r) => weights.get(r)!);
   const shares = new Map<number, AccountMoney>();
   let before = 0;
   for (const row of rows) {
-    const after = before + weightOf(row);
+    const after = before + weights.get(row)!;
     // The cents between two running amounts, so no cent is lost or added across the rows.
     const part = (amount: number) =>
       roundToCents(
