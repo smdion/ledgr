@@ -32,7 +32,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { getAllPeople } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
-import { roundToCents, safeDivide } from "@/lib/utils/math";
+import { roundToCents } from "@/lib/utils/math";
 import type {
   AccountTypeSnapshot,
   PersonSnapshot,
@@ -54,6 +54,7 @@ import {
 } from "@/lib/utils/date";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
+import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { returnSpouses } from "@/lib/config/filing-status";
@@ -237,7 +238,7 @@ export async function computeContributionSummary(
   const { rows: effectiveContributions, jobPay } = pass;
   const yearMoney = pass.yearMoney();
 
-  const { contributionActualMap } = splitYtdActuals(
+  const { contributionActualMap, jobsOnCards } = splitYtdActuals(
     effectiveContributions,
     effectiveJobs,
     jobPay,
@@ -245,12 +246,19 @@ export async function computeContributionSummary(
     perfActualMap,
   );
 
+  const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
       // No active job, or none for it in the active Salary Profile: nothing resolves either way.
       if (!activeJob || activeJob.payPeriod == null) {
+        const noMoney = {
+          retirementWithoutMatch: 0,
+          retirementWithMatch: 0,
+          portfolioWithoutMatch: 0,
+          portfolioWithMatch: 0,
+        };
         return {
           person,
           salary: 0,
@@ -262,35 +270,12 @@ export async function computeContributionSummary(
           accountTypes: [],
           perContribData: [],
           totals: {
-            views: {
-              projected: {
-                retirementWithoutMatch: 0,
-                retirementWithMatch: 0,
-                portfolioWithoutMatch: 0,
-                portfolioWithMatch: 0,
-                totalWithoutMatch: 0,
-                totalWithMatch: 0,
-                compensation: 0,
-              },
-              blended: {
-                retirementWithoutMatch: 0,
-                retirementWithMatch: 0,
-                portfolioWithoutMatch: 0,
-                portfolioWithMatch: 0,
-                totalWithoutMatch: 0,
-                totalWithMatch: 0,
-                compensation: 0,
-              },
-              ytd: {
-                retirementWithoutMatch: 0,
-                retirementWithMatch: 0,
-                portfolioWithoutMatch: 0,
-                portfolioWithMatch: 0,
-                totalWithoutMatch: 0,
-                totalWithMatch: 0,
-                compensation: 0,
-              },
-            },
+            views: computeViewAwareTotals({
+              projected: noMoney,
+              blended: noMoney,
+              ytdActuals: null,
+              pay: { projected: 0, blended: 0, ytd: 0 },
+            }),
             ytdActualRetirement: 0,
             ytdActualPortfolio: 0,
             ytdActualRetirementMatch: 0,
@@ -517,10 +502,6 @@ export async function computeContributionSummary(
         blendedPortWithMatch,
       } = contributionTotals(accountTypes, categoryMap);
 
-      // Year-to-date share of this tax year (checks paid ÷ the checks this job
-      // pays this year): this page's yearly figures are this tax year's money.
-      const ytdRatioForTotals = safeDivide(checks.paid, checks.total, 0);
-
       const totalsViews = computeViewAwareTotals({
         projected: {
           retirementWithoutMatch,
@@ -542,9 +523,15 @@ export async function computeContributionSummary(
               portfolioMatch: ytdActualPortfolioMatch,
             }
           : null,
-        ytdRatio: ytdRatioForTotals,
-        // Blended too: salary is a flat number under the active Salary Profile.
-        totalCompensation: yearCompensation,
+        pay: payByView(
+          {
+            yearPay: yearCompensation,
+            checksPaid: checks.paid,
+            checks: checks.total,
+          },
+          endedPay.ofPerson(person.id),
+          hasActuals,
+        ),
       });
 
       return {
@@ -607,6 +594,8 @@ export async function computeContributionSummary(
     spouses: returnSpouses(capHousehold.filingStatus, capHousehold.people),
     jointAccountTypes,
     jointTotals,
+    // The household rate counts it; no person's does, as none counts the joint cards' money.
+    ...(endedPay.ofJointCards > 0 && { jointEndedPay: endedPay.ofJointCards }),
     unknownTypeNotes: [...contributionAccounts.notes, ...pageNotes],
     priorYearWindow: inPriorYearWindow
       ? { priorYear, deadline: `April 15, ${currentYear}` }

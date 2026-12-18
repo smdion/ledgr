@@ -1,7 +1,4 @@
-import type {
-  AccountOwnership,
-  ContributionMethod,
-} from "@/lib/config/enum-values";
+import type { ContributionMethod } from "@/lib/config/enum-values";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
@@ -14,17 +11,13 @@ import {
 import type { CapJob, JobYearPay } from "./cap-request";
 import { rowCard } from "./row-pay";
 
-type Row = {
-  id: number;
-  isActive: boolean;
-  jobId: number | null;
-  personId: number | null;
-  ownership: AccountOwnership;
-  performanceAccountId: number | null;
-  contributionMethod: ContributionMethod;
-  contributionValue: string | number;
-  cappedValue?: number;
-};
+type Row = Parameters<typeof rowCard>[0] &
+  Parameters<typeof computeValue>[0] & {
+    id: number;
+    isActive: boolean;
+    performanceAccountId: number | null;
+    contributionMethod: ContributionMethod;
+  };
 
 /** Split YTD actuals among contributions sharing a performance account by each one's expected
  *  YTD: its yearly amount on its job's pay (`jobPay`, the cap pass's), over the checks the job
@@ -65,12 +58,18 @@ export function splitYtdActuals(
   }
 
   const contributionActualMap = new Map<number, AccountMoney>();
+  const jobOf = new Map(effectiveContributions.map((c) => [c.id, c.jobId]));
+  const noJobs = () => new Set<number | null>();
+  /** The jobs with a row whose share is on a person's card, and on a joint one. */
+  const jobsOnCards = { person: noJobs(), joint: noJobs() };
   for (const [perfId, rows] of byPerfId) {
     const actual = perfActualMap.get(perfId);
     if (!actual) continue;
-    for (const [contribId, share] of accountMoneyShares(actual, rows))
+    const { shares, onCards } = accountMoneyShares(actual, rows);
+    for (const [contribId, share] of shares)
       contributionActualMap.set(contribId, share);
+    for (const [contribId, card] of onCards)
+      jobsOnCards[card].add(jobOf.get(contribId) ?? null);
   }
-
-  return { contributionActualMap };
+  return { contributionActualMap, jobsOnCards };
 }

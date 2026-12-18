@@ -52,7 +52,7 @@ export function personPay(
   // Base salary, and this year's bonus (the pinned one when set).
   const pay = contributionPay(dbSalary, bonusTerms, comp.bonusOverride);
   const salary = pay.salary;
-  // Salary plus this year's bonus: the savings rate's denominator.
+  // Salary plus this year's bonus.
   const totalCompensation = dbSalary + pay.bonusGross;
 
   return { dbSalary, pay, salary, totalCompensation };

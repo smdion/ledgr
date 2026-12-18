@@ -30,6 +30,8 @@ export type SavingsRateChoices = {
 type Summary = {
   people: (SavingsRatePerson & { person: { id: number }; result: unknown })[];
   jointAccountTypes: Parameters<typeof householdSavings>[1];
+  /** Ended jobs' pay whose money only joint cards hold; absent when there is none. */
+  jointEndedPay?: number | undefined;
   /** The summary's notes: rows it counts as $0 or leaves out. */
   unknownTypeNotes: string[];
 };
@@ -65,14 +67,19 @@ export function savingsRateReadingOf(
     ? summary.people.filter((p) => p.person.id === who.personId)
     : withCurrentJob(summary.people);
   const joint = one ? [] : summary.jointAccountTypes;
+  // Projected is the current jobs' year: no ended job's pay.
+  const jointPay =
+    one || viewMode === "projected" ? undefined : summary.jointEndedPay;
   // `all` keeps the Portfolio group whatever the switch says; `counted` is the rate.
   const side = (withoutMatch: boolean) => ({
     all: householdSavings(people, joint, viewMode, {
       excludeMatch: withoutMatch,
+      jointPay,
     }),
     counted: householdSavings(people, joint, viewMode, {
       excludeMatch: withoutMatch,
       includePortfolio,
+      jointPay,
     }),
   });
   const withMatch = side(false);

@@ -20,7 +20,10 @@ const row = (
 };
 const employee = (contributions: number, rows: PayingRow[]) =>
   [
-    ...accountMoneyShares({ contributions, employerMatch: 0 }, rows).values(),
+    ...accountMoneyShares(
+      { contributions, employerMatch: 0 },
+      rows,
+    ).shares.values(),
   ].map((s) => s.contributions);
 
 const money = (contributions: number, employerMatch = 0) => ({
@@ -48,7 +51,7 @@ describe("addMoney", () => {
 
 describe("accountMoneyShares", () => {
   it("shares by expected money, employer money in the same proportion", () => {
-    const shares = accountMoneyShares(
+    const { shares } = accountMoneyShares(
       { contributions: 900, employerMatch: 300 },
       [row(1, 200, "person"), row(2, 100, "person"), row(3, 0, "joint")],
     );
@@ -110,6 +113,23 @@ describe("accountMoneyShares", () => {
       row(3, 0, "joint"),
     ];
     expect(employee(800, rows)).toEqual([400, 0, 400]);
+  });
+
+  it("says whose card shows each row's own share: its own, its taker's or none", () => {
+    const onCards = (contributions: number, rows: PayingRow[]) =>
+      Object.fromEntries(
+        accountMoneyShares(money(contributions), rows).onCards,
+      );
+    const own = row(1, 0, "person");
+    expect(onCards(800, [own, row(2, 40, null, 1)])).toEqual({
+      1: "person",
+      2: "person",
+    });
+    expect(
+      onCards(800, [own, row(2, 40, null, 2), row(3, 0, "joint")]),
+    ).toEqual({ 1: "person", 2: "joint", 3: "joint" });
+    expect(onCards(800, [own, row(2, 40, null, 2)])).toEqual({ 1: "person" });
+    expect(onCards(0, [own, row(2, 40, null, 1)])).toEqual({});
   });
 
   it("leaves it on no card for another person, or a job that hasn't ended", () => {

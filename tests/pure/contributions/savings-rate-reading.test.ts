@@ -111,6 +111,17 @@ describe("savingsRateReadingOf", () => {
     expect(reading.withoutMatch.all.total).toBe(12_000);
   });
 
+  it("counts ended jobs' pay beside the joint cards for the household, not for one person or Projected", () => {
+    const withEnded = { ...summary, jointEndedPay: 10_000 };
+    const payIn = (choices: Parameters<typeof savingsRateReadingOf>[2]) =>
+      savingsRateReadingOf(withEnded, included, choices).withMatch.counted
+        .compensation;
+    expect(payIn({ viewMode: "ytd" })).toBe(180_000);
+    expect(payIn({ viewMode: "blended" })).toBe(180_000);
+    expect(payIn(projected)).toBe(170_000);
+    expect(payIn({ viewMode: "ytd", people: { personId: 1 } })).toBe(120_000);
+  });
+
   it("gives each person's own rate, on the side that leads", () => {
     const withMatch = savingsRateReadingOf(summary, included, projected);
     const alex = withMatch.perPerson.find((p) => p.personId === 1);

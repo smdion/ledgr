@@ -81,7 +81,7 @@ export type PerContributionData = {
 export type PersonSnapshot = {
   person: { id: number; name: string };
   salary: number;
-  /** This tax year's pay: the job's salary and bonus on its checks this year (savings rate's denominator). */
+  /** This tax year's pay: the job's salary and bonus on its checks this year (payByView's `yearPay`). */
   totalCompensation: number;
   bonusGross: number;
   periodsPerYear: number;

@@ -21,6 +21,9 @@ export function addMoney(
   };
 }
 
+/** A card that shows money: a person's or a joint one. */
+export type ShownCard = NonNullable<RowCard["card"]>;
+
 /** A row paying into the account, and whose card shows it. */
 export type PayingRow = RowCard & { contribId: number; expectedYtd: number };
 
@@ -39,15 +42,21 @@ function takersOf(unshown: PayingRow, rows: readonly PayingRow[]) {
 export function accountMoneyShares(
   actual: AccountMoney,
   rows: readonly PayingRow[],
-): Map<number, AccountMoney> {
+) {
+  const shares = new Map<number, AccountMoney>();
+  /** Whose card shows each row's own share: its own, or its takers'. */
+  const onCards = new Map<number, ShownCard>();
   // A row with a share has figures, so its $0 is a real $0; an account with no money gives none.
-  if (!hasMoney(actual)) return new Map();
+  if (!hasMoney(actual)) return { shares, onCards };
+  for (const r of rows) if (r.card !== null) onCards.set(r.contribId, r.card);
   const expectsMoney = rows.some((r) => r.expectedYtd > 0);
   const ownWeight = (r: PayingRow) => (expectsMoney ? r.expectedYtd : 1);
   const weights = new Map(rows.map((r) => [r, ownWeight(r)]));
   for (const unshown of rows.filter((r) => r.card === null)) {
     const takers = takersOf(unshown, rows);
-    if (takers.length === 0) continue;
+    const card = takers[0]?.card;
+    if (!card) continue;
+    onCards.set(unshown.contribId, card);
     const takersWeight = sumBy(takers, ownWeight);
     for (const r of takers) {
       const part = safeDivide(ownWeight(r), takersWeight, 1 / takers.length);
@@ -56,7 +65,6 @@ export function accountMoneyShares(
     weights.set(unshown, 0);
   }
   const total = sumBy(rows, (r) => weights.get(r)!);
-  const shares = new Map<number, AccountMoney>();
   let before = 0;
   for (const row of rows) {
     const after = before + weights.get(row)!;
@@ -72,5 +80,5 @@ export function accountMoneyShares(
     });
     before = after;
   }
-  return shares;
+  return { shares, onCards };
 }

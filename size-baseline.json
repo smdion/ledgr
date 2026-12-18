@@ -276,8 +276,8 @@
     "src/lib/pure/contributions/roth-ira.ts": 172,
     "src/lib/pure/contributions/savings-rate.ts": 140,
     "src/lib/pure/contributions/summary.types.ts": 104,
-    "src/lib/pure/contributions/view-metrics.ts": 183,
-    "src/lib/pure/contributions/ytd-actuals.ts": 76,
+    "src/lib/pure/contributions/view-metrics.ts": 182,
+    "src/lib/pure/contributions/ytd-actuals.ts": 75,
     "src/lib/pure/debts/debt-balance.ts": 28,
     "src/lib/pure/debts/mortgage.ts": 331,
     "src/lib/pure/engine/aca-check.ts": 72,
@@ -407,7 +407,7 @@
     "src/server/services/contributions/live-data.ts": 83,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 615,
+    "src/server/services/contributions/summary.ts": 604,
     "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -991,8 +991,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 516,
-      "computeContributionSummary.results.map()": 320
+      "computeContributionSummary": 504,
+      "computeContributionSummary.results.map()": 305
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 407

@@ -109,7 +109,7 @@ export function ContributionsContent() {
   }
 
   const activePeople = people.filter((p) => p.salary > 0);
-  // This tax year's pay with the bonus (totalCompensation): the savings rate's denominator
+  // This tax year's pay with the bonus (totalCompensation)
   const combinedSalary = activePeople.reduce(
     (s, p) => s + p.totalCompensation,
     0,

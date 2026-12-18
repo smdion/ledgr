@@ -24,7 +24,7 @@ export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
     periodsPerYear: number;
     /** This year's IRS limits. */
     limitsRecord: Record<string, number>;
-    /** Salary plus this year's bonus: the savings rate's denominator. */
+    /** Salary plus this year's bonus. */
     totalCompensation: number;
     /** Age at Dec 31 of the tax year (`ageInYearOf`): catch-up limits. */
     age: number;

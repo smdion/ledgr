@@ -458,7 +458,7 @@ async function computeYearEndHistory(
           if (job.payPeriod == null) continue;
           const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
           // Checks paid out of those this job pays this year (none before its start), so YTD ÷
-          // ratio is this year's own total; Contributions' ytdRatio divides by a full year's.
+          // ratio is this year's own total.
           const anchor = jobScheduleDates(job).anchorPayDate;
           const paid = checksPaidYtd(
             asOf,

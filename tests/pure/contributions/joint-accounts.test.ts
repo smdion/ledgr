@@ -170,7 +170,7 @@ function snapshots(
     new Map([[7, "Shared Brokerage"]]),
     asOf,
     new Set(actual ? [7] : []),
-    actual ? accountMoneyShares(actual, paying) : new Map(),
+    actual ? accountMoneyShares(actual, paying).shares : new Map(),
     new Map(),
     40,
     limits,

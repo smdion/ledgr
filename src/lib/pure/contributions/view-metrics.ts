@@ -17,7 +17,7 @@ export type ViewAwareTotals = {
   portfolioWithMatch: number;
   totalWithoutMatch: number;
   totalWithMatch: number;
-  /** The compensation a savings rate divides by (YTD: earned so far). */
+  /** The pay a savings rate divides by (payByView). */
   compensation: number;
 };
 
@@ -129,12 +129,12 @@ export function computeViewAwareTotals(input: {
     retirementMatch: number;
     portfolioMatch: number;
   } | null;
-  ytdRatio: number;
-  totalCompensation: number;
+  /** The pay each view's savings rate divides by (payByView). */
+  pay: Record<ViewMode, number>;
 }): Record<ViewMode, ViewAwareTotals> {
-  const { projected, blended, ytdActuals, ytdRatio, totalCompensation } = input;
+  const { projected, blended, ytdActuals, pay } = input;
 
-  function buildView(src: typeof projected, comp: number): ViewAwareTotals {
+  function buildView(src: typeof projected, view: ViewMode): ViewAwareTotals {
     const totalWithout = src.retirementWithoutMatch + src.portfolioWithoutMatch;
     const totalWith = src.retirementWithMatch + src.portfolioWithMatch;
     return {
@@ -144,21 +144,21 @@ export function computeViewAwareTotals(input: {
       portfolioWithMatch: src.portfolioWithMatch,
       totalWithoutMatch: totalWithout,
       totalWithMatch: totalWith,
-      compensation: comp,
+      compensation: pay[view],
     };
   }
 
-  const projectionView = buildView(projected, totalCompensation);
+  const projectionView = buildView(projected, "projected");
 
   if (!ytdActuals) {
     return {
       projected: projectionView,
-      blended: projectionView,
-      ytd: projectionView,
+      blended: buildView(projected, "blended"),
+      ytd: buildView(projected, "ytd"),
     };
   }
 
-  const blendedView = buildView(blended, totalCompensation);
+  const blendedView = buildView(blended, "blended");
 
   const ytdRetWithout = roundToCents(ytdActuals.retirement);
   const ytdRetWith = roundToCents(
@@ -168,7 +168,6 @@ export function computeViewAwareTotals(input: {
   const ytdPortWith = roundToCents(
     ytdActuals.portfolio + ytdActuals.portfolioMatch,
   );
-  const ytdCompensation = totalCompensation * ytdRatio;
   const ytdView = buildView(
     {
       retirementWithoutMatch: ytdRetWithout,
@@ -176,7 +175,7 @@ export function computeViewAwareTotals(input: {
       portfolioWithoutMatch: ytdPortWithout,
       portfolioWithMatch: ytdPortWith,
     },
-    ytdCompensation > 0 ? ytdCompensation : totalCompensation,
+    "ytd",
   );
 
   return { projected: projectionView, blended: blendedView, ytd: ytdView };

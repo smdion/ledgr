@@ -292,8 +292,7 @@ describe("computeViewAwareTotals", () => {
       retirementMatch: 3000,
       portfolioMatch: 0,
     },
-    ytdRatio: 0.5,
-    totalCompensation: 150000,
+    pay: { projected: 150000, blended: 160000, ytd: 85000 },
   };
 
   it("projected passes through annual values", () => {
@@ -317,17 +316,18 @@ describe("computeViewAwareTotals", () => {
     expect(v.ytd.portfolioWithoutMatch).toBeCloseTo(2000, 0);
   });
 
-  it("ytd divides by prorated compensation", () => {
+  it("each view carries its own pay", () => {
     const v = computeViewAwareTotals(base);
     // ytdRetWith=8000+3000=11000, ytdPortWith=2000, total=13000
     expect(v.ytd.totalWithMatch).toBeCloseTo(13000, 0);
-    expect(v.ytd.compensation).toBeCloseTo(150000 * 0.5, 4);
+    expect(v.ytd.compensation).toBe(85000);
+    expect(v.blended.compensation).toBe(160000);
   });
 
-  it("no ytdActuals falls back to projected", () => {
+  it("no ytdActuals falls back to the projected money, over each view's own pay", () => {
     const v = computeViewAwareTotals({ ...base, ytdActuals: null });
-    expect(v.blended).toEqual(v.projected);
-    expect(v.ytd).toEqual(v.projected);
+    expect(v.blended).toEqual({ ...v.projected, compensation: 160000 });
+    expect(v.ytd).toEqual({ ...v.projected, compensation: 85000 });
   });
 
   it("ytdActuals of $0 read $0, over the pay so far", () => {
@@ -341,13 +341,8 @@ describe("computeViewAwareTotals", () => {
       },
     });
     expect(v.ytd.totalWithMatch).toBe(0);
-    expect(v.ytd.compensation).toBe(75000);
+    expect(v.ytd.compensation).toBe(85000);
     expect(v.blended.totalWithMatch).toBe(23500 + 4500);
-  });
-
-  it("totalCompensation=0 returns zero compensation", () => {
-    const v = computeViewAwareTotals({ ...base, totalCompensation: 0 });
-    expect(v.projected.compensation).toBe(0);
   });
 });
 
