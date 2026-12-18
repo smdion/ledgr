@@ -10,6 +10,7 @@ import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { formatCurrency } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { profilesHref } from "@/lib/config/profile-tabs";
 import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 
@@ -36,7 +37,7 @@ export function BudgetRetirementNote() {
           data.accumulationBudgetColumn,
           data.accumulationExpenses,
         );
-  // An amount set on Retirement replaces the budget for that phase.
+  // The profile's set amount replaces the budget for that phase.
   const setAfter = data.decumulationExpenseOverride;
   const after =
     setAfter != null
@@ -78,8 +79,11 @@ export function BudgetRetirementNote() {
         </>
       )}
       {inRetirement} —{" "}
-      <Link href="/retirement" className="text-blue-600 hover:underline">
-        change these on Retirement
+      <Link
+        href={profilesHref("retirement")}
+        className="text-blue-600 hover:underline"
+      >
+        change the Retirement budget on Profiles → Retirement
       </Link>
       .
     </p>
