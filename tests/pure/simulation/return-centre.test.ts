@@ -22,6 +22,8 @@ import {
 } from "@/lib/pure/simulation/monte-carlo";
 import { runTrials } from "@/lib/pure/simulation/trial-run";
 import { yearReturnRanges } from "@/lib/pure/simulation/year-return-range";
+import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
+import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import {
   ASSET_CLASSES,
   CORRELATIONS,
@@ -175,58 +177,6 @@ describe("centred draws", () => {
     }
   });
 
-  it("a typical year compounds at the table's rate (mean of ln(1 + R) within 0.3 points)", () => {
-    const rng = createPRNG(11);
-    let sum = 0;
-    const n = 20_000;
-    for (let i = 0; i < n; i++)
-      sum += Math.log(
-        1 +
-          centredReturn(
-            sampleBlendedReturn(
-              rng,
-              ASSET_CLASSES,
-              choleskyL,
-              CURRENT_GLIDE_PATH,
-              age,
-            ),
-            scale!,
-          ),
-      );
-    expect(Math.abs(sum / n - Math.log(1 + rate))).toBeLessThan(0.003);
-  });
-
-  it("the median run's annualised return over 10 and 20 years is the table's rate (within 0.2 points)", () => {
-    const flat = [{ label: "Age 35", rate: 0.06 }];
-    const ages = Array.from({ length: 20 }, (_, i) => 35 + i);
-    const scales = scalesFor(flat, ages);
-    const rng = createPRNG(5);
-    const paths = Array.from({ length: 3000 }, () =>
-      ages.map((a, i) =>
-        Math.log(
-          1 +
-            centredReturn(
-              sampleBlendedReturn(
-                rng,
-                ASSET_CLASSES,
-                choleskyL,
-                CURRENT_GLIDE_PATH,
-                a,
-              ),
-              scales[i]!,
-            ),
-        ),
-      ),
-    );
-    for (const years of [10, 20]) {
-      const annual = paths
-        .map((p) => p.slice(0, years).reduce((s, x) => s + x, 0) / years)
-        .sort((x, y) => x - y);
-      const medianRate = Math.exp(annual[Math.floor(annual.length / 2)]!) - 1;
-      expect(Math.abs(medianRate - 0.06)).toBeLessThan(0.003);
-    }
-  });
-
   it("a glide-path age whose weights sum to 99.95% stays exact", () => {
     const off = [{ age: 35, allocations: { 1: 0.6, 2: 0.3, 3: 0.0995 } }];
     const [k] = centredReturnScales({
@@ -258,6 +208,134 @@ describe("centred draws", () => {
     expect(centred.low).toBeCloseTo(scale! * (1 + plain.low) - 1, 12);
     expect(centred.high).toBeCloseTo(scale! * (1 + plain.high) - 1, 12);
   });
+});
+
+describe("the three shipped glide paths, centred", () => {
+  const shipped = readSimulationPresetsFile();
+  const classes = shipped.asset_class_params.map((c) => ({
+    id: c.sort_order,
+    name: c.name,
+    meanReturn: Number(c.mean_return),
+    stdDev: Number(c.std_dev),
+  }));
+  const idOf = (name: string) => classes.find((c) => c.name === name)!.id;
+  const shippedCorr = buildCorrelationMatrix(
+    classes,
+    shipped.asset_class_correlations.map((r) => ({
+      classAId: idOf(r.class_a),
+      classBId: idOf(r.class_b),
+      correlation: Number(r.correlation),
+    })),
+  );
+  const choleskyL = choleskyDecomposition(shippedCorr);
+  const glidePathOf = (preset: string) =>
+    glidePathFromRows(
+      shipped.mc_preset_glide_paths
+        .filter((g) => g.preset === preset)
+        .map((g) => ({
+          age: g.age,
+          assetClassId: idOf(g.asset_class),
+          allocation: g.allocation,
+        })),
+    );
+  const scalesOn = (
+    glidePath: ReturnType<typeof glidePathOf>,
+    returnRates: { label: string; rate: number }[],
+    ages: readonly number[],
+  ) =>
+    centredReturnScales({
+      ages,
+      assetClasses: classes,
+      correlationMatrix: shippedCorr,
+      glidePath,
+      returnRates,
+    });
+  /** One centred draw, unclamped. */
+  const centredDraw = (
+    rng: ReturnType<typeof createPRNG>,
+    glidePath: ReturnType<typeof glidePathOf>,
+    age: number,
+    scale: number,
+  ) =>
+    centredReturn(
+      sampleBlendedReturn(rng, classes, choleskyL, glidePath, age),
+      scale,
+    );
+  const MIXES = [
+    ["More stocks", "aggressive"],
+    ["Balanced", "default"],
+    ["Fewer stocks", "conservative"],
+  ] as const;
+
+  it("the file ships exactly these three glide paths", () => {
+    expect(
+      [...new Set(shipped.mc_preset_glide_paths.map((g) => g.preset))].sort(),
+    ).toEqual(MIXES.map(([, key]) => key).sort());
+  });
+
+  for (const [name, preset] of MIXES) {
+    const glidePath = glidePathOf(preset);
+
+    it(`${name}: a typical year compounds at the table's rate at each age (within 0.05 points)`, () => {
+      const ages = [35, 45, 55, 65, 75, 85, 95];
+      const scales = scalesOn(glidePath, FOUR_BANDS, ages);
+      const n = 200_000;
+      ages.forEach((age, i) => {
+        // The draws' exact mean is known, so their sample mean's miss corrects ln(1 + R)'s
+        // (a control variate): the noise left is far under the tolerance.
+        const exactMean = centredStats(
+          blendedReturnStats(classes, shippedCorr, glidePath, age)!,
+          scales[i]!,
+        ).expectedReturn;
+        const rng = createPRNG(11 + age);
+        const draws = Array.from({ length: n }, () =>
+          centredDraw(rng, glidePath, age, scales[i]!),
+        );
+        const logs = draws.map((r) => Math.log(1 + r));
+        const meanDraw = draws.reduce((s, r) => s + r, 0) / n;
+        const meanLog = logs.reduce((s, x) => s + x, 0) / n;
+        let covariance = 0;
+        let variance = 0;
+        draws.forEach((r, t) => {
+          covariance += (r - meanDraw) * (logs[t]! - meanLog);
+          variance += (r - meanDraw) ** 2;
+        });
+        const corrected =
+          meanLog - (covariance / variance) * (meanDraw - exactMean);
+        const gap = Math.exp(corrected) - 1 - tableAt(age);
+        expect(Math.abs(gap), `${name} age ${age}: gap ${gap}`).toBeLessThan(
+          0.0005,
+        );
+      });
+    });
+
+    it(`${name}: the median run's annualised return over 10 and 20 years is the table's rate (within 0.1 points)`, () => {
+      // A median carries more sampling noise than a mean, and the log-returns' skew puts it
+      // up to about 0.04 points under the mean, so this bound is wider than the year's.
+      const ages = Array.from({ length: 20 }, (_, i) => 45 + i);
+      const scales = scalesOn(
+        glidePath,
+        [{ label: "Age 35", rate: 0.06 }],
+        ages,
+      );
+      const rng = createPRNG(5);
+      const paths = Array.from({ length: 40_000 }, () =>
+        ages.map((a, i) =>
+          Math.log(1 + centredDraw(rng, glidePath, a, scales[i]!)),
+        ),
+      );
+      for (const years of [10, 20]) {
+        const annual = paths
+          .map((p) => p.slice(0, years).reduce((s, x) => s + x, 0) / years)
+          .sort((x, y) => x - y);
+        const gap = Math.exp(annual[annual.length / 2]!) - 1 - 0.06;
+        expect(
+          Math.abs(gap),
+          `${name} ${years} years: gap ${gap}`,
+        ).toBeLessThan(0.001);
+      }
+    });
+  }
 });
 
 describe("the flag on the Simulation's input", () => {
