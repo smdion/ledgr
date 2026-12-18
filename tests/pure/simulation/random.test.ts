@@ -1,6 +1,6 @@
 /**
- * Tests for the mix's median rate in random.ts: the fixed-return line's and
- * the holdings' compounding rate (SIM-18).
+ * Tests for the mix's median rate in random.ts: an uncentred Simulation run's
+ * and the holdings' compounding rate (SIM-18).
  * Covers: portfolioMedianRate, resolveCorrelationPairs, correlationTable.
  */
 import { describe, it, expect } from "vitest";

@@ -150,7 +150,7 @@ describe("answer key: seeded draws, Cholesky and blend moments", () => {
   });
 
   it("sim/K6 [SIM-18] 60/40 median rate: 7.4145%, not Σ w·G's 7.041%", () => {
-    // Decision F2: the fixed-return line compounds at the mix's median rate.
+    // An uncentred Simulation run compounds at the mix's median rate.
     // K5's moments, mean .08 and variance .0127504, read as a log-normal:
     // s² = ln(1 + .0127504 / 1.08²) = .0108721; m = ln 1.08 − s²/2 =
     // .0769610 − .0054360 = .0715250; e^m − 1 = .074145. The skeptic's 4M

@@ -1,9 +1,4 @@
-/** Whether the page's fixed-return line is the Simulation's own, and the note
- *  that names its rate. */
-import {
-  FIXED_RETURN_PLAN,
-  FIXED_RETURN_RATE_NOTE,
-} from "@/lib/config/display-labels/retirement-projection";
+/** Which Simulation run a view shows, and whether its fixed-return line is that run's own. */
 
 /** The Retirement page's projection views. */
 export type ProjectionView =
@@ -33,9 +28,9 @@ type ViewSimulation<Run, Inputs> = {
   readsOwn: boolean;
 };
 
-/** The view's own Simulation run when the shown line is its line, at the mix's median rate;
- *  null when the line is the main projection at the stored return rates. The page's line, its
- *  chart and the hero read this. */
+/** The view's own Simulation run when the shown fixed-return line is that run's; null when the
+ *  line is the main projection's. Both grow at the growth rate table, centred or not: they
+ *  differ in when contributions stop. The page's line and its chart read this. */
 export function simulationLineRun<Run>(
   shown: Pick<ViewSimulation<Run, unknown>, "run" | "readsOwn">,
 ): Run | null {
@@ -75,16 +70,4 @@ export function coastFireRunPending(
     !(engine.isError && !engine.isFetching) &&
     (run.isFetching || run.data === undefined)
   );
-}
-
-/** The hero's name for its fixed-return figure, with the rate it compounds at when that
- *  isn't the stored one. */
-export function fixedReturnLabel(
-  shown: Pick<ViewSimulation<unknown, unknown>, "run" | "readsOwn">,
-): string {
-  return `${FIXED_RETURN_PLAN}${
-    simulationLineRun(shown)
-      ? FIXED_RETURN_RATE_NOTE.simulationLine
-      : FIXED_RETURN_RATE_NOTE.storedRates
-  }`;
 }

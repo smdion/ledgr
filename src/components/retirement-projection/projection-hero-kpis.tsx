@@ -20,7 +20,7 @@ import { KpiCard, KpiSkeleton } from "./kpi-card";
 import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { fixedReturnLabel } from "./simulation-line-view";
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   // The plan verdict: the main view's Portfolio Survival and Funding Duration word it.
@@ -100,7 +100,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
       ? ` · ${simInputs.presetLabel} glide path`
       : "";
-  const fixedName = fixedReturnLabel(viewSimulation);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const ownEnd = simulatedOrBaseline({
@@ -201,12 +200,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                {fixedName}: {formatCurrency(nestEggDisplay.baseline)}
+                {FIXED_RETURN_PLAN}: {formatCurrency(nestEggDisplay.baseline)}
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              {fixedName}
+              {FIXED_RETURN_PLAN}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -228,12 +227,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                {fixedName}: {formatCurrency(endDisplay.baseline)}
+                {FIXED_RETURN_PLAN}: {formatCurrency(endDisplay.baseline)}
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              {fixedName} in {lastYear?.year ?? "?"}
+              {FIXED_RETURN_PLAN} in {lastYear?.year ?? "?"}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}

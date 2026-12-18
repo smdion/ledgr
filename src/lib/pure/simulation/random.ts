@@ -93,7 +93,7 @@ export type WeightedAssetClass = {
   stdDev: number;
 };
 
-/** The mix's median compounding rate, the fixed-return line's and the holdings' rate: the
+/** The mix's median compounding rate, an uncentred run's and the holdings' rate: the
  *  geometric mean of the blended return's exact mean and deviation (blendMoments), as a
  *  log-normal. Close to exp(E ln(1 + R_p)) − 1, which Σ w·G understates. */
 export function portfolioMedianRate(

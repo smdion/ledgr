@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  fixedReturnLabel,
   coastFireRunPending,
   simulationLineRun,
   viewSimulation,
@@ -26,9 +25,6 @@ describe("simulationLineRun", () => {
   ])("the %s view with its run: %s", (view, expected) => {
     const shown = viewSimulation(view, run, main);
     expect(simulationLineRun(shown)).toBe(expected ? run : null);
-    expect(fixedReturnLabel(shown)).toBe(
-      expected ? "Fixed-return plan (median rate)" : "Fixed-return plan",
-    );
   });
 
   it.each<ProjectionView>([
@@ -40,7 +36,6 @@ describe("simulationLineRun", () => {
     for (const absent of [null, undefined]) {
       const shown = viewSimulation(view, absent, main);
       expect(simulationLineRun(shown)).toBeNull();
-      expect(fixedReturnLabel(shown)).toBe("Fixed-return plan");
     }
   });
 });

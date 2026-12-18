@@ -453,8 +453,8 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText("95%")).toHaveClass("text-green-500");
   });
 
-  // The default view's baseline is the main projection at the stored rates; the
-  // Coast FIRE views show their own Simulation's line.
+  // The default view's baseline is the main projection; the Coast FIRE views show their own
+  // Simulation's line. Both grow at the growth rate table.
   const band = { age: 65, year: 2055, p5: 1, p10: 2, p25: 3, p50: 4 };
   const altRun = {
     successRate: 0.9,
@@ -469,13 +469,13 @@ describe("ProjectionHeroKpis", () => {
     deterministicProjection: minResult,
   };
   it.each([
-    ["baseline", "no run", null, ""],
-    ["coastFireCustom", "its run", altRun, " (median rate)"],
-    ["coastFire", "its run", altRun, " (median rate)"],
-    ["coastFireToday", "its run", altRun, " (median rate)"],
+    ["baseline", "no run", null],
+    ["coastFireCustom", "its run", altRun],
+    ["coastFire", "its run", altRun],
+    ["coastFireToday", "its run", altRun],
   ])(
-    "the %s view with %s names its fixed-return figure's rate",
-    async (view, _run, alt, note) => {
+    "the %s view with %s names its fixed-return figure the Fixed-return plan's",
+    async (view, _run, alt) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
       const s = baseMockState({
@@ -485,16 +485,10 @@ describe("ProjectionHeroKpis", () => {
         projectionView: view,
       });
       render(<ProjectionHeroKpis state={s} />);
-      // Both cards, Nest Egg and End Balance, name the same rate.
-      const rate = note.replace(/[()]/g, "\\$&");
+      // Both cards, Nest Egg and End Balance.
       expect(
-        screen.getAllByText(
-          new RegExp(`^Fixed-return plan${rate}(: \\$| in |$)`),
-        ),
+        screen.getAllByText(/^Fixed-return plan(: \$| in |$)/),
       ).toHaveLength(2);
-      expect(screen.queryAllByText(/\(median rate\)/)).toHaveLength(
-        note ? 2 : 0,
-      );
     },
   );
 

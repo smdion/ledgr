@@ -268,14 +268,6 @@ export const BRIDGE_SOURCE_LABELS: Record<
   other: "Other",
 };
 
-/** What follows the hero's fixed-return figure: nothing for the main projection at the stored
- *  return rates; in the Coast FIRE views, that the line is the Simulation's own at the mix's
- *  median rate. */
-export const FIXED_RETURN_RATE_NOTE = {
-  storedRates: "",
-  simulationLine: " (median rate)",
-} as const;
-
 /** A year's budget line when it spends a figure typed for an earlier year of its phase. */
 export const carriedSpendingSourceLabel = (year: number) =>
   `Carried from ${year}`;
