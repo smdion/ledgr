@@ -1049,7 +1049,7 @@
       "pushSnapshotToBudgetApi": 234
     },
     "src/server/services/sync/preview.ts": {
-      "computeSyncPreview": 379
+      "computeSyncPreview": 378
     },
     "src/server/services/sync/savings-goal-push.ts": {
       "pushContributionsToApi": 168

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   homeMarketValue,
   homeValueAtCostBasis,
+  loanMarketValue,
 } from "@/lib/pure/net-worth/home-value";
 
 const loan = (over: {
@@ -17,6 +18,15 @@ const loan = (over: {
   propertyValuePurchase: "400000",
   propertyValueEstimated: null,
   ...over,
+});
+
+describe("loanMarketValue", () => {
+  it("is a loan's estimated value, else its purchase price, active or not", () => {
+    expect(loanMarketValue(loan({ propertyValueEstimated: "500000" }))).toBe(
+      500_000,
+    );
+    expect(loanMarketValue(loan({ isActive: false }))).toBe(400_000);
+  });
 });
 
 describe("homeMarketValue", () => {

@@ -20,6 +20,7 @@ import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { loanMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   matchBudgetItems,
   matchSavingsGoals,
@@ -33,7 +34,6 @@ export async function computeSyncPreview(
   input: { service: BudgetApiService },
 ) {
   const service = input.service;
-
   const now = ctx.scope.asOf;
   const currentMonth = currentMonthKey(now);
 
@@ -295,7 +295,7 @@ export async function computeSyncPreview(
       label: `${loan.name} — Property Value`,
       id: loan.id,
       type: "propertyValue",
-      value: Number(loan.propertyValueEstimated ?? loan.propertyValuePurchase),
+      value: loanMarketValue(loan),
     });
     const loanResult = mortResult?.loans.find((r) => r.loanId === loan.id);
     mortgageAccounts.push({

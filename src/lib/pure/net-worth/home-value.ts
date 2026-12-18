@@ -7,13 +7,14 @@ type HomeLoan = {
   propertyValueEstimated: string | null;
 };
 
-/** Today's home market value: the active loan's estimated value, else its purchase price;
- *  $0 with no loan. */
+/** One loan's home market value: its estimated value, else its purchase price. */
+export const loanMarketValue = (loan: Omit<HomeLoan, "isActive">) =>
+  toNumber(loan.propertyValueEstimated ?? loan.propertyValuePurchase);
+
+/** Today's home market value: the active loan's (loanMarketValue); $0 with no loan. */
 export function homeMarketValue(mortgageLoans: HomeLoan[]): number {
   const loan = getActiveMortgageLoan(mortgageLoans);
-  return loan
-    ? toNumber(loan.propertyValueEstimated ?? loan.propertyValuePurchase)
-    : 0;
+  return loan ? loanMarketValue(loan) : 0;
 }
 
 /**
