@@ -288,6 +288,25 @@ describe("wealth journey", () => {
     expect(never.status).toBe("behind");
     expect(never.alert).toBe(true);
   });
+
+  it("FI is covered, not unknown, when Social Security covers the Retirement budget", () => {
+    const input = makeInput();
+    input.fiTarget = null;
+    input.years[2] = { ...input.years[2]!, fiProgress: null };
+    expect(byId(evaluateMilestones(input), "fi")).toMatchObject({
+      status: "covered",
+      headline: "Social Security covers the Retirement budget",
+    });
+  });
+
+  it("FI with no target to work out stays unknown", () => {
+    const input = makeInput();
+    input.fiTarget = 0;
+    expect(byId(evaluateMilestones(input), "fi")).toMatchObject({
+      status: "unknown",
+      headline: "Set a budget and withdrawal rate to get an FI number",
+    });
+  });
 });
 
 describe("wealth formula", () => {

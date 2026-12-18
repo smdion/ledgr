@@ -152,7 +152,12 @@ function CheckupRow({ step }: { step: CheckupStep }) {
 /** A milestone's status as the Checkup's traffic light. */
 function checkupStatus(r: MilestoneResult): CheckupStep["status"] {
   if (r.alert) return "red";
-  if (r.status === "reached" || r.status === "onTrack") return "green";
+  if (
+    r.status === "reached" ||
+    r.status === "covered" ||
+    r.status === "onTrack"
+  )
+    return "green";
   if (r.status === "behind") return "yellow";
   return "gray";
 }

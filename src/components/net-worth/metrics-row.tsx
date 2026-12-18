@@ -3,7 +3,7 @@
 import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { wealthScoreTier } from "@/lib/config/display-labels";
+import { FI_TARGET_LABELS, wealthScoreTier } from "@/lib/config/display-labels";
 
 export function MetricsRow({
   wealthScore,
@@ -68,7 +68,7 @@ export function MetricsRow({
         }
       >
         {fiProgress === null || fiTarget === null ? (
-          <Metric value="—" />
+          <Metric value="—" label={FI_TARGET_LABELS.covered} />
         ) : (
           <>
             <Metric

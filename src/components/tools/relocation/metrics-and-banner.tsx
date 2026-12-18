@@ -13,6 +13,7 @@ import {
 import { relocationReasonKey } from "@/lib/config/relocation-reasons";
 import { relocationReasonText } from "@/lib/config/display-labels/relocation";
 import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
+import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
 import type { RelocationEngineResult, RelocationResult } from "./types";
 
 type Props = {
@@ -351,7 +352,8 @@ type NestEggCardProps = {
   currentFiTargetForDelta: number | null;
   relocFiTarget: number | null;
 };
-const targetText = (t: number | null) => (t === null ? "—" : formatCurrency(t));
+const targetText = (t: number | null) =>
+  t === null ? RELOCATION_COVERED_ARM.target : formatCurrency(t);
 function NestEggCard({
   additionalNestEggNeeded,
   currentFiTargetForDelta,
@@ -373,6 +375,11 @@ function NestEggCard({
         Target: {targetText(currentFiTargetForDelta)} →{" "}
         {targetText(relocFiTarget)}
       </div>
+      {(currentFiTargetForDelta === null || relocFiTarget === null) && (
+        <div className="text-faint mt-1 text-xs">
+          {RELOCATION_COVERED_ARM.note}
+        </div>
+      )}
     </div>
   );
 }

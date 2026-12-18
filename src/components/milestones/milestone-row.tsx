@@ -57,11 +57,18 @@ export const STATUS_STYLE: Record<
     rail: "border-l-transparent",
     bar: "default",
   },
+  covered: {
+    chip: `${STATUS_COLORS.green.bg} ${STATUS_COLORS.green.text}`,
+    icon: STATUS_COLORS.green.text,
+    rail: "border-l-green-500",
+    bar: "success",
+  },
 };
 
 export function StatusIcon({ status }: { status: MilestoneStatus }) {
   const className = `h-4 w-4 flex-shrink-0 ${STATUS_STYLE[status].icon}`;
-  if (status === "reached") return <Check className={className} aria-hidden />;
+  if (status === "reached" || status === "covered")
+    return <Check className={className} aria-hidden />;
   if (status === "onTrack")
     return <TrendingUp className={className} aria-hidden />;
   if (status === "behind")
@@ -101,7 +108,10 @@ export function MilestoneRow({
         (result.expectedYear ? `Expected ${result.expectedYear}` : null));
   // Reached and on-track read from the icon and the line under the value;
   // only the exceptions carry a word.
-  const showPill = result.status === "behind" || result.status === "unknown";
+  const showPill =
+    result.status === "behind" ||
+    result.status === "unknown" ||
+    result.status === "covered";
   const showBar =
     result.progress !== null &&
     result.status !== "reached" &&

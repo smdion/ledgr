@@ -5,6 +5,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
+import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
 
 export function FinancialIndependenceCard({
   fiTarget,
@@ -65,7 +66,9 @@ export function FinancialIndependenceCard({
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">FI Target (expenses / FI rate)</span>
           <span className="font-medium">
-            {fiTarget === null ? "—" : formatCurrency(fiTarget)}
+            {fiTarget === null
+              ? FI_TARGET_LABELS.covered
+              : formatCurrency(fiTarget)}
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">

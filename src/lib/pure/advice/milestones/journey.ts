@@ -1,5 +1,6 @@
 /** The wealth journey: net worth amounts, growth points and FI. */
 import { FIRST_100K, ONE_MILLION } from "@/lib/config/milestones";
+import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   amountMilestone,
@@ -90,10 +91,8 @@ export function journey(
 function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
   const fiTarget = input.fiTarget;
   if (fiTarget === null || now.fiProgress === null || fiTarget <= 0) {
-    return result("fi", {
-      status: "unknown",
-      headline: "Set a budget and withdrawal rate to get an FI number",
-    });
+    const status = fiTarget === null ? "covered" : "unknown";
+    return result("fi", { status, headline: FI_TARGET_LABELS[status] });
   }
   // FI counts as reached only while today's figure is there; the first year
   // it was reached stays on the timeline either way.

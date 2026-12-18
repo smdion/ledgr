@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { PERFORMANCE_STALE_DAYS } from "@/lib/constants";
 import {
+  FI_TARGET_LABELS,
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_BROKERAGE,
 } from "@/lib/config/display-labels";
@@ -240,7 +241,10 @@ export function SpreadsheetHealthStats({
 }
 
 function FiProgressCell({ row }: { row: DetailedHistoryRow }) {
-  if (row.fiProgress === null || row.fiTarget === null) return <div>—</div>;
+  if (row.fiProgress === null || row.fiTarget === null)
+    return (
+      <div className="text-caption text-faint">{FI_TARGET_LABELS.covered}</div>
+    );
   return (
     <>
       <div>{formatPercent(row.fiProgress, 1)}</div>

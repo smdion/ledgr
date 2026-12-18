@@ -39,7 +39,13 @@ import {
 
 /** Wins first, then what's coming; what's behind last (Recommendations
  *  covers what to do about it). */
-const STATUS_RANK = { reached: 0, onTrack: 1, unknown: 2, behind: 3 } as const;
+const STATUS_RANK = {
+  reached: 0,
+  covered: 0,
+  onTrack: 1,
+  unknown: 2,
+  behind: 3,
+} as const;
 
 const SOURCES: MilestoneSource[] = [
   "moneyGuy",

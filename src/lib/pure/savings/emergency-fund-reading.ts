@@ -58,7 +58,7 @@ function parentMoney(
 
 /** The Checkup's word on the fund, or why it has none. */
 export type EmergencyFundVerdict =
-  Exclude<MilestoneStatus, "unknown"> | "noEssentials" | "notSetUp";
+  Exclude<MilestoneStatus, "unknown" | "covered"> | "noEssentials" | "notSetUp";
 
 export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
   const { efund, savings } = input;
@@ -69,8 +69,9 @@ export function emergencyFundReadingOf(input: EmergencyFundReadingInput) {
     efundEssentialMonthly: essentials,
   });
   // An unknown row names its reason by the milestone's own test: $0 essentials, else no goal.
+  // ("covered" is the FI milestone's status only; this milestone never sets it.)
   const verdict: EmergencyFundVerdict =
-    checkup.status !== "unknown"
+    checkup.status !== "unknown" && checkup.status !== "covered"
       ? checkup.status
       : essentials === 0
         ? "noEssentials"

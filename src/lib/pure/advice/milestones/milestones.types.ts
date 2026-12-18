@@ -32,10 +32,6 @@ import type {
 } from "@/lib/pure/investments/always-buying";
 import type { CompositionBucket, DebtKind } from "@/lib/config/enum-values";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 /** One year of household history, as the milestones read it. */
 export type MilestoneYear = {
   year: number;
@@ -358,7 +354,9 @@ export type MilestoneImpact = {
   amount: number;
 };
 
-export type MilestoneStatus = "reached" | "onTrack" | "behind" | "unknown";
+/** "covered": Social Security covers the Retirement budget, so FI has no target. */
+export type MilestoneStatus =
+  "reached" | "onTrack" | "behind" | "unknown" | "covered";
 
 export type MilestoneValue = {
   kind: "currency" | "percent" | "multiple" | "months" | "count";
