@@ -228,7 +228,7 @@ export function RetirementProfileTab({
     return <RetirementSetup />;
   }
 
-  const { settings, perPersonSettings, selectedScenario } = data;
+  const { settings, perPersonSettings } = data;
 
   return (
     <CardBoundary title="Projection Assumptions">
@@ -378,7 +378,6 @@ export function RetirementProfileTab({
 
           <TaxesSection
             settings={settings}
-            selectedScenario={selectedScenario}
             upsertSettings={upsertSettingsMutation}
             isEditable={editable}
             optimizer={bracketOptimizerQuery.data}

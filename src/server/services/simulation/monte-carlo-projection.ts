@@ -88,7 +88,6 @@ export async function computeMonteCarloProjection(
     planRetirementAge,
     planEndAge,
     totalCompensation,
-    selectedScenario: _selectedScenario,
     accumulationExpenses,
   } = payload;
 

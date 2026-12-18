@@ -16,7 +16,6 @@ function renderPanel(overlay: boolean, isEditable = true) {
   render(
     <TaxesSection
       settings={makeSettings({ rothBracketOverlay: overlay })}
-      selectedScenario={null}
       upsertSettings={{ mutate }}
       isEditable={isEditable}
     />,

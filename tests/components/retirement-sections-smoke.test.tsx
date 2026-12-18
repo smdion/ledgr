@@ -91,7 +91,6 @@ describe("TaxesSection smoke", () => {
     render(
       <TaxesSection
         settings={baseSettings}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={true}
       />,
@@ -104,23 +103,10 @@ describe("TaxesSection smoke", () => {
     expect(offButtons.length).toBeGreaterThan(0);
   });
 
-  it("uses the fallback 15% LTCG rate when selectedScenario is null", () => {
-    render(
-      <TaxesSection
-        settings={baseSettings}
-        selectedScenario={null}
-        upsertSettings={{ mutate: vi.fn() }}
-        isEditable={true}
-      />,
-    );
-    expect(screen.getByText(/15%LTCG/)).toBeInTheDocument();
-  });
-
   it("shows the Roth conversion target select once conversions are enabled", () => {
     render(
       <TaxesSection
         settings={{ ...baseSettings, enableRothConversions: true }}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={true}
       />,
@@ -638,7 +624,6 @@ describe("isEditable={false} gating (Group B)", () => {
     render(
       <TaxesSection
         settings={baseSettings}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={false}
       />,

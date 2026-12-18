@@ -160,7 +160,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     budgetOverrideRows,
     perPersonSettings,
     budgetProfileSummaries,
-    selectedScenario,
     relevantReturnRates,
     displayContribRate,
     accumulationExpenses,
@@ -229,15 +228,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       name: p.name,
       birthYear: calendarYear(p.dateOfBirth),
     })),
-    selectedScenario: selectedScenario
-      ? {
-          distributionTaxRateTraditional:
-            selectedScenario.distributionTaxRateTraditional,
-          distributionTaxRateRoth: selectedScenario.distributionTaxRateRoth,
-          distributionTaxRateBrokerage:
-            selectedScenario.distributionTaxRateBrokerage,
-        }
-      : null,
     returnRateSummary: returnRateSummary(
       relevantReturnRates,
       age,

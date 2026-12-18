@@ -15,8 +15,6 @@ type ProfilePeople = RouterInputs["retirement"]["retirementProfilePeople"];
 export type Settings = ProjectionData["settings"];
 /** Per-person retirement settings; sections also take null (none loaded). */
 export type PerPersonSettings = ProjectionData["perPersonSettings"] | null;
-/** The active scenario's distribution tax rates, or null. */
-export type SelectedScenario = ProjectionData["selectedScenario"];
 /** Return-rate summary for the Glide Path section. */
 export type ReturnRateSummary = ProjectionData["returnRateSummary"];
 /** Budget profile summaries for the Per-Phase Budget section. */

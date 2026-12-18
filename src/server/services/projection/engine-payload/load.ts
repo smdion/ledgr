@@ -37,7 +37,6 @@ export async function fetchRetirementData(
       .from(schema.retirementProfiles)
       .orderBy(asc(schema.retirementProfiles.id)),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
-    retScenarios: db.select().from(schema.retirementScenarios),
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),

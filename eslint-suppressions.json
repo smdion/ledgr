@@ -5136,7 +5136,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 28
+      "count": 27
     },
     "ratchet/no-guarded-division": {
       "count": 1
@@ -5170,7 +5170,7 @@
   },
   "src/server/services/projection/engine-payload/load.ts": {
     "ratchet/no-abbreviation": {
-      "count": 7
+      "count": 6
     }
   },
   "src/server/services/projection/engine-payload/profile-switches.ts": {

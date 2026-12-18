@@ -91,7 +91,6 @@ const metadataWith = (withdrawalStrategy: string) => ({
     avgAccumulation: 0.07,
     schedule: [],
   },
-  selectedScenario: null,
   combinedSalary: 90000,
   salaryByPerson: { 1: 90000 },
   accumulationBudgetProfileId: null,

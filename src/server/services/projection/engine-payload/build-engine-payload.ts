@@ -101,7 +101,6 @@ export async function buildEnginePayload(
     retSettings,
     retProfiles,
     retProfilePeople,
-    retScenarios,
     allContribsRaw,
     allLimits,
     salaryOverrideRows,
@@ -346,7 +345,6 @@ export async function buildEnginePayload(
 
   inputWarnings.push(...growthModel.unreadable);
 
-  const selectedScenario = retScenarios.find((s) => s.isSelected);
   const viewedProfile = retProfiles.find((p) => p.id === settings.profileId);
   const globalColSetting = settingsMap.get(SK_BUDGET_ACTIVE_COLUMN);
   const {
@@ -698,7 +696,6 @@ export async function buildEnginePayload(
     perPersonSettings,
     householdPerson,
     budgetProfileSummaries,
-    selectedScenario,
     bracketData,
     rothConversionPresets: [0, ...bracketData.map((b) => b.rate)]
       .filter((v, i, a) => a.indexOf(v) === i)

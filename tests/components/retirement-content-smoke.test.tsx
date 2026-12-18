@@ -146,7 +146,6 @@ const mockProjectionData = {
     },
   ],
   returnRateSummary: { schedule: [{ age: 40, rate: 0.07 }] },
-  selectedScenario: null,
   combinedSalary: 100000,
   accumulationBudgetProfileId: null,
   accumulationBudgetColumn: 0,

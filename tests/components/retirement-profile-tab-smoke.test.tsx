@@ -93,7 +93,6 @@ const mockProjectionData = {
     avgAccumulation: 0.07,
     schedule: [],
   },
-  selectedScenario: null,
   combinedSalary: 100000,
   salaryByPerson: { 1: 100000 },
   accumulationBudgetProfileId: null,

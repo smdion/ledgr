@@ -1,6 +1,6 @@
 /**
  * Taxes in Retirement panel, a presentational leaf (props in, JSX out): the parent owns every
- * query, including the bracket `optimizer`. `selectedScenario` supplies the brokerage LTCG rate.
+ * query, including the bracket `optimizer`.
  */
 "use client";
 
@@ -9,7 +9,11 @@ import {
   parseReturnFilingStatus,
   PROJECTION_FILING_STATUSES,
 } from "@/lib/config/filing-status";
-import { filingStatusLabel } from "@/lib/config/display-labels";
+import {
+  BROKERAGE_GAINS_RATE_LABEL,
+  BROKERAGE_GAINS_RATE_TIP,
+  filingStatusLabel,
+} from "@/lib/config/display-labels";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -25,12 +29,7 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
 import type { RouterOutputs } from "@/lib/trpc";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
-import type {
-  Settings,
-  SelectedScenario,
-  UpsertSettingsMutation,
-  IsEditable,
-} from "./types";
+import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
 import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
@@ -41,7 +40,6 @@ import { RothControls } from "./roth-controls";
 
 type Props = {
   settings: Settings;
-  selectedScenario: SelectedScenario;
   upsertSettings: UpsertSettingsMutation;
   isEditable: IsEditable;
   /** Multi-year withdrawal-policy optimizer's response (its setup notes shown),
@@ -52,7 +50,6 @@ type Props = {
 
 export function TaxesSection({
   settings,
-  selectedScenario,
   upsertSettings,
   isEditable,
   optimizer,
@@ -151,14 +148,9 @@ export function TaxesSection({
         <div className="flex items-baseline gap-1.5">
           <span className="text-muted">Brokerage</span>
           <span className="text-muted font-medium">
-            {selectedScenario
-              ? formatPercent(
-                  parseFloat(selectedScenario.distributionTaxRateBrokerage),
-                )
-              : "15%"}
-            {""}
-            LTCG
+            {BROKERAGE_GAINS_RATE_LABEL}
           </span>
+          <HelpTip text={BROKERAGE_GAINS_RATE_TIP} />
         </div>
       </div>
       {/* Tax controls */}
