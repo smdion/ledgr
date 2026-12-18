@@ -59,10 +59,13 @@ describe("strategyGuideText", () => {
   });
 
   it.each<[WithdrawalStrategyType, string]>([
-    ["forgo_inflation_after_loss", "below the 75% threshold"],
-    ["spending_decline", "crosses the 75% threshold"],
-    ["spending_decline", "crosses below 75% of"],
-    ["constant_percentage", "dips below 75% of"],
+    ["forgo_inflation_after_loss", "can fall below 75% of it"],
+    ["rmd_spending", "A year below 75% of the budget"],
+    ["guyton_klinger", "a year below 75% of your Retirement budget"],
+    ["spending_decline", "falls below 75% of your Retirement budget"],
+    ["constant_percentage", "A year below 75% of the budget"],
+    ["vanguard_dynamic", "a year below 75% of the budget"],
+    ["vpw", "A year below 75% of the budget"],
   ])("%s reads the stability floor: %s", (key, text) => {
     const raw = guideStrings(WITHDRAWAL_STRATEGY_CONFIG[key].guide).join(" ");
     expect(raw).toContain("{stabilityFloor}");
@@ -74,17 +77,14 @@ describe("strategyGuideText", () => {
   // the sentence to work again.
   it.each<[WithdrawalStrategyType, string, Record<string, number | boolean>]>([
     ["spending_decline", "~5.0% vs ~3.9%", { annualDeclineRate: 0.02 }],
-    ["spending_decline", "(~14 years)", { annualDeclineRate: 0.02 }],
-    ["spending_decline", "around year 14", { annualDeclineRate: 0.02 }],
-    ["constant_percentage", "(3–5%)", { withdrawalPercent: 0.05 }],
-    ["endowment", "(3–5%)", { withdrawalPercent: 0.05, rollingYears: 10 }],
+    // Worked in the answer key's sim/T11: 0.98^14 is 75.4%, 0.98^15 is 73.9%.
+    ["spending_decline", "year 16 falls below", { annualDeclineRate: 0.02 }],
     [
       "vanguard_dynamic",
       "a tighter floor than ceiling",
       { ceilingPercent: 0.05, floorPercent: 0.025 },
     ],
     ["vanguard_dynamic", "a 2.5% floor still spends", { floorPercent: 0.025 }],
-    ["vanguard_dynamic", "(3–5%)", { basePercent: 0.05 }],
     ["vpw", "the defaults, it's 5.0%", { cap: 0.1, endAge: 100 }],
   ])("%s's worked example %s holds at its defaults", (key, text, from) => {
     expect(guideStrings(strategyGuideText(key)).join(" ")).toContain(text);

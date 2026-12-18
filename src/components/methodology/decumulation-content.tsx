@@ -39,9 +39,9 @@ export function DecumulationMethodologyContent() {
           4 of the 9 (Fixed, Forgo Inflation After Loss, Spending Decline,
           Guardrails) start from the Retirement budget; the other 5 (RMD-Based,
           Constant Percentage, Endowment, Vanguard Dynamic, VPW) size spending
-          from the balance (RMD-Based uses the budget until the RMD age). Each
-          is measured against the Retirement budget. See the per-strategy
-          descriptions further down this page for how each one works.
+          from the balance (RMD-Based uses the budget until the RMD age). The
+          &ldquo;vs budget&rdquo; figures compare each one&apos;s spending with
+          the Retirement budget. Each strategy is described further down.
         </p>
         <ol className="list-decimal space-y-1.5 pl-5">
           <li>

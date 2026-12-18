@@ -6,10 +6,8 @@ import {
   WITHDRAWAL_STRATEGY_CONFIG,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
-import {
-  STABILITY_FLOOR,
-  strategyGuideText,
-} from "@/lib/config/strategy-guide-text";
+import { strategyGuideText } from "@/lib/config/strategy-guide-text";
+import { LIFETIME_STABILITY_TIPS } from "@/lib/config/display-labels/simulation-results";
 
 // ---------------------------------------------------------------------------
 // Exported components — generic renderers that read the config shape
@@ -138,28 +136,12 @@ function StrategyGuidePanel({
       </div>
 
       <div className="bg-surface-elevated text-faint mt-6 rounded-lg p-3 text-xs">
-        <p className="text-secondary mb-1 font-medium">
-          About the Stability metric
-        </p>
-        <p>
-          Stability measures the % of simulated scenarios where your spending
-          never drops below {STABILITY_FLOOR} of your initial plan (adjusted for
-          inflation) in any single year. It requires <em>every</em> year to pass
-          — one bad year fails the entire scenario.
-        </p>
-        <p className="mt-1.5">
-          This makes it inherently strict over long retirements. Budget-based
-          strategies (Fixed, Forgo, G-K) score higher because spending
-          doesn&apos;t track portfolio swings. Portfolio-linked strategies
-          (Const&nbsp;%, Endowment, Vanguard) score low because portfolio
-          volatility directly affects income — even temporarily.
-        </p>
-        <p className="mt-1.5">
-          A low stability score doesn&apos;t mean the strategy is bad — it means
-          there&apos;s a high chance of at least one year with a meaningful
-          spending dip. The Success rate tells you whether the portfolio
-          survives; Stability tells you how smooth the ride is.
-        </p>
+        <p className="text-secondary font-medium">About Lifetime Stability</p>
+        {LIFETIME_STABILITY_TIPS.map((tip) => (
+          <p key={tip} className="mt-1.5">
+            {tip}
+          </p>
+        ))}
       </div>
     </SlidePanel>
   );

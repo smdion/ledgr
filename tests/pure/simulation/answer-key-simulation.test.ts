@@ -434,6 +434,32 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       }).toEqual({ vsStrategy: 1, year20: 1 });
     });
 
+    // The same household as sim/T10 against its budget, which stays 40,000
+    // (0% inflation, no raise set). Year n spends 40,000 × 0.98^(n − 1):
+    // year 15 is 0.98^14 = 75.36% of it, over the 75% bar; year 16 is
+    // 0.98^15 = 73.86%, under it. So "vs budget" is 100% for 15 years of
+    // retirement and 0% for 16, with "vs strategy" 100% in both.
+    it.each([
+      { years: 15, vsBudget: 1 },
+      { years: 16, vsBudget: 0 },
+    ])(
+      "sim/T11 [SIM-11] Spending Decline over $years years reads $vsBudget vs budget",
+      ({ years, vsBudget }) => {
+        const sim = flatSimulation(
+          { start: 10_000_000, spend: 40_000, years, inflation: 0 },
+          0,
+        );
+        sim.engineInput.decumulationDefaults.withdrawalStrategy =
+          "spending_decline";
+        const r = calculateMonteCarlo(sim);
+        expect({
+          years: r.spendingStabilityBands?.budgetRatio?.length,
+          vsBudget: r.budgetStabilityRate,
+          vsStrategy: r.spendingStabilityRate,
+        }).toEqual({ years, vsBudget, vsStrategy: 1 });
+      },
+    );
+
     // The stability bands are labelled by the years they read: the
     // retirement years that spend, from the first one. Retired in 2020, the
     // plan starts in 2026 at 65, so the first band is 2026 at 65 (not the

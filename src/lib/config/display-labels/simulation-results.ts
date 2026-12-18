@@ -1,5 +1,5 @@
-// The Simulation card's tile tips and the Yearly Stability words, apart from simulation.ts:
-// the Budget and Profiles pages read that file for the Mix chip, and only Retirement reads these.
+// The Simulation card's tile tips and the stability words, apart from simulation.ts, which the
+// Mix chip reads. Retirement and the Strategy Guide read these.
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "@/lib/constants";
 import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/percent";
@@ -22,12 +22,13 @@ export const STABILITY_VIEW_SUBTITLE = {
 export const STABILITY_FLOOR_POINTS =
   SIMULATION_SPENDING_STABILITY_THRESHOLD * 100;
 
-/** The Lifetime Stability card's tips: the bar, then what each ring measures. */
+/** The Lifetime Stability card's tips, also the Strategy Guide's closing box: the bar, then
+ *  what each ring measures. */
 export const LIFETIME_STABILITY_TIPS = [
   `% of simulated futures where NO retirement year fell below ${STABILITY_FLOOR} of its baseline — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Stability chart for each year.`,
   "\"vs strategy\": each year's withdrawal against the strategy's own target for that year. A year falls short only when the money does, so it tracks Portfolio Survival.",
   `"vs budget": the spending each year delivered against your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
-  "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
+  `Fixed follows your Retirement budget, so its rings stay close unless Social Security covers most of it. Forgo, Guardrails and Spending Decline can spend less than it by design. Balance-based strategies (RMD-Based from the RMD age, Constant %, Endowment, Vanguard, VPW) follow the balance. For them, "vs budget" shows how often every year reaches ${STABILITY_FLOOR} of your Retirement budget.`,
 ] as const;
 
 /** The strategy comparison's stability columns' help, by view. */

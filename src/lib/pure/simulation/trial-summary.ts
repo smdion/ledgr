@@ -190,9 +190,9 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
       ? percentile(shortfallAmountsAmongAffected, 50)
       : 0;
 
-  // Spending stability: % of trials where withdrawals met ≥75% of initial (inflation-adjusted)
+  // "vs strategy": the share of trials whose every year drew ≥75% of the strategy's own target
   const spendingStabilityRate = safeDivide(spendingStableCount, numTrials, 0);
-  // Budget stability: same metric but against user's retirement budget
+  // "vs budget": the share whose every year delivered ≥75% of the Retirement budget
   const budgetStabilityRate = safeDivide(budgetStableCount, numTrials, 0);
 
   // Terminal balance stats

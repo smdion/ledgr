@@ -68,7 +68,7 @@ type StrategyGuide = {
   weaknesses: readonly string[];
   /** Who this strategy is best for. */
   bestFor: string;
-  /** What to expect from the Stability metric for this strategy. */
+  /** What moves this strategy's Lifetime Stability rings ("vs strategy", "vs budget"). */
   stabilityNote: string;
 };
 
@@ -114,7 +114,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       strengths: [
         "Predictable, stable income — you know exactly what to expect each year",
         "Simple to understand and implement",
-        "Spending stability tracks success rate (if the portfolio survives, income is maintained)",
       ],
       weaknesses: [
         "No feedback loop — spending ignores portfolio performance entirely",
@@ -124,7 +123,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who prioritize income certainty and set a Retirement budget that is a conservative share of the balance.",
       stabilityNote:
-        "Stability ≈ success rate. If the portfolio survives, spending is always maintained.",
+        'Spending stays on your Retirement budget while the money lasts. Once it runs out, a year counts against "vs budget" unless Social Security covers {stabilityFloor} of the budget.',
     },
   },
 
@@ -152,7 +151,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want slightly higher initial spending with a modest safety valve.",
       stabilityNote:
-        "Stability < success rate because skipped inflation years erode real spending. ~9+ cumulative loss years can push spending below the {stabilityFloor} threshold.",
+        'Each skipped raise keeps spending below your Retirement budget, until any later budget change by year. After enough of them, a year can fall below {stabilityFloor} of it and count against "vs budget".',
     },
   },
 
@@ -212,7 +211,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees comfortable with variable income who want a rules-based, self-correcting approach.",
       stabilityNote:
-        "Pre-RMD years track inflation closely. Post-RMD spending varies with portfolio performance, which reduces stability in volatile trials.",
+        'From each person\'s RMD age, their share of spending follows their balance, not your Retirement budget. A year below {stabilityFloor} of the budget counts against "vs budget".',
     },
   },
 
@@ -305,7 +304,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who prioritize portfolio survival and accept variable income for safety.",
       stabilityNote:
-        "Lower stability than Fixed/Forgo, even in trials where the portfolio lasts. The guardrail cuts and inflation skips erode real spending over time — the strategy sacrifices income stability for portfolio preservation.",
+        'The target includes every guardrail cut and skipped raise, so a cut doesn\'t lower "vs strategy". Enough cuts can take a year below {stabilityFloor} of your Retirement budget, which counts against "vs budget".',
     },
   },
 
@@ -341,13 +340,12 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       ],
       weaknesses: [
         "No market feedback — spending follows a predetermined schedule regardless of portfolio performance",
-        "Spending stability will always read 0% because the intentional decline eventually crosses the {stabilityFloor} threshold (~14 years)",
         "May under-spend in later years when healthcare costs actually increase",
       ],
       bestFor:
         "Retirees who want higher early spending and expect to naturally slow down.",
       stabilityNote:
-        "Always 0% stability — by design. The {annualDeclineRate} annual real decline means spending crosses below {stabilityFloor} of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
+        'The target includes the yearly decline, so it doesn\'t lower "vs strategy". With the default {annualDeclineRate} decline, a Spending raise that follows inflation and no budget changes, year 16 falls below {stabilityFloor} of your Retirement budget. A Projection that reaches that year reads 0% "vs budget", by design.',
     },
   },
 
@@ -410,12 +408,12 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       weaknesses: [
         "Income is volatile — a 30% portfolio drop means a ~30% spending cut",
         "The nominal floor erodes in real terms over time",
-        "Spending stability is inherently low because income tracks portfolio volatility",
+        "Spending follows the balance, so a weak market can leave it short of your Retirement budget",
       ],
       bestFor:
         "Retirees with guaranteed income (SS, pensions) covering essentials, using portfolio for variable discretionary spending.",
       stabilityNote:
-        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance. So over a 40-year horizon, nearly every scenario has a year where spending dips below {stabilityFloor} of the inflation-adjusted baseline.",
+        'Spending follows the balance, not your Retirement budget. A year below {stabilityFloor} of the budget counts against "vs budget".',
     },
   },
 
@@ -492,12 +490,12 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       weaknesses: [
         "Slower to recover after market downturns (averaging lags behind recovery)",
         "Slower to benefit from market gains for the same reason",
-        "Still has low spending stability because income ultimately tracks portfolio performance",
+        "Spending still follows the balance, so a long downturn can leave it short of your Retirement budget",
       ],
       bestFor:
         "Retirees who want portfolio-linked spending but with less year-to-year income volatility.",
       stabilityNote:
-        "Slightly higher stability than Constant % due to smoothing, but still low (3–5%). The rolling average dampens short-term swings but can't prevent long-term portfolio-driven spending changes.",
+        'Spending follows the average balance, not your Retirement budget. Averaging slows both cuts and recoveries, so "vs budget" isn\'t always higher than with Constant Percentage.',
     },
   },
 
@@ -567,7 +565,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year ({basePercent} by default). The withdrawal can rise at most the Ceiling over last year's spending ({ceilingPercent} by default), and fall at most the Floor ({floorPercent} by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them. At 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
       strengths: [
         "Excellent downside protection — real spending can fall each year only by the Floor ({floorPercent} by default), not 30%+",
-        "With the defaults, a tighter floor than ceiling favors stability",
+        "With the defaults, a tighter floor than ceiling favors steady spending",
         "Based on Vanguard research (2012), well-tested methodology",
         "Spending moves with the balance within the ceiling and floor, so withdrawals shrink as the portfolio falls",
       ],
@@ -579,7 +577,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want portfolio-linked spending with strong short-term income stability.",
       stabilityNote:
-        "Low stability (3–5%) despite smooth year-to-year changes. The metric measures against an inflation-adjusted baseline over the full retirement, and even small compounding cuts accumulate over 40 years.",
+        'Spending follows the balance, not your Retirement budget. The Floor limits each year\'s cut after inflation, but cuts add up over a long weak market. They can take a year below {stabilityFloor} of the budget, which counts against "vs budget".',
     },
   },
 
@@ -654,7 +652,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want to spend their savings fully, with Social Security or pensions as the floor.",
       stabilityNote:
-        "Low stability is expected — spending tracks the balance, and the percentage itself rises with age.",
+        'Spending follows the balance and age, not your Retirement budget. A year below {stabilityFloor} of the budget counts against "vs budget".',
     },
   },
 } as const satisfies Record<string, WithdrawalStrategyConfig>;
