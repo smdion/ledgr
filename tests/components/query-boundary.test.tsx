@@ -30,6 +30,7 @@ import {
   LoadingCard,
 } from "@/components/dashboard/utils";
 import { Card } from "@/components/ui/card";
+import { HELD_HEIGHT_PX } from "@/components/ui/held-heights";
 
 afterEach(() => {
   cleanup();
@@ -282,24 +283,29 @@ describe("QueryBoundary", () => {
   it("a card holds its CardBoundary's height while it loads or fails, and not once loaded", () => {
     const card = (child: ReactNode) =>
       render(
-        <CardBoundary title="Net Worth" h={445}>
+        <CardBoundary title="Net Worth" held="dashboardTopRow">
           {child}
         </CardBoundary>,
       ).container;
+    const px = `${HELD_HEIGHT_PX.dashboardTopRow}px`;
     const held = (el: HTMLElement) => [
       (el.firstChild as HTMLElement).style.getPropertyValue("--card-h"),
       el.querySelectorAll(".min-h-\\(--card-h\\)").length,
     ];
-    expect(held(card(<LoadingCard title="Net Worth" />))).toEqual(["445px", 1]);
+    expect(held(card(<LoadingCard title="Net Worth" />))).toEqual([px, 1]);
     cleanup();
     const failed = loading({ error: new Error("x"), isLoading: false });
     expect(
       held(card(<CardQueryBoundary title="Net Worth" query={failed} />)),
-    ).toEqual(["445px", 1]);
+    ).toEqual([px, 1]);
     cleanup();
-    expect(held(card(<Card title="Net Worth">$1</Card>))).toEqual(["445px", 0]);
+    const loaded = card(<Card title="Net Worth">$1</Card>);
+    expect(held(loaded)).toEqual([px, 0]);
+    // The marker page-vitals reads the loaded height through.
+    const marker = loaded.firstChild as HTMLElement;
+    expect(marker.getAttribute("data-held")).toBe("dashboardTopRow");
     cleanup();
-    // Without `h`, nothing is wrapped or held.
+    // Without `held`, nothing is wrapped or held.
     const { container } = render(
       <CardBoundary title="Net Worth">
         <LoadingCard title="Net Worth" />

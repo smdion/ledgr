@@ -7,6 +7,11 @@ import {
   QueryBoundary,
   type QueryBoundaryProps,
 } from "@/components/ui/query-boundary";
+import {
+  HELD_HEIGHT_PX,
+  heldMarker,
+  type HeldPart,
+} from "@/components/ui/held-heights";
 
 export { queryPending } from "@/components/ui/query-boundary";
 
@@ -69,14 +74,14 @@ function ErrorCard({ title, message }: { title: string; message: string }) {
 }
 
 /** Wrap a card/section in an error boundary with a fallback error card.
- *  `h`: the height (px) the card holds while it loads or fails. */
+ *  `held`: the part whose loaded height the card holds while it loads or fails. */
 export function CardBoundary({
   title,
-  h,
+  held,
   children,
 }: {
   title: string;
-  h?: number;
+  held?: HeldPart;
   children: ReactNode;
 }) {
   return (
@@ -85,8 +90,12 @@ export function CardBoundary({
         <ErrorCard title={title} message="This card encountered an error" />
       }
     >
-      {h ? (
-        <div className="contents" style={{ "--card-h": `${h}px` }}>
+      {held ? (
+        <div
+          className="contents"
+          style={{ "--card-h": `${HELD_HEIGHT_PX[held]}px` }}
+          {...heldMarker(held)}
+        >
           {children}
         </div>
       ) : (
