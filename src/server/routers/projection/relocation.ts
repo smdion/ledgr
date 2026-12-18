@@ -17,7 +17,6 @@ import { firstRow } from "@/lib/utils/first-row";
 import { listRelocationScenarios } from "@/server/data/relocation-scenarios";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRelocationFiProjection } from "@/server/services/projection/relocation-projection";
-import { loadFiSpendingMode } from "@/server/services/net-worth/fi-spending";
 import { relocationAnalysisProcedures } from "./relocation-analysis";
 
 export const relocationProjectionRouter = createTRPCRouter({
@@ -29,9 +28,7 @@ export const relocationProjectionRouter = createTRPCRouter({
    */
   computeRelocationFiProjection: protectedProcedure
     .input(relocationQuerySchema)
-    .query(async ({ ctx, input }) =>
-      computeRelocationFiProjection(ctx, input, await loadFiSpendingMode(ctx)),
-    ),
+    .query(({ ctx, input }) => computeRelocationFiProjection(ctx, input)),
 
   relocationScenarios: createTRPCRouter({
     /** Saved comparisons, newest first; params null for one it can't read. */

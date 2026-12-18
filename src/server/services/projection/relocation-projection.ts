@@ -12,7 +12,7 @@ import {
   setupNotes,
 } from "@/server/services/projection/projection-run";
 import { relocationFiTargets } from "@/lib/pure/net-worth/fi-target";
-import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import { activeFiSpendingMode } from "@/lib/pure/net-worth/fi-basis";
 import { fiSpendingFromPayload } from "@/server/services/net-worth/fi-spending";
 import {
   precomputePurchases,
@@ -47,7 +47,6 @@ export async function computeRelocationFiProjection(
     largePurchases: RelocationInput["largePurchases"];
     moveYear: number | null;
   },
-  fiSpendingMode: FiSpendingMode,
 ) {
   // Each scenario runs on its own Contribution Profile (null: the active one) and
   // the shared Salary Profile; its payload reads the ids its data was read under.
@@ -101,8 +100,7 @@ export async function computeRelocationFiProjection(
   const currentAnnualExpenses = currentPayload.accumulationExpenses;
   const relocationAnnualExpenses = relocPayload.accumulationExpenses;
 
-  // The client-override slot of `buildDecumulationDefaults`: with no routing, order or splits
-  // keys, each scenario reads the household's stored `retirement_settings`.
+  // No routing, order or splits keys: each scenario reads the stored `retirement_settings`.
   const clientDecumulationDefaults = {
     withdrawalTaxPreference: {},
   };
@@ -231,6 +229,8 @@ export async function computeRelocationFiProjection(
   // Both arms from one function and the current arm's payload, so the added nest egg compares like figures.
   const relocationSpending =
     relocationAnnualExpenses + steadyStateMonthly(purchasePrecomp) * 12;
+  const { allAppSettings, retProfiles: profiles } = currentData;
+  const fiSpendingMode = activeFiSpendingMode(allAppSettings, profiles);
   const { relocation: relocationFiTarget, current: currentFiTarget } =
     relocationFiTargets(
       { current: currentAnnualExpenses, relocation: relocationSpending },

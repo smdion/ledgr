@@ -17,7 +17,6 @@ import { asc } from "drizzle-orm";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import * as schema from "@/lib/db/schema";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
-import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
 import {
   contributionPay,
   getTotalCompensation,
@@ -50,7 +49,7 @@ import {
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
-import { loadProfileFiRate } from "@/server/data/profile-fi-rate";
+import { loadFiChoice } from "@/server/services/net-worth/fi-basis";
 import {
   activeProfileRows,
   householdPersonValues,
@@ -75,7 +74,6 @@ export const zRelocationAnalysisInput = relocationQuerySchema.extend({
 export async function computeRelocationAnalysis(
   ctx: { db: Db; scope: RequestScope },
   input: z.output<typeof zRelocationAnalysisInput>,
-  fiSpending: FiSpending,
 ) {
   const [
     people,
@@ -118,6 +116,7 @@ export async function computeRelocationAnalysis(
   if (!settings || allBudgetProfiles.length === 0)
     return { result: null, budgetInfo: null };
   const growthModel = await loadGrowthModel(ctx.db, settings.profileId);
+  const fi = await loadFiChoice(ctx.db, ctx.scope.asOf, appSettingsRows);
 
   // Each profile's column totals, linked lines resolved under a scenario's Contribution Profile
   // (none named: the active one) and the request's Salary Profile; each scenario reads its own.
@@ -309,11 +308,11 @@ export async function computeRelocationAnalysis(
     relocationCombinedSalary: relocContributionData.combinedSalary,
     currentSalaryGrowthRate: raise.rate,
     relocationSalaryGrowthRate: raise.rate,
-    withdrawalRate: await loadProfileFiRate(ctx.db, settings.profileId),
+    withdrawalRate: fi.fiRate,
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: growth.rate,
     asOfDate: referenceDate,
-    fiSpending,
+    fiSpending: fi.spending,
   });
   const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;
   result.reasons.push(...typed.reasons, ...adjusted.reasons);

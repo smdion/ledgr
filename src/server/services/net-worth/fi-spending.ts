@@ -3,11 +3,8 @@
  * and, for its Retirement budget, the budget and Social Security a projection
  * payload reads, so a target and its projection spend the same budget.
  */
-import { asc } from "drizzle-orm";
-import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
-import { activeFiSpendingMode } from "@/lib/pure/net-worth/fi-basis";
 import {
   TODAYS_BUDGET_SPENDING,
   retirementBudgetSpending,
@@ -16,20 +13,6 @@ import {
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
-
-/** The active Retirement Profile's "FI target spending" choice. */
-export async function loadFiSpendingMode(ctx: {
-  db: Db;
-}): Promise<FiSpendingMode> {
-  const [appSettings, profiles] = await Promise.all([
-    ctx.db.select().from(schema.appSettings),
-    ctx.db
-      .select()
-      .from(schema.retirementProfiles)
-      .orderBy(asc(schema.retirementProfiles.id)),
-  ]);
-  return activeFiSpendingMode(appSettings, profiles);
-}
 
 /** The choice's figures from a payload built for the active Retirement
  *  Profile. With no payload (no primary person, or no settings for the
@@ -59,12 +42,4 @@ export async function fiSpendingOf(
   const data = await fetchRetirementData(db);
   const payload = await buildEnginePayload(db, data, { asOf });
   return fiSpendingFromPayload(mode, payload);
-}
-
-/** The active choice's figures, read once for a reader outside the FI basis. */
-export async function loadFiSpending(ctx: {
-  db: Db;
-  scope: { asOf: Date };
-}): Promise<FiSpending> {
-  return fiSpendingOf(ctx.db, ctx.scope.asOf, await loadFiSpendingMode(ctx));
 }
