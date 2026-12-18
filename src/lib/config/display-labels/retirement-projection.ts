@@ -9,6 +9,7 @@ import {
 } from "@/lib/constants";
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
+import { NO_RAISE_WORDS, type BudgetUse } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
@@ -134,8 +135,8 @@ export const RAISE_RATE_NOT_SET = "Not set";
 export const SOCIAL_SECURITY_NOT_SET = "Not set";
 
 /** The plan's two growth rates by name. Inflation grows prices, tax brackets and Social
- *  Security; the spending raise grows a raise strategy's retirement spending in dollars,
- *  in place of inflation, and in the Simulation it moves with each year's inflation draw. */
+ *  Security; the spending raise grows the Retirement budget, and a raise strategy's retirement
+ *  spending, in dollars in place of inflation; in the Simulation it moves with each year's draw. */
 export const RAISE_WORDS = {
   salary: "Salary raise",
   spending: "Spending raise",
@@ -144,9 +145,21 @@ export const RAISE_WORDS = {
   movesWithInflation: "moves with inflation",
 } as const;
 
-/** The spending raise's help: what it grows and how it meets inflation, with the plan's rate. */
-export const spendingRaiseHelp = (inflation: number) =>
-  `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation.`;
+/** What the spending raise grows under every strategy. */
+const RAISE_GROWS_BUDGET = `Under every strategy it grows the Retirement budget that "vs budget" measures against.`;
+
+/** The spending raise's help for the running strategy: how its spending meets inflation by the
+ *  raise, with the plan's rate, or how it grows spending instead; then the budget it grows. */
+export const spendingRaiseHelp = (
+  inflation: number,
+  strategyLabel: string,
+  use: BudgetUse,
+) =>
+  `${
+    use === "year_one_and_later"
+      ? `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation.`
+      : `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. Roth conversion sizing still grows your need by it.`
+  } ${RAISE_GROWS_BUDGET}`;
 
 /** The spending raise setting's value: "Follow inflation", or the raise a year in dollars. */
 export const raiseSettingText = (raise: number | null) =>

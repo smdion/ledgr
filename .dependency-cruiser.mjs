@@ -100,7 +100,6 @@ const VERDICT_MODULES = [
   "src/lib/pure/retirement/nest-egg-reading.ts",
   "src/lib/pure/retirement/plan-outcome.ts",
   "src/lib/pure/retirement/plan-verdict-reading.ts",
-  "src/lib/pure/simulation/strategy-stability-gap.ts",
   "src/lib/pure/simulation/success-rate.ts",
 ];
 // A moved module must move here too, or the rule would stop covering it.

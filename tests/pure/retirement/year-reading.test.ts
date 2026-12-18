@@ -142,11 +142,16 @@ describe("yearReadingsOf", () => {
       yourRate: null,
       simMedian: null,
     });
-    // A strategy with no spending raise has no raise row in retirement.
+    // A balance-sized strategy still shows the raise (it grows the Retirement budget), but no
+    // median: its trials draw no spending raise.
     const noRaise = readingsOf([row], {
       withdrawalStrategy: "constant_percentage",
     });
-    expect(noRaise(row, view(band)).rates).toHaveLength(2);
+    expect(noRaise(row, view(band)).rates[2]).toEqual({
+      key: "spendingRaise",
+      yourRate: 0.02,
+      simMedian: null,
+    });
   });
 
   it("flows are in the caller's dollars and mark the first Social Security and RMD years", () => {

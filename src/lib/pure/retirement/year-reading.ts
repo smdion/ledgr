@@ -152,19 +152,18 @@ export function yearReadingsOf(plan: {
             simMedian: null,
           },
         ]
-      : usesRaise
-        ? [
-            {
-              key: "spendingRaise",
-              yourRate: spendingRaise,
-              // Following inflation, the raise is the inflation draw: no second median.
-              simMedian:
-                spendingRaise === null
-                  ? null
-                  : (drawn?.inflation?.raise?.p50 ?? null),
-            },
-          ]
-        : [];
+      : [
+          {
+            // Every strategy's Retirement budget grows by it; trials draw it for a raise strategy.
+            key: "spendingRaise",
+            yourRate: spendingRaise,
+            // Following inflation, the raise is the inflation draw: no second median.
+            simMedian:
+              spendingRaise === null || !usesRaise
+                ? null
+                : (drawn?.inflation?.raise?.p50 ?? null),
+          },
+        ];
     return {
       ...plan.planYearOf(year),
       retired,

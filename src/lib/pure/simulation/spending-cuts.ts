@@ -5,7 +5,7 @@ import { yearRatio } from "./stability-reading";
 /** The runs that cut deepest are this fraction of all runs: 1 in WORST_RUNS_ONE_IN. */
 const WORST_RUNS_ONE_IN = 10;
 
-/** A run's deepest cut: 1 less its lowest yearly ratio of the strategy's spending to the
+/** A run's deepest cut: 1 less its lowest yearly ratio of the spending delivered to the
  *  Retirement budget, as a share of the budget; 0 when spending never fell below. An unfunded
  *  year reads a ratio of 0, as the plan judge fails it (`yearRatio`). */
 export function deepestCut(

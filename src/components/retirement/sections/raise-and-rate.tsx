@@ -13,7 +13,6 @@ import {
   RAISE_WORDS,
   spendingRaiseHelp,
 } from "@/lib/config/display-labels/retirement-projection";
-import { NO_RAISE_WORDS } from "@/lib/config/display-labels/strategy-spending";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
@@ -41,11 +40,11 @@ export function RaiseAndRateSection({
         <span className="text-muted">
           {RAISE_WORDS.spending}
           <HelpTip
-            text={`${
-              use === "year_one_and_later"
-                ? spendingRaiseHelp(Number(settings.annualInflation))
-                : `${meta.label}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. Roth conversion sizing still grows your need by it.`
-            } Under every strategy it grows the Retirement budget that "vs budget" measures against.`}
+            text={spendingRaiseHelp(
+              Number(settings.annualInflation),
+              meta.label,
+              use,
+            )}
           />
         </span>
         <div className="font-medium">

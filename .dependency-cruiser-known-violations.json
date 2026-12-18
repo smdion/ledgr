@@ -56,11 +56,6 @@
   },
   {
     "rule": "headlines-come-from-readings",
-    "from": "src/components/retirement-projection/projection-hero-kpis.tsx",
-    "to": "src/lib/pure/simulation/strategy-stability-gap.ts"
-  },
-  {
-    "rule": "headlines-come-from-readings",
     "from": "src/components/retirement-projection/report/report-root.tsx",
     "to": "src/lib/pure/advice/report/index.ts"
   },

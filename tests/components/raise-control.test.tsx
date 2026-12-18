@@ -57,7 +57,7 @@ describe("the Simulation's spending raise", () => {
     inflationRate: 0.035,
     spendingRaiseRate: 0.02,
   };
-  it("is the raise, null when it equals inflation, absent off a raise strategy", () => {
+  it("is the raise, null when it equals inflation, for every strategy", () => {
     expect(simulationSpendingRaise(inputs)).toBe(0.02);
     expect(
       simulationSpendingRaise({
@@ -70,7 +70,7 @@ describe("the Simulation's spending raise", () => {
         ...inputs,
         withdrawalStrategy: "constant_percentage",
       }),
-    ).toBeUndefined();
+    ).toBe(0.02);
   });
 
   it("names inflation's middle range of yearly draws", () => {

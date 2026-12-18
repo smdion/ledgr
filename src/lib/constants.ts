@@ -162,11 +162,6 @@ export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
  *  the strategy's own target ("vs strategy"), the Retirement budget ("vs budget"). */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
-/** Alert when Lifetime Income Stability's "vs strategy" rate trails Portfolio Survival by
- *  more than this: that many trials last, yet cut a year's withdrawal below 75% of the
- *  strategy's own target. */
-export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
-
 /** The Simulation's default inflation spread around the plan's own rates, for every glide
  *  path, and the figure the methodology states. A household's saved spread replaces it;
  *  no glide path's stored spread is read. */

@@ -13,12 +13,11 @@ import { simulationRateTone } from "@/lib/config/simulation-bar";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { usePlanVerdict } from "./use-plan-verdict";
 import { useNestEgg } from "./use-nest-egg";
-import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
+import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard, KpiSkeleton } from "./kpi-card";
 import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
-import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import { fixedReturnLabel } from "./simulation-line-view";
 
@@ -127,8 +126,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   if (!simulation && simulationLoading) return <KpiSkeleton />;
 
   if (simulation) {
-    const strategyGap = strategyStabilityGap(simulation);
-    const strategyGapUrgent = strategyGap.alert;
     // The main view words the reading's Simulation half (none until it holds the run); Coast
     // FIRE and Rate-Seeded show their own run's rate, not a plan verdict.
     const failureAge = simulation.distributions.failureAge;
@@ -165,22 +162,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             '"vs Strategy": compares against the strategy\'s own target for each year. Measures self-consistency.',
             '"vs Budget": compares against your stated Retirement budget. Measures whether your actual needs are met.',
             "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
-            ...(strategyGapUrgent
-              ? [
-                  `⚠ Your money survives in ${successPercentPoints(simulation.successRate)} out of 100 simulated futures, but only ${successPercentPoints(simulation.spendingStabilityRate)} out of 100 stick to your strategy's own year-by-year target the whole way through. So in ${strategyGap.sharePoints} out of 100 simulated futures, the money lasts, yet at least one year's withdrawal falls more than 25% below that target. Open the Yearly Income Stability chart to see which years.`,
-                ]
-              : []),
           ]}
         >
           <div className="flex flex-1 items-center justify-center gap-4">
             <div className="flex flex-col items-center gap-1">
               {stabilityRing(simulation.spendingStabilityRate)}
-              <div
-                className={`text-micro flex items-center gap-0.5 ${strategyGapUrgent ? "font-medium text-red-500" : "text-faint"}`}
-              >
-                {strategyGapUrgent && <span>⚠</span>}
-                vs strategy
-              </div>
+              <div className="text-micro text-faint">vs strategy</div>
             </div>
             <div className="flex flex-col items-center gap-1">
               {stabilityRing(simulation.budgetStabilityRate)}

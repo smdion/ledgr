@@ -24,11 +24,6 @@ export function ReportRiskAnalysisSection({
       <p className="mb-3 text-sm leading-relaxed">
         {narrative.worstCaseNarrative}
       </p>
-      {narrative.spendingStabilityNarrative && (
-        <p className="mb-3 text-sm leading-relaxed">
-          {narrative.spendingStabilityNarrative}
-        </p>
-      )}
       <div className="mb-1">
         <ReportRiskBandChart points={bandPoints} />
       </div>

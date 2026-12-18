@@ -4,6 +4,7 @@ import {
   spendingRaiseHelp,
   spendingRaiseText,
 } from "@/lib/config/display-labels/retirement-projection";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { AssumptionRow } from "./assumption-row";
 
 type RaiseInputs = {
@@ -12,16 +13,10 @@ type RaiseInputs = {
   spendingRaiseRate: number;
 };
 
-/** The Simulation's spending raise as its screens show it: undefined when the strategy grows no
- *  spending by a raise; null when it follows inflation (the run reports a blank raise as the
- *  inflation rate, and a raise equal to it grows spending the same way). */
-export function simulationSpendingRaise(
-  inputs: RaiseInputs,
-): number | null | undefined {
-  const { laterYears } = runningStrategyConfig(
-    inputs.withdrawalStrategy,
-  ).spendingRule;
-  if (laterYears !== "raise") return undefined;
+/** The Simulation's spending raise as its screens show it, for every strategy (it grows the
+ *  Retirement budget): null when it follows inflation (the run reports a blank raise as the
+ *  inflation rate, and a raise equal to it grows the same way). */
+export function simulationSpendingRaise(inputs: RaiseInputs): number | null {
   return inputs.spendingRaiseRate === inputs.inflationRate
     ? null
     : inputs.spendingRaiseRate;
@@ -39,13 +34,19 @@ export function SpendingRaiseRow({
 }: {
   inputs: RaiseInputs & { inflationRisk: { stdDev: number } };
 }) {
-  const raise = simulationSpendingRaise(inputs);
-  if (raise === undefined) return null;
+  const strategy = runningStrategyConfig(inputs.withdrawalStrategy);
   return (
     <AssumptionRow
       label={RAISE_WORDS.spending}
-      value={spendingRaiseText(raise, simulationSpread(inputs))}
-      tip={spendingRaiseHelp(inputs.inflationRate)}
+      value={spendingRaiseText(
+        simulationSpendingRaise(inputs),
+        simulationSpread(inputs),
+      )}
+      tip={spendingRaiseHelp(
+        inputs.inflationRate,
+        strategy.label,
+        retirementBudgetUse(strategy.spendingRule),
+      )}
     />
   );
 }

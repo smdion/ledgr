@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 331,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 318,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 310,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -232,7 +232,7 @@
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 291,
     "src/lib/config/withdrawal-strategies.ts": 723,
-    "src/lib/constants.ts": 344,
+    "src/lib/constants.ts": 339,
     "src/lib/db/backup/backup-transforms.ts": 976,
     "src/lib/db/backup/version-logic.ts": 513,
     "src/lib/db/migrate/reference-reconcile-core.ts": 723,
@@ -742,7 +742,7 @@
       "ProjectionChart": 624
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 307
+      "ProjectionHeroKpis": 295
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 250

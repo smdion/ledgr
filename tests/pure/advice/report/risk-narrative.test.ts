@@ -128,26 +128,6 @@ describe("buildRiskNarrative", () => {
     expect(r.worstCaseNarrative).toMatch(/not projected to run out/i);
   });
 
-  it("notes trials that last yet cut deeply when the hero's alert does, never as a verdict", () => {
-    const failuresOnly = buildRiskNarrative(
-      mcResult({ successRate: 0.95, spendingStabilityRate: 0.95 }),
-    );
-    expect(failuresOnly.spendingStabilityNarrative).toBeUndefined();
-
-    const lastButCut = buildRiskNarrative(
-      mcResult({ successRate: 0.97, spendingStabilityRate: 0.8 }),
-    );
-    expect(lastButCut.spendingStabilityNarrative).toMatch(
-      /In 17% of trials your money lasts/,
-    );
-
-    // The gap is the difference of the whole points the report shows (85% - 70%).
-    const shown = buildRiskNarrative(
-      mcResult({ successRate: 0.857, spendingStabilityRate: 0.7 }),
-    );
-    expect(shown.spendingStabilityNarrative).toMatch(/In 15% of trials/);
-  });
-
   it("never prints a rate below the bar as the bar", () => {
     const r = buildRiskNarrative(mcResult({ successRate: 0.898 }));
     expect(r.successRateNarrative).toMatch(/only 89% of those trials/);

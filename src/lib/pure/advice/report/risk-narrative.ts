@@ -2,7 +2,6 @@
  *  static, print-safe SVG (no chart library at print time). */
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import {
   formatCurrency,
   formatPercent,
@@ -12,8 +11,6 @@ import {
 export interface RiskNarrative {
   successRateNarrative: string;
   worstCaseNarrative: string;
-  /** Present when the hero's alert is: many trials last yet cut a year deeply (strategyStabilityGap). */
-  spendingStabilityNarrative?: string;
 }
 
 export function buildRiskNarrative(mcResult: MonteCarloResult): RiskNarrative {
@@ -37,16 +34,7 @@ export function buildRiskNarrative(mcResult: MonteCarloResult): RiskNarrative {
     worstCaseNarrative = `Even in the worst 5% of market conditions this report tested, your retirement money was not projected to run out — ending with roughly ${p5Balance} (today's dollars) at the end of the projection in that scenario.`;
   }
 
-  const gap = strategyStabilityGap(mcResult);
-  const spendingStabilityNarrative = gap.alert
-    ? `In ${formatPercent(gap.sharePoints / 100)} of trials your money lasts, yet at least one year's withdrawal falls more than 25% below your strategy's own target for that year. Those trials count as successes, so this is worth knowing on its own.`
-    : undefined;
-
-  return {
-    successRateNarrative,
-    worstCaseNarrative,
-    spendingStabilityNarrative,
-  };
+  return { successRateNarrative, worstCaseNarrative };
 }
 
 export interface RiskBandPoint {
