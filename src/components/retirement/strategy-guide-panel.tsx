@@ -6,7 +6,10 @@ import {
   WITHDRAWAL_STRATEGY_CONFIG,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
-import { strategyGuideText } from "@/lib/config/strategy-guide-text";
+import {
+  STABILITY_FLOOR,
+  strategyGuideText,
+} from "@/lib/config/strategy-guide-text";
 
 // ---------------------------------------------------------------------------
 // Exported components — generic renderers that read the config shape
@@ -140,9 +143,9 @@ function StrategyGuidePanel({
         </p>
         <p>
           Stability measures the % of simulated scenarios where your spending
-          never drops below 75% of your initial plan (adjusted for inflation) in
-          any single year. It requires <em>every</em> year to pass — one bad
-          year fails the entire scenario.
+          never drops below {STABILITY_FLOOR} of your initial plan (adjusted for
+          inflation) in any single year. It requires <em>every</em> year to pass
+          — one bad year fails the entire scenario.
         </p>
         <p className="mt-1.5">
           This makes it inherently strict over long retirements. Budget-based

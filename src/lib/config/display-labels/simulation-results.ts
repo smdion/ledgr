@@ -1,6 +1,7 @@
 // The Simulation card's tile tips and the Yearly Stability words, apart from simulation.ts:
 // the Budget and Profiles pages read that file for the Mix chip, and only Retirement reads these.
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "@/lib/constants";
+import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/percent";
 import { RAISE_WORDS, spendingRaiseText } from "./retirement-projection";
 
@@ -17,12 +18,13 @@ export const STABILITY_VIEW_SUBTITLE = {
   budget: "Spending as % of Retirement budget",
 } as const;
 
-/** The stability bar, worded from the config threshold. */
-const floor = formatPercent(SIMULATION_SPENDING_STABILITY_THRESHOLD);
+/** The stability floor in points of 100, as the chart's axis counts. */
+export const STABILITY_FLOOR_POINTS =
+  SIMULATION_SPENDING_STABILITY_THRESHOLD * 100;
 
 /** The Lifetime Stability card's tips: the bar, then what each ring measures. */
 export const LIFETIME_STABILITY_TIPS = [
-  `% of simulated futures where NO retirement year fell below ${floor} of its baseline — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Stability chart for each year.`,
+  `% of simulated futures where NO retirement year fell below ${STABILITY_FLOOR} of its baseline — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Stability chart for each year.`,
   "\"vs strategy\": each year's withdrawal against the strategy's own target for that year. A year falls short only when the money does, so it tracks Portfolio Survival.",
   `"vs budget": the spending each year delivered against your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
   "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
@@ -30,6 +32,6 @@ export const LIFETIME_STABILITY_TIPS = [
 
 /** The strategy comparison's stability columns' help, by view. */
 export const STABILITY_TIP = {
-  strategy: `% of scenarios where no retirement year's withdrawal drops below ${floor} of the strategy's own target for that year. A year falls short only when the money does, so it tracks Success.`,
-  budget: `% of scenarios where the spending each year delivered never drops below ${floor} of your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
+  strategy: `% of scenarios where no retirement year's withdrawal drops below ${STABILITY_FLOOR} of the strategy's own target for that year. A year falls short only when the money does, so it tracks Success.`,
+  budget: `% of scenarios where the spending each year delivered never drops below ${STABILITY_FLOOR} of your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
 } as const;

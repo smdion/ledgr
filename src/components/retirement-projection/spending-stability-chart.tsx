@@ -1,7 +1,11 @@
 "use client";
 
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { STABILITY_VIEW_SUBTITLE } from "@/lib/config/display-labels/simulation-results";
+import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
+import {
+  STABILITY_FLOOR_POINTS,
+  STABILITY_VIEW_SUBTITLE,
+} from "@/lib/config/display-labels/simulation-results";
 import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import {
   stabilityReading,
@@ -141,9 +145,7 @@ export function SpendingStabilityChart({
 
       if (band) {
         datum.mc_p50 = pct(band.p50);
-        // % of sims that breached the 75% floor THIS year, visible even when
-        // percentiles stay flat at 100%; answers the KPI warning's "see which
-        // years".
+        // % of sims under the floor THIS year, even where the percentiles stay flat at 100%.
         datum.mc_breach = pct(band.breachRate ?? 0);
 
         // Always include all band keys (0 for unused) so Recharts
@@ -223,10 +225,10 @@ export function SpendingStabilityChart({
           <>
             {" "}
             The orange <strong>Breached floor</strong> line is the % of
-            simulated futures whose spending fell below the 75% Floor THAT year
-            — it can spike even in years where the Confidence Band above looks
-            flat, since a deviation affecting only a small slice of simulations
-            doesn&apos;t move the middle percentiles.
+            simulated futures whose spending fell below the {STABILITY_FLOOR}{" "}
+            Floor THAT year — it can spike even in years where the Confidence
+            Band above looks flat, since a deviation affecting only a small
+            slice of simulations doesn&apos;t move the middle percentiles.
           </>
         )}
       </div>
@@ -284,7 +286,7 @@ export function SpendingStabilityChart({
                     <span className="text-muted">vs {baselineLabel}:</span>
                     <span
                       className={
-                        ratio >= 75
+                        ratio >= STABILITY_FLOOR_POINTS
                           ? "font-medium text-blue-400"
                           : "font-medium text-red-500"
                       }
@@ -337,21 +339,19 @@ export function SpendingStabilityChart({
             wrapperStyle={{ fontSize: CHART_FONT.legend, paddingTop: 8 }}
           />
 
-          {/* 75% stability threshold */}
           <ReferenceLine
             yAxisId="left"
-            y={75}
+            y={STABILITY_FLOOR_POINTS}
             stroke={CHART_COLORS.stabilityFloorLine}
             strokeDasharray="6 3"
             strokeWidth={1.5}
             label={{
-              value: "75% Floor",
+              value: `${STABILITY_FLOOR} Floor`,
               position: "right",
               fill: CHART_COLORS.stabilityFloorLine,
               fontSize: CHART_FONT.tiny,
             }}
           />
-          {/* 100% baseline reference */}
           <ReferenceLine
             yAxisId="left"
             y={100}

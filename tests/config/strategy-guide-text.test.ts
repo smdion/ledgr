@@ -1,6 +1,7 @@
 /**
  * The Strategy Guide names a parameter's default through its field, never as
- * a literal: `{key}` in the config reads as that field's default.
+ * a literal: `{key}` in the config reads as that field's default, and
+ * `{stabilityFloor}` as the Simulation's stability threshold.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -55,6 +56,18 @@ describe("strategyGuideText", () => {
     ["vpw", "the end age (100 by default)"],
   ])("%s reads its default: %s", (key, sentence) => {
     expect(guideStrings(strategyGuideText(key)).join(" ")).toContain(sentence);
+  });
+
+  it.each<[WithdrawalStrategyType, string]>([
+    ["forgo_inflation_after_loss", "below the 75% threshold"],
+    ["spending_decline", "crosses the 75% threshold"],
+    ["spending_decline", "crosses below 75% of"],
+    ["constant_percentage", "dips below 75% of"],
+  ])("%s reads the stability floor: %s", (key, text) => {
+    const raw = guideStrings(WITHDRAWAL_STRATEGY_CONFIG[key].guide).join(" ");
+    expect(raw).toContain("{stabilityFloor}");
+    expect(raw).not.toContain("75%");
+    expect(guideStrings(strategyGuideText(key)).join(" ")).toContain(text);
   });
 
   // Worked from the defaults by hand: a changed default fails here, naming

@@ -748,7 +748,7 @@
       "ReportAssumptionsSummary": 244
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 455
+      "SpendingStabilityChart": 451
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
       "AccumulationRow": 557

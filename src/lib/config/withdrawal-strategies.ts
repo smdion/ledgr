@@ -152,7 +152,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want slightly higher initial spending with a modest safety valve.",
       stabilityNote:
-        "Stability < success rate because skipped inflation years erode real spending. ~9+ cumulative loss years can push spending below the 75% threshold.",
+        "Stability < success rate because skipped inflation years erode real spending. ~9+ cumulative loss years can push spending below the {stabilityFloor} threshold.",
     },
   },
 
@@ -341,13 +341,13 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       ],
       weaknesses: [
         "No market feedback — spending follows a predetermined schedule regardless of portfolio performance",
-        "Spending stability will always read 0% because the intentional decline eventually crosses the 75% threshold (~14 years)",
+        "Spending stability will always read 0% because the intentional decline eventually crosses the {stabilityFloor} threshold (~14 years)",
         "May under-spend in later years when healthcare costs actually increase",
       ],
       bestFor:
         "Retirees who want higher early spending and expect to naturally slow down.",
       stabilityNote:
-        "Always 0% stability — by design. The {annualDeclineRate} annual real decline means spending crosses below 75% of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
+        "Always 0% stability — by design. The {annualDeclineRate} annual real decline means spending crosses below {stabilityFloor} of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
     },
   },
 
@@ -415,7 +415,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees with guaranteed income (SS, pensions) covering essentials, using portfolio for variable discretionary spending.",
       stabilityNote:
-        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance. So over a 40-year horizon, nearly every scenario has a year where spending dips below 75% of the inflation-adjusted baseline.",
+        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance. So over a 40-year horizon, nearly every scenario has a year where spending dips below {stabilityFloor} of the inflation-adjusted baseline.",
     },
   },
 
