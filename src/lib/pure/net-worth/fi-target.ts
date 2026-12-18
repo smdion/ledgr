@@ -95,8 +95,8 @@ export function fiTargetNeed(target: number | null): number {
 }
 
 /** Relocation's two FI targets from each arm's yearly spending, one formula on
- *  both. In Retirement budget mode the relocation arm's budget is the Retirement
- *  budget moved by the arms' spending difference. */
+ *  both. In Retirement budget mode the current arm reads the Retirement budget
+ *  and the relocation arm its own yearly spending, as Today's Budget mode does. */
 export function relocationFiTargets(
   spendingByArm: { current: number; relocation: number },
   spending: FiSpending,
@@ -105,13 +105,7 @@ export function relocationFiTargets(
   const relocationSpending: FiSpending =
     spending.mode === "todays_budget"
       ? spending
-      : {
-          ...spending,
-          retirementBudget:
-            spending.retirementBudget +
-            spendingByArm.relocation -
-            spendingByArm.current,
-        };
+      : { ...spending, retirementBudget: spendingByArm.relocation };
   return {
     current: computeFiTarget(spendingByArm.current, spending, rate),
     relocation: computeFiTarget(

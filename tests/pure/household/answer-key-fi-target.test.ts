@@ -202,40 +202,50 @@ describe("household: Relocation's FI targets by FI-spending mode", () => {
 
   it("household/SP4-RELOC-COVERED [HH-47] Social Security covers the current arm: it counts as 0 in the added nest egg", () => {
     // Retirement budget 30,000, Social Security 40,000: the current arm has no
-    // target. Relocation spends 24,000 more, so its Retirement budget is
-    // 54,000: (54,000 − 40,000) / 0.04 = 350,000, all of it added.
+    // target. The relocation arm spends its own column, 12,000 a month
+    // (144,000): (144,000 − 40,000) / 0.04 = 2,600,000, all of it added.
     const covered = { ...T1, retirementBudget: 30_000 };
     const r = calculateRelocation(
       relocationInput("retirement_budget", covered),
     );
     expect(r.currentFiTarget).toBeNull();
-    near(r.relocationFiTarget, 350_000);
-    near(r.additionalNestEggNeeded, 350_000);
+    near(r.relocationFiTarget, 2_600_000);
+    near(r.additionalNestEggNeeded, 2_600_000);
   });
 
-  it("household/SP4-RELOC-BELOW-ZERO [HH-47] no Social Security and a move that spends the Retirement budget below $0: a 0 target", () => {
-    // Retirement budget 30,000, no Social Security: the current arm is
-    // 30,000 / 0.04 = 750,000. Relocation spends 6,000 a month (72,000), 48,000
-    // less than today's 120,000, so its Retirement budget is 30,000 − 48,000 =
-    // −18,000: nothing to fund, a 0 target. Added: 0 − 750,000 = −750,000.
-    const s = { ...T1, retirementBudget: 30_000, socialSecurity: 0 };
+  it("household/SP5-RELOC-ARM-COVERED [HH-47] Social Security covers the relocation arm: no target, and it counts as 0", () => {
+    // The relocation arm spends 3,000 a month (36,000), below Social Security's
+    // 40,000: no target (not $0). The current arm is (90,000 − 40,000) / 0.04 =
+    // 1,250,000. Added: 0 − 1,250,000 = −1,250,000.
     const r = calculateRelocation({
-      ...relocationInput("retirement_budget", s),
-      relocationMonthlyExpenses: 6_000,
+      ...relocationInput("retirement_budget", T1),
+      relocationMonthlyExpenses: 3_000,
     });
-    near(r.currentFiTarget, 750_000);
-    near(r.relocationFiTarget, 0);
-    near(r.additionalNestEggNeeded, -750_000);
+    near(r.currentFiTarget, 1_250_000);
+    expect(r.relocationFiTarget).toBeNull();
+    near(r.additionalNestEggNeeded, -1_250_000);
   });
 
-  it("household/SP4-RELOC-ARM [HH-47] Retirement budget mode: the relocation arm's budget moves by the move's spending", () => {
-    // Relocation spends 144,000 a year, 24,000 more than today's 120,000, so
-    // its Retirement budget is 90,000 + 24,000 = 114,000:
-    // (114,000 − 40,000) / 0.04 = 1,850,000. The nest egg added is
-    // 1,850,000 − 1,250,000 = 600,000 = 24,000 / 0.04, as in Today's Budget mode.
+  it("household/SP4-RELOC-ARM [HH-47] Retirement budget mode: the relocation arm's budget is its own column's total", () => {
+    // The relocation arm's column is 12,000 a month (144,000):
+    // (144,000 − 40,000) / 0.04 = 2,600,000. The current arm reads the
+    // Retirement budget: 1,250,000. Added: 2,600,000 − 1,250,000 = 1,350,000.
     const r = calculateRelocation(relocationInput("retirement_budget", T1));
-    near(r.relocationFiTarget, 1_850_000);
-    near(r.additionalNestEggNeeded, 600_000);
+    near(r.relocationFiTarget, 2_600_000);
+    near(r.additionalNestEggNeeded, 1_350_000);
+  });
+
+  it("household/SP5-RELOC-SAME [HH-47] Retirement budget mode, the relocation arm spending today's 120,000: the arms still differ", () => {
+    // The relocation arm: (120,000 − 40,000) / 0.04 = 2,000,000. The current
+    // arm reads the Retirement budget (90,000), not today's spending:
+    // 1,250,000. Added: 750,000 = (120,000 − 90,000) / 0.04.
+    const r = calculateRelocation({
+      ...relocationInput("retirement_budget", T1),
+      relocationMonthlyExpenses: 10_000,
+    });
+    near(r.currentFiTarget, 1_250_000);
+    near(r.relocationFiTarget, 2_000_000);
+    near(r.additionalNestEggNeeded, 750_000);
   });
 
   it("household/SP4-RELOC-BUDGET [HH-47] Today's Budget mode: 3,000,000, the same as Net Worth", () => {

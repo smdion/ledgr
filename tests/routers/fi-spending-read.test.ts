@@ -10,6 +10,8 @@
  * ÷ 4% = $750,000. At $6,000/mo Social Security covers the Retirement
  * budget: no target (decision H1), not $0. The summary also names the
  * spending, with a note where the Retirement budget can't be read as chosen.
+ * Relocation's relocation arm reads its own column, the $33,600 Budget:
+ * ($33,600 − $12,000) ÷ 4%.
  */
 import "./setup-mocks";
 import { describe, it, expect, assert } from "vitest";
@@ -127,15 +129,24 @@ async function readFiTargets(opts: Parameters<typeof seed>[1]) {
   }
 }
 
-/** Every reader's FI target, each expected at `target`. */
+/** Each reader's FI target: Net Worth's and both current arms at `target`,
+ *  both relocation arms at `relocationTarget`. */
 function expectEveryReader(
   read: Awaited<ReturnType<typeof readFiTargets>>,
   target: number | null,
+  relocationTarget = target,
 ) {
-  for (const value of [read.netWorth, ...read.analysis, ...read.projection]) {
-    if (target === null) expect(value).toBeNull();
-    else expect(value).toBeCloseTo(target, 2);
-  }
+  const expectTarget = (
+    value: number | null | undefined,
+    expected: number | null,
+  ) => {
+    if (expected === null) expect(value).toBeNull();
+    else expect(value).toBeCloseTo(expected, 2);
+  };
+  for (const value of [read.netWorth, read.analysis[0], read.projection[0]])
+    expectTarget(value, target);
+  for (const value of [read.analysis[1], read.projection[1]])
+    expectTarget(value, relocationTarget);
 }
 
 describe("the FI target reads the active Retirement Profile's FI target spending", () => {
@@ -152,7 +163,11 @@ describe("the FI target reads the active Retirement Profile's FI target spending
       mode: "retirement_budget",
       ssMonthly: "1000",
     });
-    expectEveryReader(read, (60000 - 12000) / 0.04);
+    expectEveryReader(
+      read,
+      (60000 - 12000) / 0.04,
+      (TODAYS_BUDGET - 12000) / 0.04,
+    );
   });
 
   it("Retirement budget: each person's benefit counts in full (H2)", async () => {
@@ -161,7 +176,11 @@ describe("the FI target reads the active Retirement Profile's FI target spending
       ssMonthly: "1000",
       partnerSsMonthly: "1500",
     });
-    expectEveryReader(read, (60000 - 12000 - 18000) / 0.04);
+    expectEveryReader(
+      read,
+      (60000 - 12000 - 18000) / 0.04,
+      (TODAYS_BUDGET - 12000 - 18000) / 0.04,
+    );
   });
 
   it("Retirement budget: Social Security above it leaves no FI target (H1), not $0", async () => {
