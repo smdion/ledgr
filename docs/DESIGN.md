@@ -18,7 +18,7 @@
 
 - **<!-- AUTO-GEN:pages -->36<!-- /AUTO-GEN --> pages** — Dashboard, Paycheck, Budget, Savings, Portfolio, Performance, Brokerage, Benchmarks, Net Worth, Historical, Mortgage, Liabilities, Assets, Retirement (+ methodology pages), Tax Buckets, Taxes, Milestones, Recommendations, Profiles, Tools (ESPP, Relocation), Settings, Versions and more.
 - **Calculators** in `lib/pure/<area>/` — paycheck, tax, budget, contribution, mortgage, net worth, savings, emergency fund, brokerage goals, Monte Carlo simulation, relocation, Coast FIRE, Social Security, Simple tax mode, the plan judge (`assessPlan`) and more.
-- **The projection engine** — `lib/pure/engine/`, <!-- AUTO-GEN:engineModules -->49<!-- /AUTO-GEN --> modules; map in `engine/ARCHITECTURE.md`.
+- **The projection engine** — `lib/pure/engine/`, <!-- AUTO-GEN:engineModules -->48<!-- /AUTO-GEN --> modules; map in `engine/ARCHITECTURE.md`.
 - **<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary tRPC routers + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers**, <!-- AUTO-GEN:tables -->84<!-- /AUTO-GEN -->+ tables, <!-- AUTO-GEN:migrations -->45<!-- /AUTO-GEN --> migrations (PG + SQLite).
 - **Integrations** — YNAB and Actual Budget (two-way budget sync, cash, assets, savings categories), SimpleFIN (balances, holdings, transactions), Tiingo prices, SEC fund facts. Budget-linked data spans cash, portfolio accounts, the mortgage (property value and loan balance), other assets and liabilities, budget categories and sinking funds. All of it flows into net worth, historical and finalize-year figures.
 
