@@ -11,6 +11,7 @@ import {
   FI_TARGET_LABELS,
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_BROKERAGE,
+  FI_TARGET_NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
 import type { DetailedHistoryRow } from "./types";
 
@@ -252,6 +253,11 @@ function FiProgressCell({ row }: { row: DetailedHistoryRow }) {
         {formatCurrency(row.portfolioTotal + row.cash)} /{" "}
         {formatCurrency(row.fiTarget)}
       </div>
+      {row.fiTargetNotRecorded && (
+        <div className="text-caption text-faint">
+          {FI_TARGET_NOT_RECORDED_LABEL}
+        </div>
+      )}
     </>
   );
 }

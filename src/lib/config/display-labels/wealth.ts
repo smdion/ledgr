@@ -37,6 +37,10 @@ export function wealthScoreTier(aawScore: number): {
   };
 }
 
+/** Beside a finalized year's FI target when none was recorded at finalize. */
+export const FI_TARGET_NOT_RECORDED_LABEL =
+  "Today's target: not recorded at finalize";
+
 // ---------------------------------------------------------------------------
 // Milestone statuses (Milestones page)
 // ---------------------------------------------------------------------------

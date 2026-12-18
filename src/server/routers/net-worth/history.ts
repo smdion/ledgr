@@ -64,6 +64,7 @@ export const historyProcedures = {
         aawScoreCostBasis: row.aawScoreCostBasis,
         fiProgress: row.fiProgress,
         fiTarget: row.fiTarget,
+        fiTargetNotRecorded: row.fiTargetNotRecorded,
         averageAge: row.averageAge,
         effectiveIncome: row.effectiveIncome,
         lifetimeEarnings: row.lifetimeEarnings,
