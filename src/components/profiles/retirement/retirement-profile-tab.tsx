@@ -2,8 +2,8 @@
 
 /**
  * Retirement Profile tab panel ("Projection Assumptions"): writes via `retirementSettings.upsert`
- * and, for the Retirement budget, `retirementProfiles.update`. Edits are admin-only, but the
- * growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
+ * and, for the Retirement budget and FI rate, `retirementProfiles.update`. Edits are admin-only, but
+ * the growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
  */
 
 import { useMemo, useCallback, useRef } from "react";
@@ -34,6 +34,7 @@ import { StrategyParamsSection } from "@/components/retirement/sections/strategy
 import { StrategyPickerSection } from "@/components/retirement/sections/strategy-picker";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
 import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
+import { FiRateSection } from "@/components/retirement/sections/fi-rate";
 import {
   buildPercentPatch,
   decimalToWhole,
@@ -96,8 +97,7 @@ export function RetirementProfileTab({
     },
   );
 
-  // No snapshot selector here: settings, perPersonSettings and budgetProfileSummaries
-  // don't depend on which portfolio snapshot is selected.
+  // No snapshot selector here: none of these reads depends on the portfolio snapshot.
   const baseInput = useMemo(
     () => ({
       selection: profileSelectionFrom({
@@ -147,8 +147,7 @@ export function RetirementProfileTab({
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(
       afterPersonWrite,
     );
-  // Per-person "Pre-Retirement Raise". Writes only the per-person raise rate
-  // for one (profile, person).
+  // Per-person "Pre-Retirement Raise": one (profile, person) raise rate.
   const upsertPersonRaiseRate =
     trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation(
       afterPersonWrite,
@@ -364,6 +363,7 @@ export function RetirementProfileTab({
                   {formatPercent(irsLimitGrowthRate, 1)}/yr
                 </Link>
               </div>
+              <FiRateSection {...retirementBudget} isEditable={editable} />
             </div>
           </div>
           {/* Advanced settings */}

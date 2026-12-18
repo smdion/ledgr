@@ -1,13 +1,15 @@
 "use client";
 
-/** The viewed Retirement Profile's Retirement budget, and its writes
+/** The viewed Retirement Profile's Retirement budget and FI rate, and their writes
  *  (`retirementProfiles.update`); each write recalculates the projection. */
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 
 type Patch = {
   retirementBudgetProfileId?: number | null;
   retirementBudgetColumn?: number | null;
   retirementBudgetAmount?: number | null;
+  fiRate?: string;
 };
 
 /** `metadata` is the viewed profile's projection metadata: its typed amount
@@ -17,10 +19,12 @@ export function useRetirementBudget(
   onSaved: () => void,
 ) {
   const utils = trpc.useUtils();
+  const profiles = trpc.retirement.retirementProfiles.list.useQuery();
   const update = trpc.retirement.retirementProfiles.update.useMutation({
     onSuccess: () => {
       utils.retirement.invalidate();
       utils.projection.invalidate();
+      utils.netWorth.invalidate();
       onSaved();
     },
   });
@@ -30,6 +34,9 @@ export function useRetirementBudget(
     if (id != null) update.mutate({ id, ...patch });
   };
   const typed = viewed?.decumulationExpenseOverride ?? null;
+  const profile = profiles.data?.find(
+    (p) => p.id === viewed?.settings.profileId,
+  );
   return {
     /** The typed yearly amount as whole-dollar digits (the editor's form),
      *  or null for none or one that can't be read (the projection notes it). */
@@ -40,5 +47,8 @@ export function useRetirementBudget(
       save({ retirementBudgetProfileId: id }),
     setColumn: (column: number | null) =>
       save({ retirementBudgetColumn: column }),
+    /** The FI rate as the FI target reads it (none stored reads the default). */
+    fiRate: profile ? profileFiRate(profile) : null,
+    setFiRate: (decimal: string) => save({ fiRate: decimal }),
   };
 }
