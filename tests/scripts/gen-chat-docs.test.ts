@@ -240,6 +240,7 @@ describe("the extract", () => {
       null,
       "Where it goes",
       "What is sent",
+      "What each lookup sends",
       "What is held back",
       "Who can see and change what",
       "The key",

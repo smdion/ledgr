@@ -3267,7 +3267,8 @@
         "- When someone asks a question, your Ledgr server sends it to Anthropic, which runs the Claude models. Your browser talks only to Ledgr.",
         "- Claude can use only Ledgr’s own lookups. It has no web search.",
         "- Ledgr asks Anthropic to cache each request, so the next step can reuse it.",
-        "- When an admin opens or changes the chat’s model settings, Ledgr asks Anthropic for its model list. That call carries the key and none of your data.",
+        "- When an admin opens or changes the chat’s model settings, Ledgr asks Anthropic for its model list. That call carries none of your household’s data.",
+        "- Every call carries the saved key and your server’s system type and software versions.",
         "- On a demo server, or with a demo profile open, the chat is off."
       ]
     },
@@ -3275,22 +3276,40 @@
       "heading": "What is sent",
       "text": [
         "- Your question and the earlier messages of the open conversation. Nothing you type is hidden or changed, apart from spaces at either end.",
-        "- Ledgr’s glossary and instructions, today’s date and the names of the active profiles.",
-        "- Net worth lookups: each year end’s net worth, assets, liabilities, accounts total, cash, home, mortgage, other assets and liabilities, gross income and taxes paid.",
-        "- Paycheck lookups: each person’s name, salary, pay, pay dates and deductions by name, employer names in notes, filing status and household tax.",
-        "- Budget lookups: profile, column, category and item names, their amounts and monthly take-home pay.",
-        "- Retirement lookups: names, years and ages, salary raises, balances, spending amounts, withdrawals, filing status, plan settings, verdicts, success rates and warnings.",
-        "- Lookups on how a figure is worked out send Ledgr’s own documentation only.",
-        "- Names and amounts are real. Ledgr does not anonymize them."
+        "- Ledgr’s glossary, page list and instructions, today’s date and the names of the active profiles.",
+        "- The results of the lookups Claude asks for, listed below. Names and amounts are real. Ledgr does not anonymize them.",
+        "- Within one question, Claude’s own words so far, and Ledgr’s note if a draft fails its check. If a lookup fails, an error code or a short error message."
+      ]
+    },
+    {
+      "heading": "What each lookup sends",
+      "text": [
+        "- Retirement verdict and Coast FIRE: whether the plan holds, the year it fails and why, and success rates. Also the year contributions could stop, with the withdrawal, spending, end balance and shortfall behind it.",
+        "- Retirement balances and withdrawals: the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances.",
+        "- A year of the plan: that year's balance, the Simulation's range and example runs, and the return, inflation and raise rates. Also the year's pay, saving, withdrawals, Social Security, required withdrawals, giving to charity and spending not covered.",
+        "- Plan settings: retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
+        "- Net worth: every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
+        "- Pay and tax: each person's name, salary, pay schedule, next payday, job start dates and employer names. A check's pay, taxes, take-home and each deduction by name. The year's pay and bonus, and the household's filing status, wages, taxable income, taxes and tax rates.",
+        "- Contributions: for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer.",
+        "- Savings rate: the household's gross pay, the amount saved and the rate, with and without the employer match, and the shares going to Retirement and Portfolio accounts. Also the savings rate settings and the Financial Checkup's light.",
+        "- Emergency fund: the fund's balance, money lent from it, months covered, its target and essential spending. Every savings goal's name, balance, target and monthly amount. Cash, the budget app it comes from, and Retirement and Portfolio money by tax type, with how much is locked and the days these were read.",
+        "- Budget: the Budget profile's name, every column's name, total and months of the year, the year's total and monthly take-home pay. For the active column, every category and item by name, with its amount and whether it is essential.",
+        "- Spending at a merchant: for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
+        "- Asset mix: the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+        "- How Ledgr works: Ledgr's own documentation only.",
+        "- The retirement lookups also send each person’s name and age in the years they name, and can say when the Simulation last ran.",
+        "- Any lookup can add what is missing, and Ledgr’s own notes and warnings. A note can quote an amount, a date or a name you typed, such as an account, employer or budget item."
       ]
     },
     {
       "heading": "What is held back",
       "text": [
-        "- In lookup results and answers, a run of five or more digits in text, such as an account number, becomes “[number hidden]”.",
+        "- In the names, labels and notes a lookup sends, and in answers, a run of five or more digits, such as an account number, becomes “[number hidden]”.",
         "- Amounts, dates and digits right after a dollar sign stay. So does a shorter number, such as the last four digits of an account.",
-        "- Digits split by dots or slashes also get through.",
-        "- No lookup sends memos, bank transactions, birth dates, or saved passwords, tokens or keys.",
+        "- Digits split by dots, slashes or letters also get through.",
+        "- Ledgr searches bank transactions on your server. No lookup sends a list of them, or a transaction’s payee, memo or account.",
+        "- No lookup sends a birth date, but a person’s age in a given year shows their birth year.",
+        "- No lookup sends a saved password, token or key.",
         "- Names and labels are marked as typed text and cut short, so Claude reads them as data. This is a precaution, not a guarantee."
       ]
     },
@@ -3299,6 +3318,7 @@
       "text": [
         "- Anyone signed in can use the chat while it is on. Each lookup runs as that person, with their permissions.",
         "- No lookup changes your household’s data. Ledgr can cache a result it works out.",
+        "- To search earlier years at a merchant, Ledgr reads them from your budget app for that question and does not store them.",
         "- In Settings, only an admin can save or remove the key, turn the chat on or off, choose the model and effort, or set the limits. A restore by anyone else keeps today’s chat settings. An admin’s restore brings back the saved ones."
       ]
     },
@@ -3317,7 +3337,7 @@
         "- Ledgr does not save conversations. Closing the panel or reloading the page clears it.",
         "- It keeps each person’s count of questions for the day, for the daily limit.",
         "- The chat logs token counts and error codes, not your question, the answer or lookup results.",
-        "- It also logs whether each answer’s figures passed Ledgr’s check, and which kind failed: an amount, a percent or a year. It never logs the figures.",
+        "- It also logs whether each answer passed Ledgr’s check of its figures. For a failure, it logs the rule, the kind of number and the figure’s name, never its value.",
         "- If a lookup fails unexpectedly, Ledgr’s error log records the error message, which can include stored data."
       ]
     },
