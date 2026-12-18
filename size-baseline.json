@@ -208,7 +208,7 @@
     "src/components/savings/fund-card-menu.tsx": 143,
     "src/components/savings/fund-card-progress.tsx": 288,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
-    "src/components/savings/fund-card-summary.tsx": 137,
+    "src/components/savings/fund-card-summary.tsx": 135,
     "src/components/savings/fund-card.tsx": 538,
     "src/components/savings/fund-management-section.tsx": 627,
     "src/components/savings/fund-transaction-list.tsx": 440,

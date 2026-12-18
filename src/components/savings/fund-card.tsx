@@ -275,7 +275,7 @@ export function FundCard({
   createGoalPending: boolean;
   canEdit?: boolean;
   efundResult?: EfundCardFigures | null;
-  apiFund?: SyncedFund;
+  apiFund: SyncedFund;
   onLinkToApi?: (goalId: number) => void;
   onUnlinkFromApi?: (goalId: number) => void;
   onConvertToBudgetItem?: (

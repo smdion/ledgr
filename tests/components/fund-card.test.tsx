@@ -96,6 +96,7 @@ const defaultProps = {
   projection: makeProjection(),
   rawGoal: makeRawGoal(),
   savingsGoal: makeSavingsGoal(),
+  apiFund: { state: "loading" } as const,
   children: [],
   savingsGoals: [makeSavingsGoal()],
   transactions: [],

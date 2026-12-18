@@ -292,7 +292,10 @@ describe("FundCard smoke", () => {
   });
 
   it("without edit rights: the target date as text, no menu, no edits", () => {
-    const { container } = mount({ canEdit: false, apiFund: undefined });
+    const { container } = mount({
+      canEdit: false,
+      apiFund: { state: "loading" },
+    });
     expect(text(container)).toBe(
       [
         `New RoofOn track${m(6200)}${m(640)}/mo`,

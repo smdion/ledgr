@@ -8,6 +8,7 @@ import { Modal, ModalCancel } from "./modal";
 import {
   PUSH_SKIP_REASONS,
   PUSH_SKIP_WHY,
+  SYNC_UNKNOWN_LABEL,
   type PushSkipReason,
 } from "@/lib/config/push-skip-labels";
 
@@ -68,11 +69,9 @@ function PreviewRow({
       ? "not a number"
       : item.currentReason === "missing"
         ? "no saved amount"
-        : item.currentReason === "notListed"
-          ? "not in last sync"
-          : item.currentReason === "notRead"
-            ? "couldn't read"
-            : formatValue(item.currentYnab);
+        : item.currentReason === "notListed" || item.currentReason === "notRead"
+          ? SYNC_UNKNOWN_LABEL[item.currentReason]
+          : formatValue(item.currentYnab);
   return (
     <tr className="border-subtle border-b">
       <td

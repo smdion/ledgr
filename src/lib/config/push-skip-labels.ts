@@ -1,5 +1,6 @@
 // Why a push to the budget app left an item out, and its wording in the push
-// preview and the toast. Components import from here — never define local label maps.
+// preview and the toast; and how a linked item's unknown budget app value reads.
+// Components import from here — never define local label maps.
 import {
   AMOUNT_UNKNOWN_STATUSES,
   NO_PAY_THIS_YEAR,
@@ -23,3 +24,10 @@ export const PUSH_SKIP_WHY: Record<PushSkipReason, string> = {
     "the Contribution Profile in use saves an amount this version can't read",
   no_pay_period: `its contribution account has ${NO_PAY_THIS_YEAR}`,
 };
+
+/** How a linked item's budget app value reads when the app's last sync doesn't list its
+ *  category, or the list couldn't be read. */
+export const SYNC_UNKNOWN_LABEL = {
+  notListed: "not in last sync",
+  notRead: "couldn't read",
+} as const;
