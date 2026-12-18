@@ -20,6 +20,7 @@ import { investmentsRouter } from "@/server/routers/investments";
 import { performanceRouter } from "@/server/routers/performance";
 import { simplefinRouter } from "@/server/routers/simplefin";
 import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { readsOf } from "@/server/data/request-scope";
 
 const createTestCaller = createTestCallerFor({
   investments: investmentsRouter,
@@ -604,9 +605,9 @@ describe("investment suggestions", () => {
       const row = perf.accounts.find(
         (a) => a.accountPerformanceId === ap.brokerage,
       )!;
-      const live = (await loadLiveContributions(ctx.rawDb, new Date())).find(
-        (c) => c.performanceAccountId === row.performanceAccountId,
-      )!;
+      const live = (
+        await loadLiveContributions(ctx.rawDb, new Date(), readsOf(ctx.rawDb))
+      ).find((c) => c.performanceAccountId === row.performanceAccountId)!;
       // Performance's figures split employee / employer, plus exactly what
       // the Performance fill would add now (the same loader).
       expect(live.recorded.employer).toBeGreaterThan(0);

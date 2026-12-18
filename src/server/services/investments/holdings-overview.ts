@@ -34,6 +34,7 @@ import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { getMarkedPrimaryPerson } from "@/server/data/people";
 import { loadActiveMix } from "@/server/services/simulation/growth-model";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 
 /**
  * Which active asset class each composition bucket counts toward. A link to
@@ -193,11 +194,11 @@ async function mixMedianRate(
 }
 
 /** Holdings valued today, with each fund's facts; allocation vs target; blended cost. */
-export async function loadHoldingsOverview(db: Db, asOf: Date) {
+export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
   const year = asOf.getFullYear();
   const [holdings, accounts, sec, assetClasses, target] = await Promise.all([
     loadLatestHoldings(db),
-    loadAccounts(db),
+    loadAccounts(db, reads),
     getSecContact(db),
     db
       .select({
@@ -342,7 +343,11 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
 }
 
 /** The holdings overview with its asset mix reading. */
-export async function loadHoldingsOverviewWithMix(db: Db, asOf: Date) {
-  const overview = await loadHoldingsOverview(db, asOf);
+export async function loadHoldingsOverviewWithMix(
+  db: Db,
+  asOf: Date,
+  reads: Reads,
+) {
+  const overview = await loadHoldingsOverview(db, asOf, reads);
   return { ...overview, mix: assetMixReadingOf(overview) };
 }

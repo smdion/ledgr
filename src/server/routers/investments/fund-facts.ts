@@ -40,7 +40,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
   /** Holdings valued today, with each fund's facts; allocation vs target, and the asset mix
    *  reading built on it; blended cost. */
   getHoldingsOverview: portfolioProcedure.query(({ ctx }) =>
-    loadHoldingsOverviewWithMix(ctx.db, ctx.scope.asOf),
+    loadHoldingsOverviewWithMix(ctx.db, ctx.scope.asOf, ctx.scope),
   ),
 
   /** Use the suggested stand-in's SEC filings for this fund, and fetch them now. */

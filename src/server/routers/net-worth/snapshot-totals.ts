@@ -49,7 +49,7 @@ export const snapshotTotalProcedures = {
         .orderBy(
           sql`${schema.portfolioAccounts.performanceAccountId} asc nulls first`,
         ),
-      loadTrackedAccountNames(ctx.db),
+      loadTrackedAccountNames(ctx.scope),
     ]);
     const bySnapshot = new Map<
       number,

@@ -39,7 +39,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
     const [context, accounts, mix, holdings, coverage, perfRows] =
       await Promise.all([
         loadFeedContext(ctx.db),
-        loadAccounts(ctx.db),
+        loadAccounts(ctx.db, ctx.scope),
         loadContributionMix(ctx.db, ctx.scope.asOf),
         loadLatestHoldings(ctx.db),
         getTransactionCoverageStart(ctx.db),
@@ -56,7 +56,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
     const loadFrom =
       snapshotDate !== null && snapshotDate < since ? snapshotDate : since;
     const [rows, { valued, unvalued }, current] = await Promise.all([
-      loadClassifiedTransactions(ctx.db, { since: loadFrom }),
+      loadClassifiedTransactions(ctx.db, ctx.scope, { since: loadFrom }),
       valueHoldings(ctx.db, holdings, ctx.scope.asOf),
       loadCurrentBalances(ctx.db, ctx.scope.asOf),
     ]);

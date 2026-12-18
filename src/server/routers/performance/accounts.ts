@@ -81,7 +81,7 @@ export const accountProcedures = {
 
   performanceAccounts: createTRPCRouter({
     /** Every performance account, in display order, with its owner from its parts. */
-    list: protectedProcedure.query(({ ctx }) => listTrackedAccounts(ctx.db)),
+    list: protectedProcedure.query(({ ctx }) => listTrackedAccounts(ctx.scope)),
     /**
      * Add a performance account, its label built from owner, type and institution; returns it.
      */

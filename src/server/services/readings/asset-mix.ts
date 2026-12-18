@@ -4,8 +4,9 @@
  */
 import { loadHoldingsOverviewWithMix } from "@/server/services/investments/holdings-overview";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 
 /** The asset mix reading alone, as the readings router serves it. */
-export async function assetMixReading(db: Db, asOf: Date) {
-  return (await loadHoldingsOverviewWithMix(db, asOf)).mix;
+export async function assetMixReading(db: Db, asOf: Date, reads: Reads) {
+  return (await loadHoldingsOverviewWithMix(db, asOf, reads)).mix;
 }

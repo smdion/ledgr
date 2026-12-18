@@ -77,7 +77,7 @@ export const linksProcedures = {
   /** Active performance_accounts, for the match-to-existing-account picker. */
   listMatchableAccounts: protectedProcedure.query(async ({ ctx }) => {
     const [accounts, subs] = await Promise.all([
-      listTrackedAccounts(ctx.db),
+      listTrackedAccounts(ctx.scope),
       loadLatestSubAccounts(ctx.db),
     ]);
     return accounts
@@ -100,7 +100,7 @@ export const linksProcedures = {
     .input(z.object({ ids: z.array(zId).optional() }))
     .mutation(async ({ ctx, input }) => {
       const rows = await ctx.db.select().from(schema.simplefinAccounts);
-      const { suggestions } = await loadLinkContext(ctx.db, rows);
+      const { suggestions } = await loadLinkContext(ctx, rows);
       let linked = 0;
       for (const [id, s] of suggestions) {
         if (input.ids && !input.ids.includes(id)) continue;

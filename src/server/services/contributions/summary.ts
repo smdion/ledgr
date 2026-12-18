@@ -116,7 +116,7 @@ export async function computeContributionSummary(
     inPriorYearWindow
       ? loadYearIrsLimits(ctx.db, priorYear)
       : Promise.resolve({}),
-    listTrackedAccounts(ctx.db),
+    listTrackedAccounts(ctx.scope),
     ctx.db
       .select({
         performanceAccountId: schema.accountPerformance.performanceAccountId,
@@ -138,7 +138,7 @@ export async function computeContributionSummary(
   // With the portfolio permission, actuals are live (Performance + what SimpleFIN has seen since +
   // what's on its way, through today; investments/live-contributions): no stale-gap fill.
   const live = ctx.scope.can("portfolio")
-    ? await loadLiveContributions(ctx.db, ctx.scope.asOf)
+    ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
     : null;
   const liveThroughToday = new Set<number>();
   // The day each live account's latest contribution actually arrived —

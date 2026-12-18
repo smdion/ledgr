@@ -53,7 +53,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
   listSnapshotSuggestions: portfolioProcedure.query(async ({ ctx }) => {
     const [context, accounts, mix, perfAccounts] = await Promise.all([
       loadFeedContext(ctx.db),
-      loadAccounts(ctx.db),
+      loadAccounts(ctx.db, ctx.scope),
       loadContributionMix(ctx.db, ctx.scope.asOf),
       ctx.db
         .select({
@@ -74,7 +74,9 @@ export const investmentSuggestionsRouter = createTRPCRouter({
         snapshotDate < recentSince);
     const contributions = snapshotDate
       ? (
-          await loadClassifiedTransactions(ctx.db, { since: snapshotDate })
+          await loadClassifiedTransactions(ctx.db, ctx.scope, {
+            since: snapshotDate,
+          })
         ).filter(
           (r) =>
             r.posted > snapshotDate &&
@@ -145,6 +147,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
         ctx.db,
         input.year,
         ctx.scope.asOf,
+        ctx.scope,
       ),
     })),
 
@@ -154,7 +157,9 @@ export const investmentSuggestionsRouter = createTRPCRouter({
    */
   computeSavingsThisYear: portfolioProcedure.query(async ({ ctx }) =>
     savingsPace(
-      (await loadLiveContributions(ctx.db, ctx.scope.asOf)).map(toPaceInput),
+      (await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)).map(
+        toPaceInput,
+      ),
     ),
   ),
 
@@ -180,7 +185,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
           loadFeedContext(ctx.db),
           loadContributionMix(ctx.db, ctx.scope.asOf),
           loadFillRecord(ctx.db, "basis", input.year),
-          loadYearRows(ctx.db, input.year),
+          loadYearRows(ctx.db, input.year, ctx.scope),
           ctx.db
             .select()
             .from(schema.accountBasis)

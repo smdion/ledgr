@@ -4572,11 +4572,6 @@
       "count": 1
     }
   },
-  "src/server/data/account-names.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
   "src/server/data/database-status.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1

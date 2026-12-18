@@ -334,7 +334,10 @@ export async function activeMilestoneInput(ctx: {
     computeSavingsSummary(ctx, undefined),
     computeMortgageActiveSummary(ctx),
     may("holdings")
-      ? orNull("holdings", loadHoldingsOverview(ctx.db, ctx.scope.asOf))
+      ? orNull(
+          "holdings",
+          loadHoldingsOverview(ctx.db, ctx.scope.asOf, ctx.scope),
+        )
       : null,
     may("buyingMonths") ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
     may("brokerageGoals")

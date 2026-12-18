@@ -6,6 +6,7 @@ import { suggestLinks } from "@/lib/pure/sync/simplefin-link-suggestions";
 import { recogniseAccountKind } from "@/lib/config/simplefin-account-kinds";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
+import type { Reads } from "@/server/data/request-scope";
 import type { Db } from "@/lib/db";
 import { asc } from "drizzle-orm";
 import { countsAsFeed, isUnclaimedDebt } from "@/lib/pure/sync/simplefin-feeds";
@@ -32,12 +33,12 @@ type LinkSuggestionView = {
  * household already linked.
  */
 export async function loadLinkContext(
-  db: Parameters<typeof loadLatestSubAccounts>[0],
+  { db, scope }: { db: Db; scope: Reads },
   rows: (typeof schema.simplefinAccounts.$inferSelect)[],
 ) {
   const [subs, perfLabel] = await Promise.all([
     loadLatestSubAccounts(db),
-    loadTrackedAccountNames(db),
+    loadTrackedAccountNames(scope),
   ]);
   const subByKey = new Map(subs.map((sub) => [sub.key, sub]));
   const takenKeys = new Set(rows.map((r) => r.linkedSubKey).filter(Boolean));
@@ -134,7 +135,7 @@ export async function loadLinkContext(
   return { subByKey, suggestions, missingParts };
 }
 
-export async function listSimplefinAccounts(ctx: { db: Db }) {
+export async function listSimplefinAccounts(ctx: { db: Db; scope: Reads }) {
   const [rows, latest] = await Promise.all([
     ctx.db
       .select()
@@ -146,8 +147,7 @@ export async function listSimplefinAccounts(ctx: { db: Db }) {
     getLatestSnapshot(ctx.db),
   ]);
 
-  // A performance account can be split across multiple snapshot rows
-  // (e.g. by tax type), so sum every row that shares its id.
+  // A performance account can span several snapshot rows: sum them all.
   const snapshotBalanceByPerfId = new Map<number, number>();
   const taxTypesSeenByPerfId = new Map<number, Set<PortfolioTaxType>>();
   const parentCategoryByPerfId = new Map<number, ParentCategory>();
@@ -208,7 +208,7 @@ export async function listSimplefinAccounts(ctx: { db: Db }) {
   }
 
   const snapshotDate = latest?.snapshot.snapshotDate ?? null;
-  const links = await loadLinkContext(ctx.db, rows);
+  const links = await loadLinkContext(ctx, rows);
 
   return rows.map((r) => {
     const lastBalance = Number(r.lastBalance);

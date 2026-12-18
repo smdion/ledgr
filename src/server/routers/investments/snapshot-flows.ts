@@ -36,7 +36,7 @@ export const investmentSnapshotFlowsRouter = createTRPCRouter({
           .from(schema.simplefinAccounts)
           .where(countedFeed),
         getTransactionCoverageStart(ctx.db),
-        loadClassifiedTransactions(ctx.db, { since: input.since }),
+        loadClassifiedTransactions(ctx.db, ctx.scope, { since: input.since }),
       ]);
       const linkedIds = new Set(linked.map((l) => l.id));
       const covered =

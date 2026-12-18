@@ -3,6 +3,7 @@ import * as schema from "@/lib/db/schema";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import type { Reads } from "@/server/data/request-scope";
 import { getAllPeople } from "@/server/data/people";
 import {
   getAccountPerformance,
@@ -25,15 +26,14 @@ import {
   performanceBalanceMismatch,
 } from "@/lib/pure/investments/performance-account-rows";
 
-export async function computePerformanceSummary(ctx: { db: Db }) {
+export async function computePerformanceSummary(db: Db, reads: Reads) {
   const [annual, stored, perfAccounts, people, basisRows] = await Promise.all([
-    getAnnualPerformance(ctx.db),
-    getAccountPerformance(ctx.db),
-    listTrackedAccounts(ctx.db),
-    getAllPeople(ctx.db),
-    ctx.db.select().from(schema.accountBasis),
+    getAnnualPerformance(db),
+    getAccountPerformance(db),
+    listTrackedAccounts(reads),
+    reads.load(getAllPeople),
+    db.select().from(schema.accountBasis),
   ]);
-
   const peopleMap = new Map(people.map((p) => [p.id, p.name]));
   const { accounts, notes } = readablePerformanceRows(
     stored,
@@ -69,7 +69,7 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     performanceCategories(annualRows);
 
   // Reconciliation checks (one path: also what "accept this gap" reads).
-  const checksByRow = await loadPerformanceChecks(ctx.db, accounts);
+  const checksByRow = await loadPerformanceChecks(db, accounts);
 
   const { accountRows } = performanceAccountRows(
     accounts,
@@ -87,13 +87,13 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
   const latestPortfolio = portfolioRows[0] ?? null;
 
   // Latest portfolio snapshot total (most accurate current value)
-  const snapshotData = await getLatestSnapshot(ctx.db);
+  const snapshotData = await getLatestSnapshot(db);
   const currentPortfolioValue = snapshotData?.total ?? null;
   const lastSnapshotDate = snapshotData?.snapshot.snapshotDate ?? null;
 
   // Last-updated timestamp: null until a performance write stamps it
   const performanceLastUpdated =
-    (await loadStoredStamp(ctx.db, "performance_last_updated")) ?? null;
+    (await loadStoredStamp(db, "performance_last_updated")) ?? null;
 
   const masterAccounts = perfAccounts.map((pa) => ({
     id: pa.id,

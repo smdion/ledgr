@@ -9,9 +9,9 @@ import {
 
 export async function loadBuyingMonths(ctx: { db: Db; scope: RequestScope }) {
   const [accounts, balances, rows] = await Promise.all([
-    loadAccounts(ctx.db),
+    loadAccounts(ctx.db, ctx.scope),
     loadBalanceHistory(ctx.db),
-    loadClassifiedTransactions(ctx.db, {}),
+    loadClassifiedTransactions(ctx.db, ctx.scope, {}),
   ]);
   // Counted feeds only: linked to a tracked account and included.
   const counted = new Set(

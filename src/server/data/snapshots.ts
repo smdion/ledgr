@@ -2,7 +2,7 @@
 import { eq, desc, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import type { TaxBucketSnapshotAccount } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 
 type SnapshotResult = {
@@ -92,7 +92,7 @@ export async function getLatestSnapshot(
 }
 
 /** The latest snapshot's id and day by date (dates are unique), or null for none. */
-export async function getLatestSnapshotHead(db: Db) {
+export async function getLatestSnapshotHead(db: DbOrTx) {
   const s = schema.portfolioSnapshots;
   const [latest] = await db
     .select({ id: s.id, snapshotDate: s.snapshotDate })

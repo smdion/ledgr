@@ -115,11 +115,23 @@ export function createRequestScope(
       (gate === "admin"
         ? viewer.role === "admin"
         : userHasPermission(viewer, gate)),
-    load: (read) =>
-      memo
-        ? memoLoad(memo, db, read, () => read(db))
-        : Promise.resolve(read(db)),
+    load: loadOn(db, memo),
     share: (key, run) =>
       memo ? memoLoad(memo, db, key, run) : Promise.resolve(run()),
   };
+}
+
+/** `load` on `db`: shared through `memo`, or run directly without one. */
+function loadOn(db: DbOrTx, memo: ReadMemo | undefined): Reads["load"] {
+  return (read) =>
+    memo ? memoLoad(memo, db, read, () => read(db)) : Promise.resolve(read(db));
+}
+
+/** The shared reads a loader takes: a request's scope, or readsOf(db). */
+export type Reads = Pick<RequestScope, "load">;
+
+/** A db's reads shared only by the calls given this one value: for a build no
+ *  request's scope reaches (one shared across requests). */
+export function readsOf(db: DbOrTx): Reads {
+  return { load: loadOn(db, createReadMemo()) };
 }

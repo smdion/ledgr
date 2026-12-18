@@ -44,6 +44,7 @@ const SHARE_CHANGING_KINDS = new Set([
 import { impliedUnitPrices } from "@/lib/pure/investments/fund-prices";
 import { CASH_LIKE_SECURITY_KINDS } from "@/lib/config/enum-values";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
+import { readsOf } from "@/server/data/request-scope";
 import {
   loadBalanceReports,
   loadHoldingHistory,
@@ -84,13 +85,14 @@ export async function computeCurrentBalances(
   closes: typeof prices.getDailyMarketCloses = prices.readDailyMarketCloses,
 ) {
   const f = schema.simplefinAccounts;
+  const reads = readsOf(db);
   const [context, accounts, holdings, reports, names, latestSnapshot, loose] =
     await Promise.all([
       loadFeedContext(db),
-      loadAccounts(db),
+      loadAccounts(db, reads),
       loadLatestHoldings(db),
       loadBalanceReports(db),
-      loadTrackedAccountNames(db),
+      loadTrackedAccountNames(reads),
       db
         .select()
         .from(schema.portfolioSnapshots)
@@ -115,7 +117,6 @@ export async function computeCurrentBalances(
           ),
         ),
     ]);
-  const { subs } = context;
   const allFeeds = [
     ...context.feeds.map((x) => ({
       id: x.id,
@@ -282,7 +283,7 @@ export async function computeCurrentBalances(
   });
   const inputs = pairFeedsWithParts({
     feeds: allFeeds.map(toPairing),
-    parts: subs,
+    parts: context.subs,
     accountName: (id) => names.get(id) ?? "",
     feedName: (id) => accounts.get(id)?.feedName ?? "",
     positionsOf: (ids) =>
@@ -303,8 +304,7 @@ export async function computeCurrentBalances(
         })),
   });
 
-  // A snapshot amount copied from a feed holds that report's data, whatever
-  // day the snapshot was saved.
+  // A copied snapshot amount holds its feed report's data, not its save day's.
   const snapshotFigureDay = (feedId: number, amount: number) => {
     const match = [...(reports.get(feedId) ?? [])]
       .reverse()
@@ -340,7 +340,7 @@ export async function computeCurrentBalances(
   while (sessions.length < MOVEMENT_SESSIONS)
     sessions.push(previousTradingDay(sessions.at(-1)!));
   const sendsTransactions = new Set(context.lastTransactionDay.keys());
-  const flowRows = await loadClassifiedTransactions(db, {
+  const flowRows = await loadClassifiedTransactions(db, reads, {
     since: previousTradingDay(sessions.at(-1)!),
   });
   const flows = flowRows.filter(

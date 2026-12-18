@@ -50,8 +50,8 @@ export const investmentTaxInputsRouter = createTRPCRouter({
         names,
         balanceHistory,
       ] = await Promise.all([
-        loadAccounts(ctx.db),
-        loadClassifiedTransactions(ctx.db, { since }),
+        loadAccounts(ctx.db, ctx.scope),
+        loadClassifiedTransactions(ctx.db, ctx.scope, { since }),
         getTransactionCoverageStart(ctx.db),
         getWindowLimitDays(ctx.db),
         ctx.db
@@ -59,7 +59,7 @@ export const investmentTaxInputsRouter = createTRPCRouter({
           .from(t)
           .groupBy(t.simplefinAccountId),
         loadLatestSubAccounts(ctx.db),
-        loadTrackedAccountNames(ctx.db),
+        loadTrackedAccountNames(ctx.scope),
         loadBalanceHistory(ctx.db),
       ]);
       // A feed's history starts a sync window before it was first synced

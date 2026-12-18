@@ -55,6 +55,7 @@ import {
 } from "@/server/data/investments";
 import { getMarkedPrimaryPerson } from "@/server/data/people";
 import type { Db } from "@/lib/db";
+import type { RequestScope } from "@/server/data/request-scope";
 import { calendarYear } from "@/lib/utils/date";
 
 /** Label of the matched-mix entry (key "matched_mix"). */
@@ -68,11 +69,11 @@ async function matchedMixBenchmark(
   db: Db,
   rows: readonly (typeof schema.accountPerformance.$inferSelect)[],
   years: readonly YearlyResult[],
-  today: string,
+  scope: RequestScope,
 ) {
   const [{ positions }, entered] = await Promise.all([
     // From the month before the first year — enough for every month's weights.
-    loadDailyPositions(db, `${years[0]!.year - 1}-12-01`),
+    loadDailyPositions(db, scope, `${years[0]!.year - 1}-12-01`),
     loadEnteredPeriods(db),
   ]);
   if (positions.length === 0 && entered.length === 0) return null;
@@ -102,7 +103,7 @@ async function matchedMixBenchmark(
       id,
       effectiveFacts(
         toFactRows(factRows.filter((f) => f.securityId === id)),
-        today,
+        scope.today,
       ),
     ]),
   );
@@ -228,7 +229,7 @@ export const investmentComparisonRouter = createTRPCRouter({
 
       const matched =
         years.length > 0
-          ? await matchedMixBenchmark(ctx.db, rows, years, ctx.scope.today)
+          ? await matchedMixBenchmark(ctx.db, rows, years, ctx.scope)
           : null;
       if (matched) benchmarks.push(matched);
 

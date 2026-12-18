@@ -17,10 +17,11 @@ import {
   loadFeedContext,
 } from "@/server/data/investments";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 
 /** The year's transactions (voided ones too, so a fill can take them back out). */
-export async function loadYearRows(db: Db, year: number) {
-  const rows = await loadClassifiedTransactions(db, {
+export async function loadYearRows(db: Db, year: number, reads: Reads) {
+  const rows = await loadClassifiedTransactions(db, reads, {
     since: `${year}-01-01`,
     includeVoided: true,
   });
@@ -36,6 +37,7 @@ export async function loadPerformanceSuggestions(
   db: Db,
   year: number,
   asOf: Date,
+  reads: Reads,
 ) {
   const [perfRows, stamp, coverage, context, mix, ledger, flows] =
     await Promise.all([
@@ -57,7 +59,7 @@ export async function loadPerformanceSuggestions(
       loadFeedContext(db),
       loadContributionMix(db, asOf),
       loadFillRecord(db, "performance", year),
-      loadYearRows(db, year),
+      loadYearRows(db, year, reads),
     ]);
   const perAccount = rowsPerAccount(perfRows);
   // A stamp stored as anything but a string reads as none (logged once).
