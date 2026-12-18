@@ -407,7 +407,7 @@
     "src/server/services/contributions/live-data.ts": 83,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 660,
+    "src/server/services/contributions/summary.ts": 656,
     "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -991,7 +991,7 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 568,
+      "computeContributionSummary": 564,
       "computeContributionSummary.results.map()": 365
     },
     "src/server/services/demo/demo-seed.ts": {

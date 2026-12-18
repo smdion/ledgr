@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { formatList } from "@/lib/utils/format-list";
 import {
   stripInstitutionSuffix,
+  shortAccountLabels,
   personDisplayName,
   ownerDisplayName,
   formatCurrency,
@@ -56,6 +57,42 @@ describe("stripInstitutionSuffix", () => {
   it("only strips the trailing group, not inner parens", () => {
     expect(stripInstitutionSuffix("James (Patricia) 401k (Vanguard)")).toBe(
       "James (Patricia) 401k",
+    );
+  });
+});
+
+describe("shortAccountLabels", () => {
+  it("drops the institution when no two names would then read the same", () => {
+    const labels = new Map([
+      [1, "Alice 401k (Fidelity)"],
+      [2, "Bob IRA (Vanguard)"],
+    ]);
+    expect(shortAccountLabels(labels)).toEqual(
+      new Map([
+        [1, "Alice 401k"],
+        [2, "Bob IRA"],
+      ]),
+    );
+  });
+
+  it("keeps the institution on every name that would collide without it", () => {
+    const labels = new Map([
+      [1, "Alice IRA (Fidelity)"],
+      [2, "Alice IRA (Vanguard)"],
+      [3, "Bob HSA (HSA Bank)"],
+    ]);
+    expect(shortAccountLabels(labels)).toEqual(
+      new Map([
+        [1, "Alice IRA (Fidelity)"],
+        [2, "Alice IRA (Vanguard)"],
+        [3, "Bob HSA"],
+      ]),
+    );
+  });
+
+  it("keeps a name that is all institution as it is", () => {
+    expect(shortAccountLabels(new Map([[1, "(Fidelity)"]]))).toEqual(
+      new Map([[1, "(Fidelity)"]]),
     );
   });
 });

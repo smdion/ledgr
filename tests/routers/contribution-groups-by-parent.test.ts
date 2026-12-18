@@ -169,18 +169,19 @@ describe("contribution groups by parent category", () => {
         percent: 10,
       },
     ]);
-    expect(group("Long Term Brokerage", "Retirement")!.employeeContrib).toBe(
-      6000,
-    );
-    expect(group("Long Term Brokerage", "Portfolio")!.employeeContrib).toBe(
-      12000,
-    );
+    // Names that would collide without the institution keep it.
+    expect(
+      group("Long Term Brokerage (Vanguard)", "Retirement")!.employeeContrib,
+    ).toBe(6000);
+    expect(
+      group("Long Term Brokerage (Fidelity)", "Portfolio")!.employeeContrib,
+    ).toBe(12000);
     const totals = person.totals.views.projected;
     expect(totals.retirementWithoutMatch).toBe(6000);
     expect(totals.portfolioWithoutMatch).toBe(12000);
   });
 
-  it("two linked accounts whose names strip to one name under one parent are two groups", async () => {
+  it("two linked accounts whose names strip to one name under one parent are two groups, told apart by institution", async () => {
     const linked = (institution: string) =>
       seedPerformanceAccount(t.db, {
         institution,
@@ -204,11 +205,14 @@ describe("contribution groups by parent category", () => {
         percent: 10,
       },
     ]);
-    const groups = person.accountTypes.filter(
-      (a) => a.accountType === "Long Term Brokerage",
+    const groups = person.accountTypes.filter((a) =>
+      a.accountType.startsWith("Long Term Brokerage"),
     );
-    expect(groups.map((g) => g.employeeContrib).sort((a, b) => a - b)).toEqual([
-      6000, 12000,
+    expect(
+      groups.map((g) => [g.accountType, g.employeeContrib]).sort(),
+    ).toEqual([
+      ["Long Term Brokerage (Acme Invest)", 6000],
+      ["Long Term Brokerage (Birch Invest)", 12000],
     ]);
     expect(person.totals.views.projected.portfolioWithoutMatch).toBe(18000);
   });

@@ -22,7 +22,7 @@ import {
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
+import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
 import { loadAndApplyProfileNoted } from "@/server/services/contributions/active-field-notes";
@@ -172,13 +172,9 @@ export async function computeContributionSummary(
     liveThroughToday.add(c.performanceAccountId);
   }
 
-  // Performance account labels without the institution suffix, for grouping.
-  const perfLabelMap = new Map(
-    perfAccounts.map((p) => {
-      const full = accountDisplayName(p);
-      const stripped = stripInstitutionSuffix(full);
-      return [p.id, stripped || full];
-    }),
+  // Card names: the institution shows only where two names would collide.
+  const perfLabelMap = shortAccountLabels(
+    new Map(perfAccounts.map((p) => [p.id, accountDisplayName(p)])),
   );
 
   // Salaries come from the What-If sandbox first; the Salary Profile (no salaryProfileId = the

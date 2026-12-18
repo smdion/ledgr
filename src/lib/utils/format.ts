@@ -46,6 +46,27 @@ export function stripInstitutionSuffix(label: string): string {
   return label.replace(/\s*\([^)]*\)\s*$/, "").trim();
 }
 
+/** Each account name without its institution suffix, except where two names
+ *  would then read the same: those keep the institution, so they stay apart. */
+export function shortAccountLabels<K>(
+  labels: ReadonlyMap<K, string>,
+): Map<K, string> {
+  const named = [...labels].map(([key, full]) => ({
+    key,
+    full,
+    short: stripInstitutionSuffix(full) || full,
+  }));
+  const seen = new Set<string>();
+  const collide = new Set<string>();
+  for (const { short } of named) (seen.has(short) ? collide : seen).add(short);
+  return new Map(
+    named.map(({ key, full, short }) => [
+      key,
+      collide.has(short) ? full : short,
+    ]),
+  );
+}
+
 /**
  * Owner display name from a peopleMap: "Joint" for a null owner id, and "Owner
  * not found" for one who isn't among the people, so no person's row counts it.
