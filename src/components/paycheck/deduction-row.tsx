@@ -34,8 +34,6 @@ export function splitLineLabel(
     : undefined;
 }
 
-const numeric = (v: string) => v.replace(/[^0-9.]/g, "");
-
 /** Fixed-width slot after every amount — holds the remove button where
  *  there is one, and keeps every amount in the same column where not. */
 export function ActionSlot({ children }: { children?: React.ReactNode }) {
@@ -78,12 +76,11 @@ export function DeductionRow({
         <InlineEdit
           value=""
           onSave={(v) => {
-            const cleaned = numeric(v);
-            if (!cleaned || Number(cleaned) === 0) return;
+            if (Number(v) === 0) return;
             onCreateDeduction?.({
               jobId: row.jobId,
               deductionName: row.name,
-              amountPerPeriod: cleaned,
+              amountPerPeriod: v,
               isPretax: row.isPretax,
               ficaExempt: row.ficaExempt,
             });
@@ -91,8 +88,8 @@ export function DeductionRow({
           formatDisplay={(v) =>
             v && Number(v) > 0 ? `-${formatCurrency(Number(v))}` : "—"
           }
-          parseInput={numeric}
           type="number"
+          min={0}
           className="text-faint"
           isEditable={!readOnly && !amountReadOnly}
           hideEditIcon
@@ -138,8 +135,8 @@ export function DeductionRow({
           value={row.raw.amountPerPeriod}
           onSave={(v) => onUpdateDeduction(row.raw!.id, "amountPerPeriod", v)}
           formatDisplay={(v) => `-${formatCurrency(Number(v))}`}
-          parseInput={numeric}
           type="number"
+          min={0}
           className="text-red-600 dark:text-red-400"
           isEditable={!readOnly && !amountReadOnly}
           hideEditIcon

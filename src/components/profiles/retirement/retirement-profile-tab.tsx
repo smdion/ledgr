@@ -339,7 +339,6 @@ export function RetirementProfileTab({
                       handleSettingPercentUpdate("annualInflation", v)
                     }
                     formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-                    parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-sm"
                     isEditable={editable}

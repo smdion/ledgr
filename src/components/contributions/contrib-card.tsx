@@ -147,8 +147,8 @@ export function ContributionCard({
                 ? formatPercent(num / 100)
                 : formatCurrency(num);
             }}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
             type="number"
+            min={0}
             className="font-medium"
             isEditable={valueEditable}
           />
@@ -232,7 +232,6 @@ export function ContributionCard({
                 value={matchFigure}
                 onSave={saveMatchFigure}
                 formatDisplay={(v) => `${formatCurrency(Number(v))}/yr`}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-muted"
                 isEditable={!readOnly}
@@ -244,7 +243,6 @@ export function ContributionCard({
                 value={matchFigure}
                 onSave={saveMatchFigure}
                 formatDisplay={(v) => formatPercent(Number(v) / 100, 0)}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-muted"
                 isEditable={!readOnly}
@@ -258,7 +256,6 @@ export function ContributionCard({
                 value={matchFigure}
                 onSave={saveMatchFigure}
                 formatDisplay={(v) => formatPercent(Number(v) / 100, 0)}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-muted"
                 isEditable={!readOnly}
@@ -272,7 +269,6 @@ export function ContributionCard({
                     formatDisplay={(v) =>
                       `${formatPercent(Number(v) / 100)} of salary`
                     }
-                    parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-muted"
                     isEditable={!readOnly}

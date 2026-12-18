@@ -97,10 +97,10 @@ export function IncomeSection({
               </span>
               <div className="font-medium">
                 <InlineEdit
+                  min={-100}
                   value={raiseRateField(ps.salaryAnnualIncrease)}
                   onSave={(v) => handlePerPersonRaiseRate?.(ps.personId, v)}
                   formatDisplay={raiseRateLabel}
-                  parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                   type="number"
                   className="text-sm"
                   isEditable={isEditable}
@@ -116,12 +116,12 @@ export function IncomeSection({
             </span>
             <div className="font-medium">
               <InlineEdit
+                min={-100}
                 value={raiseRateField(settings.salaryAnnualIncrease)}
                 onSave={(v) =>
                   handleSettingPercentUpdate("salaryAnnualIncrease", v)
                 }
                 formatDisplay={raiseRateLabel}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}

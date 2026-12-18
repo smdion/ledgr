@@ -193,6 +193,7 @@ export function ProfileSettingsBand({
             labelCls={labelCls}
             label={INITIAL_RATE_LABEL}
             field="withdrawalRate"
+            min={0}
             settings={settings}
             upsertSettings={upsertSettings}
             editable={editable}
@@ -285,7 +286,6 @@ export function ProfileSettingsBand({
                   });
                 }}
                 formatDisplay={monthlyBenefitLabel}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-caption"
                 isEditable={editable}

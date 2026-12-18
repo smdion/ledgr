@@ -209,6 +209,17 @@ describe("GrowthRatesSettings", () => {
     ]);
   });
 
+  it("a typed negative rate saves negative", () => {
+    const { onSave } = renderWith(onRule);
+    fireEvent.click(screen.getByLabelText(/Growth rate from age 21/));
+    const input = screen.getByLabelText("Growth rate from age 21");
+    fireEvent.change(input, { target: { value: "-1" } });
+    fireEvent.blur(input);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.arrayContaining([{ age: 21, rate: "-0.01" }]),
+    );
+  });
+
   it("a deleted row saves the line without it, after a confirm", async () => {
     const { onSave } = renderWith({ ...onRule, source: "table" });
     fireEvent.click(screen.getAllByText("Delete")[1]!);

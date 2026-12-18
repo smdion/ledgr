@@ -177,7 +177,6 @@ export function TaxesSection({
               formatDisplay={() =>
                 asRead.value === null ? "—" : `${asRead.value.toFixed(1)}×`
               }
-              parseInput={(v) => v.replace(/[^0-9.]/g, "")}
               type="number"
               className="text-sm"
               isEditable={isEditable}

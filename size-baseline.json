@@ -22,13 +22,13 @@
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
     "src/app/(dashboard)/portfolio/portfolio-sections.tsx": 125,
     "src/app/(dashboard)/portfolio/portfolio-settings-sections.tsx": 44,
-    "src/app/(dashboard)/portfolio/snapshot-detail-row.tsx": 148,
+    "src/app/(dashboard)/portfolio/snapshot-detail-row.tsx": 147,
     "src/app/(dashboard)/portfolio/snapshot-history-card.tsx": 132,
     "src/app/(dashboard)/portfolio/snapshot-history.tsx": 290,
     "src/app/(dashboard)/portfolio/snapshot-pagination.tsx": 50,
     "src/app/(dashboard)/portfolio/snapshot-rows.tsx": 153,
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
-    "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
+    "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
     "src/app/(dashboard)/savings/savings-content.tsx": 829,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
@@ -44,7 +44,7 @@
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
     "src/components/contributions/contrib-account-form.tsx": 592,
-    "src/components/contributions/contrib-card.tsx": 363,
+    "src/components/contributions/contrib-card.tsx": 359,
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 649,
     "src/components/contributions/contribution-accounts.tsx": 415,
@@ -107,7 +107,7 @@
     "src/components/profiles/contribution/use-inline-editor.ts": 208,
     "src/components/profiles/contribution/use-new-profile-save.ts": 121,
     "src/components/profiles/contribution/use-profile-manager-state.ts": 103,
-    "src/components/profiles/retirement/retirement-profile-tab.tsx": 409,
+    "src/components/profiles/retirement/retirement-profile-tab.tsx": 408,
     "src/components/profiles/salary/salary-profile-create-panel.tsx": 79,
     "src/components/profiles/salary/salary-profile-detail.tsx": 111,
     "src/components/profiles/salary/salary-profile-edit-actions.ts": 83,
@@ -198,7 +198,7 @@
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
     "src/components/retirement/profile-settings-band.tsx": 313,
-    "src/components/retirement/sections/taxes.tsx": 396,
+    "src/components/retirement/sections/taxes.tsx": 395,
     "src/components/savings/api-sync-section.tsx": 575,
     "src/components/savings/contribution-grid.tsx": 469,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
@@ -645,7 +645,7 @@
       "ValidationContent": 519
     },
     "src/components/net-worth/assets-liabilities-cards.tsx": {
-      "AssetsLiabilitiesCards": 225
+      "AssetsLiabilitiesCards": 224
     },
     "src/components/net-worth/net-worth-compare.tsx": {
       "NetWorthCompare": 329
@@ -713,7 +713,7 @@
       "RetirementProfileManager": 246
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-      "RetirementProfileTab": 356
+      "RetirementProfileTab": 355
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
       "SavingsAllocationTable": 273
@@ -784,14 +784,14 @@
       "RmdHandlingSection": 219
     },
     "src/components/retirement/sections/social-security.tsx": {
-      "SocialSecuritySection": 233
+      "SocialSecuritySection": 229
     },
     "src/components/retirement/sections/strategy-params.tsx": {
       "StrategyParamsSection": 222,
       "StrategyParamsSection.renderField": 173
     },
     "src/components/retirement/sections/taxes.tsx": {
-      "TaxesSection": 334
+      "TaxesSection": 333
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 165,

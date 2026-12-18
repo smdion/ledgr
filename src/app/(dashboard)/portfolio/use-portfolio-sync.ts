@@ -39,9 +39,8 @@ export function usePortfolioSync(
       accountId: number,
       snapshotId: number,
       snapshotDate: string,
-      rawAmount: string,
+      amount: string,
     ) => {
-      const amount = rawAmount.replace(/[^0-9.]/g, "");
       const n = Number(amount);
       if (!amount || Number.isNaN(n) || n < 0) {
         toast.error("Enter a valid balance.");

@@ -19,6 +19,7 @@ export function PercentChip({
   settings,
   upsertSettings,
   editable,
+  min,
 }: {
   chipCls: string;
   labelCls: string;
@@ -28,6 +29,8 @@ export function PercentChip({
   settings: Settings;
   upsertSettings: UpsertSettingsMutation;
   editable: boolean;
+  /** The least percent the field takes; none when a negative rate is valid. */
+  min?: number;
 }) {
   return (
     <span className={chipCls}>
@@ -39,8 +42,8 @@ export function PercentChip({
           if (patch) upsertSettings.mutate(patch);
         }}
         formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-        parseInput={(v) => v.replace(/[^0-9.]/g, "")}
         type="number"
+        min={min}
         className="text-caption"
         isEditable={editable}
       />

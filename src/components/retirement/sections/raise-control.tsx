@@ -38,7 +38,6 @@ export function RaiseControl({
             asSaved: true,
           })
         }
-        parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
         type="number"
         className={className}
         isEditable={editable}

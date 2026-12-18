@@ -343,7 +343,6 @@ function RateTable({
                       onRate(row.age, rateToStore(v, RATE_8_6));
                   }}
                   formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-                  parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                   type="number"
                   className="font-medium"
                   isEditable={editable}

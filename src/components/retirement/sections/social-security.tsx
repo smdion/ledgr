@@ -92,7 +92,6 @@ export function SocialSecuritySection({
                     });
                   }}
                   formatDisplay={monthlyBenefitLabel}
-                  parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                   type="number"
                   className="text-sm"
                   isEditable={isEditable}
@@ -134,7 +133,6 @@ export function SocialSecuritySection({
                         ? `${formatCurrency(Number(v))}/mo`
                         : "Not set"
                     }
-                    parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-sm"
                     isEditable={isEditable}
@@ -162,7 +160,6 @@ export function SocialSecuritySection({
                   });
                 }}
                 formatDisplay={monthlyBenefitLabel}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}
@@ -207,7 +204,6 @@ export function SocialSecuritySection({
                     ? `${formatCurrency(Number(v))}/mo`
                     : "Not set"
                 }
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}

@@ -239,6 +239,39 @@ describe("RetirementProfileTab smoke", () => {
     });
   });
 
+  it.each([
+    ["-0.01", "-1.00%"],
+    ["0", "0.00%"],
+    ["0.0225", "2.25%"],
+  ])(
+    "a saved inflation of %s opens and leaves with nothing saved, and takes a minus sign",
+    async (saved, shown) => {
+      setQuery("projection.getProjectionMetadata", {
+        ...mockProjectionData,
+        settings: { ...mockSettings, annualInflation: saved },
+      } as MockOutput<"projection.getProjectionMetadata">);
+      const { RetirementProfileTab } =
+        await import("@/components/profiles/retirement/retirement-profile-tab");
+      render(<RetirementProfileTab locked={false} />);
+      const inflation = within(screen.getByText("Inflation").parentElement!);
+      const upsert = "retirement.retirementSettings.upsert";
+      fireEvent.click(inflation.getByText(shown));
+      fireEvent.blur(inflation.getByRole("spinbutton"));
+      // A save goes out a tick after the blur.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(mutationCalls(upsert)).toEqual([]);
+      fireEvent.click(inflation.getByText(shown));
+      const input = inflation.getByRole("spinbutton");
+      fireEvent.change(input, { target: { value: "-2" } });
+      fireEvent.blur(input);
+      await waitFor(() =>
+        expect(mutationCalls(upsert)).toEqual([
+          expect.objectContaining({ annualInflation: "-0.02" }),
+        ]),
+      );
+    },
+  );
+
   it("a late refusal of an earlier save doesn't hide a later save", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");

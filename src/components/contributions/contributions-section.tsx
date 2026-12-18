@@ -309,8 +309,8 @@ export function ContributionsSection({
                                   ? formatPercent(Number(v) / 100)
                                   : formatCurrency(Number(v))
                               }
-                              parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                               type="number"
+                              min={0}
                               className="font-medium"
                               isEditable={!readOnly && !contribValueReadOnly}
                             />

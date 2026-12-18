@@ -78,8 +78,8 @@ export function RaiseAndRateSection({
               if (patch) upsertSettings.mutate(patch);
             }}
             formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
             type="number"
+            min={0}
             className="text-sm"
             isEditable={isEditable && budgetSeeded}
           />

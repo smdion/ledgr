@@ -42,7 +42,6 @@ export function FiRateSection({
           formatDisplay={(v) =>
             `${formatPercent(Number(v) / 100, 2)}${fiRate.isDefault ? " (default)" : ""}`
           }
-          parseInput={(v) => v.replace(/[^0-9.]/g, "")}
           type="number"
           className="text-sm"
           isEditable={isEditable}

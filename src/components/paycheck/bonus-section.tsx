@@ -107,11 +107,8 @@ export function BonusTerms({
       <FieldRow label="Bonus %">
         <InlineEdit
           value={percentFromRate(terms.bonusPercent) ?? ""}
-          onSave={(v) =>
-            onUpdateJob("bonusPercent", rateToStore(numeric(v) || "0"))
-          }
+          onSave={(v) => onUpdateJob("bonusPercent", rateToStore(v || "0"))}
           formatDisplay={(v) => formatPercent(Number(v) / 100, 1)}
-          parseInput={numeric}
           type="number"
           className="font-medium"
           isEditable={editable}

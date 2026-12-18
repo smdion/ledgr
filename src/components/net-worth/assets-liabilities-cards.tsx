@@ -105,7 +105,6 @@ export function AssetsLiabilitiesCards({
                 value={String(cash)}
                 onSave={(v) => onSettingUpdate("current_cash", v)}
                 formatDisplay={(v) => formatCurrency(Number(v))}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="font-medium"
               />
@@ -144,10 +143,10 @@ export function AssetsLiabilitiesCards({
             <div className="border-subtle flex items-center justify-between border-b py-1">
               <span className="text-muted">Other Assets</span>
               <InlineEdit
+                min={0}
                 value={String(otherAssets)}
                 onSave={(v) => onSettingUpdate("current_other_assets", v)}
                 formatDisplay={(v) => formatCurrency(Number(v))}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="font-medium"
               />
@@ -208,8 +207,8 @@ export function AssetsLiabilitiesCards({
               value={String(otherLiabilities.manual)}
               onSave={(v) => onSettingUpdate("current_other_liabilities", v)}
               formatDisplay={(v) => formatCurrency(Number(v))}
-              parseInput={(v) => v.replace(/[^0-9.]/g, "")}
               type="number"
+              min={0}
               className="font-medium"
             />
           </div>
