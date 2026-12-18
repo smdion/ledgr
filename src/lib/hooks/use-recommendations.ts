@@ -100,8 +100,9 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
 }
 
 /**
- * The top Paycheck to-do, without the rest of the set. Only the IRS caps and
- * the milestones write Paycheck items, and each ranks and dismisses alone.
+ * The top Paycheck to-do the Recommendations page leads with, never one under "After that". Only
+ * the IRS caps and the milestones write Paycheck items, and the milestones set the lead FOO step,
+ * so ranking those alone places each Paycheck item as the whole set does.
  */
 export function useTopPaycheckAction(): string | null {
   const { results } = useMilestones();
@@ -118,8 +119,8 @@ export function useTopPaycheckAction(): string | null {
     today,
   );
   return (
-    rankRecommendations(shown).find((r) => r.area === "paycheck")?.action ??
-    null
+    rankRecommendations(shown).find((r) => r.area === "paycheck" && !r.later)
+      ?.action ?? null
   );
 }
 

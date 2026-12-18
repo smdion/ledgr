@@ -151,6 +151,50 @@ describe("recommendations from milestones", () => {
     ]);
   });
 
+  it("the caps and milestones alone rank the Paycheck items as the whole set does", () => {
+    const item = (
+      id: string,
+      area: Recommendation["area"],
+      urgency: Recommendation["urgency"],
+      fooStep?: number,
+    ): Recommendation => ({
+      id,
+      area,
+      urgency,
+      title: id,
+      action: id,
+      context: "",
+      impact: { kind: "perYear", amount: 1_000 },
+      focus: { topic: "netWorth" },
+      source: "moneyGuy",
+      ...(fooStep === undefined ? {} : { fooStep }),
+    });
+    // What Contributions' "Next:" ranks: the IRS caps and the milestones.
+    const paycheckSources = [
+      item("cap:1:401k", "paycheck", "soon"),
+      item("foo6", "paycheck", "soon", 6),
+      item("savingsRate", "paycheck", "soon"),
+      item("emergencyFund", "safety", "soon", 4),
+    ];
+    // The other sources: a "now" alert, a stale data source, the Roth IRA items at step 5.
+    const others = [
+      item("data:budgetApi", "data", "soon"),
+      item("cap:2:ira", "moneyMoves", "now"),
+      item("rothIra", "moneyMoves", "now", 5),
+      item("proRata:7", "moneyMoves", "soon", 5),
+    ];
+    const paycheck = (list: Recommendation[]) =>
+      rankRecommendations(list)
+        .filter((r) => r.area === "paycheck")
+        .map((r) => [r.id, r.later ?? false]);
+    for (const sources of [
+      paycheckSources,
+      paycheckSources.slice(0, 3),
+      paycheckSources.slice(1),
+    ])
+      expect(paycheck(sources)).toEqual(paycheck([...others, ...sources]));
+  });
+
   it("the open FOO steps are the behind FOO milestones' configured steps", () => {
     const behind = new Set(["foo3", "emergencyFund", "savingsRate"]);
     const results = evaluateMilestones(makeInput()).map((r) => ({

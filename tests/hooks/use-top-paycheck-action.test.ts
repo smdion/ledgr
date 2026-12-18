@@ -13,6 +13,7 @@ import { resetTrpcMock, setQuery } from "../components/trpc-mock";
 
 const state = vi.hoisted(() => ({
   dismissals: {} as Record<string, unknown>,
+  results: null as unknown[] | null,
 }));
 
 vi.mock("@/lib/trpc", async () => ({
@@ -41,7 +42,7 @@ const milestone = (id: string, nextStep: string, amount: number) => ({
 vi.mock("@/lib/hooks/use-milestones", () => ({
   useMilestones: () => ({
     isLoading: false,
-    results: [
+    results: state.results ?? [
       // Ranks above every Paycheck item, but isn't one.
       milestone("foo3", "Pay off the example card", 9_000),
       milestone("savingsRate", "Save 2% more of pay", 5_000),
@@ -68,6 +69,7 @@ vi.mock("@/lib/hooks/use-investing-findings", () => ({
 beforeEach(() => {
   resetTrpcMock();
   state.dismissals = {};
+  state.results = null;
   setQuery("contribution.computeSummary", {
     people: [
       {
@@ -97,6 +99,24 @@ describe("useTopPaycheckAction", () => {
     const { result } = renderHook(() => useTopPaycheckAction());
     expect(result.current).toBe(
       "Alex's 401(k): needs its owner's age to size the limit",
+    );
+  });
+
+  it("never names a later FOO step (one Recommendations shows under After that)", () => {
+    setQuery("contribution.computeSummary", {
+      people: [],
+      jointAccountTypes: [],
+    });
+    state.results = [
+      milestone("foo3", "Pay off the example card", 9_000),
+      milestone("foo6", "Max the example 401(k)", 20_000),
+    ];
+    const { result } = renderHook(() => useTopPaycheckAction());
+    expect(result.current).toBeNull();
+    // Once step 3 is done, step 6 leads and is the line.
+    state.results = [milestone("foo6", "Max the example 401(k)", 20_000)];
+    expect(renderHook(() => useTopPaycheckAction()).result.current).toBe(
+      "Max the example 401(k)",
     );
   });
 
