@@ -13,6 +13,8 @@ import {
   RAISE_WORDS,
   spendingRaiseHelp,
 } from "@/lib/config/display-labels/retirement-projection";
+import { NO_RAISE_WORDS } from "@/lib/config/display-labels/strategy-spending";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
 import { buildPercentPatch, decimalToWhole } from "./helpers";
@@ -31,18 +33,18 @@ export function RaiseAndRateSection({
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
   const { yearOne } = meta.spendingRule;
-  const raises = meta.spendingRule.laterYears === "raise";
+  const use = retirementBudgetUse(meta.spendingRule);
   const budgetSeeded = seedsFromBudget(meta.spendingRule);
   return (
     <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-      <div className={!raises ? "opacity-40" : ""}>
+      <div className={use !== "year_one_and_later" ? "opacity-40" : ""}>
         <span className="text-muted">
           {RAISE_WORDS.spending}
           <HelpTip
             text={
-              raises
+              use === "year_one_and_later"
                 ? spendingRaiseHelp(Number(settings.annualInflation))
-                : `Not used by ${meta.label}: its spending ${budgetSeeded ? "grows with inflation less its decline rate" : "is sized from your balance"}.`
+                : `${meta.label}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. Roth conversion sizing still grows your need by it.`
             }
           />
         </span>
@@ -50,7 +52,7 @@ export function RaiseAndRateSection({
           <RaiseControl
             settings={settings}
             upsertSettings={upsertSettings}
-            editable={isEditable && raises}
+            editable={isEditable && use === "year_one_and_later"}
             className="text-sm"
           />
         </div>

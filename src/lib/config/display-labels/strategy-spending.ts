@@ -15,6 +15,17 @@ export const BUDGET_USE_WORDS: Record<BudgetUse, string> = {
     'sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against',
 };
 
+/** How a strategy grows spending after year 1 when the Spending raise doesn't. */
+export const NO_RAISE_WORDS: Record<
+  Exclude<BudgetUse, "year_one_and_later">,
+  string
+> = {
+  year_one: "grows with inflation less its decline rate",
+  before_rmd_age:
+    "grows with inflation until the RMD age, then is sized from your balance",
+  reference: "is sized from your balance",
+};
+
 /** Why the Initial Withdrawal Rate sets no strategy's spending, and what it does set. */
 export const INITIAL_RATE_REASON =
   "No withdrawal strategy reads this rate. It sets the FI target, Relocation's targets and the Initial Rate view.";
