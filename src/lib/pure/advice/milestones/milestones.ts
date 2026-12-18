@@ -35,6 +35,7 @@ import { customGoal } from "@/lib/pure/advice/milestones/custom-goals";
 import { journey } from "@/lib/pure/advice/milestones/journey";
 import { foo } from "@/lib/pure/advice/milestones/financial-order-of-operations";
 import { protection, housing } from "@/lib/pure/advice/milestones/housing";
+import { isOpenFooStep } from "@/lib/pure/advice/recommendations";
 
 export * from "@/lib/pure/advice/milestones/milestones.types";
 
@@ -82,14 +83,13 @@ export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
   ];
 }
 
-/** The FOO step you're on: the first one not reached and not waiting on
- *  information. Null once every judged step is done. */
+/** The FOO step you're on: the first open one (isOpenFooStep); null once every step is done. */
 export function currentFooStep(
   results: readonly MilestoneResult[],
 ): number | null {
   for (let step = 1; step <= FOO_LAST_STEP; step++) {
     const r = results.find((x) => x.id === `foo${step}`);
-    if (r && r.status === "behind") return step;
+    if (r && isOpenFooStep(r)) return step;
   }
   return null;
 }

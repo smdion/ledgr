@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
+import {
+  currentFooStep,
+  evaluateMilestones,
+} from "@/lib/pure/advice/milestones/milestones";
 import {
   openFooSteps,
   rankRecommendations,
@@ -211,6 +214,18 @@ describe("recommendations from milestones", () => {
         ),
       ),
     ).toEqual(new Set([4]));
+  });
+
+  it("the step the household is on and the open steps agree on each status", () => {
+    const base = evaluateMilestones(makeInput());
+    for (const status of ["behind", "unknown", "reached"] as const) {
+      const results = base.map((r) => ({
+        ...r,
+        status: r.id === "foo3" ? status : ("reached" as const),
+      }));
+      const current = currentFooStep(results);
+      expect(current === 3).toBe(openFooSteps(results).has(3));
+    }
   });
 
   it("each FOO item's configured step is its milestone's own (`foo<step>`)", () => {

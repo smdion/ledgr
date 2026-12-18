@@ -12,7 +12,7 @@ import type { MilestoneSource } from "@/lib/config/milestones";
 import type {
   MilestoneImpact,
   MilestoneResult,
-} from "@/lib/pure/advice/milestones/milestones";
+} from "@/lib/pure/advice/milestones/milestones.types";
 
 export type RecommendationUrgency = "now" | "soon";
 
@@ -58,8 +58,10 @@ export function retirementValue(
   return yearlyRates.reduce((v, rate) => v * (1 + rate) + amount, 0);
 }
 
-/** An open FOO step is a behind one, as currentFooStep reads it; a step to set up waits. */
-const isOpenStep = (r: MilestoneResult) => r.status === "behind";
+/** An open FOO step: behind, so not reached and not waiting on information (a step to set up
+ *  waits). currentFooStep and the recommendations both read it. */
+export const isOpenFooStep = (r: Pick<MilestoneResult, "status">) =>
+  r.status === "behind";
 
 /** Behind (or alerting) milestones with a next step, in their configured area, and a
  *  `setUp` one still unknown. Urgency is the milestone's own: alert → now, else soon. */
@@ -88,7 +90,7 @@ export function recommendationsFromMilestones(
       yearlySaving: r.yearlySaving,
       focus: r.focus,
       source: r.source,
-      fooStep: isOpenStep(r) ? fooStep : undefined,
+      fooStep: isOpenFooStep(r) ? fooStep : undefined,
     });
   }
   return out;
@@ -98,7 +100,7 @@ export function recommendationsFromMilestones(
 export function openFooSteps(
   results: readonly MilestoneResult[],
 ): ReadonlySet<number> {
-  const open = new Set(results.filter(isOpenStep).map((r) => r.id));
+  const open = new Set(results.filter(isOpenFooStep).map((r) => r.id));
   return new Set(
     MILESTONE_RECOMMENDATIONS.flatMap((m) =>
       m.fooStep !== undefined && open.has(m.id) ? [m.fooStep] : [],
@@ -118,9 +120,9 @@ const FOLDS_INTO = new Map<string, string>(
   ),
 );
 
-/** "Now" items with no step (alerts, errors) lead, then the first open FOO step; later steps are
- *  `later`, last, in step order, and an item folding into one is left out. Then urgency, the larger
- *  yearly amount (one-time and yearly never compared) and the configured order. */
+/** Ranks and drops: an item folding into a `later` step's item is left out. "Now" items with no
+ *  step lead, then the first open FOO step; later steps are `later`, last, in step order. Then
+ *  urgency, the larger yearly amount (one-time and yearly never compared), the configured order. */
 export function rankRecommendations(
   recommendations: readonly Recommendation[],
 ): Recommendation[] {
