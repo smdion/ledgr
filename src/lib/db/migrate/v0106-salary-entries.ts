@@ -155,7 +155,7 @@ const REFUSALS = {
     upgradeFix:
       "Start the previous version; in each listed Salary Profile, remove the job whose pay holds a listed field and add its pay again; then upgrade again.",
     restoreFix:
-      "Restore it in the version that made it, do the same there, back it up again and restore that backup.",
+      "Restore it in the version it was saved from. If that is older than v0.7.6, upgrade that install to v0.7.11. Otherwise, in each listed Salary Profile there, remove the job whose pay holds a listed field. Add its pay again. Then back up that install. Restore the new backup here.",
     fields: ["salaries", UNLISTED_KEY, ...ENTRY_KEYS],
   },
 } as const;

@@ -191,6 +191,26 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
     },
   );
 
+  it("sends a backup from before v0.7.6, whose jobs hold the pay schedule, through v0.7.11", () => {
+    const { salary, bonusPercent, bonusMultiplier, monthsInBonusYear } =
+      complete();
+    const e = refusalOf([
+      {
+        id: 1,
+        before: {
+          "10": { salary, bonusPercent, bonusMultiplier, monthsInBonusYear },
+        },
+        after: null,
+      },
+    ]);
+    expect(e.fields).toContain("payPeriod");
+    expect(e.message).toContain(
+      "older than v0.7.6, upgrade that install to v0.7.11",
+    );
+    // A restore shows no other steps for words to point back to.
+    expect(e.message).not.toContain("the same");
+  });
+
   it("throws its declared code", () => {
     expect(() =>
       SALARY_ENTRIES_CONVERTER.convert(backup([...PROFILES, ...REFUSED])),
