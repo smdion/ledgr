@@ -277,7 +277,7 @@ Where each figure on screen comes from. [CALCULATIONS.md](CALCULATIONS.md) says 
 
 | Page            | Also on                                 | Figures                                                                                      | Topic                        |
 | --------------- | --------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
-| Retirement      |                                         | Lifetime Income Stability                                                                    | lifetimeIncomeStability      |
+| Retirement      |                                         | Lifetime Stability                                                                           | lifetimeIncomeStability      |
 | Retirement      |                                         | Budget stability                                                                             | budgetStability              |
 | Retirement      |                                         | Peak Balance                                                                                 | peakBalance                  |
 | Retirement      |                                         | Coast FIRE's Simulation target line                                                          | coastFireSimulatedTarget     |

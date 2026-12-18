@@ -14,6 +14,7 @@ import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { usePlanVerdict } from "./use-plan-verdict";
 import { useNestEgg } from "./use-nest-egg";
 import { formatCurrency } from "@/lib/utils/format";
+import { LIFETIME_STABILITY_TIPS } from "@/lib/config/display-labels/simulation-results";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard, KpiSkeleton } from "./kpi-card";
 import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
@@ -154,20 +155,18 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           lastYear={lastYear?.year}
         />
 
-        {/* Card 2: Lifetime Income Stability */}
+        {/* Card 2: Lifetime Stability */}
         <KpiCard
-          label="Lifetime Income Stability"
-          tooltip={[
-            '% of simulated futures where income NEVER dropped below the 75% floor, in ANY year, across your entire retirement — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Income Stability chart for the year-by-year detail behind this number.',
-            '"vs Strategy": compares against the strategy\'s own target for each year. Measures self-consistency.',
-            '"vs Budget": compares against your stated Retirement budget. Measures whether your actual needs are met.',
-            "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
-          ]}
+          label="Lifetime Stability"
+          tooltip={[...LIFETIME_STABILITY_TIPS]}
         >
           <div className="flex flex-1 items-center justify-center gap-4">
             <div className="flex flex-col items-center gap-1">
               {stabilityRing(simulation.spendingStabilityRate)}
-              <div className="text-micro text-faint">vs strategy</div>
+              <div className="text-micro text-faint text-center leading-tight">
+                vs strategy <br />
+                tracks survival
+              </div>
             </div>
             <div className="flex flex-col items-center gap-1">
               {stabilityRing(simulation.budgetStabilityRate)}

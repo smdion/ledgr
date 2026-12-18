@@ -106,7 +106,7 @@ export function PortfolioSurvivalCard({
         "75–89% — Moderate. Workable but with meaningful risk.",
         "Below 75% — Elevated risk. Review your assumptions.",
         ...(retirementYears > 30 ? [horizonTip] : []),
-        "For dynamic strategies that reduce spending, see Yearly Income Stability for the full picture.",
+        'For strategies that cut spending, see "vs budget" under Lifetime Stability for the full picture.',
         ...(isPersonFiltered
           ? [
               `Always reflects the WHOLE household, not just ${personFilterName} — a simulated trial's survival depends on your shared withdrawal strategy and combined spending, not one person's accounts alone.`,

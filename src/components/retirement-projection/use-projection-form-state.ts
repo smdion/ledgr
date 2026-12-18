@@ -159,7 +159,7 @@ export function useProjectionFormState() {
   >(null);
   const [showAllYears, setShowAllYears] = useState(false);
   const [showBars, setShowBars] = useState(true);
-  // The Yearly Income Stability chart's own baseline, apart from the Balance chart's: the one
+  // The Yearly Stability chart's own baseline, apart from the Balance chart's: the one
   // BASELINE pill reads/writes whichever applies to the active chart.
   const [showStabilityBars, setShowStabilityBars] = useState(true);
   // The Balance chart's income overlay (withdrawal + SS, secondary axis), off by default.

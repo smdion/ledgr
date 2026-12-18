@@ -87,7 +87,7 @@ type WithdrawalStrategyConfig = {
   /** UI-renderable parameter field descriptors. */
   paramFields: readonly ParamField[];
   /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
-   *  has: the Yearly Income Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
+   *  has: the Yearly Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
   reactsToVolatility: boolean;
   /** No yearly rule: spending is the budget grown by the raise, and the engine runs none. */
   noSpendingRule?: true;

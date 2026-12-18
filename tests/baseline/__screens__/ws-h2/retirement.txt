@@ -11,9 +11,9 @@ Print Full Report
 Portfolio Survival?
 100%
 through 2080
-Lifetime Income Stability?
+Lifetime Stability?
 100%
-vs strategy
+vs strategy tracks survival
 0%
 vs budget
 Nest Egg at Retirement
@@ -71,7 +71,7 @@ How does this work?
 Display— how it's shown
 Chart?
 Balance
-Yearly Income Stability
+Yearly Stability
 Dollars?
 Today's $
 Future $

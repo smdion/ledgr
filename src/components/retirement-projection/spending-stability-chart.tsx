@@ -1,16 +1,17 @@
 "use client";
 
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { STABILITY_BASELINE } from "@/lib/config/display-labels/simulation-results";
+import { STABILITY_VIEW_SUBTITLE } from "@/lib/config/display-labels/simulation-results";
+import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import {
   stabilityReading,
   yearRatio,
 } from "@/lib/pure/simulation/stability-reading";
 import { useEffect, useRef } from "react";
 
-/** Yearly Income Stability bar chart: withdrawal as % of baseline per year
- *  ("strategy" view vs the year's guardrail target, "budget" view vs the
- *  retirement budget), with MC fan bands + median overlay when available. */
+/** Yearly Stability bar chart, per year: the "strategy" view's portfolio withdrawal as % of
+ *  the strategy's own target, the "budget" view's delivered spending as % of the Retirement
+ *  budget; with MC fan bands + median overlay when available. */
 import {
   formatCurrency,
   formatPercent,
@@ -80,7 +81,7 @@ export function SpendingStabilityChart({
     return (
       <div className="bg-surface-sunken rounded-lg p-3">
         <h5 className="text-muted mb-2 text-xs font-medium uppercase">
-          Yearly Income Stability
+          Yearly Stability
         </h5>
         <div className="text-muted flex h-[320px] items-center justify-center text-sm">
           No decumulation years to display — retirement hasn&apos;t started yet
@@ -194,12 +195,11 @@ export function SpendingStabilityChart({
           <span className="text-micro mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-600 normal-case">
             %
           </span>
-          Yearly Income Stability · vs {baselineLabel}
+          Yearly Stability · vs {baselineLabel}
           <span className="text-micro text-faint ml-2 font-normal normal-case">
-            Withdrawal as % of{" "}
             {isStrategy
-              ? STABILITY_BASELINE.strategy
-              : STABILITY_BASELINE.budget}
+              ? STABILITY_VIEW_SUBTITLE.strategy
+              : STABILITY_VIEW_SUBTITLE.budget}
           </span>
         </h5>
       </div>
@@ -207,8 +207,8 @@ export function SpendingStabilityChart({
           between the two views reads as a bug at a glance. */}
       <div className="text-micro text-faint mb-2">
         {isStrategy
-          ? "Strategy bars stay near 100% by design — they compare spending to the strategy's own year-by-year target. They only dip when something (an RMD, a shortfall) forces spending away from that target."
-          : "Budget bars can drift — they compare spending to your fixed, inflation-only starting budget, which doesn't know about guardrail raises or cuts. Drift here is a real signal, not an error."}
+          ? "Strategy bars stay near 100% by design — they compare the withdrawal to the strategy's own target for that year. They dip only when the money falls short, so this view tracks Portfolio Survival."
+          : `Budget bars can drift — they compare the spending each year delivered to your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation, and doesn't know about guardrail raises or cuts. Drift here is a real signal, not an error.`}
         {reactsToVolatility && !showBars && (
           <>
             {" "}

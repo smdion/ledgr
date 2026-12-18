@@ -37,7 +37,7 @@ describe("the chat's directions", () => {
       "- printed report: Year table",
     ]);
     expect(list).toMatch(/^Ledgr's pages:\n- Dashboard: /);
-    expect(PAGE_LIST).toContain("- Retirement: Lifetime Income Stability");
+    expect(PAGE_LIST).toContain("- Retirement: Lifetime Stability");
   });
 });
 

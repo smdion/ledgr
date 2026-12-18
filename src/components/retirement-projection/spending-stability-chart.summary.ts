@@ -22,7 +22,7 @@ export function stabilitySummary(
       ]);
   }
   return seriesSummary(
-    `Yearly income stability vs ${baselineLabel}`,
+    `Yearly stability vs ${baselineLabel}`,
     points.map((p) => String(p.year)),
     values,
   );

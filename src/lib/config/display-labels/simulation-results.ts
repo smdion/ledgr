@@ -1,4 +1,4 @@
-// The Simulation card's tile tips and the Yearly Income Stability words, apart from simulation.ts:
+// The Simulation card's tile tips and the Yearly Stability words, apart from simulation.ts:
 // the Budget and Profiles pages read that file for the Mix chip, and only Retirement reads these.
 import { formatPercent } from "@/lib/utils/percent";
 import { RAISE_WORDS } from "./retirement-projection";
@@ -6,13 +6,27 @@ import { RAISE_WORDS } from "./retirement-projection";
 /** The Simulation card's inflation tile tip: where each trial's inflation draw goes, and how
  *  each kind of strategy grows spending against it (rates are fractions). */
 export const inflationTileTip = (spread: number, raise: number) =>
-  `Your inflation rate, varied in each trial (±${formatPercent(spread, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security, tax brackets and today's dollars. A raise strategy grows spending by your ${RAISE_WORDS.spending} (${formatPercent(raise, 2)}, in dollars) in place of inflation, moved by each year's draw so the gap holds. Others grow by inflation (Spending Decline less its decline) or re-size from the balance. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`;
+  `Your inflation rate, varied in each trial (±${formatPercent(spread, 2)} standard deviation a year). Each year of a trial draws its own inflation, carried through prices, Social Security, tax brackets and today's dollars. A raise strategy grows spending by your ${RAISE_WORDS.spending} (${formatPercent(raise, 2)}, in dollars) in place of inflation, moved by each year's draw so the gap holds. Every strategy's Retirement budget grows by it too. Others grow by inflation (Spending Decline less its decline) or re-size from the balance. A guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`;
 
-/** What Yearly Income Stability measures each year's withdrawal against, by view. */
-export const STABILITY_BASELINE = {
-  strategy: "the strategy's own year-by-year target",
-  budget: "Retirement budget (inflation-adjusted)",
+/** What Yearly Stability measures each year, by view: the strategy view the portfolio
+ *  withdrawal, the budget view the spending delivered. */
+export const STABILITY_VIEW_SUBTITLE = {
+  strategy:
+    "Portfolio withdrawal as % of the strategy's own year-by-year target",
+  budget: "Spending as % of Retirement budget",
 } as const;
 
-/** The stability column's help for the strategy view. */
-export const STRATEGY_STABILITY_TIP = `% of scenarios where spending never drops below 75% of ${STABILITY_BASELINE.strategy}. Measures self-consistency.`;
+/** The Lifetime Stability card's tips: the bar, then what each ring measures. */
+export const LIFETIME_STABILITY_TIPS = [
+  '% of simulated futures where NO retirement year fell below 75% of its baseline — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Stability chart for each year.',
+  "\"vs strategy\": each year's withdrawal against the strategy's own target for that year. A year falls short only when the money does, so it tracks Portfolio Survival.",
+  `"vs budget": the spending each year delivered against your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
+  "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
+] as const;
+
+/** The strategy comparison's stability columns' help, by view. */
+export const STABILITY_TIP = {
+  strategy:
+    "% of scenarios where no retirement year's withdrawal drops below 75% of the strategy's own target for that year. A year falls short only when the money does, so it tracks Success.",
+  budget: `% of scenarios where the spending each year delivered never drops below 75% of your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation. Measures whether your needs are met.`,
+} as const;
