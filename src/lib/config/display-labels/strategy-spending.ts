@@ -27,9 +27,9 @@ export const NO_RAISE_WORDS: Record<
   reference: "is sized from your balance",
 };
 
-/** Why the Initial Withdrawal Rate sets no strategy's spending, and what it does set. */
+/** Why no figure reads the Initial Withdrawal Rate, and which rate the FI targets read. */
 export const INITIAL_RATE_REASON =
-  "No withdrawal strategy reads this rate. It sets the FI target and Relocation's targets.";
+  "No withdrawal strategy or figure reads this rate. The FI target and Relocation's targets read your Retirement Profile's FI rate.";
 
 /** The long-horizon tip: what to lower to spend less, by how the strategy reads the budget. */
 export function longHorizonTip(

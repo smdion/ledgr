@@ -49,8 +49,8 @@ Cost Basis$77,000.00
 Difference$0.00
 Financial Independence ?
 Annual Expenses$43,800.00
-Withdrawal Rate ?4%
-FI Target (expenses / withdrawal rate)$1,095,000.00
+FI rate ?4%
+FI Target (expenses / FI rate)$1,095,000.00
 Investments + cash ?$91,000.00
 Progress8%
 Projected FI Year ?Not reached in the projection

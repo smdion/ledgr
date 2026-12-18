@@ -90,7 +90,9 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         />,
       );
       expect(
-        screen.getByTitle(/No withdrawal strategy reads this rate/),
+        screen.getByTitle(
+          /No withdrawal strategy or figure reads this rate\. The FI target and Relocation's targets read your Retirement Profile's FI rate\./,
+        ),
       ).toBeInTheDocument();
     },
   );

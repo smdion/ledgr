@@ -162,7 +162,7 @@
     "src/components/retirement-projection/projection-chart.tsx": 680,
     "src/components/retirement-projection/projection-display.ts": 56,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 317,
-    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 310,
+    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 308,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
     "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 128,
@@ -375,7 +375,7 @@
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshot-totals.ts": 76,
     "src/server/routers/net-worth/snapshots.ts": 241,
-    "src/server/routers/net-worth/summary.ts": 228,
+    "src/server/routers/net-worth/summary.ts": 225,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
@@ -745,7 +745,7 @@
       "ProjectionHeroKpis": 293
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-      "ReportAssumptionsSummary": 250
+      "ReportAssumptionsSummary": 248
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
       "SpendingStabilityChart": 455
@@ -985,7 +985,7 @@
       "snapshotProcedures.listSnapshots.query()": 212
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 201
+      "summaryProcedures.computeSummary.query()": 198
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214
@@ -1043,7 +1043,7 @@
       "computeSavingsSummary": 309
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 223
+      "computeMonteCarloProjection": 222
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

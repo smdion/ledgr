@@ -28,6 +28,7 @@ import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
+import { toNumber } from "@/lib/utils/numbers";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
 import {
   prepareEngineInput,
@@ -91,9 +92,8 @@ export async function computeMonteCarloProjection(
     accumulationExpenses,
   } = payload;
 
-  // Build the full engine input — mirrors getProjection so MC respects the same overrides.
-  // Note: Coast FIRE scenario rendering goes through computeCoastFireSimulation (which returns
-  // its final-probe mcResult for the chart), NOT this procedure with a coast flag.
+  // The full engine input, as getProjection builds it. Coast FIRE's chart reads
+  // computeCoastFireSimulation's final probe, never this procedure.
   const engineInput = await prepareEngineInput(ctx, payload, input);
 
   const retirementBuckets = payload.simpleTaxMode.retirementBuckets;
@@ -251,7 +251,7 @@ export async function computeMonteCarloProjection(
       blendedVol: shown.volatility,
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
-      withdrawalRate: payload.fiRate,
+      withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,

@@ -26,6 +26,7 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     brokerageContributionIncrease: 0,
     salaryCap: null,
     withdrawalRate: "0.04",
+    fiRate: 0.04,
     taxMultiplier: "1.0",
     grossUpForTaxes: true,
     rothBracketTarget: null,

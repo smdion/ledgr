@@ -202,6 +202,18 @@ describe("FinancialIndependenceCard smoke", () => {
     expect(screen.getByText("Reached")).toBeInTheDocument();
   });
 
+  it("names the FI rate and where to set it when it is the default", () => {
+    render(<FinancialIndependenceCard {...baseProps} fiRateIsDefault />);
+    expect(screen.getByText(/^FI rate/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/FI Target \(expenses \/ FI rate\)/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/set it on the Budget page's Retirement tab/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Withdrawal Rate/)).toBeNull();
+  });
+
   it("has no expense scenario picker (the FI target reads the active budget column)", () => {
     render(<FinancialIndependenceCard {...baseProps} />);
     expect(screen.queryByText(/Expense Scenario/)).toBeNull();

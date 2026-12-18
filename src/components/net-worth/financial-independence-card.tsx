@@ -31,7 +31,7 @@ export function FinancialIndependenceCard({
       title={
         <>
           Financial Independence{" "}
-          <HelpTip text="The amount you need invested so that your withdrawal rate (set in Retirement settings) covers your expenses indefinitely." />
+          <HelpTip text="The amount you need invested so that your FI rate covers your expenses indefinitely. The FI rate is the active Retirement Profile's, set on the Budget page's Retirement tab." />
         </>
       }
       className="mb-6"
@@ -45,23 +45,21 @@ export function FinancialIndependenceCard({
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">
-            Withdrawal Rate{" "}
-            <HelpTip text="Set in Retirement settings. Applied to your portfolio to determine FI target (expenses / rate)." />
+            FI rate{" "}
+            <HelpTip text="The active Retirement Profile's FI rate, set on the Budget page's Retirement tab. The FI target is expenses / this rate." />
           </span>
           <span className="text-right font-medium">
             {formatPercent(fiRate)}
             {fiRateIsDefault && (
               <span className="block text-xs font-normal text-amber-600 dark:text-amber-400">
-                using default {formatPercent(fiRate, 1)} — configure in
-                Retirement settings
+                using default {formatPercent(fiRate, 1)} — set it on the Budget
+                page&apos;s Retirement tab
               </span>
             )}
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
-          <span className="text-muted">
-            FI Target (expenses / withdrawal rate)
-          </span>
+          <span className="text-muted">FI Target (expenses / FI rate)</span>
           <span className="font-medium">{formatCurrency(fiTarget)}</span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">

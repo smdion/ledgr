@@ -125,7 +125,7 @@ export function ReportAssumptionsSummary({
     settings.brokerageContributionIncrease,
   );
   const salaryCap = num(settings.salaryCap);
-  const withdrawalRate = num(settings.withdrawalRate);
+  const fiRate = num(settings.fiRate);
   const rothConversionTarget = num(settings.rothConversionTarget);
   // Single-person household: SS benefit, start age and PIA come from the per-person row the
   // UI writes; the household `settings` scalar can be stale.
@@ -207,15 +207,13 @@ export function ReportAssumptionsSummary({
         <Row label="Strategy" value={strategyLabel} />
         {strategyParamRows}
         <Row
-          label="Initial withdrawal rate (reference only)"
-          value={
-            withdrawalRate != null ? formatPercent(withdrawalRate, 1) : "—"
-          }
+          label="FI rate"
+          value={fiRate != null ? formatPercent(fiRate, 1) : "—"}
         />
         <p className="text-faint mt-0.5 text-xs">
-          {strategyLabel} doesn&apos;t spend based on this rate — none of the 9
-          withdrawal strategies do. It&apos;s a reference figure only (also used
-          to size the &ldquo;years to FI&rdquo; estimate elsewhere in the app).
+          {strategyLabel} doesn&apos;t spend based on this rate — no withdrawal
+          strategy does. It sets the FI target: your Budget&apos;s yearly
+          spending ÷ this Retirement Profile&apos;s FI rate.
         </p>
         {settings.enableRothConversions && (
           <Row
