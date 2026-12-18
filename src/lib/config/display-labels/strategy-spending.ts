@@ -1,3 +1,4 @@
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
 
 /** What a strategy does with the Retirement budget, worded to follow the strategy's name. */
@@ -43,7 +44,7 @@ export function longHorizonTip(
   use: BudgetUse,
   param = "the strategy's rate",
 ): string {
-  const params = `${param} in Strategy Params`;
+  const params = `${param} on ${RETIREMENT_PROFILE_PLACE}`;
   const knob =
     use === "reference"
       ? params

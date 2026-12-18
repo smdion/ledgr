@@ -1,5 +1,6 @@
 /** The engine payload's starting accounts. */
 import type * as schema from "@/lib/db/schema";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
@@ -123,7 +124,7 @@ export function startingAccounts(
     ...readTaxMultiplier(settings.taxMultiplier).notes,
     ...(viewingFallbackProfile
       ? [
-          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one in the Retirement profiles.`,
+          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one on ${RETIREMENT_PROFILE_PLACE}.`,
         ]
       : []),
     ...(rmdTarget.warning ? [rmdTarget.warning] : []),

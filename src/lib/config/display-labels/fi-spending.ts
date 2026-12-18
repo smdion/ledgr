@@ -1,6 +1,7 @@
-// "FI target spending" labels: the choice on the Retirement tab, and what Net Worth's FI card
-// says of the spending its target covers.
+// "FI target spending" labels: the choice on Profiles → Retirement, and what Net Worth's FI
+// card says of the spending its target covers.
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import type { RetirementBudgetIssue } from "./retirement-projection";
 
 export const FI_SPENDING_LABELS: Record<FiSpendingMode, string> = {
@@ -40,10 +41,7 @@ export const FI_SPENDING_NO_PROJECTION_NOTE =
 
 /** The FI card's note for each Retirement budget issue. */
 export const FI_SPENDING_ISSUE_NOTES: Record<RetirementBudgetIssue, string> = {
-  profile_gone:
-    "The Budget Profile picked for the Retirement budget no longer exists, so this target reads today's Budget for it. Pick one on the Retirement tab.",
-  column_unreadable:
-    "The Retirement budget's saved column can't be read, so this target reads the active column. Set it again on the Retirement tab.",
-  amount_unreadable:
-    "The Retirement budget's saved amount can't be read, so this target reads the budget's lines. Set it again on the Retirement tab.",
+  profile_gone: `The Budget Profile picked for the Retirement budget no longer exists, so this target reads today's Budget for it. Pick one on ${RETIREMENT_PROFILE_PLACE}.`,
+  column_unreadable: `The Retirement budget's saved column can't be read, so this target reads the active column. Set it again on ${RETIREMENT_PROFILE_PLACE}.`,
+  amount_unreadable: `The Retirement budget's saved amount can't be read, so this target reads the budget's lines. Set it again on ${RETIREMENT_PROFILE_PLACE}.`,
 };

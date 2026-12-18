@@ -95,7 +95,7 @@ describe("describeBracketTargetChoice", () => {
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toMatch(/12% scores as the lower-cost choice/);
     expect(text).toMatch(/\$2,000\.00 less/);
-    expect(text).toMatch(/Taxes settings page/);
+    expect(text).toMatch(/on Profiles → Retirement\./);
   });
 
   it("names the optimizer's recommendation, not the cheapest target, when cheaper ones leave spending unmet", () => {
@@ -384,7 +384,7 @@ describe("describeDiscretionaryCapacityMath", () => {
       /\$10,000\.00 of tax-free Roth and \$31,000\.00 of brokerage's 0% room went unused this year/,
     );
     expect(rothFirst).toMatch(
-      /Discretionary Withdrawal Order setting \(currently "Roth basis first"\) on the Taxes settings page/,
+      /Discretionary Withdrawal Order setting \(currently "Roth basis first"\) on Profiles → Retirement/,
     );
     expect(rothFirst).not.toMatch(/ran out/);
     expect(rothFirst).not.toMatch(

@@ -8,6 +8,7 @@ import {
   type SimulationPresetKey,
 } from "@/lib/constants";
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
 import { RAISE_WORDS } from "./spending-raise";
@@ -147,7 +148,7 @@ export function retirementBudgetIssueNote(
     issue === "column_unreadable"
       ? ["column", "this uses the active column"]
       : ["amount", "this spends the budget's lines"];
-  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. Set it again on its Retirement tab.`;
+  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. Set it again on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
 /** A raise rate with none stored, where a screen shows the rate. */
@@ -239,7 +240,7 @@ export const lostMoneyText = (year: number, share: number) =>
 
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
-  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on Profiles → Retirement.`;
+  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on ${RETIREMENT_PROFILE_PLACE}.`;
 
 /** The note for a person with no Social Security amount or PIA stored: they get no benefit of their own. */
 export const missingSocialSecurityNote = (name: string) =>

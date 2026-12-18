@@ -7,6 +7,7 @@ import type {
   ProjectionInput,
   ProjectionResult,
 } from "./types/projection-result";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { firstSpendingYear } from "@/lib/pure/retirement/spending-years";
 import { roundToCents } from "../../utils/math";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
@@ -63,7 +64,7 @@ export function calculateProjection(
     !input.decumulationDefaults.withdrawalSplits
   ) {
     warnings.push(
-      "Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. Configure splits in Retirement settings.",
+      `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. Configure splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`,
     );
   }
 

@@ -10,6 +10,10 @@ export const PROFILE_TABS = [
   { key: "plans", label: "Plans" },
 ] as const;
 
+/** Where a Retirement Profile's settings are, as text names the place:
+ *  "Profiles → Retirement", by the tab's own label. */
+export const RETIREMENT_PROFILE_PLACE = `Profiles → ${PROFILE_TABS.find((t) => t.key === "retirement")!.label}`;
+
 export type ProfileTabKey = (typeof PROFILE_TABS)[number]["key"];
 
 export const profilesHref = (tab: ProfileTabKey) => `/profiles?tab=${tab}`;
