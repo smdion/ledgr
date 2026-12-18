@@ -6,6 +6,7 @@
  * age 52, a 401(k) on their job and an IRA of their own.
  */
 import { describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import { contributionAccountsFor } from "@/lib/pure/contributions/person-snapshot";
 
@@ -73,7 +74,7 @@ const snapshot = () =>
     },
     person: { id: 1, dateOfBirth: "1974-06-01" },
     pay: { salary: 100000, bonusGross: 0 },
-    asOfDate: new Date(2026, 5, 15),
+    asOfDate: payCalendarDayOf("2026-06-15"),
     salary: 100000,
     periodsPerYear: 26,
     limitsRecord: thisYear,

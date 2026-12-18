@@ -19,6 +19,7 @@ import {
 import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { roundToCents } from "@/lib/utils/math";
+import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
@@ -27,7 +28,7 @@ export function jointAccountRows(
   contributions: ContributionAccountRow[],
   jobs: Parameters<typeof jointRowAmounts>[1],
   perfLabelMap: Map<number, string>,
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   liveThroughToday: Set<number>,
   perfActualMap: Map<number, { contributions: number; employerMatch: number }>,
   contributedThrough: Map<number, string>,
@@ -66,8 +67,7 @@ export function jointAccountRows(
       pctOfSalaryToMax: null,
     });
     const jointViewMetrics = viewOf(annual, matchAnnual);
-    // Live actuals (portfolio permission): YTD is the money in so far; Year-End adds the rest of
-    // the year on this contribution's own schedule — the same rule as the per-person accounts.
+    // Live actuals: YTD is the money in so far; Year-End adds the rest on the row's own schedule.
     const jointActual =
       c.performanceAccountId != null &&
       liveThroughToday.has(c.performanceAccountId)

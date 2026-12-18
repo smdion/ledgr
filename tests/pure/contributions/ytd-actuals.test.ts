@@ -1,5 +1,6 @@
 import type { ContributionMethod } from "@/lib/config/enum-values";
 import { describe, it, expect } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { salaryEntry } from "../../helpers/salary-entry";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import type {
@@ -9,7 +10,7 @@ import type {
 
 // Invented household: one person, job 1 paid biweekly since 2020 at
 // $130,000 under the active Salary Profile.
-const AS_OF = new Date("2025-07-01T12:00:00Z");
+const AS_OF = payCalendarDayOf("2025-07-01");
 
 const JOB_1 = {
   id: 1,

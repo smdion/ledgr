@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { jointAccountRows } from "@/lib/pure/contributions/joint-accounts";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+import { payCalendarDayOf } from "@/lib/utils/date";
 
 /** A household joint brokerage row, $`monthly` a month, with a flat employer
  *  contribution of $600 a year. */
@@ -45,7 +46,7 @@ function jointMatches(rows: ContributionAccountRow[]) {
     rows,
     [],
     new Map(),
-    new Date("2026-03-01T12:00:00Z"),
+    payCalendarDayOf("2026-03-01"),
     new Set(),
     new Map(),
     new Map(),

@@ -2,6 +2,7 @@
 import type { contributionPay } from "@/lib/pure/household/compensation";
 import type { ContributionAccountRow } from "./contribution-account-row";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
+import type { PayCalendarDay } from "@/lib/utils/date";
 
 /** contributionAccountsFor's input, by name: several of its figures share a
  *  type (salary and total compensation; this year's and last year's IRS
@@ -17,7 +18,7 @@ export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
     person: { id: number; dateOfBirth: string };
     /** The job's contributionPay: base salary and the bonus. */
     pay: ReturnType<typeof contributionPay>;
-    asOfDate: Date;
+    asOfDate: PayCalendarDay;
     /** Payroll contribution basis (pay.salary). */
     salary: number;
     periodsPerYear: number;

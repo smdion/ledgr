@@ -48,7 +48,10 @@ import {
   contributionTotals,
 } from "@/lib/pure/contributions/account-type-snapshots";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
-import { isPriorYearContributionWindow } from "@/lib/utils/date";
+import {
+  isPriorYearContributionWindow,
+  payCalendarDay,
+} from "@/lib/utils/date";
 import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
@@ -129,20 +132,18 @@ export async function computeContributionSummary(
   ]);
   const allContributions = contributionAccounts.known;
 
-  const perfLastUpdated = perfStamp ? new Date(perfStamp) : null;
+  const dataDay = perfStamp ? payCalendarDay(new Date(perfStamp)) : null;
 
   const perfActualMap = new Map<
     number,
     { contributions: number; employerMatch: number }
   >();
-  // With the portfolio permission, actuals are live (Performance + what SimpleFIN has seen since +
-  // what's on its way, through today; investments/live-contributions): no stale-gap fill.
+  // Portfolio permission: actuals are live through today (investments/live-contributions), no gap fill.
   const live = ctx.scope.can("portfolio")
     ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
     : null;
   const liveThroughToday = new Set<number>();
-  // The day each live account's latest contribution actually arrived —
-  // a month already paid into counts as done (monthsDoneYtd).
+  // The day each live account's latest contribution arrived: a month paid into is done (monthsDoneYtd).
   const contributedThrough = new Map(
     (live ?? [])
       .filter((c) => c.latestContributionDay !== null)
@@ -210,7 +211,7 @@ export async function computeContributionSummary(
   }
   const effectiveJobs = profileResult.jobs;
 
-  const asOfDate = ctx.scope.asOf;
+  const asOfDate = payCalendarDay(ctx.scope.asOf);
   pageNotes.push(
     ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
   );
@@ -396,9 +397,8 @@ export async function computeContributionSummary(
           bonus: 0,
           fullMatchShareOfPay: null,
         };
-        // This tax year's money (none from a bonus check the job doesn't pay). The
-        // Year-End estimate adds the bonus check's only when the year's actuals
-        // don't already hold that check (paid after the date they run through).
+        // This tax year's money (none from a bonus check the job doesn't pay). Year-End adds the
+        // bonus check's only when the year's actuals don't hold it (paid after their date).
         const money = yearMoney.get(rawContribution.id)!;
         const bonusEmp = roundToCents(money.bonus);
         const bonusMatch = roundToCents(money.matchOnBonus);
@@ -450,16 +450,16 @@ export async function computeContributionSummary(
             rawContribution.contributionMethod === "fixed_per_period";
           if (
             isPayrollCadence &&
-            perfLastUpdated &&
+            dataDay &&
             activeJob.anchorPayDate &&
             !(
               rawContribution.performanceAccountId != null &&
               liveThroughToday.has(rawContribution.performanceAccountId)
             )
           ) {
-            // Checks this job paid since the data's date (a payday before a start this year isn't missed).
+            // Checks paid since the data's day: none before a start this year.
             const { payPeriod } = activeJob;
-            const paid = (at: Date) =>
+            const paid = (at: typeof asOfDate) =>
               checksPaidYtd(
                 at,
                 payPeriod,
@@ -467,7 +467,7 @@ export async function computeContributionSummary(
                 periodsPerYear,
                 activeJob.startDate,
               );
-            stalePeriods = Math.max(0, paid(asOfDate) - paid(perfLastUpdated));
+            stalePeriods = Math.max(0, paid(asOfDate) - paid(dataDay));
           }
           if (stalePeriods > 0) entry.ytdDataStale = true;
           const regularMatch =
@@ -478,7 +478,7 @@ export async function computeContributionSummary(
             rawContribution.performanceAccountId != null &&
             liveThroughToday.has(rawContribution.performanceAccountId)
               ? asOfDate
-              : perfLastUpdated;
+              : dataDay;
           const bonusInActuals =
             bonusDate !== null &&
             actualsThrough != null &&

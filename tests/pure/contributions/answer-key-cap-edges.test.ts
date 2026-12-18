@@ -18,6 +18,7 @@
  * a bonus check's date is its month and day in the request's year.
  */
 import { describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { readTaxData } from "../../helpers/tax-data";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
@@ -264,7 +265,7 @@ describe("answer key: this year's pay on the contribution summary", () => {
       },
       person: { id: 1, dateOfBirth: "1986-05-01" },
       pay: { salary: 100_000, bonusGross: 10_000 },
-      asOfDate: new Date("2026-06-15T12:00:00Z"),
+      asOfDate: payCalendarDayOf("2026-06-15"),
       salary: 100_000,
       periodsPerYear: 26,
       limitsRecord: limits2026,
@@ -297,7 +298,7 @@ describe("answer key: this year's pay on the contribution summary", () => {
         },
         person: { id: 1, dateOfBirth: "1986-05-01" },
         pay: { salary: 100_000, bonusGross: 10_000 },
-        asOfDate: new Date("2026-06-15T12:00:00Z"),
+        asOfDate: payCalendarDayOf("2026-06-15"),
         salary: 100_000,
         periodsPerYear: 26,
         limitsRecord: limits2026,

@@ -14,6 +14,7 @@ import {
   fractionFromPercent,
 } from "@/lib/pure/contributions/contribution-amount";
 import { roundToCents } from "@/lib/utils/math";
+import type { PayCalendarDay } from "@/lib/utils/date";
 
 /** Split YTD actuals among contributions sharing a performance account by each one's expected
  *  YTD: salary × pct × the job's elapsed pay-period fraction (flat salary per Salary Profile). */
@@ -38,7 +39,7 @@ export function splitYtdActuals(
   }[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   effectiveSalaryMap: SalaryActiveMap,
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   perfActualMap: ReadonlyMap<
     number,
     { contributions: number; employerMatch: number }
@@ -46,8 +47,7 @@ export function splitYtdActuals(
 ) {
   const activeContributions = effectiveContributions.filter((c) => c.isActive);
 
-  // Cache resolved salary and period data per job — used for
-  // proportional YTD split.
+  // Each job's salary and checks paid so far, for the proportional split.
   const jobCache = new Map<
     number,
     {

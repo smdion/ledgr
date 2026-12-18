@@ -34,7 +34,11 @@ import {
   jobChecksLeft,
 } from "@/lib/pure/paycheck/job-last-check";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
-import { payCalendarDay } from "@/lib/utils/date";
+import {
+  type PayCalendarDay,
+  payCalendarDay,
+  payCalendarDayOf,
+} from "@/lib/utils/date";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { rowPaySchedule } from "./row-pay";
 import { fractionFromPercent } from "./contribution-amount";
@@ -95,7 +99,7 @@ function thisYearInput(
   rows: readonly CapPassRow[],
   household: CapRequestHousehold,
   jobs: readonly CapJob[],
-  asOf: Date,
+  asOf: PayCalendarDay,
   activeJobs: readonly CapJob[],
   payOf: (job: CapJob) => JobYearPay,
 ) {
@@ -301,7 +305,7 @@ export function withWorkMonths<
   const job = split && partYearJob(row, split.jobs, split.year);
   if (!split || !job?.payPeriod) return row;
   const lastDay = split.lastDays[job.personId];
-  const yearEnd = new Date(Date.UTC(split.year, 11, 31, 12));
+  const yearEnd = payCalendarDayOf(`${split.year}-12-31`);
   const share = lastDay
     ? jobCheckShare(job, job.payPeriod, yearEnd, lastDay).share
     : 0;
