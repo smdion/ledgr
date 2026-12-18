@@ -2,15 +2,7 @@ import type {
   AccountOwnership,
   ContributionMethod,
 } from "@/lib/config/enum-values";
-import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
-import {
-  type SalaryActiveMap,
-  type SalaryProfileActiveMap,
-  thisYearJobPay,
-} from "@/lib/pure/household/compensation";
-import { whatIfForJob } from "@/lib/pure/household/profiles";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
-import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
 import type { PayCalendarDay } from "@/lib/utils/date";
@@ -19,88 +11,56 @@ import {
   type AccountMoney,
   type PayingRow,
 } from "./account-money-shares";
+import type { CapJob, JobYearPay } from "./cap-request";
 import { rowCard } from "./row-pay";
 
+type Row = {
+  id: number;
+  isActive: boolean;
+  jobId: number | null;
+  personId: number | null;
+  ownership: AccountOwnership;
+  performanceAccountId: number | null;
+  contributionMethod: ContributionMethod;
+  contributionValue: string | number;
+  cappedValue?: number;
+};
+
 /** Split YTD actuals among contributions sharing a performance account by each one's expected
- *  YTD: salary × pct × the job's elapsed pay-period fraction (flat salary per Salary Profile). */
+ *  YTD: its yearly amount on its job's pay (`jobPay`, the cap pass's), over the checks the job
+ *  has paid this year, the last one on or before its last day (jobChecksLeft). */
 export function splitYtdActuals(
-  effectiveContributions: readonly {
-    id: number;
-    isActive: boolean;
-    jobId: number | null;
-    personId: number | null;
-    ownership: AccountOwnership;
-    performanceAccountId: number | null;
-    contributionMethod: ContributionMethod;
-    contributionValue: string | number;
-    cappedValue?: number;
-  }[],
-  effectiveJobs: readonly {
-    id: number;
-    personId: number;
-    payPeriod: SalaryEntry["payPeriod"] | undefined;
-    anchorPayDate: SalaryEntry["anchorPayDate"] | undefined;
-    startDate: string;
-    endDate: string | null;
-    isSpeculative: boolean;
-  }[],
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-  effectiveSalaryMap: SalaryActiveMap,
+  effectiveContributions: readonly Row[],
+  effectiveJobs: readonly CapJob[],
+  jobPay: readonly Pick<JobYearPay, "job" | "salary">[],
   asOfDate: PayCalendarDay,
   perfActualMap: ReadonlyMap<number, AccountMoney>,
 ) {
-  const activeContributions = effectiveContributions.filter((c) => c.isActive);
+  const salaryByJob = new Map(jobPay.map((js) => [js.job.id, js.salary]));
 
-  // Each job's salary and checks paid so far, for the proportional split.
-  const jobCache = new Map<
-    number,
-    { salary: number; periodsPerYear: number; periodsElapsed: number }
-  >();
-  for (const c of activeContributions) {
-    if (c.performanceAccountId == null || !c.jobId) continue;
-    if (jobCache.has(c.jobId)) continue;
+  function expectedYtdOf(c: Row) {
     const job = effectiveJobs.find((j) => j.id === c.jobId);
-    // No entry for this job in the active Salary Profile — same
-    // "nothing to resolve" state as no job at all (the fallback below).
-    if (!job || job.payPeriod == null) continue;
-    // A What-If salary is the person's current job's only (whatIfForJob).
-    const { salary } = thisYearJobPay(
-      job,
-      salaryProfileActiveMap,
-      whatIfForJob(job, effectiveJobs, asOfDate, effectiveSalaryMap),
-      asOfDate.getFullYear(),
+    // No job, or one with no entry in the active Salary Profile: nothing expected.
+    if (!job?.payPeriod) return 0;
+    const { paid, periods } = jobChecksLeft(job, job.payPeriod, asOfDate);
+    const annual = computeAnnualContribution(
+      c.contributionMethod,
+      computeValue(c),
+      salaryByJob.get(job.id)!,
+      periods,
     );
-    const periodsPerYear = getPeriodsPerYear(job.payPeriod);
-    // Expected YTD counts the checks this job has paid — none before
-    // a start this year.
-    const periodsElapsed = checksPaidYtd(
-      asOfDate,
-      job.payPeriod,
-      job.anchorPayDate,
-      periodsPerYear,
-      job.startDate,
-    );
-    jobCache.set(c.jobId, { salary, periodsPerYear, periodsElapsed });
+    return annual * (paid / periods);
   }
 
   // Each row's expected YTD, by the account it pays into.
   const byPerfId = new Map<number, PayingRow[]>();
-  for (const c of activeContributions) {
-    if (c.performanceAccountId == null) continue;
-    const jd = c.jobId ? jobCache.get(c.jobId) : null;
-    // No job it can resolve: no checks paid, nothing expected.
-    const expectedYtd = jd
-      ? computeAnnualContribution(
-          c.contributionMethod,
-          computeValue(c),
-          jd.salary,
-          jd.periodsPerYear,
-        ) *
-        (jd.periodsElapsed / jd.periodsPerYear)
-      : 0;
+  for (const c of effectiveContributions) {
+    if (!c.isActive || c.performanceAccountId == null) continue;
+    // A job not held this year (ended before it, starts after it, a what-if) paid in nothing.
+    if (c.jobId !== null && !salaryByJob.has(c.jobId)) continue;
     const arr = byPerfId.get(c.performanceAccountId) ?? [];
     const onCard = rowCard(c, effectiveJobs, asOfDate);
-    arr.push({ contribId: c.id, expectedYtd, ...onCard });
+    arr.push({ contribId: c.id, expectedYtd: expectedYtdOf(c), ...onCard });
     byPerfId.set(c.performanceAccountId, arr);
   }
 

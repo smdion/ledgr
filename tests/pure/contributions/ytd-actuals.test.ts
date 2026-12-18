@@ -3,6 +3,10 @@ import { describe, it, expect } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { salaryEntry } from "../../helpers/salary-entry";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
+import {
+  type CapJob,
+  capForRequestWithYearMoney,
+} from "@/lib/pure/contributions/cap-request";
 import type {
   SalaryActiveMap,
   SalaryProfileActiveMap,
@@ -51,10 +55,38 @@ function contrib(
   };
 }
 
+/** The split on the pay the cap pass gives these jobs, as the contribution summary runs it. */
+function splitOnPay(
+  rows: Parameters<typeof splitYtdActuals>[0],
+  unpaidBonusJobs: readonly Omit<CapJob, "bonusMonth" | "bonusDayOfMonth">[],
+  profile: SalaryProfileActiveMap,
+  whatIf: SalaryActiveMap,
+  asOf: typeof AS_OF,
+  actuals: Parameters<typeof splitYtdActuals>[4],
+) {
+  const noBonus = { bonusMonth: null, bonusDayOfMonth: null };
+  const jobs = unpaidBonusJobs.map((job) => ({ ...job, ...noBonus }));
+  const household = {
+    people: [1, 2].map((id) => ({ id, birthYear: 1985 })),
+    limits: {},
+    filingStatus: "MFJ",
+    taxYear: asOf.getFullYear(),
+    asOf,
+  };
+  const { jobPay } = capForRequestWithYearMoney(
+    [],
+    household,
+    jobs,
+    profile,
+    whatIf,
+  );
+  return splitYtdActuals(rows, jobs, jobPay, asOf, actuals);
+}
+
 describe("splitYtdActuals", () => {
   it("splits a shared account's actuals by each row's expected YTD", () => {
     // 6% and 4% of the same salary over the same checks: 60% / 40%.
-    const { contributionActualMap } = splitYtdActuals(
+    const { contributionActualMap } = splitOnPay(
       [
         contrib({ id: 1, contributionValue: "6" }),
         contrib({ id: 2, contributionValue: "4" }),
@@ -77,7 +109,7 @@ describe("splitYtdActuals", () => {
 
   it("weighs a non-percent row by its own annual amount over the same checks", () => {
     // 6% of $130,000 = $7,800/yr = $300 a check; $100 a check fixed: 3:1.
-    const { contributionActualMap } = splitYtdActuals(
+    const { contributionActualMap } = splitOnPay(
       [
         contrib({ id: 1, contributionValue: "6" }),
         contrib({
@@ -115,7 +147,7 @@ describe("splitYtdActuals", () => {
       endDate: null,
       isSpeculative: false,
     };
-    const { contributionActualMap } = splitYtdActuals(
+    const { contributionActualMap } = splitOnPay(
       [
         contrib({ id: 1, contributionValue: "5" }),
         contrib({
@@ -156,7 +188,7 @@ describe("splitYtdActuals", () => {
     const profile: SalaryProfileActiveMap = new Map([
       [2, salaryEntry({ salary: 90000 })],
     ]);
-    const { contributionActualMap } = splitYtdActuals(
+    const { contributionActualMap } = splitOnPay(
       [
         contrib({ id: 1, jobId: 2, contributionValue: "6" }),
         contrib({
@@ -183,7 +215,7 @@ describe("splitYtdActuals", () => {
   });
 
   it("leaves out inactive rows and accounts with no actuals", () => {
-    const { contributionActualMap } = splitYtdActuals(
+    const { contributionActualMap } = splitOnPay(
       [
         contrib({ id: 1, contributionValue: "6" }),
         contrib({ id: 2, isActive: false, contributionValue: "4" }),
@@ -206,7 +238,7 @@ describe("splitYtdActuals", () => {
   it("gives no figures for an account with no money, and a real $0 share beside money", () => {
     const rows = [contrib({ id: 1 }), contrib({ id: 2, jobId: null })];
     const shares = (contributions: number) =>
-      splitYtdActuals(
+      splitOnPay(
         rows,
         [JOB_1],
         salaryProfile,
@@ -219,9 +251,9 @@ describe("splitYtdActuals", () => {
   });
 
   it("a What-If salary moves only the person's current job, not an ended one", () => {
-    // Job 1 ended in March; job 3 is current, with 6 checks paid. Person 2's job 4 has paid 13,
-    // as many as job 1 counts: 13 of 32 parts are theirs. A $260,000 What-If doubles job 3's
-    // parts alone: 13 of 38. Person 1's current row also holds the ended job's share.
+    // Job 1 ended in March after 7 checks; job 3 is current, with 6 checks paid. Person 2's job
+    // 4 has paid 13: 13 of 26 parts are theirs. A $260,000 What-If doubles job 3's parts alone:
+    // 13 of 32. Person 1's current row also holds the ended job's share.
     const ended = { ...JOB_1, endDate: "2025-03-31" };
     const current = { ...JOB_1, id: 3, startDate: "2025-04-01" };
     const other = { ...JOB_1, id: 4, personId: 2 };
@@ -230,7 +262,7 @@ describe("splitYtdActuals", () => {
     );
     const whatIf: SalaryActiveMap = new Map([[1, { salary: 260000 }]]);
     const split = (map: SalaryActiveMap) =>
-      splitYtdActuals(
+      splitOnPay(
         [
           contrib({ id: 1 }),
           contrib({ id: 2, jobId: 3 }),
@@ -244,7 +276,33 @@ describe("splitYtdActuals", () => {
       ).contributionActualMap;
     const employee = (map: SalaryActiveMap) =>
       [...split(map).values()].map((share) => share.contributions);
-    expect(employee(noWhatIf)).toEqual([0, 1781.25, 1218.75]);
-    expect(employee(whatIf)).toEqual([0, 1973.68, 1026.32]);
+    expect(employee(noWhatIf)).toEqual([0, 1500, 1500]);
+    expect(employee(whatIf)).toEqual([0, 1781.25, 1218.75]);
+  });
+
+  it("counts an ended job's checks through its last day, and none for one ended last year", () => {
+    // Paydays Jan 3, 17 and 31, 2025. The Jan 31 check counts only when the job is still held
+    // that day: 3 checks beside person 2's 13, or 2 beside them.
+    const other = { ...JOB_1, id: 4, personId: 2 };
+    const profile: SalaryProfileActiveMap = new Map(
+      [1, 4].map((id) => [id, salaryEntry({ salary: 130000 })]),
+    );
+    const endedShare = (endDate: string, otherJobId: number | null) =>
+      splitOnPay(
+        [
+          contrib({ id: 1 }),
+          { ...contrib({ id: 2, jobId: otherJobId }), personId: 2 },
+        ],
+        [{ ...JOB_1, endDate }, other],
+        profile,
+        noWhatIf,
+        AS_OF,
+        new Map([[10, { contributions: 1600, employerMatch: 0 }]]),
+      ).contributionActualMap.get(1)?.contributions;
+    expect(endedShare("2025-01-31", 4)).toBe(300);
+    expect(endedShare("2025-01-30", 4)).toBe(213.33);
+    // Last year's job takes nothing, even where every row expects $0 and shares are equal.
+    expect(endedShare("2024-12-31", 4)).toBeUndefined();
+    expect(endedShare("2024-12-31", null)).toBeUndefined();
   });
 });

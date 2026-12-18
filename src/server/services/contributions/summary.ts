@@ -240,8 +240,7 @@ export async function computeContributionSummary(
   const { contributionActualMap } = splitYtdActuals(
     effectiveContributions,
     effectiveJobs,
-    salaryProfileActiveMap,
-    effectiveSalaryMap,
+    jobPay,
     asOfDate,
     perfActualMap,
   );

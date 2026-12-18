@@ -68,9 +68,11 @@ type Row = {
   /** Employer dollars a year. */
   employer?: string;
 };
+/** Last days: after 3 checks this year, after 1 check, and before this year's first. */
 const OLD_JOBS = {
   february: { endDate: "2026-02-13" },
   january: { endDate: "2026-01-16" },
+  lastYear: { endDate: "2025-11-28" },
 };
 const NEW_JOB = { startDate: "2026-02-16" };
 const own = (payer: Payer, row: Partial<Row> = {}): Row => ({
@@ -404,8 +406,8 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
   });
 });
 
-/** Ana's 5% and Ben's old 5% expect 2 to 1: $2,000 and $1,000 of the account's $3,000. Ben's
- *  new job has paid 2 checks, $4,615.38, and has 21 to come. */
+/** Ana's job has paid 5 checks and Ben's old job 3, so their 5% expect 10 to 3: $2,307.69 and
+ *  $692.31 of the account's $3,000. Ben's new job has paid 2, $4,615.38, and has 21 to come. */
 describe("the share of Ben's old job", () => {
   it.each([
     {
@@ -430,7 +432,25 @@ describe("the share of Ben's old job", () => {
     {
       who: "beside Ana's payroll row, his own $500 a month takes it and hers keeps its share",
       rows: [payroll("Ana", "5"), own("Ben")],
-      ben: { ytd: [800, 200], yearEnd: [5800, 200] },
+      ben: { ytd: [553.85, 138.46], yearEnd: [5553.85, 138.46] },
+      household: { ytd: [3000, 10.83], yearEnd: [12846.15, 7.42] },
+    },
+    {
+      // The second old job paid 1 check: 10 to 4.
+      who: "a second old job's share goes there too",
+      rows: [
+        oldPayroll("Ben", "5", "Portfolio", "january"),
+        payroll("Ana", "5"),
+        own("Ben"),
+      ],
+      ben: { ytd: [685.71, 171.43], yearEnd: [5685.71, 171.43] },
+      household: { ytd: [3000, 10.83], yearEnd: [12846.15, 7.42] },
+    },
+    {
+      who: "a job that ended last year has none",
+      lastDay: "lastYear" as const,
+      rows: [payroll("Ana", "5"), own("Ben")],
+      ben: { ytd: [0, 0], yearEnd: [5000, 0] },
       household: { ytd: [3000, 10.83], yearEnd: [12846.15, 7.42] },
     },
     {
@@ -438,10 +458,13 @@ describe("the share of Ben's old job", () => {
       who: "with no other row of his, it stays on no card",
       rows: [payroll("Ana", "5")],
       ben: { ytd: [0, 0], yearEnd: [0, 0] },
-      household: { ytd: [2000, 2.63], yearEnd: [6846.15, 3.96] },
+      household: { ytd: [2307.69, 3.03], yearEnd: [7153.84, 4.13] },
     },
-  ])("$who", async ({ rows, ben, household: whole }) => {
-    const h = await household([oldPayroll("Ben", "5"), ...rows]);
+  ])("$who", async ({ rows, lastDay, ben, household: whole }) => {
+    const h = await household([
+      oldPayroll("Ben", "5", "Portfolio", lastDay),
+      ...rows,
+    ]);
     expect({
       ben: { ytd: h.of("Ben", "ytd"), yearEnd: h.of("Ben", "blended") },
       household: {
@@ -555,10 +578,10 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       who: "beside Ben's old job's row, whose share it takes",
       rows: [payroll("Ana", "5"), oldPayroll("Ben", "5"), joint("500")],
       stored: {
-        joint: { ytd: [800, 200], yearEnd: [5800, 200] },
+        joint: { ytd: [553.85, 138.46], yearEnd: [5553.85, 138.46] },
         household: { ytd: [3000, 3.94], yearEnd: [12846.15, 7.42] },
       },
-      live: { ytd: [1133.33, 200], yearEnd: [5633.33, 200] },
+      live: { ytd: [784.62, 138.46], yearEnd: [5284.62, 138.46] },
     },
     {
       who: "alone under the two parent categories",
@@ -631,9 +654,10 @@ describe("a shared account's money so far", () => {
       joint("500"),
     ]);
     const without = await household([payroll("Ana", "5"), payroll("Cal", "5")]);
-    expect(h.of("Ana", "ytd")).toEqual([1600, 400]);
+    // Ana's job has paid 5 checks and Cal's 3: 10 to 3.
+    expect(h.of("Ana", "ytd")).toEqual([1846.15, 461.54]);
     expect(h.of("Ana", "ytd")).toEqual(without.of("Ana", "ytd"));
-    expect(h.joint("ytd")).toEqual([800, 200]);
+    expect(h.joint("ytd")).toEqual([553.85, 138.46]);
   });
 
   it("splits one person's rows under the two parent categories by expected pay", async () => {
