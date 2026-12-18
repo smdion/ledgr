@@ -177,28 +177,52 @@ type CategoryPart = {
   balance: number;
 };
 
-/** Each category's parts as depletion reads them: a Roth/Traditional
- *  category's two sides, any other category whole. */
+/** Each category's part keys: the whole category's, and its two sides'. */
+type PartKeys = {
+  category: AccountCategory;
+  traditional: string;
+  roth: string;
+};
+
+let partKeysCache: readonly PartKeys[] | undefined;
+
+/** The part keys, built once from the fixed category config: every settled point reads them. */
+function partKeys(): readonly PartKeys[] {
+  return (partKeysCache ??= getAllCategories().map((category) => ({
+    category,
+    traditional: `${category}_trad`,
+    roth: `${category}_roth`,
+  })));
+}
+
+/** Visits each category's parts as depletion reads them: a Roth/Traditional
+ *  category's two sides, any other category whole. Builds nothing per call. */
+function forEachPart(
+  accountBalance: AccountBalances,
+  visit: (
+    key: string,
+    category: AccountCategory,
+    subType: CategoryPart["subType"],
+    balance: number,
+  ) => void,
+): void {
+  for (const { category, traditional, roth } of partKeys()) {
+    const balance = accountBalance[category];
+    if (balance.structure !== "roth_traditional") {
+      visit(category, category, undefined, balance.balance);
+      continue;
+    }
+    visit(traditional, category, "traditional", balance.traditional);
+    visit(roth, category, "roth", balance.roth);
+  }
+}
+
 function categoryParts(accountBalance: AccountBalances): CategoryPart[] {
-  return getAllCategories().flatMap((cat): CategoryPart[] => {
-    const balance = accountBalance[cat];
-    if (balance.structure !== "roth_traditional")
-      return [{ key: cat, category: cat, balance: balance.balance }];
-    return [
-      {
-        key: `${cat}_trad`,
-        category: cat,
-        subType: "traditional",
-        balance: balance.traditional,
-      },
-      {
-        key: `${cat}_roth`,
-        category: cat,
-        subType: "roth",
-        balance: balance.roth,
-      },
-    ];
-  });
+  const parts: CategoryPart[] = [];
+  forEachPart(accountBalance, (key, category, subType, balance) =>
+    parts.push({ key, category, ...(subType && { subType }), balance }),
+  );
+  return parts;
 }
 
 /** Adds to `partsHeld` each category part holding money now. */
@@ -206,8 +230,9 @@ export function noteHeldParts(
   accountBalance: AccountBalances,
   partsHeld: Set<string>,
 ): void {
-  for (const part of categoryParts(accountBalance))
-    if (part.balance > 0) partsHeld.add(part.key);
+  forEachPart(accountBalance, (key, _category, _subType, balance) => {
+    if (balance > 0) partsHeld.add(key);
+  });
 }
 
 /** The run's depletion record: the parts that have held money, the parts

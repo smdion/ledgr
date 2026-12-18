@@ -3766,7 +3766,7 @@
   },
   "src/lib/pure/engine/balance-deduction.ts": {
     "ratchet/no-abbreviation": {
-      "count": 7
+      "count": 6
     }
   },
   "src/lib/pure/engine/balance-utils.ts": {
