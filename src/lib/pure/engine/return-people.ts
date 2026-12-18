@@ -14,9 +14,33 @@ type ReturnInput = Pick<
   | "perPersonBirthYears"
 >;
 
+type ReturnPeople = readonly ReturnInput["people"][number][];
+
+/** Each input's return people with the fields they were read from, kept until one of those
+ *  fields changes: the engine asks several times a year. */
+const returnPeopleOf = new WeakMap<
+  ReturnInput,
+  { from: readonly unknown[]; people: ReturnPeople }
+>();
+
 /** The people on the return; a one-person return's filer is the chosen one, else the primary
  *  person. Each stored spouse comes from their Social Security entry. */
-export function returnPeople(input: ReturnInput) {
+export function returnPeople(input: ReturnInput): ReturnPeople {
+  const from = [
+    input.filingStatus,
+    input.people,
+    input.primaryPersonId,
+    input.returnFilerPersonId,
+    input.socialSecurityEntries,
+  ];
+  const kept = returnPeopleOf.get(input);
+  if (kept?.from.every((value, i) => value === from[i])) return kept.people;
+  const people = readReturnPeople(input);
+  returnPeopleOf.set(input, { from, people });
+  return people;
+}
+
+function readReturnPeople(input: ReturnInput): ReturnPeople {
   const spouseOf = new Map(
     (input.socialSecurityEntries ?? []).map((e) => [
       e.personId,

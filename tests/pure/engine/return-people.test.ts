@@ -64,6 +64,16 @@ describe("the engine's return people", () => {
     expect(premiumYearHasEnrollee(household, 63, 2029)).toBe(true);
   });
 
+  it("one input asked again reads its fields as they are now", () => {
+    const input = { ...household };
+    expect(returnPeople(input).map((p) => p.personId)).toEqual([1, 2]);
+    expect(returnPeople(input)).toBe(returnPeople(input));
+    input.filingStatus = "Single" as never;
+    expect(returnPeople(input).map((p) => p.personId)).toEqual([1]);
+    input.primaryPersonId = 3;
+    expect(returnPeople(input).map((p) => p.personId)).toEqual([3]);
+  });
+
   it("with no people sent, the household's representative age", () => {
     const none = { ...household, people: [], perPersonBirthYears: undefined };
     expect(countOnReturn(none, 66, "taxAge65", 2026)).toBe(1);
