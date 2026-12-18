@@ -11,6 +11,7 @@ import type {
 } from "@/lib/pure/paycheck/paycheck.types";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
+import { payCalendarDayOf } from "@/lib/utils/date";
 
 // A single source for the 2026 figures repeated across this
 // file's bracket fixtures below, so a January bump is one edit here
@@ -159,7 +160,7 @@ export const PERSON_A_PAYCHECK_INPUT: PaycheckInput = {
   monthsInBonusYear: 12,
   bonusMonth: null,
   bonusDayOfMonth: null,
-  asOfDate: new Date("2025-03-07"),
+  asOfDate: payCalendarDayOf("2025-03-07"),
 };
 
 // ── Person B's Paycheck Input ──
@@ -265,7 +266,7 @@ export const PERSON_B_PAYCHECK_INPUT: PaycheckInput = {
   monthsInBonusYear: 12,
   bonusMonth: null,
   bonusDayOfMonth: null,
-  asOfDate: new Date("2025-03-07"),
+  asOfDate: payCalendarDayOf("2025-03-07"),
 };
 
 export const AS_OF_DATE = new Date("2025-03-07");

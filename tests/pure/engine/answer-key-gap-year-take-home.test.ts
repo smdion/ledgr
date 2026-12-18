@@ -29,6 +29,7 @@
  * 103,000; need 103,000 − 49,945.92 = 53,054.08.
  */
 import { assert, describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
@@ -37,7 +38,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 
-const START = new Date("2026-01-01");
+const START = payCalendarDayOf("2026-01-01");
 
 /** Bo's paycheck, as the Paycheck page builds it. */
 const BO_PAYCHECK: PaycheckInput = {

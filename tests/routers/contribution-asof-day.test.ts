@@ -1,6 +1,7 @@
 /**
- * Contributions count a job's checks on the household's calendar day, not
- * on the UTC day of an instant. Near midnight the two differ: behind UTC the evening is already tomorrow in UTC, ahead of
+ * Contributions and the year-end history count a job's checks on the
+ * household's calendar day, not on the UTC day of an instant. Near midnight
+ * the two differ: behind UTC the evening is already tomorrow in UTC, ahead of
  * UTC the morning is still yesterday. Invented household only.
  */
 import "./setup-mocks";
@@ -14,10 +15,12 @@ import {
   seedJob,
   seedPerformanceAccount,
   seedPerson,
+  seedSnapshot,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { contributionRouter } from "@/server/routers/contribution";
+import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -100,6 +103,10 @@ describe("contributions: the as-of is the household's calendar day", () => {
       .run();
     seedAppSetting(db, SK_ACTIVE_CONTRIB_PROFILE_ID, profileId);
     seedAppSetting(db, "performance_last_updated", PERF_STAMP);
+    // The year-end history's live row for this year reads the latest snapshot.
+    seedSnapshot(db, "2026-08-01", [
+      { performanceAccountId: perfId, amount: "4500", ownerPersonId: alex },
+    ]);
   });
   afterAll(() => {
     process.env.TZ = savedTz;
@@ -148,5 +155,34 @@ describe("contributions: the as-of is the household's calendar day", () => {
     // Data from the evening of Aug 6, read on Aug 7: the Aug 7 check is missing.
     const alex = await alexAt("America/Chicago", "2026-08-07T12:00:00-05:00");
     expect(alex.accountTypes.some((a) => a.ytdDataStale)).toBe(true);
+  });
+
+  it("the year-end history's YTD ratio reads the data's local day (Chicago)", async () => {
+    // Checks paid by Aug 6 (15) of the year's 26, not by Aug 7 (16).
+    process.env.TZ = "America/Chicago";
+    const history = await buildYearEndHistory(
+      ctx.rawDb,
+      new Date("2026-08-08T12:00:00-05:00"),
+      {},
+    );
+    const row = history.find((h) => h.year === 2026)!;
+    expect(row.ytdRatio).toBeCloseTo(15 / 26, 10);
+  });
+
+  it("the year-end history's YTD ratio stays in its year on Dec 31 evening (Chicago)", async () => {
+    // Data entered at 20:00 CST on Dec 31 (02:00 UTC on Jan 1): all 26 checks paid.
+    process.env.TZ = "America/Chicago";
+    ctx.db
+      .update(sqliteSchema.appSettings)
+      .set({ value: "2027-01-01T02:00:00.000Z" })
+      .where(eq(sqliteSchema.appSettings.key, "performance_last_updated"))
+      .run();
+    const history = await buildYearEndHistory(
+      ctx.rawDb,
+      new Date("2026-12-31T21:00:00-06:00"),
+      {},
+    );
+    const row = history.find((h) => h.year === 2026)!;
+    expect(row.ytdRatio).toBeCloseTo(1, 10);
   });
 });

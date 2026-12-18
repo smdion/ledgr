@@ -12,6 +12,7 @@
  * with the last check before the job ends is that job's pay this year).
  */
 import { describe, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { deduction, job } from "../fixtures/paycheck-answer-key";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
@@ -53,7 +54,7 @@ describe("answer key: a job's last check", () => {
     });
     const paycheck = calculatePaycheck({
       ...input,
-      endDate: new Date("2026-06-05T12:00:00Z"),
+      endDate: payCalendarDayOf("2026-06-05"),
     });
     const { earnings } = yearEarnings(
       { id: 1, employerName: "Acme", startDate: "2026-01-02" },
@@ -82,7 +83,7 @@ describe("answer key: a job's last check", () => {
     // December 31. The Projected panel sums every row of the schedule.
     const paycheck = calculatePaycheck({
       ...job({ salary: 104_000, period: "biweekly" }),
-      endDate: new Date("2026-06-05T12:00:00Z"),
+      endDate: payCalendarDayOf("2026-06-05"),
     });
     const year = yearTotals(paycheck.yearSchedule, 1, 26);
     cents(year.gross, 48_000);

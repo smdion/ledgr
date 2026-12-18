@@ -6,6 +6,7 @@ import type {
 } from "@/lib/pure/paycheck/paycheck.types";
 import { deductionResidual } from "@/lib/pure/engine/deduction-residual";
 import { taxTableYears } from "@/lib/pure/engine/bracket-growth";
+import { utcPayCalendarDay } from "@/lib/utils/date";
 
 type PaycheckSource = Pick<
   ProjectionInput,
@@ -117,7 +118,7 @@ export function fixturePaychecks(
     monthsInBonusYear: 12,
     bonusMonth: null,
     bonusDayOfMonth: null,
-    asOfDate: input.asOfDate,
+    asOfDate: utcPayCalendarDay(input.asOfDate),
   });
   // The table is the fixture's brackets, so it grows from their year.
   return {

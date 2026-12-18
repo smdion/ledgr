@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
@@ -521,14 +522,14 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("countPeriodsElapsed — biweekly, mid-year and year-end", () => {
     expect(
       countPeriodsElapsed(
-        new Date("2025-03-07"),
+        payCalendarDayOf("2025-03-07"),
         "biweekly",
         new Date("2025-01-03"),
       ),
     ).toBe(5);
     expect(
       countPeriodsElapsed(
-        new Date("2025-12-31"),
+        payCalendarDayOf("2025-12-31"),
         "biweekly",
         new Date("2025-01-03"),
       ),
@@ -538,14 +539,14 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("countPeriodsElapsed — weekly, mid-year and year-end", () => {
     expect(
       countPeriodsElapsed(
-        new Date("2025-03-07"),
+        payCalendarDayOf("2025-03-07"),
         "weekly",
         new Date("2025-01-03"),
       ),
     ).toBe(10);
     expect(
       countPeriodsElapsed(
-        new Date("2025-12-31"),
+        payCalendarDayOf("2025-12-31"),
         "weekly",
         new Date("2025-01-03"),
       ),
@@ -555,7 +556,7 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("countPeriodsElapsed — semimonthly", () => {
     expect(
       countPeriodsElapsed(
-        new Date("2025-03-07"),
+        payCalendarDayOf("2025-03-07"),
         "semimonthly",
         new Date("2025-01-03"),
       ),
@@ -622,7 +623,7 @@ describe("anchor-payday date-walk (pinned)", () => {
 
 describe("contribution schedule helpers", () => {
   it("walks paychecks from the anchor payday, else estimates from the month", () => {
-    const asOf = new Date(Date.UTC(2026, 9, 12));
+    const asOf = payCalendarDayOf("2026-10-12");
     expect(periodsElapsedYtd(asOf, "biweekly", "2026-01-02", 26)).toBe(
       countPeriodsElapsed(asOf, "biweekly", new Date("2026-01-02")),
     );
@@ -632,8 +633,8 @@ describe("contribution schedule helpers", () => {
   });
 
   it("counts a month from the 15th", () => {
-    expect(monthsElapsedYtd(new Date(2026, 9, 14))).toBe(9);
-    expect(monthsElapsedYtd(new Date(2026, 9, 15))).toBe(10);
+    expect(monthsElapsedYtd(payCalendarDayOf("2026-10-14"))).toBe(9);
+    expect(monthsElapsedYtd(payCalendarDayOf("2026-10-15"))).toBe(10);
   });
 
   it("gives what's still to come and one contribution's share, by method", () => {
@@ -663,7 +664,7 @@ describe("contribution schedule helpers", () => {
       startDate: "2015-01-01",
       endDate: "2026-06-30",
     };
-    const asOf = new Date(Date.UTC(2026, 3, 8));
+    const asOf = payCalendarDayOf("2026-04-08");
     const checks = jobChecksLeft(job, "biweekly", asOf);
     expect([checks.total, checks.paid]).toEqual([13, 7]);
     expect(checks.left).toBeCloseTo(6 / 26);
@@ -682,7 +683,7 @@ describe("contribution schedule helpers", () => {
 
 describe("monthsDoneYtd", () => {
   it("counts a month as done once its contribution has arrived, even before the 15th", () => {
-    const oct12 = new Date(2026, 9, 12);
+    const oct12 = payCalendarDayOf("2026-10-12");
     expect(monthsDoneYtd(oct12, null)).toBe(9);
     expect(monthsDoneYtd(oct12, "2026-10-02")).toBe(10);
     expect(monthsDoneYtd(oct12, "2026-09-02")).toBe(9);
@@ -696,7 +697,7 @@ describe("a job started this year", () => {
   const input: PaycheckInput = {
     ...PERSON_A_PAYCHECK_INPUT,
     annualSalary: 300_000,
-    asOfDate: new Date("2025-08-01"),
+    asOfDate: payCalendarDayOf("2025-08-01"),
     startDate: new Date("2025-06-02"),
   };
 
@@ -787,18 +788,21 @@ describe("a job ending this year", () => {
   // paydays after it aren't its checks.
   const input: PaycheckInput = {
     ...PERSON_A_PAYCHECK_INPUT,
-    asOfDate: new Date("2025-03-01"),
-    endDate: new Date("2025-06-10T12:00:00Z"),
+    asOfDate: payCalendarDayOf("2025-03-01"),
+    endDate: payCalendarDayOf("2025-06-10"),
   };
 
   it("its last check is the last payday on or before its last day", () => {
-    const at = (endDate: Date | null) =>
-      lastCheckThisYear({ ...input, endDate });
-    expect(at(input.endDate!)).toBe(12);
+    const at = (endDate: string | null) =>
+      lastCheckThisYear({
+        ...input,
+        endDate: endDate === null ? null : payCalendarDayOf(endDate),
+      });
+    expect(at("2025-06-10")).toBe(12);
     // Ending on a payday: that check is its last.
-    expect(at(new Date("2025-06-06T12:00:00Z"))).toBe(12);
+    expect(at("2025-06-06")).toBe(12);
     // Ending next year, or no end: paid to the year's end.
-    expect(at(new Date("2026-02-01T12:00:00Z"))).toBe(26);
+    expect(at("2026-02-01")).toBe(26);
     expect(at(null)).toBe(26);
   });
 
@@ -813,7 +817,7 @@ describe("a job ending this year", () => {
     expect(
       jobChecksThisYear({
         ...input,
-        asOfDate: new Date("2025-08-01"),
+        asOfDate: payCalendarDayOf("2025-08-01"),
         startDate: started,
         endDate: null,
       }),
@@ -826,7 +830,7 @@ describe("a job ending this year", () => {
       startDate: new Date("2025-06-02"),
       endDate: null,
     };
-    const asOf = { ...started, asOfDate: new Date("2025-08-01") };
+    const asOf = { ...started, asOfDate: payCalendarDayOf("2025-08-01") };
     expect(jobChecksThisYear(asOf, 20)).toEqual({
       beforeStart: 11,
       lastCheck: 20,

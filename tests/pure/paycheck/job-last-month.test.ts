@@ -3,8 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
+import { payCalendarDayOf } from "@/lib/utils/date";
 
-const AS_OF = new Date("2026-03-07T12:00:00Z");
+const AS_OF = payCalendarDayOf("2026-03-07");
 
 const lastMonth = (
   payPeriod: PaycheckInput["payPeriod"],

@@ -5,6 +5,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedJob, seedPerson } from "./setup";
@@ -23,6 +24,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 const NOW = new Date("2026-08-14T12:00:00");
+const TODAY = payCalendarDay(NOW);
 const NEW_START = "2026-06-01";
 const OLD_END = "2026-05-22";
 
@@ -64,9 +66,9 @@ describe("paycheck: a person who changed jobs this year", () => {
   it("counts each job's checks inside the year, and says nothing is missing", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const newChecks =
-      26 - periodsBeforeStart(NOW, "biweekly", "2026-06-05", NEW_START);
+      26 - periodsBeforeStart(TODAY, "biweekly", "2026-06-05", NEW_START);
     const oldChecks = checksPaidYtd(
-      new Date(`${OLD_END}T12:00:00Z`),
+      payCalendarDayOf(OLD_END),
       "biweekly",
       "2026-01-09",
       26,
@@ -121,7 +123,7 @@ describe("paycheck: a job started this year, no earlier job in Ledgr", () => {
   it("counts the job from its start and says pay before it isn't counted", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const checks =
-      26 - periodsBeforeStart(NOW, "biweekly", "2026-06-05", NEW_START);
+      26 - periodsBeforeStart(TODAY, "biweekly", "2026-06-05", NEW_START);
     expect(s.householdIncome!.salary).toBeCloseTo((104_000 * checks) / 26, 0);
     expect(s.people[0]!).toMatchObject({
       yearPayNote: { startDate: NEW_START },
@@ -164,7 +166,7 @@ describe("paycheck: no job now, one that ended this year", () => {
   it("still earned this year: the household income and tax count it", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const checks = checksPaidYtd(
-      new Date(`${OLD_END}T12:00:00Z`),
+      payCalendarDayOf(OLD_END),
       "biweekly",
       "2026-01-09",
       26,
@@ -238,9 +240,9 @@ describe("paycheck: a job whose last day is later this year", () => {
 
   it("withheld so far stops at today; the year's income runs to its last day", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
-    const toDate = checksPaidYtd(NOW, "biweekly", "2026-01-09", 26, null);
+    const toDate = checksPaidYtd(TODAY, "biweekly", "2026-01-09", 26, null);
     const toEnd = checksPaidYtd(
-      new Date(`${LAST_DAY}T12:00:00Z`),
+      payCalendarDayOf(LAST_DAY),
       "biweekly",
       "2026-01-09",
       26,

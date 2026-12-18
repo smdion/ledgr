@@ -1,5 +1,6 @@
 /** A year of one paycheck at a year's pay: the gap year's take-home (worked by hand). */
 import { describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import {
   paycheckAtPay,
   yearTakeHome,
@@ -66,7 +67,7 @@ const paycheck = (
   monthsInBonusYear: 12,
   bonusMonth: null,
   bonusDayOfMonth: null,
-  asOfDate: new Date("2026-01-01"),
+  asOfDate: payCalendarDayOf("2026-01-01"),
 });
 
 /** No growth: the table as it is. */

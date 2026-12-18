@@ -134,7 +134,7 @@ export function jobBonusPayday(
     bonusMonth?: number | null;
     bonusDayOfMonth?: number | null;
   },
-  asOfDate: Date,
+  asOfDate: PaycheckInput["asOfDate"],
 ): Date | null {
   const paid = bonusPayday({
     asOfDate,

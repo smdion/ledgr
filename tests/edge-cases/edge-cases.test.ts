@@ -6,6 +6,7 @@
  * no limits data, negative values, and extreme inputs.
  */
 import { describe, it, expect } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import {
   taxForOnePerson,
@@ -20,8 +21,8 @@ import { MFJ_2C_BRACKETS, MFJ_TAXABLE_INCOME_BRACKETS } from "../pure/fixtures";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 
-const JAN_1 = new Date(2025, 0, 1); // local-time constructor — avoids UTC-string timezone shift
-const DEC_31 = new Date(2025, 11, 31);
+const JAN_1 = payCalendarDayOf("2025-01-01");
+const DEC_31 = payCalendarDayOf("2025-12-31");
 
 // ── Paycheck edge cases ──
 

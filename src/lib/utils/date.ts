@@ -70,8 +70,8 @@ export function utcDayOf(date: Date): string {
 }
 
 declare const payCalendarBrand: unique symbol;
-/** A day on the pay calendar: only payCalendarDay and payCalendarDayOf make one, so a
- *  function that takes one never reads a raw instant's UTC day. */
+/** A day on the pay calendar: only payCalendarDay, payCalendarDayOf and utcPayCalendarDay make
+ *  one, so a pay-period function never reads a raw instant's UTC day. */
 export type PayCalendarDay = Date & { readonly [payCalendarBrand]: true };
 
 /** `date`'s local calendar day on the pay calendar (UTC days): the later of its local midnight
@@ -88,6 +88,12 @@ export function payCalendarDay(date: Date): PayCalendarDay {
  *  getters both read the day the text names, from UTC−12 to UTC+14. */
 export function payCalendarDayOf(day: string): PayCalendarDay {
   return payCalendarDay(parseLocalDateOnly(day.slice(0, 10)));
+}
+
+/** A UTC day (a payday, a stored date read as UTC midnight) on the pay calendar: its UTC day,
+ *  never its local one, which is the day before west of UTC. */
+export function utcPayCalendarDay(date: Date): PayCalendarDay {
+  return payCalendarDayOf(utcDayOf(date));
 }
 
 /** A YYYY-MM-DD day `n` days later (or earlier, for negative `n`), in UTC. */

@@ -1,6 +1,7 @@
 /** A job's pay calendar: paydays so far this year, the next one, its label. */
 import { MS_PER_DAY } from "../../constants";
 import { payPeriodLabel } from "../../config/display-labels";
+import { type PayCalendarDay, utcPayCalendarDay } from "../../utils/date";
 
 /**
  * Walks `anchorPayDate` by `intervalDays` to the first payday on or after `referenceDate`
@@ -28,7 +29,7 @@ export function alignPaydayOnOrAfter(
  * estimated from the month. Shared by every view that pro-rates a paycheck plan.
  */
 export function periodsElapsedYtd(
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: string | Date | null | undefined,
   periodsPerYear: number,
@@ -44,7 +45,7 @@ export function periodsElapsedYtd(
  * job's own pay calendar, so a check on the start date is the job's first.
  */
 export function periodsBeforeStart(
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: string | Date | null | undefined,
   startDate: string | Date | null | undefined,
@@ -52,7 +53,8 @@ export function periodsBeforeStart(
   if (!startDate) return 0;
   const start = new Date(startDate);
   if (start.getUTCFullYear() !== asOfDate.getUTCFullYear()) return 0;
-  const dayBefore = new Date(start.getTime() - MS_PER_DAY);
+  // The start is a UTC day: the day before is its UTC day before.
+  const dayBefore = utcPayCalendarDay(new Date(start.getTime() - MS_PER_DAY));
   if (dayBefore.getUTCFullYear() !== asOfDate.getUTCFullYear()) return 0;
   // No anchor payday: the start date is one, as the paycheck uses.
   return countPeriodsElapsed(
@@ -66,7 +68,7 @@ export function periodsBeforeStart(
  *  before it started. What a year-to-date dollar figure multiplies by;
  *  the paydays left this year stay periodsPerYear − periodsElapsedYtd. */
 export function checksPaidYtd(
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: string | Date | null | undefined,
   periodsPerYear: number,
@@ -82,7 +84,7 @@ export function checksPaidYtd(
 }
 
 /** Months of contributions so far this year for a monthly schedule (a month counts from the 15th). */
-export function monthsElapsedYtd(asOfDate: Date): number {
+export function monthsElapsedYtd(asOfDate: PayCalendarDay): number {
   return asOfDate.getMonth() + (asOfDate.getDate() >= 15 ? 1 : 0);
 }
 
@@ -91,7 +93,7 @@ export function monthsElapsedYtd(asOfDate: Date): number {
  * (`latestContributionDay`, YYYY-MM-DD) counts as done even before the 15th.
  */
 export function monthsDoneYtd(
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   latestContributionDay: string | null | undefined,
 ): number {
   const byDate = monthsElapsedYtd(asOfDate);
@@ -143,13 +145,12 @@ export function contribRemainingFraction(
  * Uses the same anchor-payday walking logic as findExtraPaycheckMonths.
  */
 export function countPeriodsElapsed(
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: Date,
 ): number {
   const year = asOfDate.getUTCFullYear();
   const msPerDay = MS_PER_DAY;
-  // Use UTC to avoid timezone issues with date-only strings
   const jan1 = new Date(Date.UTC(year, 0, 1));
 
   if (payPeriod === "biweekly") {
@@ -197,7 +198,7 @@ export function countPeriodsElapsed(
  * the next 1st or 15th; monthly the next 1st.
  */
 export function findNextPayDate(
-  asOfDate: Date,
+  asOfDate: PayCalendarDay,
   payPeriod: string,
   anchorPayDate: Date,
 ): string {
@@ -219,7 +220,6 @@ export function findNextPayDate(
     const y = asOfDate.getUTCFullYear();
     const m = asOfDate.getUTCMonth();
     const d = asOfDate.getUTCDate();
-    // Pay dates are 1st and 15th
     if (d < 1) return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
     if (d < 15) return new Date(Date.UTC(y, m, 15)).toISOString().slice(0, 10);
     // Next month's 1st

@@ -120,7 +120,9 @@ export async function loadPaycheckData(
     irmaaBrackets: [],
     fpl: [],
   };
-  const asOfYear = ctx.scope.asOf.getFullYear();
+  // The request's local day on the pay calendar: its year and every check count below.
+  const asOfDate = payCalendarDay(ctx.scope.asOf);
+  const asOfYear = asOfDate.getFullYear();
   const pickedYear = input?.taxYearOverride;
   // The tables' year: a picked year (empty with none stored), else as of or a stand-in. The
   // year being priced, which ages and the law's dates read, is never a stand-in.
@@ -183,8 +185,6 @@ export async function loadPaycheckData(
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
   const effectiveJobs = profileResult.jobs;
-  // The request's local day on the pay calendar: what every check count below reads.
-  const asOfDate = payCalendarDay(ctx.scope.asOf);
   contributionAccounts.notes.push(
     ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
   );

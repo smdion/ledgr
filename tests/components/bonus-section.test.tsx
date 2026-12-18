@@ -4,6 +4,7 @@
  * an undated one on a job ending this year isn't counted, for want of a date.
  */
 import { describe, it, expect, vi } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { fireEvent, render, screen } from "@testing-library/react";
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
@@ -16,8 +17,8 @@ import { PERSON_A_PAYCHECK_INPUT } from "../pure/fixtures";
 // 12). A $10,000 set bonus.
 const ending: PaycheckInput = {
   ...PERSON_A_PAYCHECK_INPUT,
-  asOfDate: new Date("2025-03-01"),
-  endDate: new Date("2025-06-10T12:00:00Z"),
+  asOfDate: payCalendarDayOf("2025-03-01"),
+  endDate: payCalendarDayOf("2025-06-10"),
   bonusOverride: 10_000,
 };
 

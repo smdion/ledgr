@@ -17,7 +17,7 @@ type JobEnd = Pick<
 >;
 
 /** The job's last day when it falls in the schedule's year (`asOfDate`'s), else null. */
-export function lastDayThisYear(input: JobEnd): Date | null {
+export function lastDayThisYear(input: JobEnd): JobEnd["asOfDate"] | null {
   const end = input.endDate;
   return end && end.getUTCFullYear() === input.asOfDate.getUTCFullYear()
     ? end
@@ -66,7 +66,7 @@ export type JobChecks = ReturnType<typeof jobChecksThisYear>;
 export function jobCheckShare(
   job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate">,
   payPeriod: PaycheckInput["payPeriod"],
-  asOfDate: Date,
+  asOfDate: PaycheckInput["asOfDate"],
   lastDay?: string,
 ) {
   const periods = getPeriodsPerYear(payPeriod);
@@ -81,7 +81,7 @@ export function jobCheckShare(
 export function jobChecksLeft(
   job: Parameters<typeof jobCheckShare>[0],
   payPeriod: PaycheckInput["payPeriod"],
-  asOfDate: Date,
+  asOfDate: PaycheckInput["asOfDate"],
 ) {
   const checks = jobCheckShare(job, payPeriod, asOfDate);
   const { total, periods, dates } = checks;
@@ -111,7 +111,7 @@ export function rowYearLeft(
         payPeriod: PaycheckInput["payPeriod"] | null | undefined;
       })
     | undefined,
-  asOfDate: Date,
+  asOfDate: PaycheckInput["asOfDate"],
   periodsPerYear: number,
 ): { checksLeft: number; lastMonth: number } {
   if (job?.payPeriod) {

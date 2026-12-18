@@ -5,7 +5,11 @@ import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { safeDivide } from "@/lib/utils/math";
-import { parseLocalDateOnly, localMidnight } from "@/lib/utils/date";
+import {
+  parseLocalDateOnly,
+  localMidnight,
+  payCalendarDay,
+} from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
@@ -449,16 +453,14 @@ async function computeYearEndHistory(
         perfByParentCategoryByYear.get(currentYear) ?? {},
       // The current year reads the latest snapshot's rows.
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      // YTD ratio from paycheck schedule (salary-weighted average across jobs).
-      // Uses perfLastUpdated as the reference date — annualization should match
-      // the point in time when performance data was recorded, not today.
+      // YTD ratio from the paycheck schedule (salary-weighted across jobs), on the
+      // pay calendar's day performance data was recorded, not today.
       ytdRatio: (() => {
-        const asOf = perfStamp ? new Date(perfStamp) : asOfDate;
+        const asOf = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
         let totalSalary = 0;
         let weightedRatio = 0;
         for (const job of countedJobs) {
-          // No readable entry for this job in the active Salary Profile (an unknown pay
-          // period is unreadable): no schedule to weight it by, so it is left out.
+          // No readable Salary Profile entry (or an unknown pay period): no schedule, so left out.
           if (job.payPeriod == null) continue;
           const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
           // Checks paid out of those this job pays this year (none before its start), so YTD ÷
@@ -500,9 +502,7 @@ async function computeYearEndHistory(
     });
   }
 
-  // =========================================================================
-  // Final pass: compute wealth metrics for every row (single computation path)
-  // =========================================================================
+  // Final pass: compute wealth metrics for every row (single computation path).
 
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
   return history;

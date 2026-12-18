@@ -6,6 +6,7 @@
  */
 import { taxDataLimitMap, taxDataWithholding } from "../../helpers/tax-data";
 import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import type {
   ContributionAccountInput,
   DeductionLine,
@@ -120,7 +121,7 @@ export function job(c: {
     monthsInBonusYear: 12,
     bonusMonth: c.bonusMonth ?? null,
     bonusDayOfMonth: c.bonusDay ?? null,
-    asOfDate: new Date(`${year}-06-15T12:00:00Z`),
+    asOfDate: payCalendarDayOf(`${year}-06-15`),
   };
 }
 
