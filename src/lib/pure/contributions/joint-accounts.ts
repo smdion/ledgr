@@ -36,7 +36,7 @@ export function jointAccountRows(
   jobs: Parameters<typeof jointRowAmounts>[1],
   perfLabelMap: Map<number, string>,
   asOfDate: PayCalendarDay,
-  liveThroughToday: Set<number>,
+  accountsWithFigures: ReadonlySet<number>,
   contributionActualMap: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
   householdAge: number,
@@ -78,12 +78,12 @@ export function jointAccountRows(
     if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
     else e.nonPayroll += annual;
 
-    // Live actuals: YTD is the row's share of its account's money so far (splitYtdActuals);
-    // Year-End adds the rest on the row's own schedule.
+    // Actuals (live, or stored for a viewer without the portfolio permission): YTD is the row's
+    // share of its account's money (splitYtdActuals); Year-End adds the rest on its own schedule.
     const accountId = c.performanceAccountId;
     if (accountId != null) e.performanceAccountIds.add(accountId);
     const actual =
-      accountId != null && liveThroughToday.has(accountId)
+      accountId != null && accountsWithFigures.has(accountId)
         ? contributionActualMap.get(c.id)
         : undefined;
     if (accountId == null || !actual) {

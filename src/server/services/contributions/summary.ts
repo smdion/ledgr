@@ -582,7 +582,7 @@ export async function computeContributionSummary(
     effectiveJobs,
     perfLabelMap,
     asOfDate,
-    liveThroughToday,
+    live ? liveThroughToday : new Set(perfActualMap.keys()),
     contributionActualMap,
     contributedThrough,
     householdAge,

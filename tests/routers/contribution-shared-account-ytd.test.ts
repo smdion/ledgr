@@ -6,13 +6,16 @@
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  adminSession,
   createTestCallerFor,
+  createViewerSessionWithPermissions,
   seedAppSetting,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
   seedPerformanceAccount,
   seedPerson,
+  viewerSession,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
@@ -106,9 +109,9 @@ afterEach(() => {
 
 /** The earners the rows name, and one shared brokerage every row pays into: $3,000 in so far,
  *  $600 of it employer money. `synced`: a SimpleFIN feed saw $1,000 more since the last
- *  update. Ledgr's clock reads Mar 7, 2026. */
-async function household(rows: Row[], synced = false) {
-  const t = await createTestCaller();
+ *  update. Ledgr's clock reads Mar 7, 2026. `session`: who reads the page. */
+async function household(rows: Row[], synced = false, session = adminSession) {
+  const t = await createTestCaller(session);
   open.push(t);
   const { db } = t;
   const earners = new Map<
@@ -471,6 +474,61 @@ describe("the share of Ben's old job, with no joint row", () => {
     ]);
     expect(h.of("Ben", "ytd")).toEqual([0, 0]);
     expect(h.joint("ytd")).toEqual([2400, 600]);
+  });
+});
+
+/** The last Performance update stored $3,000. A feed saw $1,000 more on Mar 5, which a viewer
+ *  with the permission reads, and which marks March's monthly contribution as made. */
+describe("a viewer's joint cards, stored figures or live ones", () => {
+  it.each([
+    {
+      who: "beside Ana's payroll row",
+      rows: [payroll("Ana", "5"), joint("500")],
+      stored: {
+        joint: { ytd: [0, 0], yearEnd: [5000, 0] },
+        household: { ytd: [3000, 13], yearEnd: [12846.15, 10.71] },
+      },
+      live: { ytd: [0, 0], yearEnd: [4500, 0] },
+    },
+    {
+      who: "beside Ben's old job's row, whose share it takes",
+      rows: [payroll("Ana", "5"), oldPayroll("Ben", "5"), joint("500")],
+      stored: {
+        joint: { ytd: [800, 200], yearEnd: [5800, 200] },
+        household: { ytd: [3000, 3.94], yearEnd: [12846.15, 7.42] },
+      },
+      live: { ytd: [1133.33, 200], yearEnd: [5633.33, 200] },
+    },
+    {
+      who: "alone under the two parent categories",
+      rows: [joint("500"), joint("100", "Retirement")],
+      stored: {
+        joint: { ytd: [2400, 600], yearEnd: [8400, 600] },
+        household: { ytd: [3000, 0], yearEnd: [9000, 0] },
+      },
+      live: { ytd: [3400, 600], yearEnd: [8800, 600] },
+    },
+  ])("$who", async ({ rows, stored, live }) => {
+    const limited = await household(rows, true, viewerSession);
+    const permitted = await household(
+      rows,
+      true,
+      createViewerSessionWithPermissions(["portfolio"]),
+    );
+    const jointOf = (h: typeof limited) => ({
+      ytd: h.joint("ytd"),
+      yearEnd: h.joint("blended"),
+    });
+    expect({
+      stored: {
+        joint: jointOf(limited),
+        household: {
+          ytd: [limited.total("ytd"), limited.rate("ytd")],
+          yearEnd: [limited.total("blended"), limited.rate("blended")],
+        },
+      },
+      live: jointOf(permitted),
+    }).toEqual({ stored, live });
   });
 });
 

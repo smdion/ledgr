@@ -13,7 +13,7 @@ import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types
 export type JointGroup = {
   entry: ContributionGroupEntry;
   rows: ContributionAccountRow[];
-  /** What its card shows as so far: live rows' shares, and other rows' whole planned year. */
+  /** What its card shows as so far: rows' shares, and the whole planned year of rows with none. */
   soFar: AccountMoney;
 };
 
