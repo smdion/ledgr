@@ -268,7 +268,7 @@
     "src/lib/pure/contributions/contribution-rows.ts": 105,
     "src/lib/pure/contributions/display-specs.ts": 138,
     "src/lib/pure/contributions/irs-limits.ts": 193,
-    "src/lib/pure/contributions/joint-accounts.ts": 139,
+    "src/lib/pure/contributions/joint-accounts.ts": 131,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
     "src/lib/pure/contributions/person-snapshot.ts": 208,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
@@ -407,7 +407,7 @@
     "src/server/services/contributions/live-data.ts": 83,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 656,
+    "src/server/services/contributions/summary.ts": 620,
     "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -991,8 +991,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 561,
-      "computeContributionSummary.results.map()": 364
+      "computeContributionSummary": 525,
+      "computeContributionSummary.results.map()": 328
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 407

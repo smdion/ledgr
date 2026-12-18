@@ -1,29 +1,39 @@
 import {
-  getDisplayConfig,
   isAfterTaxTreatment,
   isHsaTreatment,
   isPreTaxTreatment,
   isTaxFree,
 } from "@/lib/config/account-types";
-import { contributionGroup } from "./contribution-group";
+import {
+  contributionGroup,
+  newGroupEntry,
+  type ContributionGroupEntry,
+} from "./contribution-group";
+import { jointGroupSnapshot } from "./joint-group-snapshot";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
-import { capMessage } from "@/lib/pure/contributions/contribution-caps";
-import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
 import { personLimitCoverage } from "@/lib/pure/contributions/limit-coverage";
-import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
 import {
   contribRemainingFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { roundToCents } from "@/lib/utils/math";
 import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
 
+/** Money already in: the year to date, and the Year-End estimate built on it. */
+function addSoFar(e: ContributionGroupEntry, employee: number, match: number) {
+  e.ytdContributions += employee;
+  e.ytdEmployerMatch += match;
+  e.blendedEmployee += employee;
+  e.blendedMatch += match;
+}
+
+/** The household's joint rows, one card per group (contributionGroup's
+ *  groupKey, as a person's rows are grouped into their entries). */
 export function jointAccountRows(
   contributions: ContributionAccountRow[],
   jobs: Parameters<typeof jointRowAmounts>[1],
@@ -44,96 +54,78 @@ export function jointAccountRows(
     rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
     limitsRecord,
   );
+  const groups = new Map<
+    string,
+    { entry: ContributionGroupEntry; rows: ContributionAccountRow[] }
+  >();
+  // A live account's money so far counts once in a group, however many of its rows pay into it.
+  const countedLive = new Set<string>();
   for (const { row: c, annual, periodsPerYear } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
     const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
     const linkedPerfLabel = c.performanceAccountId
       ? perfLabelMap.get(c.performanceAccountId)
       : null;
-    const jDisplay = getDisplayConfig(c.accountType, c.subType);
     const group = contributionGroup(c, linkedPerfLabel);
-    // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
-    const owner = { ...household, personId: c.personId };
-    const coverage =
-      personLimitCoverage(c.accountType, owner) ?? c.hsaCoverageType ?? null;
-    const amount = roundToCents(annual);
+    const g = groups.get(group.groupKey) ?? {
+      entry: newGroupEntry(group, c, true),
+      rows: [],
+    };
+    groups.set(group.groupKey, g);
+    g.rows.push(c);
+    const e = g.entry;
+    e.employee += annual;
+    e.match += matchAnnual;
+    e.matchAvailable += matchAvailableAnnual;
+    if (isPreTaxTreatment(c.taxTreatment)) e.trad += annual;
+    if (isTaxFree(c.taxTreatment)) e.taxFree += annual;
+    if (isAfterTaxTreatment(c.taxTreatment)) e.afterTax += annual;
+    if (isHsaTreatment(c.taxTreatment)) e.hsa += annual;
+    // Same isPayrollDeducted resolution as the per-person rows.
+    if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
+    else e.nonPayroll += annual;
 
-    const viewOf = (emp: number, match: number): AccountViewMetrics => ({
-      employeeContrib: roundToCents(emp),
-      employerMatch: roundToCents(match),
-      totalContrib: roundToCents(emp + match),
-      fundingPct: 0,
-      fundingMissing: 0,
-      pctOfSalaryToMax: null,
-    });
-    const jointViewMetrics = viewOf(annual, matchAnnual);
     // Live actuals: YTD is the money in so far; Year-End adds the rest on the row's own schedule.
-    const jointActual =
-      c.performanceAccountId != null &&
-      liveThroughToday.has(c.performanceAccountId)
-        ? perfActualMap.get(c.performanceAccountId)
+    const accountId = c.performanceAccountId;
+    if (accountId != null) e.performanceAccountIds.add(accountId);
+    const actual =
+      accountId != null && liveThroughToday.has(accountId)
+        ? perfActualMap.get(accountId)
         : undefined;
-    const jointRemaining = contribRemainingFraction(c.contributionMethod, {
+    if (accountId == null || !actual) {
+      addSoFar(e, annual, matchAnnual);
+      continue;
+    }
+    const once = JSON.stringify([group.groupKey, accountId]);
+    if (!countedLive.has(once)) {
+      countedLive.add(once);
+      addSoFar(e, actual.contributions, actual.employerMatch);
+    }
+    const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),
-      monthsElapsed: monthsDoneYtd(
-        asOfDate,
-        c.performanceAccountId != null
-          ? contributedThrough.get(c.performanceAccountId)
-          : null,
-      ),
+      monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
     });
-    jointAccountTypes.push({
-      accountType: group.label,
-      groupKey: group.groupKey,
-      categoryKey: group.categoryKey,
-      parentCategory: group.parentCategory,
-      overBy: roundToCents(c.cap?.overBy ?? 0),
-      capMessages: [capMessage(c)].filter((m) => m !== null),
-      hsaCoverageType: c.hsaCoverageType ?? null,
-      limitCoverage: coverage,
-      limit: resolveIrsLimit(
-        c.accountType,
+    e.blendedEmployee += annual * remaining;
+    e.blendedMatch += matchAnnual * remaining;
+  }
+  // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
+  const coverageOf = (r: ContributionAccountRow) =>
+    personLimitCoverage(r.accountType, {
+      ...household,
+      personId: r.personId,
+    }) ??
+    r.hsaCoverageType ??
+    null;
+  for (const [groupKey, g] of groups)
+    jointAccountTypes.push(
+      jointGroupSnapshot(
+        groupKey,
+        g.entry,
+        g.rows,
+        coverageOf,
         householdAge,
-        coverage,
         limitsRecord,
       ),
-      employeeContrib: amount,
-      employerMatch: roundToCents(matchAnnual),
-      employerMatchAvailable: roundToCents(matchAvailableAnnual),
-      totalContrib: roundToCents(annual + matchAnnual),
-      views: jointActual
-        ? {
-            projected: jointViewMetrics,
-            blended: viewOf(
-              jointActual.contributions + annual * jointRemaining,
-              jointActual.employerMatch + matchAnnual * jointRemaining,
-            ),
-            ytd: viewOf(jointActual.contributions, jointActual.employerMatch),
-          }
-        : {
-            projected: jointViewMetrics,
-            blended: jointViewMetrics,
-            ytd: jointViewMetrics,
-          },
-      ytdDataStale: false,
-      currentPctOfSalary: null,
-      fullMatchPctOfSalary: null,
-      performanceAccountIds:
-        c.performanceAccountId != null ? [c.performanceAccountId] : [],
-      tradContrib: isPreTaxTreatment(c.taxTreatment) ? amount : 0,
-      taxFreeContrib: isTaxFree(c.taxTreatment) ? amount : 0,
-      afterTaxContrib: isAfterTaxTreatment(c.taxTreatment) ? amount : 0,
-      hsaContrib: isHsaTreatment(c.taxTreatment) ? amount : 0,
-      // Same isPayrollDeducted resolution as the per-person rows.
-      nonPayrollContrib: isPaidThroughPayroll(c) ? 0 : amount,
-      payrollDeductedContrib: isPaidThroughPayroll(c) ? amount : 0,
-      bonusContrib: 0,
-      isJoint: true,
-      hasDiscountBar: jDisplay.hasDiscountBar,
-      employerMatchLabel: jDisplay.employerMatchLabel,
-      targetAnnual: c.targetAnnual ? Number(c.targetAnnual) : null,
-      allocationPriority: c.allocationPriority,
-    });
-  }
+    );
 }

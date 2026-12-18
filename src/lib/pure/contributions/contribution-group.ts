@@ -38,7 +38,7 @@ export type ContributionGroup = {
   groupKey: string;
 };
 
-/** What one person's group adds up while its rows are read. */
+/** What one group (a person's, or the household's joint) adds up while its rows are read. */
 export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
@@ -72,6 +72,48 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
 /** One person's groups, by groupKey. */
 export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
+}
+
+/** A group's entry before any money: its target, priority and labels are its first row's. */
+export function newGroupEntry(
+  group: ContributionGroup,
+  row: Pick<
+    ContributionAccountRow,
+    "accountType" | "subType" | "targetAnnual" | "allocationPriority"
+  >,
+  isJoint = false,
+): ContributionGroupEntry {
+  const display = getDisplayConfig(row.accountType, row.subType);
+  return {
+    label: group.label,
+    parentCategory: group.parentCategory,
+    categoryKey: group.categoryKey,
+    employee: 0,
+    match: 0,
+    matchAvailable: 0,
+    trad: 0,
+    taxFree: 0,
+    afterTax: 0,
+    hsa: 0,
+    nonPayroll: 0,
+    payrollDeducted: 0,
+    isJoint,
+    hasDiscountBar: display.hasDiscountBar,
+    employerMatchLabel: display.employerMatchLabel,
+    targetAnnual: row.targetAnnual ? Number(row.targetAnnual) : null,
+    allocationPriority: row.allocationPriority,
+    priorYearAmount: 0,
+    priorYearContributions: [],
+    ytdContributions: 0,
+    ytdEmployerMatch: 0,
+    blendedEmployee: 0,
+    blendedMatch: 0,
+    ytdDataStale: false,
+    performanceAccountIds: new Set<number>(),
+    electedPercent: 0,
+    bonus: 0,
+    fullMatchShareOfPay: null,
+  };
 }
 
 /** The sums a group's views are built from. */

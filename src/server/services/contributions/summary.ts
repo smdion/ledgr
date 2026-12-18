@@ -70,9 +70,9 @@ import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   contributionGroup,
   newCategoryMap,
+  newGroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
 import {
-  getDisplayConfig,
   isTaxFree,
   isAfterTaxTreatment,
   isHsaTreatment,
@@ -357,46 +357,10 @@ export async function computeContributionSummary(
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
 
-        const display = getDisplayConfig(
-          rawContribution.accountType,
-          rawContribution.subType,
-        );
-
-        const { groupKey, label, parentCategory, categoryKey } =
-          contributionGroup(rawContribution, linkedPerfLabel);
-
-        const entry = categoryMap.get(groupKey) ?? {
-          label,
-          employee: 0,
-          match: 0,
-          matchAvailable: 0,
-          trad: 0,
-          taxFree: 0,
-          afterTax: 0,
-          hsa: 0,
-          nonPayroll: 0,
-          payrollDeducted: 0,
-          isJoint: false,
-          parentCategory,
-          hasDiscountBar: display.hasDiscountBar,
-          employerMatchLabel: display.employerMatchLabel,
-          categoryKey,
-          targetAnnual: rawContribution.targetAnnual
-            ? Number(rawContribution.targetAnnual)
-            : null,
-          allocationPriority: rawContribution.allocationPriority,
-          priorYearAmount: 0,
-          priorYearContributions: [],
-          ytdContributions: 0,
-          ytdEmployerMatch: 0,
-          blendedEmployee: 0,
-          blendedMatch: 0,
-          ytdDataStale: false,
-          performanceAccountIds: new Set<number>(),
-          electedPercent: 0,
-          bonus: 0,
-          fullMatchShareOfPay: null,
-        };
+        const group = contributionGroup(rawContribution, linkedPerfLabel);
+        const { groupKey } = group;
+        const entry =
+          categoryMap.get(groupKey) ?? newGroupEntry(group, rawContribution);
         // This tax year's money (none from a bonus check the job doesn't pay). Year-End adds the
         // bonus check's only when the year's actuals don't hold it (paid after their date).
         const money = yearMoney.get(rawContribution.id)!;
