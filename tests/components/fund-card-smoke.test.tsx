@@ -363,6 +363,27 @@ describe("FundCard smoke", () => {
     expect(cb.onUnlinkFromApi).toHaveBeenCalledWith(4);
   });
 
+  it("the menu sets the fund as the emergency fund, or says why it can't be", () => {
+    const onSet = vi.fn(() => Promise.resolve());
+    const { unmount } = mount({
+      emergencyFundMark: { funds: [rawGoal], onSet },
+    });
+    fireEvent.click(screen.getByTitle("Actions"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Set as Emergency Fund" }),
+    );
+    expect(onSet).toHaveBeenCalledExactlyOnceWith(rawGoal);
+    unmount();
+
+    mount({ emergencyFundMark: { funds: [rawGoal, ...children], onSet } });
+    fireEvent.click(screen.getByTitle("Actions"));
+    const item = screen.getByRole("button", { name: "Set as Emergency Fund" });
+    expect(item).toBeDisabled();
+    expect(item).toHaveAccessibleDescription(
+      "A fund with goals inside it can't be the emergency fund. Move or delete those goals first.",
+    );
+  });
+
   it("the progress edits send their fields", () => {
     const { container } = mount();
     fireEvent.click(screen.getByRole("button", { name: m(18000) }));

@@ -218,6 +218,31 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     expect(lengths.rows).toEqual([{ n: OVERLAPPING + 1 }]);
   });
 
+  it("overlapping saves leave one emergency fund, with no goals inside it", async () => {
+    const { savingsGoals } = app.caller.savings;
+    const funds = await Promise.all(
+      Array.from({ length: OVERLAPPING }, (_, i) =>
+        savingsGoals.create({ name: `Invented fund ${i}` }),
+      ),
+    );
+    const before = await savingsGoals.create({ name: "Invented first mark" });
+    await savingsGoals.setEmergencyFund({ id: before.id });
+    // Each fund is set while a goal is put inside it: one of the two is refused.
+    const saves = await Promise.allSettled(
+      funds.flatMap(({ id }, i) => [
+        savingsGoals.setEmergencyFund({ id }),
+        savingsGoals.create({ name: `Invented goal ${i}`, parentGoalId: id }),
+      ]),
+    );
+    for (const s of saves)
+      if (s.status === "rejected")
+        expect(s.reason).toMatchObject({ code: "BAD_REQUEST" });
+    const marked = await admin.query<{ goals: number }>(
+      "SELECT (SELECT count(*)::int FROM savings_goals c WHERE c.parent_goal_id = f.id) AS goals FROM savings_goals f WHERE f.is_emergency_fund",
+    );
+    expect(marked.rows).toEqual([{ goals: 0 }]);
+  });
+
   it("overlapping mapping adds and mapped-asset deletes on one service each land", async () => {
     const doomed = await Promise.all(
       Array.from({ length: OVERLAPPING }, async (_, i) =>

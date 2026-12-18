@@ -39,19 +39,21 @@ describe("savings.savingsGoals", () => {
   });
 
   describe("create", () => {
-    it("creates an emergency fund goal", async () => {
+    it("creates a fund, then sets it as the emergency fund", async () => {
       const result = await caller.savings.savingsGoals.create({
         name: "Emergency Fund",
         targetAmount: "15000",
         priority: 1,
         isActive: true,
-        isEmergencyFund: true,
       });
       expect(result).toBeDefined();
       expect(result!.name).toBe("Emergency Fund");
-      expect(result!.isEmergencyFund).toBe(true);
+      expect(result!.isEmergencyFund).toBe(false);
       expect(result!.isActive).toBe(true);
       emergencyFundId = result!.id;
+      await caller.savings.savingsGoals.setEmergencyFund({
+        id: emergencyFundId,
+      });
     });
 
     it("creates a regular savings goal with targetDate", async () => {
@@ -61,7 +63,6 @@ describe("savings.savingsGoals", () => {
         targetDate: "2027-06-01",
         priority: 2,
         isActive: true,
-        isEmergencyFund: false,
         targetMode: "fixed",
       });
       expect(result).toBeDefined();
@@ -105,7 +106,6 @@ describe("savings.savingsGoals", () => {
           name: "Mode Test Goal",
           monthlyContribution: "0",
           isActive: true,
-          isEmergencyFund: false,
           // @ts-expect-error intentional invalid value
           targetMode: "invalid_mode",
         }),
@@ -134,7 +134,6 @@ describe("savings.savingsGoals", () => {
         targetDate: "2027-06-01",
         priority: 2,
         isActive: true,
-        isEmergencyFund: false,
         targetMode: "fixed",
       });
       expect(result).toBeDefined();
@@ -154,7 +153,6 @@ describe("savings.savingsGoals", () => {
         targetAmount: "8000",
         priority: 2,
         isActive: false,
-        isEmergencyFund: false,
         targetMode: "fixed",
       });
       expect(result).toBeDefined();
@@ -175,10 +173,10 @@ describe("savings.savingsGoals", () => {
         targetAmount: "20000",
         priority: 1,
         isActive: true,
-        isEmergencyFund: true,
         targetMode: "fixed",
       });
       expect(result).toBeDefined();
+      expect(result!.isEmergencyFund).toBe(true);
       expect(result!.targetAmount).toBe("20000");
     });
   });
@@ -305,7 +303,6 @@ describe("savings.savingsGoals additional coverage", () => {
       targetAmount: "10000",
       priority: 30,
       isActive: true,
-      isEmergencyFund: false,
       targetMode: "fixed",
     });
     const result = await caller.savings.savingsGoals.update({
@@ -315,7 +312,6 @@ describe("savings.savingsGoals additional coverage", () => {
       targetDate: "2028-12-31",
       priority: 1,
       isActive: false,
-      isEmergencyFund: true,
       targetMode: "ongoing",
     });
     expect(result).toBeDefined();
@@ -324,7 +320,6 @@ describe("savings.savingsGoals additional coverage", () => {
     expect(result!.targetDate).toBe("2028-12-31");
     expect(result!.priority).toBe(1);
     expect(result!.isActive).toBe(false);
-    expect(result!.isEmergencyFund).toBe(true);
     expect(result!.targetMode).toBe("ongoing");
   });
 });

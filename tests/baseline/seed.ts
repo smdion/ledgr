@@ -74,7 +74,9 @@ export interface Household {
   cash: number;
   mortgage?: Inputs["mortgage"]["mortgageLoans"]["create"];
   debts?: Inputs["debts"]["create"][];
-  savingsGoals?: Inputs["savings"]["savingsGoals"]["create"][];
+  savingsGoals?: (Inputs["savings"]["savingsGoals"]["create"] & {
+    isEmergencyFund?: boolean;
+  })[];
   /** Monthly budget, one column. */
   budget: {
     category: string;
@@ -258,8 +260,11 @@ export async function seedHousehold(
     ? need(await call.mortgage.mortgageLoans.create(h.mortgage), "mortgage").id
     : null;
   for (const d of h.debts ?? []) await call.debts.create(d);
-  for (const g of h.savingsGoals ?? [])
-    await call.savings.savingsGoals.create(g);
+  for (const { isEmergencyFund, ...g } of h.savingsGoals ?? []) {
+    const { id } = await call.savings.savingsGoals.create(g);
+    if (isEmergencyFund)
+      await call.savings.savingsGoals.setEmergencyFund({ id });
+  }
 
   await call.budget.createProfile({
     name: "Household budget",

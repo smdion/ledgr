@@ -22,7 +22,6 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         id: fund!.id,
         name: fund!.name,
         isActive: fund!.isActive,
-        isEmergencyFund: fund!.isEmergencyFund,
         targetDate: null,
         targetAmount: "2500",
       });
@@ -52,7 +51,6 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
         id: bucket!.id,
         name: bucket!.name,
         isActive: bucket!.isActive,
-        isEmergencyFund: bucket!.isEmergencyFund,
         targetDate: null,
         parentGoalId: parent!.id,
       });
@@ -66,13 +64,17 @@ describe("savings.savingsGoals.update keeps the fields it isn't sent", () => {
     }
   });
 
-  it("an edit that leaves out isActive and isEmergencyFund keeps an inactive emergency fund", async () => {
+  it("an edit that leaves out isActive keeps a deactivated emergency fund", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const fund = await caller.savings.savingsGoals.create({
         name: "Emergency Fund",
+      });
+      await caller.savings.savingsGoals.setEmergencyFund({ id: fund.id });
+      await caller.savings.savingsGoals.update({
+        id: fund.id,
+        name: "Emergency Fund",
         isActive: false,
-        isEmergencyFund: true,
       });
       const updated = await caller.savings.savingsGoals.update({
         id: fund!.id,

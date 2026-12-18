@@ -462,6 +462,8 @@ The Savings page has three sections, each tracking a different savings strategy:
 
 Months of essential expenses covered. Uses `efund` calculator with budget tier selection. With $0 essential expenses the fund has no target: months covered and the amount still needed are absent (`null`). Every screen then asks the user to set essential expenses, never "Fully funded" (decision H6).
 
+One fund at most is the emergency fund. A fund card's menu sets it, through `savings.savingsGoals.setEmergencyFund`, and no other save writes the mark. Setting a fund clears the mark from the one that had it and makes the new one a Fixed Goal. Only an active, top-level fund with no goals inside it can be set (`emergencyFundRefusal`). While a fund is the emergency fund, a save that puts a goal inside it, or it inside another fund, is refused. Every reader loads the funds through `loadSavingsFunds`, so stored data with several marked funds reads the same one everywhere. With none marked, the emergency fund is absent (`null`).
+
 A self-loan is money lent out of the fund. The fund's recorded balance already lacks it, so the true balance is the recorded balance. The "with repay" balance adds the outstanding self-loans. Progress, the amount still needed and the goal list read the "with repay" balance. The Total Saved card counts the fund at that balance too, so a self-loan counts once. Its Sinking Funds line is Total Saved minus the "with repay" balance.
 
 ### 2. Sinking Funds (Cash)

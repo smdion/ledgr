@@ -25,6 +25,8 @@ import {
   type SyncedBalances,
 } from "./goal-target-preview";
 import type { RecalcIncomeParams } from "./api-sync-section";
+import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
+import { useEmergencyFundMark } from "./use-emergency-fund-mark";
 import { useUpdatePlannedTx } from "./use-update-planned-tx";
 import { buildSettledOccurrencesSet } from "@/lib/pure/savings/savings-projection";
 
@@ -139,7 +141,6 @@ interface FundManagementSectionProps {
       targetMode: TargetMode;
       targetDate: string | null;
       isActive: boolean;
-      isEmergencyFund: boolean;
       priority: number;
     },
     options?: { onSuccess?: () => void },
@@ -186,6 +187,7 @@ export function FundManagementSection({
   createGoalPending,
 }: FundManagementSectionProps) {
   const utils = trpc.useUtils();
+  const emergencyFundMark = useEmergencyFundMark(rawGoals);
 
   // ── Mutations ──
   const updateGoal = trpc.savings.savingsGoals.update.useMutation({
@@ -385,9 +387,8 @@ export function FundManagementSection({
     }
   };
 
-  // Expose goal update callbacks to parent via ref (in useEffect to avoid ref write during render).
-  // No dependency array: handlers close over query data that changes frequently,
-  // and ref assignment is trivially cheap.
+  // Expose goal update callbacks to the parent via ref, in an effect so no render writes it.
+  // No dependency array: the handlers close over query data that changes often.
   useEffect(() => {
     callbacksRef.current = {
       onGoalUpdate: handleGoalUpdate,
@@ -419,7 +420,6 @@ export function FundManagementSection({
         targetMode: newFund.targetMode,
         targetDate: newFund.targetDate || null,
         isActive: true,
-        isEmergencyFund: false,
         priority: rawGoals.length,
       },
       {
@@ -437,7 +437,6 @@ export function FundManagementSection({
     );
   };
 
-  // Timeline detail panel
   const timelineProjection =
     timelineGoalId !== null
       ? goalProjections.find((gp) => gp.goalId === timelineGoalId)
@@ -581,6 +580,7 @@ export function FundManagementSection({
                   onLinkToApi={onLinkToApi}
                   onUnlinkFromApi={onUnlinkFromApi}
                   onConvertToBudgetItem={onConvertToBudgetItem}
+                  emergencyFundMark={emergencyFundMark}
                   onUpdateParent={(childGoalId, newParentId) => {
                     const child = goalById.get(childGoalId);
                     if (!child) return;
@@ -593,7 +593,7 @@ export function FundManagementSection({
                     });
                   }}
                   availableParents={rawGoals
-                    .filter((g) => !g.parentGoalId && g.isActive)
+                    .filter(canHoldGoals)
                     .map((g) => ({ id: g.id, name: g.name }))}
                 >
                   {children}

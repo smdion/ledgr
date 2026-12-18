@@ -28,6 +28,7 @@ import {
   computeDerivedPoolByYear,
   type PoolGrowthEarner,
 } from "@/lib/pure/savings/savings-projection";
+import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
 import { TARGET_MODE_VALUES } from "@/lib/config/enum-values";
 import type { TargetMode } from "@/lib/config/enum-values";
 import { WarningLines } from "@/components/ui/warning-lines";
@@ -402,7 +403,6 @@ export function SavingsContent() {
         targetMode: newFund.targetMode,
         targetDate: newFund.targetDate || null,
         isActive: true,
-        isEmergencyFund: false,
         priority: rawGoals.length,
       },
       {
@@ -743,7 +743,7 @@ export function SavingsContent() {
                 onCancel={() => setShowNewFund(false)}
                 isPending={createGoal.isPending}
                 availableParents={rawGoals
-                  .filter((g) => !g.parentGoalId && g.isActive)
+                  .filter(canHoldGoals)
                   .map((g) => ({ id: g.id, name: g.name }))}
               />
             )}

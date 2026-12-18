@@ -205,7 +205,7 @@
     "src/components/savings/extra-paycheck-month-overrides.tsx": 263,
     "src/components/savings/extra-paycheck-rules-editor.tsx": 631,
     "src/components/savings/extra-paycheck-rules.tsx": 314,
-    "src/components/savings/fund-card-menu.tsx": 143,
+    "src/components/savings/fund-card-menu.tsx": 136,
     "src/components/savings/fund-card-progress.tsx": 288,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 135,
@@ -510,7 +510,7 @@
       "RetirementContent": 234
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 744
+      "SavingsContent": 743
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 461
@@ -808,10 +808,10 @@
       "ExtraPaycheckJobPanel": 404
     },
     "src/components/savings/fund-card.tsx": {
-      "FundCard": 352
+      "FundCard": 351
     },
     "src/components/savings/fund-management-section.tsx": {
-      "FundManagementSection": 474
+      "FundManagementSection": 473
     },
     "src/components/savings/fund-mini-chart.tsx": {
       "FundMiniChart": 186

@@ -9,7 +9,7 @@
 import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 
@@ -17,6 +17,14 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
     (await import("./trpc-mock")).trpc,
   ),
+}));
+
+const confirmWithDiff = vi.hoisted(() =>
+  vi.fn<(question: string, changes: string[]) => Promise<boolean>>(),
+);
+vi.mock("@/components/ui/confirm-dialog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/ui/confirm-dialog")>()),
+  confirmWithDiff,
 }));
 
 const page = seededPage(
@@ -47,8 +55,47 @@ describe("Savings page", () => {
         parentGoalId: null,
         targetMode: "fixed",
         isActive: true,
-        isEmergencyFund: false,
       }),
     ]);
+  });
+
+  it("sets another fund as the emergency fund, once what changes is agreed to", async () => {
+    await page.mount();
+    fireEvent.click(screen.getByRole("tab", { name: "Manage" }));
+    const open = () => fireEvent.click(screen.getByTitle("Actions"));
+    const set = () =>
+      act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Set as Emergency Fund" }),
+        );
+      });
+
+    confirmWithDiff.mockResolvedValueOnce(false);
+    open();
+    await set();
+    expect(mutationCalls("savings.savingsGoals.setEmergencyFund")).toEqual([]);
+
+    confirmWithDiff.mockResolvedValueOnce(true);
+    open();
+    await set();
+    const [question, changes] = confirmWithDiff.mock.calls[1]!;
+    expect(question).toBe('Set "New roof" as your emergency fund?');
+    expect(changes).toContain(
+      '"Emergency fund" is your emergency fund now. It becomes an ordinary fund, with its own target of $40,000.00.',
+    );
+    expect(mutationCalls("savings.savingsGoals.setEmergencyFund")).toEqual([
+      { id: expect.any(Number) },
+    ]);
+  });
+
+  it("an inline edit sends no emergency fund mark", async () => {
+    await page.mount();
+    fireEvent.click(screen.getByRole("tab", { name: "Manage" }));
+    fireEvent.change(screen.getByLabelText("Target months"), {
+      target: { value: "9" },
+    });
+    const [sent] = mutationCalls("savings.savingsGoals.update");
+    expect(sent).toMatchObject({ targetMonths: 9 });
+    expect(sent).not.toHaveProperty("isEmergencyFund");
   });
 });

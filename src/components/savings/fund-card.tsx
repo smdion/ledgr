@@ -26,6 +26,7 @@ const FundMiniChart = dynamic(
 import { FundTransactionList } from "./fund-transaction-list";
 import { FundOverridesSummary } from "./fund-overrides-summary";
 import { FundCardMenuItems } from "./fund-card-menu";
+import type { EmergencyFundMark } from "./use-emergency-fund-mark";
 import {
   FundBalanceHeadline,
   FundMonthlySaving,
@@ -227,6 +228,7 @@ export function FundCard({
   onLinkToApi,
   onUnlinkFromApi,
   onConvertToBudgetItem,
+  emergencyFundMark,
   onUpdateParent,
   availableParents,
   defaultExpanded,
@@ -283,6 +285,7 @@ export function FundCard({
     name: string,
     goalMet: boolean,
   ) => void;
+  emergencyFundMark?: EmergencyFundMark;
   onUpdateParent?: (childGoalId: number, newParentId: number | null) => void;
   availableParents?: { id: number; name: string }[];
   defaultExpanded?: boolean;
@@ -319,7 +322,6 @@ export function FundCard({
 
   const serviceLabel = budgetApiServiceLabel(apiServiceName);
 
-  /* ── Menu dropdown (shared by compact row) ── */
   const menuDropdown = canEdit !== false && !rawGoal.isEmergencyFund && (
     <div className="relative shrink-0">
       <button
@@ -347,6 +349,7 @@ export function FundCard({
             projection={projection}
             onGoalUpdateMulti={onGoalUpdateMulti}
             onConvertToBudgetItem={onConvertToBudgetItem}
+            emergencyFundMark={emergencyFundMark}
             savingsGoal={savingsGoal}
             onDeleteGoal={onDeleteGoal}
           />
@@ -429,7 +432,6 @@ export function FundCard({
             }
           />
 
-          {/* ── Planned Transactions ── */}
           <div className="mt-3">
             <FundTransactionList
               transactions={transactions}
@@ -448,7 +450,6 @@ export function FundCard({
             />
           </div>
 
-          {/* ── Allocation Overrides ── */}
           <div className="mt-2">
             <FundOverridesSummary
               overrides={overrides}
@@ -460,7 +461,6 @@ export function FundCard({
             />
           </div>
 
-          {/* ── Sub-Goals ── */}
           {childGoals.length > 0 && (
             <div className="mt-3 border-t pt-2">
               <p className="text-caption text-muted mb-1.5 tracking-wide uppercase">

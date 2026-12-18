@@ -1,7 +1,7 @@
 /**
  * Locks held to the transaction's end, so read-merge-writes run one at a time (PostgreSQL; SQLite is serial). Order: job
  * (key share), salary profile, first budget profile, budget profile, relocation scenarios by id, contribution profiles, performance years by
- * year, saved overrides set, people rows, onboarding_completed key, first Retirement profile, retirement settings; none reversed. Account mappings precede all; return rates go alone.
+ * year, saved overrides set, people rows, onboarding_completed key, first Retirement profile, retirement settings; none reversed. Account mappings precede all; return rates and savings funds go alone.
  */
 import { eq, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
@@ -37,6 +37,12 @@ export function lockAccountMappings(tx: DbOrTx): Promise<void> {
  *  over the whole table (a stale save is refused) runs one at a time. */
 export function lockReturnRates(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "return-rates");
+}
+
+/** Moving the emergency fund mark, and nesting one fund in another, hold this one lock: the
+ *  active marked fund neither holds goals nor is inside a fund, whichever commits first. */
+export function lockSavingsFunds(tx: DbOrTx): Promise<void> {
+  return lockForTransaction(tx, "savings-funds");
 }
 
 /** A row about to be merged into, read under its lock (`SELECT … FOR UPDATE`): a row's
