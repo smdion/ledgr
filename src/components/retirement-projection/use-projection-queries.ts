@@ -148,8 +148,8 @@ export function useProjectionQueries(
       ? baselineCoastFire.coastFireAge
       : null;
 
-  // Multi-year bracket-target optimizer (same query as the Taxes settings
-  // section), feeding the tooltips and advisor report. Baseline input, and not
+  // Multi-year bracket-target optimizer (same query as Taxes in Retirement's
+  // panel), feeding the tooltips and advisor report. Baseline input, and not
   // gated on routing mode: the target also drives conversions and RMD smoothing.
   const bracketOptimizerQuery =
     trpc.projection.computeWithdrawalBracketOptimizer.useQuery(

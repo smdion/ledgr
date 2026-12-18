@@ -14,6 +14,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
 export function FinancialIndependenceCard({
   fiTarget,
@@ -51,7 +52,9 @@ export function FinancialIndependenceCard({
       title={
         <>
           Financial Independence{" "}
-          <HelpTip text="The amount you need invested so that your FI rate covers your expenses indefinitely. The FI rate is the active Retirement Profile's, set on the Budget page's Retirement tab." />
+          <HelpTip
+            text={`The amount you need invested so that your FI rate covers your expenses indefinitely. The FI rate is the active Retirement Profile's, set on ${RETIREMENT_PROFILE_PLACE}.`}
+          />
         </>
       }
       className="mb-6"
@@ -67,15 +70,15 @@ export function FinancialIndependenceCard({
           <span className="text-muted">
             FI rate{" "}
             <HelpTip
-              text={`The active Retirement Profile's FI rate, set on the Budget page's Retirement tab. ${FI_TARGET_RULE}`}
+              text={`The active Retirement Profile's FI rate, set on ${RETIREMENT_PROFILE_PLACE}. ${FI_TARGET_RULE}`}
             />
           </span>
           <span className="text-right font-medium">
             {formatPercent(fiRate)}
             {fiRateIsDefault && (
               <span className="block text-xs font-normal text-amber-600 dark:text-amber-400">
-                using default {formatPercent(fiRate, 1)} — set it on the Budget
-                page&apos;s Retirement tab
+                using default {formatPercent(fiRate, 1)} — set it on{" "}
+                {RETIREMENT_PROFILE_PLACE}
               </span>
             )}
           </span>

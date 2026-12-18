@@ -235,7 +235,7 @@ export const PAGE_CONTENTS = [
   {
     page: "Settings",
     shows:
-      "The household, people and retirement settings, reference data such as tax brackets, the growth rates and the three glide paths, and integrations.",
+      "The household, people, which Retirement page runs start on their own, reference data such as tax brackets, the growth rates and the three glide paths, and integrations.",
     cards: [
       "General",
       "Reference Data",

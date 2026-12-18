@@ -145,8 +145,8 @@ export function ReportAssumptionsSummary({
     <div className="mt-6 break-before-page border-t pt-4">
       <h2 className="mb-2 text-lg font-semibold">Behind the Scenes</h2>
       <p className="text-muted mb-3 text-xs">
-        The assumptions this projection is built on — change any of these on the
-        Retirement or Budget pages and the numbers above will change too.
+        The assumptions behind this projection. Change them on Profiles →
+        Retirement, or on Brokerage for the brokerage contribution increase.
       </p>
 
       <Section title="Timeline">

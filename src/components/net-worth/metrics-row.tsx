@@ -8,6 +8,7 @@ import {
   FI_TARGET_RULE,
   wealthScoreTier,
 } from "@/lib/config/display-labels";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
 export function MetricsRow({
   wealthScore,
@@ -68,7 +69,7 @@ export function MetricsRow({
           <>
             FI Progress{" "}
             <HelpTip
-              text={`How close you are to financial independence. ${FI_TARGET_RULE} Both are the active Retirement Profile's, set on the Budget page's Retirement tab.`}
+              text={`How close you are to financial independence. ${FI_TARGET_RULE} Both are the active Retirement Profile's, set on ${RETIREMENT_PROFILE_PLACE}.`}
             />
           </>
         }

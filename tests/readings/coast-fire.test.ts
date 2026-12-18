@@ -107,8 +107,8 @@ describe("coast_fire meets the reading contract", () => {
         status: "unavailable",
         says: NO_SPENDING_YEAR,
         enterOn: expect.objectContaining({
-          page: "Settings",
-          card: "Retirement",
+          page: "Profiles",
+          card: "Projection Assumptions",
         }),
       }),
     );

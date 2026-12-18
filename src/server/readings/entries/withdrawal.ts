@@ -14,6 +14,7 @@ import type {
 import { defineReading } from "@/server/readings/define";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 import {
+  RETIREMENT_PROFILE_CARD,
   projectionMissing,
   simulationMissing,
 } from "@/server/readings/envelopes/missing";
@@ -44,7 +45,7 @@ const noSpendingYear: Missing<LedgrText> = {
   label: ledgr(W.yearOne.label),
   status: "unavailable",
   says: ledgr(WITHDRAWAL_ABSENT.noSpendingYear),
-  enterOn: { page: ledgr("Settings"), card: ledgr("Retirement") },
+  enterOn: RETIREMENT_PROFILE_CARD,
 };
 
 /** Year 1 at fixed returns leads, as the Dashboard row shows it; the Simulation's median follows,

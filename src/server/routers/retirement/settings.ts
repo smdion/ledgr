@@ -1,6 +1,7 @@
 import { eq, asc, and } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
@@ -65,8 +66,7 @@ export const settingsProcedures = {
           // through for BAD_REQUEST (NOT_FOUND gets fixed generic copy).
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message:
-              "No retirement settings for this person yet — open Profiles → Retirement first.",
+            message: `No retirement settings for this person yet — open ${RETIREMENT_PROFILE_PLACE} first.`,
           });
         }
         return row;

@@ -1,6 +1,7 @@
 /** What a retirement reading can't give yet: the Projection's setup, the Simulation's run. */
 import { SIMULATION_NOT_RUN } from "@/lib/config/display-labels/plan-verdict-sentences";
 import { NO_SPENDING_YEAR } from "@/lib/config/display-labels/coast-fire-sentences";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import type { Missing } from "@/lib/pure/readings/reading-state";
 import {
   PROJECTION_NOT_CONFIGURED_MESSAGE,
@@ -12,15 +13,21 @@ import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 
 /** Why a retirement figure isn't ready, in the pages' words, and where it is set up. */
 const NOT_READY = {
-  not_set_up:
-    "Not set up: add a person and configure retirement settings (Settings → General: People, then Retirement) to see the Projection.",
+  not_set_up: `Not set up: add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
   no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
 
-/** Where each reason the Projection can't run is set up. */
+/** The card that holds a Retirement Profile's settings, once there are any. */
+export const RETIREMENT_PROFILE_CARD = where(
+  "Profiles",
+  "Projection Assumptions",
+);
+
+/** Where each reason the Projection can't run is set up: the first settings are made on the
+ *  Retirement tab, before it has a card. */
 const SET_UP_ON = {
-  not_set_up: where("Settings", "Retirement"),
+  not_set_up: where("Profiles", "Retirement"),
   no_return_rate: where("Settings", "Reference Data", "Growth and glide paths"),
 };
 
@@ -44,7 +51,7 @@ export function noSpendingYearMissing(): Missing<LedgrText> {
     label: ledgr("Sustainable withdrawal and spending"),
     status: "unavailable",
     says: ledgr(NO_SPENDING_YEAR),
-    enterOn: where("Settings", "Retirement"),
+    enterOn: RETIREMENT_PROFILE_CARD,
   };
 }
 

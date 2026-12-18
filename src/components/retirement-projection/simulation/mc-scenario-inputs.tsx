@@ -28,7 +28,7 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
         <AssumptionRow
           label="Spending Strategy"
           value={cfg.label}
-          tip={`${cfg.label}: ${cfg.description}. See Strategy Params for this strategy's own parameters — not the rate above.`}
+          tip={`${cfg.label}: ${cfg.description}. The rate above isn't one of this strategy's settings. Those are on Profiles → Retirement.`}
           highlight
         />
       )}
@@ -105,7 +105,7 @@ export function InflationRiskRow({
           <AssumptionRow
             label="Stochastic Inflation"
             value={`${formatPercent(inputs.inflationRate, 1)} \u00B1 ${formatPercent(spread, 1)}`}
-            tip={`Your inflation rate, varied in each trial by this standard deviation a year. Your Spending raise moves with it: ${simulationRaiseText(inputs)}. Set the rates themselves in your retirement settings — here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
+            tip={`Your inflation rate, varied in each trial by this standard deviation a year. Your Spending raise moves with it: ${simulationRaiseText(inputs)}. Set the rates themselves on Profiles → Retirement. Here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
           />
           {onInflationRiskChange && (
             <button

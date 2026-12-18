@@ -3,7 +3,10 @@
 
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
-import { profilesHref } from "@/lib/config/profile-tabs";
+import {
+  RETIREMENT_PROFILE_PLACE,
+  profilesHref,
+} from "@/lib/config/profile-tabs";
 
 export function NoRetirementData() {
   return (
@@ -13,7 +16,7 @@ export function NoRetirementData() {
         <>
           Set up retirement settings on{" "}
           <Link href={profilesHref("retirement")} className="underline">
-            Profiles → Retirement
+            {RETIREMENT_PROFILE_PLACE}
           </Link>{" "}
           to see projections.
         </>

@@ -273,7 +273,7 @@ describe("FinancialIndependenceCard smoke", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("FI target spending")).toBeInTheDocument();
     expect(
-      screen.getByText(/set it on the Budget page's Retirement tab/),
+      screen.getByText(/set it on Profiles → Retirement/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Withdrawal Rate/)).toBeNull();
   });

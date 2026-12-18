@@ -7,6 +7,7 @@ import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/forms";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { formatPercent } from "@/lib/utils/format";
 import { RATE_8_6, percentForForm, rateToStore } from "@/lib/utils/match-rate";
 import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
@@ -109,7 +110,7 @@ export function GrowthRatesSettings({
       )}
       {ranges.length === 0 ? (
         <p className="text-muted text-sm">
-          Set a retirement age in Profiles → Retirement to see the line.
+          Set a retirement age on {RETIREMENT_PROFILE_PLACE} to see the line.
         </p>
       ) : (
         <>

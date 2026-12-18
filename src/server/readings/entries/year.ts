@@ -33,6 +33,7 @@ import type {
 import { defineReading } from "@/server/readings/define";
 import { ledgr, type LedgrText } from "@/server/readings/ledgr-text";
 import {
+  RETIREMENT_PROFILE_CARD,
   projectionMissing,
   simulationMissing,
 } from "@/server/readings/envelopes/missing";
@@ -284,7 +285,7 @@ const outOfRange: Missing<LedgrText> = {
   label: ledgr(Y.year.label),
   status: "unavailable",
   says: ledgr(OUT_OF_RANGE),
-  enterOn: where("Settings", "Retirement"),
+  enterOn: RETIREMENT_PROFILE_CARD,
 };
 
 /** A year outside the plan, or a plan not set up: no answer, and why. */

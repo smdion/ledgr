@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -106,7 +107,7 @@ export function TaxOptimizationContent() {
         <PageHeader title="Roth & conversions" />
         <EmptyState
           message="No retirement projection yet"
-          hint="Set up retirement settings and a Retirement budget on Profiles → Retirement — the conversion and withdrawal-strategy tools need a projection to optimise against."
+          hint={`Set up retirement settings and a Retirement budget on ${RETIREMENT_PROFILE_PLACE} — the conversion and withdrawal-strategy tools need a projection to optimise against.`}
         />
       </div>
     );

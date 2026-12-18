@@ -1,6 +1,7 @@
-/** What each figure of the plan settings reading means, in the Retirement page's and Settings'
- *  words. */
+/** What each figure of the plan settings reading means, in the Retirement page's and the
+ *  Retirement Profile's words. */
 import type { SpendingRule } from "@/lib/config/withdrawal-strategies";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import { GROWTH_RATE_TODAY } from "@/lib/config/display-labels/simulation";
 import {
@@ -14,8 +15,7 @@ const TODAY = "Deflated by the plan's inflation as the Retirement page does.";
 const NOMINAL = "Not deflated.";
 const strategySetting: Meaning = {
   label: "Strategy setting",
-  means:
-    "One of the withdrawal strategy's settings, named by its row, as Settings → Retirement shows it.",
+  means: `One of the withdrawal strategy's settings, named by its row, as ${RETIREMENT_PROFILE_PLACE} shows it.`,
   calculation: "WDR-17",
 };
 const budgetYearOne = (dollars: string): Meaning => ({

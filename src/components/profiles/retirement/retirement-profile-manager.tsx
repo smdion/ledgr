@@ -14,7 +14,7 @@ import {
 } from "@/components/profiles/profile-sidebar";
 
 /**
- * Retirement Profiles list (left column of the Budget page's Retirement tab). No bare create:
+ * Retirement Profiles list (left column of Profiles → Retirement). No bare create:
  * a new profile is a full copy of one the household picks ("New profile (copy of …)"). Clicking a row VIEWS a profile without activating it;
  * rename/duplicate/delete/activate live here, assumption edits in RetirementProfileTab.
  */

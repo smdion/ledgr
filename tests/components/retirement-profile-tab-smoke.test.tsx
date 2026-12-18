@@ -19,11 +19,9 @@ import {
   type MockOutput,
 } from "./trpc-mock";
 
-// Smoke test for RetirementProfileTab — the "Projection Assumptions" card
-// relocated from the Retirement page to the Budget page's Retirement
-// Profile tab. Verifies the moved content renders with real-shaped data
-// and that the isAdmin gate survived the move: admin sees editable
-// controls, non-admin sees the same
+// Smoke test for RetirementProfileTab, the "Projection Assumptions" card on
+// Profiles → Retirement. It renders with real-shaped data, and the isAdmin
+// gate holds: admin sees editable controls, non-admin sees the same
 // values read-only. Child components stubbed so we don't pull in recharts
 // or hit the engine — same pattern as retirement-content-smoke.test.tsx.
 
