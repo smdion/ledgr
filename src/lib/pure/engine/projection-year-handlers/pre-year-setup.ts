@@ -197,7 +197,7 @@ export function runPreYearSetup(
   );
 
   // Apply a budget override (sticky-forward) or grow expenses, after retirement
-  // by `postRate` (a raise strategy's growth); balance-sized strategies skip it.
+  // by `postRate` (the raise, else inflation); a non-raise strategy's spending skips it.
   const strategyUsesRaise =
     getStrategyMeta(activeStrategy).spendingRule.laterYears === "raise";
   const effectiveInflation = isAccumulation
@@ -211,9 +211,9 @@ export function runPreYearSetup(
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && seedYear !== year) {
     state.projectedExpenses = state.projectedExpenses * (1 + expenseInflation);
-    // Grows on its own value, never on a guardrail-adjusted projectedExpenses.
+    // Every strategy's budget line grows by the raise (else inflation), on its own value.
     state.budgetOnlyExpenses =
-      state.budgetOnlyExpenses * (1 + expenseInflation);
+      state.budgetOnlyExpenses * (1 + effectiveInflation);
   }
 
   // A loan paid off: its line leaves the budget. Only a year spending the

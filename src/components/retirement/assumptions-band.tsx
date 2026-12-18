@@ -202,17 +202,15 @@ export function AssumptionsBand({
           />
         )}
 
-        {spendingRule.laterYears === "raise" && (
-          <span className={chipCls}>
-            <span className={labelCls}>{RAISE_WORDS.spending}</span>
-            <RaiseControl
-              settings={settings}
-              upsertSettings={upsertSettings}
-              editable={editable}
-              className="text-caption"
-            />
-          </span>
-        )}
+        <span className={chipCls}>
+          <span className={labelCls}>{RAISE_WORDS.spending}</span>
+          <RaiseControl
+            settings={settings}
+            upsertSettings={upsertSettings}
+            editable={editable}
+            className="text-caption"
+          />
+        </span>
 
         <StrategyChip
           chipCls={chipCls}

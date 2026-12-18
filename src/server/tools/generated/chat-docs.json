@@ -1234,11 +1234,11 @@
       {
         "id": "ENG-09",
         "section": "Engine",
-        "computes": "Spending by year: inflation path, ramp to the Retirement budget, budget changes by year (today's dollars, grown by the run's inflation to their year), expense endings; in retirement a raise strategy grows spending by the Spending raise in dollars, in place of inflation (a blank raise follows inflation)",
+        "computes": "Spending by year: inflation path, ramp to the Retirement budget, budget changes by year (today's dollars, grown by the run's inflation to their year), expense endings; in retirement a raise strategy grows spending by the Spending raise in dollars, in place of inflation (a blank raise follows inflation); the budget line (\"vs budget\") grows the same way for every strategy",
         "authority": "Ledgr's own rule (user assumption)",
         "status": "Ledgr's own rule",
-        "tests": "2 test cases worked out by hand pass. 1 more is known to fail today.",
-        "gaps": "The budget line stays flat in retirement for balance-sized strategies"
+        "tests": "4 test cases worked out by hand pass.",
+        "gaps": "none known"
       },
       {
         "id": "ENG-10",
@@ -3341,7 +3341,7 @@
       "text": [
         "- 157 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 380 pass and 14 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 382 pass and 13 are known to fail today."
       ]
     },
     {

@@ -61,7 +61,7 @@ export function PerPhaseBudgetSection({
         <div>
           <span className="text-muted">
             Budget profile
-            <HelpTip text="What you need each year in retirement, Social Security included: a Budget profile's column, or an amount you set." />
+            <HelpTip text="What you need each year in retirement, Social Security included: a Budget profile's column, or an amount you set. It grows by inflation until withdrawals start, then by your Spending raise." />
           </span>
           <div className="flex flex-col gap-1 font-medium">
             {decumulationExpenseOverride ? (

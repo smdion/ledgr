@@ -73,7 +73,7 @@ export type ProjectionLoopState = {
   // Salary/expense tracking
   projectedSalary: number;
   projectedExpenses: number;
-  /** The strategy-blind budget line (inflation growth + per-year overrides only); reactive
+  /** The strategy-blind budget line (the raise's or inflation's growth, overrides, endings); reactive
    *  strategies overwrite `projectedExpenses` with their target, so "vs budget" needs this. */
   budgetOnlyExpenses: number;
   /** This year's amount as the gross portfolio withdrawal (Social Security

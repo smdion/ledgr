@@ -1280,11 +1280,11 @@ describe("engine invariants", () => {
   // ---------------------------------------------------------------------------
 
   // -------------------------------------------------------------------------
-  // 30. Dimmed settings produce identical output
+  // 30. The raise leaves a non-raise strategy's spending alone
   // -------------------------------------------------------------------------
 
   describe("dimmed settings invariance", () => {
-    it("Post-retirement raise has zero effect on strategies whose later years don't grow by the raise", () => {
+    it("Post-retirement raise leaves spending and balances alone for strategies whose later years don't grow by the raise (it moves only their budget line)", () => {
       // Strategies that compute spending independently (from portfolio balance or
       // initial amount with real decline), not from orchestrator-inflated expenses
       const noRaiseStrategies = [

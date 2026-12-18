@@ -99,7 +99,8 @@ function simulationOf(
     const weight = inputs.currentAllocation[c.id];
     return weight !== undefined && weight > 0 ? [{ name: c.name, weight }] : [];
   });
-  // Other strategies grow spending by inflation or size it from the balance, not the budget.
+  // The buying power is a raise strategy's spending's: other strategies' spending grows by
+  // inflation or is sized from the balance (only their budget line grows by the raise).
   const strategy = runningStrategyConfig(
     runningStrategyKey(inputs.withdrawalStrategy),
   );
@@ -199,7 +200,7 @@ export function planSettingsReadingOf(
         salaryRaise: toNumberOrNull(p.salaryAnnualIncrease),
       })),
       inflation,
-      // Only a raise strategy reads the raise: "inflation" when none is set.
+      // Only a raise strategy's spending reads the raise: "inflation" when none is set.
       spendingRaise:
         strategy.spendingRule.laterYears !== "raise"
           ? null

@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed figures
 
 - **US stocks in the Simulation come from one published series:** Damodaran's S&P 500 with dividends, 1928–2025 (NYU Stern). Its mean is 11.85% and its volatility 19.40%, not 10% and 16%. Returns stay nominal. The other asset classes keep their figures, and Methodology labels them "Ledgr estimate, unsourced". Success rates rise or hold, Coast FIRE can come earlier, and the wider volatility can lower a stability rate. Fixed-return plan figures don't move.
+- **The Retirement budget line grows every retirement year for every strategy,** by your Spending raise if you set one, else by inflation. It stayed flat in dollars for Spending Decline, RMD-Based, Constant %, Endowment, Vanguard Dynamic and VPW. A $90,000 budget now reads $157,815.54 in year 20 at 3% inflation, not $90,000. The "vs budget" ring, the stability chart's budget bars, the strategy comparison's "vs budget" column, the bridge's strategy cut and the strategy advisor's tiebreaker follow. For RMD-Based, Constant %, Endowment, Vanguard Dynamic and VPW, a year whose money is gone is now short the grown budget, not a flat one. So their unmet need can be larger, and Portfolio Survival can fail more often or at an earlier age. The Coast FIRE check follows the line too when you retire after mid-December. Spending Decline now reads well below its old "vs budget", because its spending falls in today's dollars by design.
 
 ### Changed
 

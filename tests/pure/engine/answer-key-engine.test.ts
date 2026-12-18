@@ -54,7 +54,6 @@ import {
 const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
-const BUDGET_LINE = `v0.11 Simulation "Success isn't comparable across strategies" (decision: the budget line grows with inflation for every strategy)`;
 
 interface Person {
   id: "A" | "B";
@@ -558,11 +557,11 @@ describe("answer key: the Retirement budget in the engine (spending-terms trace)
 
   describe("engine/T3", () => {
     // Trace inconsistency #4: the budget line (`budgetOnlyExpenses`) grows
-    // with inflation for every strategy (decision), so it's 157,815.54 in
-    // 2045 under each of the nine. Today it stays 90,000 for Spending
-    // Decline and the five balance-based strategies
-    // (`pre-year-setup.ts:345-373`). The Retirement budget is sent as
-    // `decumulationAnnualExpenses` (key § Re-run).
+    // by the profile's planned spending growth for every strategy: the
+    // Spending raise if set, else inflation (decision). With no raise
+    // it's 90,000 × 1.03^19 = 157,815.54 in 2045 under each of the nine.
+    // The Retirement budget is sent as `decumulationAnnualExpenses` (key
+    // § Re-run).
     const strategies = [
       "fixed",
       "forgo_inflation_after_loss",
@@ -574,23 +573,22 @@ describe("answer key: the Retirement budget in the engine (spending-terms trace)
       "vanguard_dynamic",
       "vpw",
     ];
-    const flatToday = new Set(strategies.slice(3));
-    xfail({
-      id: "engine/T3 [ENG-09]",
-      todo: BUDGET_LINE,
-      run: () =>
-        Object.fromEntries(
-          strategies.map((s) => [
-            s,
-            retired(t(s), 2045, {}, (i) => {
-              i.decumulationAnnualExpenses = 90_000;
-            }).budgetOnlyExpenses,
-          ]),
-        ),
-      expected: Object.fromEntries(strategies.map((s) => [s, 157_815.54])),
-      today: Object.fromEntries(
-        strategies.map((s) => [s, flatToday.has(s) ? 90_000 : 157_815.54]),
-      ),
+    const line2045 = (s: string, raise?: number) =>
+      retired(t(s), 2045, {}, (i) => {
+        i.decumulationAnnualExpenses = 90_000;
+        if (raise !== undefined) i.postRetirementRaise = raise;
+      }).budgetOnlyExpenses;
+    it("engine/T3 [ENG-09] the budget line grows with inflation for every strategy", () => {
+      expect(
+        Object.fromEntries(strategies.map((s) => [s, line2045(s)])),
+      ).toEqual(Object.fromEntries(strategies.map((s) => [s, 157_815.54])));
+    });
+    // A 2% raise is the planned growth. Retired all of 2026, so 2045 is 19
+    // retired years on: 90,000 × 1.02^19 = 131,113.01 under every strategy.
+    it("engine/T3-raise [ENG-09] with a raise set, the budget line grows by the raise for every strategy", () => {
+      expect(
+        Object.fromEntries(strategies.map((s) => [s, line2045(s, 0.02)])),
+      ).toEqual(Object.fromEntries(strategies.map((s) => [s, 131_113.01])));
     });
   });
 });
