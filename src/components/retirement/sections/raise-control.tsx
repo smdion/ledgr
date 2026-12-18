@@ -34,9 +34,11 @@ export function RaiseControl({
           if (patch) upsertSettings.mutate(patch);
         }}
         formatDisplay={(v) =>
-          spendingRaiseText(v === "" ? null : Number(v) / 100, { decimals: 2 })
+          spendingRaiseText(v === "" ? null : Number(v) / 100, {
+            asSaved: true,
+          })
         }
-        parseInput={(v) => v.replace(/[^0-9.]/g, "")}
+        parseInput={(v) => v.replace(/[^0-9.-]/g, "")}
         type="number"
         className={className}
         isEditable={editable}

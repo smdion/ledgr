@@ -15,14 +15,17 @@ export const RAISE_WORDS = {
 
 /** The spending raise in words, "2.5% a year (in dollars)", or "Follow inflation" when none is
  *  set. With the Simulation's inflation spread, it names the spread it moves with. An edit
- *  field asks for the 2 decimals it saves. Rates are fractions. */
+ *  field asks for `asSaved`: the second decimal shows when it isn't 0. Rates are fractions. */
 export function spendingRaiseText(
   raise: number | null,
-  options: { simulationSpread?: number; decimals?: 2 } = {},
+  options: { simulationSpread?: number; asSaved?: true } = {},
 ): string {
   if (raise == null) return RAISE_WORDS.followInflation;
-  const { simulationSpread, decimals = 1 } = options;
-  const rate = `${formatPercent(raise, decimals)} a year`;
+  const { simulationSpread, asSaved } = options;
+  const percent = asSaved
+    ? formatPercent(raise, 2).replace(/0%$/, "%")
+    : formatPercent(raise, 1);
+  const rate = `${percent} a year`;
   return simulationSpread == null
     ? `${rate} ${RAISE_WORDS.inDollars}`
     : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;

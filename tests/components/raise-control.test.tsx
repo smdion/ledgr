@@ -47,16 +47,37 @@ describe("Spending raise control", () => {
 
   it("a set raise reads a year in dollars, and Follow inflation clears it", () => {
     const mutate = renderSetting("0.02");
-    expect(screen.getByText("2.00% a year (in dollars)")).toBeInTheDocument();
+    expect(screen.getByText("2.0% a year (in dollars)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Follow inflation" }));
     expect(mutate.mock.calls[0]![0]).toMatchObject({
       spendingRaise: null,
     });
   });
 
-  it("a raise with two decimals shows as saved", () => {
-    renderSetting("0.0225");
-    expect(screen.getByText("2.25% a year (in dollars)")).toBeInTheDocument();
+  it.each([
+    ["0.025000", "2.5% a year (in dollars)", "2.5"],
+    ["0.022500", "2.25% a year (in dollars)", "2.25"],
+    ["0.020500", "2.05% a year (in dollars)", "2.05"],
+    ["0.100000", "10.0% a year (in dollars)", "10"],
+    ["-0.010000", "-1.0% a year (in dollars)", "-1"],
+  ])(
+    "a saved %s reads %s, opens at %s, and leaving it saves nothing",
+    (saved, shown, opened) => {
+      const mutate = renderSetting(saved);
+      fireEvent.click(screen.getByText(shown));
+      const input = screen.getByDisplayValue(opened);
+      fireEvent.blur(input);
+      expect(mutate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a typed rate with two decimals saves as typed", () => {
+    const mutate = renderSetting("0.025");
+    fireEvent.click(screen.getByText("2.5% a year (in dollars)"));
+    const input = screen.getByDisplayValue("2.5");
+    fireEvent.change(input, { target: { value: "2.25" } });
+    fireEvent.blur(input);
+    expect(mutate.mock.calls[0]![0]).toMatchObject({ spendingRaise: "0.0225" });
   });
 });
 
