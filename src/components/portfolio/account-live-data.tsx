@@ -177,12 +177,13 @@ function CostBasisSuggestion({
       ]),
   });
   const differs = Math.abs(c.suggested - c.stored) >= 1;
+  const costBasis = c.suggested.toFixed(2);
   return (
     <div className="text-xs">
       <p className="text-muted">
         Cost basis recorded:{" "}
         <span className="text-primary">{formatCurrency(c.stored)}</span>
-        {differs ? (
+        {differs || !c.complete ? (
           <>
             . From the institution&apos;s average cost
             {c.asOf ? ` (${day(c.asOf)})` : ""}:{" "}
@@ -194,19 +195,16 @@ function CostBasisSuggestion({
             {c.unvalued > 0 &&
               ` — not counting ${c.unvalued} holding${c.unvalued === 1 ? "" : "s"} with no price and no reported value`}
             .{" "}
-            <button
-              type="button"
-              className="hover:text-primary underline"
-              disabled={save.isPending}
-              onClick={() =>
-                save.mutate({
-                  performanceAccountId,
-                  costBasis: c.suggested.toFixed(2),
-                })
-              }
-            >
-              {save.isPending ? "Saving…" : "Use it"}
-            </button>
+            {differs && (
+              <button
+                type="button"
+                className="hover:text-primary underline"
+                disabled={save.isPending}
+                onClick={() => save.mutate({ performanceAccountId, costBasis })}
+              >
+                {save.isPending ? "Saving…" : "Use it"}
+              </button>
+            )}
           </>
         ) : (
           " — matches the institution's average cost."

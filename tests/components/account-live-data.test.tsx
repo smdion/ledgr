@@ -116,6 +116,30 @@ describe("AccountLiveSection", () => {
     });
   });
 
+  it("never says an incomplete cost basis matches; it names what it leaves out", () => {
+    render(
+      <AccountLiveSection
+        insight={{
+          ...insight,
+          costBasis: {
+            ...insight.costBasis!,
+            stored: 800,
+            suggested: 800,
+            unknownValue: 200,
+            complete: false,
+          },
+        }}
+        holdings={[holding]}
+      />,
+    );
+    expect(screen.queryByText(/matches the institution/)).toBeNull();
+    expect(
+      screen.getByText(
+        /not counting \$200\.00 of holdings with no reported cost/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("summarises the live balance for the card header", () => {
     render(<AccountLiveSummary insight={insight} />);
     expect(screen.getByText(/Live \$1,234/)).toBeInTheDocument();

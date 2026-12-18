@@ -88,7 +88,7 @@
     "src/components/paycheck/person-paycheck.tsx": 440,
     "src/components/performance/update-performance-form.tsx": 852,
     "src/components/performance/year-row.tsx": 737,
-    "src/components/portfolio/account-live-data.tsx": 348,
+    "src/components/portfolio/account-live-data.tsx": 346,
     "src/components/portfolio/new-snapshot-form.tsx": 710,
     "src/components/portfolio/portfolio-chart.tsx": 460,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
