@@ -1125,6 +1125,33 @@ describe("retirement.retirementProfiles", () => {
       ).rejects.toThrow();
   });
 
+  it("a profile starts on Today's Budget; update sets the FI target spending, a duplicate copies it, and a value outside the set is refused", async () => {
+    const before = await caller.retirement.retirementProfiles.list();
+    for (const p of before) expect(p.fiSpending).toBe("todays_budget");
+    const set = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      fiSpending: "retirement_budget",
+    });
+    expect(set!.fiSpending).toBe("retirement_budget");
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "FI spending copy",
+    });
+    expect(copy!.fiSpending).toBe("retirement_budget");
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    await expect(
+      caller.retirement.retirementProfiles.update({
+        id: secondProfileId,
+        // @ts-expect-error -- a value outside the set, as an older or edited client could send
+        fiSpending: "net_income",
+      }),
+    ).rejects.toThrow();
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      fiSpending: "todays_budget",
+    });
+  });
+
   it("update refuses a Retirement budget on a Budget Profile that doesn't exist", async () => {
     await expect(
       caller.retirement.retirementProfiles.update({

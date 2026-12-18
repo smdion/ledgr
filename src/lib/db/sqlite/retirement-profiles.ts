@@ -15,6 +15,10 @@ import { people } from "./people";
 import { budgetProfiles } from "./budget";
 import type { SimulationPresetKey } from "@/lib/constants";
 import type { GrowthChoice } from "@/lib/constants/growth-choice";
+import {
+  FI_SPENDING_DEFAULT,
+  type FiSpendingMode,
+} from "@/lib/config/fi-spending";
 
 /**
  * Retirement Profiles: a thin parent like contribution/salary profiles; the assumptions stay
@@ -53,6 +57,11 @@ export const retirementProfiles = sqliteTable(
     /** The FI rate: the FI target is yearly spending over it. No withdrawal strategy reads it.
      *  Null (a profile with no settings rows at the upgrade) reads the default 4%. */
     fiRate: decimalText("fi_rate"),
+    /** "FI target spending": the yearly spending the FI target covers. */
+    fiSpending: text("fi_spending")
+      .$type<FiSpendingMode>()
+      .notNull()
+      .default(FI_SPENDING_DEFAULT),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

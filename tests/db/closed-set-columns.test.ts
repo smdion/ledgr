@@ -74,6 +74,8 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "retirementProfiles.glidePath": "checked",
   "retirementProfiles.growth": "checked",
   "retirementSettings.filingStatus": "checked",
+  "retirementProfiles.fiSpending": "checked",
+  "netWorthAnnual.fiSpending": "checked",
   "savingsGoalCategoryLinks.service": "checked",
   "taxBrackets.filingStatus": "checked",
   "taxBrackets.origin": "checked",

@@ -6,6 +6,7 @@ import { asc } from "drizzle-orm";
 import { updateRetirementProfile } from "@/server/services/profiles/update-retirement-profile";
 import { z } from "zod/v4";
 import { zFraction, zId, zInt4 } from "@/lib/utils/zod-fields";
+import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -45,8 +46,8 @@ export const profileProcedures = {
         duplicateProfile(ctx.db, "retirement", input),
       ),
 
-    /** Rename / re-describe a profile, set its tax-law year, Retirement budget or FI rate
-     *  (other assumptions: retirementSettings.upsert). `taxParamsYear` null tracks the latest tax
+    /** Set a profile's own fields: name, tax-law year, Retirement budget, FI rate, FI target
+     *  spending (the rest: retirementSettings.upsert). `taxParamsYear` null tracks the latest tax
      *  data. A null budget part reads today's Budget's; a new Budget Profile clears the column. */
     update: adminProcedure
       .input(
@@ -61,6 +62,7 @@ export const profileProcedures = {
           fiRate: zFraction
             .refine((v) => Number(v) > 0, { message: "Must be above 0" })
             .optional(),
+          fiSpending: z.enum(FI_SPENDING_VALUES).optional(),
         }),
       )
       .mutation(({ ctx, input }) => updateRetirementProfile(ctx.db, input)),

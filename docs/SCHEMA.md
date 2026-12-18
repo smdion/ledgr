@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0045_v0113_fi_rate`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0046_v0113_fi_spending`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -56,6 +56,7 @@
 | 0043 | v0113_drop_preset_tweaks               | yes        | yes    |
 | 0044 | v0113_drop_whatif_refinance            | yes        | yes    |
 | 0045 | v0113_fi_rate                          | yes        | yes    |
+| 0046 | v0113_fi_spending                      | yes        | yes    |
 
 ## Relations
 
@@ -503,6 +504,8 @@ erDiagram
     numeric_14_2 tax_deferred_total
     numeric_14_2 portfolio_total
     numeric_14_2 property_taxes
+    numeric_14_2 fi_target
+    text fi_spending
     jsonb portfolio_by_tax_location
   }
   other_asset_items {
@@ -646,6 +649,7 @@ erDiagram
     varchar_20 glide_path
     varchar_10 growth
     numeric_8_6 fi_rate
+    text fi_spending
     timestamptz created_at
   }
   retirement_salary_overrides {
@@ -1686,6 +1690,8 @@ erDiagram
 | tax_deferred_total        | numeric(14, 2) | yes      | `'0'`   |             |
 | portfolio_total           | numeric(14, 2) | yes      | `'0'`   |             |
 | property_taxes            | numeric(14, 2) |          |         |             |
+| fi_target                 | numeric(14, 2) |          |         |             |
+| fi_spending               | text           |          |         |             |
 | portfolio_by_tax_location | jsonb          | yes      |         | shape below |
 
 - `portfolio_by_tax_location`: type `{ retirement: Record<string, number>; portfolio: Record<string, number> }`; unchecked
@@ -1883,19 +1889,20 @@ erDiagram
 
 ### retirement_profiles
 
-| Column                       | Type                     | Not null | Default     | Notes                                        |
-| ---------------------------- | ------------------------ | -------- | ----------- | -------------------------------------------- |
-| id                           | serial                   | yes      |             | PK                                           |
-| name                         | text                     | yes      |             | unique                                       |
-| description                  | text                     |          |             |                                              |
-| tax_params_year              | integer                  |          |             |                                              |
-| retirement_budget_profile_id | integer                  |          |             | FK → budget_profiles.id (on delete set null) |
-| retirement_budget_column     | integer                  |          |             |                                              |
-| retirement_budget_amount     | numeric(14, 2)           |          |             |                                              |
-| glide_path                   | varchar(20)              | yes      | `'default'` |                                              |
-| growth                       | varchar(10)              | yes      | `'table'`   |                                              |
-| fi_rate                      | numeric(8, 6)            |          |             |                                              |
-| created_at                   | timestamp with time zone | yes      | `now()`     |                                              |
+| Column                       | Type                     | Not null | Default           | Notes                                        |
+| ---------------------------- | ------------------------ | -------- | ----------------- | -------------------------------------------- |
+| id                           | serial                   | yes      |                   | PK                                           |
+| name                         | text                     | yes      |                   | unique                                       |
+| description                  | text                     |          |                   |                                              |
+| tax_params_year              | integer                  |          |                   |                                              |
+| retirement_budget_profile_id | integer                  |          |                   | FK → budget_profiles.id (on delete set null) |
+| retirement_budget_column     | integer                  |          |                   |                                              |
+| retirement_budget_amount     | numeric(14, 2)           |          |                   |                                              |
+| glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
+| growth                       | varchar(10)              | yes      | `'table'`         |                                              |
+| fi_rate                      | numeric(8, 6)            |          |                   |                                              |
+| fi_spending                  | text                     | yes      | `'todays_budget'` |                                              |
+| created_at                   | timestamp with time zone | yes      | `now()`           |                                              |
 
 ### retirement_salary_overrides
 

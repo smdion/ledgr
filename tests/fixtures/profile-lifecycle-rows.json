@@ -1915,6 +1915,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           }
         ],
@@ -2098,6 +2099,7 @@
           "growth": "table",
           "retirementBudgetAmount": null,
           "fiRate": "0.04",
+          "fiSpending": "todays_budget",
           "createdAt": "<timestamp>"
         }
       },
@@ -2114,6 +2116,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           },
           {
@@ -2127,6 +2130,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           }
         ],
@@ -2365,6 +2369,7 @@
           "growth": "table",
           "retirementBudgetAmount": null,
           "fiRate": "0.04",
+          "fiSpending": "todays_budget",
           "createdAt": "<timestamp>"
         }
       },
@@ -2381,6 +2386,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           },
           {
@@ -2394,6 +2400,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           },
           {
@@ -2407,6 +2414,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           }
         ],
@@ -2885,6 +2893,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           },
           {
@@ -2898,6 +2907,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           }
         ],
@@ -3250,6 +3260,7 @@
             "growth": "table",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
+            "fiSpending": "todays_budget",
             "createdAt": "<timestamp>"
           }
         ],

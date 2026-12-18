@@ -16,6 +16,7 @@ import {
   PARENT_CATEGORY_VALUES,
 } from "@/lib/config/account-types";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
 import {
   RETURN_FILING_STATUS_VALUES,
   TAX_TABLE_ROWS,
@@ -111,9 +112,14 @@ export function closedSetColumns(): ClosedSetColumn[] {
     ),
     ...columnsOf(
       s.retirementProfiles,
-      { glidePath: SIMULATION_PRESET_KEYS, growth: GROWTH_CHOICES },
+      {
+        glidePath: SIMULATION_PRESET_KEYS,
+        growth: GROWTH_CHOICES,
+        fiSpending: FI_SPENDING_VALUES,
+      },
       ["glidePath", "growth"],
     ),
+    ...columnsOf(s.netWorthAnnual, { fiSpending: FI_SPENDING_VALUES }),
     ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }, [
       "targetMode",
     ]),

@@ -206,6 +206,8 @@
      "taxDeferredTotal": "0",
      "portfolioTotal": "54450",
      "propertyTaxes": null,
+     "fiTarget": null,
+     "fiSpending": null,
      "portfolioByTaxLocation": {
       "retirement": {
        "taxFree": 60500
@@ -424,6 +426,8 @@
      "taxDeferredTotal": "0",
      "portfolioTotal": "54450",
      "propertyTaxes": null,
+     "fiTarget": null,
+     "fiSpending": null,
      "portfolioByTaxLocation": {
       "retirement": {
        "taxFree": 60500

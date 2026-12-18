@@ -3,13 +3,14 @@
  * and history, and Relocation's two arms (HH-47).
  */
 import { safeDivide } from "../../utils/math";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
 
 /** The yearly spending an FI target covers: the Retirement Profile's "FI
  *  target spending" choice, with the figures Retirement budget mode reads. */
 export type FiSpending =
-  | { mode: "todays_budget" }
+  | { mode: Extract<FiSpendingMode, "todays_budget"> }
   | {
-      mode: "retirement_budget";
+      mode: Extract<FiSpendingMode, "retirement_budget">;
       /** The profile's Retirement budget, yearly, today's dollars. */
       retirementBudget: number;
       /** Each person's resolved yearly benefit, today's dollars, summed. */
