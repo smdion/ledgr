@@ -1,14 +1,12 @@
 /** Each row's money over the checks the cap pass counts, after the pass's cut. */
 import {
-  type GroupableMatchRow,
   computeGroupedEmployerMatch,
   matchDeferralRoom,
-  storedMatchRate,
 } from "./employer-match";
 import type { CapPassed } from "./contribution-caps";
 import type { ContributionRow, JobRef } from "./contribution-rows";
+import { matchDollarsRow } from "./groupable-match-row";
 import { type CapJobPay, rowAmountsOverChecks } from "./this-year-amounts";
-import { toNumber } from "@/lib/utils/numbers";
 
 type RowAmounts = {
   annualById: ReadonlyMap<number, number>;
@@ -29,21 +27,7 @@ export function matchWithCuts(
   limits: Readonly<Record<string, number>>,
   roomOf: (row: ContributionRow) => number | null,
 ) {
-  const terms = rows.map((c): Omit<GroupableMatchRow, "annual" | "salary"> => ({
-    id: c.id,
-    jobId: c.jobId,
-    personId: c.personId,
-    performanceAccountId: c.performanceAccountId,
-    accountType: c.accountType,
-    parentCategory: c.parentCategory,
-    contributionMethod: c.contributionMethod,
-    employerMatchType: c.employerMatchType,
-    employerMatchValue: toNumber(c.employerMatchValue),
-    employerMatchRate: storedMatchRate(c.employerMatchRate),
-    employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-    employerMatchTaxTreatment: "pre_tax",
-    deferralRoomShare: roomOf(c),
-  }));
+  const terms = rows.map((c) => matchDollarsRow(c, 0, 0, roomOf(c)));
   return (factorOf: (id: number) => number) =>
     computeGroupedEmployerMatch(
       terms.map((t) => ({

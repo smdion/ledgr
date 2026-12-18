@@ -1,6 +1,7 @@
 /** A stored contribution row as the grouped employer match reads it (computeGroupedEmployerMatch). */
 import { toNumber } from "@/lib/utils/numbers";
 import { type GroupableMatchRow, storedMatchRate } from "./employer-match";
+import type { ContributionRow } from "./contribution-rows";
 
 type StoredMatchFields =
   "employerMatchValue" | "employerMatchRate" | "employerMaxMatchPct";
@@ -38,4 +39,24 @@ export function groupableMatchRow(
     employerMatchTaxTreatment: c.employerMatchTaxTreatment,
     deferralRoomShare,
   };
+}
+
+/** groupableMatchRow for a reader of the match's dollars only (matchAnnual, matchAvailableAnnual):
+ *  a ContributionRow carries no match tax side, and such a reader never reads it. */
+export function matchDollarsRow(
+  c: ContributionRow,
+  annual: number,
+  salary: number,
+  deferralRoomShare: number | null,
+): GroupableMatchRow {
+  return groupableMatchRow(
+    {
+      ...c,
+      employerMatchRate: c.employerMatchRate ?? null,
+      employerMatchTaxTreatment: "pre_tax",
+    },
+    annual,
+    salary,
+    deferralRoomShare,
+  );
 }

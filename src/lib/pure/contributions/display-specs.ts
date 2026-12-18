@@ -4,13 +4,12 @@ import { roundToCents } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { fractionFromPercent } from "./contribution-amount";
-import { toNumber } from "@/lib/utils/numbers";
 import {
   matchPayGroupsWithBonus,
   matchGroupKey,
   computeGroupedEmployerMatch,
-  storedMatchRate,
 } from "./employer-match";
+import { matchDollarsRow } from "./groupable-match-row";
 import {
   jobPayFor,
   annualContributionWithBonus,
@@ -95,23 +94,9 @@ export function buildContributionDisplaySpecs(
 
   // computeGroupedEmployerMatch shares each account group's match back by contribution.
   const matchByRow = computeGroupedEmployerMatch(
-    filtered.map((c) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual: annualById.get(c.id)!,
-      contributionMethod: c.contributionMethod,
-      salary: salaryById.get(c.id)!,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: "pre_tax", // not used by ContributionDisplaySpec
-      deferralRoomShare: null, // nor the match available: matchAnnual only
-    })),
+    filtered.map((c) =>
+      matchDollarsRow(c, annualById.get(c.id)!, salaryById.get(c.id)!, null),
+    ),
     limits,
   );
 

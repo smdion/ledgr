@@ -9,8 +9,8 @@ import {
   categoriesWithTaxPreference,
 } from "@/lib/config/account-types";
 import type { CapPassed } from "./contribution-caps";
-import { toNumber } from "@/lib/utils/numbers";
-import { computeGroupedEmployerMatch, storedMatchRate } from "./employer-match";
+import { computeGroupedEmployerMatch } from "./employer-match";
+import { matchDollarsRow } from "./groupable-match-row";
 import type {
   ContributionRow,
   JobRef,
@@ -83,23 +83,9 @@ export function aggregateContributionsByCategory(
   }
 
   const matchByRow = computeGroupedEmployerMatch(
-    activeContributions.map((c) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual: annualById.get(c.id)!,
-      contributionMethod: c.contributionMethod,
-      salary: salaryById.get(c.id)!,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: "pre_tax", // not used by this aggregation
-      performanceAccountId: c.performanceAccountId,
-      deferralRoomShare: null, // nor this: it reads matchAnnual only
-    })),
+    activeContributions.map((c) =>
+      matchDollarsRow(c, annualById.get(c.id)!, salaryById.get(c.id)!, null),
+    ),
     limits,
   );
 
