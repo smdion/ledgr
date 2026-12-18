@@ -63,7 +63,7 @@ export function MetricsRow({
         title={
           <>
             FI Progress{" "}
-            <HelpTip text="How close you are to financial independence. FI target = annual expenses / withdrawal rate (set in Retirement settings)." />
+            <HelpTip text="How close you are to financial independence. FI target = annual expenses / FI rate (the active Retirement Profile's, set on the Budget page's Retirement tab)." />
           </>
         }
       >
