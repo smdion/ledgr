@@ -30,7 +30,7 @@ type ProjectionCardProps = {
   parentCategoryFilter?: string;
   contributionProfileId?: number;
   salaryProfileId?: number;
-  /** The Retirement Profile the AssumptionsBand above shows, threaded to
+  /** The Retirement Profile the ProfileSettingsBand above shows, threaded to
    *  every engine query so the chart and table agree with it. */
   retirementProfileId?: number | null;
   snapshotId?: number;

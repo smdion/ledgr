@@ -135,10 +135,10 @@ async function renderTab(withdrawalStrategy: string) {
 }
 
 async function renderBand(withdrawalStrategy: string) {
-  const { AssumptionsBand } =
+  const { ProfileSettingsBand } =
     await import("@/components/retirement/assumptions-band");
   return render(
-    <AssumptionsBand
+    <ProfileSettingsBand
       settings={makeSettings({ withdrawalStrategy })}
       perPersonSettings={null}
       profiles={[{ id: 1, name: "Plan" }]}

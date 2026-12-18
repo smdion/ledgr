@@ -62,7 +62,7 @@ export const chipCls =
   "inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-primary/60 px-2 py-1 text-caption";
 export const labelCls = "text-faint";
 
-export function AssumptionsBand({
+export function ProfileSettingsBand({
   settings,
   perPersonSettings,
   profiles,

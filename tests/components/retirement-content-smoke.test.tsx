@@ -41,7 +41,7 @@ vi.mock("@/lib/context/user-context", () => ({
 // smoke test is about tab structure, not the band's own content (covered
 // separately if/when it gets its own smoke test).
 vi.mock("@/components/retirement/assumptions-band", () => ({
-  AssumptionsBand: () => <div data-testid="assumptions-band" />,
+  ProfileSettingsBand: () => <div data-testid="assumptions-band" />,
 }));
 
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({

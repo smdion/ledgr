@@ -18,7 +18,7 @@ vi.mock("@/lib/hooks/use-effective-profile-id", () => ({
   useEffectiveProfileId: () => ({ profileId: null }),
 }));
 vi.mock("@/components/retirement/assumptions-band", () => ({
-  AssumptionsBand: () => null,
+  ProfileSettingsBand: () => null,
 }));
 vi.mock("@/components/tax-optimization/roth-explorer", () => ({
   RothExplorer: () => null,

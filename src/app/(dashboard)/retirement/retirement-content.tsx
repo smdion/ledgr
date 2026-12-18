@@ -26,7 +26,7 @@ import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { ProjectionCard } from "@/components/retirement-projection";
-import { AssumptionsBand } from "@/components/retirement/assumptions-band";
+import { ProfileSettingsBand } from "@/components/retirement/assumptions-band";
 import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { RetirementPageTabs } from "./retirement-page-tabs";
 
@@ -66,10 +66,10 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
 function ProfileBand({
   growth,
   ...props
-}: ComponentProps<typeof AssumptionsBand> &
+}: ComponentProps<typeof ProfileSettingsBand> &
   Pick<ComponentProps<typeof ProfileGrowthChips>, "growth">) {
   return (
-    <AssumptionsBand {...props}>
+    <ProfileSettingsBand {...props}>
       {(editable, profileId) => (
         <ProfileGrowthChips
           retirementProfileId={profileId}
@@ -77,7 +77,7 @@ function ProfileBand({
           growth={growth}
         />
       )}
-    </AssumptionsBand>
+    </ProfileSettingsBand>
   );
 }
 

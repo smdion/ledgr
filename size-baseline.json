@@ -775,7 +775,7 @@
       "WithdrawalComparisonCard": 237
     },
     "src/components/retirement/assumptions-band.tsx": {
-      "AssumptionsBand": 249
+      "ProfileSettingsBand": 249
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 162

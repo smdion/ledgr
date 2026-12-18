@@ -2,7 +2,7 @@
 
 /**
  * Tax Optimization: Roth-conversion explorer and withdrawal-strategy comparison, each
- * scoring many engine runs. Profile settings edit via the shared `AssumptionsBand` (active
+ * scoring many engine runs. Profile settings edit via the shared `ProfileSettingsBand` (active
  * Retirement Profile); `computeTaxProjection` feeds the IRMAA callout and brackets note.
  */
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
@@ -15,7 +15,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
-import { AssumptionsBand } from "@/components/retirement/assumptions-band";
+import { ProfileSettingsBand } from "@/components/retirement/assumptions-band";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { RothExplorer } from "@/components/tax-optimization/roth-explorer";
 import { WithdrawalComparison } from "@/components/tax-optimization/withdrawal-comparison";
@@ -125,7 +125,7 @@ export function TaxOptimizationContent() {
         )}
       </PageHeader>
 
-      <AssumptionsBand
+      <ProfileSettingsBand
         settings={meta.settings}
         perPersonSettings={meta.perPersonSettings}
         profiles={retirementProfiles}

@@ -98,7 +98,7 @@ export function useProjectionQueries(
       ...(decumOverridesTouched
         ? { decumulationOverrides: decumOverrides }
         : {}),
-      // Spread into every engine query in this hook, so the AssumptionsBand's
+      // Spread into every engine query in this hook, so the ProfileSettingsBand's
       // "view a non-active profile" reaches all of them from one place.
       selection: profileSelectionFrom({
         accumulationBudgetProfileId,
