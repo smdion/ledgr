@@ -653,8 +653,8 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     inflationRisk,
   });
 
-  it("with no spread, a trial runs at the plan's rates — the post-retirement gap kept", () => {
-    // A post-retirement raise apart from inflation: replaced by one trial
+  it("with no spread, a trial runs at the plan's rates — the Spending raise's gap kept", () => {
+    // A Spending raise apart from inflation: replaced by one trial
     // rate (the old behaviour), the results would differ from the plain run.
     const input = makeInput({
       inflationRate: 0.025,

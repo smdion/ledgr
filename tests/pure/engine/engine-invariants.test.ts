@@ -1283,8 +1283,8 @@ describe("engine invariants", () => {
   // 30. The raise leaves a non-raise strategy's spending alone
   // -------------------------------------------------------------------------
 
-  describe("dimmed settings invariance", () => {
-    it("Post-retirement raise leaves spending and balances alone for strategies whose later years don't grow by the raise (it moves only their budget line)", () => {
+  describe("spending raise invariance", () => {
+    it("Spending raise leaves spending and balances alone for strategies whose later years don't grow by the raise (it moves only their budget line)", () => {
       // Strategies that compute spending independently (from portfolio balance or
       // initial amount with real decline), not from orchestrator-inflated expenses
       const noRaiseStrategies = [
@@ -1325,17 +1325,17 @@ describe("engine invariants", () => {
         for (let i = 0; i < decA.length; i++) {
           expect(
             decA[i]!.projectedExpenses,
-            `${strategy} year ${decA[i]!.year}: projectedExpenses should be identical regardless of post-retirement raise`,
+            `${strategy} year ${decA[i]!.year}: projectedExpenses should be identical regardless of the Spending raise`,
           ).toBeCloseTo(decB[i]!.projectedExpenses, 2);
           expect(
             decA[i]!.allAccountsBalance,
-            `${strategy} year ${decA[i]!.year}: allAccountsBalance should be identical regardless of post-retirement raise`,
+            `${strategy} year ${decA[i]!.year}: allAccountsBalance should be identical regardless of the Spending raise`,
           ).toBeCloseTo(decB[i]!.allAccountsBalance, 0);
         }
       }
     });
 
-    it("Post-retirement raise DOES affect strategies whose later years grow by the raise", () => {
+    it("Spending raise DOES affect strategies whose later years grow by the raise", () => {
       // Sanity check: strategies that use raise should produce different output
       const raiseStrategies = ["fixed", "forgo_inflation_after_loss"] as const;
 
@@ -1372,7 +1372,7 @@ describe("engine invariants", () => {
         );
         expect(
           anyDifferent,
-          `${strategy}: post-retirement raise should affect projectedExpenses`,
+          `${strategy}: the Spending raise should affect projectedExpenses`,
         ).toBe(true);
       }
     });
