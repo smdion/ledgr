@@ -39,6 +39,7 @@ import {
 import { FundApiSyncPanel, FundSummaryRow } from "./fund-card-summary";
 import { GoalProjection, PlannedTxForm, NewFundForm, RawGoal } from "./types";
 import type { EfundCardFigures } from "./types";
+import type { SyncedFund } from "./goal-target-preview";
 import { efundNeedKind } from "@/lib/config/display-labels/savings";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
@@ -222,7 +223,7 @@ export function FundCard({
   createGoalPending,
   canEdit,
   efundResult,
-  apiBalance,
+  apiFund,
   onLinkToApi,
   onUnlinkFromApi,
   onConvertToBudgetItem,
@@ -274,12 +275,7 @@ export function FundCard({
   createGoalPending: boolean;
   canEdit?: boolean;
   efundResult?: EfundCardFigures | null;
-  apiBalance?: {
-    balance: number;
-    budgeted: number;
-    activity: number;
-    goalTarget: number | null;
-  } | null;
+  apiFund?: SyncedFund;
   onLinkToApi?: (goalId: number) => void;
   onUnlinkFromApi?: (goalId: number) => void;
   onConvertToBudgetItem?: (
@@ -380,7 +376,7 @@ export function FundCard({
       {!collapsed && (
         <div className="border-t px-4 pt-1 pb-4">
           <FundApiSyncPanel
-            apiBalance={apiBalance}
+            fund={apiFund}
             rawGoal={rawGoal}
             serviceLabel={serviceLabel}
           />

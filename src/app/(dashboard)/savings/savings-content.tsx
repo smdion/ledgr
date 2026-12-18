@@ -48,6 +48,7 @@ import {
   useApiSync,
 } from "@/components/savings/api-sync-section";
 import { ProjectionImpactBar } from "@/components/savings/projection-impact-bar";
+import { syncedBalancesByFund } from "@/components/savings/goal-target-preview";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { useUpdatePlannedTx } from "@/components/savings/use-update-planned-tx";
 import {
@@ -113,7 +114,8 @@ export function SavingsContent() {
   const { data } = summary;
   const { data: reimbursementsData } =
     trpc.savings.listEfundReimbursements.useQuery();
-  const { data: apiBalancesData } = trpc.savings.listApiBalances.useQuery();
+  const apiBalancesQuery = trpc.savings.listApiBalances.useQuery();
+  const apiBalancesData = apiBalancesQuery.data;
   const { data: apiCategoriesData } = trpc.budget.listApiCategories.useQuery();
 
   // Independent Salary Profile axis — the active one.
@@ -265,25 +267,7 @@ export function SavingsContent() {
     }
   }
 
-  const apiBalanceMap = new Map<
-    number,
-    {
-      balance: number;
-      budgeted: number;
-      activity: number;
-      goalTarget: number | null;
-    }
-  >();
-  if (apiBalancesData?.balances) {
-    for (const b of apiBalancesData.balances) {
-      apiBalanceMap.set(b.goalId, {
-        balance: b.balance,
-        budgeted: b.budgeted,
-        activity: b.activity,
-        goalTarget: b.goalTarget ?? null,
-      });
-    }
-  }
+  const apiBalanceMap = syncedBalancesByFund(apiBalancesQuery);
 
   // ── Budget frequency note for help text ──
   const budgetNote = (() => {

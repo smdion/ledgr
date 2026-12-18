@@ -19,7 +19,11 @@ import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
-import { syncedGoalTarget } from "./goal-target-preview";
+import {
+  syncedFund,
+  syncedGoalTarget,
+  type SyncedBalances,
+} from "./goal-target-preview";
 import type { RecalcIncomeParams } from "./api-sync-section";
 import { useUpdatePlannedTx } from "./use-update-planned-tx";
 import { buildSettledOccurrencesSet } from "@/lib/pure/savings/savings-projection";
@@ -80,15 +84,7 @@ interface FundManagementSectionProps {
   pool: SavingsPool;
   goalById: Map<number, RawGoal>;
   childGoalsByParent: Map<number, RawGoal[]>;
-  apiBalanceMap: Map<
-    number,
-    {
-      balance: number;
-      budgeted: number;
-      activity: number;
-      goalTarget: number | null;
-    }
-  >;
+  apiBalanceMap: SyncedBalances;
   canEdit: boolean;
   /** The shared EDIT_LOCK_KEYS.profileEditLocked padlock; fund-card funding edits respect it like
    *  every other surface that edits this data. */
@@ -312,7 +308,7 @@ export function FundManagementSection({
                   name: raw.name,
                   field: "Monthly Goal Target",
                   newValue: monthlyContribution,
-                  ...syncedGoalTarget(apiBalanceMap.get(raw.id)),
+                  ...syncedGoalTarget(syncedFund(apiBalanceMap, raw.id)),
                 },
               ];
               onPushPreview(items, raw.id);
@@ -370,7 +366,7 @@ export function FundManagementSection({
                   name: raw.name,
                   field: "Monthly Goal Target",
                   newValue: monthlyContribution,
-                  ...syncedGoalTarget(apiBalanceMap.get(raw.id)),
+                  ...syncedGoalTarget(syncedFund(apiBalanceMap, raw.id)),
                 },
               ];
               onPushPreview(items, raw.id);
@@ -583,7 +579,7 @@ export function FundManagementSection({
                   createGoalPending={createGoalPending}
                   canEdit={canEdit}
                   efundResult={null}
-                  apiBalance={apiBalanceMap.get(raw.id) ?? null}
+                  apiFund={syncedFund(apiBalanceMap, raw.id)}
                   apiServiceName={apiServiceName}
                   onLinkToApi={onLinkToApi}
                   onUnlinkFromApi={onUnlinkFromApi}

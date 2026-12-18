@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 845,
+    "src/app/(dashboard)/savings/savings-content.tsx": 829,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -199,7 +199,7 @@
     "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
     "src/components/retirement/assumptions-band.tsx": 316,
     "src/components/retirement/sections/taxes.tsx": 404,
-    "src/components/savings/api-sync-section.tsx": 581,
+    "src/components/savings/api-sync-section.tsx": 575,
     "src/components/savings/contribution-grid.tsx": 469,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
     "src/components/savings/extra-paycheck-month-overrides.tsx": 263,
@@ -208,9 +208,9 @@
     "src/components/savings/fund-card-menu.tsx": 143,
     "src/components/savings/fund-card-progress.tsx": 288,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
-    "src/components/savings/fund-card-summary.tsx": 143,
-    "src/components/savings/fund-card.tsx": 542,
-    "src/components/savings/fund-management-section.tsx": 631,
+    "src/components/savings/fund-card-summary.tsx": 137,
+    "src/components/savings/fund-card.tsx": 538,
+    "src/components/savings/fund-management-section.tsx": 627,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 661,
@@ -510,7 +510,7 @@
       "RetirementContent": 235
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 761
+      "SavingsContent": 744
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 462
@@ -794,8 +794,8 @@
       "TaxesSection": 340
     },
     "src/components/savings/api-sync-section.tsx": {
-      "ApiSyncSection": 166,
-      "useApiSync": 313
+      "ApiSyncSection": 165,
+      "useApiSync": 305
     },
     "src/components/savings/contribution-grid.tsx": {
       "ContributionGrid": 221,
@@ -808,7 +808,7 @@
       "ExtraPaycheckJobPanel": 404
     },
     "src/components/savings/fund-card.tsx": {
-      "FundCard": 357
+      "FundCard": 352
     },
     "src/components/savings/fund-management-section.tsx": {
       "FundManagementSection": 478
@@ -910,7 +910,7 @@
       "RelocationYearAdjustments": 228
     },
     "src/components/ui/push-preview-modal.tsx": {
-      "PushPreviewModal": 163
+      "PushPreviewModal": 162
     },
     "src/components/upkeep/utility-feed-card.tsx": {
       "UtilityFeedCard": 196

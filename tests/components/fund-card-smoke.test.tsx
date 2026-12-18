@@ -187,11 +187,14 @@ function mount(over: Partial<React.ComponentProps<typeof FundCard>> = {}) {
       goalById={new Map()}
       createTxPending={false}
       apiServiceName="ynab"
-      apiBalance={{
-        balance: 6150.75,
-        budgeted: 640,
-        activity: -120.4,
-        goalTarget: null,
+      apiFund={{
+        state: "listed",
+        figures: {
+          balance: 6150.75,
+          budgeted: 640,
+          activity: -120.4,
+          goalTarget: null,
+        },
       }}
       addingSubGoalForFund={null}
       newFund={newFund}
@@ -289,7 +292,7 @@ describe("FundCard smoke", () => {
   });
 
   it("without edit rights: the target date as text, no menu, no edits", () => {
-    const { container } = mount({ canEdit: false, apiBalance: null });
+    const { container } = mount({ canEdit: false, apiFund: undefined });
     expect(text(container)).toBe(
       [
         `New RoofOn track${m(6200)}${m(640)}/mo`,

@@ -18,7 +18,13 @@ import {
   type ApiCategoryGroup,
 } from "./api-category-link-dialog";
 import type { RawGoal } from "./types";
-import { syncedGoalTarget, writesMonthlyTarget } from "./goal-target-preview";
+import {
+  settledPushPreview,
+  syncedFund,
+  syncedGoalTarget,
+  writesMonthlyTarget,
+  type SyncedBalances,
+} from "./goal-target-preview";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 
 /** The caller's resolved Contribution/Salary Profile selection, passed to the recalculate/lock-in
@@ -52,10 +58,7 @@ type LockInMutation = ReturnType<
 
 interface ApiSyncSectionProps {
   rawGoals: RawGoal[];
-  apiBalanceMap: Map<
-    number,
-    { balance: number; budgeted: number; activity: number }
-  >;
+  apiBalanceMap: SyncedBalances;
   apiBalancesData?: {
     service?: string | null;
     balances?: {
@@ -96,7 +99,7 @@ interface ApiSyncSectionProps {
 
 export function ApiSyncSection({
   rawGoals: _rawGoals,
-  apiBalanceMap: _apiBalanceMap,
+  apiBalanceMap,
   apiBalancesData,
   apiCategoriesData,
   canEdit: _canEdit,
@@ -137,6 +140,13 @@ export function ApiSyncSection({
   const linkGoalToApi = trpc.savings.linkGoalToApi.useMutation({
     onSuccess: () => utils.savings.invalidate(),
   });
+  const pushItems =
+    pushPreviewItems &&
+    settledPushPreview(pushPreviewItems, apiBalanceMap, pendingPushGoalId);
+  const closePush = () => {
+    setPushPreviewItems(null);
+    setPendingPushGoalId(undefined);
+  };
 
   return (
     <>
@@ -159,26 +169,18 @@ export function ApiSyncSection({
       )}
 
       {/* Push to API preview modal */}
-      {pushPreviewItems && (
+      {pushItems && (
         <PushPreviewModal
           title={`Push contributions to ${apiBalancesData?.service?.toUpperCase() ?? "API"}`}
-          items={pushPreviewItems}
+          items={pushItems}
           destinationLabel={budgetApiServiceLabel(apiBalancesData?.service)}
           onConfirm={() => {
             pushMutation.mutate(
               pendingPushGoalId ? { goalId: pendingPushGoalId } : {},
-              {
-                onSettled: () => {
-                  setPushPreviewItems(null);
-                  setPendingPushGoalId(undefined);
-                },
-              },
+              { onSettled: closePush },
             );
           }}
-          onCancel={() => {
-            setPushPreviewItems(null);
-            setPendingPushGoalId(undefined);
-          }}
+          onCancel={closePush}
           isPending={pushMutation.isPending}
         />
       )}
@@ -531,15 +533,7 @@ export function useApiSync() {
     // The pool only flags a goal as "stale" when its snapshot differs from its live fill.
     buildPushAllPreview: (
       rawGoals: RawGoal[],
-      apiBalanceMap: Map<
-        number,
-        {
-          balance: number;
-          budgeted: number;
-          activity: number;
-          goalTarget: number | null;
-        }
-      >,
+      apiBalanceMap: SyncedBalances,
       efundComputedTarget: number | undefined,
       pool: SavingsPool,
     ) => {
@@ -547,7 +541,7 @@ export function useApiSync() {
       for (const g of rawGoals) {
         if (!g.isApiSyncEnabled || !g.apiCategoryId) continue;
         // The budget app's goal target, not the budgeted (contribution) amount.
-        const current = syncedGoalTarget(apiBalanceMap.get(g.id));
+        const current = syncedGoalTarget(syncedFund(apiBalanceMap, g.id));
         if (g.isEmergencyFund) {
           // E-fund: push computed target balance (targetMonths × essential expenses)
           const newValue = efundComputedTarget ?? 0;

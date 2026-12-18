@@ -2,25 +2,19 @@ import type { ReactNode } from "react";
 import { ChevronRight, ChevronDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/format";
 import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
+import type { SyncedFund } from "./goal-target-preview";
 import { efundNeededLabel } from "@/lib/config/display-labels/savings";
 
 export function FundApiSyncPanel({
-  apiBalance,
+  fund,
   rawGoal,
   serviceLabel,
 }: {
-  apiBalance:
-    | {
-        balance: number;
-        budgeted: number;
-        activity: number;
-        goalTarget: number | null;
-      }
-    | null
-    | undefined;
+  fund: SyncedFund | undefined;
   rawGoal: RawGoal;
   serviceLabel: string;
 }) {
+  const apiBalance = fund?.state === "listed" ? fund.figures : null;
   return (
     <>
       {/* ── API sync panel (when linked) ── */}
