@@ -32,6 +32,8 @@ const category = z.looseObject({
   goal_type: z.string().nullish(),
   goal_cadence: z.number().int().nullish(),
   goal_cadence_frequency: z.number().int().nullish(),
+  /** On a spending target: true asks for all of it each time, false refills up to it. */
+  goal_needs_whole_amount: z.boolean().nullish(),
   note: z.string().nullish(),
   deleted: z.boolean(),
 });

@@ -3,7 +3,10 @@
 import React, { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
-import { formatSyncResultToast } from "@/components/ui/sync-result-toast";
+import {
+  formatSyncResultToast,
+  withKeptTargets,
+} from "@/components/ui/sync-result-toast";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import {
   lockInPercents,
@@ -271,8 +274,7 @@ export function ApiSyncSection({
 export function useApiSync() {
   const utils = trpc.useUtils();
 
-  // This page always uses the active service; apiBalanceMap/apiBalancesData
-  // are resolved against it server-side.
+  // The server resolves this page's balances against the same active service.
   const { data: activeService } = trpc.sync.getActiveBudgetApi.useQuery();
 
   const unlinkGoalFromApi = trpc.savings.unlinkGoalFromApi.useMutation({
@@ -292,20 +294,18 @@ export function useApiSync() {
     onError: () => utils.savings.invalidate(),
     onSuccess: (data) => {
       utils.savings.invalidate();
-      const message = formatSyncResultToast(
+      const result = formatSyncResultToast(
         data.pushed,
         "push",
         budgetApiServiceLabel(data.service),
         data.skippedUnsupported,
         data.failed,
         data.failureMessage,
-        // Actual's goal push only writes a #template note, not a live
-        // budgeted amount — see formatSyncResultToast's requiresManualApply
-        // docblock. YNAB writes the real goal field directly.
+        // Actual's goal push only writes a note (requiresManualApply).
         data.service === "actual",
       );
-      // A failure with nothing pushed is a real error, not a quiet
-      // "already up to date".
+      const message = withKeptTargets(result, data.keptTargets, data.service);
+      // A failure with nothing pushed is a real error.
       if (data.failed > 0 && data.pushed === 0) {
         toast.error(message);
       } else {

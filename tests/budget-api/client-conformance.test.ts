@@ -29,6 +29,7 @@ import { CREDENTIAL_SHAPES } from "@/lib/db/shapes/credentials";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { orphanedLinkFact } from "@/lib/config/display-labels";
+import { otherTargetWhy } from "@/lib/config/push-skip-labels";
 import { categorySpend } from "@/lib/pure/budget/category-spend";
 import {
   BUDGET_API_SERVICE_VALUES,
@@ -374,6 +375,21 @@ const actual: World = {
         },
       },
       {
+        // A combined template is no plain balance to hold: left alone, as YNAB's.
+        answers: [
+          endpoint("categories"),
+          endpoint("note-conflicting-template"),
+        ],
+        run: (c) => settle(c.prepareGoalWrite(C.car, "target-balance", 5000)),
+        check: (r, sent) => {
+          expect(r).toMatchObject({ code: "conflict", service: "Actual" });
+          expect((r as Error).message).toContain(
+            otherTargetWhy("actual", "target-balance"),
+          );
+          expect(sent.every((s) => s.method === "GET")).toBe(true);
+        },
+      },
+      {
         // The wrapper answers a real rejection with the same 500 as its cold
         // race; the read that follows answers, so the PUT is sent once.
         answers: [
@@ -538,6 +554,14 @@ const yearly = ynabCategory({
   goal_target: 1_200_000,
   goal_cadence: 13,
   goal_cadence_frequency: 1,
+});
+const reserve = ynabCategory({
+  id: "cat-reserve",
+  category_group_id: "g-exp",
+  name: "Reserve",
+  goal_type: "TB",
+  goal_target: 9_000_000,
+  goal_cadence: 0,
 });
 /** YNAB keeps a deleted category or group in its lists, marked. */
 const deletedCategory = ynabCategory({
@@ -826,11 +850,24 @@ const ynab: World = {
         },
       },
       {
+        // A monthly target is no balance to hold: left alone, as Actual's.
+        answers: [ynabCategoryList([groceries])],
+        run: (c) =>
+          settle(c.prepareGoalWrite("cat-groc", "target-balance", 5000)),
+        check: (r, sent) => {
+          expect(r).toMatchObject({ code: "conflict", service: "YNAB" });
+          expect((r as Error).message).toContain(
+            otherTargetWhy("ynab", "target-balance"),
+          );
+          expect(sent.every((s) => s.method === "GET")).toBe(true);
+        },
+      },
+      {
         // One list read serves every link a push checks.
-        answers: [ynabCategoryList([groceries, yearly])],
+        answers: [ynabCategoryList([groceries, reserve])],
         run: async (c) => {
           await c.prepareGoalWrite("cat-groc", "monthly", 1);
-          await c.prepareGoalWrite("cat-ins", "target-balance", 1);
+          await c.prepareGoalWrite("cat-reserve", "target-balance", 1);
         },
         check: (_r, sent) => expect(sent).toHaveLength(1),
       },

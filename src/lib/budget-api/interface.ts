@@ -1,6 +1,7 @@
 // Budget API client interface — implemented by YNAB and Actual Budget clients.
 // All amounts in the interface use dollars (number).
 
+import type { GoalShape } from "@/lib/config/budget-apps";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
@@ -8,8 +9,6 @@ import type {
   BudgetTransaction,
   NewBudgetTransaction,
 } from "./types";
-
-export type GoalShape = "monthly" | "target-balance";
 
 /** A goal write whose reads and checks are done; `apply` only writes. */
 export interface PreparedGoalWrite {

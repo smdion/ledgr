@@ -1828,6 +1828,51 @@ describe("savings.pushContributionsToApi", () => {
     },
   );
 
+  it.each(["ynab", "actual"] as const)(
+    "%s: names each fund whose category keeps another kind of target, with the kind the push writes",
+    async (service) => {
+      const ctx = await createTestCaller();
+      try {
+        const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
+        seedBudgetItem(ctx.db, budgetId, {
+          isEssential: true,
+          amounts: [2_000],
+        });
+        const efundId = seedSavingsGoal(ctx.db, {
+          name: "Emergency Fund",
+          isEmergencyFund: true,
+          targetMonths: 3,
+        });
+        const tripId = seedSavingsGoal(ctx.db, { name: "Trip" });
+        seedSavingsGoalAllocation(ctx.db, tripId, budgetId, {
+          monthlyContribution: "100",
+        });
+        for (const goalId of [efundId, tripId])
+          await ctx.caller.savings.linkGoalToApi({
+            goalId,
+            service,
+            apiCategoryId: `cat-${goalId}`,
+            apiCategoryName: "Linked",
+          });
+        vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+        vi.mocked(getClientForService).mockResolvedValueOnce(
+          goalClient(
+            undefined,
+            new BudgetApiError("another kind of target", "conflict", null),
+          ) as unknown as BudgetAPIClient,
+        );
+        const result = await ctx.caller.savings.pushContributionsToApi();
+        expect(result).toMatchObject({ pushed: 0, skippedUnsupported: 2 });
+        expect(result.keptTargets).toEqual([
+          { name: "Emergency Fund", shape: "target-balance" },
+          { name: "Trip", shape: "monthly" },
+        ]);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
+
   it("leaves a deactivated fund's category alone", async () => {
     const ctx = await createTestCaller();
     try {
@@ -1894,6 +1939,7 @@ describe("savings.pushContributionsToApi", () => {
       expect(result).toEqual({
         pushed: 0,
         skippedUnsupported: 1,
+        keptTargets: [],
         failed: 0,
         failureMessage: undefined,
         service: "actual",
@@ -2020,6 +2066,7 @@ describe("savings.pushContributionsToApi", () => {
       expect(result).toEqual({
         pushed: 0,
         skippedUnsupported: 0,
+        keptTargets: [],
         failed: 1,
         failureMessage: "Ledgr couldn't reach YNAB — try again.",
         service: "ynab",

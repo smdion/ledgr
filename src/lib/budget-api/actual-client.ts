@@ -2,11 +2,8 @@
 // Base URL: {serverUrl}/v1/budgets/{budgetSyncId}; auth: x-api-key header.
 // Amounts: integer cents (÷100 for dollars).
 
-import type {
-  BudgetAPIClient,
-  GoalShape,
-  PreparedGoalWrite,
-} from "./interface";
+import type { GoalShape } from "@/lib/config/budget-apps";
+import type { BudgetAPIClient, PreparedGoalWrite } from "./interface";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
@@ -19,6 +16,7 @@ import { fromCents, toCents } from "./conversions";
 import {
   BudgetApiError,
   isTransientError,
+  otherTargetError,
   retold,
   serviceError,
 } from "./errors";
@@ -395,9 +393,10 @@ export class ActualClient implements BudgetAPIClient {
       actualSchemas.note,
     );
     const merged = mergeGoalIntoNote(noteRes.data, templateShape, targetAmount);
-    if (!merged.ok) {
-      throw serviceError("Actual", merged.reason, "conflict");
-    }
+    if (!merged.ok)
+      throw merged.code === "conflict"
+        ? otherTargetError("Actual", "actual", shape)
+        : serviceError("Actual", merged.reason, merged.code);
     return {
       apply: async () => {
         await this.request(

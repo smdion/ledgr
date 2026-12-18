@@ -13,6 +13,11 @@ export const BUDGET_SERVICES = {
   ynab: { label: "YNAB" },
   actual: { label: "Actual Budget" },
 } as const satisfies Record<BudgetApiService, { label: string }>;
+
+/** The targets a push writes: a balance to hold, or an amount each month. */
+export const GOAL_SHAPES = ["target-balance", "monthly"] as const;
+export type GoalShape = (typeof GOAL_SHAPES)[number];
+
 /** True for a known service key (a stored setting can hold anything). */
 export function isBudgetApiService(value: unknown): value is BudgetApiService {
   return typeof value === "string" && Object.hasOwn(BUDGET_SERVICES, value);

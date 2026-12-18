@@ -4,12 +4,14 @@
  * from a server error (may be transient).
  */
 
+import type { BudgetApiService, GoalShape } from "@/lib/config/budget-apps";
 import {
   credentialsRefusedSentence,
   orphanedLinkRefusal,
   type CanTake,
   type LinkedItem,
 } from "@/lib/config/display-labels";
+import { otherTargetWhy } from "@/lib/config/push-skip-labels";
 
 export type BudgetApiErrorCode =
   | "auth" // 401, 403 — token revoked or wrong scope
@@ -114,6 +116,16 @@ export function serviceError(
   const e = new BudgetApiError(message, code, status);
   e.service = service;
   return e;
+}
+
+/** The refusal of a goal write to a category whose target isn't of its shape. */
+export function otherTargetError(
+  service: string,
+  app: BudgetApiService,
+  shape: GoalShape,
+): BudgetApiError {
+  const why = otherTargetWhy(app, shape);
+  return serviceError(service, `Not written: ${why}.`, "conflict");
 }
 
 /** A BudgetApiError with a new message, keeping what it knows. */

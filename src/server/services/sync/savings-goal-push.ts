@@ -21,6 +21,7 @@ import {
   userMessageFor,
 } from "@/lib/budget-api/errors";
 import type { PreparedGoalWrite } from "@/lib/budget-api";
+import type { GoalShape } from "@/lib/config/budget-apps";
 import { computeSavingsSummary } from "@/server/services/savings/summary";
 
 export async function pushContributionsToApi(
@@ -58,6 +59,7 @@ export async function pushContributionsToApi(
     return {
       pushed: 0,
       skippedUnsupported: 0,
+      keptTargets: [],
       failed: 0,
       failureMessage: undefined,
       service: active,
@@ -89,39 +91,28 @@ export async function pushContributionsToApi(
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
   // reported apart, so the UI never says "already up to date" for them.
   let skippedUnsupported = 0;
+  // The "conflict" ones, named with the kind of target the push writes.
+  const keptTargets: { name: string; shape: GoalShape }[] = [];
   // Every read before the first write: a failed read stops the push with nothing written.
   const prepared: { goalId: number; write: PreparedGoalWrite }[] = [];
   for (const goal of toPush) {
+    const categoryId = goal.apiCategoryId!;
+    const shape = goal.isEmergencyFund ? "target-balance" : "monthly";
     try {
-      if (goal.isEmergencyFund) {
-        // E-fund: the total target only, and none at a $0 target. Its goal
-        // type is set up once in YNAB; a "target-balance" write never
-        // changes it (see YnabClient's writeTargetBalance).
-        if (efund && efund.targetAmount > 0) {
-          prepared.push({
-            goalId: goal.id,
-            write: await client.prepareGoalWrite(
-              goal.apiCategoryId!,
-              "target-balance",
-              efund.targetAmount,
-            ),
-          });
-        }
+      if (shape === "target-balance") {
+        // E-fund: the total target only, and none at a $0 target.
+        if (!efund || efund.targetAmount <= 0) continue;
+        const amount = efund.targetAmount;
+        const write = await client.prepareGoalWrite(categoryId, shape, amount);
+        prepared.push({ goalId: goal.id, write });
       } else {
         // Push the resolved snapshot: a percentage goal's dollars move only when the
         // user hits "Recalculate" (recalculateAllocation), not with paycheck changes.
         const monthly = resolvedByGoal.get(goal.id)?.monthlyContribution ?? 0;
-        const target = currentTarget.get(goal.apiCategoryId!);
-        if (monthly > 0 || target === undefined || target > 0) {
-          prepared.push({
-            goalId: goal.id,
-            write: await client.prepareGoalWrite(
-              goal.apiCategoryId!,
-              "monthly",
-              monthly,
-            ),
-          });
-        }
+        const target = currentTarget.get(categoryId);
+        if (monthly <= 0 && target !== undefined && target <= 0) continue;
+        const write = await client.prepareGoalWrite(categoryId, shape, monthly);
+        prepared.push({ goalId: goal.id, write });
       }
     } catch (err) {
       if (
@@ -129,6 +120,8 @@ export async function pushContributionsToApi(
         (err.code === "unsupported" || err.code === "conflict")
       ) {
         skippedUnsupported++;
+        if (err.code === "conflict")
+          keptTargets.push({ name: goal.name, shape });
       } else {
         const item = { name: goal.name, kind: "savings goal" } as const;
         throw nothingChanged(namingLinkedItem(err, item, ctx.scope.can));
@@ -186,6 +179,7 @@ export async function pushContributionsToApi(
   return {
     pushed,
     skippedUnsupported,
+    keptTargets,
     failed,
     failureMessage: firstFailureMessage,
     service: active,

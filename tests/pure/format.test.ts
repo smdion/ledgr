@@ -21,6 +21,7 @@ import {
 } from "@/lib/utils/format";
 import {
   formatSyncResultToast,
+  withKeptTargets,
   withStaleLink,
   withUnreadableItems,
   withUnwritableItems,
@@ -473,6 +474,30 @@ describe("withUnreadableItems", () => {
       }),
     ).toBe(
       "Pushed 1 item to YNAB — not pushed, its contribution account has no pay to count this year (no current job or Salary Profile entry, jobs on different pay schedules, or a joint account with no job): HSA",
+    );
+  });
+});
+
+describe("withKeptTargets", () => {
+  it("names the funds a push left out per kind of target, with the step in that app", () => {
+    const kept = [
+      { name: "Emergency Fund", shape: "target-balance" },
+      { name: "Trip", shape: "monthly" },
+      { name: "Roof", shape: "monthly" },
+    ] as const;
+    expect(withKeptTargets("Pushed 1 item to YNAB", kept, "ynab")).toBe(
+      "Pushed 1 item to YNAB — not pushed, its category in YNAB has no balance target (set one there first): Emergency Fund — not pushed, its target in YNAB isn't a plain monthly one (change or remove it there first): Trip, Roof",
+    );
+    expect(
+      withKeptTargets("Pushed 1 item to Actual Budget", kept, "actual"),
+    ).toBe(
+      "Pushed 1 item to Actual Budget — not pushed, its category in Actual Budget has no balance target (remove the #template line from its note first): Emergency Fund — not pushed, its target in Actual Budget isn't a plain monthly one (remove the #template line from its note first): Trip, Roof",
+    );
+  });
+
+  it("adds nothing when every target was written", () => {
+    expect(withKeptTargets("Pushed 1 item to YNAB", [], "ynab")).toBe(
+      "Pushed 1 item to YNAB",
     );
   });
 });

@@ -1,14 +1,11 @@
 // YNAB API client implementing BudgetAPIClient (https://api.ynab.com/v1,
 // Bearer token); amounts are milliunits (÷1000 for dollars).
 
-import { serviceError } from "./errors";
+import { otherTargetError, serviceError } from "./errors";
 import { LinkedCategories } from "./linked-categories";
 import "server-only";
-import type {
-  BudgetAPIClient,
-  GoalShape,
-  PreparedGoalWrite,
-} from "./interface";
+import type { GoalShape } from "@/lib/config/budget-apps";
+import type { BudgetAPIClient, PreparedGoalWrite } from "./interface";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
@@ -20,11 +17,8 @@ import { fromMilliunits, toMilliunits } from "./conversions";
 import { roundToCents } from "@/lib/utils/math";
 import { externalRequest, pathOf } from "@/lib/http/external-request";
 import type { z } from "zod/v4";
-import {
-  ynabSchemas,
-  type YnabCategory,
-  type YnabTransaction,
-} from "./ynab-schemas";
+import { TAKES_GOAL_SHAPE } from "./ynab-goal-shape";
+import { ynabSchemas, type YnabTransaction } from "./ynab-schemas";
 import {
   mapAccount,
   mapCategoryGroup,
@@ -35,17 +29,6 @@ import { transactionIdempotencyKey } from "./idempotency";
 import { YNAB_DROPPED_GROUPS } from "@/lib/config/ynab";
 
 const YNAB_BASE = "https://api.ynab.com/v1";
-
-/** No target yet, or one repeating every month: what a monthly push may
- *  replace. Weekly, yearly, every-N-months and dated targets aren't. */
-function isPlainMonthlyGoal(c: YnabCategory): boolean {
-  if (c.goal_target == null || c.goal_type === "MF") return true;
-  return (
-    c.goal_type === "NEED" &&
-    c.goal_cadence === 1 &&
-    (c.goal_cadence_frequency ?? 1) === 1
-  );
-}
 
 /** YNAB's `import_id` is its dedupe key (it has no Idempotency-Key header):
  *  the canonical fingerprint's hash, prefixed so it's recognizable as
@@ -168,26 +151,21 @@ export class YnabClient implements BudgetAPIClient {
     return mapMonthDetail(res.data.month);
   }
 
-  /** Checks the link against the category list before any write; a monthly
-   *  goal replaces only a plain monthly target or none. */
+  /** Checks the link against the category list before any write. A target of
+   *  another shape is left alone, as Actual's note-based write does. */
   async prepareGoalWrite(
     categoryId: string,
     shape: GoalShape,
     targetAmount: number,
   ): Promise<PreparedGoalWrite> {
     const category = await this.linked.get(categoryId);
-    if (shape === "target-balance")
-      return { apply: () => this.writeTargetBalance(categoryId, targetAmount) };
-    // goal_frequency replaces any target there, so one of another shape is
-    // left alone and reported, as Actual's note-based write does.
-    if (!isPlainMonthlyGoal(category))
-      throw serviceError(
-        "YNAB",
-        "This category's target isn't a plain monthly one — left untouched to avoid overwriting a target configured directly in YNAB.",
-        "conflict",
-      );
+    if (!TAKES_GOAL_SHAPE[shape](category))
+      throw otherTargetError("YNAB", "ynab", shape);
     return {
-      apply: () => this.writeMonthlyGoal(categoryId, targetAmount),
+      apply: () =>
+        shape === "target-balance"
+          ? this.writeTargetBalance(categoryId, targetAmount)
+          : this.writeMonthlyGoal(categoryId, targetAmount),
     };
   }
 
