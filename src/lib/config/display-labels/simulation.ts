@@ -52,11 +52,17 @@ export const blendedReturnRow = (run: {
   tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${run.centred ? " Centred on your return table, so a typical run compounds at its rate, as the fixed-return plan does. Every asset class moves by the same amount, which changes with age." : ""}`,
 });
 
-/** The Simulation card's return tile: the caption under the figure and the tip's two ends around
- *  the mix lines. */
+/** The Simulation card's growth tile: the rate a typical run compounds at today, its two lines
+ *  under the figure, and the tip's two ends around the mix lines. The tip names the yearly
+ *  average, the growth rate today (rates are fractions). */
 export const BLENDED_RETURN_TILE = {
-  caption: growthRateToday(),
-  tipHead: `${GROWTH_RATE_TODAY.means} Today's mix:`,
+  caption: "compound growth today",
+  unit: "a typical run",
+  tipHead: (yearlyAverage: number) => [
+    "What a typical run compounds at a year, at today's mix. Yearly swings cost growth, so it is below the yearly average.",
+    `${GROWTH_RATE_TODAY.label}, the yearly average: ${formatPercent(yearlyAverage, 2)}. Its typical range is 5-10%.`,
+    `${GROWTH_RATE_TODAY.means} Today's mix:`,
+  ],
   tipTail:
     "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
 } as const;

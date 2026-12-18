@@ -31,9 +31,9 @@ Simulated: not run yet
 Run
 Simulation— what was run
 Balanced?Tax-aware?
-8.74%?
-growth rate today
-5–10%
+8.05%?
+compound growth today
+a typical run
 12.29%?
 volatility
 8–19%

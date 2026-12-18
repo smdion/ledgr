@@ -173,9 +173,6 @@ describe("the Simulation's blended return says it is today's", () => {
     expect(row.label).toBe(GROWTH_RATE_TODAY.label);
     expect(row.label).toMatch(/today/i);
     expect(row.tip).toContain(GROWTH_RATE_TODAY.means);
-    expect(BLENDED_RETURN_TILE.caption).toMatch(/today/i);
-    expect(BLENDED_RETURN_TILE.tipHead).toContain(GROWTH_RATE_TODAY.means);
-    expect(BLENDED_RETURN_TILE.caption).toBe(growthRateToday());
     expect(growthRateToday()).toBe(GROWTH_RATE_TODAY.label.toLowerCase());
     expect(Object.keys(PLAN_SETTINGS_MEANINGS.blendedReturn).sort()).toEqual([
       "calculation",
@@ -188,6 +185,15 @@ describe("the Simulation's blended return says it is today's", () => {
     expect(PLAN_SETTINGS_MEANINGS.blendedReturn.means).toBe(
       GROWTH_RATE_TODAY.means,
     );
+  });
+
+  it("the tile leads with the compounding rate and names the yearly average in its tip", () => {
+    expect(BLENDED_RETURN_TILE.caption).toMatch(/today/i);
+    expect(BLENDED_RETURN_TILE.caption).not.toBe(growthRateToday());
+    const head = BLENDED_RETURN_TILE.tipHead(0.0895).join(" ");
+    expect(head).toContain(GROWTH_RATE_TODAY.label);
+    expect(head).toContain("8.95%");
+    expect(head).toContain(GROWTH_RATE_TODAY.means);
   });
 });
 

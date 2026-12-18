@@ -44,11 +44,11 @@ export function SimulationRateTiles({
     <>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
-          {formatPercent(si.blendedReturn, 2)}
+          {formatPercent(si.blendedMedianRate, 2)}
           <HelpTip
             maxWidth={280}
             lines={[
-              BLENDED_RETURN_TILE.tipHead,
+              ...BLENDED_RETURN_TILE.tipHead(si.blendedReturn),
               ...(mixLines.length > 0
                 ? mixLines
                 : ["(no asset-class weights available)"]),
@@ -59,7 +59,7 @@ export function SimulationRateTiles({
         <div className="text-micro text-faint">
           {BLENDED_RETURN_TILE.caption}
         </div>
-        <div className="text-micro text-faint">5–10%</div>
+        <div className="text-micro text-faint">{BLENDED_RETURN_TILE.unit}</div>
       </div>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
