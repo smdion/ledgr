@@ -1,7 +1,7 @@
 /**
  * The Spending raise control: a blank raise reads "Follow inflation", a set one reads as a
- * raise a year in dollars, and Follow inflation clears it. The Simulation reads a raise equal to
- * inflation as following it, and names inflation's middle range.
+ * raise a year in dollars, and Follow inflation clears it. The Simulation reads only a blank
+ * raise as following inflation, and names inflation's middle range.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -56,13 +56,19 @@ describe("the Simulation's spending raise", () => {
     withdrawalStrategy: "fixed",
     inflationRate: 0.035,
     spendingRaiseRate: 0.02,
+    spendingRaiseSet: true,
   };
-  it("is the raise, null when it equals inflation, for every strategy", () => {
+  it("is the raise set, null when none is set, for every strategy", () => {
     expect(simulationSpendingRaise(inputs)).toBe(0.02);
+    // A typed raise equal to inflation is still the raise typed.
+    expect(
+      simulationSpendingRaise({ ...inputs, spendingRaiseRate: 0.035 }),
+    ).toBe(0.035);
     expect(
       simulationSpendingRaise({
         ...inputs,
         spendingRaiseRate: 0.035,
+        spendingRaiseSet: false,
       }),
     ).toBeNull();
     expect(

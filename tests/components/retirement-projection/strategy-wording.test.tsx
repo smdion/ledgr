@@ -42,6 +42,7 @@ const inputs = (withdrawalStrategy: string) => ({
   inflationRate: 0.025,
   inflationRisk: { stdDev: 0.01 },
   spendingRaiseRate: 0.03,
+  spendingRaiseSet: true,
   computedAt: null,
 });
 

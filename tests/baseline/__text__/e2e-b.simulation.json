@@ -38718,6 +38718,7 @@
    "preset": "default",
    "presetDescription": "Balanced glide path: a mix of asset classes by age.",
    "presetLabel": "Balanced",
+   "spendingRaiseSet": false,
    "taxMode": "advanced",
    "withdrawalStrategy": "vpw"
   }

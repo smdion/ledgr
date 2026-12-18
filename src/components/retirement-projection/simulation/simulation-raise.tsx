@@ -11,15 +11,14 @@ type RaiseInputs = {
   withdrawalStrategy: string;
   inflationRate: number;
   spendingRaiseRate: number;
+  /** Whether a raise is set; with none, spending follows inflation. */
+  spendingRaiseSet: boolean;
 };
 
 /** The Simulation's spending raise as its screens show it, for every strategy (it grows the
- *  Retirement budget): null when it follows inflation (the run reports a blank raise as the
- *  inflation rate, and a raise equal to it grows the same way). */
+ *  Retirement budget): null when none is set, so spending follows inflation. */
 export function simulationSpendingRaise(inputs: RaiseInputs): number | null {
-  return inputs.spendingRaiseRate === inputs.inflationRate
-    ? null
-    : inputs.spendingRaiseRate;
+  return inputs.spendingRaiseSet ? inputs.spendingRaiseRate : null;
 }
 
 /** The run's inflation spread, or undefined when inflation doesn't vary. */

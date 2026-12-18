@@ -85,7 +85,6 @@ export async function computeMonteCarloProjection(
 
   const {
     settings,
-    bracketData: _bracketData,
     age,
     planRetirementAge,
     planEndAge,
@@ -240,6 +239,7 @@ export async function computeMonteCarloProjection(
       // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
       inflationRate: clampInflationRate(mcEngineInput.inflationRate),
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
+      spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
       dbAssetClasses: dbAssetClassesOf(model.dbAssetClasses),
