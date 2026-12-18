@@ -29,7 +29,7 @@ export type SimulationRateTilesProps = {
     >["simulationInputs"]
   >;
   mixLines: string[];
-  /** The first-year rate (yearOneRate), and whether the strategy keeps it as its anchor rate. */
+  /** The engine's Guardrails anchor (`anchors`), else the first-year rate (yearOneRate). */
   rate: number | null;
   anchors: boolean;
 };

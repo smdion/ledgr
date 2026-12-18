@@ -50,7 +50,9 @@ export function SimulationBar({
   const firstDecumYear: EngineDecumulationYear | null =
     (result && firstSpendingYear(result.projectionByYear)) ?? null;
 
-  const rate = result ? yearOneRate(result.projectionByYear) : null;
+  // The engine's Guardrails anchor when the strategy sets one, else the first-year rate.
+  const anchor = result?.strategyAnchorRate ?? null;
+  const rate = anchor ?? (result ? yearOneRate(result.projectionByYear) : null);
 
   const presetBar: Record<
     string,
@@ -130,10 +132,7 @@ export function SimulationBar({
             si={si}
             mixLines={mixLines}
             rate={rate}
-            anchors={
-              runningStrategyConfig(si.withdrawalStrategy).spendingRule
-                .yearOne === "budget_anchor"
-            }
+            anchors={anchor !== null}
           />
           <SimulationRunTiles
             firstDecumYear={firstDecumYear}

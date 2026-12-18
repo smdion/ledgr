@@ -4,7 +4,6 @@ import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
 import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
-import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleNormalMeanStd } from "./random";
 import { trialYearReturn } from "./return-centre";
 import { deepestCut } from "./spending-cuts";
@@ -66,7 +65,6 @@ export function runTrials(
   let budgetStableCount = 0;
 
   // Each trial's draws and price level by year, for the assumptions on the bands.
-  const strategy = engineInput.decumulationDefaults.withdrawalStrategy;
   const gkAnchorRates: number[] = [];
   const returnsByYear = perYear();
   const inflationRatesByYear = perYear();
@@ -180,10 +178,10 @@ export function runTrials(
       failureReasonCounts[outcome.failureReason]++;
     }
 
+    if (result.strategyAnchorRate !== null)
+      gkAnchorRates.push(result.strategyAnchorRate);
     // Spending stability: each year that spends, as a rate a year (stabilityReading, shared with
     // the chart). Strategy: the draw against the strategy's own target for the year.
-    const anchor = strategyAnchorRate(strategy, result.projectionByYear);
-    if (anchor !== null) gkAnchorRates.push(anchor);
     const readings = stabilityReading(result.projectionByYear);
     if (readings.length > 0) {
       // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.

@@ -1,8 +1,6 @@
 /**
- * Proof for the strategy behavior fields: each answers as the string checks
- * it replaced (`=== "guyton_klinger"`, `=== "spending_decline"`) for every
- * configured strategy and for stored keys that name none; `spendingRule`
- * answers as the flags it replaced.
+ * Proof for the strategy behavior fields: `spendingRule` answers as the flags
+ * it replaced, for every configured strategy.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -11,33 +9,6 @@ import {
   seedsFromBudget,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
-import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
-import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
-
-/** Stored keys no configured strategy matches. */
-const UNKNOWN = ["", "guardrails", "GUYTON_KLINGER", "toString", "constructor"];
-const KEYS = [...WITHDRAWAL_STRATEGY_VALUES, ...UNKNOWN];
-
-/** One accumulation year then two retirement years: an anchor rate of 4%. */
-const YEARS = [
-  { phase: "accumulation" as const, retirementBalance: 1_000_000 },
-  {
-    phase: "decumulation" as const,
-    retirementBalance: 980_000,
-    projectedExpenses: 60_000,
-    ssIncome: 20_000,
-    withdrawalSized: false,
-    proRateFraction: null,
-  },
-  {
-    phase: "decumulation" as const,
-    retirementBalance: 960_000,
-    projectedExpenses: 61_000,
-    ssIncome: 20_500,
-    withdrawalSized: false,
-    proRateFraction: null,
-  },
-];
 
 /** The flags `spendingRule` replaced, as each strategy set them: income source, used the
  *  withdrawal rate, used the raise, tracked an anchor rate, started its rule at the RMD age. */
@@ -57,20 +28,6 @@ const OLD_FLAGS: Record<
 };
 
 describe("strategy behavior fields match the checks they replaced", () => {
-  it("the fixture has an anchor rate", () => {
-    expect(yearOneRate(YEARS)).toBeCloseTo(0.04, 10);
-  });
-
-  it.each(KEYS)("strategyAnchorRate(%j)", (key) => {
-    expect(strategyAnchorRate(key, YEARS)).toBe(
-      key === "guyton_klinger" ? yearOneRate(YEARS) : null,
-    );
-  });
-
-  it("strategyAnchorRate(undefined)", () => {
-    expect(strategyAnchorRate(undefined, YEARS)).toBeNull();
-  });
-
   it.each(WITHDRAWAL_STRATEGY_VALUES)("spendingRule flags for %j", (key) => {
     const rule = getStrategyMeta(key).spendingRule;
     const incomeSource =

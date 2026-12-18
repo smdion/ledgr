@@ -58,6 +58,9 @@ export interface RmdOwnerShare {
 export interface SpendingCrossYearState {
   /** Initial withdrawal rate (set on first decumulation year). */
   initialWithdrawalRate: number | null;
+  /** Guyton-Klinger's anchor as first captured, never rescaled; the run's result reports it
+   *  (strategyAnchorRate) and no strategy reads it. Null until captured. */
+  capturedAnchorRate: number | null;
   /** Initial withdrawal dollar amount (set on first decumulation year); Spending Decline's
    *  base, which a typed year or an expense ending re-sets. */
   initialWithdrawalAmount: number | null;

@@ -1639,11 +1639,11 @@
       {
         "id": "WDR-09",
         "section": "Strategies",
-        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; Guardrails keeps it as its anchor rate",
+        "computes": "First-year rate: the first retirement year's draw a year over the balance carried in; the Simulation's anchor rate range, from each run's Guardrails anchor",
         "authority": "Ledgr's own rule (GLOSSARY: Guyton-Klinger)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The stress test's and the plan settings reading's First-year rate read it too. A withdrawal-sized year's draw is its whole withdrawal, tax included; any other year's draw is spending less Social Security, before tax. The anchor rate is a second computation of the engine's Guardrails anchor. On a part first year they differ in two cases. A claim that starts that year: the row's Social Security over its share is at least the engine's months owed, so the rate reads low. A split work year: each person's Social Security follows their own retired months, not the year's share, so the rate can read high or low. A first year that Social Security covers gives no rate, while the engine anchors on the first year the portfolio pays"
+        "gaps": "The stress test's and the plan settings reading's First-year rate read it too. A withdrawal-sized year's draw is its whole withdrawal, tax included; any other year's draw is spending less Social Security, before tax. The anchor rate range reads the engine's own Guardrails anchor as first captured, never rescaled. That is the first year the portfolio pays: its spending less Social Security, over the balance it starts with. A first year that Social Security covers sets no anchor, so the anchor comes from a later year"
       },
       {
         "id": "WDR-23",

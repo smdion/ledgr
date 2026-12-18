@@ -1378,6 +1378,23 @@ describe("engine invariants", () => {
     });
   });
 
+  describe("the result's strategy anchor rate", () => {
+    const run = (withdrawalStrategy: "guyton_klinger" | "fixed") =>
+      calculateProjection(
+        makeInput({
+          decumulationDefaults: {
+            ...makeInput().decumulationDefaults,
+            withdrawalStrategy,
+          },
+        }),
+      );
+
+    it("is the anchor Guardrails captured, and null for a strategy with none", () => {
+      expect(run("guyton_klinger").strategyAnchorRate).toBeGreaterThan(0);
+      expect(run("fixed").strategyAnchorRate).toBeNull();
+    });
+  });
+
   describe("category boundary", () => {
     it("Portfolio-category contributions are report-only during decumulation", () => {
       fc.assert(

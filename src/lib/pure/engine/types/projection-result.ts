@@ -55,7 +55,6 @@ export type ProjectionInput = {
   // --- Defaults (from Projection Assumptions) ---
   accumulationDefaults: AccumulationDefaults;
   decumulationDefaults: DecumulationDefaults;
-
   /** Spending that ends: a loan paid off (expense-endings.ts). */
   expenseEndings?: ExpenseEnding[];
   // --- Per-year overrides ---
@@ -65,7 +64,6 @@ export type ProjectionInput = {
    * Used during years where age < retirementAge.
    */
   accumulationOverrides: AccumulationOverride[];
-
   /**
    * Decumulation overrides, sorted by year. Same sticky-forward semantics.
    * Used from `retirementYear` on.
@@ -549,6 +547,8 @@ export type ProjectionResult = RunAccountFacts & {
   /** Stated retirement need (decumulationAnnualExpenses) inflated to the first decumulation year,
    *  before any strategy adjusts it; null when the plan never retires. Checks spending against real need. */
   firstDecumulationYearStatedNeed: number | null;
+  /** The rate Guardrails anchored on when the portfolio first paid; null for other strategies. */
+  strategyAnchorRate: number | null;
   /** The first year each account part that has held money is at or below $0. */
   accountDepletions: {
     category: AccountCategory;

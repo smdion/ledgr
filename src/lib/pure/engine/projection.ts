@@ -143,6 +143,7 @@ export function calculateProjection(
     retirementDepletionAge: state.retirementDepletionAge,
     sustainableWithdrawal,
     firstDecumulationYearStatedNeed: state.firstDecumulationYearStatedNeed,
+    strategyAnchorRate: state.spendingState.capturedAnchorRate,
     accountDepletions: state.accountDepletions,
     ...(undrawn.length > 0 ? { undrawnBrokerageWithdrawals: undrawn } : {}),
     ...(uncharged.length > 0 ? { unchargedOneTimeExpenses: uncharged } : {}),
