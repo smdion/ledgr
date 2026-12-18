@@ -81,3 +81,55 @@ describe("home improvements in cost basis, none dated this year", () => {
     expect(comparison.to.homeValue).toBe(420_000);
   });
 });
+
+describe.each([
+  { valued: "an estimate of $0", purchase: "400000", estimated: "0" },
+  { valued: "no estimate and a $0 price", purchase: "0", estimated: null },
+])("a home valued at $0 ($valued) counts no home at cost basis", (home) => {
+  let ctx: Awaited<ReturnType<typeof createTestCaller>>;
+
+  beforeAll(async () => {
+    ctx = await createTestCaller();
+    ctx.db
+      .insert(schema.mortgageLoans)
+      .values({
+        name: "Home loan",
+        isActive: true,
+        principalAndInterest: "1500.00",
+        interestRate: "0.05",
+        termYears: 30,
+        originalLoanAmount: "300000",
+        firstPaymentDate: "2020-01-01",
+        propertyValuePurchase: home.purchase,
+        propertyValueEstimated: home.estimated,
+      })
+      .run();
+    ctx.db
+      .insert(schema.homeImprovementItems)
+      .values([{ year: asOfYear - 2, description: "Deck", cost: "5000" }])
+      .run();
+    const account = seedPerformanceAccount(ctx.db, {
+      accountLabel: "Retirement",
+      institution: "Example Bank",
+      accountType: "401k",
+    });
+    seedSnapshot(ctx.db, `${asOfYear}-02-01`, [
+      { performanceAccountId: account, amount: "90000" },
+    ]);
+    clearSharedBuilds();
+  });
+
+  afterAll(() => ctx.cleanup());
+
+  it("the live year-end row and the comparison both read $0", async () => {
+    const { years } = await ctx.caller.netWorth.listHistory({});
+    expect(years.find((y) => y.isCurrent)?.houseValueCostBasis).toBe(0);
+    const comparison = await ctx.caller.netWorth.computeComparison({
+      dateFrom: `${asOfYear - 1}-01-01`,
+      dateTo: `${asOfYear}-03-01`,
+      useMarketValue: false,
+    });
+    expect(comparison.from.homeValue).toBe(0);
+    expect(comparison.to.homeValue).toBe(0);
+  });
+});

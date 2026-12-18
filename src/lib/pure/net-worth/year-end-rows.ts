@@ -1,6 +1,7 @@
 import { toNumber } from "@/lib/utils/numbers";
 import { calendarYear } from "@/lib/utils/date";
 import { storedPortfolioByType } from "./year-end-columns";
+import { computeHomeImpCumulative } from "./historical";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import {
   accountTypeToPerformanceCategory,
@@ -135,19 +136,17 @@ export function homeFiguresByYear(
   nwRows: { yearEndDate: string }[],
   propTaxRows: { year: number; taxAmount: string }[],
 ) {
-  const homeImprovementsCumulativeByYear = new Map<number, number>();
-  {
-    let cumulative = 0;
-    const allYears = new Set([
-      ...homeImprovementItems.map((i) => i.year),
-      ...nwRows.map((r) => calendarYear(r.yearEndDate)),
-    ]);
-    for (const year of Array.from(allYears).sort()) {
-      const yearItems = homeImprovementItems.filter((i) => i.year <= year);
-      cumulative = yearItems.reduce((s, i) => s + toNumber(i.cost), 0);
-      homeImprovementsCumulativeByYear.set(year, cumulative);
-    }
-  }
+  const years = new Set([
+    ...homeImprovementItems.map((i) => i.year),
+    ...nwRows.map((r) => calendarYear(r.yearEndDate)),
+  ]);
+  const homeImprovementsCumulativeByYear = new Map(
+    [...years]
+      .sort((a, b) => a - b)
+      .map(
+        (y) => [y, computeHomeImpCumulative(homeImprovementItems, y)] as const,
+      ),
+  );
 
   // Build property tax lookup by year (sum across all loans for a given year)
   const propTaxByYear = new Map<number, number>();

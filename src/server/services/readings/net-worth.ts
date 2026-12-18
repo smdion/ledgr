@@ -4,14 +4,11 @@
  * before and to the latest year.
  */
 import type { z } from "zod/v4";
-import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { getActiveMortgageLoan } from "@/lib/pure/debts/mortgage-balance";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import type { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { calendarYear } from "@/lib/utils/date";
-import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import type { RequestScope } from "@/server/data/request-scope";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
@@ -24,13 +21,12 @@ export async function netWorthHistory(
   ctx: Ctx,
   input: z.infer<typeof zYearEndTargeting>,
 ) {
-  const [yearEndHistory, people, mortgageLoansAll] = await Promise.all([
+  const [yearEndHistory, people] = await Promise.all([
     buildYearEndHistory(ctx.db, ctx.scope.asOf, {
       budgetProfileId: input?.budgetProfileId,
       budgetColumn: input?.budgetColumn,
     }),
     getAllPeople(ctx.db),
-    ctx.db.select().from(schema.mortgageLoans),
   ]);
 
   const primaryPerson = getPrimaryPerson(people);
@@ -38,31 +34,21 @@ export async function netWorthHistory(
     ? calendarYear(primaryPerson.dateOfBirth)
     : null;
 
-  // Purchase price for cost basis: use earliest mortgage (or active) as the property
-  const activeMortgageForHistory = getActiveMortgageLoan(mortgageLoansAll);
-  const purchasePrice = activeMortgageForHistory
-    ? toNumber(activeMortgageForHistory.propertyValuePurchase)
-    : 0;
-
-  // Derive cost-basis and totals from shared year-end rows
+  // Totals from the shared year-end rows, which carry the cost-basis figures
   const history = yearEndHistory.map((row) => {
     const totalLiabilities = row.mortgageBalance + row.otherLiabilities;
     const totalAssets =
       row.portfolioTotal + row.cash + row.houseValue + row.otherAssets;
-    const houseValueCostBasis =
-      row.houseValue > 0 ? purchasePrice + row.homeImprovements : 0;
-    const totalAssetsCB =
-      row.portfolioTotal + row.cash + houseValueCostBasis + row.otherAssets;
 
     return {
       year: row.year,
       netWorth: row.netWorth,
-      netWorthCostBasis: totalAssetsCB - totalLiabilities,
+      netWorthCostBasis: row.netWorthCostBasis,
       portfolioTotal: row.portfolioTotal,
       portfolioByType: row.portfolioByType,
       cash: row.cash,
       houseValue: row.houseValue,
-      houseValueCostBasis,
+      houseValueCostBasis: row.houseValueCostBasis,
       mortgageBalance: row.mortgageBalance,
       otherAssets: row.otherAssets,
       otherLiabilities: row.otherLiabilities,

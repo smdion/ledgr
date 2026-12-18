@@ -20,10 +20,8 @@ import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
-import {
-  computeMortgageBalance,
-  getActiveMortgageLoan,
-} from "@/lib/pure/debts/mortgage-balance";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   checksPaidYtd,
   periodsBeforeStart,
@@ -277,12 +275,7 @@ async function computeYearEndHistory(
       asOfDate,
     );
 
-    const activeLoan = getActiveMortgageLoan(mortgageLoans);
-    const houseValue = activeLoan
-      ? toNumber(
-          activeLoan.propertyValueEstimated ?? activeLoan.propertyValuePurchase,
-        )
-      : 0;
+    const houseValue = homeMarketValue(mortgageLoans);
 
     // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
     const countedJobs = mergeSalaryProfileJobFields(

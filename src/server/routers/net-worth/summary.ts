@@ -5,13 +5,12 @@ import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import {
   computeMortgageBalance,
-  getActiveMortgageLoan,
   leftOutMortgageNotes,
 } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
-import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
@@ -138,13 +137,7 @@ export const summaryProcedures = {
 
       // Home value at market (estimated); its cost basis is the year-end row's
       const asOfDate = ctx.scope.asOf;
-      const activeMortgage = getActiveMortgageLoan(mortgageLoans);
-      const homeValueEstimated = activeMortgage
-        ? toNumber(
-            activeMortgage.propertyValueEstimated ??
-              activeMortgage.propertyValuePurchase,
-          )
-        : 0;
+      const homeValueEstimated = homeMarketValue(mortgageLoans);
       const mortgageBalance = computeMortgageBalance(
         mortgageLoans,
         extraPayments,
@@ -209,7 +202,7 @@ export const summaryProcedures = {
         portfolioByTaxLocation: currentRow?.portfolioByTaxLocation ?? null,
         portfolioAccounts: portfolioAccountDetails,
         people: people.map((p) => ({ id: p.id, name: p.name })),
-        hasHouse: !!activeMortgage,
+        hasHouse: mortgageLoans.length > 0,
         homeValueEstimated,
         mortgageBalance,
         cash,

@@ -19,6 +19,7 @@ import {
   computeMortgageBalance,
   getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { getActiveBudgetApi } from "@/lib/budget-api";
@@ -100,11 +101,7 @@ export async function computeAssetSummary(
   );
 
   const activeLoan = getActiveMortgageLoan(mortgageLoans);
-  const houseValue = activeLoan
-    ? toNumber(
-        activeLoan.propertyValueEstimated ?? activeLoan.propertyValuePurchase,
-      )
-    : 0;
+  const houseValue = homeMarketValue(mortgageLoans);
   const mortgageBalance = computeMortgageBalance(
     mortgageLoans,
     mortgageExtras,

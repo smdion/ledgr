@@ -3,12 +3,13 @@ import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { safeDivide } from "@/lib/utils/math";
-import {
-  computeMortgageBalance,
-  getActiveMortgageLoan,
-} from "@/lib/pure/debts/mortgage-balance";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
+import {
+  homeMarketValue,
+  homeValueAtCostBasis,
+} from "@/lib/pure/net-worth/home-value";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { portfolioByTaxTypeFrom } from "@/lib/pure/net-worth/tax-location";
@@ -49,20 +50,14 @@ export const comparisonProcedures = {
           ctx.db.select().from(schema.homeImprovementItems),
         ]);
 
-      const homeValue = (() => {
-        const activeMortgage = getActiveMortgageLoan(mortgageLoans);
-        if (!activeMortgage) return 0;
-        if (useMarketValue) {
-          return toNumber(
-            activeMortgage.propertyValueEstimated ??
-              activeMortgage.propertyValuePurchase,
+      const marketValue = homeMarketValue(mortgageLoans);
+      const homeValue = useMarketValue
+        ? marketValue
+        : homeValueAtCostBasis(
+            mortgageLoans,
+            marketValue,
+            computeHomeImpCumulative(items, asOfDate.getFullYear()),
           );
-        }
-        return (
-          toNumber(activeMortgage.propertyValuePurchase) +
-          computeHomeImpCumulative(items, asOfDate.getFullYear())
-        );
-      })();
       // Resolved once, threaded into getEffectiveCash/
       // getEffectiveCreditCardDebt, and run alongside otherAssets.
       const { asOf } = ctx.scope;

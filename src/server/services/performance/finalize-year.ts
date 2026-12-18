@@ -3,10 +3,8 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
 import { asc, desc, eq, gte, lt, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import {
-  computeMortgageBalance,
-  getActiveMortgageLoan,
-} from "@/lib/pure/debts/mortgage-balance";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { loadReadableSalaryProfile } from "@/server/services/profiles/salary-profile-notes";
@@ -286,12 +284,7 @@ export async function finalizePerformanceYear(
       ctx.scope.asOf,
     );
 
-    const activeLoan = getActiveMortgageLoan(mortgageLoans);
-    const houseValue = activeLoan
-      ? toNumber(
-          activeLoan.propertyValueEstimated ?? activeLoan.propertyValuePurchase,
-        )
-      : 0;
+    const houseValue = homeMarketValue(mortgageLoans);
 
     // Gross income for the year from Historical, falling back (current year only) to the
     // active Salary Profile, so finalizing never writes a false $0.

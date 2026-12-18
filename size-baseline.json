@@ -335,8 +335,8 @@
     "src/lib/pure/investments/returns.ts": 317,
     "src/lib/pure/investments/year-close.ts": 93,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
-    "src/lib/pure/net-worth/year-end-metrics.ts": 101,
-    "src/lib/pure/net-worth/year-end-rows.ts": 519,
+    "src/lib/pure/net-worth/year-end-metrics.ts": 97,
+    "src/lib/pure/net-worth/year-end-rows.ts": 518,
     "src/lib/pure/paycheck/bonus.ts": 173,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
@@ -369,13 +369,13 @@
     "src/server/routers/contribution-profiles.ts": 384,
     "src/server/routers/demo.ts": 65,
     "src/server/routers/milestones.ts": 50,
-    "src/server/routers/net-worth/comparison.ts": 240,
+    "src/server/routers/net-worth/comparison.ts": 235,
     "src/server/routers/net-worth/index.ts": 19,
     "src/server/routers/net-worth/portfolio-snapshot-input.ts": 27,
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshot-totals.ts": 76,
     "src/server/routers/net-worth/snapshots.ts": 241,
-    "src/server/routers/net-worth/summary.ts": 235,
+    "src/server/routers/net-worth/summary.ts": 228,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
@@ -414,12 +414,12 @@
     "src/server/services/investments/sec-facts.ts": 576,
     "src/server/services/net-worth/other-assets.ts": 88,
     "src/server/services/net-worth/snapshot-write.ts": 282,
-    "src/server/services/net-worth/year-assets.ts": 214,
-    "src/server/services/net-worth/year-end-history.ts": 516,
+    "src/server/services/net-worth/year-assets.ts": 211,
+    "src/server/services/net-worth/year-end-history.ts": 509,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 247,
     "src/server/services/paycheck/summary.ts": 305,
-    "src/server/services/performance/finalize-year.ts": 382,
+    "src/server/services/performance/finalize-year.ts": 375,
     "src/server/services/performance/summary.ts": 155,
     "src/server/services/profiles/first-retirement-profile.ts": 77,
     "src/server/services/profiles/retirement-year.ts": 48,
@@ -979,13 +979,13 @@
       "validateTaxDataFile": 156
     },
     "src/server/routers/net-worth/comparison.ts": {
-      "comparisonProcedures.computeComparison.query()": 208
+      "comparisonProcedures.computeComparison.query()": 202
     },
     "src/server/routers/net-worth/snapshots.ts": {
       "snapshotProcedures.listSnapshots.query()": 213
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 207
+      "summaryProcedures.computeSummary.query()": 201
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214
@@ -1007,7 +1007,7 @@
       "createPortfolioSnapshot": 260
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 426
+      "computeYearEndHistory": 421
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 188
@@ -1017,8 +1017,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 334,
-      "finalizePerformanceYear.transaction()": 326
+      "finalizePerformanceYear": 329,
+      "finalizePerformanceYear.transaction()": 321
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 198

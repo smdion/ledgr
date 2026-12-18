@@ -1,7 +1,6 @@
-import { toNumber } from "@/lib/utils/numbers";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
-import { getActiveMortgageLoan } from "@/lib/pure/debts/mortgage-balance";
+import { homeValueAtCostBasis } from "./home-value";
 import { calculateNetWorth, wealthFormulaIncome } from "./net-worth";
 import type { NetWorthInput } from "./net-worth.types";
 import type { YearEndRow } from "./year-end-rows";
@@ -17,12 +16,6 @@ export function yearEndWealthMetrics(
 ) {
   const setting = parseAppSettings(settings);
   const useSalaryAverage = setting("use_salary_average_3_year", 0) === 1;
-
-  // Purchase price for cost basis
-  const activeMortgageForCostBasis = getActiveMortgageLoan(mortgageLoans);
-  const purchasePrice = activeMortgageForCostBasis
-    ? toNumber(activeMortgageForCostBasis.propertyValuePurchase)
-    : 0;
 
   // Sort by year for cumulative lifetime earnings
   history.sort((a, b) => a.year - b.year);
@@ -53,8 +46,11 @@ export function yearEndWealthMetrics(
     cumulativeEarnings += yearIncome;
 
     // Cost basis net worth
-    const houseValueCostBasis =
-      row.houseValue > 0 ? purchasePrice + row.homeImprovements : 0;
+    const houseValueCostBasis = homeValueAtCostBasis(
+      mortgageLoans,
+      row.houseValue,
+      row.homeImprovements,
+    );
     const netWorthCostBasis =
       row.portfolioTotal +
       row.cash +

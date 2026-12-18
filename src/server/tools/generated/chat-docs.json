@@ -2273,7 +2273,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Today's cost basis counts every item dated in or before the as-of year, so an item dated after it is left out."
+        "gaps": "Today's cost basis counts every item dated in or before the as-of year, so an item dated after it is left out. A home whose market value is $0 has a cost basis of $0. every past row takes the current loan's purchase price, so a household's earlier home reads at the wrong price."
       },
       {
         "id": "HH-24",
