@@ -24,7 +24,8 @@ type Props = {
   effectiveCurrentProfileId: number;
   setRelocCurrentProfileId: (id: number) => void;
   relocCurrentCol: number;
-  setRelocCurrentCol: (col: number) => void;
+  /** Null: not picked, so the arm's default column applies. */
+  setRelocCurrentCol: (col: number | null) => void;
   relocCurrentOverride: string;
   setRelocCurrentOverride: (value: string) => void;
 
@@ -32,7 +33,7 @@ type Props = {
   effectiveTargetProfileId: number;
   setRelocTargetProfileId: (id: number) => void;
   relocTargetCol: number;
-  setRelocTargetCol: (col: number) => void;
+  setRelocTargetCol: (col: number | null) => void;
   relocTargetOverride: string;
   setRelocTargetOverride: (value: string) => void;
 
@@ -105,7 +106,7 @@ export function RelocationBudgetSelectors({
               value={effectiveCurrentProfileId}
               onChange={(e) => {
                 setRelocCurrentProfileId(Number(e.target.value));
-                setRelocCurrentCol(0);
+                setRelocCurrentCol(null);
               }}
             >
               {budgetInfo.currentProfiles.map((p) => (
@@ -182,7 +183,7 @@ export function RelocationBudgetSelectors({
               value={effectiveTargetProfileId}
               onChange={(e) => {
                 setRelocTargetProfileId(Number(e.target.value));
-                setRelocTargetCol(0);
+                setRelocTargetCol(null);
               }}
             >
               {budgetInfo.relocationProfiles.map((p) => (

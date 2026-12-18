@@ -41,13 +41,12 @@ import {
 } from "@/lib/constants";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useCurrentArmColumn } from "./use-current-arm-column";
+import { useRelocationArmColumn } from "./use-relocation-arm-column";
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 
 export function ToolsContent() {
   const user = useUser();
-
-  // Relocation analysis state
   const [relocCurrentProfileId, setRelocCurrentProfileId] = useState<
     number | null
   >(null);
@@ -55,7 +54,7 @@ export function ToolsContent() {
   const [relocTargetProfileId, setRelocTargetProfileId] = useState<
     number | null
   >(null);
-  const [relocTargetCol, setRelocTargetCol] = useState(1);
+  const [relocTargetCol, setRelocTargetCol] = useState<number | null>(null);
   const [relocCurrentOverride, setRelocCurrentOverride] = useState<string>("");
   const [relocTargetOverride, setRelocTargetOverride] = useState<string>("");
   const [relocYearAdjustments, setRelocYearAdjustments] = useState<
@@ -72,8 +71,6 @@ export function ToolsContent() {
     budgetColumn: "0",
     notes: "",
   });
-
-  // Large purchases state
   const [relocLargePurchases, setRelocLargePurchases] = useState<
     LargePurchaseRow[]
   >([]);
@@ -102,8 +99,6 @@ export function ToolsContent() {
   // User-controlled move year (null = show comparison table + earliest viable hint)
   const [relocMoveYear, setRelocMoveYear] = useState<number | null>(null);
   const [relocMoveYearInput, setRelocMoveYearInput] = useState<string>("");
-
-  // Scenario persistence state
   const [selectedScenarioId, setSelectedScenarioId] = useState<number | null>(
     null,
   );
@@ -137,6 +132,11 @@ export function ToolsContent() {
   const currentArmColumn = useCurrentArmColumn(
     relocProfiles.find((p) => p.id === effectiveCurrentProfileId),
     relocCurrentCol,
+  );
+  const relocationArmColumn = useRelocationArmColumn(
+    relocProfiles.find((p) => p.id === effectiveTargetProfileId),
+    relocProfiles,
+    relocTargetCol,
   );
 
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -178,12 +178,13 @@ export function ToolsContent() {
     [peopleLookup],
   );
 
-  // What the queries and a save send; null until the profiles and the current column are known.
+  // What the queries and a save send; null until the profiles and both columns are known.
   const relocInput = useMemo(
     () =>
       effectiveCurrentProfileId === undefined ||
       effectiveTargetProfileId === undefined ||
-      currentArmColumn === null
+      currentArmColumn === null ||
+      relocationArmColumn === null
         ? null
         : {
             currentProfileId: effectiveCurrentProfileId,
@@ -192,7 +193,7 @@ export function ToolsContent() {
               ? parseFloat(relocCurrentOverride)
               : null,
             relocationProfileId: effectiveTargetProfileId,
-            relocationBudgetColumn: relocTargetCol,
+            relocationBudgetColumn: relocationArmColumn,
             relocationExpenseOverride: relocTargetOverride
               ? parseFloat(relocTargetOverride)
               : null,
@@ -209,7 +210,7 @@ export function ToolsContent() {
       currentArmColumn,
       relocCurrentOverride,
       effectiveTargetProfileId,
-      relocTargetCol,
+      relocationArmColumn,
       relocTargetOverride,
       relocYearAdjustments,
       relocLargePurchases,
@@ -329,7 +330,6 @@ export function ToolsContent() {
         subtitle="Financial analysis and decision-making tools."
       />
 
-      {/* Relocation Decision Tool */}
       <Card
         title={
           <>
@@ -369,7 +369,7 @@ export function ToolsContent() {
               setRelocCurrentOverride={setRelocCurrentOverride}
               effectiveTargetProfileId={relocInput.relocationProfileId}
               setRelocTargetProfileId={setRelocTargetProfileId}
-              relocTargetCol={relocTargetCol}
+              relocTargetCol={relocInput.relocationBudgetColumn}
               setRelocTargetCol={setRelocTargetCol}
               relocTargetOverride={relocTargetOverride}
               setRelocTargetOverride={setRelocTargetOverride}
