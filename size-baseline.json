@@ -1007,7 +1007,7 @@
       "createPortfolioSnapshot": 260
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 413
+      "computeYearEndHistory": 412
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 188
@@ -1017,8 +1017,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 329,
-      "finalizePerformanceYear.transaction()": 321
+      "finalizePerformanceYear": 327,
+      "finalizePerformanceYear.transaction()": 316
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 198

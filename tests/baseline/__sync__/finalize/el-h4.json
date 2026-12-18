@@ -246,8 +246,8 @@
      "taxDeferredTotal": "0",
      "portfolioTotal": "1440000",
      "propertyTaxes": null,
-     "fiTarget": null,
-     "fiSpending": null,
+     "fiTarget": "1500000",
+     "fiSpending": "todays_budget",
      "portfolioByTaxLocation": {
       "retirement": {
        "afterTax": 1000000,

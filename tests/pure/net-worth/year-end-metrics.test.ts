@@ -62,6 +62,7 @@ function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
     aawScoreCostBasis: 0,
     fiProgress: 0,
     fiTarget: 0,
+    fiTargetNotRecorded: false,
     netWorthMarket: 0,
     netWorthCostBasis: 0,
     houseValueCostBasis: 0,

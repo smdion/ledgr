@@ -108,8 +108,11 @@ export type YearEndRow = {
   aawScoreCostBasis: number;
   /** (portfolioTotal + cash) / fiTarget; null with no target. */
   fiProgress: number | null;
-  /** computeFiTarget's; null when Social Security covers the Retirement budget. */
+  /** computeFiTarget's; null when Social Security covers the Retirement budget.
+   *  A finalized year reads the target it recorded (applyRecordedFiTargets). */
   fiTarget: number | null;
+  /** A finalized year with no recorded target: fiTarget is today's. */
+  fiTargetNotRecorded: boolean;
   /** Market-value net worth (home at estimated value). */
   netWorthMarket: number;
   /** Cost-basis net worth (home at purchase + improvements). */
@@ -223,9 +226,7 @@ export function yearEndPerformance(
     perfByAccountByYear.set(year, accounts);
   }
 
-  // Build performance breakdown by display category per year (for spreadsheet view).
-  // Uses annualPerformance for finalized non-Portfolio categories, falls back to
-  // aggregating accountPerformance rows by accountTypeToPerformanceCategory().
+  // Each year's display categories: finalized annual rows, else account rows summed.
   const perfByCategoryByYear = new Map<
     number,
     Record<string, CategoryPerformance>
@@ -315,8 +316,7 @@ export function yearEndPerformanceSummary(
     perfByParentCategoryByYear.set(year, yearMap);
   }
 
-  // Build annual_performance summary by year — prefer finalized "Portfolio" category,
-  // fall back to computing from account_performance data (same as performance page getSummary)
+  // Each year's summary: the finalized Portfolio row, else the account rows'.
   type PerfSummary = {
     beginningBalance: number;
     contributions: number;
@@ -446,8 +446,7 @@ export function storedYearEndRows({
     const cash = toNumber(r.cash);
     const houseValue = toNumber(r.houseValue);
     const otherAssets = toNumber(r.otherAssets);
-    // Mortgage balance: derived from loan amortization when loan data covers this year,
-    // falls back to manual netWorthAnnual.mortgageBalance for years predating loan data
+    // The loan's amortization where it covers the year, else the stored balance.
     const mortgageBalance =
       mortgageBalanceByYear.get(year) ?? toNumber(r.mortgageBalance);
     const otherLiabilities = toNumber(r.otherLiabilities);
@@ -503,6 +502,7 @@ export function storedYearEndRows({
       aawScoreCostBasis: 0,
       fiProgress: null,
       fiTarget: null,
+      fiTargetNotRecorded: false,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten by yearEndWealthMetrics
       houseValueCostBasis: 0, // overwritten by yearEndWealthMetrics

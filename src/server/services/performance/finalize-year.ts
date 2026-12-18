@@ -43,6 +43,8 @@ import {
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
+import { fiRecordOf } from "@/lib/pure/net-worth/recorded-fi-target";
 
 export async function finalizePerformanceYear(
   ctx: { db: Db; scope: RequestScope },
@@ -50,6 +52,9 @@ export async function finalizePerformanceYear(
 ) {
   const { year, overrides } = input;
   const nextYear = year + 1;
+  // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
+  const settings = await ctx.db.select().from(schema.appSettings);
+  const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf, settings));
 
   return await ctx.db.transaction(async (tx) => {
     // Guard: reject if year is already finalized, under both years' locks.
@@ -72,7 +77,6 @@ export async function finalizePerformanceYear(
       .from(schema.accountPerformance)
       .where(eq(schema.accountPerformance.year, year));
 
-    // Guard: reject if no account data exists for this year
     if (finalizedAccounts.length === 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -88,7 +92,6 @@ export async function finalizePerformanceYear(
     const latestPrev = latestByCategory(prevAnnualRows);
     const overrideMap = new Map(overrides?.map((o) => [o.category, o]));
 
-    // Load performance_accounts for accountType-based grouping
     const allPerfAccounts = await tx.select().from(schema.performanceAccounts);
     const finalizeLookups = buildPerfAccountLookups(allPerfAccounts);
 
@@ -156,7 +159,6 @@ export async function finalizePerformanceYear(
 
     {
       // 5. Create next-year account_performance rows for active accounts that don't already exist
-      // (allPerfAccounts already loaded above for finalizeLookups)
       const activeMasterIds = new Set(
         allPerfAccounts.filter((m) => m.isActive).map((m) => m.id),
       );
@@ -165,7 +167,6 @@ export async function finalizePerformanceYear(
         activeMasterIds,
       );
 
-      // Build a Set of existing next-year account keys to skip duplicates
       const existingKeys = buildAccountKeys(existingNext);
       const missingAccounts = activeAccounts.filter(
         (a) =>
@@ -226,11 +227,9 @@ export async function finalizePerformanceYear(
 
     // 7. Create or update net_worth_annual row for the finalized year
     // Portfolio data comes from finalized account_performance; non-portfolio from app state
-    // (allPerfAccounts already loaded above)
 
     const portfolioTotal = computePortfolioTotal(finalizedAccounts);
 
-    // Non-portfolio data from app state + item tables
     const [
       allSettings,
       mortgageLoans,
@@ -358,12 +357,13 @@ export async function finalizePerformanceYear(
       // Update existing row — preserve manual fields (AGI, taxes, etc.), update auto fields
       await tx
         .update(schema.netWorthAnnual)
-        .set({ ...nwValues, portfolioByTaxLocation })
+        .set({ ...nwValues, ...fi, portfolioByTaxLocation })
         .where(eq(schema.netWorthAnnual.id, existingRow.id));
     } else {
       // Create new row — manual fields start as null/zero
       await tx.insert(schema.netWorthAnnual).values({
         ...nwValues,
+        ...fi,
         combinedAgi: "0",
         portfolioByTaxLocation,
       });

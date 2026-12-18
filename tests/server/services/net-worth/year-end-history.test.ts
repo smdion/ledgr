@@ -1,8 +1,12 @@
 import "../../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import {
+  buildYearEnd,
+  buildYearEndHistory,
+} from "@/server/services/net-worth/year-end-history";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import { seedJob, seedPerson, seedSnapshot } from "../../../routers/setup";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 
@@ -539,6 +543,88 @@ describe("buildYearEndHistory", () => {
     // Check ordering of historical rows
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i]!.year).toBeGreaterThanOrEqual(rows[i - 1]!.year);
+    }
+  });
+});
+
+describe("buildYearEndHistory: a finalized year's recorded FI target", () => {
+  it("reads the recorded pair; with none, or half of one, shows today's target, marked not recorded", async () => {
+    clearSharedBuilds();
+    const ctx = await createTestDb();
+    try {
+      const year = (
+        y: number,
+        fiTarget: string | null,
+        fiSpending: FiSpendingMode | null,
+      ) => ({
+        yearEndDate: `${y}-12-31`,
+        portfolioTotal: "90000",
+        cash: "10000",
+        fiTarget,
+        fiSpending,
+        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      });
+      ctx.db
+        .insert(ctx.schema.netWorthAnnual)
+        .values([
+          year(2020, null, "retirement_budget"),
+          year(2021, "400000.00", "todays_budget"),
+          year(2022, null, null),
+          year(2023, "300000.00", null),
+          year(2024, null, "todays_budget"),
+        ])
+        .run();
+      const { rows, fi } = await buildYearEnd(ctx.rawDb, AS_OF);
+      const at = (y: number) => rows.find((r) => r.year === y)!;
+
+      expect(at(2021)).toMatchObject({
+        fiTarget: 400000,
+        fiProgress: 0.25,
+        fiTargetNotRecorded: false,
+      });
+      // Social Security covered 2020's Retirement budget: no target, recorded.
+      expect(at(2020)).toMatchObject({
+        fiTarget: null,
+        fiProgress: null,
+        fiTargetNotRecorded: false,
+      });
+      // Today's target: the build's own, which no recorded pair overwrites.
+      for (const y of [2022, 2023, 2024])
+        expect(at(y)).toMatchObject({
+          fiTarget: fi.fiTarget,
+          fiProgress: fi.fiTarget === null ? null : expect.any(Number),
+          fiTargetNotRecorded: true,
+        });
+    } finally {
+      ctx.cleanup();
+      clearSharedBuilds();
+    }
+  });
+
+  it("the as-of year shows today's target even once finalized", async () => {
+    clearSharedBuilds();
+    const ctx = await createTestDb();
+    try {
+      const values = (y: number) => ({
+        yearEndDate: `${y}-12-31`,
+        portfolioTotal: "90000",
+        cash: "10000",
+        fiTarget: "1.00",
+        fiSpending: "todays_budget" as const,
+        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      });
+      ctx.db
+        .insert(ctx.schema.netWorthAnnual)
+        .values([values(2025), values(AS_OF.getFullYear())])
+        .run();
+      const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);
+      const asOfRow = rows.find((r) => r.year === AS_OF.getFullYear())!;
+      expect(rows.find((r) => r.year === 2025)!.fiTarget).toBe(1);
+      expect(asOfRow.fiTarget).not.toBe(1);
+      expect(asOfRow.fiTargetNotRecorded).toBe(false);
+    } finally {
+      ctx.cleanup();
+      clearSharedBuilds();
     }
   });
 });

@@ -54,6 +54,7 @@ import {
   type YearEndRow,
 } from "@/lib/pure/net-worth/year-end-rows";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
+import { applyRecordedFiTargets } from "@/lib/pure/net-worth/recorded-fi-target";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import { activeProfileIdFrom } from "@/server/data/active-profile";
 
@@ -198,9 +199,7 @@ async function computeYearEndHistory(
     return sums;
   }
 
-  // Performance portfolio breakdown by year from account_performance ending
-  // balances, grouped by accountType, for every year with account data
-  // (finalized or not).
+  // Each year's account ending balances by account type, finalized or not.
   const {
     perfPortfolioByYear,
     allPerfAccountYears,
@@ -430,9 +429,8 @@ async function computeYearEndHistory(
           }
           return catMap;
         }
-        // Final fallback: derive ending balances from snapshot portfolioByType
-        // (no contribution/gain data available — only balances, so no way to
-        // compute employerMatchDiscount here)
+        // Else the snapshot's balances by type: no contribution or gain data, so
+        // no employerMatchDiscount either.
         const catMap: Record<string, CategoryPerformance> = {};
         for (const [accountType, amount] of Object.entries(portfolioByType)) {
           const category = accountTypeToPerformanceCategory(accountType);
@@ -490,6 +488,7 @@ async function computeYearEndHistory(
       aawScoreCostBasis: 0,
       fiProgress: null,
       fiTarget: null,
+      fiTargetNotRecorded: false,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten in final pass
       houseValueCostBasis: 0, // overwritten in final pass
@@ -503,5 +502,6 @@ async function computeYearEndHistory(
   }
 
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
+  applyRecordedFiTargets(history, nwRows, asOfDate.getFullYear());
   return { rows: history, fi: fiFigures(fiBasis) };
 }

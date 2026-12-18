@@ -121,3 +121,9 @@ export function relocationFiTargets(
     ),
   };
 }
+
+/** FI progress: investable assets (portfolio and cash, not home equity) over
+ *  the target; none with no target. */
+export function fiProgressAgainst(target: number | null, investable: number) {
+  return target === null ? null : safeDivide(investable, target);
+}

@@ -25,12 +25,14 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { netWorthRouter } from "@/server/routers/net-worth";
 import { projectionRouter } from "@/server/routers/projection";
+import { performanceRouter } from "@/server/routers/performance";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 
 const createTestCaller = createTestCallerFor({
   netWorth: netWorthRouter,
   projection: projectionRouter,
+  performance: performanceRouter,
 });
 
 type TestDb = BetterSQLite3Database<typeof schema>;
@@ -83,7 +85,7 @@ function seed(
   db.insert(schema.returnRateTable)
     .values({ age: 30, rateOfReturn: "0.07" })
     .run();
-  return { budgetProfileId: profileId, retirementProfileId };
+  return { budgetProfileId: profileId, retirementProfileId, personId };
 }
 
 async function readFiTargets(opts: Parameters<typeof seed>[1]) {
@@ -247,4 +249,64 @@ describe("Net Worth's summary names the spending its FI target covers, never its
       expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET_LESS_SS, 2);
     },
   );
+});
+
+/** The FI target pair finalizing 2024 records, after `change`, in the given mode. */
+async function finalizedPair(
+  mode: FiSpendingMode,
+  change: (db: TestDb) => void = () => {},
+) {
+  const { caller, db, cleanup } = await createTestCaller(adminSession);
+  try {
+    const { personId } = seed(db, { mode, ssMonthly: "1000" });
+    const [account] = db.select().from(schema.performanceAccounts).all();
+    assert(account);
+    db.insert(schema.accountPerformance)
+      .values({
+        year: 2024,
+        performanceAccountId: account.id,
+        institution: "Example Bank",
+        accountLabel: "401k",
+        beginningBalance: "1000",
+        totalContributions: "0",
+        yearlyGainLoss: "0",
+        endingBalance: "1000",
+        employerContributions: "0",
+        fees: "0",
+        distributions: "0",
+        isActive: true,
+        parentCategory: "Retirement",
+      })
+      .run();
+    db.insert(schema.historicalSalaries)
+      .values({ personId, year: 2024, salary: "90000" })
+      .run();
+    change(db);
+    await caller.performance.finalizeYear({ year: 2024 });
+    const row = db
+      .select()
+      .from(schema.netWorthAnnual)
+      .all()
+      .find((r) => r.yearEndDate === "2024-12-31");
+    return [Number(row?.fiTarget), row?.fiSpending];
+  } finally {
+    cleanup();
+  }
+}
+
+describe("finalize records the FI target Net Worth shows, in the profile's FI target spending", () => {
+  it("Retirement budget: records its target and the mode", async () => {
+    expect(await finalizedPair("retirement_budget")).toEqual([
+      (60000 - 12000) / 0.04,
+      "retirement_budget",
+    ]);
+  });
+
+  it("Retirement budget with no projection to read it: records Today's Budget's target and mode", async () => {
+    expect(
+      await finalizedPair("retirement_budget", (db) => {
+        db.delete(schema.retirementSettings).run();
+      }),
+    ).toEqual([TODAYS_BUDGET / 0.04, "todays_budget"]);
+  });
 });

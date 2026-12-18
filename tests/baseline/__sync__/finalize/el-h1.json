@@ -378,8 +378,8 @@
      "taxDeferredTotal": "0",
      "portfolioTotal": "999000",
      "propertyTaxes": null,
-     "fiTarget": null,
-     "fiSpending": null,
+     "fiTarget": "1749999",
+     "fiSpending": "todays_budget",
      "portfolioByTaxLocation": {
       "retirement": {
        "preTax": 900000,
@@ -774,8 +774,8 @@
      "taxDeferredTotal": "0",
      "portfolioTotal": "999000",
      "propertyTaxes": null,
-     "fiTarget": null,
-     "fiSpending": null,
+     "fiTarget": "1749999",
+     "fiSpending": "todays_budget",
      "portfolioByTaxLocation": {
       "retirement": {
        "preTax": 900000,

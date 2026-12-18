@@ -6,7 +6,7 @@
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
 import { safeDivide } from "../../utils/math";
 import { toNumber } from "../../utils/numbers";
-import { computeFiTarget } from "./fi-target";
+import { computeFiTarget, fiProgressAgainst } from "./fi-target";
 import {
   DEFAULT_WITHDRAWAL_RATE,
   WEALTH_FORMULA_AGE_CUTOFF,
@@ -100,10 +100,8 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     safeDivide(netWorthCostBasis, expectedNetWorth),
   );
 
-  // FI Progress uses portfolio (investable assets, not home equity)
   const fiTarget = computeFiTarget(annualExpenses, fiSpending, fiRate);
-  const fiProgress =
-    fiTarget === null ? null : safeDivide(portfolioTotal + cash, fiTarget);
+  const fiProgress = fiProgressAgainst(fiTarget, portfolioTotal + cash);
 
   return {
     netWorthMarket,
