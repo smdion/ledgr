@@ -3,7 +3,11 @@
 import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { FI_TARGET_LABELS, wealthScoreTier } from "@/lib/config/display-labels";
+import {
+  FI_TARGET_LABELS,
+  FI_TARGET_RULE,
+  wealthScoreTier,
+} from "@/lib/config/display-labels";
 
 export function MetricsRow({
   wealthScore,
@@ -63,7 +67,9 @@ export function MetricsRow({
         title={
           <>
             FI Progress{" "}
-            <HelpTip text="How close you are to financial independence. FI target = annual expenses / FI rate (the active Retirement Profile's, set on the Budget page's Retirement tab)." />
+            <HelpTip
+              text={`How close you are to financial independence. ${FI_TARGET_RULE} Both are the active Retirement Profile's, set on the Budget page's Retirement tab.`}
+            />
           </>
         }
       >

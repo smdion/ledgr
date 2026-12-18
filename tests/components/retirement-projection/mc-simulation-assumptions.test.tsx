@@ -17,6 +17,7 @@ import { SimulationAssumptions } from "@/components/retirement-projection/simula
 import { InflationRiskRow } from "@/components/retirement-projection/simulation/mc-scenario-inputs";
 import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
 import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
+import { ANCHOR_RATE_TIP } from "@/lib/config/display-labels/withdrawal";
 import type { SimulationInputs } from "@/components/retirement-projection/simulation/mc-simulation-types";
 
 // HelpTip needs a Radix TooltipProvider ancestor this component doesn't
@@ -108,6 +109,28 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
     );
     expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
+  });
+});
+
+describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
+  it("shows the runs' anchor range as the Anchor rate, in place of the setting", () => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({
+          withdrawalStrategy: "guyton_klinger",
+          gkAnchorRange: { p25: 0.035, p75: 0.045 },
+        })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(screen.getByText("Anchor rate")).toBeInTheDocument();
+    expect(screen.getByText("3.5% – 4.5%")).toBeInTheDocument();
+    expect(
+      screen.getByTitle((title) => title.startsWith(ANCHOR_RATE_TIP)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Initial Withdrawal Rate")).toBeNull();
   });
 });
 

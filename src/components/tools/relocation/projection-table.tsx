@@ -8,6 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
 import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { FI_TARGET_RULE } from "@/lib/config/display-labels";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type {
   EngineProjectionRow,
@@ -345,7 +346,7 @@ function Legend({ isBlended }: { isBlended: boolean }) {
             <span>Portfolio meets current expense target</span>
             <HelpTip
               lines={[
-                "First year the portfolio balance meets or exceeds annual expenses ÷ withdrawal rate (inflated each year).",
+                `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
                 "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
               ]}
             />
@@ -365,9 +366,7 @@ function Legend({ isBlended }: { isBlended: boolean }) {
       )}
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-cyan-200 dark:bg-cyan-800/60" />
-        <span className="font-medium text-cyan-600">
-          {isBlended ? "MOVE" : "MOVE"}
-        </span>
+        <span className="font-medium text-cyan-600">MOVE</span>
         <span>
           {isBlended
             ? "Year the path switches to the relocation budget"

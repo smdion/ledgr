@@ -646,7 +646,7 @@ export function HelpContent() {
           </li>
           <li>
             <strong>Financial Independence card</strong> &mdash; Tracks progress
-            toward your FI number.
+            toward your FI target.
           </li>
         </ul>
         <p>
@@ -757,8 +757,8 @@ export function HelpContent() {
             possible portfolio trajectories (best case, median, worst case).
           </li>
           <li>
-            <strong>Withdrawal comparison</strong> &mdash; Compare different
-            withdrawal rates side-by-side to find the right balance.
+            <strong>Withdrawal comparison</strong> &mdash; Compare the
+            withdrawal strategies side-by-side to find the right balance.
           </li>
           <li>
             <strong>Expense changes by year</strong> &mdash; Adjust expected

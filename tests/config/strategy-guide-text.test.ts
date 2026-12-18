@@ -49,7 +49,7 @@ describe("strategyGuideText", () => {
     ["constant_percentage", "Each year, withdraw 5% of whatever"],
     ["constant_percentage", "A nominal floor at 90% of your initial"],
     ["endowment", "Withdraw 5% of the 10-year rolling average"],
-    ["guyton_klinger", "The Upper Guardrail is 80% of the initial rate"],
+    ["guyton_klinger", "The Upper Guardrail is 80% of the anchor rate"],
     ["guyton_klinger", "This is Skip Inflation After Loss, on by default."],
     ["spending_decline", "the 2% real decline means"],
     ["vanguard_dynamic", "the Floor (2.5% by default)"],

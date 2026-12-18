@@ -1,6 +1,7 @@
 /** Orchestrator for the print-only retirement advisor report: builds the
  *  narrative once (lib/pure/advice/report) and renders each section. Mounted
  *  only after `checkReportGate` passes, so `mcResult` is always real. */
+import { trpc } from "@/lib/trpc";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { PerPersonSettings } from "@/components/retirement/sections/types";
@@ -42,6 +43,9 @@ export function ReportRoot({
   perPersonSettings?: NonNullable<PerPersonSettings>;
   bracketOptimizerResult?: BracketOptimizerResult | null;
 }) {
+  // The page's own list, already loaded: the printed profile's FI target spending.
+  const { data: profiles } = trpc.retirement.retirementProfiles.list.useQuery();
+  const profile = profiles?.find((p) => p.id === engineSettings.profileId);
   const narrative = buildReportNarrative(projectionResult, mcResult, {
     deflate,
     coastFire,
@@ -69,6 +73,7 @@ export function ReportRoot({
       </div>
       <ReportAssumptionsSummary
         settings={engineSettings}
+        fiSpending={profile?.fiSpending}
         perPersonSettings={perPersonSettings}
         {...narrative.noteYears}
       />

@@ -1,7 +1,8 @@
 /** Print-only, read-only assumptions section of the advisor report. Reads the `engineSettings`
  *  echo from `projection.computeProjection`, so it shows exactly what drove the numbers above it. */
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
-import { filingStatusLabel } from "@/lib/config/display-labels";
+import { fiTargetText, filingStatusLabel } from "@/lib/config/display-labels";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import {
   RAISE_WORDS,
   spendingRaiseText,
@@ -60,25 +61,25 @@ function Section({
 
 export function ReportAssumptionsSummary({
   settings,
+  fiSpending,
   perPersonSettings,
   rmdExcessYears = 0,
   qcdYears = 0,
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
-  /** Per-person retirement settings; a single-person household's SS start
-   *  age / benefit come from here (they live in `retirement_profile_people`).
-   *  Undefined = fall back to `settings`. */
+  /** The profile's FI target spending; undefined until its row loads. */
+  fiSpending?: FiSpendingMode;
+  /** Per-person retirement settings: a single-person household's SS start age and benefit
+   *  come from here. Undefined = fall back to `settings`. */
   perPersonSettings?: ReportPerPersonSettings;
-  /** Years where RMD forced out more than the strategy needed, the excess
-   *  reinvested into brokerage; disclosed as a plan-level count only.
-   *  0 = don't show the note. */
+  /** Years where RMD forced out more than the strategy needed, reinvested into brokerage;
+   *  a plan-level count only. 0 = don't show the note. */
   rmdExcessYears?: number;
-  /** Count of years with a Qualified Charitable Distribution
-   *  applied. 0 = don't show the note. */
+  /** Years with a Qualified Charitable Distribution. 0 = don't show the note. */
   qcdYears?: number;
-  /** Count of years where a Roth conversion was reduced to stay under an
-   *  IRMAA threshold (`irmaaAwareRothConversions`). 0 = don't show. */
+  /** Years where a Roth conversion was reduced to stay under an IRMAA threshold
+   *  (`irmaaAwareRothConversions`). 0 = don't show. */
   irmaaCappedRothYears?: number;
 }) {
   if (!settings) return null;
@@ -208,8 +209,7 @@ export function ReportAssumptionsSummary({
         <Row label="FI rate" value={formatPercent(settings.fiRate, 1)} />
         <p className="text-faint mt-0.5 text-xs">
           {strategyLabel} doesn&apos;t spend based on this rate — no withdrawal
-          strategy does. It sets the FI target: your Budget&apos;s yearly
-          spending ÷ this Retirement Profile&apos;s FI rate.
+          strategy does. {fiTargetText(fiSpending)}
         </p>
         {settings.enableRothConversions && (
           <Row

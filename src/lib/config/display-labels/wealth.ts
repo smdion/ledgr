@@ -66,7 +66,7 @@ export const NO_MORTGAGE_OWED_HEADLINE = {
  *  or the inputs aren't there. */
 export const FI_TARGET_LABELS = {
   covered: "Social Security covers the Retirement budget",
-  unknown: "Set a budget and withdrawal rate to get an FI number",
+  unknown: "Set a budget to get an FI target",
 } as const;
 
 /** Relocation's note when Social Security covers one arm's spending. */

@@ -5,6 +5,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ReportAssumptionsSummary } from "@/components/retirement-projection/report/report-assumptions-summary";
+import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
+import { FI_SPENDING_BASIS, FI_TARGET_RULE } from "@/lib/config/display-labels";
 
 describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("Constant Percentage: its percentages, and Social Security from the switch", () => {
@@ -48,4 +50,20 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
     expect(screen.getByText("Fixed Real")).toBeInTheDocument();
     expect(screen.queryByText("retired_strategy")).not.toBeInTheDocument();
   });
+
+  it.each(FI_SPENDING_VALUES)(
+    "under the FI rate, says what the profile's FI target covers on %s",
+    (fiSpending) => {
+      render(
+        <ReportAssumptionsSummary
+          settings={{ fiRate: 0.04, withdrawalStrategy: "fixed" }}
+          fiSpending={fiSpending}
+        />,
+      );
+      const note = screen.getByText(/no withdrawal strategy does/);
+      expect(note).toHaveTextContent(
+        `${FI_TARGET_RULE} ${FI_SPENDING_BASIS[fiSpending]}`,
+      );
+    },
+  );
 });

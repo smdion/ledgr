@@ -269,8 +269,9 @@ describe("FinancialIndependenceCard smoke", () => {
     render(<FinancialIndependenceCard {...baseProps} fiRateIsDefault />);
     expect(screen.getByText(/^FI rate/)).toBeInTheDocument();
     expect(
-      screen.getByText(/FI Target \(expenses \/ FI rate\)/),
+      screen.getByText("FI target (spending ÷ FI rate)"),
     ).toBeInTheDocument();
+    expect(screen.getByText("FI target spending")).toBeInTheDocument();
     expect(
       screen.getByText(/set it on the Budget page's Retirement tab/),
     ).toBeInTheDocument();

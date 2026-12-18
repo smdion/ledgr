@@ -222,7 +222,7 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     const select = strategySelect();
     expect(select.value).toBe("retired_strategy");
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
-    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     fireEvent.change(select, { target: { value: "fixed" } });
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       expect.objectContaining({ profileId: 1, withdrawalStrategy: "fixed" }),
@@ -239,7 +239,7 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
   it("assumptions band: a known key shows its chips and no note", async () => {
     await renderBand("fixed");
     expect(strategySelect().value).toBe("fixed");
-    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText(/Your saved strategy/)).toBeNull();
   });
 });

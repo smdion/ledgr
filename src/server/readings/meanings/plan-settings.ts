@@ -187,7 +187,7 @@ export const simulationCentreLabel = (centred: boolean) =>
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "The first year spends the Retirement budget.",
   budget_anchor:
-    "The first year spends the Retirement budget; its withdrawal rate sets the guardrails.",
+    "The first year spends the Retirement budget; its rate, the anchor rate, sets the guardrails.",
   own_percent:
     "The first year withdraws the strategy's own Withdrawal % of the retirement balance.",
   formula:

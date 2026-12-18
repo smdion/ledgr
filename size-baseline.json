@@ -69,7 +69,7 @@
     "src/components/investments/holdings-section.tsx": 643,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
-    "src/components/methodology/decumulation-content.tsx": 864,
+    "src/components/methodology/decumulation-content.tsx": 855,
     "src/components/methodology/methodology-content.tsx": 545,
     "src/components/methodology/validation-content.tsx": 525,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
@@ -173,7 +173,7 @@
     "src/components/retirement-projection/simulation/mc-glide-path-section.tsx": 29,
     "src/components/retirement-projection/simulation/mc-glide-path.tsx": 60,
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
-    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 127,
+    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 126,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 84,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 139,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
@@ -197,7 +197,7 @@
     "src/components/retirement-projection/use-projection-queries.ts": 691,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
-    "src/components/retirement/assumptions-band.tsx": 316,
+    "src/components/retirement/assumptions-band.tsx": 313,
     "src/components/retirement/sections/taxes.tsx": 396,
     "src/components/savings/api-sync-section.tsx": 575,
     "src/components/savings/contribution-grid.tsx": 469,
@@ -224,7 +224,7 @@
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 409,
+    "src/components/tools/relocation/projection-table.tsx": 408,
     "src/lib/budget-api/actual-client.ts": 538,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 314,
@@ -636,7 +636,7 @@
       "AccumulationMethodologyContent": 363
     },
     "src/components/methodology/decumulation-content.tsx": {
-      "DecumulationMethodologyContent": 850
+      "DecumulationMethodologyContent": 841
     },
     "src/components/methodology/methodology-content.tsx": {
       "MethodologyContent": 537
@@ -745,7 +745,7 @@
       "ProjectionHeroKpis": 293
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-      "ReportAssumptionsSummary": 244
+      "ReportAssumptionsSummary": 243
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
       "SpendingStabilityChart": 451
@@ -775,7 +775,7 @@
       "WithdrawalComparisonCard": 237
     },
     "src/components/retirement/assumptions-band.tsx": {
-      "AssumptionsBand": 253
+      "AssumptionsBand": 249
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 162

@@ -5,6 +5,8 @@ import {
   FI_SPENDING_BASIS,
   FI_SPENDING_ISSUE_NOTES,
   FI_SPENDING_NO_PROJECTION_NOTE,
+  FI_SPENDING_TITLE,
+  FI_TARGET_RULE,
 } from "@/lib/config/display-labels";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -56,7 +58,7 @@ export function FinancialIndependenceCard({
     >
       <div className="space-y-3 text-sm">
         <div className="border-subtle flex justify-between border-b py-2">
-          <span className="text-muted">Annual Expenses</span>
+          <span className="text-muted">{FI_SPENDING_TITLE}</span>
           <span className="font-medium">
             {fiTarget === null ? "—" : formatCurrency(fiTarget * fiRate)}
           </span>
@@ -64,7 +66,9 @@ export function FinancialIndependenceCard({
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">
             FI rate{" "}
-            <HelpTip text="The active Retirement Profile's FI rate, set on the Budget page's Retirement tab. The FI target is expenses / this rate." />
+            <HelpTip
+              text={`The active Retirement Profile's FI rate, set on the Budget page's Retirement tab. ${FI_TARGET_RULE}`}
+            />
           </span>
           <span className="text-right font-medium">
             {formatPercent(fiRate)}
@@ -77,7 +81,7 @@ export function FinancialIndependenceCard({
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
-          <span className="text-muted">FI Target (expenses / FI rate)</span>
+          <span className="text-muted">FI target (spending ÷ FI rate)</span>
           <span className="font-medium">
             {fiTarget === null
               ? FI_TARGET_LABELS.covered

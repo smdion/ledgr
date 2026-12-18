@@ -2,7 +2,7 @@ import type { SimulationInputs } from "./mc-simulation-types";
 import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
-  INITIAL_RATE_REASON,
+  INITIAL_RATE_ROW,
   strategyBudgetUse,
 } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
@@ -17,12 +17,11 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
   return (
     <>
       <AssumptionRow
-        label="Initial Withdrawal Rate"
         {...(inputs.gkAnchorRange
           ? anchorRateRow(inputs.gkAnchorRange)
           : {
+              ...INITIAL_RATE_ROW,
               value: formatPercent(inputs.withdrawalRate, 1),
-              tip: INITIAL_RATE_REASON,
             })}
       />
       {!cfg.noSpendingRule && (

@@ -11,6 +11,7 @@ import {
 import {
   FI_SPENDING_HELP,
   FI_SPENDING_LABELS,
+  FI_SPENDING_TITLE,
 } from "@/lib/config/display-labels";
 
 export function FiTargetSection({
@@ -35,7 +36,7 @@ export function FiTargetSection({
       </div>
       <div className="text-sm">
         <label htmlFor={id} className="text-muted">
-          FI target spending
+          {FI_SPENDING_TITLE}
           <HelpTip text={FI_SPENDING_HELP} />
         </label>
         <div className="font-medium">

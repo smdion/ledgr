@@ -10,6 +10,7 @@ import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
 import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import {
+  ANCHOR_RATE_LABEL,
   ANCHOR_RATE_TIP,
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,
@@ -89,7 +90,7 @@ export function SimulationRateTiles({
             />
           </div>
           <div className="text-micro text-faint">
-            {anchors ? "anchor rate" : FIRST_YEAR_RATE_LABEL}
+            {anchors ? ANCHOR_RATE_LABEL : FIRST_YEAR_RATE_LABEL}
           </div>
           <div className="text-micro text-faint">of your balance</div>
         </div>

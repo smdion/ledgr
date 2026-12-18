@@ -30,6 +30,7 @@ import {
   RAISE_WORDS,
   SOCIAL_SECURITY_NOT_SET,
 } from "@/lib/config/display-labels/retirement-projection";
+import { INITIAL_RATE_LABEL } from "@/lib/config/display-labels";
 import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import type {
   Settings,
@@ -190,11 +191,7 @@ export function AssumptionsBand({
           <PercentChip
             chipCls={chipCls}
             labelCls={labelCls}
-            label={
-              spendingRule.yearOne === "budget"
-                ? "Withdrawal Rate"
-                : "Initial Rate"
-            }
+            label={INITIAL_RATE_LABEL}
             field="withdrawalRate"
             settings={settings}
             upsertSettings={upsertSettings}

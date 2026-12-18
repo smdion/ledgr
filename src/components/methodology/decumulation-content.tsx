@@ -207,13 +207,14 @@ export function DecumulationMethodologyContent() {
             spending increases. When it rises above the lower guardrail
             (portfolio shrank), spending decreases, until the Projection&apos;s
             last 15 years. After a loss year, the withdrawal rule skips the
-            inflation raise if the rate would top the starting rate. The
-            withdrawal rate is spending less Social Security, with tax left out,
-            over the portfolio&apos;s balance at the end of last year. A raise
-            or cut is 10% of that amount. When Social Security starts (or
-            changes), the starting rate moves by the same step: it&apos;s not
-            market news, so it neither raises nor cuts spending by itself.
-            Morningstar&apos;s 5.2% tests it with no withdrawal rule.
+            inflation raise if the rate would top the anchor rate, the rate it
+            starts from. The withdrawal rate is spending less Social Security,
+            with tax left out, over the portfolio&apos;s balance at the end of
+            last year. A raise or cut is 10% of that amount. When Social
+            Security starts (or changes), the anchor rate moves by the same
+            step: it&apos;s not market news, so it neither raises nor cuts
+            spending by itself. Morningstar&apos;s 5.2% tests it with no
+            withdrawal rule.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want explicit rules for when to increase or
@@ -336,12 +337,10 @@ export function DecumulationMethodologyContent() {
                 </td>
                 <td className="pr-3">Decimal</td>
                 <td>
-                  A reference rate (e.g. 0.04 = 4%) used to size the &ldquo;FI
-                  target&rdquo; estimate on other pages. None of the 9
-                  withdrawal strategies below read this field to compute actual
-                  spending — see &ldquo;What it computes each year&rdquo; above
-                  for what really drives the withdrawal amount for your selected
-                  strategy.
+                  The Retirement Profile&apos;s FI rate (e.g. 0.04 = 4%), which
+                  sets the FI target on other pages. No withdrawal strategy
+                  reads it: &ldquo;What it computes each year&rdquo; above says
+                  what drives your selected strategy&apos;s withdrawals.
                 </td>
               </tr>
               <tr>
@@ -483,7 +482,7 @@ export function DecumulationMethodologyContent() {
                 <td className="text-label pr-3 font-mono">upperGuardrail</td>
                 <td className="pr-3">0.80</td>
                 <td>
-                  If current rate &lt; initial rate × 0.80 (portfolio grew),
+                  If current rate &lt; anchor rate × 0.80 (portfolio grew),
                   increase spending
                 </td>
               </tr>
@@ -492,7 +491,7 @@ export function DecumulationMethodologyContent() {
                 <td className="text-label pr-3 font-mono">lowerGuardrail</td>
                 <td className="pr-3">1.20</td>
                 <td>
-                  If current rate &gt; initial rate × 1.20 (portfolio shrank),
+                  If current rate &gt; anchor rate × 1.20 (portfolio shrank),
                   decrease spending
                 </td>
               </tr>
@@ -629,12 +628,6 @@ export function DecumulationMethodologyContent() {
             <tbody className="divide-y">
               <tr>
                 <td className="text-label py-1.5 pr-3 font-mono">
-                  withdrawalRate
-                </td>
-                <td>New withdrawal rate from this year onward</td>
-              </tr>
-              <tr>
-                <td className="text-label py-1.5 pr-3 font-mono">
                   withdrawalRoutingMode
                 </td>
                 <td>
@@ -698,8 +691,6 @@ export function DecumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Example</h4>
         <p className="bg-surface-sunken rounded border p-3 font-mono text-xs leading-relaxed">
-          Year 2045: withdrawalRate → 0.035 (reduce to 3.5% after downturn)
-          <br />
           Year 2048: withdrawalAccountCaps → {"{"}401k: 50000{"}"} (limit 401k
           draws to $50k/year)
           <br />

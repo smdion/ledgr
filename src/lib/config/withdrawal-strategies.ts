@@ -235,7 +235,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.01,
         default: 0.8,
         tooltip:
-          "If current withdrawal rate drops below initial rate × this factor, increase spending (prosperity rule).",
+          "If current withdrawal rate drops below anchor rate × this factor, increase spending (prosperity rule).",
         group: "prosperity",
       },
       {
@@ -262,7 +262,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.01,
         default: 1.2,
         tooltip:
-          "If current withdrawal rate exceeds initial rate × this factor, decrease spending (capital preservation rule). Off in the Projection's final 15 years.",
+          "If current withdrawal rate exceeds anchor rate × this factor, decrease spending (capital preservation rule). Off in the Projection's final 15 years.",
         group: "preservation",
       },
       {
@@ -286,11 +286,11 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         type: "boolean",
         default: true,
         tooltip:
-          "After a year the portfolio lost money, skip the inflation adjustment when the adjusted withdrawal rate would be above the initial rate (Guyton and Klinger's withdrawal rule).",
+          "After a year the portfolio lost money, skip the inflation adjustment when the adjusted withdrawal rate would be above the anchor rate (Guyton and Klinger's withdrawal rule).",
       },
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Spending raise each year. The Upper Guardrail is {upperGuardrail} of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Spending raise each year. The rate it starts from is the anchor rate. The Upper Guardrail is {upperGuardrail} of the anchor rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the anchor rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the anchor rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the anchor rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",

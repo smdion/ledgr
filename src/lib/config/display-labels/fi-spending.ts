@@ -8,6 +8,13 @@ export const FI_SPENDING_LABELS: Record<FiSpendingMode, string> = {
   retirement_budget: "Retirement budget",
 };
 
+/** The choice's name, and the figure it gives on the FI card. */
+export const FI_SPENDING_TITLE = "FI target spending";
+
+/** How the FI target is worked out, true for either choice. */
+export const FI_TARGET_RULE =
+  "The FI target is the yearly spending it covers ÷ the FI rate.";
+
 export const FI_SPENDING_HELP =
   "The yearly spending your FI target covers, on Net Worth and Relocation. Today's Budget: your active Budget's yearly expenses. Retirement budget: this profile's Retirement budget less everyone's Social Security. No strategy reads it.";
 
@@ -18,6 +25,14 @@ export const FI_SPENDING_BASIS: Record<FiSpendingMode, string> = {
   retirement_budget:
     "Covers the Retirement budget less Social Security, in today's dollars.",
 };
+
+/** What a profile's FI target is: the rule, then what its choice covers once that is known. */
+export const fiTargetText = (mode: FiSpendingMode | undefined) =>
+  mode ? `${FI_TARGET_RULE} ${FI_SPENDING_BASIS[mode]}` : FI_TARGET_RULE;
+
+/** The FI rate's help for a profile with this choice. */
+export const fiRateHelp = (mode: FiSpendingMode) =>
+  `${fiTargetText(mode)} Net Worth and Relocation read both from the active Retirement Profile. No withdrawal strategy reads the FI rate.`;
 
 /** The FI card's note when the Retirement budget is chosen but no projection runs. */
 export const FI_SPENDING_NO_PROJECTION_NOTE =

@@ -56,9 +56,9 @@ Market Value$2,440,000.00
 Cost Basis$2,440,000.00
 Difference$0.00
 Financial Independence ?
-Annual Expenses$90,000.00
+FI target spending$90,000.00
 FI rate ?4%
-FI Target (expenses / FI rate)$2,250,000.00
+FI target (spending ÷ FI rate)$2,250,000.00
 Investments + cash ?$2,440,000.00
 Progress108%
 Projected FI Year ?Reached

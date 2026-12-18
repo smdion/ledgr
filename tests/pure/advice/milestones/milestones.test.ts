@@ -304,7 +304,7 @@ describe("wealth journey", () => {
     input.fiTarget = 0;
     expect(byId(evaluateMilestones(input), "fi")).toMatchObject({
       status: "unknown",
-      headline: "Set a budget and withdrawal rate to get an FI number",
+      headline: "Set a budget to get an FI target",
     });
   });
 });

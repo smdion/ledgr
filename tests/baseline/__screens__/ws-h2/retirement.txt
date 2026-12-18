@@ -4,7 +4,7 @@ Projection
 Projection Health
 Profile settingsCurrent Retirement
 View only — unlock to edit
-Retire65Through?92Inflation3.00%Withdrawal Rate4.00%Spending raiseFollow inflationStrategySpending DeclineBracket Ceiling?12%
+Retire65Through?92Inflation3.00%Initial Withdrawal Rate4.00%Spending raiseFollow inflationStrategySpending DeclineBracket Ceiling?12%
 SS $2,000.00 ▼
 Print Chart & Table
 Print Full Report

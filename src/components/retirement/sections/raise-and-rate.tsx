@@ -1,7 +1,7 @@
 /**
- * Spending raise + Withdrawal Rate row. The raise grows every strategy's budget line; the
+ * Spending raise + Initial Withdrawal Rate row. The raise grows every strategy's budget line; the
  * rate is dimmed and read-only per the active strategy's `spendingRule` unless year 1 spends the
- * Retirement budget; the rate label reads "Withdrawal Rate" for `yearOne: "budget"`.
+ * Retirement budget.
  */
 "use client";
 
@@ -13,6 +13,7 @@ import {
   RAISE_WORDS,
   spendingRaiseHelp,
 } from "@/lib/config/display-labels/retirement-projection";
+import { INITIAL_RATE_LABEL } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
@@ -58,13 +59,13 @@ export function RaiseAndRateSection({
       </div>
       <div className={!budgetSeeded ? "opacity-40" : ""}>
         <span className="text-muted">
-          {yearOne === "budget" ? "Withdrawal Rate" : "Initial Withdrawal Rate"}
+          {INITIAL_RATE_LABEL}
           <HelpTip
             text={
               !budgetSeeded
                 ? `Not used by ${meta.label} — this strategy computes spending from its own formula (${yearOne === "formula" ? "IRS factors" : "base percentage of portfolio"}).`
                 : yearOne === "budget_anchor"
-                  ? `Not used by ${meta.label}: it sets its own starting rate from your Retirement budget (less Social Security, over the balance) and defends it. The FI target reads your Retirement Profile's own FI rate, not this one.`
+                  ? `Not used by ${meta.label}: it sets its own anchor rate from your Retirement budget (less Social Security, over the balance) and defends it. The FI target reads your Retirement Profile's own FI rate, not this one.`
                   : `Not used by ${meta.label}: your Retirement budget sets year 1. The FI target reads your Retirement Profile's own FI rate, not this one.`
             }
           />
