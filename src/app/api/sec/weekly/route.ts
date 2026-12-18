@@ -7,6 +7,7 @@ import {
 } from "@/server/services/investments/sec-facts";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
+import { dataWrite } from "@/server/data/data-write";
 
 /** Weekly SEC fund-facts refresh — polled hourly by instrumentation.node.ts; runs once a week. */
 export async function GET(request: Request) {
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
       { status: 403 },
     );
   }
-  return cronRoute(request, refreshSecFacts);
+  return cronRoute(request, () => dataWrite(refreshSecFacts));
 }
 
 async function refreshSecFacts(): Promise<Response> {

@@ -198,6 +198,43 @@ describe("/api/versions/import settles the first-admin gate", () => {
   });
 });
 
+describe("/api/versions/import and the shared builds", () => {
+  it.each(["finishes", "fails part-way"])(
+    "an import that %s drops what was built before it",
+    async (outcome) => {
+      process.env.ALLOW_DEV_MODE = "true";
+      vi.stubEnv("NODE_ENV", "development");
+      const { POST } = await import("@/app/api/versions/import/route");
+      const { importBackup } = await import("@/lib/db/backup/version-logic");
+      const { sharedBuilds } = await import("@/server/services/shared-builds");
+      if (outcome === "fails part-way")
+        vi.mocked(importBackup).mockRejectedValueOnce(new Error("part-way"));
+      const builds = sharedBuilds<number>(5_000);
+      const handle = {} as never;
+      const build = vi.fn(async () => 1);
+      await builds.share(handle, "k", build);
+
+      const body = new FormData();
+      const backup = {
+        schemaVersion: "0001",
+        exportedAt: "2026-01-01T00:00:00.000Z",
+        tables: {},
+      };
+      body.append("file", new File([JSON.stringify(backup)], "backup.json"));
+      const res = await POST(
+        new Request("http://localhost/api/versions/import", {
+          method: "POST",
+          body,
+        }),
+      );
+
+      expect(res.status).toBe(outcome === "finishes" ? 200 : 500);
+      await builds.share(handle, "k", build);
+      expect(build).toHaveBeenCalledTimes(2);
+    },
+  );
+});
+
 // Who may import (an admin, or a viewer with the version permission) and
 // how far: anyone but an admin keeps each integration's credentials.
 describe("/api/versions/import: who imports, and the connections fence", () => {

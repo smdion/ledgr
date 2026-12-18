@@ -42,8 +42,7 @@ const LAYERS = {
   // chat/ is the chat's answer path and readings/ holds its meanings, both
   // held to the tools' rules.
   tools: "^src/server/(tools|chat|readings)/",
-  serverCore:
-    "^src/server/(trpc|auth|auth\\.config|trpc-server|mutation-events)\\.ts$",
+  serverCore: "^src/server/(trpc|auth|auth\\.config|trpc-server)\\.ts$",
   // Sign-in helpers below the server core: the environment and local admins.
   serverAuth: "^src/server/(auth-mode|local-admin-login)\\.ts$",
   apiRoutes: "^src/app/api/",

@@ -21,18 +21,13 @@ import { SQL_COUNTER, timeCall } from "@/lib/perf/call-work";
 import { redactSecrets } from "@/lib/utils/redact-secrets";
 import { DEMO_COOKIE, demoSchemaName } from "@/lib/demo/slugs";
 import { DemoSessionEnded, demoSessionEnded } from "@/lib/demo/session-ended";
-import {
-  notifyMutationSucceeded,
-  onMutationSucceeded,
-} from "./mutation-events";
+import { dataWrite } from "./data/data-write";
 import {
   createReadMemo,
   createRequestScope,
-  invalidateRequestReads,
   userHasPermission,
   type ReadMemo,
 } from "./data/request-scope";
-import { clearSharedBuilds } from "./services/shared-builds";
 
 type AuthLevel = "public" | "protected" | "admin" | Permission;
 
@@ -402,14 +397,10 @@ const errorLoggingMiddleware = t.middleware(async ({ next, path, type }) => {
   return result;
 });
 
-// Lets server-side caches drop anything built before a successful write.
-const mutationEventsMiddleware = t.middleware(async ({ next, type }) => {
-  const result = await next();
-  if (type === "mutation" && result.ok) notifyMutationSucceeded();
-  return result;
-});
-onMutationSucceeded(invalidateRequestReads);
-onMutationSucceeded(clearSharedBuilds);
+// Every mutation is a write, a failed one included.
+const dataWriteMiddleware = t.middleware(({ next, type }) =>
+  type === "mutation" ? dataWrite(() => next()) : next(),
+);
 
 // Base procedure: timing, error logging, demo-only guard, demo schema, then the request
 // scope (after the demo switch, so its db; per call, its asOf) and the call's abort signal.
@@ -417,7 +408,7 @@ onMutationSucceeded(clearSharedBuilds);
 const baseProcedure = t.procedure
   .use(({ path, type, next }) => timeCall(path, type, next))
   .use(errorLoggingMiddleware)
-  .use(mutationEventsMiddleware)
+  .use(dataWriteMiddleware)
   .use(demoOnlyGuard)
   .use(demoSchemaMiddleware)
   .use(({ ctx, next, type, signal }) => {

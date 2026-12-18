@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@/lib/db";
 import type { Permission, StepGate } from "@/lib/config/permissions";
 import { calendarDateOf, type CalendarDate } from "@/lib/utils/calendar-date";
+import { onDataWrite } from "./data-write";
 
 /** A read of the db alone: a module-level loader such as getAllPeople. */
 type DbRead<T> = (db: DbOrTx) => PromiseLike<T>;
@@ -41,13 +42,14 @@ export function createReadMemo(opts?: { freeze?: boolean }): ReadMemo {
   return { byDb: new WeakMap(), freeze: opts?.freeze ?? false };
 }
 
-/** Bumped by every successful mutation: an entry read before it is
+/** Bumped at the end of every write: an entry read before it is
  *  stale, and a read started before it is never shared after it. */
 let readGeneration = 0;
 
 export function invalidateRequestReads(): void {
   readGeneration++;
 }
+onDataWrite(invalidateRequestReads);
 
 /** Freezes a shared result's objects and arrays all the way down. A Map's,
  *  Set's or Date's contents stay writable, and typed arrays stay unfrozen. */

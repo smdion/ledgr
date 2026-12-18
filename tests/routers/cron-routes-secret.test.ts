@@ -6,8 +6,10 @@
  *     misconfiguration" (+ the `cron_secret_misconfigured` error log)
  *   - wrong or absent header → 401 "Unauthorized"
  *   - right header → the route's work runs (mocked here) and answers 200.
+ * A run also drops the shared builds, whether it finishes or fails.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { sharedBuilds } from "@/server/services/shared-builds";
 
 const SECRET = "s".repeat(32);
 
@@ -183,6 +185,45 @@ describe.each(ROUTES)("/api/$name cron secret", (route) => {
     expect(res.status).toBe(200);
     expect(route.work).toHaveBeenCalledTimes(1);
   });
+});
+
+describe.each(ROUTES)("/api/$name and the shared builds", (route) => {
+  it.each([
+    ["finishes", () => route.work.mockResolvedValueOnce({ id: 1 })],
+    [
+      "fails part-way",
+      () => route.work.mockRejectedValueOnce(new Error("part-way")),
+    ],
+  ])(
+    "a run that %s drops what was built before and during it",
+    async (_label, arrange) => {
+      process.env.CRON_SECRET = SECRET;
+      const { GET } = await route.load();
+      const builds = sharedBuilds<string>(5_000);
+      const handle = {} as never;
+      const build = vi.fn(async () => "built");
+      await builds.share(handle, "finished", build);
+      let finish = () => {};
+      const running = builds.share(
+        handle,
+        "running",
+        () =>
+          new Promise<string>((resolve) => {
+            finish = () => resolve("from before the write");
+          }),
+      );
+      arrange();
+
+      await GET(request(route.path, SECRET)).catch(() => undefined);
+      finish();
+      await running;
+
+      expect(route.work).toHaveBeenCalledTimes(1);
+      await builds.share(handle, "finished", build);
+      expect(build).toHaveBeenCalledTimes(2);
+      expect(await builds.share(handle, "running", build)).toBe("built");
+    },
+  );
 });
 
 describe("/api/simplefin/daily with no readable access URL", () => {

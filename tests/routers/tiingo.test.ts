@@ -15,6 +15,7 @@ import { tiingoRouter } from "@/server/routers/tiingo";
 import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { getTiingoApiKey } from "@/lib/tiingo/connection";
 import { encryptJson } from "@/lib/crypto";
+import { sharedBuilds } from "@/server/services/shared-builds";
 
 const createTestCaller = createTestCallerFor({
   tiingo: tiingoRouter,
@@ -118,6 +119,27 @@ describe("tiingo router", () => {
     expect(JSON.stringify(row!.config)).not.toContain("good-key-123");
     // The held funds are priced at once, only after a saved key.
     expect(refreshMarketCloses).toHaveBeenCalledTimes(1);
+  });
+
+  it("the price refresh a saved key starts drops the shared builds when it ends", async () => {
+    testApiKey.mockResolvedValueOnce({
+      ticker: "SPY",
+      startDate: "1993-01-29",
+    });
+    let refreshed = () => {};
+    refreshMarketCloses.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (refreshed = resolve)),
+    );
+    await caller.tiingo.saveKey({ apiKey: "good-key-123" });
+
+    // Built after the save returned, while the refresh still runs.
+    const builds = sharedBuilds<number>(5_000);
+    const build = vi.fn(async () => 1);
+    await builds.share(rawDb, "k", build);
+    refreshed();
+    await new Promise((resolve) => setImmediate(resolve));
+    await builds.share(rawDb, "k", build);
+    expect(build).toHaveBeenCalledTimes(2);
   });
 
   it("getStatus reports connected without returning the key", async () => {

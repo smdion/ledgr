@@ -1,10 +1,11 @@
 /**
  * Builds shared across requests per database handle and key: a caller during a build, or within
- * `ttlMs` after it, gets the same promise. A failed build is dropped at once, and every successful
- * write drops them all (trpc.ts), so a read after a write never gets a build from before it.
+ * `ttlMs` after it, gets the same promise. A failed build is dropped at once, and every write drops
+ * them all when it ends (data-write.ts), so a read after a write never gets a build from before it.
  */
 import type { Db } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
+import { onDataWrite } from "@/server/data/data-write";
 
 type Build<T> = { promise: Promise<T>; until: number };
 
@@ -14,6 +15,7 @@ const clearers = new Set<() => void>();
 export function clearSharedBuilds(): void {
   for (const clear of clearers) clear();
 }
+onDataWrite(clearSharedBuilds);
 
 export function sharedBuilds<T>(ttlMs: number) {
   // A demo schema has its own handle, so it never shares a build.

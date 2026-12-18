@@ -6,6 +6,7 @@ import { getSessionUserLabel } from "@/server/trpc";
 import { versionRouteCaller } from "@/server/services/versions/route-gate";
 import { importBackup, type BackupData } from "@/lib/db/backup/version-logic";
 import { log } from "@/lib/logger";
+import { dataWrite } from "@/server/data/data-write";
 import { settleFirstRunGate } from "@/server/data/first-run";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 
@@ -131,15 +132,18 @@ export async function POST(request: Request) {
     }
 
     // Anyone but an admin leaves logins, access and chat settings and credentials as they are.
-    const importResult = await importBackup(
-      db as Parameters<typeof importBackup>[0],
-      backup,
-      {
-        asAdmin: caller.asAdmin,
-        user: caller.session ? getSessionUserLabel(caller.session) : "dev",
-      },
-    );
-    await settleFirstRunGate(db, "import");
+    const importResult = await dataWrite(async () => {
+      const imported = await importBackup(
+        db as Parameters<typeof importBackup>[0],
+        backup,
+        {
+          asAdmin: caller.asAdmin,
+          user: caller.session ? getSessionUserLabel(caller.session) : "dev",
+        },
+      );
+      await settleFirstRunGate(db, "import");
+      return imported;
+    });
 
     return NextResponse.json({ ok: true, ...importResult });
   } catch (error) {

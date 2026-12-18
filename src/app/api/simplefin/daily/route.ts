@@ -9,6 +9,7 @@ import { NO_READER } from "@/lib/config/display-labels";
 import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
+import { dataWrite } from "@/server/data/data-write";
 
 export async function GET(request: Request) {
   if (process.env.DEMO_ONLY === "true") {
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     );
   }
 
-  return cronRoute(request, syncSimplefin);
+  return cronRoute(request, () => dataWrite(syncSimplefin));
 }
 
 async function syncSimplefin(): Promise<Response> {

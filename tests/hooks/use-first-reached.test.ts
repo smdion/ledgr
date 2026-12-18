@@ -1,8 +1,8 @@
 /**
  * A Milestones visit records first-reached dates only when the page
  * shows a reached milestone the record lacks (or there is no record yet).
- * Every recordReached call is a mutation, and a successful mutation clears
- * the server's caches, so a visit with nothing new must not send one.
+ * Every recordReached call is a mutation, and a mutation clears the
+ * server's caches, so a visit with nothing new must not send one.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";

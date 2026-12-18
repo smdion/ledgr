@@ -12,7 +12,7 @@ import {
   loadCurrentBalances,
 } from "@/server/services/investments/current-balances";
 import { investmentsRouter } from "@/server/routers/investments";
-import { notifyMutationSucceeded } from "@/server/mutation-events";
+import { dataWrite } from "@/server/data/data-write";
 
 const createTestCaller = createTestCallerFor({
   investments: investmentsRouter,
@@ -154,7 +154,7 @@ describe("investments.getCurrentBalances", () => {
     });
   });
 
-  it("shares one build per valuation day, and a successful write drops it", async () => {
+  it("shares one build per valuation day, and a write drops it", async () => {
     await loadCurrentBalances(ctx.rawDb, TODAY);
     const beforeClose = closesRead.count;
     // 2 pm Eastern: still before the close, the same valuation day.
@@ -167,7 +167,7 @@ describe("investments.getCurrentBalances", () => {
     // The next morning values at the same close.
     await loadCurrentBalances(ctx.rawDb, at("2026-11-03T14:00:00.000Z"));
     expect(closesRead.count).toBe(afterClose);
-    notifyMutationSucceeded();
+    await dataWrite(async () => undefined);
     await loadCurrentBalances(ctx.rawDb, TODAY);
     expect(closesRead.count).toBeGreaterThan(afterClose);
   });

@@ -1,10 +1,7 @@
 /** Builds shared across requests: one build per key at a time, kept briefly, dropped by a write. */
-import "../../routers/setup-mocks";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { sharedBuilds } from "@/server/services/shared-builds";
-import { notifyMutationSucceeded } from "@/server/mutation-events";
-// trpc.ts makes every successful write clear the shared builds.
-import "@/server/trpc";
+import { dataWrite } from "@/server/data/data-write";
 
 // Each test's own handle: a build is shared per handle.
 const handle = (): never => ({}) as never;
@@ -67,18 +64,49 @@ describe("sharedBuilds", () => {
     expect(build).toHaveBeenCalledTimes(1);
   });
 
-  it("drops every build on a successful write, a running one included", async () => {
+  it("drops every build when a write ends, one still running included", async () => {
+    const builds = sharedBuilds<string>(5_000);
+    const db = handle();
+    const build = vi.fn(async () => "after");
+    await builds.share(db, "done", async () => "before");
+    let finish = () => {};
+    const running = builds.share(
+      db,
+      "running",
+      () =>
+        new Promise<string>((resolve) => (finish = () => resolve("before"))),
+    );
+    await dataWrite(async () => undefined);
+    finish();
+    expect(await running).toBe("before");
+    expect(await builds.share(db, "done", build)).toBe("after");
+    expect(await builds.share(db, "running", build)).toBe("after");
+  });
+
+  it("a failed write drops them too, and its error reaches the caller", async () => {
     const builds = sharedBuilds<number>(5_000);
     const db = handle();
     const build = vi.fn(async () => 1);
-    await builds.share(db, "done", build);
-    const running = builds.share(db, "running", build);
-    notifyMutationSucceeded();
-    await Promise.all([
-      running,
-      builds.share(db, "done", build),
-      builds.share(db, "running", build),
-    ]);
-    expect(build).toHaveBeenCalledTimes(4);
+    await builds.share(db, "k", build);
+    await expect(
+      dataWrite(async () => {
+        throw new Error("part-way");
+      }),
+    ).rejects.toThrow("part-way");
+    await builds.share(db, "k", build);
+    expect(build).toHaveBeenCalledTimes(2);
+  });
+
+  it("a write in one module instance drops the builds another holds, as pages and API routes are", async () => {
+    const builds = sharedBuilds<number>(5_000);
+    const db = handle();
+    const build = vi.fn(async () => 1);
+    await builds.share(db, "k", build);
+    vi.resetModules();
+    const other = await import("@/server/data/data-write");
+    expect(other.dataWrite).not.toBe(dataWrite);
+    await other.dataWrite(async () => undefined);
+    await builds.share(db, "k", build);
+    expect(build).toHaveBeenCalledTimes(2);
   });
 });

@@ -7,6 +7,7 @@ import {
 } from "@/server/services/tax/tax-data-sync";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
+import { dataWrite } from "@/server/data/data-write";
 
 /** Weekly community tax-data check — polled hourly by instrumentation.node.ts; runs once a week when turned on. */
 export async function GET(request: Request) {
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
       { status: 403 },
     );
   }
-  return cronRoute(request, checkTaxData);
+  return cronRoute(request, () => dataWrite(checkTaxData));
 }
 
 async function checkTaxData(): Promise<Response> {

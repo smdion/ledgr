@@ -5,6 +5,7 @@ import { appSettings, stateVersions } from "@/lib/db/schema";
 import { createVersion } from "@/lib/db/backup/version-logic";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
+import { dataWrite } from "@/server/data/data-write";
 
 export async function GET(request: Request) {
   if (process.env.DEMO_ONLY === "true") {
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
     );
   }
 
-  return cronRoute(request, createDailyVersion);
+  return cronRoute(request, () => dataWrite(createDailyVersion));
 }
 
 async function createDailyVersion(): Promise<Response> {

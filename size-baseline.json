@@ -447,7 +447,7 @@
     "src/server/services/sync/sync-all.ts": 250,
     "src/server/services/sync/sync-names.ts": 171,
     "src/server/services/tax/figure-provenance.ts": 176,
-    "src/server/trpc.ts": 508
+    "src/server/trpc.ts": 499
   },
   "functions": {
     "src/app/(dashboard)/assets/assets-content.tsx": {

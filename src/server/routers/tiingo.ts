@@ -17,6 +17,7 @@ import {
 } from "@/lib/db/stored-credentials";
 import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { testApiKey } from "@/lib/tiingo/client";
+import { dataWrite } from "@/server/data/data-write";
 import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import type { ProbeResult } from "@/lib/http/probe-result";
 import {
@@ -55,7 +56,7 @@ export const tiingoRouter = createTRPCRouter({
       }
       await saveTiingoConnection(ctx.db, input.apiKey);
       // Prices the held funds now, not at the next refresh; never throws.
-      void refreshMarketCloses(ctx.db, ctx.scope.asOf);
+      void dataWrite(() => refreshMarketCloses(ctx.db, ctx.scope.asOf));
       return { ok: true as const };
     }),
 
