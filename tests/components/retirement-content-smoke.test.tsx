@@ -4,6 +4,7 @@ import {
   holdMutation,
   resetTrpcMock,
   setQuery,
+  setQueryState,
   type MockOutput,
 } from "./trpc-mock";
 
@@ -229,6 +230,18 @@ describe("RetirementContent smoke", () => {
         expect.stringContaining("saved Portfolio Snapshot can't be read"),
       ]),
     );
+  });
+
+  it("waits for the band's growth model on the Projection tab, but not past a failure", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    setQueryState("growthModel.get", { isLoading: true });
+    const { unmount } = render(<RetirementContent />);
+    expect(screen.queryByTestId("projection-card")).toBeNull();
+    unmount();
+    setQueryState("growthModel.get", { isError: true, error: new Error("x") });
+    render(<RetirementContent />);
+    expect(screen.getByTestId("projection-card")).toBeInTheDocument();
   });
 
   it("renders the 3 main tabs", async () => {

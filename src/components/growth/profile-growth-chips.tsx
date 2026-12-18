@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { trpc } from "@/lib/trpc";
+import type { RouterOutputs } from "@/lib/trpc";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import {
   SIMULATION_PRESET_LABELS,
@@ -51,17 +51,23 @@ function ChipSelect<K extends string>({
 
 /** The Profile settings band's Mix chip: the glide path with its stock share today. Editing, it
  *  is a picker of the four mixes, which saves as the profile's growth card does; locked, it is
- *  text. Custom's rows are edited only in the profile. */
+ *  text. Custom's rows are edited only in the profile. The page reads the growth model. */
 export function ProfileGrowthChips({
   retirementProfileId,
   editable,
+  growth,
 }: {
   retirementProfileId: number;
   /** The band's padlock is open and the user may edit. */
   editable: boolean;
+  /** The profile's growth model; while it is the last profile's (a switch), it can't be picked. */
+  growth: {
+    data: RouterOutputs["growthModel"]["get"] | undefined;
+    isPlaceholderData: boolean;
+  };
 }) {
-  const { data } = trpc.growthModel.get.useQuery({ retirementProfileId });
   const writes = useProfileGrowthWrites(retirementProfileId);
+  const { data } = growth;
   if (!data) return null;
 
   return (
@@ -77,7 +83,7 @@ export function ProfileGrowthChips({
             value={data.glidePath}
             keys={SIMULATION_PRESET_KEYS}
             labels={SIMULATION_PRESET_LABELS}
-            disabled={writes.pending}
+            disabled={writes.pending || growth.isPlaceholderData}
             onChange={writes.pick}
           />
         ) : (

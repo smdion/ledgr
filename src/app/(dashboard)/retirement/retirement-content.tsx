@@ -7,12 +7,14 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useFocusedState } from "@/lib/hooks/use-focus";
+import type { FocusStateValue } from "@/lib/config/focus-topics";
 import { useState, useMemo, type ComponentProps } from "react";
+import { skipToken } from "@tanstack/react-query";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import dynamic from "next/dynamic";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
 import { toNumberOrNull } from "@/lib/utils/numbers";
@@ -62,17 +64,44 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
 }
 
 /** The Profile settings band, with the shown profile's Growth chip. */
-function ProfileBand(props: ComponentProps<typeof AssumptionsBand>) {
+function ProfileBand({
+  growth,
+  ...props
+}: ComponentProps<typeof AssumptionsBand> &
+  Pick<ComponentProps<typeof ProfileGrowthChips>, "growth">) {
   return (
     <AssumptionsBand {...props}>
       {(editable, profileId) => (
         <ProfileGrowthChips
           retirementProfileId={profileId}
           editable={editable}
+          growth={growth}
         />
       )}
     </AssumptionsBand>
   );
+}
+
+/** The band's growth model, for its Mix chip. The page waits for its first load, so the band's
+ *  chips are laid out once and the projection doesn't move. A failed load doesn't wait (no Mix
+ *  chip); a profile switch keeps the last model shown until the new one loads. */
+function useProfileBandGrowth(
+  pageTab: FocusStateValue<"retirementTab">,
+  data: RouterOutputs["projection"]["getProjectionMetadata"] | undefined,
+) {
+  const profileId =
+    showsProfileBand(pageTab) && data && "settings" in data
+      ? data.settings.profileId
+      : null;
+  return trpc.growthModel.get.useQuery(
+    profileId == null ? skipToken : { retirementProfileId: profileId },
+    { placeholderData: (prev) => prev },
+  );
+}
+
+/** The tabs that show the Profile settings band (and the projection). */
+function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
+  return pageTab !== "planHealth" && pageTab !== "comparison";
 }
 
 export function RetirementContent() {
@@ -82,8 +111,7 @@ export function RetirementContent() {
   // Links to Projection Health or a projection year open their tab.
   const [pageTab, setPageTab] = useFocusedState("retirementTab", "projection");
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
-  // Retirement Profile axis (the assumptions band) — the active profile;
-  // the band's picker changes it, same as the header.
+  // The active Retirement Profile; the band's picker and the header set it.
   const [activeRetirementId, setActiveRetirementId] =
     useActiveRetirementProfile();
   const retirementProfilesQuery =
@@ -126,11 +154,10 @@ export function RetirementContent() {
     { placeholderData: (prev) => prev, enabled: queryEnabled },
   );
   const { data, isFetching } = projectionQuery;
-  // Waiting to run = still loading (a disabled query reports isLoading
-  // false, which would read as "no projection").
+  const bandGrowth = useProfileBandGrowth(pageTab, data);
+  // A disabled query reports isLoading false: waiting to run is loading too.
   const isLoading =
     projectionQuery.isLoading || (!queryEnabled && !projectionQuery.data);
-  // Lazy-load strategy comparison only when expanded
   const [comparisonExpanded, setComparisonExpanded] =
     usePersistedSetting<boolean>(SK_RETIREMENT_COMPARISON_EXPANDED, false);
   const { data: comparisonData, isLoading: comparisonLoading } =
@@ -143,8 +170,9 @@ export function RetirementContent() {
       placeholderData: (prev) => prev,
     });
 
-  // Waiting on the input shows the skeleton; a failed input query shows.
-  if (isLoading || queryPending([projectionQuery, plan.gate])) {
+  // Waiting on the input or the band shows the skeleton; a failed input shows.
+  const bandPending = bandGrowth.isLoading;
+  if (isLoading || bandPending || queryPending([projectionQuery, plan.gate])) {
     return (
       <QueryBoundary
         query={[projectionQuery, plan.gate]}
@@ -284,6 +312,7 @@ export function RetirementContent() {
               utils.projection.invalidate();
             }}
             admin={admin}
+            growth={bandGrowth}
           />
 
           {/* Contribution / Distribution Engine — primary view */}

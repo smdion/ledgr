@@ -10,6 +10,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { setQuery } from "../trpc-mock";
+import { HELD_HEIGHT_PX } from "@/components/ui/held-heights";
 import {
   viewSimulation,
   type ProjectionView,
@@ -720,18 +721,26 @@ describe("McResultsSection", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("holds the bar's height while the Simulation loads (spinner is in ProjectionLoader)", async () => {
-    const { McResultsSection } =
-      await import("@/components/retirement-projection/simulation/projection-mc-results");
-    const s = baseMockState({
-      projectionMode: "monteCarlo",
-      simulationLoading: true,
-    });
-    const { container } = render(<McResultsSection state={s} />);
-    expect(container.querySelector(".space-y-3")).toBeInTheDocument();
-    expect(container.querySelector(".h-\\[150px\\]")).toBeInTheDocument();
-    expect(screen.queryByText(/simulations/i)).not.toBeInTheDocument();
-  });
+  const engineResult = { projectionByYear: [] };
+
+  it.each([
+    ["the Simulation", { result: engineResult, simulationLoading: true }],
+    ["the engine", { result: null, simulationLoading: false }],
+  ])(
+    "holds the bar's loaded height while %s loads (spinner is in ProjectionLoader)",
+    async (_, loading) => {
+      const { McResultsSection } =
+        await import("@/components/retirement-projection/simulation/projection-mc-results");
+      const s = baseMockState({ projectionMode: "monteCarlo", ...loading });
+      const { container } = render(<McResultsSection state={s} />);
+      const blank = container.querySelector<HTMLElement>(".space-y-3 > div");
+      expect(blank?.style.height).toBe(
+        `${HELD_HEIGHT_PX.retirementSimulationBar}px`,
+      );
+      expect(screen.queryByText(/simulations/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/No simulation data/)).not.toBeInTheDocument();
+    },
+  );
 
   it("shows error message on MC failure", async () => {
     const { McResultsSection } =
@@ -749,6 +758,7 @@ describe("McResultsSection", () => {
       await import("@/components/retirement-projection/simulation/projection-mc-results");
     const s = baseMockState({
       projectionMode: "monteCarlo",
+      result: engineResult,
       mcQuery: { data: null, error: null },
     });
     render(<McResultsSection state={s} />);

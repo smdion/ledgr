@@ -7,6 +7,8 @@ export const HELD_HEIGHT_PX = {
   dashboardLivingCosts: 99,
   dashboardContributions: 120,
   dashboardRetirement: 511,
+  retirementSimulationBar: 134,
+  retirementToolbar: 282,
 } as const;
 
 export type HeldPart = keyof typeof HELD_HEIGHT_PX;

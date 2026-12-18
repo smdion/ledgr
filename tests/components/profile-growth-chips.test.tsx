@@ -9,6 +9,7 @@ import {
   setQuery,
   utilsCalledPaths,
 } from "./trpc-mock";
+import { trpc } from "@/lib/trpc";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
 
@@ -43,6 +44,19 @@ const model: ProfileGrowthModel = {
 const CARD = "/profiles?tab=retirement#growth-and-glide-path";
 const name = SIMULATION_PRESET_LABELS;
 
+/** The chip as the band renders it, with the page's read of the profile's growth model. */
+function Chips(props: { editable: boolean; isPlaceholderData?: boolean }) {
+  const { data } = trpc.growthModel.get.useQuery({ retirementProfileId: 3 });
+  const isPlaceholderData = props.isPlaceholderData ?? false;
+  return (
+    <ProfileGrowthChips
+      retirementProfileId={3}
+      editable={props.editable}
+      growth={{ data, isPlaceholderData }}
+    />
+  );
+}
+
 beforeEach(() => {
   resetTrpcMock();
   setQuery("growthModel.get", model);
@@ -50,7 +64,7 @@ beforeEach(() => {
 
 describe("ProfileGrowthChips", () => {
   it("reads as one Mix chip naming the mix and its stock share now", () => {
-    render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
+    render(<Chips editable={false} />);
     expect(screen.getByText("Mix")).toBeTruthy();
     expect(screen.getByTestId("tip")).toHaveTextContent(
       "The Fixed-return plan grows at your growth rate table.",
@@ -69,20 +83,19 @@ describe("ProfileGrowthChips", () => {
       glidePath: "custom",
       stocksNowPercent: null,
     });
-    render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
+    render(<Chips editable={false} />);
     expect(screen.getByText(name.custom)).toBeTruthy();
   });
 
   it("shows the growth model's notes", () => {
     setQuery("growthModel.get", { ...model, notes: ["A note to read."] });
-    render(<ProfileGrowthChips retirementProfileId={3} editable={false} />);
+    render(<Chips editable={false} />);
     expect(screen.getByRole("note")).toHaveTextContent("A note to read.");
   });
 });
 
 describe("ProfileGrowthChips while editing", () => {
-  const edit = () =>
-    render(<ProfileGrowthChips retirementProfileId={3} editable />);
+  const edit = () => render(<Chips editable />);
 
   it("offers the four mixes and saves a pick to the profile, refreshing its readers", async () => {
     edit();
@@ -143,6 +156,11 @@ describe("ProfileGrowthChips while editing", () => {
   it("disables the picker while a save is pending", () => {
     setMutationState("growthModel.setGlidePath", { isPending: true });
     edit();
+    expect(screen.getByRole("combobox", { name: "Mix" })).toBeDisabled();
+  });
+
+  it("disables the picker while it shows the last profile's model (a switch)", () => {
+    render(<Chips editable isPlaceholderData />);
     expect(screen.getByRole("combobox", { name: "Mix" })).toBeDisabled();
   });
 });

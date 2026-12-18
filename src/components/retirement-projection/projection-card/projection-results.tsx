@@ -1,4 +1,5 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
+import { HELD_HEIGHT_PX, heldMarker } from "@/components/ui/held-heights";
 import type { ProjectionState } from "../projection-table-types";
 import { McResultsSection } from "../simulation/projection-mc-results";
 import { SimulationOffNotice } from "./engine-notices";
@@ -53,26 +54,25 @@ export function ProjectionResults({
             runMonteCarlo={runMonteCarlo}
           />
 
-          {/* MC assumptions summary — only when real data */}
-          {result && (
-            <div className="print:hidden">
-              <McResultsSection state={state} />
-            </div>
-          )}
+          {/* The Simulation bar; it holds its place while the engine loads */}
+          <div className="print:hidden">
+            <McResultsSection state={state} />
+          </div>
 
-          {/* Toolbar — skeleton during engine load, real controls once data arrives */}
+          {/* The toolbar: Compute (what to run) and Display (how to show it), outside
+              the chart; a skeleton at its loaded height while the engine loads. */}
           {engineQuery.isLoading ? (
             <div
-              className="bg-surface-sunken h-[70px] animate-pulse rounded-lg"
-              style={{ animationDuration: "1.8s" }}
+              className="bg-surface-sunken animate-pulse rounded-lg [animation-duration:1.8s]"
+              style={{ height: HELD_HEIGHT_PX.retirementToolbar }}
             />
           ) : null}
 
-          {/* The toolbar, once there is a result: Compute (what to run)
-                  and Display (how to show it), outside the chart so it
-                  stays usable while the engine loads. */}
           {result && (
-            <div className="space-y-2 print:hidden">
+            <div
+              className="space-y-2 print:hidden"
+              {...heldMarker("retirementToolbar")}
+            >
               {/* COMPUTE zone — decisions that change what gets calculated.
                           Scenario is primary; everything else is secondary,
                           below the dashed rule. */}
