@@ -72,3 +72,14 @@ describe("drawFromParts", () => {
     expect(drawn.ledger.indBalance.get(alexKey!)).toBe(285_000);
   });
 });
+
+describe("rothOwnersOf", () => {
+  it("one parts list keeps its owners; another key function reads them again", () => {
+    expect(rothOwnersOf(accounts, keyOf)).toBe(parts.rothOwners);
+    const otherKey: typeof keyOf = (part) => `x-${keyOf(part)}`;
+    expect(rothOwnersOf(accounts, otherKey).map((o) => o.indKey)).toEqual([
+      `x-${alexKey}`,
+      `x-${samKey}`,
+    ]);
+  });
+});

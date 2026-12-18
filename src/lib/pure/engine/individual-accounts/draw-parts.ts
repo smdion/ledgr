@@ -13,14 +13,24 @@ import { distributeWithdrawals } from "./withdrawals";
 /** Each part's owner birth, keyed: what Roth qualification reads. */
 type RothOwners = Parameters<typeof splitRothWithdrawalForTax>[0]["accounts"];
 
+/** The owners by parts list (fixed for a run): every draw and solver year reads them. */
+const rothOwnersByParts = new WeakMap<
+  readonly EnginePart[],
+  { keyOf: IndKeyFn; owners: RothOwners }
+>();
+
 export function rothOwnersOf(
   accounts: readonly EnginePart[],
   keyOf: IndKeyFn,
 ): RothOwners {
-  return accounts.map((part) => ({
+  const kept = rothOwnersByParts.get(accounts);
+  if (kept?.keyOf === keyOf) return kept.owners;
+  const owners = accounts.map((part) => ({
     indKey: keyOf(part),
     ownerBirth: part.ownerBirth,
   }));
+  rothOwnersByParts.set(accounts, { keyOf, owners });
+  return owners;
 }
 
 /** The slots spread to the parts on copies of the maps (each owner's RMD pins first), the Roth
