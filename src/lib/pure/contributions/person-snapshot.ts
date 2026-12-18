@@ -31,6 +31,7 @@ import type { PersonContributionAccountsInput } from "@/lib/pure/contributions/p
 import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
 import { personLimitCoverage, type CoverageHousehold } from "./limit-coverage";
 import { othersOnLimit } from "./contribution-group";
+import { isOnPersonCards } from "./row-pay";
 
 export function personPay(
   salaryProfileActiveMap: SalaryProfileActiveMap,
@@ -70,13 +71,11 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   age,
   priorYearLimitsRecord,
 }: PersonContributionAccountsInput<R>) {
-  const jobContributions = effectiveContribs.filter(
-    (c) => c.jobId === activeJob.id,
+  const ownRows = effectiveContribs.filter((c) =>
+    isOnPersonCards(c, person.id, activeJob.id),
   );
-  const personalContributions = effectiveContribs.filter(
-    (c) =>
-      c.jobId === null && c.personId === person.id && c.ownership !== "joint",
-  );
+  const jobContributions = ownRows.filter((c) => c.jobId !== null);
+  const personalContributions = ownRows.filter((c) => c.jobId === null);
 
   // The day this year's bonus check is paid (null: no bonus date set).
   const bonusDate =

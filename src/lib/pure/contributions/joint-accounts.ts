@@ -23,6 +23,7 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
+import type { AccountMoney } from "./account-money-shares";
 
 /** Money already in: the year to date, and the Year-End estimate built on it. */
 function addSoFar(e: ContributionGroupEntry, employee: number, match: number) {
@@ -40,7 +41,7 @@ export function jointAccountRows(
   perfLabelMap: Map<number, string>,
   asOfDate: PayCalendarDay,
   liveThroughToday: Set<number>,
-  perfActualMap: Map<number, { contributions: number; employerMatch: number }>,
+  contributionActualMap: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
   householdAge: number,
   limitsRecord: Record<string, number>,
@@ -58,8 +59,6 @@ export function jointAccountRows(
     string,
     { entry: ContributionGroupEntry; rows: ContributionAccountRow[] }
   >();
-  // A live account's money so far counts once in a group, however many of its rows pay into it.
-  const countedLive = new Set<string>();
   for (const { row: c, annual, periodsPerYear } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
     const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
@@ -85,22 +84,19 @@ export function jointAccountRows(
     if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
     else e.nonPayroll += annual;
 
-    // Live actuals: YTD is the money in so far; Year-End adds the rest on the row's own schedule.
+    // Live actuals: YTD is the row's share of its account's money so far (splitYtdActuals);
+    // Year-End adds the rest on the row's own schedule.
     const accountId = c.performanceAccountId;
     if (accountId != null) e.performanceAccountIds.add(accountId);
     const actual =
       accountId != null && liveThroughToday.has(accountId)
-        ? perfActualMap.get(accountId)
+        ? contributionActualMap.get(c.id)
         : undefined;
     if (accountId == null || !actual) {
       addSoFar(e, annual, matchAnnual);
       continue;
     }
-    const once = JSON.stringify([group.groupKey, accountId]);
-    if (!countedLive.has(once)) {
-      countedLive.add(once);
-      addSoFar(e, actual.contributions, actual.employerMatch);
-    }
+    addSoFar(e, actual.contributions, actual.employerMatch);
     const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),

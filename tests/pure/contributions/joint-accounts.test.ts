@@ -8,6 +8,7 @@ import {
   contributionGroup,
   newGroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
+import { accountMoneyShares } from "@/lib/pure/contributions/account-money-shares";
 import { jointAccountRows } from "@/lib/pure/contributions/joint-accounts";
 import { jointGroupSnapshot } from "@/lib/pure/contributions/joint-group-snapshot";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -155,13 +156,16 @@ function snapshots(
   actual?: typeof live,
 ): AccountTypeSnapshot[] {
   const out: AccountTypeSnapshot[] = [];
+  const paying = rows
+    .filter((r) => r.performanceAccountId === 7)
+    .map((r) => ({ contribId: r.id, expectedYtd: 0, card: "joint" as const }));
   jointAccountRows(
     rows,
     jobs,
     new Map([[7, "Shared Brokerage"]]),
     asOf,
     new Set(actual ? [7] : []),
-    new Map(actual ? [[7, actual]] : []),
+    actual ? accountMoneyShares(actual, paying) : new Map(),
     new Map(),
     40,
     limits,

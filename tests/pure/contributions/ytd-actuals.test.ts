@@ -42,6 +42,8 @@ function contrib(
     id: 1,
     isActive: true,
     jobId: 1,
+    personId: 1,
+    ownership: "individual" as const,
     performanceAccountId: 10,
     contributionMethod: "percent_of_salary" as const,
     contributionValue: "6",

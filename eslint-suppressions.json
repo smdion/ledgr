@@ -3641,7 +3641,7 @@
   },
   "src/lib/pure/contributions/joint-accounts.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/pure/contributions/limit-coverage.ts": {

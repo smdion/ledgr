@@ -587,7 +587,7 @@ export async function computeContributionSummary(
     perfLabelMap,
     asOfDate,
     liveThroughToday,
-    perfActualMap,
+    contributionActualMap,
     contributedThrough,
     householdAge,
     limitsRecord,

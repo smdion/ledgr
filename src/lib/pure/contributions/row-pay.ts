@@ -22,6 +22,18 @@ export function isHouseholdJointRow(row: {
   return row.ownership === "joint" && row.jobId === null;
 }
 
+/** A row on a person's own cards: one their current job (`activeJobId`) pays, a joint row tied to
+ *  it included, or their own with no job. */
+export function isOnPersonCards(
+  row: Parameters<typeof isHouseholdJointRow>[0] & { personId: number | null },
+  personId: number,
+  activeJobId: number,
+): boolean {
+  return row.jobId === null
+    ? row.personId === personId && !isHouseholdJointRow(row)
+    : row.jobId === activeJobId;
+}
+
 /** A household joint row has no pay of its own, so it can take neither a percent of salary nor a
  *  match on a percent of its contribution: refused at save, and a stored one reads $0, flagged. */
 export function isJointPercentRow(row: {
