@@ -255,8 +255,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     });
     const card = jointGroupSnapshot(
       "k",
-      entry,
-      [self, family],
+      { entry, rows: [self, family], soFar: live },
       (r) => r.hsaCoverageType,
       40,
       limits,

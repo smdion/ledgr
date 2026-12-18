@@ -15,6 +15,7 @@ import {
   type AccountViewMetrics,
 } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
+import { addMoney, type AccountMoney } from "./account-money-shares";
 
 type GroupRow = Pick<
   PaycheckContributionRow,
@@ -56,8 +57,9 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  ytdContributions: number;
-  ytdEmployerMatch: number;
+  /** A person's rows' shares of their accounts' money so far; null when none of them has one.
+   *  A joint group keeps its own sum (jointAccountRows), so it stays null here. */
+  ytd: AccountMoney | null;
   blendedEmployee: number;
   blendedMatch: number;
   ytdDataStale: boolean;
@@ -104,8 +106,7 @@ export function newGroupEntry(
     allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
-    ytdContributions: 0,
-    ytdEmployerMatch: 0,
+    ytd: null,
     blendedEmployee: 0,
     blendedMatch: 0,
     ytdDataStale: false,
@@ -124,8 +125,7 @@ export type ViewSums = Pick<
   | "bonus"
   | "blendedEmployee"
   | "blendedMatch"
-  | "ytdContributions"
-  | "ytdEmployerMatch"
+  | "ytd"
   | "priorYearAmount"
   | "priorYearContributions"
 >;
@@ -142,8 +142,7 @@ export function typeSums(
     bonus: 0,
     blendedEmployee: 0,
     blendedMatch: 0,
-    ytdContributions: 0,
-    ytdEmployerMatch: 0,
+    ytd: null,
     priorYearAmount: 0,
     priorYearContributions: [],
   };
@@ -154,8 +153,7 @@ export function typeSums(
     sums.bonus += d.bonus;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
-    sums.ytdContributions += d.ytdContributions;
-    sums.ytdEmployerMatch += d.ytdEmployerMatch;
+    sums.ytd = addMoney(sums.ytd, d.ytd);
     sums.priorYearAmount += d.priorYearAmount;
     sums.priorYearContributions.push(...d.priorYearContributions);
   }
@@ -190,13 +188,10 @@ export function groupViews(
       employeeContrib: roundToCents(sums.blendedEmployee) + others,
       employerMatch: roundToCents(sums.blendedMatch),
     },
-    ytdActual:
-      sums.ytdContributions > 0 || sums.ytdEmployerMatch > 0
-        ? {
-            contributions: sums.ytdContributions + others,
-            employerMatch: sums.ytdEmployerMatch,
-          }
-        : null,
+    ytdActual: sums.ytd && {
+      contributions: sums.ytd.contributions + others,
+      employerMatch: sums.ytd.employerMatch,
+    },
     limit,
     salary,
     matchCountsTowardLimit,

@@ -122,12 +122,13 @@ export function computeViewAwareTotals(input: {
     portfolioWithoutMatch: number;
     portfolioWithMatch: number;
   };
+  /** Null: no actuals, so every view reads the planned year. All $0 is a real $0. */
   ytdActuals: {
     retirement: number;
     portfolio: number;
     retirementMatch: number;
     portfolioMatch: number;
-  };
+  } | null;
   ytdRatio: number;
   totalCompensation: number;
 }): Record<ViewMode, ViewAwareTotals> {
@@ -149,13 +150,7 @@ export function computeViewAwareTotals(input: {
 
   const projectionView = buildView(projected, totalCompensation);
 
-  const hasActuals =
-    ytdActuals.retirement > 0 ||
-    ytdActuals.portfolio > 0 ||
-    ytdActuals.retirementMatch > 0 ||
-    ytdActuals.portfolioMatch > 0;
-
-  if (!hasActuals) {
+  if (!ytdActuals) {
     return {
       projected: projectionView,
       blended: projectionView,

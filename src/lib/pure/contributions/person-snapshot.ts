@@ -144,10 +144,6 @@ export function perContributionRows(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number | null,
-  contributionActualMap: Map<
-    number,
-    { contributions: number; employerMatch: number }
-  >,
   household: CoverageHousehold,
 ) {
   const perContribData: PerContributionData[] = rawContribs.map((rc, i) => {
@@ -198,7 +194,6 @@ export function perContributionRows(
       limit,
       siblingAnnualTotal: roundToCents(siblingAnnualTotal),
       limitGroup: group,
-      ytdActual: contributionActualMap.get(rc.id) ?? null,
       priorYear: priorYearData,
     };
   });

@@ -39,19 +39,36 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 type Payer = keyof typeof EARNERS;
-/** Cal's job ended, so no card shows his row. */
+/** Cal's job ended, so no card shows his row. Dee's job has paid no check yet. */
 const EARNERS = {
   Ana: { annualSalary: "120000" },
   Ben: { annualSalary: "60000" },
   Cal: { annualSalary: "60000", endDate: "2026-02-13" },
+  Dee: {
+    annualSalary: "60000",
+    startDate: "2026-03-05",
+    anchorPayDate: "2026-03-13",
+  },
 };
 type Row = {
-  /** Whose paycheck pays it; null: a joint row the household pays. */
+  /** Whose row it is; null: a joint row the household pays. */
   payer: Payer | null;
   parentCategory: "Retirement" | "Portfolio";
   method: ContributionMethod;
   value: string;
+  /** The person's own row, paid by no job. */
+  noJob?: true;
+  /** Employer dollars a year. */
+  employer?: string;
 };
+const own = (payer: Payer, row: Partial<Row> = {}): Row => ({
+  payer,
+  parentCategory: "Portfolio",
+  method: "fixed_monthly",
+  value: "500",
+  noJob: true,
+  ...row,
+});
 const payroll = (
   payer: Payer,
   percent: string,
@@ -148,7 +165,11 @@ async function household(rows: Row[], synced = false) {
     const earnerOf = r.payer === null ? null : earners.get(r.payer);
     const id = seedContributionAccount(db, {
       personId: earnerOf?.personId ?? null,
-      jobId: earnerOf?.jobId ?? null,
+      jobId: r.noJob ? null : (earnerOf?.jobId ?? null),
+      ...(r.employer && {
+        employerMatchType: "fixed_annual",
+        employerMatchValue: r.employer,
+      }),
       ownership: earnerOf ? "individual" : "joint",
       accountType: "brokerage",
       taxTreatment: "after_tax",
@@ -179,8 +200,12 @@ async function household(rows: Row[], synced = false) {
     live.find((c) => c.performanceAccountId === performanceAccountId)!,
   );
   type View = "ytd" | "blended";
-  const own = (name: string) =>
+  const personOf = (name: string) =>
     summary.people.find((p) => p.person.name === name)!;
+  const savings = (view: View) =>
+    householdSavings(summary.people, summary.jointAccountTypes, view, {
+      excludeMatch: false,
+    });
   /** Employee and employer dollars on a set of cards. */
   const dollars = (cards: typeof summary.jointAccountTypes, view: View) => [
     roundToCents(sumBy(cards, (a) => a.views[view].employeeContrib)),
@@ -199,7 +224,13 @@ async function household(rows: Row[], synced = false) {
     );
   return {
     account,
-    of: (name: string, view: View) => dollars(own(name).accountTypes, view),
+    of: (name: string, view: View) =>
+      dollars(personOf(name).accountTypes, view),
+    /** A person's total, employer money included. */
+    personTotal: (name: string, view: View) =>
+      roundToCents(personOf(name).totals.views[view].totalWithMatch),
+    /** The household's savings rate, as a percent. */
+    rate: (view: View) => roundToCents(savings(view).rate * 100),
     joint: (view: View) => dollars(summary.jointAccountTypes, view),
     under,
     /** Every card's dollars, and what the household totals (the savings rate's) add up to. */
@@ -211,12 +242,7 @@ async function household(rows: Row[], synced = false) {
         ],
         view,
       ),
-    total: (view: View) =>
-      roundToCents(
-        householdSavings(summary.people, summary.jointAccountTypes, view, {
-          excludeMatch: false,
-        }).total,
-      ),
+    total: (view: View) => roundToCents(savings(view).total),
   };
 }
 
@@ -239,6 +265,10 @@ describe.each(["ynab", "actual"])("with %s connected", (service) => {
       who: "a row of a job that ended and one joint row",
       rows: [payroll("Cal", "5")],
     },
+    {
+      who: "a payroll row, another person's own row and one joint row",
+      rows: [payroll("Ana", "5"), own("Ben")],
+    },
   ])(
     "$who: the account's money so far counts once, manual or synced",
     async ({ rows }) => {
@@ -252,6 +282,81 @@ describe.each(["ynab", "actual"])("with %s connected", (service) => {
       }
     },
   );
+});
+
+/** [employee, employer] on a card; [dollars, savings rate %] for the household. */
+describe("a person's row with no share, beside Ana's paid 5% payroll row", () => {
+  it.each([
+    {
+      who: "Ben's own $500 a month",
+      rows: [own("Ben")],
+      card: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: { ytd: [3000, 8.67], yearEnd: [12846.15, 7.14] },
+    },
+    {
+      who: "Ben's own $500 a month with $1,200 a year from an employer",
+      rows: [own("Ben", { employer: "1200" })],
+      card: { ytd: [0, 0], yearEnd: [5000, 1000] },
+      household: { ytd: [3000, 8.67], yearEnd: [13846.15, 7.69] },
+    },
+    {
+      who: "Ben's own $6,000 once a year",
+      rows: [own("Ben", { method: "fixed_annual", value: "6000" })],
+      card: { ytd: [0, 0], yearEnd: [0, 0] },
+      household: { ytd: [3000, 8.67], yearEnd: [7846.15, 4.36] },
+    },
+    {
+      // 21 of 26 checks to come: 5% of $60,000 x 21/26. The 4.19% divides by Dee's whole
+      // year's pay, a gap LIM-26 states: pay so far alone gives 13%.
+      who: "Dee's payroll row, no check paid yet",
+      rows: [payroll("Dee", "5")],
+      card: { ytd: [0, 0], yearEnd: [2423.08, 0] },
+      household: { ytd: [3000, 4.19], yearEnd: [10269.23, 6.1] },
+    },
+  ])(
+    "$who: $0 so far, and the rest of the year",
+    async ({ rows, card, household: whole }) => {
+      const h = await household([payroll("Ana", "5"), ...rows]);
+      const name = rows[0]!.payer!;
+      const cardTotal = (pair: number[]) => roundToCents(pair[0]! + pair[1]!);
+      expect({
+        card: { ytd: h.of(name, "ytd"), yearEnd: h.of(name, "blended") },
+        person: [h.personTotal(name, "ytd"), h.personTotal(name, "blended")],
+        household: {
+          ytd: [h.total("ytd"), h.rate("ytd")],
+          yearEnd: [h.total("blended"), h.rate("blended")],
+        },
+      }).toEqual({
+        card,
+        person: [cardTotal(card.ytd), cardTotal(card.yearEnd)],
+        household: whole,
+      });
+    },
+  );
+
+  it("Ana's own row under the other parent: her cards add up to her total", async () => {
+    const h = await household([
+      payroll("Ana", "5"),
+      own("Ana", { parentCategory: "Retirement" }),
+    ]);
+    expect({
+      retirement: [
+        h.under("Retirement", "ytd"),
+        h.under("Retirement", "blended"),
+      ],
+      portfolio: h.under("Portfolio", "ytd"),
+      total: [h.personTotal("Ana", "ytd"), h.personTotal("Ana", "blended")],
+      rate: [h.rate("ytd"), h.rate("blended")],
+    }).toEqual({
+      retirement: [
+        [0, 0],
+        [5000, 0],
+      ],
+      portfolio: [2400, 600],
+      total: [3000, 12846.15],
+      rate: [13, 10.71],
+    });
+  });
 });
 
 describe("a shared account's money so far", () => {

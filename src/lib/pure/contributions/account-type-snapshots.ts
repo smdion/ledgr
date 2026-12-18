@@ -22,10 +22,8 @@ import {
   withTypeRoom,
   type ContributionGroupEntry as GroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
-import type {
-  AccountTypeSnapshot,
-  PerContributionData,
-} from "@/lib/pure/contributions/summary.types";
+import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+import { addMoney, type AccountMoney } from "./account-money-shares";
 
 export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
@@ -142,8 +140,6 @@ export function accountTypeSnapshots(
 
 export function contributionTotals(
   accountTypes: AccountTypeSnapshot[],
-  perContribData: PerContributionData[],
-  rawContribs: ContributionAccountRow[],
   categoryMap: Map<string, GroupEntry>,
 ) {
   const retirement = accountTypes.filter((a) =>
@@ -165,37 +161,7 @@ export function contributionTotals(
     portfolio.reduce((s, a) => s + a.totalContrib, 0),
   );
 
-  // YTD actuals from performance data — sum by parent category
-  const ytdActualRetirement = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isRetirementMoney(rawContribs[index]?.parentCategory),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.contributions ?? 0), 0),
-  );
-  const ytdActualPortfolio = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isPortfolioParent(rawContribs[index]?.parentCategory ?? ""),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.contributions ?? 0), 0),
-  );
-  const ytdActualRetirementMatch = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isRetirementMoney(rawContribs[index]?.parentCategory),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.employerMatch ?? 0), 0),
-  );
-  const ytdActualPortfolioMatch = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isPortfolioParent(rawContribs[index]?.parentCategory ?? ""),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.employerMatch ?? 0), 0),
-  );
-
-  // Blended totals: sum per-category blended amounts (method-aware remaining fractions)
+  // Year to date and blended totals: the groups' own, by parent category.
   const catEntries = Array.from(categoryMap.entries());
   const retCats = catEntries.filter(([, d]) =>
     isRetirementMoney(d.parentCategory),
@@ -203,6 +169,20 @@ export function contributionTotals(
   const portCats = catEntries.filter(([, d]) =>
     isPortfolioParent(d.parentCategory),
   );
+  const soFar = (groups: typeof catEntries) => {
+    const money = groups.reduce<AccountMoney | null>(
+      (sum, [, d]) => addMoney(sum, d.ytd),
+      null,
+    );
+    return {
+      employee: roundToCents(money?.contributions ?? 0),
+      match: roundToCents(money?.employerMatch ?? 0),
+    };
+  };
+  const { employee: ytdActualRetirement, match: ytdActualRetirementMatch } =
+    soFar(retCats);
+  const { employee: ytdActualPortfolio, match: ytdActualPortfolioMatch } =
+    soFar(portCats);
   const blendedRetWithoutMatch = roundToCents(
     retCats.reduce((s, [, d]) => s + d.blendedEmployee, 0),
   );
@@ -221,6 +201,8 @@ export function contributionTotals(
     retirementWithMatch,
     portfolioWithoutMatch,
     portfolioWithMatch,
+    /** Whether any row has actuals: with none, the year to date reads the planned year. */
+    hasActuals: catEntries.some(([, d]) => d.ytd !== null),
     ytdActualRetirement,
     ytdActualPortfolio,
     ytdActualRetirementMatch,

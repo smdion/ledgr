@@ -4,12 +4,8 @@ import {
   isPreTaxTreatment,
   isTaxFree,
 } from "@/lib/config/account-types";
-import {
-  contributionGroup,
-  newGroupEntry,
-  type ContributionGroupEntry,
-} from "./contribution-group";
-import { jointGroupSnapshot } from "./joint-group-snapshot";
+import { contributionGroup, newGroupEntry } from "./contribution-group";
+import { jointGroupSnapshot, type JointGroup } from "./joint-group-snapshot";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import { personLimitCoverage } from "@/lib/pure/contributions/limit-coverage";
@@ -25,12 +21,12 @@ import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
 import type { AccountMoney } from "./account-money-shares";
 
-/** Money already in: the year to date, and the Year-End estimate built on it. */
-function addSoFar(e: ContributionGroupEntry, employee: number, match: number) {
-  e.ytdContributions += employee;
-  e.ytdEmployerMatch += match;
-  e.blendedEmployee += employee;
-  e.blendedMatch += match;
+/** Money counted so far: the year to date, and the Year-End estimate built on it. */
+function addSoFar({ entry, soFar }: JointGroup, money: AccountMoney) {
+  soFar.contributions += money.contributions;
+  soFar.employerMatch += money.employerMatch;
+  entry.blendedEmployee += money.contributions;
+  entry.blendedMatch += money.employerMatch;
 }
 
 /** The household's joint rows, one card per group (contributionGroup's
@@ -55,10 +51,7 @@ export function jointAccountRows(
     rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
     limitsRecord,
   );
-  const groups = new Map<
-    string,
-    { entry: ContributionGroupEntry; rows: ContributionAccountRow[] }
-  >();
+  const groups = new Map<string, JointGroup>();
   for (const { row: c, annual, periodsPerYear } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
     const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
@@ -69,6 +62,7 @@ export function jointAccountRows(
     const g = groups.get(group.groupKey) ?? {
       entry: newGroupEntry(group, c, true),
       rows: [],
+      soFar: { contributions: 0, employerMatch: 0 },
     };
     groups.set(group.groupKey, g);
     g.rows.push(c);
@@ -93,10 +87,10 @@ export function jointAccountRows(
         ? contributionActualMap.get(c.id)
         : undefined;
     if (accountId == null || !actual) {
-      addSoFar(e, annual, matchAnnual);
+      addSoFar(g, { contributions: annual, employerMatch: matchAnnual });
       continue;
     }
-    addSoFar(e, actual.contributions, actual.employerMatch);
+    addSoFar(g, actual);
     const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),
@@ -115,13 +109,6 @@ export function jointAccountRows(
     null;
   for (const [groupKey, g] of groups)
     jointAccountTypes.push(
-      jointGroupSnapshot(
-        groupKey,
-        g.entry,
-        g.rows,
-        coverageOf,
-        householdAge,
-        limitsRecord,
-      ),
+      jointGroupSnapshot(groupKey, g, coverageOf, householdAge, limitsRecord),
     );
 }

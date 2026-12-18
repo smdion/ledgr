@@ -3,6 +3,23 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 
 export type AccountMoney = { contributions: number; employerMatch: number };
 
+/** Whether an account has any money in this year; one with none has no figures to share yet. */
+export function hasMoney({ contributions, employerMatch }: AccountMoney) {
+  return roundToCents(contributions) !== 0 || roundToCents(employerMatch) !== 0;
+}
+
+/** Two sums of money so far added up; null (no figures) only when both are. */
+export function addMoney(
+  a: AccountMoney | null,
+  b: AccountMoney | null | undefined,
+): AccountMoney | null {
+  if (!a || !b) return a ?? b ?? null;
+  return {
+    contributions: a.contributions + b.contributions,
+    employerMatch: a.employerMatch + b.employerMatch,
+  };
+}
+
 /** A row paying into the account. `card`: whose card shows it; null when none does (its job
  *  ended, or its person has no current job with pay). */
 export type PayingRow = {
@@ -18,6 +35,8 @@ export function accountMoneyShares(
   actual: AccountMoney,
   rows: readonly PayingRow[],
 ): Map<number, AccountMoney> {
+  // A row with a share has figures, so its $0 is a real $0; an account with no money gives none.
+  if (!hasMoney(actual)) return new Map();
   const expectsMoney = rows.some((r) => r.expectedYtd > 0);
   const ownWeight = (r: PayingRow) => (expectsMoney ? r.expectedYtd : 1);
   const jointRows = rows.filter((r) => r.card === "joint").length;

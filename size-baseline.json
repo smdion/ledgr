@@ -257,7 +257,7 @@
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 8,
     "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 233,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 215,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
     "src/lib/pure/contributions/cap-pass.ts": 186,
     "src/lib/pure/contributions/category-totals.ts": 135,
@@ -268,15 +268,15 @@
     "src/lib/pure/contributions/contribution-rows.ts": 105,
     "src/lib/pure/contributions/display-specs.ts": 123,
     "src/lib/pure/contributions/irs-limits.ts": 193,
-    "src/lib/pure/contributions/joint-accounts.ts": 127,
+    "src/lib/pure/contributions/joint-accounts.ts": 114,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
-    "src/lib/pure/contributions/person-snapshot.ts": 207,
+    "src/lib/pure/contributions/person-snapshot.ts": 202,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
     "src/lib/pure/contributions/profile-fields.ts": 45,
     "src/lib/pure/contributions/roth-ira.ts": 172,
     "src/lib/pure/contributions/savings-rate.ts": 140,
-    "src/lib/pure/contributions/summary.types.ts": 106,
-    "src/lib/pure/contributions/view-metrics.ts": 188,
+    "src/lib/pure/contributions/summary.types.ts": 104,
+    "src/lib/pure/contributions/view-metrics.ts": 183,
     "src/lib/pure/contributions/ytd-actuals.ts": 129,
     "src/lib/pure/debts/debt-balance.ts": 28,
     "src/lib/pure/debts/mortgage.ts": 331,
@@ -407,7 +407,7 @@
     "src/server/services/contributions/live-data.ts": 83,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 620,
+    "src/server/services/contributions/summary.ts": 616,
     "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -991,8 +991,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 525,
-      "computeContributionSummary.results.map()": 328
+      "computeContributionSummary": 517,
+      "computeContributionSummary.results.map()": 320
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 407

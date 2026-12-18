@@ -3534,7 +3534,7 @@
       "count": 5
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 5
+      "count": 3
     }
   },
   "src/lib/pure/contributions/accumulation-order.ts": {
@@ -4935,9 +4935,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 10
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
     }
   },
   "src/server/services/debts/other-liabilities.ts": {

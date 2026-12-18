@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   accountMoneyShares,
+  addMoney,
+  hasMoney,
   type PayingRow,
 } from "@/lib/pure/contributions/account-money-shares";
 
@@ -13,6 +15,29 @@ const employee = (contributions: number, rows: PayingRow[]) =>
   [
     ...accountMoneyShares({ contributions, employerMatch: 0 }, rows).values(),
   ].map((s) => s.contributions);
+
+const money = (contributions: number, employerMatch = 0) => ({
+  contributions,
+  employerMatch,
+});
+
+describe("hasMoney", () => {
+  it("is false only at $0 of both, to the cent", () => {
+    expect(hasMoney(money(0))).toBe(false);
+    expect(hasMoney(money(0.1 + 0.2 - 0.3))).toBe(false);
+    expect(hasMoney(money(0, 600))).toBe(true);
+    expect(hasMoney(money(-500))).toBe(true);
+  });
+});
+
+describe("addMoney", () => {
+  it("keeps no figures apart from $0", () => {
+    expect(addMoney(null, undefined)).toBeNull();
+    expect(addMoney(null, money(0))).toEqual(money(0));
+    expect(addMoney(money(0), null)).toEqual(money(0));
+    expect(addMoney(money(100, 20), money(50, 5))).toEqual(money(150, 25));
+  });
+});
 
 describe("accountMoneyShares", () => {
   it("shares by expected money, employer money in the same proportion", () => {

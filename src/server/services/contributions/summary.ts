@@ -78,6 +78,10 @@ import {
   isHsaTreatment,
 } from "@/lib/config/account-types";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
+import {
+  addMoney,
+  hasMoney,
+} from "@/lib/pure/contributions/account-money-shares";
 
 export const zContributionSummaryInput = z
   .object({
@@ -168,7 +172,7 @@ export async function computeContributionSummary(
 
   for (const c of live ?? []) {
     const ytd = liveYearToDate(c);
-    if (ytd.contributions === 0 && ytd.employerMatch === 0) continue;
+    if (!hasMoney(ytd)) continue;
     perfActualMap.set(c.performanceAccountId, ytd);
     liveThroughToday.add(c.performanceAccountId);
   }
@@ -344,7 +348,6 @@ export async function computeContributionSummary(
         inPriorYearWindow,
         priorYear,
         resolveContributionPriorYearLimit,
-        contributionActualMap,
         household,
       );
 
@@ -383,10 +386,7 @@ export async function computeContributionSummary(
         const contributionActual = contributionActualMap.get(
           rawContribution.id,
         );
-        if (contributionActual) {
-          entry.ytdContributions += contributionActual.contributions;
-          entry.ytdEmployerMatch += contributionActual.employerMatch;
-        }
+        entry.ytd = addMoney(entry.ytd, contributionActual);
         // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
         const remaining = contribRemainingFraction(
           rawContribution.contributionMethod,
@@ -404,9 +404,7 @@ export async function computeContributionSummary(
             ),
           },
         );
-        const ytdEmp = contributionActual?.contributions ?? 0;
-        const ytdMatch = contributionActual?.employerMatch ?? 0;
-        if (ytdEmp > 0 || ytdMatch > 0) {
+        if (contributionActual) {
           // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
           let stalePeriods = 0;
           const isPayrollCadence =
@@ -448,12 +446,12 @@ export async function computeContributionSummary(
             actualsThrough != null &&
             bonusDate <= actualsThrough;
           entry.blendedEmployee +=
-            ytdEmp +
+            contributionActual.contributions +
             perPeriodEmp * stalePeriods +
             account.annualContribution * remaining +
             (bonusInActuals ? 0 : bonusEmp);
           entry.blendedMatch +=
-            ytdMatch +
+            contributionActual.employerMatch +
             perPeriodMatch * stalePeriods +
             regularMatch * remaining +
             (bonusInActuals ? 0 : bonusMatch);
@@ -509,6 +507,7 @@ export async function computeContributionSummary(
         retirementWithMatch,
         portfolioWithoutMatch,
         portfolioWithMatch,
+        hasActuals,
         ytdActualRetirement,
         ytdActualPortfolio,
         ytdActualRetirementMatch,
@@ -517,12 +516,7 @@ export async function computeContributionSummary(
         blendedRetWithMatch,
         blendedPortWithoutMatch,
         blendedPortWithMatch,
-      } = contributionTotals(
-        accountTypes,
-        perContribData,
-        rawContribs,
-        categoryMap,
-      );
+      } = contributionTotals(accountTypes, categoryMap);
 
       // Year-to-date share of this tax year (checks paid ÷ the checks this job
       // pays this year): this page's yearly figures are this tax year's money.
@@ -541,12 +535,14 @@ export async function computeContributionSummary(
           portfolioWithoutMatch: blendedPortWithoutMatch,
           portfolioWithMatch: blendedPortWithMatch,
         },
-        ytdActuals: {
-          retirement: ytdActualRetirement,
-          portfolio: ytdActualPortfolio,
-          retirementMatch: ytdActualRetirementMatch,
-          portfolioMatch: ytdActualPortfolioMatch,
-        },
+        ytdActuals: hasActuals
+          ? {
+              retirement: ytdActualRetirement,
+              portfolio: ytdActualPortfolio,
+              retirementMatch: ytdActualRetirementMatch,
+              portfolioMatch: ytdActualPortfolioMatch,
+            }
+          : null,
         ytdRatio: ytdRatioForTotals,
         // Blended too: salary is a flat number under the active Salary Profile.
         totalCompensation: yearCompensation,

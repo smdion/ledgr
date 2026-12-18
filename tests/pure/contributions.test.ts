@@ -324,7 +324,13 @@ describe("computeViewAwareTotals", () => {
     expect(v.ytd.compensation).toBeCloseTo(150000 * 0.5, 4);
   });
 
-  it("all ytdActuals=0 falls back to projected", () => {
+  it("no ytdActuals falls back to projected", () => {
+    const v = computeViewAwareTotals({ ...base, ytdActuals: null });
+    expect(v.blended).toEqual(v.projected);
+    expect(v.ytd).toEqual(v.projected);
+  });
+
+  it("ytdActuals of $0 read $0, over the pay so far", () => {
     const v = computeViewAwareTotals({
       ...base,
       ytdActuals: {
@@ -334,7 +340,9 @@ describe("computeViewAwareTotals", () => {
         portfolioMatch: 0,
       },
     });
-    expect(v.blended).toEqual(v.projected);
+    expect(v.ytd.totalWithMatch).toBe(0);
+    expect(v.ytd.compensation).toBe(75000);
+    expect(v.blended.totalWithMatch).toBe(23500 + 4500);
   });
 
   it("totalCompensation=0 returns zero compensation", () => {

@@ -203,6 +203,21 @@ describe("splitYtdActuals", () => {
     expect(contributionActualMap.has(3)).toBe(false);
   });
 
+  it("gives no figures for an account with no money, and a real $0 share beside money", () => {
+    const rows = [contrib({ id: 1 }), contrib({ id: 2, jobId: null })];
+    const shares = (contributions: number) =>
+      splitYtdActuals(
+        rows,
+        [JOB_1],
+        salaryProfile,
+        noWhatIf,
+        AS_OF,
+        new Map([[10, { contributions, employerMatch: 0 }]]),
+      ).contributionActualMap;
+    expect(shares(0).size).toBe(0);
+    expect(shares(900).get(2)).toEqual({ contributions: 0, employerMatch: 0 });
+  });
+
   it("a What-If salary moves only the person's current job, not an ended one", () => {
     // Job 1 ended in March; job 3 is current. A $260,000 What-If doubles
     // job 3's 6%, so the split of a shared account tips toward it.

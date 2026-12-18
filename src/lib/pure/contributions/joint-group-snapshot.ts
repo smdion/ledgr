@@ -1,4 +1,5 @@
 /** One joint group's card, from its group entry and its rows (jointAccountRows). */
+import type { AccountMoney } from "./account-money-shares";
 import type { ContributionGroupEntry } from "./contribution-group";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
@@ -7,6 +8,14 @@ import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+
+/** A joint group while its rows are read. */
+export type JointGroup = {
+  entry: ContributionGroupEntry;
+  rows: ContributionAccountRow[];
+  /** What its card shows as so far: live rows' shares, and other rows' whole planned year. */
+  soFar: AccountMoney;
+};
 
 const viewOf = (employee: number, match: number): AccountViewMetrics => ({
   employeeContrib: roundToCents(employee),
@@ -21,8 +30,7 @@ const viewOf = (employee: number, match: number): AccountViewMetrics => ({
  *  are its money alone; its limit reads the rows' limit coverages (`coverageOf`) combined. */
 export function jointGroupSnapshot(
   groupKey: string,
-  e: ContributionGroupEntry,
-  rows: readonly ContributionAccountRow[],
+  { entry: e, rows, soFar }: JointGroup,
   coverageOf: (row: ContributionAccountRow) => string | null,
   householdAge: number,
   limitsRecord: Record<string, number>,
@@ -55,7 +63,7 @@ export function jointGroupSnapshot(
     views: {
       projected: viewOf(e.employee, e.match),
       blended: viewOf(e.blendedEmployee, e.blendedMatch),
-      ytd: viewOf(e.ytdContributions, e.ytdEmployerMatch),
+      ytd: viewOf(soFar.contributions, soFar.employerMatch),
     },
     ytdDataStale: false,
     currentPctOfSalary: null,
