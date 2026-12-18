@@ -13,6 +13,7 @@ import {
 } from "@/lib/pure/simulation/inflation-rate";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { rowTotal } from "./row-total";
+import { spendingGrowsByRaise } from "./strategy-spending";
 import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo.types";
 import type { ExampleRuns } from "@/lib/pure/simulation/example-runs";
 
@@ -112,9 +113,9 @@ export function yearReadingsOf(plan: {
 }) {
   const { settings, years } = plan;
   const inflation = clampInflationRate(Number(settings.annualInflation));
-  const usesRaise =
-    runningStrategyConfig(settings.withdrawalStrategy).spendingRule
-      .laterYears === "raise";
+  const usesRaise = spendingGrowsByRaise(
+    runningStrategyConfig(settings.withdrawalStrategy).spendingRule,
+  );
   const storedRaise = rateOf(settings.spendingRaise);
   const spendingRaise =
     storedRaise === null ? null : clampPostRetirementRaise(storedRaise);

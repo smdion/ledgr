@@ -8,6 +8,7 @@ import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
 import { recordStatedNeed, yearShares } from "./stated-need";
 import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
+import { spendingGrowsByRaise } from "@/lib/pure/retirement/strategy-spending";
 import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { resolveReturnRateForAge } from "../growth-application";
@@ -195,13 +196,12 @@ export function runPreYearSetup(
 
   // Apply a budget override (sticky-forward) or grow expenses, after retirement
   // by `postRate` (the raise, else inflation); a non-raise strategy's spending skips it.
-  const strategyUsesRaise =
-    getStrategyMeta(activeStrategy).spendingRule.laterYears === "raise";
+  const { spendingRule: rule } = getStrategyMeta(activeStrategy);
   const effectiveInflation = isAccumulation
     ? inflation.rate(yearIndex)
     : inflation.postRate(yearIndex);
   const expenseInflation =
-    !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
+    !isAccumulation && !spendingGrowsByRaise(rule) ? 0 : effectiveInflation;
   const source = spendingSourceOf(ctx, seedYear, year);
   if (source.spendingSource === "typed") {
     state.projectedExpenses = budgetOverrideMap.get(year)!;

@@ -1,6 +1,9 @@
 /** How each strategy's spending reads the Retirement budget. */
 import { describe, it, expect } from "vitest";
-import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
+import {
+  retirementBudgetUse,
+  spendingGrowsByRaise,
+} from "@/lib/pure/retirement/strategy-spending";
 import {
   WITHDRAWAL_STRATEGY_VALUES,
   getStrategyMeta,
@@ -30,5 +33,16 @@ describe("retirementBudgetUse", () => {
   it("reads year 1 from yearOne, not from laterYears alone", () => {
     const rule: SpendingRule = { yearOne: "own_percent", laterYears: "raise" };
     expect(retirementBudgetUse(rule)).toBe("reference");
+    expect(spendingGrowsByRaise(rule)).toBe(true);
+  });
+});
+
+describe("spendingGrowsByRaise", () => {
+  it("holds for Fixed Real, Forgo Inflation After Loss and Guardrails only", () => {
+    expect(
+      WITHDRAWAL_STRATEGY_VALUES.filter((key) =>
+        spendingGrowsByRaise(getStrategyMeta(key).spendingRule),
+      ).sort(),
+    ).toEqual(["fixed", "forgo_inflation_after_loss", "guyton_klinger"]);
   });
 });

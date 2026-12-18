@@ -544,7 +544,7 @@ export type ProjectionResult = RunAccountFacts & {
   /** Stated retirement need (decumulationAnnualExpenses) inflated to the first decumulation year,
    *  before any strategy adjusts it; null when the plan never retires. Checks spending against real need. */
   firstDecumulationYearStatedNeed: number | null;
-  /** The rate Guardrails anchored on when the portfolio first paid; null for other strategies. */
+  /** Guardrails' anchor as first captured, never rescaled; null when none was or under another strategy. */
   strategyAnchorRate: number | null;
   /** The first year each account part that has held money is at or below $0. */
   accountDepletions: {

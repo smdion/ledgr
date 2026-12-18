@@ -4,12 +4,19 @@ import {
   type SpendingRule,
 } from "@/lib/config/withdrawal-strategies";
 
+/** Whether the rule grows later years' spending by the Spending raise, whatever set year 1. */
+export function spendingGrowsByRaise(
+  rule: Pick<SpendingRule, "laterYears">,
+): boolean {
+  return rule.laterYears === "raise";
+}
+
 /** How the rule's spending reads the Retirement budget: until the RMD age; not at all when year 1
  *  isn't the budget (only the reference); else every year when later years raise it, or year 1. */
 export function retirementBudgetUse(rule: SpendingRule): BudgetUse {
   if (rule.budgetUntil) return "before_rmd_age";
   if (!seedsFromBudget(rule)) return "reference";
-  return rule.laterYears === "raise" ? "year_one_and_later" : "year_one";
+  return spendingGrowsByRaise(rule) ? "year_one_and_later" : "year_one";
 }
 
 /**

@@ -39,6 +39,7 @@ import {
   STRATEGY_IF_UNKNOWN,
   runningStrategyConfig,
 } from "../../config/stored-withdrawal-strategy";
+import { spendingGrowsByRaise } from "../retirement/strategy-spending";
 
 /** How far a glide-path age's active-class weights may sum from 100%. */
 export const GLIDE_PATH_WEIGHT_TOLERANCE = 0.001;
@@ -194,10 +195,9 @@ export function trialSetup(
   const clampMin = input.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN;
   const clampMax = input.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX;
 
-  // Whether the strategy's own spending grows by the raise (the bands record the trial's raise).
-  const { laterYears } = runningStrategyConfig(
+  const { spendingRule } = runningStrategyConfig(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
-  ).spendingRule;
+  );
 
   // Nothing to draw returns from, or correlations no returns can have (the routers refuse a mix off 100%).
   const notConfigured = simulationNotConfigured(
@@ -223,7 +223,7 @@ export function trialSetup(
     clampMin,
     clampMax,
     returnScales: planReturnScales(input, correlationMatrix),
-    strategyUsesRaise: laterYears === "raise",
+    strategyUsesRaise: spendingGrowsByRaise(spendingRule),
     correlationMatrix,
     choleskyL,
   };

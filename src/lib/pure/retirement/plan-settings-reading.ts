@@ -24,6 +24,7 @@ import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { budgetBuyingPower } from "./budget-buying-power";
 import { buildStrategyParams } from "./projection-settings";
 import { firstSpendingYear } from "./spending-years";
+import { spendingGrowsByRaise } from "./strategy-spending";
 import { yearOneRate } from "./year-one-rate";
 import { yearlyRate } from "./yearly-rate";
 
@@ -104,7 +105,7 @@ function simulationOf(
   const strategy = runningStrategyConfig(
     runningStrategyKey(inputs.withdrawalStrategy),
   );
-  const raises = strategy.spendingRule.laterYears === "raise";
+  const raises = spendingGrowsByRaise(strategy.spendingRule);
   const { from: retired, to: last } = span;
   const raise = inputs.spendingRaiseRate;
   return {
@@ -201,12 +202,11 @@ export function planSettingsReadingOf(
       })),
       inflation,
       // Only a raise strategy's spending reads the raise: "inflation" when none is set.
-      spendingRaise:
-        strategy.spendingRule.laterYears !== "raise"
-          ? null
-          : raise === null
-            ? ("inflation" as const)
-            : clampPostRetirementRaise(raise),
+      spendingRaise: !spendingGrowsByRaise(strategy.spendingRule)
+        ? null
+        : raise === null
+          ? ("inflation" as const)
+          : clampPostRetirementRaise(raise),
       returnNow: returnRates.currentRate,
       returnInRetirement: returnRates.postRetirementRate,
       returnTable: returnRates.schedule,
