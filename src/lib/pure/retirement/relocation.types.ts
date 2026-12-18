@@ -77,7 +77,7 @@ export type RelocationInput = {
   /** Salary growth rate for relocation scenario (may differ). */
   relocationSalaryGrowthRate: number;
 
-  /** Withdrawal rate for FI target (e.g. 0.04). */
+  /** The Retirement Profile's FI rate, which sets the FI target (e.g. 0.04). */
   withdrawalRate: number;
   inflationRate: number;
   /** Average nominal return rate from now to retirement, from the return-rate table. */

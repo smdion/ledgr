@@ -69,7 +69,10 @@ function row(overrides: Partial<TaxYearRow> = {}): TaxYearRow {
 describe("ReportAssumptionsSummary — IRMAA-capped note", () => {
   it("shows the note when irmaaCappedRothYears > 0 and hides it at 0", () => {
     const { rerender } = render(
-      <ReportAssumptionsSummary settings={{}} irmaaCappedRothYears={3} />,
+      <ReportAssumptionsSummary
+        settings={{ fiRate: 0.04 }}
+        irmaaCappedRothYears={3}
+      />,
     );
     expect(
       screen.getByText(
@@ -78,7 +81,10 @@ describe("ReportAssumptionsSummary — IRMAA-capped note", () => {
     ).toBeInTheDocument();
 
     rerender(
-      <ReportAssumptionsSummary settings={{}} irmaaCappedRothYears={0} />,
+      <ReportAssumptionsSummary
+        settings={{ fiRate: 0.04 }}
+        irmaaCappedRothYears={0}
+      />,
     );
     expect(
       screen.queryByText(/Roth conversions? capped/i),

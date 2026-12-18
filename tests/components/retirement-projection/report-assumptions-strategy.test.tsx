@@ -11,6 +11,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
     render(
       <ReportAssumptionsSummary
         settings={{
+          fiRate: 0.04,
           withdrawalStrategy: "constant_percentage",
           cpWithdrawalPercent: "0.045",
           cpFloorPercent: "0.9",
@@ -27,7 +28,11 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("VPW with nothing stored: Social Security on top (the published method)", () => {
     render(
       <ReportAssumptionsSummary
-        settings={{ withdrawalStrategy: "vpw", vpwCap: "0.1" }}
+        settings={{
+          fiRate: 0.04,
+          withdrawalStrategy: "vpw",
+          vpwCap: "0.1",
+        }}
       />,
     );
     expect(screen.getByText("on top of the withdrawal")).toBeInTheDocument();
@@ -37,7 +42,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("a stored key no strategy has reads as Fixed Real, the strategy it runs as", () => {
     render(
       <ReportAssumptionsSummary
-        settings={{ withdrawalStrategy: "retired_strategy" }}
+        settings={{ fiRate: 0.04, withdrawalStrategy: "retired_strategy" }}
       />,
     );
     expect(screen.getByText("Fixed Real")).toBeInTheDocument();

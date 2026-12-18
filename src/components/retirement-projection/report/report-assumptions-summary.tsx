@@ -20,8 +20,8 @@ import { parseAnnualPia } from "@/lib/config/social-security";
 /** A settings number: decimal columns arrive as strings, the rest as numbers. */
 type NumLike = number | string;
 
-/** The `settings` computeProjection returns; any field may be missing. */
-export type ReportEngineSettings = Partial<Settings>;
+/** The `settings` computeProjection returns; any field but the FI rate may be missing. */
+export type ReportEngineSettings = Partial<Settings> & Pick<Settings, "fiRate">;
 
 /** `null`/`undefined` → `undefined`; otherwise coerce to a real number. */
 function num(v: NumLike | null | undefined): number | undefined {
@@ -125,7 +125,6 @@ export function ReportAssumptionsSummary({
     settings.brokerageContributionIncrease,
   );
   const salaryCap = num(settings.salaryCap);
-  const fiRate = num(settings.fiRate);
   const rothConversionTarget = num(settings.rothConversionTarget);
   // Single-person household: SS benefit, start age and PIA come from the per-person row the
   // UI writes; the household `settings` scalar can be stale.
@@ -206,10 +205,7 @@ export function ReportAssumptionsSummary({
       <Section title="Withdrawal Strategy">
         <Row label="Strategy" value={strategyLabel} />
         {strategyParamRows}
-        <Row
-          label="FI rate"
-          value={fiRate != null ? formatPercent(fiRate, 1) : "—"}
-        />
+        <Row label="FI rate" value={formatPercent(settings.fiRate, 1)} />
         <p className="text-faint mt-0.5 text-xs">
           {strategyLabel} doesn&apos;t spend based on this rate — no withdrawal
           strategy does. It sets the FI target: your Budget&apos;s yearly
