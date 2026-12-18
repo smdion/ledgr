@@ -365,8 +365,9 @@ describe("FundCard smoke", () => {
 
   it("the menu sets the fund as the emergency fund, or says why it can't be", () => {
     const onSet = vi.fn(() => Promise.resolve());
+    const mark = { onSet, onMakeOrdinary: vi.fn() };
     const { unmount } = mount({
-      emergencyFundMark: { funds: [rawGoal], onSet },
+      emergencyFundMark: { ...mark, funds: [rawGoal] },
     });
     fireEvent.click(screen.getByTitle("Actions"));
     fireEvent.click(
@@ -375,7 +376,7 @@ describe("FundCard smoke", () => {
     expect(onSet).toHaveBeenCalledExactlyOnceWith(rawGoal);
     unmount();
 
-    mount({ emergencyFundMark: { funds: [rawGoal, ...children], onSet } });
+    mount({ emergencyFundMark: { ...mark, funds: [rawGoal, ...children] } });
     fireEvent.click(screen.getByTitle("Actions"));
     const item = screen.getByRole("button", { name: "Set as Emergency Fund" });
     expect(item).toBeDisabled();

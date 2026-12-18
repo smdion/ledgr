@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**433 procedures across 33 routers.**
+**434 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -415,6 +415,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `savings.plannedTransactions.update`                   | mutation | `savingsProcedure`   | `savings/planned-transactions.ts`   | Refused for an extra-paycheck (rule) row; a transfer's other leg takes the same date, description and recurrence and the mirrored amount. Returns the row.                                                                                                   |
 | `savings.pushContributionsToApi`                       | mutation | `savingsProcedure`   | `savings/api-sync.ts`               | Push goal targets for linked funds (optionally one `goalId`): sinking funds as a "monthly" goal, the emergency fund as a "target-balance" amount. Every target is read before the first write; one of another kind is left alone and named in `keptTargets`. |
 | `savings.recalculateAllocation`                        | mutation | `savingsProcedure`   | `savings/profile-allocations.ts`    | The only path that moves a percentage goal's dollars: fills the live pool ($ goals first) and stores each one's amount as the target profile's allocation (default: active). Omitting goalId recalculates every percentage goal from one pool snapshot.      |
+| `savings.savingsGoals.clearEmergencyFund`              | mutation | `savingsProcedure`   | `savings/goals.ts`                  | Make the emergency fund an ordinary fund, leaving none. Refused for a fund that isn't the emergency fund.                                                                                                                                                    |
 | `savings.savingsGoals.create`                          | mutation | `savingsProcedure`   | `savings/goals.ts`                  | Add a fund, with a $0 funding row in every Budget profile; returns the fund. A goal inside the emergency fund is refused.                                                                                                                                    |
 | `savings.savingsGoals.delete`                          | mutation | `savingsProcedure`   | `savings/goals.ts`                  | Delete a fund; its sub-funds become top-level.                                                                                                                                                                                                               |
 | `savings.savingsGoals.list`                            | query    | `protectedProcedure` | `savings/goals.ts`                  | General-purpose list (the Savings page uses computeSummary instead); its API link fields still reflect the resolved link, not the raw columns.                                                                                                               |

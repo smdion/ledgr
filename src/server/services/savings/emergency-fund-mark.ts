@@ -1,4 +1,4 @@
-/** Writes that set the emergency fund, or could put it inside another fund or a goal inside it. */
+/** Writes that set or clear the emergency fund, or could put it inside another fund or a goal inside it. */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -6,6 +6,7 @@ import * as schema from "@/lib/db/schema";
 import {
   EMERGENCY_FUND_NESTING_REFUSAL,
   EMERGENCY_FUND_REFUSALS,
+  NOT_EMERGENCY_FUND_REFUSAL,
 } from "@/lib/config/display-labels/emergency-fund-mark";
 import { emergencyFundRefusal } from "@/lib/pure/savings/emergency-fund-mark";
 import { lockSavingsFunds } from "@/server/data/lock-row";
@@ -34,6 +35,21 @@ export function setEmergencyFund(db: Db, id: number) {
       .update(schema.savingsGoals)
       .set({ isEmergencyFund: true, targetMode: "fixed" })
       .where(eq(schema.savingsGoals.id, id));
+  });
+}
+
+/** Makes the emergency fund an ordinary fund, which leaves none: every stored mark is cleared.
+ *  Refused when another fund holds the mark, as a page loaded before it moved would ask. */
+export function clearEmergencyFund(db: Db, id: number) {
+  return db.transaction(async (tx) => {
+    await lockSavingsFunds(tx);
+    const marked = (await loadSavingsFunds(tx)).find((f) => f.isEmergencyFund);
+    if (marked?.id !== id)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: NOT_EMERGENCY_FUND_REFUSAL,
+      });
+    await tx.update(schema.savingsGoals).set({ isEmergencyFund: false });
   });
 }
 

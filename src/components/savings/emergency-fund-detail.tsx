@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { MAKE_ORDINARY_FUND_LABEL } from "@/lib/config/display-labels/emergency-fund-mark";
 import {
   formatCurrency,
   formatNumber,
@@ -41,6 +43,7 @@ export function EmergencyFundDetail({
   monthlyAllocation,
   poolShare,
   isApiSyncEnabled,
+  onMakeOrdinary,
 }: {
   efund: EfundData;
   budgetTierLabels: string[];
@@ -52,12 +55,14 @@ export function EmergencyFundDetail({
   /** Its share of the pool in words; none for a $ goal. */
   poolShare?: string | null;
   isApiSyncEnabled?: boolean;
+  onMakeOrdinary?: () => void;
 }) {
   const [showReimbursements, setShowReimbursements] = useState(false);
   const id = useId();
+  const headerRight = onMakeOrdinary && renderMakeOrdinary(onMakeOrdinary);
 
   return (
-    <Card title="Emergency Fund Detail">
+    <Card title="Emergency Fund Detail" headerRight={headerRight}>
       <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
         <div>
           <p className="text-faint mb-1 text-xs">
@@ -106,7 +111,6 @@ export function EmergencyFundDetail({
         </div>
       </div>
 
-      {/* Progress bar */}
       {efund.targetAmount > 0 && (
         <div className="mt-4">
           <div className="bg-surface-strong h-2.5 overflow-hidden rounded-full">
@@ -126,7 +130,6 @@ export function EmergencyFundDetail({
         </div>
       )}
 
-      {/* Monthly saving line */}
       {monthlyAllocation !== undefined && (
         <div className="mt-3 flex items-center gap-2 border-t pt-3 text-xs">
           <span className="text-muted">Saving</span>
@@ -145,7 +148,6 @@ export function EmergencyFundDetail({
         </div>
       )}
 
-      {/* Pending Reimbursements */}
       {reimbursements && reimbursements.items.length > 0 && (
         <div className="mt-3 border-t pt-3">
           <button
@@ -205,6 +207,15 @@ export function EmergencyFundDetail({
         </div>
       )}
     </Card>
+  );
+}
+
+/** The control that takes the mark off the fund, beside the card's title. */
+function renderMakeOrdinary(onClick: () => void) {
+  return (
+    <Button variant="ghost" size="xs" onClick={onClick}>
+      {MAKE_ORDINARY_FUND_LABEL}
+    </Button>
   );
 }
 

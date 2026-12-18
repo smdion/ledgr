@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMERGENCY_FUND_NESTING_REFUSAL,
   EMERGENCY_FUND_REFUSALS,
+  NOT_EMERGENCY_FUND_REFUSAL,
 } from "@/lib/config/display-labels/emergency-fund-mark";
 import * as sqliteTables from "@/lib/db/schema-sqlite";
 import { savingsRouter } from "@/server/routers/savings";
@@ -14,6 +15,7 @@ import {
   seedBudgetItem,
   seedBudgetProfile,
   seedSavingsGoal,
+  viewerSession,
 } from "./setup";
 
 const createTestCaller = createTestCallerFor({ savings: savingsRouter });
@@ -157,6 +159,106 @@ describe("savings.savingsGoals.setEmergencyFund", () => {
         expect.any(Number),
       );
     }));
+});
+
+describe("savings.savingsGoals.clearEmergencyFund", () => {
+  it("leaves no emergency fund: the fund has its own target again and keeps its self-loans and reimbursement category", () =>
+    withHousehold(async ({ db, caller }) => {
+      const reserve = seedSavingsGoal(db, {
+        name: "Reserve",
+        isEmergencyFund: true,
+        targetAmount: "12000",
+        targetMonths: 3,
+      });
+      // A second stored mark must not take over once the first is cleared.
+      seedSavingsGoal(db, {
+        name: "Second",
+        isEmergencyFund: true,
+        priority: 9,
+      });
+      db.insert(sqliteTables.selfLoans)
+        .values({
+          fromGoalId: reserve,
+          amount: "1000.00",
+          repaidAmount: "0.00",
+          loanDate: "2026-01-15",
+        })
+        .run();
+      setBalance(db, reserve, "8000");
+      await caller.savings.linkReimbursementCategory({
+        goalId: reserve,
+        service: "ynab",
+        apiCategoryId: "cat-reimbursement",
+      });
+      const { savingsGoals } = caller.savings;
+      expect((await caller.savings.computeSummary()).savings.totalSaved).toBe(
+        9_000,
+      );
+
+      await savingsGoals.clearEmergencyFund({ id: reserve });
+
+      expect(markedIds(db)).toEqual([]);
+      const none = await caller.savings.computeSummary();
+      expect(none.efund).toBeNull();
+      expect(none.savings.totalSaved).toBe(8_000);
+      expect(
+        none.savings.goals.find((g) => g.goalId === reserve),
+      ).toMatchObject({ current: 8_000, target: 12_000 });
+      expect(none.goals.find((g) => g.id === reserve)?.targetMode).toBe(
+        "fixed",
+      );
+      expect(await caller.savings.listEfundReimbursements()).toBeNull();
+
+      const links = db.select().from(sqliteTables.savingsGoalCategoryLinks);
+      expect(links.all()).toMatchObject([{ role: "reimbursement" }]);
+      await savingsGoals.setEmergencyFund({ id: reserve });
+      expect((await caller.savings.computeSummary()).efund).toMatchObject({
+        outstandingSelfLoans: 1_000,
+        targetMonths: 3,
+      });
+    }));
+
+  it("keeps the kind of goal the fund was stored with", () =>
+    withHousehold(async ({ db, caller }) => {
+      const id = seedSavingsGoal(db, {
+        isEmergencyFund: true,
+        targetMode: "ongoing",
+      });
+      await caller.savings.savingsGoals.clearEmergencyFund({ id });
+      const [fund] = (await caller.savings.computeSummary()).goals;
+      expect(fund).toMatchObject({ targetMode: "ongoing" });
+    }));
+
+  it("is refused for a fund the mark has left, and the mark stays where it is", () =>
+    withHousehold(async ({ db, caller }) => {
+      const old = seedSavingsGoal(db, { name: "Old", isEmergencyFund: true });
+      const next = seedSavingsGoal(db, { name: "Next" });
+      await caller.savings.savingsGoals.setEmergencyFund({ id: next });
+      for (const id of [old, 999_999])
+        await expect(
+          caller.savings.savingsGoals.clearEmergencyFund({ id }),
+        ).rejects.toMatchObject({
+          code: "BAD_REQUEST",
+          message: NOT_EMERGENCY_FUND_REFUSAL,
+        });
+      expect(markedIds(db)).toEqual([next]);
+    }));
+
+  it.each(["setEmergencyFund", "clearEmergencyFund"] as const)(
+    "%s needs the Savings permission",
+    async (save) => {
+      const { db, caller, cleanup } = await createTestCaller(viewerSession);
+      try {
+        const id = seedSavingsGoal(db, { isEmergencyFund: true });
+        await expect(
+          caller.savings.savingsGoals[save]({ id }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+        expect(markedIds(db)).toEqual([id]);
+      } finally {
+        cleanup();
+      }
+    },
+  );
 });
 
 describe("two funds stored as the emergency fund", () => {

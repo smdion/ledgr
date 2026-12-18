@@ -6,7 +6,11 @@ import {
   withOneEmergencyFund,
   type MarkableFund,
 } from "@/lib/pure/savings/emergency-fund-mark";
-import { setEmergencyFundChanges } from "@/lib/config/display-labels/emergency-fund-mark";
+import {
+  makeOrdinaryFundChanges,
+  setEmergencyFundChanges,
+} from "@/lib/config/display-labels/emergency-fund-mark";
+import { emergencyFund } from "@/lib/pure/advice/milestones/habits";
 
 const fund = (id: number, over: Partial<MarkableFund> = {}): MarkableFund => ({
   id,
@@ -77,7 +81,7 @@ describe("canHoldGoals", () => {
 
 describe("setEmergencyFundChanges", () => {
   it("says what the fund that has the mark now becomes, only when there is one", () => {
-    const fundB = { name: "Rainy Day", isLinked: false };
+    const fundB = { name: "Rainy Day", target: 900, isLinked: false };
     expect(setEmergencyFundChanges(fundB, null)).toHaveLength(2);
     const today = { name: "Reserve", target: null, isLinked: false };
     const changes = setEmergencyFundChanges(fundB, today);
@@ -89,8 +93,31 @@ describe("setEmergencyFundChanges", () => {
 
   it("names the budget app step when either fund is linked", () => {
     const linked = { name: "Reserve", target: 12_000, isLinked: true };
-    expect(
-      setEmergencyFundChanges({ name: "Rainy Day", isLinked: false }, linked),
-    ).toHaveLength(5);
+    const fundB = { name: "Rainy Day", target: null, isLinked: false };
+    expect(setEmergencyFundChanges(fundB, linked)).toHaveLength(5);
+  });
+});
+
+describe("makeOrdinaryFundChanges", () => {
+  const reserve = { name: "Reserve", target: 12_000, isLinked: false };
+
+  it("says the target it goes back to, and what the Checkup says with no emergency fund", () => {
+    const changes = makeOrdinaryFundChanges(reserve);
+    expect(changes).toHaveLength(3);
+    expect(changes[0]).toBe(
+      '"Reserve" goes back to Fund Details, with its own target of $12,000.00.',
+    );
+    const none = { efundMonths: null, efundEssentialMonthly: null };
+    expect(changes[1]).toContain(
+      `"${emergencyFund("emergencyFund", none).headline}"`,
+    );
+    expect(makeOrdinaryFundChanges({ ...reserve, target: null })[0]).toContain(
+      "with no target",
+    );
+  });
+
+  it("says what a later push does only for a linked fund", () => {
+    const linked = makeOrdinaryFundChanges({ ...reserve, isLinked: true });
+    expect(linked[3]).toContain("A push then sends its monthly amount");
   });
 });

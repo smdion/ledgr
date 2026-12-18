@@ -3,55 +3,64 @@
 import { trpc } from "@/lib/trpc";
 import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import {
+  MAKE_ORDINARY_FUND_LABEL,
   SET_EMERGENCY_FUND_LABEL,
+  makeOrdinaryFundChanges,
+  makeOrdinaryFundQuestion,
   setEmergencyFundChanges,
   setEmergencyFundQuestion,
+  type FundToWord,
 } from "@/lib/config/display-labels/emergency-fund-mark";
 import type { RawGoal } from "./types";
 
-/** Setting a fund as the emergency fund, as a fund card's menu offers it. */
+/** Setting the emergency fund, and making it ordinary. Each says what
+ *  changes, then saves once the user agrees. */
 export interface EmergencyFundMark {
   /** Every fund: they decide which can be set. */
   funds: readonly RawGoal[];
-  /** Says what changes, then sets the fund once the user agrees. */
   onSet: (fund: RawGoal) => Promise<void>;
+  onMakeOrdinary: (fund: RawGoal) => Promise<void>;
 }
+
+const worded = (fund: RawGoal): FundToWord => ({
+  name: fund.name,
+  target: fund.targetAmount === null ? null : Number(fund.targetAmount),
+  isLinked: fund.isApiSyncEnabled ?? false,
+});
 
 export function useEmergencyFundMark(
   funds: readonly RawGoal[],
 ): EmergencyFundMark {
   const utils = trpc.useUtils();
-  const setEmergencyFund =
-    trpc.savings.savingsGoals.setEmergencyFund.useMutation({
-      // The emergency fund also feeds the milestones and the recommendations.
-      onSuccess: () => {
-        void utils.savings.invalidate();
-        void utils.budget.computeActiveSummary.invalidate();
-        void utils.milestones.invalidate();
-        void utils.projection.readings.invalidate();
-      },
-    });
+  // The emergency fund also feeds the milestones and the recommendations.
+  const onSuccess = () => {
+    void utils.savings.invalidate();
+    void utils.budget.computeActiveSummary.invalidate();
+    void utils.milestones.invalidate();
+    void utils.projection.readings.invalidate();
+  };
+  const { savingsGoals } = trpc.savings;
+  const set = savingsGoals.setEmergencyFund.useMutation({ onSuccess });
+  const clear = savingsGoals.clearEmergencyFund.useMutation({ onSuccess });
 
   const onSet = async (fund: RawGoal) => {
     const today = funds.find((f) => f.isEmergencyFund);
-    const changes = setEmergencyFundChanges(
-      { name: fund.name, isLinked: fund.isApiSyncEnabled ?? false },
-      today
-        ? {
-            name: today.name,
-            target:
-              today.targetAmount === null ? null : Number(today.targetAmount),
-            isLinked: today.isApiSyncEnabled ?? false,
-          }
-        : null,
-    );
     const agreed = await confirmWithDiff(
       setEmergencyFundQuestion(fund.name),
-      changes,
+      setEmergencyFundChanges(worded(fund), today ? worded(today) : null),
       SET_EMERGENCY_FUND_LABEL,
     );
-    if (agreed) setEmergencyFund.mutate({ id: fund.id });
+    if (agreed) set.mutate({ id: fund.id });
   };
 
-  return { funds, onSet };
+  const onMakeOrdinary = async (fund: RawGoal) => {
+    const agreed = await confirmWithDiff(
+      makeOrdinaryFundQuestion(fund.name),
+      makeOrdinaryFundChanges(worded(fund)),
+      MAKE_ORDINARY_FUND_LABEL,
+    );
+    if (agreed) clear.mutate({ id: fund.id });
+  };
+
+  return { funds, onSet, onMakeOrdinary };
 }

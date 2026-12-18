@@ -20,7 +20,9 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const confirmWithDiff = vi.hoisted(() =>
-  vi.fn<(question: string, changes: string[]) => Promise<boolean>>(),
+  vi.fn<
+    (question: string, changes: string[], label?: string) => Promise<boolean>
+  >(),
 );
 vi.mock("@/components/ui/confirm-dialog", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui/confirm-dialog")>()),
@@ -86,6 +88,34 @@ describe("Savings page", () => {
     expect(mutationCalls("savings.savingsGoals.setEmergencyFund")).toEqual([
       { id: expect.any(Number) },
     ]);
+  });
+
+  it("makes the emergency fund an ordinary fund, once what changes is agreed to", async () => {
+    await page.mount();
+    fireEvent.click(screen.getByRole("tab", { name: "Manage" }));
+    const press = () =>
+      act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Make this an ordinary fund" }),
+        );
+      });
+    const cleared = () =>
+      mutationCalls("savings.savingsGoals.clearEmergencyFund");
+
+    confirmWithDiff.mockResolvedValueOnce(false);
+    await press();
+    expect(confirmWithDiff).toHaveBeenLastCalledWith(
+      'Make "Emergency fund" an ordinary fund?',
+      expect.arrayContaining([
+        '"Emergency fund" goes back to Fund Details, with its own target of $40,000.00.',
+      ]),
+      "Make this an ordinary fund",
+    );
+    expect(cleared()).toEqual([]);
+
+    confirmWithDiff.mockResolvedValueOnce(true);
+    await press();
+    expect(cleared()).toEqual([{ id: expect.any(Number) }]);
   });
 
   it("an inline edit sends no emergency fund mark", async () => {

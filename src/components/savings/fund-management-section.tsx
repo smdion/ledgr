@@ -442,10 +442,10 @@ export function FundManagementSection({
       ? goalProjections.find((gp) => gp.goalId === timelineGoalId)
       : null;
 
-  // The emergency fund's monthly allocation, for its card.
-  const efundGoalId = rawGoals.find((g) => g.isEmergencyFund)?.id;
+  const efundGoal = rawGoals.find((g) => g.isEmergencyFund);
   const efundAllocation =
-    savings.goals.find((g) => g.goalId === efundGoalId)?.monthlyAllocation ?? 0;
+    savings.goals.find((g) => g.goalId === efundGoal?.id)?.monthlyAllocation ??
+    0;
 
   return (
     <>
@@ -474,25 +474,24 @@ export function FundManagementSection({
             onTierChange={onEfundTierChange}
             reimbursements={reimbursementsData}
             onTargetMonthsChange={
-              canEdit
-                ? (months) => {
-                    const efundGoal = rawGoals.find((g) => g.isEmergencyFund);
-                    if (efundGoal) {
-                      updateGoal.mutate({
-                        id: efundGoal.id,
-                        name: efundGoal.name,
-                        isActive: efundGoal.isActive,
-                        targetDate: efundGoal.targetDate ?? null,
-                        targetMonths: months,
-                      });
-                    }
-                  }
+              canEdit && efundGoal
+                ? (months) =>
+                    updateGoal.mutate({
+                      id: efundGoal.id,
+                      name: efundGoal.name,
+                      isActive: efundGoal.isActive,
+                      targetDate: efundGoal.targetDate ?? null,
+                      targetMonths: months,
+                    })
                 : undefined
             }
             monthlyAllocation={efundAllocation}
-            poolShare={poolShareText(pool, efundGoalId)}
-            isApiSyncEnabled={
-              rawGoals.find((g) => g.isEmergencyFund)?.isApiSyncEnabled ?? false
+            poolShare={poolShareText(pool, efundGoal?.id)}
+            isApiSyncEnabled={efundGoal?.isApiSyncEnabled ?? false}
+            onMakeOrdinary={
+              canEdit && efundGoal
+                ? () => emergencyFundMark.onMakeOrdinary(efundGoal)
+                : undefined
             }
           />
         )}

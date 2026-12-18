@@ -39,8 +39,8 @@ export function lockReturnRates(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "return-rates");
 }
 
-/** Moving the emergency fund mark, and nesting one fund in another, hold this one lock: the
- *  active marked fund neither holds goals nor is inside a fund, whichever commits first. */
+/** Moving or clearing the emergency fund mark, and nesting one fund in another, hold this one
+ *  lock: the active marked fund neither holds goals nor is inside a fund, whichever commits first. */
 export function lockSavingsFunds(tx: DbOrTx): Promise<void> {
   return lockForTransaction(tx, "savings-funds");
 }

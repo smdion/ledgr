@@ -17,6 +17,7 @@ import {
 } from "@/server/data/category-links";
 import { loadSavingsFunds } from "@/server/data/savings-funds";
 import {
+  clearEmergencyFund,
   savingFund,
   setEmergencyFund,
 } from "@/server/services/savings/emergency-fund-mark";
@@ -339,6 +340,11 @@ export const goalProcedures = {
     setEmergencyFund: savingsProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) => setEmergencyFund(ctx.db, input.id)),
+    /** Make the emergency fund an ordinary fund, leaving none. Refused for a fund that isn't
+     *  the emergency fund. */
+    clearEmergencyFund: savingsProcedure
+      .input(z.object({ id: zId }))
+      .mutation(({ ctx, input }) => clearEmergencyFund(ctx.db, input.id)),
     /** Delete a fund; its sub-funds become top-level. */
     delete: savingsProcedure
       .input(z.object({ id: zId }))
