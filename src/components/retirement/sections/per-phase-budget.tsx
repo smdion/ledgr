@@ -9,7 +9,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { BUDGET_USE_WORDS } from "@/lib/config/display-labels";
+import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
@@ -54,8 +54,8 @@ export function PerPhaseBudgetSection({
   return (
     <div>
       <p className="text-muted mb-2 text-xs">
-        How {meta.label} spends: {meta.label}{" "}
-        {BUDGET_USE_WORDS[retirementBudgetUse(meta.spendingRule)]}.
+        How {meta.label} spends:{" "}
+        {strategyBudgetUse(meta.label, retirementBudgetUse(meta.spendingRule))}.
       </p>
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
         <div>

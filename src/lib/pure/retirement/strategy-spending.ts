@@ -1,8 +1,8 @@
 import {
+  type BudgetUse,
   seedsFromBudget,
   type SpendingRule,
 } from "@/lib/config/withdrawal-strategies";
-import type { BudgetUse } from "@/lib/config/display-labels/strategy-spending";
 
 /** How the rule's spending reads the Retirement budget: until the RMD age; not at all when year 1
  *  isn't the budget (only the reference); else every year when later years raise it, or year 1. */

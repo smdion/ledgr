@@ -5,7 +5,7 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
-import { BUDGET_USE_WORDS, taxTypeLabel } from "@/lib/config/display-labels";
+import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { formatPercent } from "@/lib/utils/format";
@@ -125,6 +125,7 @@ export function DecumulationConfig({
 }: DecumulationConfigProps) {
   const strategyCfg = runningStrategyConfig(activeSpendingStrategy ?? "");
   const isDynamic = !strategyCfg.noSpendingRule;
+  const budgetUse = retirementBudgetUse(strategyCfg.spendingRule);
   // A saved mode this version doesn't know runs as the default (setup notes).
   const knownMode = knownRoutingMode(persistedWithdrawalRoutingMode);
   const persistedModeLabel =
@@ -210,9 +211,8 @@ export function DecumulationConfig({
       {/* Spending strategy context — always visible when dynamic */}
       {isDynamic && (
         <div className="text-caption rounded bg-indigo-50 px-2.5 py-1.5 text-indigo-700">
-          <span className="font-medium">{strategyCfg.label}</span>{" "}
-          {BUDGET_USE_WORDS[retirementBudgetUse(strategyCfg.spendingRule)]}.
-          This section picks the accounts that pay.
+          {strategyBudgetUse(strategyCfg.label, budgetUse)}. This section picks
+          the accounts that pay.
         </div>
       )}
 

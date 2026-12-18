@@ -4,8 +4,6 @@
 
 import { DEFAULT_ENDOWMENT_ROLLING_YEARS } from "../constants";
 
-// Param field descriptor — drives UI rendering
-
 type ParamFieldType = "percent" | "number" | "boolean";
 
 /** Analyzer lever — how adjusting this param affects retirement outcomes. */
@@ -42,8 +40,6 @@ type ParamField = {
   yearOverYear?: true;
 };
 
-// Strategy config shape
-
 /** Where a strategy's spending comes from. */
 export type SpendingRule = {
   /** Year 1: the Retirement budget ("budget"); the budget, with its draw (less Social Security)
@@ -56,6 +52,11 @@ export type SpendingRule = {
   /** Until the RMD age it spends the Retirement budget grown by inflation (RMD-Based). */
   budgetUntil?: "rmd_age";
 };
+
+/** How a SpendingRule reads the Retirement budget (retirementBudgetUse): every year, year 1 only,
+ *  until the RMD age, or only as the reference. */
+export type BudgetUse =
+  "year_one_and_later" | "year_one" | "before_rmd_age" | "reference";
 
 /** Strategy guide content — rendered by the Strategy Guide panel. */
 type StrategyGuide = {
@@ -657,8 +658,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     },
   },
 } as const satisfies Record<string, WithdrawalStrategyConfig>;
-
-// Derived type — auto-expands when you add a config entry
 
 export type WithdrawalStrategyType = keyof typeof WITHDRAWAL_STRATEGY_CONFIG;
 

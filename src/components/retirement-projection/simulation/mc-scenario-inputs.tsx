@@ -2,8 +2,8 @@ import type { SimulationInputs } from "./mc-simulation-types";
 import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
-  BUDGET_USE_WORDS,
   INITIAL_RATE_REASON,
+  strategyBudgetUse,
 } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -36,7 +36,7 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
         <AssumptionRow
           label="Set amount"
           value={`${formatCurrency(inputs.decumulationExpenseOverride)}/yr`}
-          tip={`Your Retirement budget, set as an amount. ${cfg.label} ${BUDGET_USE_WORDS[retirementBudgetUse(cfg.spendingRule)]}.`}
+          tip={`Your Retirement budget, set as an amount. ${strategyBudgetUse(cfg.label, retirementBudgetUse(cfg.spendingRule))}.`}
           highlight
         />
       )}

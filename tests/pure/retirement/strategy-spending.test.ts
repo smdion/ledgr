@@ -4,10 +4,10 @@ import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import {
   WITHDRAWAL_STRATEGY_VALUES,
   getStrategyMeta,
+  type BudgetUse,
   type SpendingRule,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
-import type { BudgetUse } from "@/lib/config/display-labels";
 
 /** The use each strategy has, by hand. */
 const BUDGET_USE: Record<WithdrawalStrategyType, BudgetUse> = {

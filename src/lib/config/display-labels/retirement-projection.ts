@@ -9,7 +9,8 @@ import {
 } from "@/lib/constants";
 import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
-import { NO_RAISE_WORDS, type BudgetUse } from "./strategy-spending";
+import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
+import { NO_RAISE_WORDS } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 

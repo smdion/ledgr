@@ -10,7 +10,7 @@ import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { formatCurrency } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { BUDGET_USE_WORDS } from "@/lib/config/display-labels";
+import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 
 export function BudgetRetirementNote() {
@@ -66,8 +66,7 @@ export function BudgetRetirementNote() {
       <>
         ; it plans <span className="text-secondary">{after}</span> for
         retirement, and your{" "}
-        <span className="text-secondary">{strategy.label}</span> strategy{" "}
-        {BUDGET_USE_WORDS[use]}
+        {strategyBudgetUse(`${strategy.label} strategy`, use)}
       </>
     ));
   return (

@@ -1,10 +1,7 @@
-/** How a strategy's spending reads the Retirement budget and its Budget changes: every year, in
- *  year 1 only, until the RMD age, or only as the reference (retirementBudgetUse). */
-export type BudgetUse =
-  "year_one_and_later" | "year_one" | "before_rmd_age" | "reference";
+import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
 
 /** What a strategy does with the Retirement budget, worded to follow the strategy's name. */
-export const BUDGET_USE_WORDS: Record<BudgetUse, string> = {
+const BUDGET_USE_WORDS: Record<BudgetUse, string> = {
   year_one_and_later:
     "spends your Retirement budget; a Budget change replaces it from its year on",
   year_one:
@@ -14,6 +11,10 @@ export const BUDGET_USE_WORDS: Record<BudgetUse, string> = {
   reference:
     'sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against',
 };
+
+/** A strategy's name, then what it does with the Retirement budget (no closing stop). */
+export const strategyBudgetUse = (name: string, use: BudgetUse) =>
+  `${name} ${BUDGET_USE_WORDS[use]}`;
 
 /** How a strategy grows spending after year 1 when the Spending raise doesn't. */
 export const NO_RAISE_WORDS: Record<
