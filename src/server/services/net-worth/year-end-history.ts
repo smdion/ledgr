@@ -297,9 +297,8 @@ async function computeYearEndHistory(
       mortgageBalance -
       otherLiabilities;
 
-    // Current year performance — recompute from account_performance data
-    // (annual_performance rows for non-finalized years have stale zeros;
-    // the performance page recomputes from account data, so we must do the same)
+    // Rebuilt from account rows, as the Performance page does: an unfinalized
+    // year's annual_performance rows hold stale zeros.
     const currentYearAccountPerf = accountPerfRows.filter(
       (a) => a.year === currentYear,
     );
@@ -316,7 +315,6 @@ async function computeYearEndHistory(
     } | null = null;
 
     if (currentYearAccountPerf.length > 0) {
-      // Sum from account_performance (same logic as performance page getSummary)
       const sums = sumAccounts(currentYearAccountPerf);
       perfSummary = {
         beginningBalance: sums.beginBal,
@@ -388,7 +386,6 @@ async function computeYearEndHistory(
           86_400_000,
       ),
       performanceByCategory: (() => {
-        // Prefer pre-computed data from account_performance rows
         const preComputed = perfByCategoryByYear.get(currentYear);
         if (preComputed && Object.keys(preComputed).length > 0)
           return preComputed;
