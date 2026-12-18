@@ -181,7 +181,7 @@ describe("retirementSettings.upsert with a Retirement profile", () => {
       socialSecurityMonthly: "3000",
     });
 
-    // The assumptions band sends the settings row's own ages with its change.
+    // The Profile settings band sends the settings row's own ages with its change.
     await saveSettings(primary, {
       retirementAge: 48,
       annualInflation: "0.03",

@@ -1,6 +1,6 @@
 /**
  * The withdrawal strategy pickers: the Retirement budget and strategy
- * section's and the assumptions band's chip. A stored key naming no
+ * section's and the Profile settings band's chip. A stored key naming no
  * current strategy shows as "Unknown (key)" with a note naming it.
  */
 "use client";
@@ -114,7 +114,7 @@ export function StrategyPickerSection({
   );
 }
 
-/** The assumptions band's strategy chip: a select while editable, else the
+/** The Profile settings band's strategy chip: a select while editable, else the
  *  strategy's label. */
 export function StrategyChip({
   chipCls,

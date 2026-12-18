@@ -16,7 +16,7 @@ import {
 import { makeSettings } from "./fixtures/retirement-settings";
 
 // A stored withdrawal strategy that names no current strategy (a restored
-// backup can carry one): the Retirement settings tab and the assumptions
+// backup can carry one): the Retirement settings tab and the Profile settings
 // band show their strategy picker on "Unknown (key)" with a note naming the
 // key, show the inputs of Fixed (what the projection runs it as), and save a
 // pick through retirementSettings.upsert. A known key renders as before.
@@ -136,7 +136,7 @@ async function renderTab(withdrawalStrategy: string) {
 
 async function renderBand(withdrawalStrategy: string) {
   const { ProfileSettingsBand } =
-    await import("@/components/retirement/assumptions-band");
+    await import("@/components/retirement/profile-settings-band");
   return render(
     <ProfileSettingsBand
       settings={makeSettings({ withdrawalStrategy })}
@@ -217,7 +217,7 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     expect(screen.getByText("Budget profile")).toBeInTheDocument();
   });
 
-  it("assumptions band: the key as unknown, the note, Fixed's chips; a pick saves", async () => {
+  it("Profile settings band: the key as unknown, the note, Fixed's chips; a pick saves", async () => {
     await renderBand("retired_strategy");
     const select = strategySelect();
     expect(select.value).toBe("retired_strategy");
@@ -229,14 +229,14 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     ]);
   });
 
-  it("assumptions band, not an admin: the note in place of a label", async () => {
+  it("Profile settings band, not an admin: the note in place of a label", async () => {
     currentRole = "viewer";
     await renderBand("retired_strategy");
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
   });
 
-  it("assumptions band: a known key shows its chips and no note", async () => {
+  it("Profile settings band: a known key shows its chips and no note", async () => {
     await renderBand("fixed");
     expect(strategySelect().value).toBe("fixed");
     expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();

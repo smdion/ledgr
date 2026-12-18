@@ -26,7 +26,7 @@ import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { ProjectionCard } from "@/components/retirement-projection";
-import { ProfileSettingsBand } from "@/components/retirement/assumptions-band";
+import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
 import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { RetirementPageTabs } from "./retirement-page-tabs";
 

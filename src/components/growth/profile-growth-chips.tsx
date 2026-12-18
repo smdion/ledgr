@@ -10,7 +10,10 @@ import {
 import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
 import { HelpTip } from "@/components/ui/help-tip";
-import { chipCls, labelCls } from "@/components/retirement/assumptions-band";
+import {
+  chipCls,
+  labelCls,
+} from "@/components/retirement/profile-settings-band";
 import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
 /** A chip's picker over a closed set of keys, in the band's select look. */

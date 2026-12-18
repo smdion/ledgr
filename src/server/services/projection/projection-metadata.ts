@@ -41,7 +41,7 @@ function pickStrategyParamColumns<
   ) as Pick<T, StrategyParamColumn>;
 }
 
-/** The plan's settings as the assumptions band reads and writes them. */
+/** The plan's settings as the Profile settings band reads and writes them. */
 export function projectionSettings(payload: Payload) {
   const {
     settings,

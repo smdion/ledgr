@@ -1,6 +1,6 @@
 /**
  * Regression coverage for a real cross-file gap: the Retirement page's
- * Assumptions band lets you VIEW a non-active Retirement Profile without activating
+ * Profile settings band lets you VIEW a non-active Retirement Profile without activating
  * it (same "view without activating" contract computeProjection/
  * computeStrategyComparison already honor via retirementProfileId), but
  * computeSimulation/computeCoastFire/computeCoastFireSimulation/

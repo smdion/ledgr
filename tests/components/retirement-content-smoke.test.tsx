@@ -37,11 +37,10 @@ vi.mock("@/lib/context/user-context", () => ({
   isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 
-// Phase 4 assumptions band — stubbed like the other cards above, this
-// smoke test is about tab structure, not the band's own content (covered
-// separately if/when it gets its own smoke test).
-vi.mock("@/components/retirement/assumptions-band", () => ({
-  ProfileSettingsBand: () => <div data-testid="assumptions-band" />,
+// The Profile settings band is stubbed like the other cards above: this
+// smoke test is about tab structure, not the band's own content.
+vi.mock("@/components/retirement/profile-settings-band", () => ({
+  ProfileSettingsBand: () => <div data-testid="profile-settings-band" />,
 }));
 
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({

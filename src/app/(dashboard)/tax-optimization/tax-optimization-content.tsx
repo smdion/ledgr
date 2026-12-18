@@ -15,7 +15,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
-import { ProfileSettingsBand } from "@/components/retirement/assumptions-band";
+import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { RothExplorer } from "@/components/tax-optimization/roth-explorer";
 import { WithdrawalComparison } from "@/components/tax-optimization/withdrawal-comparison";
@@ -53,7 +53,7 @@ export function TaxOptimizationContent() {
 
   const utils = trpc.useUtils();
 
-  // Settings / per-person settings for the assumptions band, without the
+  // Settings / per-person settings for the Profile settings band, without the
   // engine run: the same query the Retirement page uses.
   const metaQuery = trpc.projection.getProjectionMetadata.useQuery(selection, {
     placeholderData: (prev) => prev,

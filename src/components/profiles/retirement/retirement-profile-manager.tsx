@@ -24,7 +24,7 @@ export function RetirementProfileManager({
 }: {
   /** Local "view without activating" selection, owned by the parent so it
    *  can be threaded into RetirementProfileTab's `profileId` prop too —
-   *  same lifting pattern retirement-content.tsx's assumptions band uses. */
+   *  same lifting pattern retirement-content.tsx's Profile settings band uses. */
   viewingProfileId: number | null;
   onViewingProfileChange: (id: number) => void;
 }) {
@@ -45,7 +45,7 @@ export function RetirementProfileManager({
   const validIds = (profiles ?? []).map((p) => p.id);
   // "Active" — drives the ACTIVE badge + "Make
   // active" affordance, same computation the projection page's
-  // assumptions band uses for its own activeProfileId/effectiveSource.
+  // Profile settings band uses for its own activeProfileId/effectiveSource.
   const { profileId: activeEffectiveId } = useEffectiveProfileId("retirement", {
     validIds,
     localSelection: null,
