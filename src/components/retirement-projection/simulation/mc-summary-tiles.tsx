@@ -10,6 +10,7 @@ import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
 import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
 import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
 import {
+  ANCHOR_RATE_TIP,
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,
   FIRST_YEAR_SPENDING_LABEL,
@@ -84,7 +85,7 @@ export function SimulationRateTiles({
             {formatPercent(rate, 2)}
             <HelpTip
               maxWidth={260}
-              text={`${FIRST_YEAR_RATE_TIP}${anchors ? " Your strategy keeps it as its anchor rate and defends it with guardrails." : ""}`}
+              text={anchors ? ANCHOR_RATE_TIP : FIRST_YEAR_RATE_TIP}
             />
           </div>
           <div className="text-micro text-faint">

@@ -18,6 +18,10 @@ export const FIRST_YEAR_RATE_LABEL = "First-year rate";
 export const FIRST_YEAR_RATE_TIP =
   "The first retirement year's draw from savings, as a share of the balance carried into it. The draw is that year's spending less Social Security, before tax, or the whole withdrawal, tax included, when the strategy sizes it from your balance.";
 
+/** What the Guardrails anchor rate is (the engine's strategyAnchorRate). */
+export const ANCHOR_RATE_TIP =
+  "The rate your strategy anchors on and defends with guardrails: in the first retirement year the portfolio pays, that year's spending less Social Security, over the balance as the year starts.";
+
 /** The name of the first retirement year's spending under the active strategy: the
  *  Simulation's tile. */
 export const FIRST_YEAR_SPENDING_LABEL = "First-year spending";
