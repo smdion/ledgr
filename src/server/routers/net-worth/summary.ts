@@ -12,10 +12,8 @@ import { getLatestSnapshot } from "@/server/data/snapshots";
 import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getAllPeople } from "@/server/data/people";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
-import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
-import { todaysBudgetFiTarget } from "@/lib/pure/net-worth/fi-basis";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
@@ -145,11 +143,9 @@ export const summaryProcedures = {
       );
       const warnings = leftOutMortgageNotes(mortgageLoans);
 
-      // The rows' metrics, and the FI basis every row carries (read only with no rows)
-      const yearEndHistory = await buildYearEndHistory(ctx.db, asOfDate, input);
-      const fiBasis =
-        yearEndHistory[0] ??
-        (await loadFiBasis(ctx.db, asOfDate, settings, input));
+      // The rows' metrics, and today's FI figures from the same build
+      const yearEnd = await buildYearEnd(ctx.db, asOfDate, input);
+      const { rows: yearEndHistory, fi } = yearEnd;
       const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
       // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)
@@ -215,10 +211,10 @@ export const summaryProcedures = {
         otherLiabilities,
         /** Its parts — the card edits only the typed figure. */
         otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
-        // Needs no snapshot: today's Budget over the FI rate
-        fiTarget: todaysBudgetFiTarget(fiBasis),
-        fiRate: fiBasis.fiRate,
-        fiRateIsDefault: fiBasis.fiRateIsDefault,
+        // Needs no snapshot: the FI target's spending over the FI rate
+        fiTarget: fi.fiTarget,
+        fiRate: fi.fiRate,
+        fiRateIsDefault: fi.fiRateIsDefault,
         warnings,
       };
     }),

@@ -7,10 +7,19 @@ import { describe, expect, it } from "vitest";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import type { FiBasis } from "@/lib/pure/net-worth/fi-basis";
 import type { YearEndRow } from "@/lib/pure/net-worth/year-end-rows";
+import {
+  TODAYS_BUDGET_SPENDING,
+  retirementBudgetSpending,
+  type FiSpending,
+} from "@/lib/pure/net-worth/fi-target";
 
 /** A basis of $60,000 a year at the given rate. */
-function basis(fiRate: number, fiRateIsDefault: boolean): FiBasis {
-  return { annualExpenses: 60000, fiRate, fiRateIsDefault };
+function basis(
+  fiRate: number,
+  fiRateIsDefault: boolean,
+  spending: FiSpending = TODAYS_BUDGET_SPENDING,
+): FiBasis {
+  return { annualExpenses: 60000, fiRate, fiRateIsDefault, spending };
 }
 
 function row(year: number, fields: Partial<YearEndRow>): YearEndRow {
@@ -133,5 +142,15 @@ describe("yearEndWealthMetrics", () => {
     const rows = history();
     yearEndWealthMetrics(rows, [], people, [], basis(0.04, false));
     expect(rows.map((r) => r.fiTarget)).toEqual([1500000, 1500000]);
+  });
+
+  it("Retirement budget mode: every row's target is (Retirement budget − Social Security) ÷ the FI rate", () => {
+    const rows = history();
+    const spending = retirementBudgetSpending(70000, [
+      { annualAmount: 12000 },
+      { annualAmount: 6000, fromSpouseFiling: { annualAmount: 10000 } },
+    ]);
+    yearEndWealthMetrics(rows, [], people, [], basis(0.04, false, spending));
+    for (const r of rows) expect(r.fiTarget).toBeCloseTo(48000 / 0.04, 2);
   });
 });

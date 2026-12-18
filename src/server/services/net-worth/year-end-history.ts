@@ -24,6 +24,7 @@ import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
+import { fiFigures, type FiFigures } from "@/lib/pure/net-worth/fi-basis";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
@@ -56,14 +57,11 @@ import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import { activeProfileIdFrom } from "@/server/data/active-profile";
 
-// ---------------------------------------------------------------------------
-// Year-end history rows (used by the historical and netWorth routers)
-// ---------------------------------------------------------------------------
-
 type YearEndHistoryTargeting = BudgetTargeting;
+type YearEndBuild = { rows: YearEndRow[]; fi: FiFigures };
 
 // One page load's calls share a build: kept 5 s, dropped by any write.
-const yearEndBuilds = sharedBuilds<YearEndRow[]>(5_000);
+const yearEndBuilds = sharedBuilds<YearEndBuild>(5_000);
 
 function yearEndCacheKey(
   asOfDate: Date,
@@ -76,25 +74,31 @@ function yearEndCacheKey(
   ]);
 }
 
-/**
- * Unified year-end history rows: finalized net_worth_annual, overlaid with finalized
- * annual_performance, plus a live current-year YTD row if not finalized.
- */
+/** The rows: finalized net_worth_annual overlaid with finalized annual_performance, plus
+ *  a live row for an unfinalized year; and today's FI figures, from the rows' own FI basis. */
+export function buildYearEnd(
+  db: Db,
+  asOfDate: Date,
+  targeting?: YearEndHistoryTargeting,
+): Promise<YearEndBuild> {
+  return yearEndBuilds.share(db, yearEndCacheKey(asOfDate, targeting), () =>
+    computeYearEndHistory(db, asOfDate, targeting),
+  );
+}
+
 export function buildYearEndHistory(
   db: Db,
   asOfDate: Date,
   targeting?: YearEndHistoryTargeting,
 ): Promise<YearEndRow[]> {
-  return yearEndBuilds.share(db, yearEndCacheKey(asOfDate, targeting), () =>
-    computeYearEndHistory(db, asOfDate, targeting),
-  );
+  return buildYearEnd(db, asOfDate, targeting).then((b) => b.rows);
 }
 
 async function computeYearEndHistory(
   db: Db,
   asOfDate: Date,
   targeting?: YearEndHistoryTargeting,
-): Promise<YearEndRow[]> {
+): Promise<YearEndBuild> {
   const [
     nwRows,
     perfAccounts,
@@ -144,8 +148,7 @@ async function computeYearEndHistory(
   const payOf = (job: { id: number }) =>
     thisYearJobPay(job, salaryProfileActiveMap, undefined, year).totalComp;
 
-  // Build cumulative home improvements by year from items table (source of truth).
-  // The net_worth_annual.home_improvements_cumulative column is per-year, not cumulative — ignore it.
+  // Cumulative home improvements by year from the items (the stored column is per-year).
   const { homeImprovementsCumulativeByYear, propTaxByYear } = homeFiguresByYear(
     homeImprovementItems,
     nwRows,
@@ -218,8 +221,7 @@ async function computeYearEndHistory(
     }
   }
 
-  // Build performance breakdown by parentCategory (Retirement / Portfolio) per year.
-  // Uses parentCategory directly from account_performance rows — not derived from config.
+  // Performance by year and each account_performance row's own parentCategory.
   const { perfByParentCategoryByYear, perfSummaryByYear } =
     yearEndPerformanceSummary(
       accountPerfRows,
@@ -228,8 +230,7 @@ async function computeYearEndHistory(
       resolveHistoryMaster,
     );
 
-  // Pre-compute mortgage balance by year from loan amortization data.
-  // If loan data covers the year, use the computed balance; otherwise fall back to manual netWorthAnnual.mortgageBalance.
+  // Each year's mortgage balance: the loan's amortization, else the stored row's.
   const { mortgageBalanceByYear } = mortgageBalanceByYearFrom(
     mortgageLoans,
     nwRows,
@@ -237,7 +238,6 @@ async function computeYearEndHistory(
     asOfDate,
   );
 
-  // Map net_worth_annual rows to unified YearEndRow
   const { history } = storedYearEndRows({
     nwRows,
     perfPortfolioByYear,
@@ -502,8 +502,6 @@ async function computeYearEndHistory(
     });
   }
 
-  // Final pass: compute wealth metrics for every row (single computation path).
-
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
-  return history;
+  return { rows: history, fi: fiFigures(fiBasis) };
 }

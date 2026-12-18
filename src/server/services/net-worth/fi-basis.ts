@@ -1,4 +1,4 @@
-/** The FI basis: today's Budget and the FI rate the FI target divides it by. */
+/** The FI basis: the FI target's spending and the FI rate it divides it by. */
 import { asc } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
@@ -6,7 +6,12 @@ import {
   getAnnualExpensesFromBudget,
   type BudgetTargeting,
 } from "@/server/services/budget/annual-expenses";
-import { activeFiRate, type FiBasis } from "@/lib/pure/net-worth/fi-basis";
+import {
+  activeFiRate,
+  activeFiSpendingMode,
+  type FiBasis,
+} from "@/lib/pure/net-worth/fi-basis";
+import { fiSpendingOf } from "./fi-spending";
 
 /** `settings` is the caller's own read of app_settings. */
 export async function loadFiBasis(
@@ -22,8 +27,10 @@ export async function loadFiBasis(
       .orderBy(asc(schema.retirementProfiles.id)),
     getAnnualExpensesFromBudget(db, asOfDate, targeting),
   ]);
+  const mode = activeFiSpendingMode(settings, retirementProfiles);
   return {
     annualExpenses: expenses,
     ...activeFiRate(settings, retirementProfiles),
+    spending: await fiSpendingOf(db, asOfDate, mode),
   };
 }

@@ -27,14 +27,15 @@ vi.mock("@/server/services/net-worth/year-end-history", async (orig) => {
     await orig<typeof import("@/server/services/net-worth/year-end-history")>();
   return {
     ...real,
-    buildYearEndHistory: async (
-      ...args: Parameters<typeof real.buildYearEndHistory>
-    ) => {
-      const rows = await real.buildYearEndHistory(...args);
-      if (history.mode === "none") return [];
+    buildYearEnd: async (...args: Parameters<typeof real.buildYearEnd>) => {
+      const { rows, fi } = await real.buildYearEnd(...args);
+      if (history.mode === "none") return { rows: [], fi };
       if (history.mode === "covered")
-        return rows.map((r) => ({ ...r, fiTarget: null, fiProgress: null }));
-      return rows;
+        return {
+          rows: rows.map((r) => ({ ...r, fiTarget: null, fiProgress: null })),
+          fi: { ...fi, fiTarget: null },
+        };
+      return { rows, fi };
     },
   };
 });

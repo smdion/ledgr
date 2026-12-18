@@ -12,7 +12,8 @@ import {
   setupNotes,
 } from "@/server/services/projection/projection-run";
 import { relocationFiTargets } from "@/lib/pure/net-worth/fi-target";
-import type { FiSpending } from "@/lib/pure/net-worth/fi-target";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import { fiSpendingFromPayload } from "@/server/services/net-worth/fi-spending";
 import {
   precomputePurchases,
   steadyStateMonthly,
@@ -46,7 +47,7 @@ export async function computeRelocationFiProjection(
     largePurchases: RelocationInput["largePurchases"];
     moveYear: number | null;
   },
-  fiSpending: FiSpending,
+  fiSpendingMode: FiSpendingMode,
 ) {
   // Each scenario runs on its own Contribution Profile (null: the active one) and
   // the shared Salary Profile; its payload reads the ids its data was read under.
@@ -183,8 +184,7 @@ export async function computeRelocationFiProjection(
         ...(currentBase.profileSwitches ?? []).filter(
           (ps) => ps.year < moveYear,
         ),
-        // The relocation profile as capped by the move year's ages (its latest
-        // age step by then), never the current profile's amounts.
+        // The relocation profile capped by the move year's ages (its latest age step), never the current profile's.
         ageStepAt(relocPayload.activeAgeSteps, moveYear),
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
@@ -228,13 +228,13 @@ export async function computeRelocationFiProjection(
   const relocationBalanceAtRetirement =
     relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
-  // Both arms from one function, so the banner's added nest egg compares like figures.
+  // Both arms from one function and the current arm's payload, so the added nest egg compares like figures.
   const relocationSpending =
     relocationAnnualExpenses + steadyStateMonthly(purchasePrecomp) * 12;
   const { relocation: relocationFiTarget, current: currentFiTarget } =
     relocationFiTargets(
       { current: currentAnnualExpenses, relocation: relocationSpending },
-      fiSpending,
+      fiSpendingFromPayload(fiSpendingMode, currentPayload),
       relocPayload.fiRate,
     );
 

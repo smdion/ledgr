@@ -2,7 +2,7 @@
  * The one FI target (HH-26) every reader computes through: Net Worth's card
  * and history, and Relocation's two arms (HH-47).
  */
-import { safeDivide } from "../../utils/math";
+import { safeDivide, sumBy } from "../../utils/math";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 
 /** The yearly spending an FI target covers: the Retirement Profile's "FI
@@ -19,6 +19,27 @@ export type FiSpending =
 
 /** The default choice, which reads no Retirement Profile figure. */
 export const TODAYS_BUDGET_SPENDING: FiSpending = { mode: "todays_budget" };
+
+/** A person's yearly benefit, today's dollars (buildSocialSecurityEntries). */
+type SocialSecurityBenefit = {
+  annualAmount: number;
+  fromSpouseFiling?: { annualAmount: number };
+};
+
+/** Retirement budget mode's figures. Each person's benefit counts in full,
+ *  whatever its start age: the amount after a spouse files where it rises. */
+export function retirementBudgetSpending(
+  retirementBudget: number,
+  benefits: readonly SocialSecurityBenefit[],
+): FiSpending {
+  const resolved = (b: SocialSecurityBenefit) =>
+    b.fromSpouseFiling?.annualAmount ?? b.annualAmount;
+  return {
+    mode: "retirement_budget",
+    retirementBudget,
+    socialSecurity: sumBy(benefits, resolved),
+  };
+}
 
 /**
  * Today's Budget mode: the active Budget's yearly expenses ÷ the FI rate.

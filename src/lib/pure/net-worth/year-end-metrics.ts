@@ -73,7 +73,7 @@ export function yearEndWealthMetrics(
       annualExpenses: basis.annualExpenses,
       fiRate: basis.fiRate,
       asOfDate: parseLocalDateOnly(row.yearEndDate),
-      fiSpending: { mode: "todays_budget" },
+      fiSpending: basis.spending,
     };
     const result = calculateNetWorth(nwInput);
 

@@ -1,6 +1,14 @@
-/** The FI basis' rate (lib/pure/net-worth/fi-basis.ts): the active Retirement Profile's FI rate. */
+/** The FI basis (lib/pure/net-worth/fi-basis.ts): the active Retirement Profile's FI rate and FI target spending. */
 import { describe, expect, it } from "vitest";
-import { activeFiRate } from "@/lib/pure/net-worth/fi-basis";
+import {
+  activeFiRate,
+  activeFiSpendingMode,
+  fiFigures,
+} from "@/lib/pure/net-worth/fi-basis";
+import {
+  TODAYS_BUDGET_SPENDING,
+  retirementBudgetSpending,
+} from "@/lib/pure/net-worth/fi-target";
 
 describe("activeFiRate", () => {
   it("reads the active profile's FI rate, not another profile's", () => {
@@ -21,5 +29,41 @@ describe("activeFiRate", () => {
         fiRate: 0.04,
         fiRateIsDefault: true,
       });
+  });
+});
+
+describe("activeFiSpendingMode", () => {
+  it("reads the active profile's choice, not another profile's", () => {
+    expect(
+      activeFiSpendingMode(
+        [{ key: "active_retirement_profile_id", value: 2 }],
+        [
+          { id: 1, fiSpending: "todays_budget" },
+          { id: 2, fiSpending: "retirement_budget" },
+        ],
+      ),
+    ).toBe("retirement_budget");
+  });
+
+  it("reads Today's Budget with no profile", () => {
+    expect(activeFiSpendingMode([], [])).toBe("todays_budget");
+  });
+});
+
+describe("fiFigures", () => {
+  const basis = { annualExpenses: 60000, fiRate: 0.04, fiRateIsDefault: false };
+
+  it("Today's Budget: the basis' Budget over its rate", () => {
+    expect(fiFigures({ ...basis, spending: TODAYS_BUDGET_SPENDING })).toEqual({
+      ...basis,
+      fiTarget: 1_500_000,
+    });
+  });
+
+  it("Retirement budget: the basis' spending over its rate, with no spending amounts", () => {
+    const spending = retirementBudgetSpending(70000, [{ annualAmount: 22000 }]);
+    const figures = fiFigures({ ...basis, spending });
+    expect(figures.fiTarget).toBeCloseTo(1_200_000, 2);
+    expect(figures).not.toHaveProperty("spending");
   });
 });

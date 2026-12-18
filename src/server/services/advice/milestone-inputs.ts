@@ -15,10 +15,8 @@ import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-a
 import { loadHoldingsOverview } from "@/server/services/investments/holdings-overview";
 import { loadBuyingMonths } from "@/server/services/investments/buying-months";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
-import { todaysBudgetFiTarget } from "@/lib/pure/net-worth/fi-basis";
-import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import {
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CHECKPOINT_SOURCE,
@@ -167,7 +165,10 @@ export async function loadMilestoneInputs(
 ) {
   const asOfDate = scope.asOf;
   const [
-    history,
+    {
+      rows: history,
+      fi: { fiTarget },
+    }, // today's target, from the rows' own build
     settingRows,
     debtRows,
     people,
@@ -176,7 +177,7 @@ export async function loadMilestoneInputs(
     perfRows,
     jobRows,
   ] = await Promise.all([
-    buildYearEndHistory(db, asOfDate, {
+    buildYearEnd(db, asOfDate, {
       budgetProfileId: input?.budgetProfileId,
       budgetColumn: input?.budgetColumn,
     }),
@@ -219,16 +220,6 @@ export async function loadMilestoneInputs(
     settingRows.find((r) => r.key === key)?.value ?? null;
   const asOfYear = asOfDate.getFullYear();
   const ownYears = finalizedYears(perfRows, asOfYear);
-  // Every row carries the FI basis's target; with no rows, read the basis
-  // itself (the target needs no snapshot) from all of app_settings.
-  const fiTarget =
-    history.length > 0
-      ? history[0]!.fiTarget
-      : await db
-          .select()
-          .from(schema.appSettings)
-          .then((settings) => loadFiBasis(db, asOfDate, settings, input))
-          .then(todaysBudgetFiTarget);
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).

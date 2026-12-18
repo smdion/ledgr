@@ -1,0 +1,169 @@
+/**
+ * The FI target's spending, read once on the server (HH-26, HH-47): the
+ * active Retirement Profile's "FI target spending" choice reaches Net
+ * Worth's FI target and both Relocation endpoints.
+ *
+ * A made-up household: Alex (single, $2,800/mo budget, FI rate empty = 4%)
+ * claims $1,000/mo Social Security. Retirement budget mode with a typed
+ * $60,000 Retirement budget: ($60,000 − $12,000) ÷ 4% = $1,200,000. With
+ * Sam added at $1,500/mo, both benefits count in full: ($60,000 − $30,000)
+ * ÷ 4% = $750,000. At $6,000/mo Social Security covers the Retirement
+ * budget: no target (decision H1), not $0.
+ */
+import "./setup-mocks";
+import { describe, it, expect, assert } from "vitest";
+import {
+  createTestCallerFor,
+  seedStandardDataset,
+  seedFirstProfileWithRaise,
+  adminSession,
+  type SeededPersonValues,
+} from "./setup";
+import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import * as schema from "@/lib/db/schema-sqlite";
+import { netWorthRouter } from "@/server/routers/net-worth";
+import { projectionRouter } from "@/server/routers/projection";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
+
+const createTestCaller = createTestCallerFor({
+  netWorth: netWorthRouter,
+  projection: projectionRouter,
+});
+
+type TestDb = BetterSQLite3Database<typeof schema>;
+
+const TODAYS_BUDGET = 2800 * 12;
+
+function settingsRow(
+  personId: number,
+): typeof schema.retirementSettings.$inferInsert {
+  return {
+    personId,
+    returnAfterRetirement: "0.05",
+    annualInflation: "0.03",
+    withdrawalRate: "0.04",
+    filingStatus: "Single",
+  };
+}
+
+/** A person's Retirement Profile values with the given Social Security. */
+function personValues(socialSecurityMonthly: string): SeededPersonValues {
+  return {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly,
+    ssStartAge: 67,
+  };
+}
+
+/** Alex's household, the given Social Security, and the profile's choice. */
+function seed(
+  db: TestDb,
+  opts: { mode: FiSpendingMode; ssMonthly: string; partnerSsMonthly?: string },
+) {
+  const { personId, profileId } = seedStandardDataset(db);
+  const values = new Map([[personId, personValues(opts.ssMonthly)]]);
+  db.insert(schema.retirementSettings).values(settingsRow(personId)).run();
+  if (opts.partnerSsMonthly) {
+    const partnerId = db
+      .insert(schema.people)
+      .values({ name: "Sam", dateOfBirth: "1991-06-15" })
+      .returning({ id: schema.people.id })
+      .get().id;
+    db.insert(schema.retirementSettings).values(settingsRow(partnerId)).run();
+    values.set(partnerId, personValues(opts.partnerSsMonthly));
+  }
+  const retirementProfileId = seedFirstProfileWithRaise(db, "0.02", values);
+  db.update(schema.retirementProfiles)
+    .set({ fiSpending: opts.mode, retirementBudgetAmount: "60000" })
+    .run();
+  db.insert(schema.returnRateTable)
+    .values({ age: 30, rateOfReturn: "0.07" })
+    .run();
+  return { budgetProfileId: profileId, retirementProfileId };
+}
+
+async function readFiTargets(opts: Parameters<typeof seed>[1]) {
+  const { caller, db, cleanup } = await createTestCaller(adminSession);
+  try {
+    const { budgetProfileId } = seed(db, opts);
+    const summary = await caller.netWorth.computeSummary();
+    const scenarios = {
+      currentProfileId: budgetProfileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: budgetProfileId,
+      relocationBudgetColumn: 0,
+    };
+    const analysis = await caller.projection.computeRelocationAnalysis({
+      ...scenarios,
+    });
+    const projection = await caller.projection.computeRelocationFiProjection({
+      ...scenarios,
+      currentExpenseOverride: null,
+      currentContributionProfileId: null,
+      relocationExpenseOverride: null,
+      relocationContributionProfileId: null,
+      yearAdjustments: [],
+      largePurchases: [],
+      moveYear: null,
+    });
+    assert(analysis.result);
+    assert(projection && !("notConfigured" in projection));
+    return {
+      netWorth: summary.fiTarget,
+      analysis: [
+        analysis.result.currentFiTarget,
+        analysis.result.relocationFiTarget,
+      ],
+      projection: [projection.currentFiTarget, projection.relocationFiTarget],
+    };
+  } finally {
+    cleanup();
+  }
+}
+
+/** Every reader's FI target, each expected at `target`. */
+function expectEveryReader(
+  read: Awaited<ReturnType<typeof readFiTargets>>,
+  target: number | null,
+) {
+  for (const value of [read.netWorth, ...read.analysis, ...read.projection]) {
+    if (target === null) expect(value).toBeNull();
+    else expect(value).toBeCloseTo(target, 2);
+  }
+}
+
+describe("the FI target reads the active Retirement Profile's FI target spending", () => {
+  it("Today's Budget (the default): the active Budget's yearly expenses ÷ the FI rate, no Social Security", async () => {
+    const read = await readFiTargets({
+      mode: "todays_budget",
+      ssMonthly: "1000",
+    });
+    expectEveryReader(read, TODAYS_BUDGET / 0.04);
+  });
+
+  it("Retirement budget: (Retirement budget − Social Security) ÷ the FI rate", async () => {
+    const read = await readFiTargets({
+      mode: "retirement_budget",
+      ssMonthly: "1000",
+    });
+    expectEveryReader(read, (60000 - 12000) / 0.04);
+  });
+
+  it("Retirement budget: each person's benefit counts in full (H2)", async () => {
+    const read = await readFiTargets({
+      mode: "retirement_budget",
+      ssMonthly: "1000",
+      partnerSsMonthly: "1500",
+    });
+    expectEveryReader(read, (60000 - 12000 - 18000) / 0.04);
+  });
+
+  it("Retirement budget: Social Security above it leaves no FI target (H1), not $0", async () => {
+    const read = await readFiTargets({
+      mode: "retirement_budget",
+      ssMonthly: "6000",
+    });
+    expectEveryReader(read, null);
+  });
+});
