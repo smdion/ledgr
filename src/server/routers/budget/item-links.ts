@@ -7,6 +7,7 @@ import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
+import { listTrackedAccounts } from "@/server/data/account-names";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { TAX_TREATMENT_LABELS } from "@/lib/config/display-labels";
 
@@ -141,7 +142,7 @@ export const itemLinkProcedures = {
           .from(schema.contributionAccounts)
           .where(eq(schema.contributionAccounts.isActive, true)),
         ctx.db.select().from(schema.people),
-        ctx.db.select().from(schema.performanceAccounts),
+        listTrackedAccounts(ctx.scope),
       ]);
 
       const personMap = new Map(people.map((p) => [p.id, p.name]));
@@ -158,9 +159,9 @@ export const itemLinkProcedures = {
         // joint master can hold contribution rows each with a real owner, and
         // "Joint ..." would hide whose row it is (as in portfolioAccountLabel).
         const ownerPersonId = c.ownership === "individual" ? c.personId : null;
-        // Always pass a perf-shaped object: portfolioAccountLabel reads ownership
-        // only from perf.ownershipType, so `undefined` would drop an unlinked joint
-        // account's "Joint" prefix.
+        // Always pass a perf-shaped object: portfolioAccountLabel reads a joint
+        // row's ownership from perf.ownershipType, so `undefined` would drop an
+        // unlinked joint account's "Joint" prefix.
         const label = portfolioAccountLabel(
           {
             accountType: c.accountType,
@@ -168,17 +169,11 @@ export const itemLinkProcedures = {
             label: c.label,
             institution: perf?.institution ?? "",
           },
-          perf
-            ? {
-                displayName: perf.displayName,
-                accountLabel: perf.accountLabel,
-                ownershipType: perf.ownershipType,
-              }
-            : {
-                displayName: null,
-                accountLabel: null,
-                ownershipType: c.ownership,
-              },
+          perf ?? {
+            displayName: null,
+            accountLabel: null,
+            ownershipType: c.ownership,
+          },
           ownerPersonId,
           personMap,
         );

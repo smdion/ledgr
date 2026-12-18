@@ -3,6 +3,8 @@
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
+import { listTrackedAccounts } from "@/server/data/account-names";
+import { readsOf } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import {
   readContributionActiveFields,
@@ -149,7 +151,7 @@ export async function loadProfileNotes(
 ): Promise<string[]> {
   if (!hasNotes(profile, accounts)) return [];
   const [performanceAccounts, people] = await Promise.all([
-    db.select().from(schema.performanceAccounts),
+    listTrackedAccounts(readsOf(db)),
     getAllPeople(db),
   ]);
   return profileNotes(profile, accounts, {
@@ -182,7 +184,7 @@ export async function jobReadNotes(
     return [];
   const [jobs, performanceAccounts, people] = await Promise.all([
     db.select().from(schema.jobs),
-    db.select().from(schema.performanceAccounts),
+    listTrackedAccounts(readsOf(db)),
     getAllPeople(db),
   ]);
   const names: Names = {
@@ -226,7 +228,7 @@ export async function loadAndApplyProfileNoted(
 type Naming = {
   accounts: readonly Parameters<typeof contributionAccountName>[0][];
   jobs: Parameters<typeof contributionAccountName>[1]["jobs"];
-  performanceAccounts: readonly (typeof schema.performanceAccounts.$inferSelect)[];
+  performanceAccounts: Awaited<ReturnType<typeof listTrackedAccounts>>;
   people: readonly { id: number; name: string }[];
 };
 

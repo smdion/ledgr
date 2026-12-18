@@ -7,15 +7,12 @@ import {
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { listTrackedAccounts } from "@/server/data/account-names";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 
-// ---------------------------------------------------------------------------
-// Contribution profile resolution
-// ---------------------------------------------------------------------------
-
-/** A live contribution account row: the full row with its type narrowed and parent
- *  category resolved, but no contributionMethod/contributionValue (resolveProfile adds
- *  them from a profile's active fields). */
+/** A live contribution account row: its type narrowed and parent category resolved,
+ *  with no contributionMethod/contributionValue (resolveProfile adds them). */
 type LiveContributionRow = Omit<
   typeof schema.contributionAccounts.$inferSelect,
   "accountType" | "parentCategory"
@@ -29,13 +26,13 @@ type LiveContributionRow = Omit<
  * never reflects a Plan's salary (see applyActiveSalary). Salaries come from the globally
  * active Salary Profile, never a caller-picked one.
  */
-export async function loadLiveContribData(db: Db, asOf: Date) {
+export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
   const [allJobs, allContributions, allPeople, allPerfAccounts] =
     await Promise.all([
       db.select().from(schema.jobs),
       db.select().from(schema.contributionAccounts),
       db.select().from(schema.people),
-      db.select().from(schema.performanceAccounts),
+      listTrackedAccounts(reads),
     ]);
   const activeJobsRaw = filterActiveJobs(allJobs, asOf);
   const activeContributions = allContributions.filter((c) => c.isActive);

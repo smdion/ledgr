@@ -25,7 +25,6 @@ const PURE_IMPORT = /(?:from |import\()["']@\/lib\/pure\/([^"']+)["']/g;
 const UNTESTED_KNOWN = [
   "accounts/category-side.ts",
   "accounts/no-holdings.ts",
-  "accounts/portfolio-labels.ts",
   "advice/milestones/custom-goals.ts",
   "advice/milestones/financial-order-of-operations.ts",
   "advice/milestones/journey.ts",

@@ -304,7 +304,7 @@ Tax Type
 Amount
 Match
 Scaling
-Joint IRA (Schwab)
+Sam & Alex IRA (Schwab)
 No contributions
 Joint Brokerage (Vanguard)
 After-tax

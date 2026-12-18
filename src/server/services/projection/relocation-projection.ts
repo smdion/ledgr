@@ -55,8 +55,8 @@ export async function computeRelocationFiProjection(
   const currentProfiles = profilesFor(input.currentContributionProfileId);
   const relocProfiles = profilesFor(input.relocationContributionProfileId);
   const [currentData, relocData] = await Promise.all([
-    fetchRetirementData(ctx.db, currentProfiles),
-    fetchRetirementData(ctx.db, relocProfiles),
+    fetchRetirementData(ctx.db, currentProfiles, ctx.scope),
+    fetchRetirementData(ctx.db, relocProfiles, ctx.scope),
   ]);
 
   // The Retirement page's saved overrides, so the current scenario matches its projection.

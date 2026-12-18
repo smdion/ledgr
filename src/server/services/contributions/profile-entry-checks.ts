@@ -13,6 +13,8 @@ import { newMatchedSiblings } from "@/lib/pure/contributions/employer-match";
 import { formatList } from "@/lib/utils/format-list";
 import type { Db, DbOrTx } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
+import { listTrackedAccounts } from "@/server/data/account-names";
+import { readsOf } from "@/server/data/request-scope";
 import { assertWithinIrsLimits } from "./caps";
 import { accountNamesOf, splitNames } from "./active-field-notes";
 import { applyContribActiveFields } from "./profile";
@@ -79,7 +81,7 @@ export async function refuseNewMatchedSiblings(
     );
     if (!grown) continue;
     const [performanceAccounts, jobs, people] = await Promise.all([
-      db.select().from(schema.performanceAccounts),
+      listTrackedAccounts(readsOf(db)),
       db.select().from(schema.jobs),
       getAllPeople(db),
     ]);

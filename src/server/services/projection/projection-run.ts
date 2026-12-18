@@ -45,7 +45,7 @@ import type { ProfileSelection } from "@/lib/pure/household/profile-selection.sc
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { Db } from "@/lib/db";
-import type { RequestScope } from "@/server/data/request-scope";
+import type { Reads, RequestScope } from "@/server/data/request-scope";
 
 /**
  * The household's data and engine payload for a request's profile
@@ -60,9 +60,12 @@ export function prepareProjectionRun(
   const key = [scope.today, request.snapshotId ?? null, options];
   // The first call's asOf builds the shared run: the run reads only its day.
   // Callers share one result, so none changes it (a frozen memo proves it).
-  const build = () => buildProjectionRun(db, scope.asOf, options, request);
+  const build = (reads?: Reads) =>
+    buildProjectionRun(db, scope.asOf, options, request, reads);
   if (db !== scope.db) return build();
-  return scope.share(`projection-run:${JSON.stringify(key)}`, build);
+  return scope.share(`projection-run:${JSON.stringify(key)}`, () =>
+    build(scope),
+  );
 }
 
 async function buildProjectionRun(
@@ -70,14 +73,15 @@ async function buildProjectionRun(
   asOf: Date,
   options: ReturnType<typeof engineProfileOptions>,
   request: { snapshotId?: number },
+  reads: Reads | undefined,
 ) {
   // The profile ids go to the reads only; the payload reads them from `data`.
   const { contributionProfileId, salaryProfileId, ...profiles } = options;
-  const data = await fetchRetirementData(db, {
-    snapshotId: request.snapshotId,
-    contributionProfileId,
-    salaryProfileId,
-  });
+  const data = await fetchRetirementData(
+    db,
+    { snapshotId: request.snapshotId, contributionProfileId, salaryProfileId },
+    reads,
+  );
   const payload = await buildEnginePayload(db, data, { ...profiles, asOf });
   return { profiles, data, payload };
 }

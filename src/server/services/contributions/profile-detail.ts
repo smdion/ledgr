@@ -28,7 +28,7 @@ export async function loadContributionProfileDetail(
     peopleMap,
     perfAccountMap,
     salaryProfileActiveMap,
-  } = await loadLiveContribData(ctx.db, ctx.scope.asOf);
+  } = await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
   // contributionAccountName wants id → name; peopleMap here is id → full row.
   const nameMap = new Map(
     Array.from(peopleMap.values(), (p) => [p.id, p.name] as const),
