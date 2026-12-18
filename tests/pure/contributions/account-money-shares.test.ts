@@ -98,9 +98,18 @@ describe("accountMoneyShares", () => {
     expect(employee(800, rows)).toEqual([400, 400, 0]);
   });
 
-  it("gives an ended job's share to the joint row when there is one", () => {
+  it("gives an ended job's share to the person's other row before the joint row", () => {
     const rows = [row(1, 0, "person"), row(2, 40, null, 1), row(3, 0, "joint")];
-    expect(employee(800, rows)).toEqual([0, 0, 800]);
+    expect(employee(800, rows)).toEqual([800, 0, 0]);
+  });
+
+  it("gives it to the joint row when only another person has a row there", () => {
+    const rows = [
+      row(1, 40, "person"),
+      row(2, 40, null, 2),
+      row(3, 0, "joint"),
+    ];
+    expect(employee(800, rows)).toEqual([400, 0, 400]);
   });
 
   it("leaves it on no card for another person, or a job that hasn't ended", () => {

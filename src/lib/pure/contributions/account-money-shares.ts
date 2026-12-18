@@ -24,14 +24,13 @@ export function addMoney(
 /** A row paying into the account, and whose card shows it. */
 export type PayingRow = RowCard & { contribId: number; expectedYtd: number };
 
-/** The rows that take the share of one no card shows: the joint ones when there are any, else
- *  the other rows of the person whose ended job pays it. */
+/** The rows that take the share of one no card shows: the other rows of the person whose ended
+ *  job pays it when there are any, else the joint ones. */
 function takersOf(unshown: PayingRow, rows: readonly PayingRow[]) {
-  const joint = rows.filter((r) => r.card === "joint");
-  if (joint.length > 0) return joint;
-  return rows.filter(
+  const own = rows.filter(
     (r) => r.card === "person" && r.personId === unshown.personId,
   );
+  return own.length > 0 ? own : rows.filter((r) => r.card === "joint");
 }
 
 /** Each row's share by its expected year to date, or equal shares when every row expects $0.
