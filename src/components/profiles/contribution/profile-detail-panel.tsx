@@ -24,17 +24,6 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
 
   return (
     <div>
-      {/* Profile header — the viewing/active state is already shown in the
-          summary bar above; this just names which profile's detail this is. */}
-      <div className="mb-4 flex items-center gap-2">
-        <h3 className="text-primary text-sm font-semibold">{profile.name}</h3>
-        {profile.description && (
-          <span className="text-caption text-faint">
-            — {profile.description}
-          </span>
-        )}
-      </div>
-
       <StoredDataNotes notes={profile.notes} />
       {/* Contributions section — salary is entirely the Salary Profiles
           tab's domain now, so it is deliberately not shown here. */}

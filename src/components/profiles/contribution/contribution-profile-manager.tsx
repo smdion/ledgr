@@ -1,15 +1,16 @@
 "use client";
 
-import React from "react";
 import { confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { diffContributionProfileSwap } from "@/lib/pure/contributions/contrib-profile-diff";
 import { ContributionProfileCompare } from "@/components/profiles/contribution/contribution-profile-compare";
+import { queryPending } from "@/components/ui/query-boundary";
+import { ProfileTabLayout, ProfileTabPending } from "../profile-tab-layout";
 import {
   AddContributionAccountPanel,
+  ProfileBarFigures,
   ProfileDetailSlot,
   ProfileList,
   ProfileManagerTabs,
-  ProfileSummaryBar,
 } from "./profile-manager-parts";
 import { useProfileManagerState } from "./use-profile-manager-state";
 
@@ -27,7 +28,7 @@ export function ContributionProfileManager({
     activeContributionId,
     setActiveContributionId,
     profiles,
-    isLoading,
+    profilesQuery,
     compareData,
     setSelectedProfileId,
     creatingNew,
@@ -47,18 +48,17 @@ export function ContributionProfileManager({
     isViewingNonActive,
   } = useProfileManagerState();
 
-  if (isLoading) {
+  if (queryPending(profilesQuery))
     return (
-      <div className="space-y-3">
-        <div className="bg-surface-elevated h-16 animate-pulse rounded-lg" />
-        <div className="bg-surface-elevated h-40 animate-pulse rounded-lg" />
-      </div>
+      <ProfileTabPending query={profilesQuery} what="Contribution Profiles" />
     );
-  }
 
   if (!profiles || profiles.length === 0) return null;
 
-  const displayedProfile = profiles.find((p) => p.id === effectiveSelectedId);
+  const readOnly = !canEdit || locked;
+  const viewed = creatingNew
+    ? undefined
+    : profiles.find((p) => p.id === effectiveSelectedId);
   const canDeleteAny = profiles.length > 1;
 
   // Warn before a swap silently drops an account's active value —
@@ -87,9 +87,6 @@ export function ContributionProfileManager({
 
   return (
     <div>
-      {/* A standing audit view — accounts × profiles, not just this one
-          profile's editor — kept as an internal toggle rather than a new
-          top-level Budget-page tab (see contribution-profile-compare.tsx). */}
       <ProfileManagerTabs
         viewMode={viewMode}
         setViewMode={setViewMode}
@@ -107,19 +104,24 @@ export function ContributionProfileManager({
       {viewMode === "compare" && <ContributionProfileCompare />}
 
       {viewMode === "profiles" && (
-        <>
-          {/* Viewing/active summary bar — same visual language as Budget/Savings Profiles */}
-          <ProfileSummaryBar
-            displayedProfile={displayedProfile}
-            activeProfileName={activeProfileName}
-            isViewingNonActive={isViewingNonActive}
-            canEdit={canEdit}
-            handleActivate={handleActivate}
-          />
-
-          {/* Master-detail layout */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-            {/* Left: profile list */}
+        <ProfileTabLayout
+          profileName={viewed?.name}
+          description={readOnly ? viewed?.description : undefined}
+          activeProfileName={activeProfileName}
+          isViewingNonActive={isViewingNonActive}
+          onActivate={
+            canEdit && viewed ? () => handleActivate(viewed.id) : undefined
+          }
+          figures={
+            viewed && (
+              <ProfileBarFigures
+                summary={viewed.summary}
+                isViewingNonActive={isViewingNonActive}
+              />
+            )
+          }
+          help="Contributions and employer match for the profile shown below. Salary and bonus come from the Salary Profile, not this one."
+          list={
             <ProfileList
               canEdit={canEdit}
               setSelectedProfileId={setSelectedProfileId}
@@ -135,19 +137,17 @@ export function ContributionProfileManager({
               deleteMutation={deleteMutation}
               duplicate={duplicate}
             />
-
-            {/* Right: detail panel / inline editor */}
-            <ProfileDetailSlot
-              creatingNew={creatingNew}
-              setCreatingNew={setCreatingNew}
-              invalidateProfileDeps={invalidateProfileDeps}
-              setSelectedProfileId={setSelectedProfileId}
-              effectiveSelectedId={effectiveSelectedId}
-              canEdit={canEdit}
-              locked={locked}
-            />
-          </div>
-        </>
+          }
+        >
+          <ProfileDetailSlot
+            creatingNew={creatingNew}
+            setCreatingNew={setCreatingNew}
+            invalidateProfileDeps={invalidateProfileDeps}
+            setSelectedProfileId={setSelectedProfileId}
+            effectiveSelectedId={effectiveSelectedId}
+            readOnly={readOnly}
+          />
+        </ProfileTabLayout>
       )}
     </div>
   );

@@ -6,6 +6,7 @@
  */
 
 import { Badge } from "@/components/ui/badge";
+import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { asButton } from "@/components/ui/as-button";
 import { TextAction } from "@/components/ui/text-action";
@@ -62,17 +63,19 @@ export function ProfileListRow({
           : "hover:bg-surface-sunken border border-transparent"
       }`}
     >
-      {/* flex-wrap: on the narrow rail the visible actions drop to their own
-          line; on md+ the selected row shows them, the others on hover/focus. */}
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      {/* A name takes the width it needs: what doesn't fit beside it wraps under it. On md+ an
+          unselected row shows its actions on hover or focus, and stays one line tall then. */}
+      <div
+        className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${isSelected ? "" : "md:flex-nowrap"}`}
+      >
+        <div className="flex min-w-0 flex-auto flex-wrap items-center gap-x-1.5 gap-y-1">
           {onRename ? (
             // Keep the row's own click/keyboard (select) from firing when
             // the name field is used — same guard the row-actions and
             // meta slots use.
             <span
               role="presentation"
-              className="min-w-0 flex-1"
+              className="min-w-0 flex-auto"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
@@ -87,7 +90,7 @@ export function ProfileListRow({
               />
             </span>
           ) : (
-            <span className="text-primary min-w-0 flex-1 truncate text-xs font-medium">
+            <span className="text-primary min-w-0 flex-auto truncate text-xs font-medium">
               {name}
             </span>
           )}
@@ -135,18 +138,24 @@ export function ProfileListRow({
  *  what the new profile starts from, as Retirement's "New profile (copy of …)" does). */
 export function ProfileSidebarHeader({
   title = "Profiles",
+  help,
   onCreate,
   createLabel = "+ New",
 }: {
   title?: string;
+  /** The "?" tip: what this kind of profile sets. */
+  help?: string;
   onCreate?: () => void;
   createLabel?: string;
 }) {
   return (
     <div className="mb-2 flex items-center justify-between">
-      <h3 className="text-label text-muted font-semibold tracking-wide uppercase">
-        {title}
-      </h3>
+      <div className="flex items-center">
+        <h3 className="text-label text-muted font-semibold tracking-wide uppercase">
+          {title}
+        </h3>
+        {help && <HelpTip text={help} maxWidth={340} />}
+      </div>
       {onCreate && (
         <TextAction tone="link" onClick={onCreate}>
           {createLabel}

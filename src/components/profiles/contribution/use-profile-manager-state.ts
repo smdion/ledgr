@@ -10,8 +10,8 @@ export function useProfileManagerState() {
   const planNamesUsing = usePlanNamesUsing();
   const [activeContributionId, setActiveContributionId] =
     useActiveContributionProfile();
-  const { data: profiles, isLoading } =
-    trpc.contributionProfile.list.useQuery();
+  const profilesQuery = trpc.contributionProfile.list.useQuery();
+  const { data: profiles } = profilesQuery;
   const { data: compareData } =
     trpc.contributionProfile.getComparisonData.useQuery();
   const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
@@ -81,7 +81,7 @@ export function useProfileManagerState() {
     activeContributionId,
     setActiveContributionId,
     profiles,
-    isLoading,
+    profilesQuery,
     compareData,
     setSelectedProfileId,
     creatingNew,
