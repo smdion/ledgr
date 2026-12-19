@@ -1,10 +1,8 @@
 import {
-  isAfterTaxTreatment,
-  isHsaTreatment,
-  isPreTaxTreatment,
-  isTaxFree,
-} from "@/lib/config/account-types";
-import { contributionGroup, newGroupEntry } from "./contribution-group";
+  contributionGroup,
+  newGroupEntry,
+  taxSideOf,
+} from "./contribution-group";
 import { jointGroupSnapshot, type JointGroup } from "./joint-group-snapshot";
 import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
@@ -70,10 +68,7 @@ export function jointAccountRows(
     e.employee += annual;
     e.match += matchAnnual;
     e.matchAvailable += matchAvailableAnnual;
-    if (isPreTaxTreatment(c.taxTreatment)) e.trad += annual;
-    if (isTaxFree(c.taxTreatment)) e.taxFree += annual;
-    if (isAfterTaxTreatment(c.taxTreatment)) e.afterTax += annual;
-    if (isHsaTreatment(c.taxTreatment)) e.hsa += annual;
+    e[taxSideOf(c.taxTreatment)] += annual;
     // Same isPayrollDeducted resolution as the per-person rows.
     if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
     else e.nonPayroll += annual;

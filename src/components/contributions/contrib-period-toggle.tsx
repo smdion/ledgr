@@ -29,11 +29,12 @@ export function getContributionMultiplier(
   }
 }
 
-/** The household's paychecks a year for its totals: the people's
- *  average, 26 when no one is counted. */
+/** The household's paychecks a year for its totals: the average of the
+ *  people a job pays, 26 when there are none. */
 export function householdPeriodsPerYear(periods: readonly number[]): number {
-  const total = periods.reduce((sum, n) => sum + n, 0);
-  return safeDivide(total, periods.length, 26);
+  const paid = periods.filter((n) => n > 0);
+  const total = paid.reduce((sum, n) => sum + n, 0);
+  return safeDivide(total, paid.length, 26);
 }
 
 /** An annual amount in the chosen period, by division; no pay periods

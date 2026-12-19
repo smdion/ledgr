@@ -2,6 +2,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
+import { cardsIn } from "@/lib/pure/contributions/ended-job-money";
 import { sumBy } from "@/lib/utils/math";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -28,12 +29,10 @@ export function brokerageFigures(
   const portfolioAccounts = contributionData
     ? [
         ...contributionData.people.flatMap((p) =>
-          p.accountTypes.filter((at) => isPortfolioParent(at.parentCategory)),
+          cardsIn(p.accountTypes, "projected"),
         ),
-        ...contributionData.jointAccountTypes.filter((at) =>
-          isPortfolioParent(at.parentCategory),
-        ),
-      ]
+        ...contributionData.jointAccountTypes,
+      ].filter((at) => isPortfolioParent(at.parentCategory))
     : [];
 
   // API balance overlay — per tracked account (two accounts can share a type)

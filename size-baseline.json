@@ -2,7 +2,7 @@
   "files": {
     "src/app/(dashboard)/assets/assets-content.tsx": 429,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
-    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 79,
+    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 78,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 226,
@@ -11,7 +11,7 @@
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
     "src/app/(dashboard)/budget/budget-content.tsx": 598,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
-    "src/app/(dashboard)/contributions/contributions-content.tsx": 899,
+    "src/app/(dashboard)/contributions/contributions-content.tsx": 895,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
     "src/app/(dashboard)/historical/historical-content.tsx": 931,
     "src/app/(dashboard)/house/house-content.tsx": 725,
@@ -48,7 +48,7 @@
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 649,
     "src/components/contributions/contribution-accounts.tsx": 415,
-    "src/components/contributions/contribution-snapshot.tsx": 569,
+    "src/components/contributions/contribution-snapshot.tsx": 567,
     "src/components/contributions/contributions-section.tsx": 414,
     "src/components/dashboard/contributions-card.tsx": 556,
     "src/components/dashboard/linked-balance-card.tsx": 428,
@@ -268,7 +268,7 @@
     "src/lib/pure/contributions/contribution-rows.ts": 105,
     "src/lib/pure/contributions/display-specs.ts": 123,
     "src/lib/pure/contributions/irs-limits.ts": 193,
-    "src/lib/pure/contributions/joint-accounts.ts": 114,
+    "src/lib/pure/contributions/joint-accounts.ts": 109,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
     "src/lib/pure/contributions/person-snapshot.ts": 202,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
@@ -407,7 +407,7 @@
     "src/server/services/contributions/live-data.ts": 83,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 604,
+    "src/server/services/contributions/summary.ts": 590,
     "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -469,8 +469,8 @@
       "useBudgetPageState": 200
     },
     "src/app/(dashboard)/contributions/contributions-content.tsx": {
-      "ContributionsContent": 804,
-      "ContributionsContent.map()": 219,
+      "ContributionsContent": 797,
+      "ContributionsContent.map()": 217,
       "ContributionsContent.map().map()": 160
     },
     "src/app/(dashboard)/data-browser/data-browser-content.tsx": {
@@ -559,9 +559,9 @@
       "ContributionAccountsSettings": 383
     },
     "src/components/contributions/contribution-snapshot.tsx": {
-      "ContributionSnapshot": 529,
-      "ContributionSnapshot.map()": 373,
-      "ContributionSnapshot.map().map()": 314
+      "ContributionSnapshot": 527,
+      "ContributionSnapshot.map()": 371,
+      "ContributionSnapshot.map().map()": 312
     },
     "src/components/contributions/contributions-section.tsx": {
       "ContributionsSection": 381,
@@ -982,8 +982,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 504,
-      "computeContributionSummary.results.map()": 305
+      "computeContributionSummary": 486,
+      "computeContributionSummary.results.map()": 287
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 407

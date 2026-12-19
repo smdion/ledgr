@@ -14,10 +14,13 @@ import { Card } from "@/components/ui/card";
 import {
   ContributionPeriodToggle,
   getPeriodSuffix,
-  householdPeriodsPerYear,
   toContributionPeriod,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import {
+  showsMatch,
+  shownPeople,
+} from "@/components/contributions/shown-people";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
 import {
@@ -108,15 +111,10 @@ export function ContributionsContent() {
     );
   }
 
-  const activePeople = people.filter((p) => p.salary > 0);
-  // This tax year's pay with the bonus (totalCompensation)
-  const combinedSalary = activePeople.reduce(
-    (s, p) => s + p.totalCompensation,
-    0,
-  );
-
-  const avgPeriodsPerYear = householdPeriodsPerYear(
-    activePeople.map((p) => p.checksThisYear),
+  const { people: activePeople, avgPeriodsPerYear } = shownPeople(
+    people,
+    viewMode,
+    (p) => p.salary > 0,
   );
 
   // Household totals and rates: the savings rate reading's (joint accounts per view; YTD
@@ -361,7 +359,7 @@ export function ContributionsContent() {
             <tbody>
               {activePeople.flatMap((person) =>
                 person.accountTypes
-                  .filter((a) => a.employerMatch > 0)
+                  .filter((a) => showsMatch(a, viewMode))
                   .map((a) => (
                     <tr
                       key={`${person.person.id}-${a.groupKey}`}
@@ -478,11 +476,9 @@ export function ContributionsContent() {
       {activePeople.map((person) => (
         <Card
           key={person.person.id}
-          title={
-            activePeople.length > 1
-              ? `${person.person.name} — ${formatCurrency(person.salary)}/yr`
-              : `Breakdown — ${formatCurrency(person.salary)}/yr`
-          }
+          title={`${activePeople.length > 1 ? person.person.name : "Breakdown"}${
+            person.salary > 0 ? ` — ${formatCurrency(person.salary)}/yr` : ""
+          }`}
           className="mb-6"
         >
           <table className="w-full text-sm">
@@ -550,7 +546,7 @@ export function ContributionsContent() {
                         )}
                       </td>
                       <td className="py-2 text-right">
-                        {a.employerMatch > 0 ? (
+                        {showsMatch(a, viewMode) ? (
                           <span className="text-emerald-600">
                             {formatCurrency(
                               toContributionPeriod(
@@ -682,7 +678,7 @@ export function ContributionsContent() {
                   )}
                 </td>
                 <td colSpan={2} className="text-muted py-2 text-right text-sm">
-                  {combinedSalary > 0 && (
+                  {person.totals.views[viewMode].compensation > 0 && (
                     <>
                       Savings rate: {personRate(person.person.id)} (
                       {excludeMatch ? "w/o match" : "w/ match"})

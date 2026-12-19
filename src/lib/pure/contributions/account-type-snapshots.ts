@@ -1,5 +1,4 @@
 import {
-  type AccountCategory,
   categoriesWithIrsLimit,
   getAccountTypeConfig,
   getDefaultAccumulationOrder,
@@ -37,37 +36,38 @@ export function accountTypeSnapshots(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number | null,
-  household: PriorYearHousehold,
+  household: { rows: readonly ContributionAccountRow[] } & PriorYearHousehold,
 ) {
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
-    const limitCoverage = personLimitCoverage(data.categoryKey, household);
-    const limit = resolveContributionLimit(data.categoryKey, limitCoverage);
-    const cfg = categoriesWithIrsLimit().includes(
-      data.categoryKey as AccountCategory,
-    )
-      ? getAccountTypeConfig(data.categoryKey as AccountCategory)
-      : null;
-    const ofType = typeSums(categoryMap, data.categoryKey);
+    const { categoryKey } = data;
+    const limitCoverage = personLimitCoverage(categoryKey, household);
+    const limit = resolveContributionLimit(categoryKey, limitCoverage);
+    const limited = categoriesWithIrsLimit().find((c) => c === categoryKey);
+    const cfg = limited ? getAccountTypeConfig(limited) : null;
+    const ofType = typeSums(categoryMap, categoryKey);
     const matchCounts = cfg?.matchCountsTowardLimit ?? false;
-    const typeRows = rawContribs.filter(
-      (c) => c.accountType === data.categoryKey,
+    const typeRows = rawContribs.filter((c) => c.accountType === categoryKey);
+    // Others' money is on an ended job's row too, when the person has no current one of the type.
+    const owned = household.rows.filter(
+      (c) => c.personId === household.personId && c.accountType === categoryKey,
     );
-    const others = othersOnLimit(typeRows);
+    const others = othersOnLimit([...typeRows, ...owned]);
+    // An ended job's line has no percent of pay to the limit, and nothing left to fix.
+    const pay = data.endedJob ? 0 : salary;
     const views = withTypeRoom(
-      groupViews(data, limit, salary, matchCounts),
-      groupViews(ofType, limit, salary, matchCounts, others),
+      groupViews(data, limit, pay, matchCounts),
+      groupViews(ofType, limit, pay, matchCounts, others),
     );
 
-    // Prior-year money, in the IRS window for eligible types
     let priorYearSnapshot: AccountTypeSnapshot["priorYear"];
-    if (inPriorYearWindow && cfg?.supportsPriorYearContrib) {
+    if (inPriorYearWindow && cfg?.supportsPriorYearContrib && !data.endedJob) {
       const pyLimit = resolveContributionPriorYearLimit(
-        data.categoryKey,
+        categoryKey,
         limitCoverage,
       );
       // A shared family limit also holds the other spouse's prior-year money.
-      const othersPrior = othersPriorYear(data.categoryKey, household);
+      const othersPrior = othersPriorYear(categoryKey, household);
       if (pyLimit !== null && pyLimit > 0 && othersPrior !== null) {
         const amount = roundToCents(ofType.priorYearAmount);
         priorYearSnapshot = {
@@ -80,7 +80,7 @@ export function accountTypeSnapshots(
     }
 
     accountTypes.push(
-      contributionCard(groupKey, data, typeRows, {
+      contributionCard(groupKey, data, data.endedJob ? [] : typeRows, {
         limit,
         limitCoverage,
         views,
@@ -90,11 +90,11 @@ export function accountTypeSnapshots(
   }
 
   const order = getDefaultAccumulationOrder() as string[];
-  accountTypes.sort((a, b) => {
-    const ai = order.indexOf(a.categoryKey);
-    const bi = order.indexOf(b.categoryKey);
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-  });
+  const rank = ({ categoryKey }: AccountTypeSnapshot) => {
+    const at = order.indexOf(categoryKey);
+    return at === -1 ? 99 : at;
+  };
+  accountTypes.sort((a, b) => rank(a) - rank(b));
 
   return { accountTypes };
 }

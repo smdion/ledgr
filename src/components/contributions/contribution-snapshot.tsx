@@ -16,9 +16,9 @@ import {
   ContributionPeriodToggle,
   getContributionMultiplier,
   getPeriodSuffix,
-  householdPeriodsPerYear,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import { showsMatch, shownPeople } from "./shown-people";
 import { FundingBar } from "../paycheck/funding-bar";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
@@ -61,7 +61,10 @@ export function ContributionSnapshot() {
   if (!data?.people.length) return null;
 
   const { people, jointAccountTypes = [] } = data;
-  const activePeople = people.filter((p) => p.accountTypes.length > 0);
+  const { people: activePeople, avgPeriodsPerYear } = shownPeople(
+    people,
+    viewMode,
+  );
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
   // Each group once (its first row) across all people and joint accounts, in order
@@ -73,9 +76,6 @@ export function ContributionSnapshot() {
     if (!allTypes.some((a) => a.groupKey === at.groupKey)) allTypes.push(at);
   }
 
-  const avgPeriodsPerYear = householdPeriodsPerYear(
-    activePeople.map((p) => p.checksThisYear),
-  );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
     avgPeriodsPerYear,
@@ -290,7 +290,7 @@ export function ContributionSnapshot() {
                             </span>
                           )}
                         </div>
-                        {at.employerMatch > 0 && (
+                        {showsMatch(at, viewMode) && (
                           <span className="text-muted text-sm">
                             +
                             {formatCurrency(
@@ -365,10 +365,8 @@ export function ContributionSnapshot() {
                             <p className="text-caption mt-0.5 text-red-600">
                               Over by{" "}
                               {formatCurrency(
-                                ((matchCountsTowardLimit
-                                  ? at.views[viewMode].totalContrib
-                                  : at.views[viewMode].employeeContrib) -
-                                  at.limit) *
+                                (at.views[viewMode].fundingPct - 1) *
+                                  at.limit *
                                   mult,
                               )}
                               {periodSuffix} — reduce to avoid excess

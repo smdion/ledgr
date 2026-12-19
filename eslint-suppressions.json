@@ -3498,7 +3498,7 @@
   },
   "src/lib/pure/contributions/account-type-snapshots.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 5

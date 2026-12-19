@@ -6,7 +6,9 @@ import {
   contributionGroup,
   contributionSubTypeLabel,
   othersOnLimit,
+  taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
+import { TAX_TREATMENT_VALUES } from "@/lib/config/enum-values";
 
 const row = (o: Partial<Parameters<typeof contributionGroup>[0]>) => ({
   accountType: "brokerage",
@@ -15,6 +17,19 @@ const row = (o: Partial<Parameters<typeof contributionGroup>[0]>) => ({
   parentCategory: "Portfolio",
   performanceAccountId: null,
   ...o,
+});
+
+describe("taxSideOf", () => {
+  it("puts each treatment on its own side", () => {
+    expect(TAX_TREATMENT_VALUES.map((t) => [t, taxSideOf(t)])).toEqual(
+      expect.arrayContaining([
+        ["pre_tax", "preTax"],
+        ["tax_free", "taxFree"],
+        ["after_tax", "afterTax"],
+        ["hsa", "hsa"],
+      ]),
+    );
+  });
 });
 
 describe("contributionGroup", () => {

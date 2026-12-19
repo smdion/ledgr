@@ -37,14 +37,14 @@ function takersOf(unshown: PayingRow, rows: readonly PayingRow[]) {
 }
 
 /** Each row's share by its expected year to date, or equal shares when every row expects $0.
- *  takersOf's rows divide an unshown share the same way; with none, no card shows it. Shares
- *  add up to the account's money to the cent. */
+ *  takersOf's rows divide an unshown share the same way; with none, an ended job's row keeps it
+ *  (addEndedJobLines). Shares add up to the account's money to the cent. */
 export function accountMoneyShares(
   actual: AccountMoney,
   rows: readonly PayingRow[],
 ) {
   const shares = new Map<number, AccountMoney>();
-  /** Whose card shows each row's own share: its own, or its takers'. */
+  /** Whose card shows each row's own share: its own, its takers' or the ended job's person's. */
   const onCards = new Map<number, ShownCard>();
   // A row with a share has figures, so its $0 is a real $0; an account with no money gives none.
   if (!hasMoney(actual)) return { shares, onCards };
@@ -55,7 +55,12 @@ export function accountMoneyShares(
   for (const unshown of rows.filter((r) => r.card === null)) {
     const takers = takersOf(unshown, rows);
     const card = takers[0]?.card;
-    if (!card) continue;
+    if (!card) {
+      // An ended job's share with no taker has its own line on that person's cards.
+      if (unshown.personId !== null && ownWeight(unshown) > 0)
+        onCards.set(unshown.contribId, "person");
+      continue;
+    }
     onCards.set(unshown.contribId, card);
     const takersWeight = sumBy(takers, ownWeight);
     for (const r of takers) {

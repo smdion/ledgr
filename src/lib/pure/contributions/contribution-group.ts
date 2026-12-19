@@ -2,10 +2,14 @@
 import {
   getDisplayConfig,
   hasOwnSubTypeDisplay,
+  isAfterTaxTreatment,
+  isHsaTreatment,
   isKnownCategory,
   isOverflowTarget,
   isRetirementMoney,
+  isTaxFree,
 } from "@/lib/config/account-types";
+import type { TaxTreatment } from "@/lib/config/enum-values";
 import { UNNAMED_BROKERAGE_LABEL } from "@/lib/config/display-labels";
 import type { PaycheckContributionRow } from "./paycheck-contribution-row";
 import type { ContributionAccountRow } from "./contribution-account-row";
@@ -16,6 +20,7 @@ import {
 } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
 import { addMoney, type AccountMoney } from "./account-money-shares";
+import type { EndedJobMoney } from "./ended-job-money";
 
 type GroupRow = Pick<
   PaycheckContributionRow,
@@ -44,7 +49,7 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
   matchAvailable: number;
-  trad: number;
+  preTax: number;
   taxFree: number;
   afterTax: number;
   hsa: number;
@@ -70,7 +75,17 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   /** What the bonus check takes for it (bonusCheckContribution). */
   bonus: number;
   fullMatchShareOfPay: number | null;
+  /** Only on an ended job's line (addEndedJobLines). */
+  endedJob?: EndedJobMoney;
 };
+
+/** The side of the cards' four-way tax split a row's money lands on: after-tax and HSA money is
+ *  never pre-tax. */
+export function taxSideOf(taxTreatment: TaxTreatment): keyof EndedJobMoney {
+  if (isTaxFree(taxTreatment)) return "taxFree";
+  if (isAfterTaxTreatment(taxTreatment)) return "afterTax";
+  return isHsaTreatment(taxTreatment) ? "hsa" : "preTax";
+}
 
 /** One person's groups, by groupKey. */
 export function newCategoryMap() {
@@ -94,7 +109,7 @@ export function newGroupEntry(
     employee: 0,
     match: 0,
     matchAvailable: 0,
-    trad: 0,
+    preTax: 0,
     taxFree: 0,
     afterTax: 0,
     hsa: 0,

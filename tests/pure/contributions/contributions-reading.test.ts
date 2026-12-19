@@ -74,7 +74,15 @@ describe("contributionsReadingOf", () => {
         },
         {
           person: { id: 2, name: "Alex" },
-          accountTypes: [],
+          // An ended job's line isn't in Projected, so it isn't sent.
+          accountTypes: [
+            {
+              ...ira,
+              employeeContrib: 0,
+              nonPayrollContrib: 0,
+              endedJob: { preTax: 900, taxFree: 0, afterTax: 0, hsa: 0 },
+            },
+          ],
           totals: projected(0, 0, 0),
           result: null,
         },

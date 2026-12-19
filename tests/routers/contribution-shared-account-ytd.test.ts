@@ -42,7 +42,7 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 type Payer = keyof typeof EARNERS;
-/** Cal's job ended, so no card shows his row. Dee's job has paid no check yet. */
+/** Cal has no current job: his ended. Dee's job has paid no check yet. */
 const EARNERS = {
   Ana: { annualSalary: "120000" },
   Ben: { annualSalary: "60000" },
@@ -281,6 +281,14 @@ async function household(rows: Row[], synced = false, session = adminSession) {
     account,
     of: (name: string, view: View) =>
       dollars(personOf(name).accountTypes, view),
+    /** Each of a person's lines, employer money included. */
+    lines: (name: string) =>
+      personOf(name).accountTypes.map((a) => ({
+        endedJob: a.endedJob !== undefined,
+        planned: a.totalContrib,
+        soFar: roundToCents(a.views.ytd.totalContrib),
+        yearEnd: roundToCents(a.views.blended.totalContrib),
+      })),
     /** A person's total, employer money included. */
     personTotal: (name: string, view: View) =>
       roundToCents(personOf(name).totals.views[view].totalWithMatch),
@@ -422,7 +430,7 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
 
 /** Ana's job has paid 5 checks and Ben's old job 3, so their 5% expect 10 to 3: $2,307.69 and
  *  $692.31 of the account's $3,000. Ben's new job has paid 2, $4,615.38, and has 21 to come. His
- *  old job's $6,923.08 of pay counts beside them when a card holds its share. */
+ *  old job's $6,923.08 of pay counts beside its share. */
 describe("the share of Ben's old job", () => {
   it.each([
     {
@@ -469,11 +477,11 @@ describe("the share of Ben's old job", () => {
       household: { ytd: [3000, 10.83], yearEnd: [12846.15, 7.42] },
     },
     {
-      // With no figures of his own, the rate divides by his whole year's pay (LIM-26).
-      who: "with no other row of his, it stays on no card, and its pay out of the rate",
+      // Over $34,615.38 of pay so far, and $180,000 at Year-end.
+      who: "with no other row of his, it has its own line, and its pay counts",
       rows: [payroll("Ana", "5")],
-      ben: { ytd: [0, 0], yearEnd: [0, 0] },
-      household: { ytd: [2307.69, 3.03], yearEnd: [7153.84, 4.13] },
+      ben: { ytd: [553.85, 138.46], yearEnd: [553.85, 138.46] },
+      household: { ytd: [3000, 8.67], yearEnd: [7846.15, 4.36] },
     },
     {
       // Its first check is Mar 13, so the pay so far is the old job's alone.
@@ -580,20 +588,49 @@ describe("the share of Ben's old job", () => {
       own("Ben"),
       joint("500"),
     ]);
-    expect(h.of("Ben", "ytd")).toEqual([1200, 300]);
+    expect(h.lines("Ben")).toEqual([
+      { endedJob: false, planned: 6000, soFar: 1500, yearEnd: 6500 },
+      { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
+    ]);
     expect(h.joint("ytd")).toEqual([1200, 300]);
-    // On no card, so neither its money nor its pay is in the rate: $3,000 over $4,615.38.
-    expect(h.rate("ytd")).toBe(65);
+    // $4,500 over $4,615.38 of new pay and $6,923.08 of old.
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([4500, 39]);
   });
 
-  it("brings its whole pay when only one of its two rows has its share on a card", async () => {
+  it("has a line in the old account and the shared one when he pays into neither", async () => {
+    const h = await household([
+      payroll("Ana", "5"),
+      oldPayroll("Ben", "5"),
+      { ...oldPayroll("Ben", "5"), ownAccount: true },
+    ]);
+    expect(h.lines("Ben").map((l) => [l.endedJob, l.soFar])).toEqual([
+      [true, 692.31],
+      [true, 1500],
+    ]);
+  });
+
+  it("is in the rate of a person with no current job, with its pay", async () => {
+    const old = { ...payroll("Cal", "5"), ownAccount: true as const };
+    const alone = await household([old]);
+    // $1,500 over $6,923.08; the year plans nothing.
+    expect(alone.lines("Cal")).toEqual([
+      { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
+    ]);
+    expect([alone.rate("ytd"), alone.rate("blended")]).toEqual([21.67, 21.67]);
+    expect(alone.personRate("Cal", "ytd")).toBe(21.67);
+    // Beside Ana: $4,500 over $30,000, and $9,346.15 over $126,923.08.
+    const both = await household([payroll("Ana", "5"), old]);
+    expect([both.rate("ytd"), both.rate("blended")]).toEqual([15, 7.36]);
+  });
+
+  it("brings its whole pay, with the share on his row and the line of its own", async () => {
     const h = await household([
       oldPayroll("Ben", "5"),
       { ...oldPayroll("Ben", "5"), ownAccount: true },
       payroll("Ben", "5"),
     ]);
-    expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, 26]);
-    expect(h.personRate("Ben", "ytd")).toBe(26);
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([4500, 39]);
+    expect(h.personRate("Ben", "ytd")).toBe(39);
   });
 
   it("on a joint card, brings its pay to the household's rate and not to his own", async () => {

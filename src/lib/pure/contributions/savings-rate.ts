@@ -2,10 +2,11 @@ import { isRetirementMoney } from "@/lib/config/account-types";
 import { safeDivide } from "@/lib/utils/math";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
+import { endedJobMoneyIn, type EndedJobMoney } from "./ended-job-money";
 
-/** One account's share of a household savings breakdown — the subset of
- * the contribution-summary snapshot the helper below reads. */
+/** The part of a card (AccountTypeSnapshot) householdSavings reads. */
 type SavingsAccount = {
+  endedJob?: EndedJobMoney | undefined;
   parentCategory: string;
   employeeContrib: number;
   tradContrib: number;
@@ -15,8 +16,7 @@ type SavingsAccount = {
   views: Record<ViewMode, { employeeContrib: number; totalContrib: number }>;
 };
 
-/** A person shape sufficient to derive a household savings rate — the
- * subset of the contribution-summary router output the dashboard reads. */
+/** The part of a person (PersonSnapshot) the household savings rate reads. */
 export type SavingsRatePerson = {
   totalCompensation?: number | null;
   salary?: number | null;
@@ -36,17 +36,15 @@ export type SavingsRatePerson = {
   };
 };
 
-/** Sum of each person's total compensation (falls back to salary): what `isHighIncomeHousehold`
- *  judges. */
+/** Everyone's total compensation (else salary): what `isHighIncomeHousehold` judges. */
 export function householdTotalCompensation(
   people: Pick<SavingsRatePerson, "totalCompensation" | "salary">[],
 ): number {
   return people.reduce((s, d) => s + (d.totalCompensation ?? d.salary ?? 0), 0);
 }
 
-/** Household-level "is this a high earner" gate — whether employer match is
- * excluded from the headline savings rate by default. A line not known yet
- * (still loading) is never crossed; surfaces that judge with it wait. */
+/** Whether the headline savings rate leaves the employer match out by default. A line not known
+ *  yet (still loading) is never crossed; surfaces that judge with it wait. */
 export function isHighIncomeHousehold(
   householdTotalComp: number,
   highIncomeThreshold: number | undefined,
@@ -57,10 +55,12 @@ export function isHighIncomeHousehold(
   );
 }
 
-/** Whose pay and saving the household rate counts: everyone with a current job (a `result`). */
-export const withCurrentJob = <P extends { result: unknown }>(
+/** Who the household rate counts: everyone with a current job (a `result`) or a card. */
+export const countedPeople = <
+  P extends { result: unknown; accountTypes: readonly unknown[] },
+>(
   people: readonly P[],
-) => people.filter((p) => p.result != null);
+) => people.filter((p) => p.result != null || p.accountTypes.length > 0);
 
 export type SavingsGroup = "retirement" | "portfolio";
 
@@ -72,9 +72,8 @@ const TREATMENTS = [
 ] as const;
 export type SavingsTreatment = (typeof TREATMENTS)[number][0];
 
-/** Household savings rate for a view: all contributions over the compensation it divides by,
- *  split by goal group then tax treatment (scaled to the view's employee dollars), with the
- *  employer match as its own line. Shares are fractions of compensation. */
+/** Household savings rate for a view: all contributions over its compensation, by goal group, tax
+ *  treatment (scaled to the view's employee dollars) and employer match, as shares of that pay. */
 export function householdSavings(
   people: SavingsRatePerson[],
   jointAccounts: SavingsAccount[],
@@ -114,12 +113,13 @@ export function householdSavings(
       ...joint,
     ];
     const plan = accounts.reduce((s, a) => s + a.employeeContrib, 0);
-    const scale = safeDivide(employee, plan, 0);
+    const ended = endedJobMoneyIn(accounts, viewMode);
+    const scale = safeDivide(employee - ended.total, plan, 0);
     const lines: { key: SavingsTreatment | "match"; share: number }[] =
-      TREATMENTS.map(([key, field]) => ({
-        key,
-        share: share(accounts.reduce((s, a) => s + a[field], 0) * scale),
-      }));
+      TREATMENTS.map(([key, field]) => {
+        const planned = accounts.reduce((s, a) => s + a[field], 0);
+        return { key, share: share(planned * scale + ended[key]) };
+      });
     if (!excludeMatch)
       lines.push({ key: "match", share: share(withMatch - employee) });
     const total = excludeMatch ? employee : withMatch;

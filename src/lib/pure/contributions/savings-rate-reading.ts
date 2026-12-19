@@ -7,16 +7,17 @@ import { SAVINGS_RATE_SENTENCES } from "@/lib/config/display-labels/savings-rate
 import { personSavedIn, personSavingsRate } from "./contributions-reading";
 import type { ViewMode } from "./view-mode";
 import {
+  countedPeople,
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
-  withCurrentJob,
   type SavingsRatePerson,
 } from "./savings-rate";
 import { excludesSavingsMatch } from "./savings-match-switch";
 import { savingsRateBarsOf, savingsRateLevel } from "./savings-rate-bars";
 
-/** Who counts: everyone with a current job, or one person without the joint accounts. */
+/** Who counts: countedPeople, or one person without the joint accounts. A person with only an
+ *  ended job's line has $0 of pay and money in Projected. */
 export type SavingsRatePeople = "withJob" | { personId: number };
 
 export type SavingsRateChoices = {
@@ -65,7 +66,7 @@ export function savingsRateReadingOf(
   const one = typeof who === "object";
   const people = one
     ? summary.people.filter((p) => p.person.id === who.personId)
-    : withCurrentJob(summary.people);
+    : countedPeople(summary.people);
   const joint = one ? [] : summary.jointAccountTypes;
   // Projected is the current jobs' year: no ended job's pay.
   const jointPay =

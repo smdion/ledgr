@@ -83,6 +83,11 @@ export const UNNAMED_BROKERAGE_LABEL = {
   portfolio: "Long Term Brokerage",
 } as const;
 
+/** An ended job's money in an account the person pays into no more: its line on their cards. */
+export function endedJobLineLabel(card: string): string {
+  return `${card} (ended job)`;
+}
+
 /** The Roth IRA advice's step in a few words: the dashboard line. */
 export const ROTH_IRA_STEP_SHORT_LABELS: Record<RothIraStep, string> = {
   switchToDirect: "Switch to direct",

@@ -8,7 +8,7 @@ type EndedJobPay = Pick<JobYearPay, "job" | "ended" | "totalComp">;
 
 /** Ended jobs' pay this year (the cap pass's `jobPay`), beside the money it earned so far: the
  *  person's when a card of theirs holds some of it, else the joint cards' when one of them does.
- *  With its money on no card (splitYtdActuals' `jobsOnCards`), a job's pay counts nowhere. */
+ *  With no figures for its money (splitYtdActuals' `jobsOnCards`), a job's pay counts nowhere. */
 export function endedPayByCard(
   jobPay: readonly EndedJobPay[],
   jobsOnCards: Record<ShownCard, ReadonlySet<number | null>>,

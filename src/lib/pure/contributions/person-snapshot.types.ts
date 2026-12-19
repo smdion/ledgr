@@ -10,11 +10,17 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
   {
     effectiveContributions: R[];
-    activeJob: {
-      id: number;
-      bonusMonth?: number | null;
-      bonusDayOfMonth?: number | null;
-    } & Pick<JobForPaycheckInput, "payPeriod" | "anchorPayDate" | "startDate">;
+    /** Null: the person has no current job with pay. */
+    activeJob:
+      | ({
+          id: number;
+          bonusMonth?: number | null;
+          bonusDayOfMonth?: number | null;
+        } & Pick<
+          JobForPaycheckInput,
+          "payPeriod" | "anchorPayDate" | "startDate"
+        >)
+      | null;
     person: { id: number; dateOfBirth: string };
     /** The job's contributionPay: base salary and the bonus. */
     pay: ReturnType<typeof contributionPay>;

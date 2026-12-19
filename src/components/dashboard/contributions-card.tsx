@@ -23,9 +23,9 @@ import {
   ContributionPeriodToggle,
   getContributionMultiplier,
   getPeriodSuffix,
-  householdPeriodsPerYear,
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
+import { showsMatch, shownPeople } from "../contributions/shown-people";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -71,7 +71,10 @@ function ContributionsCardImpl() {
   if (queryPending(queries) || !reading.data)
     return <CardQueryBoundary title="Contributions" query={queries} />;
 
-  const people = data?.people.filter((d) => d.accountTypes.length > 0) ?? [];
+  const { people, avgPeriodsPerYear } = shownPeople(
+    data?.people ?? [],
+    viewMode,
+  );
 
   const jointAts = data?.jointAccountTypes ?? [];
   // Footer totals: the savings rate reading's, with and without the match.
@@ -102,9 +105,6 @@ function ContributionsCardImpl() {
     },
   ];
 
-  const avgPeriodsPerYear = householdPeriodsPerYear(
-    people.map((p) => p.checksThisYear),
-  );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
     avgPeriodsPerYear,
@@ -371,7 +371,7 @@ function ContributionsCardImpl() {
                           </div>
                           <div className="text-caption mt-0.5 flex justify-between">
                             <span className="text-faint">No IRS limit</span>
-                            {at.employerMatch > 0 && (
+                            {showsMatch(at, viewMode) && (
                               <span
                                 className={`${accountTextColor(at.categoryKey)} font-medium`}
                               >

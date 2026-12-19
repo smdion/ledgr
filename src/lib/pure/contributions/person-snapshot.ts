@@ -41,7 +41,6 @@ export function personPay(
   year: number,
 ) {
   const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id, year);
-  // The What-If sandbox can override the profile's salary and bonus terms.
   const personEntry = effectiveSalaryMap.get(person.id);
   const dbSalary = applyActiveSalary(
     person.id,
@@ -52,7 +51,6 @@ export function personPay(
   // Base salary, and this year's bonus (the pinned one when set).
   const pay = contributionPay(dbSalary, bonusTerms, comp.bonusOverride);
   const salary = pay.salary;
-  // Salary plus this year's bonus.
   const totalCompensation = dbSalary + pay.bonusGross;
 
   return { dbSalary, pay, salary, totalCompensation };
@@ -71,15 +69,17 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   age,
   priorYearLimitsRecord,
 }: PersonContributionAccountsInput<R>) {
-  const ownRows = effectiveContribs.filter((c) =>
-    isOnPersonCards(c, person.id, activeJob.id),
+  const ownRows = effectiveContribs.filter(
+    (c) => activeJob && isOnPersonCards(c, person.id, activeJob.id),
   );
   const jobContributions = ownRows.filter((c) => c.jobId !== null);
   const personalContributions = ownRows.filter((c) => c.jobId === null);
 
   // The day this year's bonus check is paid (null: no bonus date set).
   const bonusDate =
-    pay.bonusGross > 0 ? jobBonusPayday(activeJob, asOfDate) : null;
+    activeJob && pay.bonusGross > 0
+      ? jobBonusPayday(activeJob, asOfDate)
+      : null;
   const accounts = buildContribAccounts(
     jobContributions,
     personalContributions,

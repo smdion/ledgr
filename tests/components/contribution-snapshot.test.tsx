@@ -271,4 +271,30 @@ describe("ContributionSnapshot", () => {
     expect(screen.getByText("brokerage")).toBeInTheDocument();
     expect(screen.getByText(/\(Joint\)/)).toBeInTheDocument();
   });
+
+  it("says how far over its limit a type is, not one of the type's cards", () => {
+    // $15,000 and $12,000 of one type, over its $24,500 limit by $2,500.
+    const overLimit = (groupKey: string, employeeContrib: number) =>
+      makeAccountType({
+        groupKey,
+        limit: 24_500,
+        views: {
+          projected: {
+            employeeContrib,
+            employerMatch: 0,
+            totalContrib: employeeContrib,
+            fundingPct: 27_000 / 24_500,
+            fundingMissing: 0,
+            pctOfSalaryToMax: 0,
+          },
+        },
+      });
+    const [person] = makeData().people;
+    const accountTypes = [overLimit("a", 15_000), overLimit("b", 12_000)];
+    summary(makeData({ people: [{ ...person, accountTypes }] }));
+    render(<ContributionSnapshot />);
+    const texts = screen.getAllByText(/Over by/).map((p) => p.textContent);
+    expect(texts).toHaveLength(2);
+    for (const text of texts) expect(text).toContain("Over by $2,500");
+  });
 });

@@ -1,5 +1,4 @@
-/** Pure builders mapping app data (history, projection, contribution and holdings summaries)
- *  into the MilestoneInput that evaluateMilestones() judges. */
+/** Builds the MilestoneInput that evaluateMilestones() judges from the app's summaries. */
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
   BuyingMonth,
@@ -25,11 +24,12 @@ import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { EFundResult } from "@/lib/pure/savings/efund.types";
 import { checkupMonthsOf } from "@/lib/pure/savings/efund";
+import { withCardsIn } from "@/lib/pure/contributions/ended-job-money";
 import {
+  countedPeople,
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
-  withCurrentJob,
   type SavingsRatePerson,
 } from "@/lib/pure/contributions/savings-rate";
 import type {
@@ -516,11 +516,11 @@ export function buildMilestoneInput(raw: {
   let retirementUnlimited: MilestoneInput["retirementUnlimited"] = null;
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
-  // The match, the limits and the mega backdoor read each person's own account rows.
-  const people = c?.people.filter((p) => p.accountTypes.length > 0) ?? [];
-  const savers = c ? withCurrentJob(c.people) : [];
-  // Savings figures once anyone has a current job (the reading's people) or rows of their own.
-  if (c && (savers.length > 0 || people.length > 0)) {
+  // The match, the limits and the mega backdoor read each person's own cards, Projected's.
+  const all = withCardsIn(c?.people ?? [], "projected");
+  const people = all.filter((p) => p.accountTypes.length > 0);
+  const savers = countedPeople(all);
+  if (c && savers.length > 0) {
     // Money Guy's fixed rules (no display switch): the full year; step 6 Retirement, 7 adds Portfolio.
     const highIncome = isHighIncomeHousehold(
       householdTotalCompensation(c.people),

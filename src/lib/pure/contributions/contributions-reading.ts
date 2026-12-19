@@ -2,6 +2,7 @@
  *  their pay and saved in every view, which the savings rate's per-person rate reads. It reads the
  *  summary the savings rate reads and recomputes nothing. */
 import { safeDivide } from "@/lib/utils/math";
+import { cardsIn } from "./ended-job-money";
 import type { AccountTypeSnapshot } from "./summary.types";
 import type { ViewAwareTotals } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
@@ -60,6 +61,7 @@ type Account = Pick<
   | "payrollDeductedContrib"
   | "nonPayrollContrib"
   | "bonusContrib"
+  | "endedJob"
 >;
 
 type Summary = {
@@ -106,7 +108,7 @@ export function contributionsReadingOf(summary: Summary) {
       name: p.person.name,
       status:
         p.result === null ? ("noActiveJob" as const) : ("counted" as const),
-      accounts: p.accountTypes.map(accountOf),
+      accounts: cardsIn(p.accountTypes, "projected").map(accountOf),
       totalWithoutMatch: p.totals.views.projected.totalWithoutMatch,
       totalWithMatch: p.totals.views.projected.totalWithMatch,
       views: personSavedOf(p.totals),
