@@ -185,7 +185,7 @@ export async function editAccountRow(
     }
     await tx
       .update(schema.accountPerformance)
-      .set(nextUpdates)
+      .set({ ...nextUpdates, ...endedAcceptance({ ...next, ...nextUpdates }) })
       .where(eq(schema.accountPerformance.id, next.id));
   }
 

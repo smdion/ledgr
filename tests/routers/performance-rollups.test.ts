@@ -637,6 +637,25 @@ describe("editing a row: balance, next year, preview", () => {
     });
   });
 
+  it("next year's accepted difference ends when its new beginning balances it", async () => {
+    const unbalanced = { amount: -75, note: "on purpose", on: "2031-12-31" };
+    t.db
+      .update(schema.accountPerformance)
+      .set({ yearlyGainLoss: "175", acceptedChecks: { unbalanced } })
+      .where(eq(schema.accountPerformance.id, next))
+      .run();
+    await t.caller.performance.updateAccount({
+      id: n,
+      endingBalance: "925",
+      chainNextYear: true,
+    });
+    expect(acct(next)).toMatchObject({
+      beginningBalance: "925",
+      yearlyGainLoss: "175",
+      acceptedChecks: {},
+    });
+  });
+
   it("a preview reports every change — the row, next year, rollups, checks — and writes nothing", async () => {
     const res = await t.caller.performance.updateAccount({
       id: n,
