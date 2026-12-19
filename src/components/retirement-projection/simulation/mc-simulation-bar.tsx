@@ -128,7 +128,7 @@ export function SimulationBar({
             </Badge>
           )}
         </div>
-        <div className="text-muted flex items-center gap-3 text-xs">
+        <div className="text-muted flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
           <SimulationRateTiles
             si={si}
             mixLines={mixLines}

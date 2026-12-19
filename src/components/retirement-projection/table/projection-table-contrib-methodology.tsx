@@ -44,7 +44,7 @@ export function ContributionMethodologySection({
 
   return (
     <>
-      <div>
+      <div className="@container">
         <button
           type="button"
           onClick={() => setShowModels(!showModels)}
@@ -67,7 +67,7 @@ export function ContributionMethodologySection({
           </svg>
         </button>
         {showModels && (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-2">
             <ContributionsCard state={state} result={result} />
 
             {/* Methodology Links */}
@@ -178,7 +178,7 @@ function ContributionsCard({
   } = state;
   if (!specs?.length && !accounts?.length) return null;
   return (
-    <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs">
+    <div className="overflow-x-auto rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs">
       <h5 className="text-secondary mb-2 font-medium uppercase">
         How {isPersonFiltered ? `${personFilterName}'s` : ""} Contributions Are
         Projected

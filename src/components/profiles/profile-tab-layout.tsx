@@ -65,9 +65,9 @@ export function ProfileTabLayout({
           <HelpTip text={help} />
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
         {list}
-        <div className="@container min-w-0 overflow-x-auto md:border-l md:pl-4">
+        <div className="@container min-w-0 overflow-x-auto lg:border-l lg:pl-4">
           {profileName !== undefined && (
             <div className="mb-4 flex items-center gap-2">
               <h3 className="text-primary text-sm font-semibold">

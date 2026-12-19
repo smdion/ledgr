@@ -46,7 +46,7 @@ export function WithdrawalOrderEditor({
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       {visible.map((cat, index) => (
         <span key={cat} className="flex items-center gap-0.5">
           {index > 0 && <span className="text-faint mx-0.5">&rarr;</span>}

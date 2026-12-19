@@ -214,7 +214,7 @@ export function SimulationRunControls({
     <>
       {/* Full-width fallback below ~1024px, where this bar runs out of room;
         otherwise the cluster squeezes between the stat blocks. */}
-      <div className="ml-auto flex basis-full items-center justify-end gap-3 lg:basis-auto">
+      <div className="ml-auto flex basis-full flex-wrap items-center justify-end gap-x-3 gap-y-1.5 lg:basis-auto">
         {si.computedAt && (
           <div className="text-center">
             <div className="text-xs font-semibold whitespace-nowrap tabular-nums">

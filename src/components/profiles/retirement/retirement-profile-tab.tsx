@@ -235,7 +235,7 @@ export function RetirementProfileTab({
         <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
           Projection Assumptions
         </h4>
-        <div className="space-y-4">
+        <div className="space-y-4 [&_select]:max-w-full">
           {/* Two-column layout: Timeline+Income (left) | Retirement budget and strategy (right) */}
           <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2">
             <div className="bg-surface-sunken space-y-4 rounded-lg p-3">

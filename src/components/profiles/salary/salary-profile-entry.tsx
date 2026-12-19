@@ -168,10 +168,9 @@ export function JobPicker({
   );
 }
 
-/**
- * A job's entry with the Paycheck page's sections (saved via salaryEntryEdit →
- * patchEntry), plus Pay schedule fields, which only this editor shows.
- */
+/** A job's entry with the Paycheck page's sections (saved via salaryEntryEdit → patchEntry),
+ *  plus Pay schedule fields, which only this editor shows. It keeps the pane's width, and stays
+ *  in view, when the table is wider than the pane and scrolls. */
 export function EntrySections({
   sd,
   editable,
@@ -185,7 +184,7 @@ export function EntrySections({
 }) {
   const canRemoveLines = isAdmin(useUser());
   return (
-    <div className="grid gap-4 @2xl:grid-cols-2">
+    <div className="sticky left-4 grid w-[calc(100cqw-2rem)] max-w-full gap-4 @2xl:grid-cols-2">
       <div className="space-y-4">
         <PayScheduleSection
           job={sd}
