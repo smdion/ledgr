@@ -228,10 +228,15 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     const own = await simulate(customProfile);
     expect(own.simulationInputs!.centred).toBe(false);
     expect(Math.abs(median(own) - 0.07)).toBeGreaterThan(0.005);
+    // The page says why the two results differ, at the rate its growth tile shows.
+    expect(own.simulationInputs!.whyResultsDiffer).toBe(
+      `The Fixed-return plan grows at your growth rates, about 7.0% a year. A typical Simulation run grows at about ${(median(own) * 100).toFixed(1)}%, from Vanguard's forecasts.`,
+    );
     db.insert(schema.appSettings).values({ key, value: true }).run();
     const centred = await simulate(customProfile);
     expect(centred.simulationInputs!.centred).toBe(true);
     expect(median(centred)).toBeCloseTo(0.07, 2);
+    expect(centred.simulationInputs!.whyResultsDiffer).toBeNull();
     expect(centred.result!.percentileBands).not.toEqual(
       own.result!.percentileBands,
     );

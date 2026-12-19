@@ -14,17 +14,12 @@ import {
   type AssetClassOverride,
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
-import { classFigures } from "./class-figures";
+import { growthToday } from "./growth-today";
 import {
   calculateMonteCarlo,
   simulationNotConfigured,
 } from "@/lib/pure/simulation/monte-carlo";
 import { runPageSimulation } from "@/server/services/simulation/shared-simulation-run";
-import {
-  geometricMean,
-  interpolateAllocations,
-} from "@/lib/pure/simulation/random";
-import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
 import { centreRatesFor } from "./simulation-centre";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
@@ -191,16 +186,6 @@ export async function computeMonteCarloProjection(
     ));
   }
 
-  // Today's mix, and what a trial draws at today's age (a configured run is never null).
-  const currentAllocation = interpolateAllocations(mcGlidePath, age);
-  const shown = shownReturnStats({
-    age,
-    assetClasses: mcAssetClasses,
-    correlations: mcCorrelations,
-    glidePath: mcGlidePath,
-    centreRates,
-  });
-
   return {
     result,
     simulationInputs: {
@@ -231,7 +216,6 @@ export async function computeMonteCarloProjection(
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
       assetClasses: mcAssetClasses.map(withCompoundedReturn),
-      currentAllocation: currentAllocation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,
@@ -239,9 +223,6 @@ export async function computeMonteCarloProjection(
       centred: centreRates !== undefined,
       presetLabel: model.label,
       presetDescription: glidePathDescription(model.glidePath),
-      blendedReturn: shown.expectedReturn,
-      blendedMedianRate: geometricMean(shown.expectedReturn, shown.volatility),
-      blendedVol: shown.volatility,
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
       withdrawalRate: toNumber(settings.withdrawalRate),
@@ -249,7 +230,13 @@ export async function computeMonteCarloProjection(
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
-      ...classFigures(model, input.assetClassOverrides),
+      ...growthToday(model, {
+        age,
+        assetClasses: mcAssetClasses,
+        centreRates,
+        returnRates: mcEngineInput.returnRates,
+        overrides: input.assetClassOverrides,
+      }),
       correlations: mcCorrelations,
       returnClampMin,
       returnClampMax,

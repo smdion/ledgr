@@ -149,7 +149,7 @@
     "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 141,
     "src/components/retirement-projection/projection-card/dollars-pills.tsx": 38,
     "src/components/retirement-projection/projection-card/engine-notices.tsx": 51,
-    "src/components/retirement-projection/projection-card/hero-panel.tsx": 37,
+    "src/components/retirement-projection/projection-card/hero-panel.tsx": 36,
     "src/components/retirement-projection/projection-card/loader-strip.tsx": 60,
     "src/components/retirement-projection/projection-card/person-view-pills.tsx": 48,
     "src/components/retirement-projection/projection-card/projection-results.tsx": 113,
@@ -435,7 +435,7 @@
     "src/server/services/projection/strategy-analysis.ts": 559,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 20,
-    "src/server/services/simulation/monte-carlo-projection.ts": 259,
+    "src/server/services/simulation/monte-carlo-projection.ts": 246,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -1037,7 +1037,7 @@
       "computeSavingsSummary": 306
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 212
+      "computeMonteCarloProjection": 204
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

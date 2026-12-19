@@ -81,6 +81,7 @@ function baseInputs(
     taxMode: "simple",
     hasAssetClassOverrides: false,
     classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
+    whyResultsDiffer: null,
     correlations: [],
     returnClampMin: -1,
     returnClampMax: 1,

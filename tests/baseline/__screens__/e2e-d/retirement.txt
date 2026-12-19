@@ -28,6 +28,7 @@ Not reachable
 Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
+The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 5.9%, from Vanguard's forecasts.
 Simulation— what was run
 Balanced?Tax-aware?
 5.87%?
