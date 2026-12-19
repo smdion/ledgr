@@ -218,7 +218,7 @@ function withNewerRequiredLimits(
       standIns[key] = source.limits[key]!;
       const { group, label } = requireTaxLimitKey(key);
       warnings.push(
-        `The ${entry.latestTaxYear} tax data has no "${group}: ${label}"; the ${source.year} figure stands in. Add it in Settings → Reference Data.`,
+        `The ${entry.latestTaxYear} tax data has no "${group}: ${label}"; the ${source.year} figure stands in. An admin can add it in Settings → Reference Data.`,
       );
     }
     return Object.keys(standIns).length === 0
@@ -247,6 +247,6 @@ export function missingLimitsWarning(
     return `${entry.group} ${entry.label.toLowerCase()}`;
   });
   return [
-    `The ${taxYear} tax data has no ${names.join(", ")} limit, so contributions that need it aren't held to an IRS limit. Add it in Settings → Reference Data.`,
+    `The ${taxYear} tax data has no ${names.join(", ")} limit, so contributions that need it aren't held to an IRS limit. An admin can add it in Settings → Reference Data.`,
   ];
 }

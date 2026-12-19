@@ -131,9 +131,10 @@ export const PAY_LEFT_OUT_NOTE =
 export type RetirementBudgetIssue =
   "profile_gone" | "column_unreadable" | "amount_unreadable";
 
-/** The projection's note when the Retirement budget names a deleted Budget Profile. */
+/** The projection's note when the Retirement budget names a deleted Budget Profile. A run's notes
+ *  are in its cache key and its cached result, so they name who takes a step, for any reader. */
 export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
-  "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. Pick a Budget Profile or type an amount for the Retirement budget.";
+  "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. An admin can pick a Budget Profile or type an amount for the Retirement budget.";
 
 /** The projection's note for a Retirement budget issue, naming the Retirement Profile. */
 export function retirementBudgetIssueNote(
@@ -145,7 +146,7 @@ export function retirementBudgetIssueNote(
     issue === "column_unreadable"
       ? ["column", "this uses the active column"]
       : ["amount", "this spends the budget's lines"];
-  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. Set it again on ${RETIREMENT_PROFILE_PLACE}.`;
+  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. An admin can set it again on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
 /** A raise rate with none stored, where a screen shows the rate. */
@@ -237,11 +238,11 @@ export const lostMoneyText = (year: number, share: number) =>
 
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
-  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on ${RETIREMENT_PROFILE_PLACE}.`;
+  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. An admin can set it on ${RETIREMENT_PROFILE_PLACE}.`;
 
 /** The note for a person with no Social Security amount or PIA stored: they get no benefit of their own. */
 export const missingSocialSecurityNote = (name: string) =>
-  `${name} has no Social Security benefit set in this retirement profile, so the projection counts no benefit of their own. Set it on the Retirement page.`;
+  `${name} has no Social Security benefit set in this retirement profile, so the projection counts no benefit of their own. An admin can set it on the Retirement page.`;
 
 /** The note for budget figures typed for years before the projection's first year: it never
  *  spends them. */
@@ -250,8 +251,8 @@ export const pastTypedBudgetNote = (
   firstYear: number,
 ) =>
   years.length === 1
-    ? `The budget typed for ${years[0]} comes before this projection starts in ${firstYear}, so the projection doesn't spend it. Type it for ${firstYear} or later to count it.`
-    : `The budgets typed for ${formatList(years.map(String))} come before this projection starts in ${firstYear}, so the projection doesn't spend them. Type them for ${firstYear} or later to count them.`;
+    ? `The budget typed for ${years[0]} comes before this projection starts in ${firstYear}, so the projection doesn't spend it. To count it, an admin can type it for ${firstYear} or later.`
+    : `The budgets typed for ${formatList(years.map(String))} come before this projection starts in ${firstYear}, so the projection doesn't spend them. To count them, an admin can type them for ${firstYear} or later.`;
 
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */

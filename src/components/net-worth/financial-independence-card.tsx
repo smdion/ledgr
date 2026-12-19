@@ -3,11 +3,12 @@
 import { Card } from "@/components/ui/card";
 import {
   FI_SPENDING_BASIS,
-  FI_SPENDING_ISSUE_NOTES,
-  FI_SPENDING_NO_PROJECTION_NOTE,
   FI_SPENDING_TITLE,
   FI_TARGET_RULE,
+  fiSpendingIssueNote,
+  fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
+import { canTakeStep, useUser } from "@/lib/context/user-context";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -43,9 +44,10 @@ export function FinancialIndependenceCard({
 }) {
   const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
   const reached = fiProgress !== null && fiProgress >= 1;
+  const canTake = canTakeStep(useUser());
   const spendingNotes = [
-    ...(fiSpending.noProjection ? [FI_SPENDING_NO_PROJECTION_NOTE] : []),
-    ...fiSpending.budgetIssues.map((issue) => FI_SPENDING_ISSUE_NOTES[issue]),
+    ...(fiSpending.noProjection ? [fiSpendingNoProjectionNote(canTake)] : []),
+    ...fiSpending.budgetIssues.map((i) => fiSpendingIssueNote(i, canTake)),
   ];
   return (
     <Card

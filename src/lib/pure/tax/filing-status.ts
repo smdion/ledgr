@@ -85,7 +85,7 @@ export function readProfileFilingStatus(stored: string | null): {
   return {
     value: null,
     notes: [
-      `The Retirement Profile's saved filing status "${stored}" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr or pick a filing status.`,
+      `The Retirement Profile's saved filing status "${stored}" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr, or an admin can pick a filing status.`,
     ],
   };
 }

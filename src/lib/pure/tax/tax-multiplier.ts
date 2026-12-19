@@ -8,7 +8,7 @@ export type Decimal = string | null | undefined;
 /** The column's default, today's brackets as they are: what stored text that isn't a number reads as. */
 const MISSING_TAX_MULTIPLIER = 1;
 
-const SET_AGAIN = `Set it again on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
+const SET_AGAIN = `An admin can set it again on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
 
 /** The stored tax multiplier as the projection reads it (`value`: the stored number, null if none),
  *  held to 0 through MAX_TAX_MULTIPLIER, with a note naming a stored value outside or not a number.

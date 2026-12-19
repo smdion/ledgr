@@ -55,7 +55,7 @@ function missingBasisWarnings(
 
 /** A run asked for a Portfolio Snapshot that names no snapshot. */
 const GONE_SNAPSHOT_NOTE =
-  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. Choose another on the Retirement page.";
+  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. An admin can choose another on the Retirement page.";
 
 /** The retirement profile a run names; omitted, the active one. */
 type RunProfileIds = { retirementProfileId?: number };
@@ -124,7 +124,7 @@ export function startingAccounts(
     ...readTaxMultiplier(settings.taxMultiplier).notes,
     ...(viewingFallbackProfile
       ? [
-          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one on ${RETIREMENT_PROFILE_PLACE}.`,
+          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. An admin can choose one on ${RETIREMENT_PROFILE_PLACE}.`,
         ]
       : []),
     ...(rmdTarget.warning ? [rmdTarget.warning] : []),

@@ -14,7 +14,7 @@ export function missingSwitchProfileWarnings(
   salaryProfiles: ReadonlyMap<number, unknown>,
 ): string[] {
   const gone = (year: number, kind: string) =>
-    `The ${year} row in Changes by year names a ${kind} that no longer exists, so that part of it changes nothing. Pick another profile or delete the row.`;
+    `The ${year} row in Changes by year names a ${kind} that no longer exists, so that part of it changes nothing. An admin can pick another profile or delete the row.`;
   return rows.flatMap((row) => [
     ...(row.contributionProfileId !== null &&
     !contributionProfiles.has(row.contributionProfileId)

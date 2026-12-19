@@ -308,7 +308,7 @@ export function readWithholdingTables<
     };
     noted.set(
       table,
-      `The ${row.filingStatus}${row.w4Checkbox ? " Step 2(c)" : ""} withholding table (Tax Brackets) has a negative rate, read as 0%. Fix it in Settings → Reference Data.`,
+      `The ${row.filingStatus}${row.w4Checkbox ? " Step 2(c)" : ""} withholding table (Tax Brackets) has a negative rate, read as 0%. An admin can fix it in Settings → Reference Data.`,
     );
     return table;
   });

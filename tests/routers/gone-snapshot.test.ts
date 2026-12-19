@@ -20,7 +20,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 const GONE_NOTE =
-  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. Choose another on the Retirement page.";
+  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. An admin can choose another on the Retirement page.";
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

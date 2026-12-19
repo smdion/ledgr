@@ -109,7 +109,7 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
   let ctx: Ctx;
   let personId: number;
   const NOTE =
-    "The Retirement Profile's saved filing status \"MFS\" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr or pick a filing status.";
+    "The Retirement Profile's saved filing status \"MFS\" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr, or an admin can pick a filing status.";
 
   beforeAll(async () => {
     // A hand edit: the column's type admits only the four statuses.

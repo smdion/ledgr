@@ -80,7 +80,7 @@ describe("a negative stored withholding rate", () => {
     expect(zeroNotes).toEqual([]);
     // Only the table the paycheck reads is named, not every table of the year.
     expect(notes).toEqual([
-      "The Single withholding table (Tax Brackets) has a negative rate, read as 0%. Fix it in Settings → Reference Data.",
+      "The Single withholding table (Tax Brackets) has a negative rate, read as 0%. An admin can fix it in Settings → Reference Data.",
     ]);
 
     expect(negative.netPay.netPayPerCheck).toBe(zero.netPay.netPayPerCheck);

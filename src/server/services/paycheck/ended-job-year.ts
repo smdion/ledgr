@@ -20,11 +20,11 @@ export type EndedJobUnpriced =
 const UNPRICED_TEXT: Record<EndedJobUnpriced, readonly [string, string]> = {
   "no-tax-year": [
     "has no tax data stored for the year picked",
-    "Add that year's tax data in Settings → Reference Data, or pick another year.",
+    "An admin can add that year's tax data in Settings → Reference Data, or pick another year.",
   ],
   "no-table": [
     "has no withholding table (Tax Brackets) for its W-4 status and step 2(c) box",
-    "Add the table in Settings → Reference Data.",
+    "An admin can add the table in Settings → Reference Data.",
   ],
   "no-salary": [
     "has no salary in the active Salary Profile",

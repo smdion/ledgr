@@ -77,7 +77,7 @@ export const zPaycheckSummaryInput = z
 
 /** The note for a paycheck year priced on an earlier year's withholding tables. */
 function withholdingStandInNote(taxYear: number, withholdingYear: number) {
-  return `${taxYear}'s withholding tables (Tax Brackets) are not all stored yet, so withholding reads ${withholdingYear}'s. Add them in Settings → Reference Data.`;
+  return `${taxYear}'s withholding tables (Tax Brackets) are not all stored yet, so withholding reads ${withholdingYear}'s. An admin can add them in Settings → Reference Data.`;
 }
 
 /** The household's people, jobs, capped contributions and withholding tables under a profile

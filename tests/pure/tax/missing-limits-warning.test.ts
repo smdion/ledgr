@@ -35,7 +35,7 @@ describe("missingLimitsWarning", () => {
       2026,
     );
     expect(warning).toBe(
-      "The 2026 tax data has no 401k catch-up (50+) limit, so contributions that need it aren't held to an IRS limit. Add it in Settings → Reference Data.",
+      "The 2026 tax data has no 401k catch-up (50+) limit, so contributions that need it aren't held to an IRS limit. An admin can add it in Settings → Reference Data.",
     );
   });
 

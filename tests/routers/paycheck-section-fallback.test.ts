@@ -38,7 +38,7 @@ const AS_OF = new Date("2027-03-07T12:00:00");
 const brackets = sqliteSchema.taxBrackets;
 const limitRows = sqliteSchema.contributionLimits;
 const NOTE =
-  "2027's withholding tables (Tax Brackets) are not all stored yet, so withholding reads 2026's. Add them in Settings → Reference Data.";
+  "2027's withholding tables (Tax Brackets) are not all stored yet, so withholding reads 2026's. An admin can add them in Settings → Reference Data.";
 
 /** The 2027 paycheck (none picked, then 2027 picked), job net pay and the
  *  engine's paychecks, with 2027's withholding tables copied from 2026's,
