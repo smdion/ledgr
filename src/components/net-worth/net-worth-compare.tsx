@@ -169,7 +169,7 @@ export function NetWorthCompare({
 
       {/* Custom date pickers */}
       {activePreset === "custom" && (
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
             <label className="text-muted text-xs">From</label>
             <input
@@ -215,11 +215,11 @@ export function NetWorthCompare({
       {data && (
         <div className="space-y-5">
           {/* Summary row */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <ComparePoint point={data.from} />
 
             {/* Change */}
-            <div className="flex flex-col items-center justify-center text-center">
+            <div className="order-last col-span-2 flex flex-col items-center justify-center text-center sm:order-none sm:col-span-1">
               {data.absoluteChange === null || data.percentChange === null ? (
                 <p className="text-muted text-sm">{NOT_RECORDED_LABEL}</p>
               ) : (

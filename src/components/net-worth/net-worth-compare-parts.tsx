@@ -57,7 +57,8 @@ export function ComparePoint({ point }: { point: Comparison["from"] }) {
   );
 }
 
-/** One compared amount: both dates' figures, and the change. */
+/** One compared amount: both dates' figures, and the change. On a phone the
+ *  figures go on their own line, under the label and the change. */
 export function CompareRow({
   row,
   kind,
@@ -73,21 +74,21 @@ export function CompareRow({
   if (isGain) tone = "text-green-600";
   else if (delta !== null && delta < 0) tone = "text-red-600";
   return (
-    <div className={`flex items-center justify-between ${look.row}`}>
-      <span className={look.label}>{row.label}</span>
-      <div className="flex items-center gap-4">
-        <span className={`${look.amount} w-24 text-right text-xs`}>
+    <div className={`flex flex-wrap items-center gap-x-4 ${look.row}`}>
+      <span className={`${look.label} flex-1`}>{row.label}</span>
+      <div className="order-last flex w-full items-center justify-end gap-4 sm:order-none sm:w-auto">
+        <span className={`${look.amount} min-w-24 text-right text-xs`}>
           {money(row.from)}
         </span>
-        <span className="text-faint text-xs">-&gt;</span>
-        <span className={`${look.amount} w-24 text-right text-xs`}>
+        <span className="text-faint text-xs whitespace-nowrap">-&gt;</span>
+        <span className={`${look.amount} min-w-24 text-right text-xs`}>
           {money(row.to)}
         </span>
-        <span className={`w-24 text-right ${look.delta} ${tone}`}>
-          {isGain ? "+" : ""}
-          {money(delta)}
-        </span>
       </div>
+      <span className={`min-w-24 text-right ${look.delta} ${tone}`}>
+        {isGain ? "+" : ""}
+        {money(delta)}
+      </span>
     </div>
   );
 }
