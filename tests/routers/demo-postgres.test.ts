@@ -92,6 +92,38 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     expect(people.length).toBeGreaterThan(0);
   });
 
+  it("with a demo active, the request's cookie alone picks its data", async () => {
+    const { appRouter } = await import("@/server/routers");
+    const { createCallerFactory, createContext } =
+      await import("@/server/trpc");
+    const { auth } = await import("@/server/auth");
+    const { DEMO_PROFILE_SLUGS, demoSchemaName } =
+      await import("@/lib/demo/slugs");
+    const slug = DEMO_PROFILE_SLUGS.find(
+      (s) => demoSchemaName(s) === schemaName,
+    );
+    // eslint-disable-next-line no-restricted-syntax -- NextAuth's auth has overloads; the app calls it with no arguments
+    const signedIn = auth as unknown as { mockResolvedValue(s: Session): void };
+    signedIn.mockResolvedValue(adminSession);
+    const restoreCookies = vi.mocked(cookies).getMockImplementation();
+    const store = { get: () => ({ name: "demo_active_profile", value: slug }) };
+    vi.mocked(cookies).mockResolvedValue(
+      // eslint-disable-next-line no-restricted-syntax -- a partial cookie store stands in for Next's request-scoped one
+      store as unknown as Awaited<ReturnType<typeof cookies>>,
+    );
+    try {
+      const caller = createCallerFactory(appRouter)(await createContext());
+      const { rows } = await admin.query<{ name: string }>(
+        `SELECT name FROM "${schemaName}".people ORDER BY id`,
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      const names = (await caller.people.list()).map((p) => p.name);
+      expect(names.sort()).toEqual(rows.map((r) => r.name).sort());
+    } finally {
+      if (restoreCookies) vi.mocked(cookies).mockImplementation(restoreCookies);
+    }
+  });
+
   it("reads the demo household, not the install's", async () => {
     const { rows } = await admin.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM public.people",
