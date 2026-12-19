@@ -1,16 +1,15 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
-import { useUser, isAdmin, hasPermission } from "@/lib/context/user-context";
+import { useUser, hasPermission } from "@/lib/context/user-context";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
 import { ProfileGrowthCard } from "./profile-growth-card";
-import { GrowthModelNotes } from "./growth-model-notes";
 import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
 /** A Retirement profile's growth card, read and saved through the growth model's procedures,
- *  with the notes the move to one glide path left. */
+ *  with a note naming each stored choice this version can't read. */
 export function ProfileGrowth({
   retirementProfileId,
   locked,
@@ -21,8 +20,6 @@ export function ProfileGrowth({
 }) {
   const user = useUser();
   const query = trpc.growthModel.get.useQuery({ retirementProfileId });
-  const profiles = trpc.retirement.retirementProfiles.list.useQuery();
-  const profile = profiles.data?.find((p) => p.id === retirementProfileId);
   const writes = useProfileGrowthWrites(retirementProfileId);
 
   if (queryPending(query))
@@ -52,13 +49,15 @@ export function ProfileGrowth({
           {failed.message}
         </p>
       )}
-      <GrowthModelNotes
-        modelNotes={model.notes}
-        editable={isAdmin(user) && !locked}
-        retirementProfileId={retirementProfileId}
-        profileName={profile?.name ?? null}
-        onUsed={writes.afterWrite}
-      />
+      {model.notes.map((text) => (
+        <p
+          key={text}
+          role="note"
+          className="mt-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-700"
+        >
+          {text}
+        </p>
+      ))}
     </div>
   );
 }

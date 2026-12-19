@@ -7,7 +7,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { growthModelNote } from "@/lib/config/display-labels/growth";
 import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
@@ -354,11 +353,6 @@ describe("RetirementProfileTab smoke", () => {
       notes: [],
       revision: "r",
     });
-    setQuery("growthModel.getSetAside", {
-      setAside: [],
-      notes: [],
-      revision: "r1",
-    });
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const { unmount } = render(<RetirementProfileTab locked={false} />);
@@ -375,7 +369,7 @@ describe("RetirementProfileTab smoke", () => {
     expect(custom).toBeDisabled();
   });
 
-  it("the profile tabs' padlock locks the growth card: no pick, editor or set-aside actions until unlocked", async () => {
+  it("the profile tabs' padlock locks the growth card: no pick or editor until unlocked", async () => {
     setQuery("growthModel.get", {
       retirementProfileId: 1,
       glidePath: "custom",
@@ -388,27 +382,9 @@ describe("RetirementProfileTab smoke", () => {
         rateSource: "table",
         points: [],
       },
-      notes: [],
+      notes: ["A stored pick was unreadable."],
       revision: "r",
     });
-    setQuery("growthModel.getSetAside", {
-      setAside: [
-        {
-          index: 0,
-          source: "custom",
-          readable: true,
-          rows: [],
-          preset: null,
-          canUse: true,
-          issue: "none",
-        },
-      ],
-      notes: [{ index: 0, kind: "ratesFilled" }],
-      revision: "r1",
-    });
-    setQuery("retirement.retirementProfiles.list", [
-      { id: 1, name: "Early" },
-    ] as MockOutput<"retirement.retirementProfiles.list">);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const card = () => within(screen.getByRole("region", { name: "Mix" }));
@@ -417,20 +393,17 @@ describe("RetirementProfileTab smoke", () => {
     const view = render(<RetirementProfileTab locked />);
     for (const radio of radios()) expect(radio).toBeDisabled();
     expect(card().queryByRole("button", { name: /^Edit / })).toBeNull();
-    for (const action of [/^Use it for/, /^Discard$/, /^Dismiss$/])
-      expect(screen.queryByRole("button", { name: action })).toBeNull();
-    // The notes stay readable while locked.
-    expect(
-      screen.getByText(growthModelNote("ratesFilled")),
-    ).toBeInTheDocument();
+    // The note on a stored choice Ledgr can't read stays while locked.
+    expect(screen.getByText("A stored pick was unreadable.")).toHaveAttribute(
+      "role",
+      "note",
+    );
 
     view.rerender(<RetirementProfileTab locked={false} />);
     for (const radio of radios()) expect(radio).toBeEnabled();
     expect(
       card().getByRole("button", { name: "Edit Custom glide path" }),
     ).toBeInTheDocument();
-    for (const action of [/^Use it for Early$/, /^Discard$/, /^Dismiss$/])
-      expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
   });
 
   it("the padlock locks the tab's admin sections too", async () => {

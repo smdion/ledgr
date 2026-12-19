@@ -26,7 +26,6 @@ export function useProfileGrowthWrites(retirementProfileId: number) {
   // Each write starts by clearing every earlier failure, so the error shown is the latest one's.
   const clear = () => writes.forEach((w) => w.reset());
   return {
-    afterWrite,
     pending: writes.some((w) => w.isPending),
     /** The latest write's error, while it stands; the screen shows it. */
     error: writes.find((w) => w.error)?.error ?? null,
