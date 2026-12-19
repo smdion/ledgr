@@ -147,7 +147,7 @@ describe("a built-in glide path follows the plan's retirement age", () => {
     }
   });
 
-  it("Benchmarks draws Vanguard's line beside another mix, and not beside Balanced, which is that line", async () => {
+  it("Benchmarks draws Vanguard's line beside another mix, and not beside Balanced or Money Guy, whose mix is that line", async () => {
     const { caller, db, cleanup } = await createTestCaller();
     try {
       const id = await seedPlan(db, "aggressive", [
@@ -157,13 +157,15 @@ describe("a built-in glide path follows the plan's retirement age", () => {
       expect(beside.retirementAge).toBe(60);
       expect(beside.vanguardStocks![60]).toBeCloseTo(0.5, 9);
       expect(beside.vanguardStocks![35]).toBeCloseTo(0.9, 9);
-      await caller.growthModel.setGlidePath({
-        retirementProfileId: id,
-        glidePath: "default",
-      });
-      const balanced = await caller.investments.getHoldingsOverview();
-      expect(balanced.vanguardStocks).toBeNull();
-      expect(balanced.retirementAge).toBe(60);
+      for (const glidePath of ["default", "moneyGuy"] as const) {
+        await caller.growthModel.setGlidePath({
+          retirementProfileId: id,
+          glidePath,
+        });
+        const onThatLine = await caller.investments.getHoldingsOverview();
+        expect(onThatLine.vanguardStocks, glidePath).toBeNull();
+        expect(onThatLine.retirementAge).toBe(60);
+      }
     } finally {
       cleanup();
     }

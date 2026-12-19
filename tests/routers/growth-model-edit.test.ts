@@ -144,6 +144,22 @@ describe("a profile's growth model, on two classes of the household's own", () =
     expect("setGrowth" in ctx.caller.growthModel).toBe(false);
   });
 
+  it("Money Guy is picked like a built-in and reads Balanced's mix, never the profile's Custom rows", async () => {
+    const id = { retirementProfileId: profileId };
+    const balanced = await ctx.caller.growthModel.setGlidePath({
+      ...id,
+      glidePath: "default",
+    });
+    const picked = await ctx.caller.growthModel.setGlidePath({
+      ...id,
+      glidePath: "moneyGuy",
+    });
+    expect(picked.glidePath).toBe("moneyGuy");
+    expect(picked.notes).toEqual([]);
+    expect(picked.rows).toEqual(balanced.rows);
+    expect(picked.customRows).not.toEqual(picked.rows);
+  });
+
   it("a stored pick this version doesn't know reads as Moderate and says so", async () => {
     const newer = ctx.db
       .insert(sqlite.retirementProfiles)

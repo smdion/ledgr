@@ -35,6 +35,7 @@ import {
 } from "@/lib/pure/simulation/year-return-range";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { loadActiveGrowthModel } from "@/server/services/simulation/growth-model";
+import { pastYearRates } from "@/server/services/simulation/simulation-centre";
 import { effectiveFacts } from "@/lib/pure/investments/fund-facts";
 import {
   dailyWeightsByAccount,
@@ -146,12 +147,11 @@ export const investmentComparisonRouter = createTRPCRouter({
   computeYearReturnRanges: portfolioProcedure
     .input(z.object({ years: z.array(zYear).max(100) }))
     .query(async ({ ctx, input }) => {
-      const [simulation, person] = await Promise.all([
-        loadActiveGrowthModel(ctx.db, ctx.scope.asOf, ctx.scope).then(
-          simulationInputsOf,
-        ),
+      const [model, person] = await Promise.all([
+        loadActiveGrowthModel(ctx.db, ctx.scope.asOf, ctx.scope),
         loadMarkedPrimaryPerson(ctx.scope),
       ]);
+      const simulation = simulationInputsOf(model);
       const none = (notConfigured: YearReturnRangesMissing) => ({
         presetLabel: null,
         ranges: [],
@@ -167,6 +167,7 @@ export const investmentComparisonRouter = createTRPCRouter({
         glidePath: simulation.mcGlidePath,
         clampMin: simulation.preset.returnClampMin,
         clampMax: simulation.preset.returnClampMax,
+        returnRates: pastYearRates(model),
       });
       return {
         presetLabel: simulation.preset.label,

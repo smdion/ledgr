@@ -55,12 +55,8 @@ export function SimulationBar({
   const rate = anchor ?? (result ? yearOneRate(result.projectionByYear) : null);
 
   const presetBar: Record<
-    string,
-    {
-      border: string;
-      pill: string;
-      accent: string;
-    }
+    typeof si.preset,
+    { border: string; pill: string; accent: string }
   > = {
     aggressive: {
       border: "border-red-200",
@@ -77,13 +73,18 @@ export function SimulationBar({
       pill: "text-white bg-green-600",
       accent: "text-green-700",
     },
+    moneyGuy: {
+      border: "border-amber-200",
+      pill: "text-white bg-amber-600",
+      accent: "text-amber-700",
+    },
     custom: {
       border: "border-purple-200",
       pill: "text-white bg-purple-500",
       accent: "text-purple-700",
     },
   };
-  const ps = presetBar[si.preset] ?? presetBar["default"]!;
+  const ps = presetBar[si.preset];
   // Asset mix behind the blended return/volatility tiles — same
   // weights (current glide-path allocation) for both, so one
   // description serves both tooltips.

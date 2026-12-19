@@ -31,7 +31,7 @@ export function yearReturnRanges(args: {
   glidePath: GlidePathEntry[];
   clampMin: number;
   clampMax: number;
-  /** The household's return table: given, each year's draws are centred on it. */
+  /** The pick's own line of yearly rates: given, each year's draws are centred on it. */
   returnRates?: readonly { label: string; rate: number }[];
 }): YearReturnRange[] {
   const { assetClasses, correlations, glidePath, clampMin, clampMax } = args;

@@ -24,6 +24,7 @@ import {
   interpolateAllocations,
   portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { MixSource } from "@/lib/config/published-mix";
 import {
@@ -65,13 +66,14 @@ async function loadBucketLinks(
 }
 
 /** The share of stocks Vanguard's standard target-date funds hold at each age (0 on), for the plan's
- *  retirement age, to draw beside the glide path. Null with no plan, or when the glide path is
- *  published Balanced, which is that line. */
+ *  retirement age, to draw beside the glide path. Null with no plan, or when the mix is published
+ *  Balanced (Money Guy's too), which is that line. */
 function vanguardStockLine(
   shown: { glidePath: GlidePathKey; source: MixSource | null },
   retirementAge: number | null,
 ): number[] | null {
-  const isThatLine = shown.glidePath === "default" && shown.source !== null;
+  const { mixFrom } = GLIDE_PATH_PICKS[shown.glidePath];
+  const isThatLine = mixFrom === "default" && shown.source !== null;
   if (retirementAge === null || isThatLine) return null;
   return Array.from({ length: LAST_MIX_AGE + 1 }, (_, age) =>
     publishedStockShare(publishedMixes(), "default", retirementAge, age),

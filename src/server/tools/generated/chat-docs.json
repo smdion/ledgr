@@ -1922,7 +1922,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "The ranges cover past years only (Investments), before the return table's first age, so they stay on the asset classes' own returns and are not centred (SIM-28)"
+        "gaps": "The ranges cover past years only (Investments), before the return table's first age, so they stay on the asset classes' own returns and are not centred (SIM-28). On the Money Guy mix they centre on its rule's line from age 0 to the plan's retirement age, 65 with no plan"
       },
       {
         "id": "SIM-18",
@@ -2012,7 +2012,7 @@
         "authority": "Arithmetic (log-normal identity: scaling the blended 1 + R by k scales its mean and deviation by k, so its relative volatility and median compounding shape hold; with weights summing to 100% it adds ln k to every class's log-mean and leaves log-volatility and correlations)",
         "status": "Arithmetic",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "on, centred on the growth rate table. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate"
+        "gaps": "on, centred on the growth rate table. A profile on the Money Guy mix is always centred, on the Money Guy rule's line to its plan's retirement age, whatever the setting or a typed table says. Its swings come from Balanced's mix. A typed table with no rate at today's age still stops its Simulation, because the run also draws the fixed-return line. Centred on the unclamped mix, so a tight clamp lifts a typical run above the table (SIM-08). A table rate of -100% or below holds k at 0, so every year lands on the clamp floor (-50% by default), not at the table's rate"
       },
       {
         "id": "SIM-29",

@@ -13,7 +13,11 @@ import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stoc
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
-import { centreRatesFor } from "@/server/services/simulation/simulation-centre";
+import { loadGrowthModel } from "@/server/services/simulation/growth-model";
+import {
+  centreRatesFor,
+  pastYearRates,
+} from "@/server/services/simulation/simulation-centre";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 
 const createTestCaller = createTestCallerFor({
@@ -264,6 +268,113 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         .where(eq(schema.appSettings.key, key))
         .run();
     }
+  });
+
+  describe("on the Money Guy mix", () => {
+    const key = "simulation_centre_on_rate_table";
+    const selection = { retirement: 0 };
+    const pick = (glidePath: "default" | "moneyGuy") =>
+      db
+        .update(schema.retirementProfiles)
+        .set({ glidePath })
+        .where(eq(schema.retirementProfiles.id, moderateProfile))
+        .run();
+    /** `run` on the typed table, then on an empty one; the pick and the table are put back. */
+    const onEachTable = async (
+      run: (table: "typed" | "empty") => Promise<void>,
+    ) => {
+      const typed = db.select().from(schema.returnRateTable).all();
+      selection.retirement = moderateProfile;
+      try {
+        await run("typed");
+        db.delete(schema.returnRateTable).run();
+        await run("empty");
+      } finally {
+        pick("default");
+        db.delete(schema.returnRateTable).run();
+        db.insert(schema.returnRateTable).values(typed).run();
+        db.delete(schema.appSettings)
+          .where(eq(schema.appSettings.key, key))
+          .run();
+      }
+    };
+
+    it("the Simulation grows at Money Guy's rate on Balanced's mix; the Fixed-return line stays put", async () => {
+      await onEachTable(async (table) => {
+        pick("default");
+        const balanced = await simulate(moderateProfile);
+        pick("moneyGuy");
+        const run = await simulate(moderateProfile);
+        const inputs = run.simulationInputs!;
+        // 10% at 20, sliding evenly to 5.5% at this profile's 65.
+        const rate = 0.1 - (0.045 * (inputs.currentAge - 20)) / (65 - 20);
+        expect(inputs.centred, table).toBe(true);
+        expect(inputs.blendedMedianRate, table).toBeCloseTo(rate, 5);
+        expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
+        expect(balanced.simulationInputs!.centred).toBe(false);
+        expect(run.result!.deterministicProjection.projectionByYear).toEqual(
+          balanced.result!.deterministicProjection.projectionByYear,
+        );
+      });
+    });
+
+    it("says the Simulation shares the Fixed-return plan's rates only while no table is typed", async () => {
+      await onEachTable(async (table) => {
+        pick("moneyGuy");
+        const response = await caller.projection.computeProjection({
+          selection,
+          accumulationOverrides: [],
+          decumulationOverrides: [],
+        });
+        if (!("simulationCentred" in response)) throw new Error("no metadata");
+        expect(response.simulationCentred, table).toBe(table === "empty");
+      });
+    });
+
+    it("the strategy comparison names the pick, even where Balanced shares its cached runs", async () => {
+      await onEachTable(async (table) => {
+        if (table === "typed") return;
+        db.insert(schema.appSettings).values({ key, value: true }).run();
+        const named = async (glidePath: "default" | "moneyGuy") => {
+          pick(glidePath);
+          const compared = await caller.projection.computeStrategyComparison({
+            selection,
+          });
+          if (!("presetLabel" in compared)) throw new Error("not compared");
+          return compared;
+        };
+        const balanced = await named("default");
+        const moneyGuy = await named("moneyGuy");
+        expect(balanced.presetLabel).toBe("Balanced");
+        expect(moneyGuy.presetLabel).toBe("Money Guy");
+        expect(moneyGuy.strategies).toEqual(balanced.strategies);
+      });
+    });
+
+    it("past years' ranges centre on Money Guy's line from age 0; Balanced's never do", async () => {
+      await onEachTable(async () => {
+        db.delete(schema.appSettings)
+          .where(eq(schema.appSettings.key, key))
+          .run();
+        db.insert(schema.appSettings).values({ key, value: true }).run();
+        const ratesOn = async (
+          glidePath: "default" | "moneyGuy",
+          retirementAge: number | null,
+        ) => {
+          pick(glidePath);
+          return pastYearRates(
+            await loadGrowthModel(rawDb, moderateProfile, retirementAge),
+          );
+        };
+        expect(await ratesOn("default", 60)).toBeUndefined();
+        const line = await ratesOn("moneyGuy", 60);
+        expect(line![0]).toEqual({ label: "Age 0", rate: 0.1 });
+        expect(line!.at(-1)).toEqual({ label: "Age 60", rate: 0.055 });
+        // No plan: the age the published mixes assume.
+        const noPlan = await ratesOn("moneyGuy", null);
+        expect(noPlan!.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
+      });
+    });
   });
 
   it("a stored pick this version doesn't know reads as Moderate, with a note naming it", async () => {

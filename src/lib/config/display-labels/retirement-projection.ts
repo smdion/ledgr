@@ -24,6 +24,7 @@ export const SIMULATION_PRESET_LABELS = {
   aggressive: "More stocks",
   default: "Balanced",
   conservative: "Fewer stocks",
+  moneyGuy: "Money Guy",
   custom: "Custom",
 } as const satisfies Record<SimulationPresetKey, string>;
 

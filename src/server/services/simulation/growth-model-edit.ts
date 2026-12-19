@@ -14,6 +14,7 @@ import type {
 import type { z } from "zod/v4";
 import type { Db, DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import {
@@ -143,6 +144,7 @@ export async function getProfileGrowthModel(
   ]);
   const custom = wireMix(glidePathFromRows(stored));
   const rows = wireMix(model.mix);
+  const { mixFrom } = GLIDE_PATH_PICKS[model.glidePath];
   return {
     retirementProfileId: profileId,
     glidePath: model.glidePath,
@@ -151,8 +153,8 @@ export async function getProfileGrowthModel(
     customRows: custom.length > 0 ? custom : null,
     source: model.source,
     limitedAges:
-      model.source && model.glidePath !== "custom"
-        ? publishedLimit(model.glidePath, plan)
+      model.source && mixFrom !== "profile"
+        ? publishedLimit(mixFrom, plan)
         : null,
     stocksNowPercent: plan
       ? computeCurrentStockAllocationPercent(
@@ -188,7 +190,8 @@ async function assertPickable(
 ) {
   const refuse = (message: string) =>
     new TRPCError({ code: "PRECONDITION_FAILED", message });
-  if (glidePath === "custom") {
+  const { mixFrom } = GLIDE_PATH_PICKS[glidePath];
+  if (mixFrom === "profile") {
     const active = activeIdsOf(await loadGrowthClasses(tx));
     if (mixIssueOf(custom, active) !== "none")
       throw refuse(
@@ -197,7 +200,7 @@ async function assertPickable(
     return;
   }
   const p = schema.simulationPresets;
-  const row = await tx.select({ id: p.id }).from(p).where(eq(p.key, glidePath));
+  const row = await tx.select({ id: p.id }).from(p).where(eq(p.key, mixFrom));
   if (row.length === 0)
     throw refuse("This glide path is missing. Restart Ledgr to restore it.");
 }

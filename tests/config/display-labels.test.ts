@@ -219,6 +219,7 @@ describe("glide path names", () => {
       aggressive: "More stocks",
       default: "Balanced",
       conservative: "Fewer stocks",
+      moneyGuy: "Money Guy",
       custom: "Custom",
     });
   });

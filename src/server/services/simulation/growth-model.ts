@@ -5,6 +5,7 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
 import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
@@ -81,6 +82,8 @@ type FixedRates = {
 export type GrowthModel = FixedRates & {
   /** The profile read; null when none (a household with no profile). */
   profileId: number | null;
+  /** The plan's retirement age, which a built-in mix follows; null with no plan. */
+  retirementAge: number | null;
   /** The pick: a stored key this version doesn't know reads as `default`. */
   glidePath: GlidePathKey;
   /** The Simulation's trials centre on the growth rate table (a household setting, off by
@@ -132,7 +135,7 @@ async function loadCustomMix(db: Db, profileId: number | null) {
   return db.select().from(c).where(eq(c.profileId, profileId));
 }
 
-/** The mix of a pick: a built-in's for this retirement age, or the profile's own Custom rows. */
+/** The mix a pick draws from: a built-in's for this plan, or the profile's own Custom rows. */
 async function loadPickMix(
   db: Db,
   key: GlidePathKey,
@@ -140,8 +143,9 @@ async function loadPickMix(
   retirementAge: number | null,
   activeClasses: readonly { id: number; name: string }[],
 ): Promise<LoadedMix> {
-  if (key !== "custom")
-    return loadBuiltInMix(db, key, retirementAge, activeClasses);
+  const { mixFrom } = GLIDE_PATH_PICKS[key];
+  if (mixFrom !== "profile")
+    return loadBuiltInMix(db, mixFrom, retirementAge, activeClasses);
   const mix = glidePathFromRows(await loadCustomMix(db, profileId));
   const active = new Set(activeClasses.map((c) => c.id));
   return { found: true, mix, mixIssue: mixIssueOf(mix, active), source: null };
@@ -210,6 +214,7 @@ export async function loadGrowthModel(
   return {
     ...fixedRates,
     profileId: profile?.id ?? null,
+    retirementAge,
     glidePath: pick.glidePath,
     centreOnRateTable,
     label: SIMULATION_PRESET_LABELS[pick.glidePath],
@@ -297,24 +302,31 @@ export const growthRateSource = (model: FixedRates): GrowthRateSource =>
 export const fixedRateLine = (model: FixedRates, plan: PlanYears) =>
   growthRateSource(model) === "table"
     ? model.returnTable
-    : ruleLine(model.rule, planRetirementAge(plan));
+    : shippedRateLine(model, plan);
+
+/** The shipped rule's breakpoints for this plan, whatever table the household typed. */
+export const shippedRateLine = (model: FixedRates, plan: PlanYears) =>
+  ruleLine(model.rule, planRetirementAge(plan));
 
 /** The line's row in effect at today's age: the highest age at or below it. */
 const lineFloor = (line: readonly ReturnBand[], plan: PlanAges) =>
   line.filter((r) => r.age <= plan.currentAge).sort((a, b) => b.age - a.age)[0];
 
-/** The growth rates the Fixed-return plan runs at: the fixed rates' rows from today's age, with
- *  the floor row. The mix never sets them; it sets only the Simulation's draws. */
-export function planGrowthRates(
-  model: FixedRates,
-  plan: PlanYears,
+/** A line as the engine takes it: its rows from today's age, with the floor row. */
+export function ratesOnLine(
+  line: readonly ReturnBand[],
+  plan: PlanAges,
 ): { label: string; rate: number }[] {
-  const line = fixedRateLine(model, plan);
   const floor = lineFloor(line, plan);
   return line
     .filter((r) => r.age >= plan.currentAge || r.age === floor?.age)
     .map((r) => ({ label: `Age ${r.age}`, rate: r.rate }));
 }
+
+/** The growth rates the Fixed-return plan runs at. The mix never sets them; it sets only the
+ *  Simulation's draws. */
+export const planGrowthRates = (model: FixedRates, plan: PlanYears) =>
+  ratesOnLine(fixedRateLine(model, plan), plan);
 
 /** Whether the fixed rates have a row at or below today's age. Without one a projection can't
  *  run. */
@@ -377,7 +389,7 @@ export function growthAboveShipped(
   if (growthRateSource(model) === "rule") return null;
   const above = firstAgeAboveShipped(
     model.returnTable,
-    ruleLine(model.rule, planRetirementAge(plan)),
+    shippedRateLine(model, plan),
     plan.currentAge,
     planEndAge(plan),
   );

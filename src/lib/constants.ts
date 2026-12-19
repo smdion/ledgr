@@ -1,7 +1,4 @@
-/**
- * Shared constants — single source of truth for values used across routers and calculators.
- * Avoids magic numbers scattered throughout the codebase.
- */
+/** Shared constants: the one home of each value that routers and calculators share. */
 
 /** Milliseconds per day (24 * 60 * 60 * 1000). */
 export const MS_PER_DAY = 86_400_000;
@@ -183,12 +180,15 @@ export const SIMULATION_WORKER_IDLE_MS = 15 * 60 * 1000;
 /** The built-in Simulation presets, in display order: each holds a mix of its own. */
 export const SYSTEM_MIXES = ["aggressive", "default", "conservative"] as const;
 /** The Simulation presets; Custom is the household's own values. */
-export const SIMULATION_PRESET_KEYS = [...SYSTEM_MIXES, "custom"] as const;
+export const SIMULATION_PRESET_KEYS = [
+  ...SYSTEM_MIXES,
+  "moneyGuy",
+  "custom",
+] as const;
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
-/** The default simulation for the router, the Retirement page and the dashboard's peeks (which
- *  share the page's run only while these agree). Coast FIRE's probes run more trials: each is
- *  a yes/no at a 90% bar. */
+/** The default simulation for the router, the Retirement page and the dashboard's peeks (they share
+ *  one run only while these agree). Coast FIRE's probes, a yes/no at a 90% bar, run more trials. */
 export const DEFAULT_SIMULATION = {
   numTrials: SIMULATION_DEFAULT_TRIALS,
   coastFireTrials: 1000,

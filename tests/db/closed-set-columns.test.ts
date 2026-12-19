@@ -239,6 +239,13 @@ describe("checkImportedValues and checkRestoredValues", () => {
     expect(out.valueNotes).toEqual([]);
   });
 
+  it("keeps a profile on the Money Guy mix", () => {
+    const rows = [{ id: 1, glide_path: "moneyGuy", growth: "table" }];
+    const out = checkImportedValues({ retirement_profiles: rows });
+    expect(out.tables.retirement_profiles).toBe(rows);
+    expect(out.valueNotes).toEqual([]);
+  });
+
   it("takes null in a nullable column", () => {
     const rows = [{ id: 1, filing_status: null }];
     expect(

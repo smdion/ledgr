@@ -4,6 +4,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { eq } from "drizzle-orm";
 import {
   adminSession,
   createTestCallerFor,
@@ -74,6 +75,25 @@ describe("system glide paths and growth rates, on two classes of the household's
     db.insert(sqlite.retirementProfiles).values({ name: "System B" }).run();
   });
   afterAll(() => ctx.cleanup());
+
+  it("counts a Money Guy profile under Balanced, whose mix it runs on", async () => {
+    const id = ctx.db
+      .insert(sqlite.retirementProfiles)
+      .values({ name: "System C", glidePath: "moneyGuy" })
+      .returning()
+      .get().id;
+    const usedBy = async () =>
+      (await ctx.caller.systemGlidePaths.list()).map((p) => [p.key, p.usedBy]);
+    expect(await usedBy()).toEqual([
+      ["aggressive", 0],
+      ["default", 2],
+      ["conservative", 1],
+    ]);
+    ctx.db
+      .delete(sqlite.retirementProfiles)
+      .where(eq(sqlite.retirementProfiles.id, id))
+      .run();
+  });
 
   it("lists the three in display order with the profiles on each; a save edits every profile on it", async () => {
     const list = await ctx.caller.systemGlidePaths.list();

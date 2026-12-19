@@ -102,16 +102,17 @@ export async function computeStrategyComparison(
     distributionTaxRates,
     settingNotes,
   );
-  // Outside the cached result: its key can't see a saved setting's dropped
-  // name, and a cached row can predate asOfYear (the dollars' base year).
-  const notes = setupNotes([baseEngineInput], settingNotes);
-  const asOfYear = baseEngineInput.asOfDate.getFullYear();
+  // Outside the cached result: its key can't see a saved setting's dropped name or which of two
+  // picks on one mix and line it ran, and a cached row can predate asOfYear (the dollars' base).
+  const uncached = {
+    presetLabel: preset.label,
+    notes: setupNotes([baseEngineInput], settingNotes),
+    asOfYear: baseEngineInput.asOfDate.getFullYear(),
+  };
 
   // Every strategy's run draws on `COMPARISON_SEED` (common random numbers), so no seed is stored.
   type StrategyComparisonResult = {
-    /** The Simulation preset behind the Success and Stability columns. */
-    presetLabel: string;
-    /** Why those columns are empty (simulationNotConfigured), or null. */
+    /** Why the Success and Stability columns are empty (simulationNotConfigured), or null. */
     notConfigured: SimulationNotConfigured | null;
     strategies: Awaited<ReturnType<typeof buildStrategyResults>>;
     activeStrategy: WithdrawalStrategyType;
@@ -139,7 +140,7 @@ export async function computeStrategyComparison(
   const cached = input?.forceRefresh
     ? null
     : await readProjectionCache<StrategyComparisonResult>(ctx.db, inputHash);
-  if (cached) return { ...cached.result, notes, asOfYear };
+  if (cached) return { ...cached.result, ...uncached };
 
   function buildStrategyResults() {
     return Promise.all(
@@ -242,12 +243,11 @@ export async function computeStrategyComparison(
   const result: StrategyComparisonResult = {
     strategies: await buildStrategyResults(),
     activeStrategy,
-    presetLabel: preset.label,
     notConfigured,
     retirementAge: planRetirementAge,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
-  return { ...result, notes, asOfYear };
+  return { ...result, ...uncached };
 }
 
 export async function analyzeStrategy(

@@ -18,6 +18,7 @@ import {
   SYSTEM_GLIDE_PATH_KEYS,
   type SystemGlidePathKey,
 } from "@/lib/constants/glide-path";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import type { Db, DbOrTx } from "@/lib/db";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import * as schema from "@/lib/db/schema";
@@ -118,7 +119,8 @@ async function systemGlidePaths(
         db,
         key,
         classes,
-        picks.filter((p) => p.glidePath === key).length,
+        picks.filter((p) => GLIDE_PATH_PICKS[p.glidePath].mixFrom === key)
+          .length,
         plan,
       ),
     ),

@@ -25,7 +25,11 @@ import {
   type prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { projectionContributions } from "@/server/services/projection/projection-contributions";
-import { growthAboveShipped } from "@/server/services/simulation/growth-model";
+import {
+  growthAboveShipped,
+  growthRateSource,
+} from "@/server/services/simulation/growth-model";
+import { simulationGrowth } from "@/server/services/simulation/simulation-centre";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 /** A built payload (not null), notConfigured or ready. */
@@ -239,7 +243,9 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       age,
       planRetirementAge,
     ),
-    simulationCentred: growthModel.centreOnRateTable,
+    /** The Simulation grows at the Fixed-return plan's own rates. */
+    simulationCentred:
+      simulationGrowth(growthModel) === growthRateSource(growthModel),
     /** DB-stored overrides for salary/budget CRUD in the UI */
     dbSalaryOverrides: salaryOverrideRows.map((o) => ({
       id: o.id,

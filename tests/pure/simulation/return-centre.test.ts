@@ -385,6 +385,29 @@ describe("the centre line on the Simulation's input", () => {
     );
   });
 
+  it("scales up as it scales down: a mix that earns less than the line reaches it, swings in step", () => {
+    // Classes that return 3 points less than the shipped ones, as a low forecast would have it.
+    const assetClasses = ASSET_CLASSES.map((c) => ({
+      ...c,
+      meanReturn: c.meanReturn - 0.03,
+    }));
+    const low = makeMCInput(engineInput, { numTrials: 30, assetClasses });
+    const line = [{ label: "Age 35", rate: 0.1 }];
+    const setup = trialSetup({ ...low, centreRates: line }, []);
+    for (const k of setup.returnScales!) expect(k).toBeGreaterThan(1);
+    const own = calculateMonteCarlo(low).percentileBands[0]!.assumptions!;
+    const centred = calculateMonteCarlo({ ...low, centreRates: line })
+      .percentileBands[0]!.assumptions!;
+    expect(
+      geometricMean(centred.expectedReturn, centred.volatility),
+    ).toBeCloseTo(0.1, 6);
+    // The swing relative to the growth factor does not change.
+    expect(centred.volatility / (1 + centred.expectedReturn)).toBeCloseTo(
+      own.volatility / (1 + own.expectedReturn),
+      12,
+    );
+  });
+
   it("a line at or below -100% puts every year on the clamp floor", () => {
     const years = runTrials(
       trialSetup(

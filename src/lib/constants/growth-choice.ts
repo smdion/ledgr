@@ -8,3 +8,7 @@ export type GrowthChoice = (typeof GROWTH_CHOICES)[number];
  *  return % table is empty, or the table someone typed. */
 export const GROWTH_RATE_SOURCES = ["rule", "table"] as const;
 export type GrowthRateSource = (typeof GROWTH_RATE_SOURCES)[number];
+
+/** What a typical Simulation run grows at: the mix's own returns, or one of the fixed rates'
+ *  sources. */
+export type SimulationGrowth = "mix" | GrowthRateSource;

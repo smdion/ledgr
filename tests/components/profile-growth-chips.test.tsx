@@ -99,13 +99,19 @@ describe("ProfileGrowthChips", () => {
 describe("ProfileGrowthChips while editing", () => {
   const edit = () => render(<Chips editable />);
 
-  it("offers the four mixes and saves a pick to the profile, refreshing its readers", async () => {
+  it("offers the five mixes and saves a pick to the profile, refreshing its readers", async () => {
     edit();
     const mix = screen.getByRole("combobox", { name: "Mix" });
     expect(mix).toHaveValue("conservative");
     expect(
       Array.from(mix.querySelectorAll("option")).map((o) => o.textContent),
-    ).toEqual([name.aggressive, name.default, name.conservative, name.custom]);
+    ).toEqual([
+      name.aggressive,
+      name.default,
+      name.conservative,
+      name.moneyGuy,
+      name.custom,
+    ]);
     expect(screen.queryByRole("combobox", { name: "Growth" })).toBeNull();
     fireEvent.change(mix, { target: { value: "aggressive" } });
     expect(mutationCalls("growthModel.setGlidePath")).toEqual([
