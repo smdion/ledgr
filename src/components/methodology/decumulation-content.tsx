@@ -152,10 +152,10 @@ export function DecumulationMethodologyContent() {
         <div className="mb-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <strong>Why do dynamic strategies often last longer?</strong> Fixed
           Real has no feedback loop — if the portfolio drops 40%, the withdrawal
-          stays the same dollar amount, which can deplete it. Dynamic strategies
-          automatically reduce spending when the portfolio drops. The trade-off:
-          your annual spending will vary year to year instead of being perfectly
-          predictable. {STRATEGY_LASTING_NOTE}
+          stays the same dollar amount, which can deplete it. Most dynamic
+          strategies spend less after a drop. Forgo Inflation After Loss only
+          skips a raise, and Spending Decline ignores the market. The trade-off:
+          your spending varies from year to year. {STRATEGY_LASTING_NOTE}
         </div>
 
         <ul className="list-disc space-y-3 pl-5">

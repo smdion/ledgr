@@ -329,7 +329,7 @@ export function RetirementProfileTab({
               <div>
                 <span className="text-muted">
                   Inflation
-                  <HelpTip text="Constant CPI rate used for the deterministic projection — expense growth and real-dollar conversions. In simulation mode, this is replaced by the Stochastic Inflation setting from your simulation preset (View Assumptions)." />
+                  <HelpTip text="How much prices rise each year in the projection. It raises your expenses and converts amounts to today's dollars. The Simulation varies inflation around this rate from year to year." />
                 </span>
                 <div className="font-medium">
                   <InlineEdit
