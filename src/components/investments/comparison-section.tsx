@@ -83,6 +83,17 @@ function chartPoints(
   return points;
 }
 
+/** A year's gap to the primary index, in points. */
+function DiffCell({ diff }: { diff: number | null }) {
+  const tone =
+    diff == null ? "text-faint" : diff >= 0 ? "text-green-600" : "text-red-600";
+  return (
+    <td className={`py-1 text-right ${tone}`}>
+      {diff == null ? "—" : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
+    </td>
+  );
+}
+
 /** The plan's range for a year; amber when the year fell outside it. */
 function RangeCell({
   value,
@@ -333,19 +344,7 @@ export function ComparisonSection() {
                     {pct(b.years.find((r) => r.year === y.year)?.returnPct)}
                   </td>
                 ))}
-                <td
-                  className={`py-1 text-right ${
-                    diff == null
-                      ? "text-faint"
-                      : diff >= 0
-                        ? "text-green-600"
-                        : "text-red-600"
-                  }`}
-                >
-                  {diff == null
-                    ? "—"
-                    : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
-                </td>
+                {primary && <DiffCell diff={diff} />}
                 {plan.presetLabel && (
                   <RangeCell value={y.returnPct} range={plan.rangeOf(y.year)} />
                 )}
