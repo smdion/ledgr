@@ -13,6 +13,7 @@ import {
 } from "../../../routers/setup";
 import { createTestCaller } from "../../../routers/setup-app";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { roundToCents } from "@/lib/utils/math";
 
 type Person = "Ana" | "Ben";
 type Job = {
@@ -49,6 +50,8 @@ async function household(
   rows: Row[],
   recorded: Record<string, string>,
   year = day.getFullYear(),
+  /** Accounts whose Performance row is inactive. */
+  inactive: string[] = [],
 ) {
   vi.useFakeTimers({ toFake: ["Date"], now: day });
   const t = await createTestCaller();
@@ -83,6 +86,7 @@ async function household(
         endingBalance: totalContributions,
         parentCategory: "Retirement",
         performanceAccountId: id,
+        isActive: !inactive.includes(accountLabel),
       })
       .run();
   }
@@ -222,5 +226,53 @@ describe("the estimate for an account with nothing recorded", () => {
       { Plan: "0" },
     );
     expect(r.total.saved).toBeCloseTo(SINCE_JULY + 3_739.73, 2);
+  });
+});
+
+describe("the household's total beside an ended job's account", () => {
+  const ana: Job = { who: "Ana", startDate: "2020-01-01" };
+  const payroll: Row = { account: "Plan", paidBy: 0, percent: "5" };
+  const old: Row = { account: "Old plan", paidBy: 1, percent: "10" };
+  /** The total on Dec 31, and what it counts beside Ana's own account. */
+  const total = async (endDate: string, rows: Row[], inactive?: string[]) => {
+    const ended: Job = { who: "Ben", startDate: "2020-01-01", endDate };
+    const r = await savedSoFar(
+      new Date(2026, 11, 31, 12),
+      [ana, ended],
+      rows,
+      { Plan: "0", "Old plan": "4400" },
+      2026,
+      inactive,
+    );
+    // 5% of Ana's $100,000, a whole year of it by Dec 31.
+    return { r, beside: roundToCents(r.total.saved - 5_000) };
+  };
+
+  it("counts the money an ended job put in this year", async () => {
+    const { r, beside } = await total("2026-06-30", [payroll, old]);
+    expect(beside).toBe(4_400);
+    expect(r.total).toMatchObject({ planYear: 5_000, status: "met" });
+  });
+
+  it("counts it when the account's Performance row is inactive", async () => {
+    const rows = [payroll, old];
+    const { beside } = await total("2026-06-30", rows, ["Old plan"]);
+    expect(beside).toBe(4_400);
+  });
+
+  it.each([
+    { name: "the job ended last year", end: "2025-11-28", rows: [old] },
+    { name: "no contribution pays into it", end: "2026-06-30", rows: [] },
+    {
+      // Its plan has no job to stop it: $500 a month, $6,000 a year, with $4,400 in.
+      name: "the job ended last year and its monthly amount is still set",
+      end: "2025-11-28",
+      rows: [{ account: "Old plan", paidBy: 1, monthly: "500" }],
+    },
+  ])("leaves it on its own line when $name", async ({ end, rows }) => {
+    const { r, beside } = await total(end, [payroll, ...rows]);
+    expect(beside).toBe(0);
+    expect(r.total).toMatchObject({ planYear: 5_000, status: "met" });
+    expect(r.accounts).toHaveLength(2);
   });
 });

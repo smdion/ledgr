@@ -6,6 +6,7 @@ import { loadCapHousehold } from "@/server/services/contributions/caps";
 import {
   type CapJob,
   capForRequest,
+  heldInYear,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
 import { getAllPeople } from "@/server/data/people";
@@ -219,8 +220,11 @@ export async function loadContributionMix(
       byPerson: new Map(),
       remainingThisYear: 0,
       perContribution: 0,
+      paidThisYear: false,
     };
     add(account, r);
+    const payer = allJobs.find((j) => j.id === c.jobId);
+    account.paidThisYear ||= !payer || heldInYear(payer, asOf.getFullYear());
     const withMatch = annual + (match.get(c.id)?.matchAnnual ?? 0);
     // A paycheck's worth is the regular paychecks' part; the bonus check's
     // part is still to come only until its date.

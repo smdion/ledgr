@@ -2228,7 +2228,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "Money in an account no active contribution pays into stays out of the total. The total counts what a current job with no pay recorded put in, and Contributions leaves that person's rows out"
       },
       {
         "id": "HH-19",

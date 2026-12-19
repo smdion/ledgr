@@ -61,6 +61,15 @@ export type JobYearPay = CapJobPay & { bonusGross: number; totalComp: number };
 const dayOf = (date: string | Date) =>
   typeof date === "string" ? date.slice(0, 10) : calendarDateOf(date);
 
+/** Whether a job is held on any day of `year` (a what-if job never is). */
+export function heldInYear(job: JobLike, year: number): boolean {
+  return (
+    !job.isSpeculative &&
+    dayOf(job.startDate) <= `${year}-12-31` &&
+    (!job.endDate || dayOf(job.endDate) >= `${year}-01-01`)
+  );
+}
+
 /**
  * The months a person's HSA rows cover in the tax year (IRC 223(b)(2)), as a mask: every month
  * when one has no job or its job is held on Dec 1 (the last-month rule, 223(b)(8)), else the
@@ -108,10 +117,8 @@ function thisYearInput(
   const { taxYear } = household;
   const held = jobs.filter(
     (j) =>
-      !j.isSpeculative &&
-      household.people.some((p) => p.id === j.personId) &&
-      dayOf(j.startDate) <= `${taxYear}-12-31` &&
-      (!j.endDate || dayOf(j.endDate) >= `${taxYear}-01-01`),
+      heldInYear(j, taxYear) &&
+      household.people.some((p) => p.id === j.personId),
   );
   const ordered = [
     ...activeJobs,

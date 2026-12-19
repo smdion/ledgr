@@ -20,6 +20,7 @@ const mix = new Map<number, AccountContributionMix>([
       ...m(3000, 9000),
       remainingThisYear: 0, // mixFor reads the split only
       perContribution: 0,
+      paidThisYear: true,
       byPerson: new Map([
         [10, m(1000, 6000)],
         [20, m(2000, 3000)],

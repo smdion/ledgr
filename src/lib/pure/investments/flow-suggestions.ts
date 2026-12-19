@@ -361,6 +361,8 @@ export type AccountContributionMix = ContributionMix & {
   remainingThisYear: number;
   /** One contribution's worth of the plan (a paycheck, or a month) — the pace allowance. */
   perContribution: number;
+  /** A contribution paid by no job, or by one held this year (an ended one too), pays into it. */
+  paidThisYear: boolean;
 };
 
 /**

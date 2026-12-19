@@ -44,6 +44,8 @@ type LiveContribution = {
   /** The day the latest contribution actually arrived (null: none seen). */
   latestContributionDay: string | null;
   plan: { yearly: number; remaining: number } | null;
+  /** AccountContributionMix's: false when no contribution pays into it. */
+  paidThisYear: boolean;
 };
 
 export async function loadLiveContributions(
@@ -190,6 +192,7 @@ export async function loadLiveContributions(
           : null,
       latestContributionDay: contributedThrough.get(id) ?? null,
       plan: m ? { yearly, remaining: m.remainingThisYear } : null,
+      paidThisYear: m !== undefined && m.paidThisYear,
     };
   });
 }
@@ -220,5 +223,6 @@ export function toPaceInput(c: LiveContribution): PaceAccountInput {
     unposted: c.unposted.employee + c.unposted.employer,
     latest: c.latest,
     plan: c.plan,
+    paidThisYear: c.paidThisYear,
   };
 }
