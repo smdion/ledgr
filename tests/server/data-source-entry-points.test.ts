@@ -263,15 +263,12 @@ describe("a household install with a demo profile active", () => {
     expect(await entryPoints()).toEqual({ ...IN_DEMO, backup: 403 });
   });
 
-  // SQLite has no demo schemas: calls read the one database, while every
-  // other entry point takes the request for a demo's.
-  it("disagrees with itself on SQLite", async () => {
+  // SQLite has no demo schemas, so no demo can be active: the cookie is left
+  // over from another install at the same address.
+  it("serves the household on SQLite, whatever the cookie says", async () => {
     state.cookie = COOKIE;
     state.session = person("admin");
-    expect(await entryPoints()).toEqual({
-      ...IN_DEMO,
-      data: "the database's own",
-    });
+    expect(await entryPoints()).toEqual(HOUSEHOLD);
   });
 });
 

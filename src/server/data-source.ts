@@ -4,6 +4,7 @@
  * dashboard layout. Nothing else reads the demo cookie to decide it.
  */
 import { cookies } from "next/headers";
+import { isPostgres } from "@/lib/db/dialect";
 import {
   DEMO_COOKIE,
   isDemoProfileSlug,
@@ -16,9 +17,13 @@ export type DataSource =
   /** A DEMO_ONLY server's request with no demo profile chosen: no data. */
   | { kind: "none" };
 
-/** The data source of the request being served. */
+/** The data source of the request being served. A household install on SQLite has no
+ *  demo schemas, so a demo cookie left in the browser names none there. A demo-only
+ *  server on SQLite serves its one database as the chosen demo. */
 export async function requestDataSource(): Promise<DataSource> {
+  const demoOnly = process.env.DEMO_ONLY === "true";
+  if (!demoOnly && !isPostgres()) return { kind: "household" };
   const slug = (await cookies()).get(DEMO_COOKIE)?.value;
   if (slug && isDemoProfileSlug(slug)) return { kind: "demo", profile: slug };
-  return { kind: process.env.DEMO_ONLY === "true" ? "none" : "household" };
+  return { kind: demoOnly ? "none" : "household" };
 }

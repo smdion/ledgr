@@ -374,6 +374,8 @@ describe("/api/versions/import and export while a demo profile is active", () =>
 
   async function signedInAsAdmin() {
     vi.stubEnv("NODE_ENV", "production");
+    // Only a PostgreSQL install has demo profiles; nothing connects to it.
+    vi.stubEnv("DATABASE_URL", "postgresql://localhost/unused");
     const { auth } = await import("@/server/auth");
     vi.mocked(auth).mockResolvedValueOnce(admin as never);
   }
