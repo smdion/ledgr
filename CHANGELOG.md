@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.11
 
-## [0.11.3] - unreleased
+## [0.11.3] - 2026-12-18
 
 v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optional chat that answers questions about your own figures. Each Retirement Profile gets its own investment mix, and its own FI (financial independence) rate and target. Many figures change: the Simulation's most of all, and also Contributions, loans, Savings and Relocation. Fourteen database steps run on start. Each has a number, called a tag here (0033 to 0046).
 
