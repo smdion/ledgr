@@ -272,6 +272,7 @@ describe("ToolsPage smoke", () => {
     fiSpending: "todays_budget" | "retirement_budget",
     retirementBudgetColumn: number | null,
     retirementBudgetProfileId: number | null = null,
+    retirementBudgetAmount: string | null = null,
   ) => [
     {
       id: 4,
@@ -279,7 +280,7 @@ describe("ToolsPage smoke", () => {
       fiSpending,
       retirementBudgetProfileId,
       retirementBudgetColumn,
-      retirementBudgetAmount: null,
+      retirementBudgetAmount,
     },
   ];
   const threeColumns = ["Lean", "Standard", "High"];
@@ -343,6 +344,85 @@ describe("ToolsPage smoke", () => {
   it("sends column 0, which the query takes, for a Budget Profile stored with no columns", async () => {
     await renderWith(retirementProfile("retirement_budget", 2), 1, []);
     expect(sentColumn()).toMatchObject({ relocationBudgetColumn: 0 });
+  });
+
+  it("starts the relocation arm on the Retirement budget's own Budget Profile", async () => {
+    await renderWith(retirementProfile("retirement_budget", 2, 2), 0);
+    expect(sentColumn()).toMatchObject({
+      currentProfileId: 1,
+      relocationProfileId: 2,
+      relocationBudgetColumn: 2,
+      relocationYearlyExpense: null,
+    });
+  });
+
+  it("keeps the relocation arm on the active Budget Profile in Today's Budget mode", async () => {
+    await renderWith(retirementProfile("todays_budget", 2, 2, "50000"), 0);
+    expect(sentColumn()).toMatchObject({
+      relocationProfileId: 1,
+      relocationBudgetColumn: 1,
+      relocationExpenseOverride: null,
+      relocationYearlyExpense: null,
+    });
+  });
+
+  describe("with a typed Retirement budget", () => {
+    const customField = () =>
+      screen.getByLabelText<HTMLInputElement>(
+        "Relocation budget custom monthly amount",
+      );
+    const typed = () =>
+      retirementProfile("retirement_budget", 2, null, "50000");
+
+    it("starts the relocation arm on that yearly amount, shown by month", async () => {
+      await renderWith(typed(), 0);
+      expect(sentColumn()).toMatchObject({ relocationYearlyExpense: 50000 });
+      expect(customField().value).toBe("4166.67");
+    });
+
+    it("starts it on $0 when the typed amount is $0", async () => {
+      await renderWith(retirementProfile("retirement_budget", 2, null, "0"), 0);
+      expect(sentColumn()).toMatchObject({
+        relocationExpenseOverride: 0,
+        relocationYearlyExpense: 0,
+      });
+    });
+
+    it.each([
+      [
+        "a Budget Profile",
+        () =>
+          fireEvent.change(screen.getByLabelText(/Relocation Budget/), {
+            target: { value: "2" },
+          }),
+        { relocationProfileId: 2, relocationExpenseOverride: null },
+      ],
+      [
+        "a column",
+        () =>
+          fireEvent.change(screen.getByLabelText("Relocation budget column"), {
+            target: { value: "0" },
+          }),
+        { relocationBudgetColumn: 0, relocationExpenseOverride: null },
+      ],
+      [
+        "a custom amount",
+        () => fireEvent.change(customField(), { target: { value: "3000" } }),
+        { relocationExpenseOverride: 3000 },
+      ],
+      [
+        "clear",
+        () => fireEvent.click(screen.getByRole("button", { name: "clear" })),
+        { relocationBudgetColumn: 2, relocationExpenseOverride: null },
+      ],
+    ] as const)("drops it once the user picks %s", async (_, pick, sent) => {
+      await renderWith(typed(), 0);
+      pick();
+      expect(sentColumn()).toMatchObject({
+        ...sent,
+        relocationYearlyExpense: null,
+      });
+    });
   });
 
   it("keeps the Retirement budget's column when the relocation arm's Budget Profile changes", async () => {

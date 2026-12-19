@@ -41,7 +41,7 @@ import {
 } from "@/lib/constants";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useCurrentArmColumn } from "./use-current-arm-column";
-import { useRelocationArmColumn } from "./use-relocation-arm-column";
+import { useRelocationArmBudget } from "./use-relocation-arm-budget";
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 
@@ -56,7 +56,10 @@ export function ToolsContent() {
   >(null);
   const [relocTargetCol, setRelocTargetCol] = useState<number | null>(null);
   const [relocCurrentOverride, setRelocCurrentOverride] = useState<string>("");
-  const [relocTargetOverride, setRelocTargetOverride] = useState<string>("");
+  // Null: not picked. An empty string is a cleared amount, so the column applies.
+  const [relocTargetOverride, setRelocTargetOverride] = useState<string | null>(
+    null,
+  );
   const [relocYearAdjustments, setRelocYearAdjustments] = useState<
     YearAdjustmentRow[]
   >([]);
@@ -127,17 +130,18 @@ export function ToolsContent() {
     relocProfiles.find((p) => p.isActive)?.id ?? relocProfiles[0]?.id;
   const effectiveCurrentProfileId =
     relocCurrentProfileId ?? relocDefaultProfileId;
-  const effectiveTargetProfileId =
-    relocTargetProfileId ?? relocDefaultProfileId;
   const currentArmColumn = useCurrentArmColumn(
     relocProfiles.find((p) => p.id === effectiveCurrentProfileId),
     relocCurrentCol,
   );
-  const relocationArmColumn = useRelocationArmColumn(
-    relocProfiles.find((p) => p.id === effectiveTargetProfileId),
+  const relocationArm = useRelocationArmBudget(
     relocProfiles,
+    relocDefaultProfileId,
+    relocTargetProfileId,
     relocTargetCol,
+    relocTargetOverride,
   );
+  const relocationArmInput = relocationArm.input;
 
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
   const contributionProfiles = contributionProfilesQuery.data ?? [];
@@ -182,9 +186,8 @@ export function ToolsContent() {
   const relocInput = useMemo(
     () =>
       effectiveCurrentProfileId === undefined ||
-      effectiveTargetProfileId === undefined ||
       currentArmColumn === null ||
-      relocationArmColumn === null
+      relocationArmInput === null
         ? null
         : {
             currentProfileId: effectiveCurrentProfileId,
@@ -192,11 +195,7 @@ export function ToolsContent() {
             currentExpenseOverride: relocCurrentOverride
               ? parseFloat(relocCurrentOverride)
               : null,
-            relocationProfileId: effectiveTargetProfileId,
-            relocationBudgetColumn: relocationArmColumn,
-            relocationExpenseOverride: relocTargetOverride
-              ? parseFloat(relocTargetOverride)
-              : null,
+            ...relocationArmInput,
             yearAdjustments: relocYearAdjustments,
             contributionOverrides: [] as never[],
             largePurchases: relocLargePurchases,
@@ -209,9 +208,7 @@ export function ToolsContent() {
       effectiveCurrentProfileId,
       currentArmColumn,
       relocCurrentOverride,
-      effectiveTargetProfileId,
-      relocationArmColumn,
-      relocTargetOverride,
+      relocationArmInput,
       relocYearAdjustments,
       relocLargePurchases,
       effectiveCurrentContributionProfileId,
@@ -371,7 +368,7 @@ export function ToolsContent() {
               setRelocTargetProfileId={setRelocTargetProfileId}
               relocTargetCol={relocInput.relocationBudgetColumn}
               setRelocTargetCol={setRelocTargetCol}
-              relocTargetOverride={relocTargetOverride}
+              relocTargetOverride={relocationArm.customAmount}
               setRelocTargetOverride={setRelocTargetOverride}
               contributionProfiles={contributionProfiles}
               effectiveCurrentContributionProfileId={

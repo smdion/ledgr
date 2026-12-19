@@ -21,7 +21,10 @@ import {
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
-import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
+import {
+  relocationExpenseSchedule,
+  type TypedAmounts,
+} from "@/lib/pure/retirement/relocation-spending";
 import {
   purchaseCash,
   purchaseImpactByYear,
@@ -33,14 +36,12 @@ import {
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
-  input: {
+  input: TypedAmounts & {
     currentProfileId: number;
     currentBudgetColumn: number;
-    currentExpenseOverride: number | null;
     currentContributionProfileId: number | null;
     relocationProfileId: number;
     relocationBudgetColumn: number;
-    relocationExpenseOverride: number | null;
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
     yearAdjustments: RelocationInput["yearAdjustments"];
@@ -76,8 +77,7 @@ export async function computeRelocationFiProjection(
   );
   if (!currentProfile || !relocProfile) return null;
 
-  // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
-  // column clamped) or its typed monthly amount; its paychecks and notes read its profiles.
+  // Each payload spends its Budget Profile and column or its typed amount, on its own profiles.
   const typed = annualScenarioAmounts(input);
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,

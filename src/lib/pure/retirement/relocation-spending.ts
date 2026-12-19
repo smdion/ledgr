@@ -53,10 +53,12 @@ function profileColumnMonthly(
   );
 }
 
-/** A comparison's two typed monthly amounts as stored, null where a scenario has none. */
-type TypedAmounts = {
+/** A comparison's two typed monthly amounts as stored, null where a scenario has none, and the
+ *  relocation side's yearly one, read in place of its monthly one when the request sends it. */
+export type TypedAmounts = {
   currentExpenseOverride: number | null;
   relocationExpenseOverride: number | null;
+  relocationYearlyExpense?: number | null;
 };
 
 /**
@@ -75,9 +77,13 @@ export function readTypedAmounts(typed: TypedAmounts): {
     reasons.push({ kind: "typed-amount-below-zero", side, monthly: amount });
     return null;
   };
+  const yearly = typed.relocationYearlyExpense ?? null;
   return {
     current: read(typed.currentExpenseOverride, "current"),
-    relocation: read(typed.relocationExpenseOverride, "relocation"),
+    relocation:
+      yearly === null
+        ? read(typed.relocationExpenseOverride, "relocation")
+        : yearly / 12,
     reasons,
   };
 }

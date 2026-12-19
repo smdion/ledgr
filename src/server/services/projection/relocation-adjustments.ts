@@ -48,6 +48,6 @@ export function annualScenarioAmounts(
   return {
     ...read,
     current: annual(read.current),
-    relocation: annual(read.relocation),
+    relocation: scenario.relocationYearlyExpense ?? annual(read.relocation),
   };
 }
