@@ -325,7 +325,7 @@
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 151,
     "src/lib/pure/engine/withdrawal-solver.ts": 117,
     "src/lib/pure/engine/withdrawal-trial.ts": 210,
-    "src/lib/pure/household/compensation.ts": 316,
+    "src/lib/pure/household/compensation.ts": 312,
     "src/lib/pure/household/retirement-profile.ts": 64,
     "src/lib/pure/investments/account-fees.ts": 31,
     "src/lib/pure/investments/finalize-year.ts": 156,

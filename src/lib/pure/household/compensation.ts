@@ -100,10 +100,6 @@ export function applySandboxSalaryEntries(
   return map;
 }
 
-// ---------------------------------------------------------------------------
-// Salary Profile resolution — complete entries, no pinning
-// ---------------------------------------------------------------------------
-
 /** A Salary Profile's own `salaries` map, keyed by jobId (string key) —
  *  a profile targets a specific job's terms. */
 export type SalaryEntryMap = Record<string, SalaryEntry>;
@@ -111,22 +107,22 @@ export type SalaryEntryMap = Record<string, SalaryEntry>;
 /** jobId → that job's complete entry in the active Salary Profile, if any. */
 export type SalaryProfileActiveMap = Map<number, SalaryEntry>;
 
-/**
- * What one job earns under a Salary Profile in `year` (the caller's household year): its
- * entry, or $0 if absent. `bonus`/`totalComp` are formula figures (projections grow them);
- * `bonusOverride` is the set bonus only when it was set for `year`, unapplied, else null.
- */
-export function resolveCompensation(
-  salaryProfileActiveMap: SalaryProfileActiveMap,
-  jobId: number,
-  year: number,
-): {
+/** What one job earns under a Salary Profile. `bonus`/`totalComp` are formula figures
+ *  (projections grow them); `bonusOverride` is the asked year's set bonus, unapplied, else null. */
+export type Compensation = {
   salary: number;
   bonus: number;
   totalComp: number;
   terms: BonusTerms;
   bonusOverride: number | null;
-} {
+};
+
+/** One job's pay in `year` (the caller's household year): its entry, or $0 if absent. */
+export function resolveCompensation(
+  salaryProfileActiveMap: SalaryProfileActiveMap,
+  jobId: number,
+  year: number,
+): Compensation {
   const entry = salaryProfileActiveMap.get(jobId);
   if (!entry) {
     const terms: BonusTerms = {

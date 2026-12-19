@@ -2,7 +2,7 @@ import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import {
   contributionPay,
-  type resolveCompensation,
+  type Compensation,
 } from "@/lib/pure/household/compensation";
 import {
   computeAnnualEarnings,
@@ -30,7 +30,7 @@ export function checkPaychecks(
   person: { dateOfBirth: string },
   pricedYear: number,
   bonusTerms: Parameters<typeof contributionPay>[1],
-  comp: ReturnType<typeof resolveCompensation>,
+  comp: Compensation,
 ) {
   const paycheck = calculatePaycheck(paycheckInput);
   // The pay-stub check compares one real check — what payroll
