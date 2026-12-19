@@ -1,4 +1,5 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
@@ -11,20 +12,18 @@ import {
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
 
-function upcomingExpensesNote(rows: PlannedTransaction[], months: number) {
-  const occurrences = upcomingOccurrences(rows, new Date(), months);
+function useUpcomingExpensesNote(rows: PlannedTransaction[], months: number) {
+  const occurrences = upcomingOccurrences(rows, useToday(), months);
   const planned = sumBy(plannedWithdrawals(occurrences), (o) => -o.tx.amount);
-  if (planned > 0) {
-    return (
-      <div>
-        <div className="text-muted text-xs tabular-nums">
-          {formatCurrency(planned)} planned
-        </div>
-        <div className="text-caption text-muted">in upcoming expenses</div>
+  if (planned <= 0) return null;
+  return (
+    <div>
+      <div className="text-muted text-xs tabular-nums">
+        {formatCurrency(planned)} planned
       </div>
-    );
-  }
-  return null;
+      <div className="text-caption text-muted">in upcoming expenses</div>
+    </div>
+  );
 }
 
 export function FundMonthlySaving({
@@ -277,7 +276,7 @@ export function FundBalanceHeadline({
         </div>
 
         <div className="text-right">
-          {upcomingExpensesNote(transactions, projection.balances.length)}
+          {useUpcomingExpensesNote(transactions, projection.balances.length)}
         </div>
       </div>
     </>

@@ -30,8 +30,8 @@ import {
   type PoolGrowthEarner,
 } from "@/lib/pure/savings/savings-projection";
 import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
-import { TARGET_MODE_VALUES } from "@/lib/config/enum-values";
-import type { TargetMode } from "@/lib/config/enum-values";
+import { TARGET_MODE_VALUES, type TargetMode } from "@/lib/config/enum-values";
+import { useToday } from "@/lib/hooks/use-today";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { renderPoolGrowthLine } from "./pool-growth-line";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
@@ -86,6 +86,7 @@ const SavingsTrajectoryChart = dynamic(
 );
 
 export function SavingsContent() {
+  const now = useToday();
   const user = useUser();
   const canEdit = hasPermission(user, "savings");
   const utils = trpc.useUtils();
@@ -282,7 +283,6 @@ export function SavingsContent() {
 
   // ── Projection months ──
   const projectionMonths = projectionYears * 12;
-  const now = new Date();
   const monthDates: Date[] = [];
   for (let i = 0; i < projectionMonths; i++) {
     monthDates.push(new Date(now.getFullYear(), now.getMonth() + i, 1));

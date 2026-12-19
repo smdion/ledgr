@@ -1,8 +1,7 @@
 "use client";
 
-/** New portfolio snapshot editor — prefills rows from the latest snapshot,
- *  lets the user adjust each account balance (grouped by performance account),
- *  and submits via the portfolioSnapshots.create mutation. */
+/** New portfolio snapshot editor: prefills each account's balance from the latest snapshot
+ *  (grouped by performance account) and saves through portfolioSnapshots.create. */
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
@@ -13,6 +12,7 @@ import {
   personDisplayName,
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
@@ -164,7 +164,7 @@ export function NewSnapshotForm({
     Map<number, NonNullable<typeof suggestions>["accounts"][number]>
   >(new Map());
 
-  const today = calendarDateOf(new Date());
+  const today = calendarDateOf(useToday());
   const [snapshotDate, setSnapshotDate] = useState<string>(today);
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<AccountRow[] | null>(null);

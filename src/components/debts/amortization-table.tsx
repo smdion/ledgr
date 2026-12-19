@@ -2,7 +2,8 @@
 
 import { useRef, useEffect } from "react";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-import { parseLocalDateOnly } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 import type { AmortEntry } from "./types";
 
 export function AmortizationTable({ schedule }: { schedule: AmortEntry[] }) {
@@ -10,10 +11,8 @@ export function AmortizationTable({ schedule }: { schedule: AmortEntry[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Find the row closest to today
-  const now = new Date();
-  const todayIndex = schedule.findIndex(
-    (entry) => parseLocalDateOnly(entry.date) >= now,
-  );
+  const today = calendarDateOf(useToday());
+  const todayIndex = schedule.findIndex((e) => e.date.slice(0, 10) >= today);
 
   useEffect(() => {
     // Use requestAnimationFrame to ensure the DOM is fully painted before scrolling

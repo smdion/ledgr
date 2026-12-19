@@ -15,8 +15,10 @@ import { PlanPaceLine } from "./plan-pace-line";
 import { todayFigures } from "@/components/net-worth/today-figures";
 import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 
 function NetWorthCardImpl() {
+  const today = useToday();
   const targeting = useYearEndTargetingInput();
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
@@ -94,9 +96,7 @@ function NetWorthCardImpl() {
         <PlanPaceLine
           actual={data.portfolioTotal + (sinceSnapshot?.estimate?.change ?? 0)}
           day={
-            sinceSnapshot?.estimate
-              ? calendarDateOf(new Date())
-              : data.snapshotDate
+            sinceSnapshot?.estimate ? calendarDateOf(today) : data.snapshotDate
           }
           lastFinalized={data.lastFinalized ?? null}
         />

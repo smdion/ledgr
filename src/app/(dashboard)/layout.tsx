@@ -7,9 +7,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DashboardLayout as DashboardLayoutClient } from "@/components/layout/dashboard-layout";
 import { DashboardShell } from "./dashboard-shell";
+import { HouseholdZoneProvider } from "@/lib/context/household-day";
 import { UserProvider } from "@/lib/context/user-context";
 import { PrivacyProvider } from "@/lib/context/privacy-context";
 import { PRIVACY_COOKIE } from "@/lib/utils/privacy-mode";
+import { serverTimeZone } from "@/lib/utils/time-zone";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { getDemoProfile } from "@/lib/demo";
 import { databaseStatus } from "@/server/data/database-status";
@@ -118,15 +120,17 @@ export default async function DashboardLayout({
             permissions: user.permissions,
           }}
         >
-          <HydrationBoundary state={shellState}>
-            {/* Not the whole session user: it carries an admin's Authentik groups. */}
-            <DashboardLayoutClient
-              user={{ name: user.name, role: user.role }}
-              isDemoOnly={isDemoOnly}
-            >
-              <DashboardShell chat={!isDemoOnly}>{children}</DashboardShell>
-            </DashboardLayoutClient>
-          </HydrationBoundary>
+          <HouseholdZoneProvider timeZone={serverTimeZone()}>
+            <HydrationBoundary state={shellState}>
+              {/* Not the whole session user: it carries an admin's Authentik groups. */}
+              <DashboardLayoutClient
+                user={{ name: user.name, role: user.role }}
+                isDemoOnly={isDemoOnly}
+              >
+                <DashboardShell chat={!isDemoOnly}>{children}</DashboardShell>
+              </DashboardLayoutClient>
+            </HydrationBoundary>
+          </HouseholdZoneProvider>
         </UserProvider>
       </PrivacyProvider>
     </>

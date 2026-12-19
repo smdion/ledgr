@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { useToday } from "@/lib/hooks/use-today";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
 import { FieldRow } from "@/components/ui/field-row";
@@ -122,7 +123,8 @@ function ExtraPaycheckJobPanel({
   // Base net pay: the stored base, else today's net pay; null when neither exists.
   const baseNetPayDisplay = routing?.baseNetPayPerCheck ?? netPayPerCheck;
   const hasLivePay = netPayPerCheck !== null && netPayPerCheck > 0;
-  const baseYearDisplay = routing?.baseYear ?? new Date().getFullYear();
+  const thisYear = useToday().getFullYear();
+  const baseYearDisplay = routing?.baseYear ?? thisYear;
 
   // Rules with no stored base: saveGrowth stores today's net pay as the materializer's base.
   const autoUpgradeFiredRef = useRef(false);
@@ -143,14 +145,11 @@ function ExtraPaycheckJobPanel({
 
   // Number of future years visible in the projection (for growth editor rows).
   const projectionYears = useMemo(() => {
-    const currentYear = new Date().getFullYear();
-    let maxYear = currentYear;
-    for (const mk of projectionMonthKeys) {
-      const y = parseInt(mk.slice(0, 4));
-      if (y > maxYear) maxYear = y;
-    }
-    return maxYear - currentYear;
-  }, [projectionMonthKeys]);
+    let maxYear = thisYear;
+    for (const mk of projectionMonthKeys)
+      maxYear = Math.max(maxYear, parseInt(mk.slice(0, 4)));
+    return maxYear - thisYear;
+  }, [projectionMonthKeys, thisYear]);
 
   // Valid extra-paycheck months for the override selector
   const extraPaycheckMonthOptions = useMemo(() => {

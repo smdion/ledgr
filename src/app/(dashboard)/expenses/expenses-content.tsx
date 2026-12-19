@@ -5,6 +5,7 @@
 import { useState, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { SkeletonChart } from "@/components/ui/skeleton";
+import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
@@ -17,8 +18,7 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { MerchantSearch } from "@/components/expenses/merchant-search";
-// From config, never @/lib/budget-api: the barrel and the YNAB client are
-// server-only (DB, node:crypto) and once shipped ~430 KB to this page.
+// From config, never @/lib/budget-api: that barrel is server-only (DB, node:crypto).
 import { YNAB_EXPENSE_EXCLUDED_GROUPS } from "@/lib/config/ynab";
 import {
   EXPENSE_PIE_COLORS,
@@ -72,7 +72,7 @@ function formatSafePercent(value: number, total: number): string {
 // ── Component ──
 
 export function ExpensesContent() {
-  const now = new Date();
+  const now = useToday();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
 

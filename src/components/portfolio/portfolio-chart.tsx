@@ -29,6 +29,7 @@ import {
   chartLinePalette,
   FUND_COLORS,
 } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
 import { useTheme } from "@/lib/hooks/use-theme";
 import { safeDivide } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -69,13 +70,13 @@ type LivePoint = { date: string; change: number; accounts: number };
 
 const shortLabel = (date: string) => formatDate(date, "dayShortYear");
 
-function getTimeFrameCutoff(tf: TimeFrame): string | null {
+function getTimeFrameCutoff(tf: TimeFrame, today: Date): string | null {
   if (tf === "All") return null;
   if (tf === "YTD") {
-    return `${new Date().getFullYear()}-01-01`;
+    return `${today.getFullYear()}-01-01`;
   }
   const months = { "3M": 3, "6M": 6, "1Y": 12, "3Y": 36 }[tf];
-  const cutoff = new Date();
+  const cutoff = new Date(today);
   cutoff.setMonth(cutoff.getMonth() - months);
   // Local day — compared against `s.date` (a date-only value); a UTC render
   // would move the cutoff a day every evening in a US timezone.
@@ -100,10 +101,10 @@ export function PortfolioChart({
   const [hoverValue, setHoverValue] = useState<number | null>(null);
   const hoverRef = useRef<number | null>(null);
 
+  const cutoffStr = getTimeFrameCutoff(timeFrame, useToday());
   const chartData = useMemo(() => {
     if (snapshots.length === 0) return [];
 
-    const cutoffStr = getTimeFrameCutoff(timeFrame);
     let filtered = snapshots;
     if (cutoffStr !== null) {
       filtered = snapshots.filter((s) => s.date >= cutoffStr);
@@ -122,16 +123,15 @@ export function PortfolioChart({
         changePercent,
       } satisfies ChartPoint;
     });
-  }, [snapshots, timeFrame]);
+  }, [snapshots, cutoffStr]);
 
   const stacked = useMemo(() => {
-    const cutoffStr = getTimeFrameCutoff(timeFrame);
     return stackedSeries(
       snapshots
         .filter((s) => cutoffStr === null || s.date >= cutoffStr)
         .map((s) => ({ date: s.date, byAccount: s.byAccount ?? [] })),
     );
-  }, [snapshots, timeFrame]);
+  }, [snapshots, cutoffStr]);
 
   if (chartData.length === 0) {
     return (

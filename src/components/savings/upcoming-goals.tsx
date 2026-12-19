@@ -3,6 +3,7 @@
 import React from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
 import { GoalProjection, PlannedTxForm } from "./types";
 import {
   plannedWithdrawals,
@@ -46,7 +47,7 @@ export function UpcomingGoals({
   onUpdateTx?: (id: number, form: PlannedTxForm) => Promise<void> | void;
   updateTxPending?: boolean;
 }) {
-  const now = new Date();
+  const now = useToday();
   const withdrawals = plannedWithdrawals(
     upcomingOccurrences(plannedTransactions, now, monthDates.length),
   );

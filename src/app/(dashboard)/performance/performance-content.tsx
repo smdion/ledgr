@@ -1,12 +1,12 @@
 "use client";
 
-/** Performance page client content: time-weighted returns across accounts and
- *  periods. performance/page.tsx prefetches its queries. */
+/** Performance page content; performance/page.tsx prefetches its queries. */
 
 import React, { useState } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
+import { useToday } from "@/lib/hooks/use-today";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
@@ -67,6 +67,7 @@ import { isRetirementMoney } from "@/lib/config/account-types";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 export function PerformanceContent() {
+  const nowYear = useToday().getFullYear();
   const user = useUser();
   const canEdit = hasPermission(user, "performance");
   const performance = trpc.performance.computeSummary.useQuery();
@@ -246,7 +247,6 @@ export function PerformanceContent() {
     );
   };
 
-  const nowYear = new Date().getFullYear();
   const accountYears = (accountRows as Array<{ year: number }>).map(
     (r) => r.year,
   );

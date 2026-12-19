@@ -856,7 +856,7 @@ export const ratchetConfig = [
   },
   {
     // The request scope's own clock is server/trpc.ts, write stamps read
-    // lib/utils/clock.ts, and client hooks read the browser's today.
+    // lib/utils/clock.ts, and useToday reads the browser's clock for the pages.
     files: ["src/server/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}"],
     ignores: [
       "src/server/trpc.ts",

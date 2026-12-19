@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { monthKey } from "@/lib/utils/date-keys";
+import { useToday } from "@/lib/hooks/use-today";
 
 interface OverrideRange {
   startMonth: string;
@@ -212,9 +213,8 @@ export function FundOverridesSummary({
   const goalOverrides = overrides.filter((o) => o.goalId === goalId);
   const ranges = collapseOverrides(goalOverrides);
 
-  const thisMonth = new Date();
-  thisMonth.setDate(1);
-  thisMonth.setHours(0, 0, 0, 0);
+  const today = useToday();
+  const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const { currentRanges, pastRanges } = splitRangesByMonth(ranges, thisMonth);
 
   if (ranges.length === 0 && canEdit === false) return null;
@@ -258,7 +258,7 @@ export function FundOverridesSummary({
           <button
             onClick={() => {
               // Open the month editor modal for the next upcoming month
-              onEditMonth(new Date());
+              onEditMonth(today);
             }}
             className="text-caption text-blue-600 hover:text-blue-700"
           >

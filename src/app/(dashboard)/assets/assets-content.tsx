@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Button } from "@/components/ui/button";
+import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -43,6 +44,7 @@ function ExternalLink({ href, label }: { href: string; label: string }) {
 }
 
 export function AssetsContent() {
+  const currentYear = useToday().getFullYear();
   const targeting = useYearEndTargetingInput();
   const summary = trpc.assets.computeSummary.useQuery(targeting);
   const { data } = summary;
@@ -101,8 +103,6 @@ export function AssetsContent() {
   }
 
   const { current } = data;
-  const currentYear = new Date().getFullYear();
-  const hasHouse = current.hasHouse;
   const apiLabel =
     current.activeBudgetApi !== "none" ? current.activeBudgetApi : "";
 
@@ -141,7 +141,7 @@ export function AssetsContent() {
             }
           />
         </Card>
-        {hasHouse ? (
+        {current.hasHouse ? (
           <Card
             title={
               <>
@@ -219,7 +219,7 @@ export function AssetsContent() {
           </div>
 
           {/* Property section — only if house exists */}
-          {hasHouse && (
+          {current.hasHouse && (
             <div>
               <h4 className="text-faint mb-1 text-xs font-semibold tracking-wide uppercase">
                 Property

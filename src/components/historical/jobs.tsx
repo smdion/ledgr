@@ -9,6 +9,7 @@ import {
 } from "@/components/settings/data-table";
 import { formatDate } from "@/lib/utils/format";
 import { PERSON_COLORS } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
 
 type Job = {
   id: number;
@@ -20,16 +21,18 @@ type Job = {
   isSpeculative: boolean;
 };
 
-function duration(start: string, end: string | null): string {
-  const s = new Date(start + "T00:00:00");
-  const e = end ? new Date(end + "T00:00:00") : new Date();
+/** How long a job lasted, or has lasted as of the household's day. */
+function JobDuration({ job }: { job: Job }) {
+  const today = useToday();
+  const s = new Date(job.startDate + "T00:00:00");
+  const e = job.endDate ? new Date(job.endDate + "T00:00:00") : today;
   const months =
     (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
   const years = Math.floor(months / 12);
   const mos = months % 12;
-  if (years === 0) return `${mos}mo`;
-  if (mos === 0) return `${years}yr`;
-  return `${years}yr ${mos}mo`;
+  if (years === 0) return <span>{`${mos}mo`}</span>;
+  if (mos === 0) return <span>{`${years}yr`}</span>;
+  return <span>{`${years}yr ${mos}mo`}</span>;
 }
 
 /**
@@ -146,7 +149,7 @@ export function JobsSettings() {
                                 : formatDate(job.endDate!, "short")}
                             </span>
                             <span className="text-faint">·</span>
-                            <span>{duration(job.startDate, job.endDate)}</span>
+                            <JobDuration job={job} />
                           </div>
                         </div>
                       </div>

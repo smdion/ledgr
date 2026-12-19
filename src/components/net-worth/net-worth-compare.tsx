@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { useToday } from "@/lib/hooks/use-today";
 import {
   COMPARISON_BASIS_NOTES,
   COMPARISON_HELP,
@@ -35,8 +36,8 @@ function toDateStr(d: Date): string {
 }
 
 /** The day a preset compares today with. */
-function getPresetFrom(preset: PresetKey): string {
-  const d = new Date();
+function getPresetFrom(preset: PresetKey, today: Date): string {
+  const d = new Date(today);
   switch (preset) {
     case "3m":
       d.setMonth(d.getMonth() - 3);
@@ -64,7 +65,8 @@ export function NetWorthCompare({
   availableYears?: number[];
   useMarketValue?: boolean;
 }) {
-  const currentYear = new Date().getFullYear();
+  const today = useToday();
+  const currentYear = today.getFullYear();
   const years = useMemo(() => {
     if (availableYears && availableYears.length > 0)
       return [...availableYears].sort((a, b) => a - b);
@@ -75,7 +77,7 @@ export function NetWorthCompare({
   }, [availableYears, currentYear]);
 
   const [activePreset, setActivePreset] = useState<PresetKey>("1y");
-  const presetFrom = useMemo(() => getPresetFrom(activePreset), [activePreset]);
+  const presetFrom = getPresetFrom(activePreset, today);
   const [customFrom, setCustomFrom] = useState(presetFrom);
   const [customTo, setCustomTo] = useState<string | null>(null);
   const [yoyFrom, setYoyFrom] = useState(
@@ -83,7 +85,6 @@ export function NetWorthCompare({
   );
   const [yoyTo, setYoyTo] = useState(years[years.length - 1]!);
 
-  const browserToday = toDateStr(new Date());
   const dateFrom =
     activePreset === "yoy"
       ? `${yoyFrom}-12-31`
@@ -95,7 +96,7 @@ export function NetWorthCompare({
   if (activePreset === "custom") chosenTo = customTo;
   else if (activePreset === "yoy" && yoyTo !== currentYear)
     chosenTo = `${yoyTo}-12-31`;
-  const dateTo = chosenTo ?? browserToday;
+  const dateTo = chosenTo ?? toDateStr(today);
 
   const { data, ...comparison } = trpc.netWorth.computeComparison.useQuery(
     { dateFrom, dateTo: chosenTo ?? undefined, useMarketValue },

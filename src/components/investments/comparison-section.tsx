@@ -28,6 +28,7 @@ import {
   yAxisProps,
 } from "@/components/charts/chart-defaults";
 import { CHART_COLORS } from "@/lib/utils/colors";
+import { useToday } from "@/lib/hooks/use-today";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { comparisonSummary } from "./comparison-section.summary";
 import { DEFAULT_BENCHMARK_KEY } from "@/lib/config/benchmarks";
@@ -119,6 +120,7 @@ function RangeCell({
 }
 
 export function ComparisonSection() {
+  const thisYear = useToday().getFullYear();
   const [fromYear, setFromYear] = useState<number | undefined>(undefined);
   const { data, isLoading } = trpc.investments.computeComparison.useQuery({
     fromYear,
@@ -153,7 +155,6 @@ export function ComparisonSection() {
     );
   }
 
-  const thisYear = new Date().getFullYear();
   const starts = [
     ...(data.defaultFromYear !== null
       ? [{ label: `Since ${data.defaultFromYear}`, year: data.defaultFromYear }]

@@ -5,8 +5,14 @@
  * best/worst month, streak, ATH, all-time growth.
  */
 import { describe, it, expect } from "vitest";
-import { derivePortfolioQuickLookStats } from "@/components/portfolio/portfolio-quick-look-stats";
+import * as quickLook from "@/components/portfolio/portfolio-quick-look-stats";
 import type { PortfolioSnapshot } from "@/components/portfolio/portfolio-quick-look-stats";
+
+/** The stats as of `today`; the cases that don't read it leave it at the test clock's. */
+const derivePortfolioQuickLookStats = (
+  snapshots: PortfolioSnapshot[],
+  today: Date = new Date(),
+) => quickLook.derivePortfolioQuickLookStats(snapshots, today);
 
 // ---------------------------------------------------------------------------
 // Fixtures

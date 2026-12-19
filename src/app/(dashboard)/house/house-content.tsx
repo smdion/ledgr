@@ -21,6 +21,7 @@ import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { LoanTermCells } from "@/components/debts/loan-term-cells";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
+import { useToday } from "@/lib/hooks/use-today";
 
 export function HouseContent() {
   const targeting = useYearEndTargetingInput();
@@ -33,9 +34,9 @@ export function HouseContent() {
   const taxes = trpc.assets.listPropertyTaxes.useQuery();
   const utils = trpc.useUtils();
 
-  // Home improvement form state
+  const thisYear = String(useToday().getFullYear());
   const [addingHI, setAddingHI] = useState(false);
-  const [newHIYear, setNewHIYear] = useState(String(new Date().getFullYear()));
+  const [newHIYear, setNewHIYear] = useState(thisYear);
   const [newHIDesc, setNewHIDesc] = useState("");
   const [newHICost, setNewHICost] = useState("");
   const [editingHI, setEditingHI] = useState<number | null>(null);
@@ -43,7 +44,7 @@ export function HouseContent() {
 
   // Property tax form state
   const [addingTax, setAddingTax] = useState(false);
-  const [taxYear, setTaxYear] = useState(String(new Date().getFullYear()));
+  const [taxYear, setTaxYear] = useState(thisYear);
   const [taxAssessed, setTaxAssessed] = useState("");
   const [taxAmount, setTaxAmount] = useState("");
   const [taxNote, setTaxNote] = useState("");
@@ -114,7 +115,6 @@ export function HouseContent() {
   const hiYears = Array.from(hiByYear.keys()).sort((a, b) => b - a);
   const hiTotal = homeImprovements.reduce((s, hi) => s + hi.cost, 0);
 
-  // Get the loan ID for property tax upsert
   const loanId = activeLoan?.id;
 
   // Use the server-side hasHouse flag (accounts for mortgage loans + improvements)
