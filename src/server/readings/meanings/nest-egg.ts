@@ -2,7 +2,7 @@
 import type { Meaning } from "@/server/tools/figures";
 
 const NEST_EGG =
-  "Retirement money at the retirement age; once already retired, today's balance, which the Retirement page names Current Portfolio. The Dashboard's Retirement card shows the same figure.";
+  "Retirement money at the retirement age; once already retired, this year's closing balance, which the Retirement page names Portfolio at Year End. The Dashboard's Retirement card shows the same figure.";
 const END =
   "The balance in retirement accounts in the plan's last projected year, as the Retirement page counts it.";
 const FIXED_TODAY =

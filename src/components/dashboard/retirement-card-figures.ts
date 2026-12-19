@@ -63,7 +63,7 @@ export function retirementCardFigures(
   const retLimits = sumBy(Object.values(irsGroupLimits), (v) => v);
   const yearsToRet = Math.max(0, retirementAge - currentAge);
   const sustainableWithdrawal = yearOneWithdrawal(retirementResult)?.today;
-  // Already retired: the figure is today's, so the label says today's age.
+  // Already retired: the figure is this year's close, so the label says this year.
   const nestEggAge = Math.max(retirementAge, currentAge);
   // The nest egg reading's, in today's dollars; with no row at that age, today's portfolio.
   const atRetirement = nestEgg?.atRetirement;

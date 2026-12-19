@@ -168,7 +168,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             isPersonFiltered
               ? `${personFilterName}'s Nest Egg`
               : alreadyRetired
-                ? "Current Portfolio"
+                ? "Portfolio at Year End"
                 : "Nest Egg at Retirement"
           }
         >
@@ -243,7 +243,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           isPersonFiltered
             ? `${personFilterName}'s Nest Egg`
             : alreadyRetired
-              ? "Current Portfolio"
+              ? "Portfolio at Year End"
               : "Nest Egg at Retirement"
         }
       >
@@ -254,9 +254,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           className="text-caption text-faint mt-1"
           title={retYear && state.yearText(retYear.year)}
         >
-          {alreadyRetired
-            ? `${result.projectionByYear[0]?.year} (today's $)`
-            : `In ${yearOfAge(engineSettings.retirementAge)}`}
+          {`In ${yearOfAge(alreadyRetired ? currentAge : engineSettings.retirementAge)}`}
         </div>
       </KpiCard>
 

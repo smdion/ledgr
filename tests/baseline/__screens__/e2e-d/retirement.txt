@@ -13,7 +13,7 @@ through 2073
 Lifetime Stability?
 100%
 vs budget
-Current Portfolio
+Portfolio at Year End
 $2,441,042.46
 Range $2,413,784.75 – $2,493,270.83
 Fixed-return plan: $2,290,416.67

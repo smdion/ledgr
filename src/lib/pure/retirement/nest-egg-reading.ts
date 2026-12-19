@@ -1,4 +1,4 @@
-/** The nest egg reading: retirement money at the retirement age (today's once retired) and at the
+/** The nest egg reading: retirement money at the retirement age (now, once retired) and at the
  *  plan's end, as the Retirement hero and Dashboard show them: the Simulation's band at that age
  *  beside the fixed-return figure, in today's and nominal dollars. */
 import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
@@ -130,7 +130,7 @@ export function nestEggReadingOf(baseline: NestEggBaseline, peek: NestEggPeek) {
     today: simulationDollars(run, "real").percentileBands,
     nominal: run.percentileBands,
   };
-  // Already retired: today's money, at today's age.
+  // Already retired: this year's close, at today's age.
   const targetAge = Math.max(settings.retirementAge, first.age);
   const atAge = fixedNestEggAtRetirement(rows, settings.retirementAge, deflate);
   const retirement = pointAt(

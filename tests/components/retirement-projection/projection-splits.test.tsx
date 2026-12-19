@@ -337,6 +337,29 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText(/Lasts/)).toBeInTheDocument();
   });
 
+  it("names a retired household's balance for the year end, never as today's $ in either dollar view", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    verdict();
+    const state = baseMockState({ result: minResult });
+    for (const dollarMode of ["real", "nominal"]) {
+      const { unmount } = render(
+        <ProjectionHeroKpis
+          state={{
+            ...state,
+            dollarMode,
+            engineSettings: { ...state.engineSettings, retirementAge: 30 },
+            yearOfAge: (age: number) => 1990 + age,
+          }}
+        />,
+      );
+      expect(screen.getByText("Portfolio at Year End")).toBeInTheDocument();
+      expect(screen.getByText("In 2026")).toBeInTheDocument();
+      expect(screen.queryByText(/today's \$/)).toBeNull();
+      unmount();
+    }
+  });
+
   it("words Funding Duration from the reading's Projection half", async () => {
     const { ProjectionHeroKpis } =
       await import("@/components/retirement-projection/projection-hero-kpis");
