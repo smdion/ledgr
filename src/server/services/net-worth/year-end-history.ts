@@ -27,7 +27,10 @@ import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-asset
 import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
 import { fiFigures, type FiFigures } from "@/lib/pure/net-worth/fi-basis";
-import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import {
+  computeMortgageBalance,
+  leftOutMortgageNotes,
+} from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   checksPaidYtd,
@@ -61,8 +64,8 @@ import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import { activeProfileIdFrom } from "@/server/data/active-profile";
 
 type YearEndHistoryTargeting = BudgetTargeting;
-type YearEndBuild = { rows: YearEndRow[]; fi: FiFigures };
-
+/** `notes`: each loan the calculated mortgage balances leave out. */
+type YearEndBuild = { rows: YearEndRow[]; fi: FiFigures; notes: string[] };
 // One page load's calls share a build: kept 5 s, dropped by any write.
 const yearEndBuilds = sharedBuilds<YearEndBuild>(5_000);
 
@@ -274,9 +277,7 @@ async function computeYearEndHistory(
     const perfStamp = findStoredStamp(settings, "performance_last_updated");
     const { cash } = await getEffectiveCash(db, settings);
     const otherAssets = await getEffectiveOtherAssets(db, settings, asOfDate);
-    // Typed figure + debts list + mapped credit cards, for the current row only;
-    // a finalized past year reads otherLiabilities from its stored
-    // net_worth_annual row (below), written by finalizeYear the same way.
+    // Typed figure, debts list and mapped cards; a finalized year stores its own.
     const otherLiabilities = (
       await getEffectiveOtherLiabilities(db, { asOf: asOfDate })
     ).total;
@@ -353,9 +354,7 @@ async function computeYearEndHistory(
 
     history.push({
       year: currentYear,
-      // Local calendar day — `.toISOString()` would render this in UTC and
-      // store tomorrow's date (and the wrong YEAR at a Dec-31 boundary) for
-      // the "current" year-end row any evening in a US timezone.
+      // The local calendar day: UTC's can be tomorrow, and on Dec 31 next year.
       yearEndDate: calendarDateOf(asOfDate),
       isCurrent: true,
       netWorth,
@@ -470,5 +469,6 @@ async function computeYearEndHistory(
 
   yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
   applyRecordedFiTargets(history, nwRows, asOfDate.getFullYear());
-  return { rows: history, fi: fiFigures(fiBasis) };
+  const notes = leftOutMortgageNotes(mortgageLoans);
+  return { rows: history, fi: fiFigures(fiBasis), notes };
 }

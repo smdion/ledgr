@@ -6,7 +6,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { WarningLines } from "@/components/ui/warning-lines";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
@@ -291,11 +291,7 @@ export function NetWorthContent() {
         </>
       )}
 
-      {data.warnings.length > 0 && (
-        <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={data.warnings} />
-        </div>
-      )}
+      <WarningBox warnings={data.warnings} className="mt-4" />
     </div>
   );
 }

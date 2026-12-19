@@ -4,8 +4,13 @@
  * open checks are listed before locking, and an edited figure reaches
  * onConfirm, the input the page sends to performance.finalizeYear.
  */
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+
+vi.mock("@/lib/trpc", async () => ({
+  trpc: (await import("./trpc-mock")).trpc,
+}));
+import { resetTrpcMock, setQuery, setQueryState } from "./trpc-mock";
 import {
   finalizableRows,
   FinalizeYearModal,
@@ -127,6 +132,49 @@ describe("FinalizeYearModal", () => {
       UNCOUNTED_ROW_HELP,
     );
     expect(screen.getAllByText(UNCOUNTED_ROW_LABEL)).toHaveLength(1);
+  });
+
+  describe("a loan the year's net worth leaves out", () => {
+    afterEach(() => resetTrpcMock());
+    const show = () =>
+      render(
+        <FinalizeYearModal
+          year={2026}
+          rows={rows}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+          isPending={false}
+        />,
+      );
+
+    it("is named before the year is locked in", () => {
+      setQuery("netWorth.listHistory", { notes: ["Old loan is inactive"] });
+      show();
+      expect(screen.getByText("Old loan is inactive")).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Finalize 2026 anyway" }),
+      ).toBeEnabled();
+    });
+
+    it("holds the button until the check is done, and says when it failed", () => {
+      setQueryState("netWorth.listHistory", { isLoading: true });
+      const { unmount } = show();
+      expect(
+        screen.getByRole("button", { name: "Finalize 2026" }),
+      ).toBeDisabled();
+      unmount();
+      setQueryState("netWorth.listHistory", {
+        isLoading: false,
+        isError: true,
+      });
+      show();
+      expect(
+        screen.getByText("Couldn't check for loans that net worth leaves out."),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Finalize 2026" }),
+      ).toBeEnabled();
+    });
   });
 
   it.each(["abc", "12,x", ""])(

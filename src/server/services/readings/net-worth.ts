@@ -11,7 +11,7 @@ import type { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.
 import { calendarYear } from "@/lib/utils/date";
 import { getAllPeople } from "@/server/data/people";
 import type { RequestScope } from "@/server/data/request-scope";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 
 type Ctx = { db: Db; scope: RequestScope };
 
@@ -21,11 +21,8 @@ export async function netWorthHistory(
   ctx: Ctx,
   input: z.infer<typeof zYearEndTargeting>,
 ) {
-  const [yearEndHistory, people] = await Promise.all([
-    buildYearEndHistory(ctx.db, ctx.scope.asOf, {
-      budgetProfileId: input?.budgetProfileId,
-      budgetColumn: input?.budgetColumn,
-    }),
+  const [yearEnd, people] = await Promise.all([
+    buildYearEnd(ctx.db, ctx.scope.asOf, input),
     getAllPeople(ctx.db),
   ]);
 
@@ -35,7 +32,7 @@ export async function netWorthHistory(
     : null;
 
   // Totals from the shared year-end rows, which carry the cost-basis figures
-  const history = yearEndHistory.map((row) => {
+  const history = yearEnd.rows.map((row) => {
     const totalLiabilities = row.mortgageBalance + row.otherLiabilities;
     const totalAssets =
       row.portfolioTotal + row.cash + row.houseValue + row.otherAssets;
@@ -66,7 +63,12 @@ export async function netWorthHistory(
     };
   });
 
-  return { years: withNetWorthChanges(history), primaryBirthYear };
+  return {
+    years: withNetWorthChanges(history),
+    primaryBirthYear,
+    /** Each loan the calculated mortgage balances leave out. */
+    notes: yearEnd.notes,
+  };
 }
 
 /** The reading: the history, and the year whose every part the chat is sent (the one asked
@@ -75,7 +77,7 @@ export async function netWorthHistoryReading(
   ctx: Ctx,
   input: { year?: number } | undefined,
 ) {
-  const { years } = await netWorthHistory(ctx, undefined);
+  const { years, notes } = await netWorthHistory(ctx, undefined);
   const latest = years.reduce<number | null>(
     (best, y) => (best === null || y.year > best ? y.year : best),
     null,
@@ -83,6 +85,7 @@ export async function netWorthHistoryReading(
   const asked = input?.year ?? latest;
   return {
     years,
+    notes,
     askedYear: asked,
     detailYear: years.some((y) => y.year === asked) ? asked : null,
   };

@@ -12,6 +12,8 @@ import {
 } from "@/lib/config/display-labels";
 import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
 import { UncountedNote } from "./uncounted-note";
+import { trpc } from "@/lib/trpc";
+import { WarningBox } from "@/components/ui/warning-lines";
 
 /** The rows finalizing takes: the year's account-type categories. */
 export function finalizableRows(
@@ -84,6 +86,18 @@ function NotNumbersNote({ figures }: { figures: string[] }) {
   );
 }
 
+/** Names each loan the year's net worth leaves out, before it is locked. */
+function LeftOutLoans({
+  history,
+}: {
+  history: { data?: { notes: string[] }; isError: boolean };
+}) {
+  const warnings = history.isError
+    ? ["Couldn't check for loans that net worth leaves out."]
+    : history.data?.notes;
+  return <WarningBox warnings={warnings} className="mx-6 mt-4" />;
+}
+
 /** A category's figure, opened for editing on click. Text that isn't a number
  *  shows as typed, never as $0. */
 function FigureButton({
@@ -126,6 +140,8 @@ export function FinalizeYearModal({
   isPending,
 }: FinalizeYearModalProps) {
   const toLookAt = figuresToLookAt(accounts);
+  const history = trpc.netWorth.listHistory.useQuery();
+  const anyway = toLookAt.length || history.data?.notes.length ? " anyway" : "";
   const [values, setValues] = useState<
     Record<string, Record<FieldKey, string>>
   >(() => {
@@ -192,6 +208,7 @@ export function FinalizeYearModal({
         </p>
       </div>
 
+      <LeftOutLoans history={history} />
       {toLookAt.length > 0 && (
         <div className="mx-6 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p className="font-semibold">
@@ -301,14 +318,10 @@ export function FinalizeYearModal({
         </ModalCancel>
         <button
           onClick={handleConfirm}
-          disabled={isPending || notNumbers.length > 0}
+          disabled={isPending || history.isLoading || notNumbers.length > 0}
           className="rounded-md bg-amber-600 px-4 py-2 text-sm text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
         >
-          {isPending
-            ? "Finalizing..."
-            : toLookAt.length > 0
-              ? `Finalize ${year} anyway`
-              : `Finalize ${year}`}
+          {isPending ? "Finalizing..." : `Finalize ${year}${anyway}`}
         </button>
       </div>
     </Modal>

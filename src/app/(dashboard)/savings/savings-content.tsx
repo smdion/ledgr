@@ -31,7 +31,7 @@ import {
 import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
 import { TARGET_MODE_VALUES } from "@/lib/config/enum-values";
 import type { TargetMode } from "@/lib/config/enum-values";
-import { WarningLines } from "@/components/ui/warning-lines";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { renderPoolGrowthLine } from "./pool-growth-line";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
 import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-rules-editor";
@@ -448,11 +448,7 @@ export function SavingsContent() {
       <PageHeader title="Savings" subtitle={pageSubtitle}></PageHeader>
 
       {/* Warnings */}
-      {savings.warnings.length > 0 && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={savings.warnings} />
-        </div>
-      )}
+      <WarningBox warnings={savings.warnings} />
 
       {/* ── At a Glance ── */}
       <CardBoundary title="Overview">

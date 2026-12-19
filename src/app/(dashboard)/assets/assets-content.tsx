@@ -1,7 +1,7 @@
 "use client";
 
 /** Client content for the Assets page — prefetched by page.tsx. */
-
+import { WarningBox } from "@/components/ui/warning-lines";
 import { useState } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -109,7 +109,7 @@ export function AssetsContent() {
   return (
     <div>
       <PageHeader title="Assets" />
-
+      <WarningBox warnings={data.warnings} className="mb-6" />
       {/* Summary cards — headline metrics only, no detail duplication */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card

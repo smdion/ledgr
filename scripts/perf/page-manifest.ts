@@ -324,6 +324,7 @@ export const PAGES: ManifestPage[] = [
       call("investments.listPerformanceSuggestions", ({ year }) => ({ year })),
       call("investments.listBasisSuggestions", ({ year }) => ({ year })),
     ],
+    notOnLoad: { "netWorth.listHistory": ON_DEMAND },
   },
   {
     route: "/historical",

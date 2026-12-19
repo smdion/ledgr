@@ -24,11 +24,10 @@ export function MortgageSettings() {
   const user = useUser();
   const admin = isAdmin(user);
   const utils = trpc.useUtils();
-  // A loan or extra payment feeds every mortgage figure (payoff summary,
-  // what-ifs) and Net Worth's mortgage balance, not just these lists.
+  // Every page that shows a mortgage balance reads a loan's change.
   const invalidateMortgage = () => {
-    utils.mortgage.invalidate();
-    utils.netWorth.invalidate();
+    const { mortgage, netWorth, historical, assets } = utils;
+    for (const r of [mortgage, netWorth, historical, assets]) r.invalidate();
   };
   const { data, isLoading } = trpc.mortgage.mortgageLoans.list.useQuery();
   const { data: extraPayments } =

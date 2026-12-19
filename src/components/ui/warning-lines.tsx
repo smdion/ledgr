@@ -12,11 +12,24 @@ export function keyedLines(
   });
 }
 
-/** One yellow line per warning. */
-export function WarningLines({ warnings }: { warnings: readonly string[] }) {
-  return keyedLines(warnings).map(({ key, text }) => (
-    <p key={key} className="text-sm text-yellow-800">
-      {maskAmountsInText(text)}
-    </p>
-  ));
+/** A yellow box with one line per warning; nothing with none. */
+export function WarningBox({
+  warnings = [],
+  className = "",
+}: {
+  warnings?: readonly string[];
+  className?: string;
+}) {
+  if (warnings.length === 0) return null;
+  return (
+    <div
+      className={`rounded-lg border border-yellow-200 bg-yellow-50 p-3 ${className}`}
+    >
+      {keyedLines(warnings).map(({ key, text }) => (
+        <p key={key} className="text-sm text-yellow-800">
+          {maskAmountsInText(text)}
+        </p>
+      ))}
+    </div>
+  );
 }

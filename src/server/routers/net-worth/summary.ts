@@ -4,10 +4,7 @@ import * as schema from "@/lib/db/schema";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import {
-  computeMortgageBalance,
-  leftOutMortgageNotes,
-} from "@/lib/pure/debts/mortgage-balance";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/other-assets";
@@ -138,11 +135,10 @@ export const summaryProcedures = {
         extraPayments,
         asOfDate,
       );
-      const warnings = leftOutMortgageNotes(mortgageLoans);
 
       // The rows' metrics, and today's FI figures from the same build
       const yearEnd = await buildYearEnd(ctx.db, asOfDate, input);
-      const { rows: yearEndHistory, fi } = yearEnd;
+      const { rows: yearEndHistory, fi, notes: warnings } = yearEnd;
       const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
       // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)

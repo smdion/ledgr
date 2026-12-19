@@ -28,7 +28,7 @@ export const historicalRouter = createTRPCRouter({
   computeSummary: protectedProcedure
     .input(zYearEndTargeting)
     .query(async ({ ctx, input }) => {
-      const [{ years, notes }, people, jobs, historicalSalaryRows] =
+      const [{ years, notes, warnings }, people, jobs, historicalSalaryRows] =
         await Promise.all([
           loadYearAssets(ctx.db, ctx.scope.asOf, input),
           getAllPeople(ctx.db),
@@ -127,7 +127,7 @@ export const historicalRouter = createTRPCRouter({
         };
       });
 
-      return { history, personIdByName, notes, payNotes };
+      return { history, personIdByName, notes, payNotes, warnings };
     }),
 
   /** Update editable fields on a net_worth_annual row (income/tax + otherLiabilities only). */

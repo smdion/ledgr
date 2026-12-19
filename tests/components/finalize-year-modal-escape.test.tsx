@@ -4,6 +4,10 @@
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+
+vi.mock("@/lib/trpc", async () => ({
+  trpc: (await import("./trpc-mock")).trpc,
+}));
 import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
 import type { AnnualRow } from "@/components/performance/types";
 

@@ -29,6 +29,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
 } from "@/lib/config/account-types";
 import Link from "next/link";
+import { WarningBox } from "@/components/ui/warning-lines";
 import {
   ColHeader,
   StickyLeftHeader,
@@ -98,9 +99,7 @@ export function HistoricalContent() {
   const upsertNoteMutation = trpc.historical.upsertNote.useMutation({
     onSuccess: invalidateAll,
   });
-  // Salary/bonus are direct per-person-per-year facts (historical_salaries)
-  // — a job has no salary/bonus of its own, so these are NOT net_worth_annual
-  // fields and need their own mutation (see historical.upsertSalary).
+  // Each person's salary and bonus for a year have their own table.
   const upsertSalaryMutation = trpc.historical.upsertSalary.useMutation({
     onSuccess: invalidateAll,
   });
@@ -174,6 +173,7 @@ export function HistoricalContent() {
         </Card>
       )}
 
+      <WarningBox warnings={data.warnings} className="mb-6" />
       {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card

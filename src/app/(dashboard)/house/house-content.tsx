@@ -1,7 +1,7 @@
 "use client";
 
 /** Displays home value, improvement history, and equity estimates with links to the liabilities page for mortgage context. */
-
+import { WarningBox } from "@/components/ui/warning-lines";
 import { loanFeedIsStale } from "@/lib/pure/sync/simplefin-feeds";
 import * as taxList from "@/lib/pure/net-worth/property-tax-list";
 import { useState } from "react";
@@ -152,7 +152,7 @@ export function HouseContent() {
         title="House"
         subtitle="Home value, mortgage summary, property taxes, and improvements"
       />
-
+      <WarningBox warnings={assetData?.warnings} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card
           title={

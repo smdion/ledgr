@@ -13,7 +13,7 @@ import {
   computeHomeImpCumulative,
 } from "@/lib/pure/net-worth/historical";
 import type { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
@@ -33,25 +33,25 @@ export async function loadYearAssets(
   asOf: Date,
   targeting: z.output<typeof zYearEndTargeting>,
 ) {
-  const [yearEndHistory, homeImprovements, otherAssets, noteRows] =
-    await Promise.all([
-      buildYearEndHistory(db, asOf, targeting),
-      getHomeImprovements(db),
-      db
-        .select()
-        .from(schema.otherAssetItems)
-        .orderBy(
-          asc(schema.otherAssetItems.year),
-          asc(schema.otherAssetItems.id),
-        ),
-      db.select().from(schema.historicalNotes),
-    ]);
+  const [yearEnd, homeImprovements, otherAssets, noteRows] = await Promise.all([
+    buildYearEnd(db, asOf, targeting),
+    getHomeImprovements(db),
+    db
+      .select()
+      .from(schema.otherAssetItems)
+      .orderBy(
+        asc(schema.otherAssetItems.year),
+        asc(schema.otherAssetItems.id),
+      ),
+    db.select().from(schema.historicalNotes),
+  ]);
 
   const notes: Record<string, string> = {};
   for (const n of noteRows) notes[`${n.year}:${n.field}`] = n.note;
 
   return {
-    years: yearEndHistory.map((row) => ({
+    warnings: yearEnd.notes,
+    years: yearEnd.rows.map((row) => ({
       row,
       assets: resolveYearAssets(row, homeImprovements, otherAssets),
     })),
@@ -66,7 +66,7 @@ export async function computeAssetSummary(
   input: z.output<typeof zYearEndTargeting>,
 ) {
   const [
-    { years, homeImprovements, otherAssets, notes },
+    { years, homeImprovements, otherAssets, notes, warnings },
     apiConnections,
     mortgageLoans,
     mortgageExtras,
@@ -101,7 +101,6 @@ export async function computeAssetSummary(
     ctx.scope.asOf,
   );
 
-  // Determine sync status for house value and mortgage
   const houseValueSynced = activeLoan
     ? mortgageMappings.some(
         (m) => m.loanId === activeLoan.id && m.loanMapType === "propertyValue",
@@ -200,5 +199,6 @@ export async function computeAssetSummary(
       note: hi.note,
     })),
     notes,
+    warnings,
   };
 }

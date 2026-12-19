@@ -66,6 +66,8 @@ type Reading = {
     grossIncome: number;
     taxesPaid: number | null;
   }[];
+  /** Each loan the calculated mortgage balances leave out. */
+  notes: string[];
   askedYear: number | null;
   detailYear: number | null;
 };
@@ -178,6 +180,7 @@ function netWorthParts(r: Reading, f: F): EnvelopeParts {
     scope: ledgr(SCOPE),
     answers,
     missing: missingOf(r),
+    notes: r.notes,
   };
 }
 

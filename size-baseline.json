@@ -15,7 +15,7 @@
     "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
     "src/app/(dashboard)/historical/historical-content.tsx": 931,
     "src/app/(dashboard)/house/house-content.tsx": 725,
-    "src/app/(dashboard)/networth/networth-content.tsx": 301,
+    "src/app/(dashboard)/networth/networth-content.tsx": 297,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 797,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 100,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 829,
+    "src/app/(dashboard)/savings/savings-content.tsx": 825,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -61,7 +61,7 @@
     "src/components/dashboard/savings-goals-card.tsx": 383,
     "src/components/debts/debts-card.tsx": 514,
     "src/components/debts/loan-form-fields.tsx": 262,
-    "src/components/debts/mortgage-settings.tsx": 546,
+    "src/components/debts/mortgage-settings.tsx": 545,
     "src/components/help/help-content.tsx": 1030,
     "src/components/historical/cells.tsx": 667,
     "src/components/investments/fund-holding-row.tsx": 496,
@@ -375,7 +375,7 @@
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshot-totals.ts": 76,
     "src/server/routers/net-worth/snapshots.ts": 241,
-    "src/server/routers/net-worth/summary.ts": 219,
+    "src/server/routers/net-worth/summary.ts": 215,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
@@ -480,7 +480,7 @@
       "ExpensesContent": 568
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
-      "HistoricalContent": 189,
+      "HistoricalContent": 188,
       "HistoricalTable": 589,
       "HistoricalTable.map()": 354
     },
@@ -488,13 +488,13 @@
       "HouseContent": 701
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 190
+      "LiabilitiesContent": 186
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217
     },
     "src/app/(dashboard)/networth/networth-content.tsx": {
-      "NetWorthContent": 260
+      "NetWorthContent": 256
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
       "PaycheckContent": 574,
@@ -510,7 +510,7 @@
       "RetirementContent": 234
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 743
+      "SavingsContent": 739
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 458
@@ -594,7 +594,7 @@
       "LoanFormFields": 223
     },
     "src/components/debts/mortgage-settings.tsx": {
-      "MortgageSettings": 525
+      "MortgageSettings": 524
     },
     "src/components/debts/refinance-calculator.tsx": {
       "RefinanceCalculator": 179
@@ -676,7 +676,7 @@
       "AccountPicker": 182
     },
     "src/components/performance/finalize-year-modal.tsx": {
-      "FinalizeYearModal": 197
+      "FinalizeYearModal": 196
     },
     "src/components/performance/performance-table.tsx": {
       "PerformanceTable": 181
@@ -976,7 +976,7 @@
       "snapshotProcedures.listSnapshots.query()": 212
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 193
+      "summaryProcedures.computeSummary.query()": 192
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214
@@ -998,7 +998,7 @@
       "createPortfolioSnapshot": 260
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 375
+      "computeYearEndHistory": 372
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 187
