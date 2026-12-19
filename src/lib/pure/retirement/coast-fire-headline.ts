@@ -1,6 +1,6 @@
 /**
  * The Coast FIRE answer as data: the card's headline from Baseline's and the Simulation's
- * answers, and the first Scenario button's from the Simulation's alone. The card words them.
+ * answers, and the Coast FIRE Stop saving button's from the Simulation's alone. The card words them.
  */
 import type {
   CoastFireScenarioRun,

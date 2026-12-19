@@ -1,4 +1,4 @@
-// The Coast FIRE card's and Scenario group's labels and help, apart from the display-labels
+// The Coast FIRE card's and Stop saving group's labels and help, apart from the display-labels
 // index so the pages that read other retirement labels don't bundle them.
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
@@ -28,11 +28,16 @@ export const COAST_FIRE_UNREACHABLE_WHY = {
 
 export type CoastFireUnreachableWhy = keyof typeof COAST_FIRE_UNREACHABLE_WHY;
 
-/** The Coast FIRE Simulation run's words: the card before and after the run, the first Scenario
- *  button's label, and why Coast FIRE (Today) is off (today, or retired). */
+/** The Coast FIRE Simulation run's words: the card before and after the run, the Stop saving
+ *  buttons' labels, and why Today is off (the same answer, or retired). */
 export const COAST_FIRE_RUN_LABELS = {
-  /** The Scenario group's first button: the Projection as configured. */
-  fixedReturnScenario: FIXED_RETURN_PLAN,
+  /** The Stop saving group's label. */
+  stopSavingGroup: "Stop saving",
+  /** The group's first button: keep saving until retirement; a retired household has none. */
+  stopAtRetirement: (retired: boolean) =>
+    retired ? "Already retired" : "At retirement",
+  stopToday: "Today",
+  stopAtPickedAge: "At an age I pick",
   /** The card's headline while stopping today fails and no shortfall figure is shown. */
   stopTodayOnVariance: `Stopping today fails on real variance, not ${THE_FIXED_RETURN_PLAN}'s math`,
   /** The card's help on the two answers it weighs. */
@@ -53,31 +58,32 @@ export const COAST_FIRE_RUN_LABELS = {
   lastRun: (ago: string) => `${SIMULATION_RUN_LABELS.lastRun} ${ago}`,
   scenario: (run: CoastFireScenarioRun, ageLabel: (age: number) => string) =>
     run === "today"
-      ? "Coast FIRE today"
+      ? "Today · Coast FIRE"
       : run === "retiredPlanHolds"
-        ? "Coast FIRE: plan passes"
+        ? RETIRED_PLAN_HOLDS
         : run === "retiredPlanFails"
-          ? "Coast FIRE: plan doesn't pass"
+          ? RETIRED_PLAN_FAILS
           : run === "unreachable"
-            ? "Coast FIRE: not reachable"
+            ? "No age works · Coast FIRE"
             : run === null
-              ? "Coast FIRE"
-              : `Coast FIRE ${ageLabel(run)}`,
-  /** Why Coast FIRE (Today) is off when it draws Coast FIRE's scenario; undefined when not. */
+              ? "As early as possible (Coast FIRE)"
+              : `In ${ageLabel(run)} · Coast FIRE`,
+  /** Why Today is off when the Coast FIRE choice already shows its answer; undefined when not. */
   todaySameScenario: (run: CoastFireScenarioRun): string | undefined =>
     run === "today"
-      ? "The same scenario as Coast FIRE: the simulation says you can stop contributing today."
+      ? "The same as the Coast FIRE choice: the Simulation says you can stop saving today."
       : run === "retiredPlanHolds" || run === "retiredPlanFails"
-        ? "The same scenario as Coast FIRE: you're retired, so there are no contributions to stop."
+        ? "You're already retired, so there is no saving to stop."
         : undefined,
 } as const;
 
-/** The Scenario group's help, one line per button; Coast FIRE's says whether it is available. */
+/** The Stop saving group's help, one line per button, then one on what each shows; Coast FIRE's says whether it is available. */
 export const scenarioHelpLines = (coastFireAvailable: boolean): string[] => [
-  `${FIXED_RETURN_PLAN}: your projection as configured, with contributions continuing through retirement.`,
+  "At retirement: you keep saving until you retire.",
   coastFireAvailable
-    ? `Coast FIRE: contributions zeroed from the earliest year that still passes. Once the simulation has run, this button names the simulation's own answer. The Coast FIRE card can show a later year, since it also weighs ${THE_FIXED_RETURN_PLAN}'s answer. Its simulation runs in the background only with Settings' "Always prefetch Coast FIRE simulations" on.`
-    : "Coast FIRE: contributions zeroed from your Coast FIRE year on — the earliest year that still passes. Not yet available.",
-  "Coast FIRE (Today): the SAME idea, but stopping right now instead of at the earliest passing age. Use this to see exactly what breaks (and when) if you stopped contributing today — often a shortfall in the years before 59½, which the passing-age view won't show since it's built to avoid it. When the simulation says you can stop today, or you're retired, it is the same scenario as Coast FIRE, so this button is off.",
-  'Coast FIRE (Custom): check any age you pick, not just the earliest passing one or today — pick an age and press "Check this age" to see whether it passes.',
+    ? `As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Once the Simulation has run, the button names the Simulation's own age. The Coast FIRE card can show a later age, since it also weighs ${THE_FIXED_RETURN_PLAN}'s answer. This Simulation runs when you pick it, and runs each time you open Retirement only with Settings' "Always prefetch Coast FIRE simulations" on.`
+    : "As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Not yet available.",
+  "Today: you stop saving now. It shows what breaks, and when, if you stopped today, often a shortfall before 59½. It is off when the Simulation says you can stop today, or you are retired.",
+  'At an age I pick: type an age and press "Check this age". The Simulation runs for that age when you press it.',
+  "Each choice shows the fixed-return line and the Simulation once it has run.",
 ];

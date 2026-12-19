@@ -1,4 +1,4 @@
-/** The Coast FIRE (Custom) age check: an age box and its pass/fail result. */
+/** The "At an age I pick" age check: an age box and its pass/fail result. */
 import { formatSuccessPercent } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 

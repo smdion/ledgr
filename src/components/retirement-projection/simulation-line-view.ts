@@ -1,4 +1,5 @@
 /** Which Simulation run a view shows, and whether its fixed-return line is that run's own. */
+import type { CoastFireReading } from "@/lib/pure/retirement/coast-fire-reading";
 
 /** The Retirement page's projection views. */
 export type ProjectionView =
@@ -69,5 +70,16 @@ export function coastFireRunPending(
     !run.isError &&
     !(engine.isError && !engine.isFetching) &&
     (run.isFetching || run.data === undefined)
+  );
+}
+
+/** True when the Coast FIRE reading's Baseline answer says the household is already retired
+ *  (known before any run). */
+export function coastFireBaselineRetired(
+  baselineAnswer: CoastFireReading["baselineAnswer"] | undefined,
+): boolean {
+  return (
+    baselineAnswer === "retiredPlanHolds" ||
+    baselineAnswer === "retiredPlanFails"
   );
 }

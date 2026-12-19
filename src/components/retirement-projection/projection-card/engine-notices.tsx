@@ -36,7 +36,7 @@ export function SimulationOffNotice({
       {result && !mcAutoloadEnabled && !mcPrefetchQuery.data && (
         <div className="border-subtle bg-surface-sunken flex items-center justify-between rounded-lg border px-3 py-2 print:hidden">
           <span className="text-muted text-xs">
-            Simulation auto-load is off — chart bands unavailable.
+            The Simulation does not run by itself — chart bands unavailable.
           </span>
           <button
             onClick={() => runMonteCarlo()}

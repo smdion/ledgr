@@ -85,7 +85,7 @@ export function ProjectionLoader({
           </div>
           <div className="bg-surface-sunken/60 absolute inset-0 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]">
             <p className="text-muted px-4 text-center text-sm">
-              Auto-load is disabled. Run the simulation when ready.
+              The projection is set not to run by itself. Run it when ready.
             </p>
             <div className="mt-1 flex items-center gap-3">
               <button

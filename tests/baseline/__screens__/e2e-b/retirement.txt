@@ -55,11 +55,11 @@ Re-run
 Clear Cache
 View Assumptions →
 Compute— what gets run
-Scenario?
-Fixed-return plan
-Coast FIRE
-Coast FIRE (Today)
-Coast FIRE (Custom)
+Stop saving?
+At retirement
+As early as possible (Coast FIRE)
+Today
+At an age I pick
 View
 Joint
 Jordan

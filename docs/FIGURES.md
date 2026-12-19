@@ -281,7 +281,7 @@ Where each figure on screen comes from. [CALCULATIONS.md](CALCULATIONS.md) says 
 | Retirement      |                                         | Budget stability                                                                             | budgetStability              |
 | Retirement      |                                         | Peak Balance                                                                                 | peakBalance                  |
 | Retirement      |                                         | Coast FIRE's Simulation target line                                                          | coastFireSimulatedTarget     |
-| Retirement      |                                         | The Coast FIRE Scenario tab                                                                  | coastFireScenario            |
+| Retirement      |                                         | The Coast FIRE Stop saving button                                                            | coastFireScenario            |
 | Retirement      |                                         | Strategy recommendation, assumption flags, glide path, stress test and contribution order    | projectionHealth             |
 | Retirement      |                                         | Strategy comparison                                                                          | strategyComparison           |
 | Retirement      |                                         | Tax buckets at retirement                                                                    | taxBucketsAtRetirement       |

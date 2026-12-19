@@ -40,8 +40,8 @@ type CoastFireSimulationResult = CoastFireAnswer & {
   /** Median shortfall (today's $) among stop-now trials with a penalty-avoided
    *  shortfall (MonteCarloResult's medianPenaltyAvoidedShortfallPV). */
   stopNowMedianPenaltyAvoidedShortfallPV: number;
-  /** Full Simulation result for stopping at the current age, for a "Coast FIRE (Today)"
-   *  scenario. Null when coastAge is already the current age (`mcResult` covers it). */
+  /** Full Simulation result for stopping at the current age, for the "Today" Stop saving
+   *  choice. Null when coastAge is already the current age (`mcResult` covers it). */
   stopNowMcResult: MonteCarloResult | null;
   spendingStabilityRate: number;
   confidenceThreshold: number;

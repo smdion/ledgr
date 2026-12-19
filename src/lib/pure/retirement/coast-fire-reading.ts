@@ -106,7 +106,7 @@ export function coastFireReadingOf(
     when: whenOfVerdict(verdict, whenOf),
     /** Baseline's own answer, before the Simulation weighs in. */
     baselineAnswer: answerOf(baseline.result),
-    /** The Simulation's own answer, as the Scenario tab and the simulated note show it. */
+    /** The Simulation's own answer, as the Coast FIRE choice and the simulated note show it. */
     simulatedAnswer: answerOf(run),
     stopTodayGap: coastFireStopTodayGap(run ?? undefined),
     sentence: coastFireSentence(verdict, (age) => whenOf(age).label),

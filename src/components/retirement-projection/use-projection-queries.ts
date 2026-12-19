@@ -511,7 +511,7 @@ export function useProjectionQueries(
   // the calculator authors it directly from calculateMonteCarlo().
   const coastFireSimulationResult = coastFireSimulationQuery.data?.result
     ?.mcResult as MonteCarloResult | undefined;
-  // "Coast FIRE (Today)": contributions stop at the CURRENT age; the router
+  // "Today" (Stop saving): contributions stop at the CURRENT age; the router
   // returns it as `stopNowMcResult`. Null when mcResult already is "today"
   // (already_coast, or a retiree's failing plan), so fall back to it.
   const coastFireTodaySimulationResult = (coastFireSimulationQuery.data?.result
