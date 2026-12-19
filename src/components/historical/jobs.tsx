@@ -116,7 +116,7 @@ export function JobsSettings() {
                         {/* Timeline dot */}
                         <div className="flex flex-col items-center pt-0.5">
                           <div
-                            className={`h-2 w-2 rounded-full${isCurrent ? "bg-blue-500 ring-2 ring-blue-200" : "bg-surface-strong"}`}
+                            className={`h-2 w-2 rounded-full ${isCurrent ? "bg-blue-500 ring-2 ring-blue-200" : "bg-surface-strong"}`}
                           />
                           {isCurrent && (
                             <div className="text-micro mt-0.5 font-semibold text-blue-600">

@@ -139,7 +139,7 @@ export function BudgetSummaryTable({
             <>
               {/* Gross income row */}
               <tr
-                className={`border-t-2 border-strong${grossDetailLines.length > 1 ? "hover:bg-surface-sunken cursor-pointer" : ""}`}
+                className={`border-strong border-t-2 ${grossDetailLines.length > 1 ? "hover:bg-surface-sunken cursor-pointer" : ""}`}
                 onClick={
                   grossDetailLines.length > 1
                     ? () => setShowGross(!showGross)

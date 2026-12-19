@@ -826,7 +826,7 @@ function CompactCurrencyField({
         <HelpTip text={PERF_FIELD_HELP[field].help} />
       </label>
       <div
-        className={`border-default flex items-center rounded border focus-within:ring-1 focus-within:ring-blue-500 transition-opacity${isZero ? "opacity-40 focus-within:opacity-100" : ""}`}
+        className={`border-default flex items-center rounded border transition-opacity focus-within:ring-1 focus-within:ring-blue-500 ${isZero ? "opacity-40 focus-within:opacity-100" : ""}`}
       >
         <span className="text-muted pl-1.5 text-xs select-none">$</span>
         <input

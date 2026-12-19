@@ -231,7 +231,7 @@ export function ProgressBar({
   const height = small ? "h-1.5" : inline ? "h-2" : "h-2 sm:h-3";
   const bar = (
     <div
-      className={`bg-surface-sunken ${height} overflow-hidden rounded-full${inline ? "min-w-[40px] flex-1" : ""}`}
+      className={`bg-surface-sunken ${height} overflow-hidden rounded-full ${inline ? "min-w-[40px] flex-1" : ""}`}
     >
       <div
         className={`h-full ${color} rounded-full transition-all`}

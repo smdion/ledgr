@@ -110,7 +110,7 @@ export function SubAccountRow({
               })
             }
             disabled={!onUpdate}
-            className={`text-caption text-faint border-none bg-transparent p-0 focus:ring-0${onUpdate ? "hover:text-secondary cursor-pointer" : "cursor-default"}`}
+            className={`text-caption text-faint border-none bg-transparent p-0 focus:ring-0 ${onUpdate ? "hover:text-secondary cursor-pointer" : "cursor-default"}`}
             title={`Owner: ${ownerName}`}
           >
             <option value="">{JOINT_OWNER_LABEL}</option>
@@ -126,7 +126,7 @@ export function SubAccountRow({
             value={sub.taxType}
             onChange={(e) => onUpdate?.(sub.id, { taxType: e.target.value })}
             disabled={!onUpdate}
-            className={`text-caption text-faint border-none bg-transparent p-0 focus:ring-0${onUpdate ? "hover:text-secondary cursor-pointer" : "cursor-default"}`}
+            className={`text-caption text-faint border-none bg-transparent p-0 focus:ring-0 ${onUpdate ? "hover:text-secondary cursor-pointer" : "cursor-default"}`}
             title="Tax type"
           >
             <LabelOptions

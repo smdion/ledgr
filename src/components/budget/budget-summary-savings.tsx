@@ -74,7 +74,7 @@ export function renderSavingsRows(
   return (
     <>
       <tr
-        className={`font-bold${hasSinkingFunds ? "hover:bg-surface-sunken cursor-pointer" : ""}`}
+        className={`font-bold ${hasSinkingFunds ? "hover:bg-surface-sunken cursor-pointer" : ""}`}
         onClick={
           hasSinkingFunds ? () => setShowSavings(!showSavings) : undefined
         }

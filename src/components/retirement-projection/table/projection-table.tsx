@@ -272,7 +272,7 @@ export function ProjectionTable({
                         .map((bucket, i) => (
                           <th
                             key={bucket}
-                            className={`px-2 py-1.5 text-right ${taxTypeTextColor(bucket)} font-medium${i === 0 ? "border-subtle border-l" : ""}`}
+                            className={`px-2 py-1.5 text-right ${taxTypeTextColor(bucket)} font-medium ${i === 0 ? "border-subtle border-l" : ""}`}
                           >
                             {taxTypeLabel(bucket)}
                             <HelpTip
@@ -295,7 +295,7 @@ export function ProjectionTable({
                           return (
                             <th
                               key={accountKey}
-                              className={`px-2 py-1.5 text-right ${accountTextColor(catKey)} font-medium whitespace-nowrap${i === 0 ? "border-subtle border-l" : ""}`}
+                              className={`px-2 py-1.5 text-right ${accountTextColor(catKey)} font-medium whitespace-nowrap ${i === 0 ? "border-subtle border-l" : ""}`}
                             >
                               {columnLabel[accountKey] ??
                                 getColumnLabel(accountKey)}

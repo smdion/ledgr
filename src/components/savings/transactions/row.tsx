@@ -156,7 +156,7 @@ export function UpcomingAmountCells({
     <>
       {/* Amount */}
       <td
-        className={`px-3 py-2 text-right font-medium tabular-nums whitespace-nowrap${editable ? "cursor-pointer" : ""} ${
+        className={`px-3 py-2 text-right font-medium whitespace-nowrap tabular-nums ${editable ? "cursor-pointer" : ""} ${
           isTransfer
             ? "text-blue-500"
             : tx.amount < 0
@@ -232,7 +232,7 @@ export function UpcomingDateAndDescriptionCells({
     <>
       {/* Date */}
       <td
-        className={`text-muted px-3 py-2 whitespace-nowrap tabular-nums${editable ? "cursor-pointer" : ""}`}
+        className={`text-muted px-3 py-2 whitespace-nowrap tabular-nums ${editable ? "cursor-pointer" : ""}`}
         onClick={edit("transactionDate")}
       >
         {isCellActive(tx.id, "transactionDate") && editForm ? (
@@ -260,7 +260,7 @@ export function UpcomingDateAndDescriptionCells({
 
       {/* Description */}
       <td
-        className={`px-3 py-2 text-muted${editable ? "cursor-pointer" : ""}`}
+        className={`text-muted px-3 py-2 ${editable ? "cursor-pointer" : ""}`}
         onClick={edit("description")}
       >
         {isCellActive(tx.id, "description") && editForm ? (
@@ -336,7 +336,7 @@ export function UpcomingFundCell({
     <>
       {/* Fund */}
       <td
-        className={`px-3 py-2 whitespace-nowrap${editable ? "cursor-pointer" : ""}`}
+        className={`px-3 py-2 whitespace-nowrap ${editable ? "cursor-pointer" : ""}`}
         onClick={edit("goalId")}
       >
         {isCellActive(tx.id, "goalId") && editForm ? (
