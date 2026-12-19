@@ -271,7 +271,7 @@ export function WhatIfTab({
     onSuccess: (created) => {
       utils.settings.scenarios.list.invalidate();
       setPlanName("");
-      toast.success(`Created Plan "${created?.name ?? ""}"`);
+      toast.success(`Created Plan "${created.name}"`);
     },
     onError: (err) => toast.error(err.message || "Failed to create Plan"),
   });
