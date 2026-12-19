@@ -63,6 +63,25 @@ describe("personSavingsRate", () => {
 });
 
 describe("contributionsReadingOf", () => {
+  it("counts a person with no current job who pays in on their own", () => {
+    const { people } = contributionsReadingOf({
+      people: [
+        {
+          person: { id: 1, name: "Sam" },
+          accountTypes: [ira],
+          totals: projected(0, 3000, 3000),
+          result: null,
+        },
+      ],
+      jointAccountTypes: [],
+      jointTotals: { totalWithoutMatch: 0, totalWithMatch: 0 },
+      unknownTypeNotes: [],
+    });
+    expect(people).toMatchObject([
+      { status: "counted", accounts: [{ employee: 3000 }] },
+    ]);
+  });
+
   it("passes each card's figures through, outside payroll included, and marks a person with no active job", () => {
     const reading = contributionsReadingOf({
       people: [

@@ -3,6 +3,7 @@ import type { contributionPay } from "@/lib/pure/household/compensation";
 import type { ContributionAccountRow } from "./contribution-account-row";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import type { PayCalendarDay } from "@/lib/utils/date";
+import type { isOnPersonCards } from "./row-pay";
 
 /** contributionAccountsFor's input, by name: several of its figures share a
  *  type (salary and total compensation; this year's and last year's IRS
@@ -10,6 +11,8 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 export type PersonContributionAccountsInput<R extends ContributionAccountRow> =
   {
     effectiveContributions: R[];
+    /** Every job of the household: whose cards a row is on (isOnPersonCards). */
+    jobs: Parameters<typeof isOnPersonCards>[2];
     /** Null: the person has no current job with pay. */
     activeJob:
       | ({

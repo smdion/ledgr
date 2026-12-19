@@ -58,6 +58,7 @@ export function personPay(
 
 export function contributionAccountsFor<R extends ContributionAccountRow>({
   effectiveContributions: effectiveContribs,
+  jobs,
   activeJob,
   person,
   pay,
@@ -69,8 +70,8 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   age,
   priorYearLimitsRecord,
 }: PersonContributionAccountsInput<R>) {
-  const ownRows = effectiveContribs.filter(
-    (c) => activeJob && isOnPersonCards(c, person.id, activeJob.id),
+  const ownRows = effectiveContribs.filter((c) =>
+    isOnPersonCards(c, person.id, jobs, asOfDate),
   );
   const jobContributions = ownRows.filter((c) => c.jobId !== null);
   const personalContributions = ownRows.filter((c) => c.jobId === null);
@@ -80,16 +81,17 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
     activeJob && pay.bonusGross > 0
       ? jobBonusPayday(activeJob, asOfDate)
       : null;
+  // With no current job, no paycheck takes a per-paycheck amount: it plans $0.
+  const checks = activeJob ? periodsPerYear : 0;
   const accounts = buildContribAccounts(
     jobContributions,
     personalContributions,
     salary,
-    { periodsPerYear, salaryDivisor: periodsPerYear },
+    { periodsPerYear: checks, salaryDivisor: periodsPerYear },
     ficaCapContext(limitsRecord, person.dateOfBirth, asOfDate.getFullYear()),
     pay.bonusGross,
   );
   const rawContribs = [...jobContributions, ...personalContributions];
-
   const input: ContributionInput = {
     annualSalary: salary,
     totalCompensation,
@@ -102,8 +104,6 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
     limits: limitsRecord,
     asOfDate,
   };
-
-  const result = calculateContributions(input);
 
   const resolveContributionLimit = (
     accountType: string,
@@ -125,7 +125,7 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
     bonusDate,
     accounts,
     rawContribs,
-    result,
+    result: calculateContributions(input),
     resolveContributionLimit,
     resolveContributionPriorYearLimit,
   };

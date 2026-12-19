@@ -27,16 +27,20 @@ export function isHouseholdJointRow(row: {
   return row.ownership === "joint" && row.jobId === null;
 }
 
-/** A row on a person's own cards: one their current job (`activeJobId`) pays, a joint row tied to
- *  it included, or their own with no job. */
+/** A row on a person's own cards: one their current job pays, a joint row tied to it included, or
+ *  their own with no job, which counts with no current job too. A current job with no Salary
+ *  Profile entry has unknown pay, not $0: none of its person's rows are on a card. */
 export function isOnPersonCards(
   row: Parameters<typeof isHouseholdJointRow>[0] & { personId: number | null },
   personId: number,
-  activeJobId: number,
+  jobs: readonly (JobLike & JobRef)[],
+  asOfDate: Date,
 ): boolean {
+  const current = findActiveJob(jobs, personId, asOfDate);
+  if (current && current.payPeriod === undefined) return false;
   return row.jobId === null
     ? row.personId === personId && !isHouseholdJointRow(row)
-    : row.jobId === activeJobId;
+    : row.jobId === current?.id;
 }
 
 /** Whose cards show a row. `card` null: no card does, and `personId` names the person whose ended
@@ -46,22 +50,17 @@ export type RowCard =
   | { card: "joint"; personId: null }
   | { card: null; personId: number | null };
 
-/** The cards a row is on: the household's joint ones, or those of a person whose current job has
- *  pay. A person with no such job has none. */
+/** The cards a row is on: the household's joint ones, or a person's (isOnPersonCards). */
 export function rowCard(
   row: Parameters<typeof isOnPersonCards>[0],
   jobs: readonly (JobLike & JobRef)[],
   asOfDate: Date,
 ): RowCard {
   if (isHouseholdJointRow(row)) return { card: "joint", personId: null };
-  const earner = jobs.find(
-    (j) =>
-      j.payPeriod != null &&
-      isOnPersonCards(row, j.personId, j.id) &&
-      findActiveJob(jobs, j.personId, asOfDate) === j,
-  );
-  if (earner) return { card: "person", personId: earner.personId };
   const job = jobs.find((j) => j.id === row.jobId);
+  const personId = job ? job.personId : row.personId;
+  if (personId !== null && isOnPersonCards(row, personId, jobs, asOfDate))
+    return { card: "person", personId };
   const ended = job !== undefined && hasJobEnded(job, asOfDate);
   return { card: null, personId: ended ? job.personId : null };
 }

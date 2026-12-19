@@ -410,18 +410,23 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
     taxYear: 2030,
     asOf: new Date(2030, 7, 14),
   };
-  const left = (startDate: string) => {
+  const left = (startDate: string, hsa: typeof hsaRow = hsaRow) => {
     const job = jobAt(1, { startDate, endDate: null }, "monthly");
     const pay = { job, salary: 120000, bonusGross: 0, totalComp: 120000 };
     const ctx = { ...household, activeJobs: [job], jobSalaries: [pay] };
     const [row] = withLeftThisYear(
-      capEffectiveContribs([hsaRow], ctx),
+      capEffectiveContribs([hsa], ctx),
       household,
       [job],
       [pay],
     );
     return row!.partYear?.[2030]?.left;
   };
+  it("the person's own row still runs on the next job, which the Projection follows", () => {
+    // A known overcount (LIM-22): a whole year's 12 x $500, held to the $4,000 limit. The job's
+    // 3 checks pay $1,500.
+    expect(left("2030-10-01", { ...hsaRow, jobId: null })).toBeCloseTo(4000, 2);
+  });
   it("a job started July 1: this year's 3,000, less two of its six checks paid by August 14", () => {
     expect(left("2030-07-01")).toBeCloseTo(2000, 2);
   });

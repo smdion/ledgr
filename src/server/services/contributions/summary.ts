@@ -255,7 +255,7 @@ export async function computeContributionSummary(
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const currentJob = findActiveJob(effectiveJobs, person.id, asOfDate);
-      // No current job: no pay. No pay recorded: missing, not $0. Both: only ended jobs' lines.
+      // No current job: no pay. No pay recorded: missing, not $0. Their own rows: isOnPersonCards.
       const payPeriod = currentJob?.payPeriod;
       const activeJob = currentJob && payPeriod ? currentJob : null;
       const payMissing = currentJob && !activeJob;
@@ -287,7 +287,8 @@ export async function computeContributionSummary(
         resolveContributionLimit,
         resolveContributionPriorYearLimit,
       } = contributionAccountsFor({
-        effectiveContributions: effectiveContributions,
+        effectiveContributions,
+        jobs: effectiveJobs,
         activeJob,
         person,
         pay,
@@ -347,7 +348,6 @@ export async function computeContributionSummary(
             : null;
         if (rawContribution.performanceAccountId != null)
           entry.performanceAccountIds.add(rawContribution.performanceAccountId);
-        // Accumulate YTD actuals from proportionally-split performance data
         const contributionActual = contributionActualMap.get(
           rawContribution.id,
         );

@@ -44,7 +44,6 @@ export type ContributionRow = {
 };
 
 export type { JobRef } from "./row-pay";
-
 /** A job's contributionPay (lib/pure/household/compensation.ts): base salary and the bonus. */
 export type JobSalaryRef = {
   job: { id: number; personId: number };
@@ -52,6 +51,7 @@ export type JobSalaryRef = {
   bonusGross?: number;
   /** This year's bonus (the pinned one when set) — this year's lines only. */
   bonusGrossThisYear?: number;
+  ownRowsOnly?: true; // held this year, not a current job: only its own rows run on it
 };
 
 /** The job pay a contribution is figured on: its own job's, else its person's (personJobIn). */

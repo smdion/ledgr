@@ -118,7 +118,9 @@ function thisYearInput(
     ...held.filter((j) => !activeJobs.includes(j)),
   ];
   const jobSalaries = ordered.map((job): JobYearPay => {
-    const pay = payOf(job);
+    const pay: JobYearPay = activeJobs.includes(job)
+      ? payOf(job)
+      : { ...payOf(job), ownRowsOnly: true };
     if (!job.payPeriod) return pay;
     const input = {
       asOfDate: asOf,

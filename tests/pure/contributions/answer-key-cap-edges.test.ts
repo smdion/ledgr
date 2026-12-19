@@ -254,6 +254,16 @@ describe("answer key: this year's pay on the contribution summary", () => {
     };
     const { result } = contributionAccountsFor({
       effectiveContributions: [deferral],
+      jobs: [
+        {
+          id: 10,
+          personId: 1,
+          payPeriod: "biweekly",
+          startDate: "2020-01-01",
+          endDate: null,
+          isSpeculative: false,
+        },
+      ],
       activeJob: {
         id: 10,
         bonusMonth: 12,
@@ -287,6 +297,7 @@ describe("answer key: this year's pay on the contribution summary", () => {
     const at = (day: number | null) =>
       contributionAccountsFor({
         effectiveContributions: [],
+        jobs: [],
         activeJob: {
           id: 10,
           bonusMonth: 3,

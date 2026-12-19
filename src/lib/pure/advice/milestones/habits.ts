@@ -328,7 +328,7 @@ export function carRule(
     return result("carRule", { status: "reached", headline: "No car loan" });
   }
   const checks = loans.map(checkCarLoan);
-  const pay = input.savings?.compensation ?? now.grossIncome;
+  const pay = input.savings?.compensation || now.grossIncome; // no pay: as recorded
   const share = carPaymentShare(
     loans.map((l) => l.monthlyPayment),
     pay,

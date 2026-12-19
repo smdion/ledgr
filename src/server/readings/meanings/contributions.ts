@@ -10,7 +10,7 @@ export const CONTRIBUTION_MEANINGS = {
   contributionsCounted: {
     label: "Contributions counted",
     means:
-      "No: this person has no active job under the active Salary Profile, so the Contributions page counts none of their contributions, an IRA paid outside payroll included. That doesn't mean they save nothing.",
+      "No: the Contributions page counts no contributions for this person. Either they have no current job and no contribution of their own outside payroll, or their current job has no pay in the active Salary Profile. That doesn't mean they save nothing.",
     calculation: "LIM-22",
   },
   employee: {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContributionMethod } from "@/lib/config/enum-values";
 import {
+  contributionRowAmounts,
   jointRowAmounts,
   jointRows,
   rowAnnualContribution,
@@ -40,7 +41,8 @@ describe("rowCard: whose cards show a row", () => {
   const lastDay = { ...job(4, 1, "biweekly"), endDate: "2026-03-07" };
   const later = { ...job(5, 1, "biweekly"), startDate: "2026-04-01" };
   const noPay = { ...job(6, 9, "biweekly"), payPeriod: undefined };
-  const jobs = [...biweekly, ended, lastDay, later, noPay];
+  const endedOnly = { ...ended, id: 7, personId: 8 };
+  const jobs = [...biweekly, ended, lastDay, later, noPay, endedOnly];
   const own = (jobId: number | null, personId = 1) => ({
     jobId,
     personId,
@@ -62,7 +64,21 @@ describe("rowCard: whose cards show a row", () => {
     ["an ended job's", own(3), { card: null, personId: 1 }],
     ["a second current job's", own(4), { card: null, personId: null }],
     ["a job not started", own(5), { card: null, personId: null }],
-    ["a person with no pay", own(null, 9), { card: null, personId: null }],
+    [
+      "a person whose current job has no pay entry",
+      own(null, 9),
+      { card: null, personId: null },
+    ],
+    [
+      "their own, with no job at all",
+      own(null, 7),
+      { card: "person", personId: 7 },
+    ],
+    [
+      "their own, once their job ended",
+      own(null, 8),
+      { card: "person", personId: 8 },
+    ],
   ])("%s", (_, contribution, card) => {
     expect(rowCard(contribution, jobs, asOf)).toEqual(card);
   });
@@ -113,6 +129,48 @@ describe("jointRows: the household's joint rows with their yearly and monthly mo
       asOf,
     );
     expect(rows.map((r) => r.id)).toEqual([3]);
+  });
+});
+
+describe("contributionRowAmounts beside a job held this year but not now (ownRowsOnly)", () => {
+  // Job 1 is over, paid every other week; job 2 is the household's one current job, paid monthly.
+  const jobs = [job(2, 2, "monthly"), job(1, 1, "biweekly")];
+  const pays = [
+    { job: jobs[0]!, salary: 60_000 },
+    { job: jobs[1]!, salary: 90_000, ownRowsOnly: true as const },
+  ];
+  const own = {
+    ...row(1, "fixed_per_period", 100),
+    personId: 1,
+    ownership: "individual" as const,
+  };
+  it.each([
+    ["the job's own row: its 26 checks", { ...own, jobId: 1 }, 2600],
+    ["its person's row with no job: no check", own, 0],
+    [
+      "a joint row: the current job's 12",
+      row(1, "fixed_per_period", 100),
+      1200,
+    ],
+  ])("%s", (_, contribution, yearly) => {
+    const { annualById } = contributionRowAmounts(
+      [
+        {
+          ...contribution,
+          accountType: "brokerage",
+          parentCategory: "Portfolio",
+          taxTreatment: "after_tax",
+          performanceAccountId: null,
+          subType: null,
+          label: null,
+          employerMatchValue: null,
+          employerMaxMatchPct: null,
+        },
+      ],
+      jobs,
+      pays,
+    );
+    expect(annualById.get(1)).toBe(yearly);
   });
 });
 

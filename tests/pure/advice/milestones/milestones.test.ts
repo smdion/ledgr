@@ -2773,6 +2773,17 @@ describe("borrowing: 20/3/8 and student loans", () => {
     expect(r.note).toBe("Car payments are 12.0% of gross pay (8% or less)");
   });
 
+  it("savers with no pay are judged on the year's recorded income, as with no savings", () => {
+    const judged = (savings: MilestoneInput["savings"]) =>
+      byId(
+        run({ borrowing: borrowing({ carLoans: [car] }), savings }),
+        "carRule",
+      );
+    const none = judged(null);
+    expect(none.status).not.toBe("unknown");
+    expect(judged(makeSavings({ compensation: 0 }))).toEqual(none);
+  });
+
   it("missing details aren't judged", () => {
     const r = byId(
       run({

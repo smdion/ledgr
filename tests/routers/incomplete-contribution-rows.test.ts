@@ -101,6 +101,12 @@ describe("a contribution row with no pay to run on", () => {
         },
       });
       const note = expect.stringContaining(PER_CHECK);
+      const own = contribution.people.find((p) => p.person.id === sam)!;
+      expect(own.perContribData).toMatchObject([{ annualAmount: 0 }]);
+      expect(own.accountTypes[0]!.views).toMatchObject({
+        projected: { employeeContrib: 0 },
+        blended: { employeeContrib: 0 },
+      });
       expect(contribution.unknownTypeNotes).toEqual([note]);
       expect(paycheck.unknownTypeNotes).toEqual([note]);
     } finally {
@@ -136,6 +142,49 @@ describe("a contribution row with no pay to run on", () => {
       ctx.cleanup();
     }
   });
+
+  it.each([
+    { when: "ended", dates: { endDate: "2026-02-13" } },
+    { when: "starts later", dates: { startDate: "2026-09-01" } },
+  ])(
+    "plans $0, as the note says, for a person's own rows when their one job this year $when",
+    async ({ dates }) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
+      const ctx = await createTestCaller(adminSession);
+      try {
+        const sam = await seedPerson(ctx.db, "Sam");
+        seedJob(ctx.db, sam, { annualSalary: "90000", ...dates });
+        const own = {
+          personId: sam,
+          accountType: "brokerage",
+          parentCategory: "Portfolio",
+          taxTreatment: "after_tax",
+          isPayrollDeducted: false,
+        } as const;
+        const rows = {
+          fixed_per_period: seedContributionAccount(ctx.db, own),
+          percent_of_salary: seedContributionAccount(ctx.db, own),
+          fixed_annual: seedContributionAccount(ctx.db, own),
+        };
+        const { contribution } = await summaries(
+          ctx,
+          Object.fromEntries(
+            Object.entries(rows).map(([contributionMethod, id]) => [
+              id,
+              { contributionMethod, contributionValue: "10" },
+            ]),
+          ),
+        );
+        // Only the yearly $10 counts.
+        const { views } = contribution.people[0]!.totals;
+        expect(views.projected.totalWithMatch).toBe(10);
+        expect(views.blended.totalWithMatch).toBe(10);
+        expect(contribution.unknownTypeNotes).toHaveLength(2);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
 
   it("names a stored joint percent row: it has no pay of its own", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });

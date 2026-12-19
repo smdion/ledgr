@@ -390,6 +390,13 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
       household: { ytd: [3000, 8.67], yearEnd: [7846.15, 4.36] },
     },
     {
+      // No current job: his money counts, over Ana's pay alone.
+      who: "Cal's own $500 a month, with no current job",
+      rows: [own("Cal")],
+      card: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: { ytd: [3000, 13], yearEnd: [12846.15, 10.71] },
+    },
+    {
       // 21 of 26 checks to come: 5% of $60,000 x 21/26. The 4.19% divides by Dee's whole
       // year's pay, a gap LIM-26 states: pay so far alone gives 13%.
       who: "Dee's payroll row, no check paid yet",
@@ -679,6 +686,41 @@ describe("the share of Ben's old job", () => {
     // Ana's $23,076.92 and Cal's $6,923.08; Ana's $120,000 and Cal's $6,923.08.
     expect([h.rate("ytd"), h.rate("blended")]).toEqual([10, 10.12]);
   });
+});
+
+describe("a person with no current job who pays in on their own", () => {
+  it("has a card, and a household with no pay has no rate", async () => {
+    const h = await household([own("Cal")]);
+    expect(h.lines("Cal")).toEqual([
+      { endedJob: false, planned: 6000, soFar: 3000, yearEnd: 8000 },
+    ]);
+    expect([h.total("ytd"), h.total("blended")]).toEqual([3000, 8000]);
+    expect([h.rate("ytd"), h.rate("blended")]).toEqual([0, 0]);
+  });
+
+  it("shares an account's money so far with a joint row, as anyone does", async () => {
+    const h = await household([own("Cal"), joint("500")]);
+    expect(h.of("Cal", "ytd")).toEqual([1200, 300]);
+    expect(h.joint("ytd")).toEqual([1200, 300]);
+  });
+
+  it("takes their ended job's share before the joint row", async () => {
+    const h = await household([payroll("Cal", "5"), own("Cal"), joint("500")]);
+    expect(h.of("Cal", "ytd")).toEqual([2400, 600]);
+    expect(h.joint("ytd")).toEqual([0, 0]);
+    // $3,000, and $8,000 with the joint $5,000, over the ended job's $6,923.08.
+    expect([h.rate("ytd"), h.rate("blended")]).toEqual([43.33, 187.78]);
+  });
+
+  it.each(["fixed_per_period", "percent_of_salary"] as const)(
+    "plans $0 for an amount set as %s: no paycheck takes it",
+    async (method) => {
+      const h = await household([own("Cal", { method, value: "5" })]);
+      expect(h.lines("Cal")).toEqual([
+        { endedJob: false, planned: 0, soFar: 3000, yearEnd: 3000 },
+      ]);
+    },
+  );
 });
 
 /** The last Performance update stored $3,000. A feed saw $1,000 more on Mar 5, which a viewer

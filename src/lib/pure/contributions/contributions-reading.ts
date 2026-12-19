@@ -75,7 +75,7 @@ type Summary = {
           Pick<ViewAwareTotals, "totalWithoutMatch" | "totalWithMatch">
       >;
     };
-    /** Null when the person has no active job: the summary resolves none of their rows. */
+    /** Null when the person has no current job with pay: only their own rows can have cards. */
     result: unknown;
   }[];
   jointAccountTypes: Account[];
@@ -103,16 +103,21 @@ export type ContributionsReading = ReturnType<typeof contributionsReadingOf>;
 
 export function contributionsReadingOf(summary: Summary) {
   return {
-    people: summary.people.map((p) => ({
-      personId: p.person.id,
-      name: p.person.name,
-      status:
-        p.result === null ? ("noActiveJob" as const) : ("counted" as const),
-      accounts: cardsIn(p.accountTypes, "projected").map(accountOf),
-      totalWithoutMatch: p.totals.views.projected.totalWithoutMatch,
-      totalWithMatch: p.totals.views.projected.totalWithMatch,
-      views: personSavedOf(p.totals),
-    })),
+    people: summary.people.map((p) => {
+      const accounts = cardsIn(p.accountTypes, "projected").map(accountOf);
+      return {
+        personId: p.person.id,
+        name: p.person.name,
+        status:
+          p.result === null && accounts.length === 0
+            ? ("noActiveJob" as const)
+            : ("counted" as const),
+        accounts,
+        totalWithoutMatch: p.totals.views.projected.totalWithoutMatch,
+        totalWithMatch: p.totals.views.projected.totalWithMatch,
+        views: personSavedOf(p.totals),
+      };
+    }),
     joint: {
       accounts: summary.jointAccountTypes.map(accountOf),
       totalWithoutMatch: summary.jointTotals.totalWithoutMatch,

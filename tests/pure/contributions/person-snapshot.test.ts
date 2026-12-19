@@ -61,17 +61,24 @@ const lastYear = {
   ira_catchup_limit: 900,
 };
 
-const snapshot = () =>
+const job = {
+  id: 10,
+  personId: 1,
+  bonusMonth: null,
+  bonusDayOfMonth: null,
+  payPeriod: "biweekly" as const,
+  anchorPayDate: "2026-01-02",
+  startDate: "2020-01-01",
+  endDate: null,
+  isSpeculative: false,
+};
+
+type Input = Parameters<typeof contributionAccountsFor>[0];
+const snapshot = (over: Partial<Input> = {}) =>
   contributionAccountsFor({
     effectiveContributions: [base, ira],
-    activeJob: {
-      id: 10,
-      bonusMonth: null,
-      bonusDayOfMonth: null,
-      payPeriod: "biweekly",
-      anchorPayDate: "2026-01-02",
-      startDate: "2020-01-01",
-    },
+    jobs: [job],
+    activeJob: job,
     person: { id: 1, dateOfBirth: "1974-06-01" },
     pay: { salary: 100000, bonusGross: 0 },
     asOfDate: payCalendarDayOf("2026-06-15"),
@@ -81,6 +88,7 @@ const snapshot = () =>
     totalCompensation: 125000,
     age: 52,
     priorYearLimitsRecord: lastYear,
+    ...over,
   });
 
 describe("contributionAccountsFor reads each figure from its own field", () => {
@@ -109,5 +117,43 @@ describe("contributionAccountsFor reads each figure from its own field", () => {
   it("splits the job's rows from the person's own", () => {
     const { rawContribs } = snapshot();
     expect(rawContribs.map((c) => c.id)).toEqual([1, 2]);
+  });
+});
+
+describe("contributionAccountsFor for a person with no current job", () => {
+  const noJob = {
+    jobs: [{ ...job, endDate: "2026-02-13" }],
+    activeJob: null,
+    pay: { salary: 0, bonusGross: 0 },
+    salary: 0,
+    totalCompensation: 0,
+  };
+  const yearly = (over: Partial<Input>) =>
+    snapshot(over).accounts.map((a) => [a.id, a.annualContribution]);
+
+  it("keeps their own yearly amount, and leaves out the ended job's", () => {
+    expect(yearly(noJob)).toEqual([[2, 6000]]);
+  });
+
+  it("plans $0 for an amount per paycheck or a percent of pay", () => {
+    const own = (
+      id: number,
+      contributionMethod: typeof ira.contributionMethod,
+    ) => ({
+      ...ira,
+      id,
+      contributionMethod,
+      contributionValue: "5",
+    });
+    const rows = [own(3, "fixed_per_period"), own(4, "percent_of_salary")];
+    expect(yearly({ ...noJob, effectiveContributions: rows })).toEqual([
+      [3, 0],
+      [4, 0],
+    ]);
+  });
+
+  it("leaves out their own when a current job's pay is unknown", () => {
+    const jobs = [{ ...job, payPeriod: undefined }];
+    expect(yearly({ ...noJob, jobs })).toEqual([]);
   });
 });

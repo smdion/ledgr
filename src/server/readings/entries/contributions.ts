@@ -57,7 +57,7 @@ function groupFigures(f: F, group: Group): FigureId[] {
   ];
 }
 
-/** The figures of one person, inside their name. A person with no active job has none counted. */
+/** The figures of one person, inside their name; `noActiveJob`: none of theirs counts. */
 export const personContributions = (
   f: F,
   person: ContributionsReading["people"][number],
