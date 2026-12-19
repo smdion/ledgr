@@ -62,8 +62,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  /** A person's rows' shares of their accounts' money so far; null when none of them has one.
-   *  A joint group keeps its own sum (jointAccountRows), so it stays null here. */
+  /** The rows' shares of their accounts' money so far. Null when none of a person's has one; for a
+   *  joint group, when no row of the household does (jointAccountRows). */
   ytd: AccountMoney | null;
   blendedEmployee: number;
   blendedMatch: number;

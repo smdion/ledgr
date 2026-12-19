@@ -1,5 +1,4 @@
 /** One joint group's card, from its group entry and its rows (jointAccountRows). */
-import type { AccountMoney } from "./account-money-shares";
 import { contributionCard } from "./contribution-card";
 import { groupViews, type ContributionGroupEntry } from "./contribution-group";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
@@ -11,15 +10,13 @@ import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types
 export type JointGroup = {
   entry: ContributionGroupEntry;
   rows: ContributionAccountRow[];
-  /** What its card shows as so far: rows' shares, and the whole planned year of rows with none. */
-  soFar: AccountMoney;
 };
 
 /** The group's card. A joint group has no salary, bonus, prior year or room, so its views
  *  are its money alone; its limit reads the rows' limit coverages (`coverageOf`) combined. */
 export function jointGroupSnapshot(
   groupKey: string,
-  { entry, rows, soFar }: JointGroup,
+  { entry, rows }: JointGroup,
   coverageOf: (row: ContributionAccountRow) => string | null,
   householdAge: number,
   limitsRecord: Record<string, number>,
@@ -34,6 +31,6 @@ export function jointGroupSnapshot(
       limitsRecord,
     ),
     // No limit and no salary: no room is read.
-    views: groupViews({ ...entry, ytd: soFar }, 0, 0, false),
+    views: groupViews(entry, 0, 0, false),
   });
 }

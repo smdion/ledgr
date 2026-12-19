@@ -68,6 +68,8 @@ type Row = {
   oldJob?: keyof typeof OLD_JOBS;
   /** Pays into an account of its own, with $1,500 in so far, not the shared one. */
   ownAccount?: true;
+  /** Pays into no tracked account, so it has no figures so far. */
+  untracked?: true;
   /** Employer dollars a year. */
   employer?: string;
 };
@@ -248,7 +250,9 @@ async function household(
       parentCategory: r.parentCategory,
       performanceAccountId: r.ownAccount
         ? trackedAccount(`Own ${rows.indexOf(r)}`, "1500")
-        : performanceAccountId,
+        : r.untracked
+          ? null
+          : performanceAccountId,
     });
     contributionAccounts[String(id)] = {
       contributionMethod: r.method,
@@ -860,6 +864,50 @@ describe("pay so far, before a job's first check this year", () => {
       expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
     },
   );
+});
+
+describe("a joint row with no figures yet", () => {
+  const nothingIn = { ...joint("500"), untracked: true as const };
+
+  it.each([
+    {
+      who: "Dee, with no check paid yet",
+      rows: [payroll("Ana", "5"), payroll("Dee", "5")],
+      // $3,000 over Ana's $23,076.92.
+      rate: 13,
+    },
+    {
+      who: "Ben, with 5 checks paid",
+      rows: [payroll("Ana", "5"), payroll("Ben", "5")],
+      // $3,000 over $34,615.38.
+      rate: 8.67,
+    },
+  ])("has no money so far beside Ana and $who", async ({ rows, rate }) => {
+    const h = await household([...rows, nothingIn]);
+    expect([h.joint("ytd"), h.joint("blended")]).toEqual([
+      [0, 0],
+      [6000, 0],
+    ]);
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+  });
+
+  it("has $0 so far beside another joint account's money", async () => {
+    const h = await household([joint("500"), nothingIn]);
+    expect([h.joint("ytd"), h.total("ytd")]).toEqual([[2400, 600], 3000]);
+  });
+
+  it("shows the planned year, as every card does, when no card has figures", async () => {
+    const h = await household([
+      { ...payroll("Ana", "5"), untracked: true },
+      nothingIn,
+    ]);
+    // $6,000 each over Ana's $120,000.
+    expect([h.joint("ytd"), h.of("Ana", "ytd")]).toEqual([
+      [6000, 0],
+      [6000, 0],
+    ]);
+    expect([h.total("ytd"), h.rate("ytd")]).toEqual([12000, 10]);
+  });
 });
 
 describe("an account with an inactive Performance row", () => {

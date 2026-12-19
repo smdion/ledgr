@@ -216,7 +216,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     );
   });
 
-  it("a group of a live account and an account with no live actuals adds each row's views", () => {
+  it("a row with no figures adds its planned year to the year's end and nothing so far", () => {
     const hsa = (id: number, value: number, performanceAccountId: number) =>
       row(id, value, {
         accountType: "hsa",
@@ -230,12 +230,12 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     const [card] = snapshots([liveRow, otherRow], live);
     const [alone] = snapshots([liveRow], live);
     const [other] = snapshots([otherRow], live);
-    for (const view of ["projected", "blended", "ytd"] as const)
+    for (const view of ["projected", "blended"] as const)
       expect(card!.views[view].employeeContrib).toBeCloseTo(
         alone!.views[view].employeeContrib + other!.views[view].employeeContrib,
         2,
       );
-    expect(card!.views.ytd.employeeContrib).toBe(1000 + 1200);
+    expect(card!.views.ytd.employeeContrib).toBe(1000);
     expect(card!.performanceAccountIds).toEqual([7, 8]);
   });
 
@@ -258,7 +258,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     });
     const card = jointGroupSnapshot(
       "k",
-      { entry, rows: [self, family], soFar: live },
+      { entry, rows: [self, family] },
       (r) => r.hsaCoverageType,
       40,
       limits,
@@ -274,7 +274,6 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
       {
         entry: { ...entry, employee: 3000, match: 600, matchAvailable: 500 },
         rows: [a],
-        soFar: live,
       },
       () => null,
       40,

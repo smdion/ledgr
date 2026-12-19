@@ -17,15 +17,7 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import type { AccountMoney } from "./account-money-shares";
-
-/** Money counted so far: the year to date, and the Year-End estimate built on it. */
-function addSoFar({ entry, soFar }: JointGroup, money: AccountMoney) {
-  soFar.contributions += money.contributions;
-  soFar.employerMatch += money.employerMatch;
-  entry.blendedEmployee += money.contributions;
-  entry.blendedMatch += money.employerMatch;
-}
+import { addMoney, type AccountMoney } from "./account-money-shares";
 
 /** The household's joint rows, one card per group (contributionGroup's
  *  groupKey, as a person's rows are grouped into their entries). */
@@ -48,6 +40,12 @@ export function jointAccountRows(
     rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
     limitsRecord,
   );
+  // A card with no figures has $0 so far beside any money so far. With none in the household,
+  // every card shows its planned year.
+  const nothingSoFar =
+    contributionActualMap.size > 0
+      ? { contributions: 0, employerMatch: 0 }
+      : null;
   const groups = new Map<string, JointGroup>();
   for (const { row: c, annual, periodsPerYear } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
@@ -57,9 +55,8 @@ export function jointAccountRows(
       : null;
     const group = contributionGroup(c, linkedPerfLabel);
     const g = groups.get(group.groupKey) ?? {
-      entry: newGroupEntry(group, c, true),
+      entry: { ...newGroupEntry(group, c, true), ytd: nothingSoFar },
       rows: [],
-      soFar: { contributions: 0, employerMatch: 0 },
     };
     groups.set(group.groupKey, g);
     g.rows.push(c);
@@ -78,17 +75,18 @@ export function jointAccountRows(
     if (accountId != null) e.performanceAccountIds.add(accountId);
     const actual = contributionActualMap.get(c.id);
     if (accountId == null || !actual) {
-      addSoFar(g, { contributions: annual, employerMatch: matchAnnual });
+      e.blendedEmployee += annual;
+      e.blendedMatch += matchAnnual;
       continue;
     }
-    addSoFar(g, actual);
+    e.ytd = addMoney(e.ytd, actual);
     const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
     });
-    e.blendedEmployee += annual * remaining;
-    e.blendedMatch += matchAnnual * remaining;
+    e.blendedEmployee += actual.contributions + annual * remaining;
+    e.blendedMatch += actual.employerMatch + matchAnnual * remaining;
   }
   // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
   const coverageOf = (r: ContributionAccountRow) =>
