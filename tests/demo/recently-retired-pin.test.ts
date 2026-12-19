@@ -57,13 +57,14 @@ const COUNTS = {
 /** The day the pins were recorded: the seed dates rows from the clock. */
 const PINNED_DAY = new Date("2026-11-05T12:00:00Z");
 
-/** sha256 of today's rows (JSON, tables by name, rows in insert order). */
+/** sha256 of today's rows (JSON, tables and columns by name, rows in insert order). */
 const DIGEST =
-  "9912cc358de49cf32e21fb0ba3afe3b4fa528dd4daefee3354bbb0e60f7bc628";
+  "f5c2641369b63d8a978400598766a52de14c845f70bf9e76d82d0460a9684ac4";
 
 type Seeded = Awaited<ReturnType<typeof createTestCaller>>;
 
-/** Every table's rows in insert order, clock columns dropped; empty tables left out. */
+/** Every table's rows in insert order, columns by name, clock columns dropped; empty tables left
+ *  out. The order a table stores its columns in is no part of its data. */
 function dump(sqlite: Seeded["sqlite"]): Record<string, unknown[]> {
   const tables = sqlite
     .prepare(
@@ -78,7 +79,9 @@ function dump(sqlite: Seeded["sqlite"]): Record<string, unknown[]> {
     if (rows.length === 0) continue;
     out[name] = rows.map((row) =>
       Object.fromEntries(
-        Object.entries(row).filter(([column]) => !CLOCK_COLUMNS.has(column)),
+        Object.entries(row)
+          .filter(([column]) => !CLOCK_COLUMNS.has(column))
+          .sort(([a], [b]) => (a < b ? -1 : 1)),
       ),
     );
   }
