@@ -482,17 +482,7 @@ export function ContributionsContent() {
           className="mb-6"
         >
           <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted border-b text-xs">
-                <th className="py-1 text-left font-normal">Account</th>
-                <th className="py-1 text-right font-normal">Employee</th>
-                <th className="py-1 text-right font-normal">Match</th>
-                <th className="py-1 text-right font-normal">Limit</th>
-                <th className="w-48 py-1 pl-4 text-left font-normal">
-                  Utilization
-                </th>
-              </tr>
-            </thead>
+            <AccountsTableHead />
             <tbody>
               {person.accountTypes.map((a) => {
                 const utilPercent = a.views[viewMode].fundingPct * 100;
@@ -698,17 +688,7 @@ export function ContributionsContent() {
           className="mb-6"
         >
           <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted border-b text-xs">
-                <th className="py-1 text-left font-normal">Account</th>
-                <th className="py-1 text-right font-normal">Employee</th>
-                <th className="py-1 text-right font-normal">Match</th>
-                <th className="py-1 text-right font-normal">Limit</th>
-                <th className="w-48 py-1 pl-4 text-left font-normal">
-                  Utilization
-                </th>
-              </tr>
-            </thead>
+            <AccountsTableHead />
             <tbody>
               {jointAccountTypes.map((a) => (
                 <tr key={a.groupKey} className="border-subtle border-b">
@@ -845,6 +825,20 @@ export function ContributionsContent() {
 function renderPriorYearShare(priorYear: { amount: number; limit: number }) {
   const priorYearRatio = safeDivide(priorYear.amount, priorYear.limit, null);
   return priorYearRatio === null ? "—" : formatPercent(priorYearRatio, 0);
+}
+
+function AccountsTableHead() {
+  return (
+    <thead>
+      <tr className="text-muted border-b text-xs">
+        <th className="py-1 text-left font-normal">Account</th>
+        <th className="py-1 text-right font-normal">Employee</th>
+        <th className="py-1 text-right font-normal">Match</th>
+        <th className="py-1 text-right font-normal">Limit</th>
+        <th className="w-48 py-1 pl-4 text-left font-normal">Utilization</th>
+      </tr>
+    </thead>
+  );
 }
 
 function SummaryCard({
