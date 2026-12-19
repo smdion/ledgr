@@ -9,7 +9,8 @@ import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockForTransaction } from "@/server/data/lock-row";
+import { lockForTransaction, lockProfileChoices } from "@/server/data/lock-row";
+import { writtenRow } from "@/server/data/written-row";
 
 export const profileProcedures = {
   /** Create a new budget profile, pre-populated with standard template
@@ -178,7 +179,9 @@ export const profileProcedures = {
       await ctx.db
         .update(schema.budgetProfiles)
         .set({ name: input.name })
-        .where(eq(schema.budgetProfiles.id, input.id));
+        .where(eq(schema.budgetProfiles.id, input.id))
+        .returning()
+        .then(writtenRow("Budget Profile"));
       return { ok: true };
     }),
 
@@ -196,6 +199,7 @@ export const profileProcedures = {
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
+        await lockProfileChoices(tx);
         await tx.update(schema.budgetProfiles).set({ isActive: false });
         const activated = await tx
           .update(schema.budgetProfiles)

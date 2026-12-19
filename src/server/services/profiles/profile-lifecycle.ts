@@ -4,7 +4,7 @@
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import {
   duplicateRetirementProfile,
   sourceNotFound,
@@ -23,6 +23,7 @@ import {
   assertNoPlanUses,
 } from "@/server/services/profiles/plans";
 import { upsertSetting } from "@/server/data/settings";
+import { lockPickedProfile, lockProfileChoices } from "@/server/data/lock-row";
 import {
   ACTIVE_SETTING_KEY,
   activeProfileIdFrom,
@@ -65,38 +66,36 @@ const ACTIVE_FOR_DELETE: Record<
 /** Remove a profile's rows, once every guard has passed. */
 const DELETE_ROWS: Record<
   LifecycleKind,
-  (db: Db, id: number) => Promise<void>
+  (tx: DbOrTx, id: number) => Promise<void>
 > = {
-  contribution: async (db, id) => {
-    await db
+  contribution: async (tx, id) => {
+    await tx
       .delete(schema.contributionProfiles)
       .where(eq(schema.contributionProfiles.id, id));
   },
-  salary: async (db, id) => {
-    await db
+  salary: async (tx, id) => {
+    await tx
       .delete(schema.salaryProfiles)
       .where(eq(schema.salaryProfiles.id, id));
   },
   // Child rows explicitly, not by ON DELETE cascade: SQLite installs
   // whose profile_id came from ALTER TABLE ADD COLUMN have no cascade.
-  retirement: async (db, id) => {
-    await db.transaction(async (tx) => {
-      await tx
-        .delete(schema.retirementProfilePeople)
-        .where(eq(schema.retirementProfilePeople.profileId, id));
-      await tx
-        .delete(schema.retirementSettings)
-        .where(eq(schema.retirementSettings.profileId, id));
-      await tx
-        .delete(schema.retirementBudgetChanges)
-        .where(eq(schema.retirementBudgetChanges.profileId, id));
-      await tx
-        .delete(schema.retirementProfileGlidePaths)
-        .where(eq(schema.retirementProfileGlidePaths.profileId, id));
-      await tx
-        .delete(schema.retirementProfiles)
-        .where(eq(schema.retirementProfiles.id, id));
-    });
+  retirement: async (tx, id) => {
+    await tx
+      .delete(schema.retirementProfilePeople)
+      .where(eq(schema.retirementProfilePeople.profileId, id));
+    await tx
+      .delete(schema.retirementSettings)
+      .where(eq(schema.retirementSettings.profileId, id));
+    await tx
+      .delete(schema.retirementBudgetChanges)
+      .where(eq(schema.retirementBudgetChanges.profileId, id));
+    await tx
+      .delete(schema.retirementProfileGlidePaths)
+      .where(eq(schema.retirementProfileGlidePaths.profileId, id));
+    await tx
+      .delete(schema.retirementProfiles)
+      .where(eq(schema.retirementProfiles.id, id));
   },
 };
 
@@ -255,37 +254,37 @@ function uncopiable(
 
 /** Refused, in this order: the last profile, the active one, one that
  *  doesn't exist, one a Plan uses (Plan columns are ON DELETE set null). */
-export async function deleteProfile(
+export function deleteProfile(
   db: Db,
   kind: LifecycleKind,
   id: number,
 ): Promise<Ack> {
-  const activeSettingRows = await db
-    .select()
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, ACTIVE_SETTING_KEY[kind]));
+  return db.transaction(async (tx) => {
+    await lockProfileChoices(tx);
+    const activeSettingRows = await tx
+      .select()
+      .from(schema.appSettings)
+      .where(eq(schema.appSettings.key, ACTIVE_SETTING_KEY[kind]));
 
-  const table = PROFILE_TABLE[kind];
-  const allProfiles = await db.select({ id: table.id }).from(table);
-  const activeId = ACTIVE_FOR_DELETE[kind](activeSettingRows, allProfiles);
+    const table = PROFILE_TABLE[kind];
+    const allProfiles = await tx.select({ id: table.id }).from(table);
+    const activeId = ACTIVE_FOR_DELETE[kind](activeSettingRows, allProfiles);
 
-  const deleteCheck = CAN_DELETE[kind](activeId, id, allProfiles.length);
-  if (!deleteCheck.allowed)
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: deleteCheck.reason ?? "This profile can't be deleted.",
-    });
+    const deleteCheck = CAN_DELETE[kind](activeId, id, allProfiles.length);
+    if (!deleteCheck.allowed)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: deleteCheck.reason ?? "This profile can't be deleted.",
+      });
 
-  if (!allProfiles.some((p) => p.id === id))
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Profile not found",
-    });
+    if (!allProfiles.some((p) => p.id === id))
+      throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
 
-  await assertNoPlanUses(db, kind, id);
+    await assertNoPlanUses(tx, kind, id);
 
-  await DELETE_ROWS[kind](db, id);
-  return { ok: true };
+    await DELETE_ROWS[kind](tx, id);
+    return { ok: true };
+  });
 }
 
 // ── make active ──
@@ -303,17 +302,9 @@ export async function setActiveProfile(
     return { ok: true };
   }
 
-  const table = PROFILE_TABLE[kind];
-  const [profile] = await db
-    .select({ id: table.id })
-    .from(table)
-    .where(eq(table.id, id));
-  if (!profile)
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Profile not found",
-    });
-
-  await upsertSetting(db, key, id);
+  await db.transaction(async (tx) => {
+    await lockPickedProfile(tx, PROFILE_TABLE[kind], id);
+    await upsertSetting(tx, key, id);
+  });
   return { ok: true };
 }

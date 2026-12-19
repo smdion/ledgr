@@ -468,6 +468,50 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     ).toEqual({ [earlier!]: [false, later], [later!]: [true, earlier] });
   });
 
+  it("a profile's delete waits on a save making it active, then refuses", async () => {
+    const { db, schema } = app;
+    const { lockProfileChoices } = await import("@/server/data/lock-row");
+    const { upsertSetting } = await import("@/server/data/settings");
+    const { SK_ACTIVE_SALARY_PROFILE_ID } =
+      await import("@/lib/constants/settings-keys");
+    const [picked] = await db
+      .insert(schema.salaryProfiles)
+      .values([
+        { name: "Invented pick", salaries: {} },
+        { name: "Invented other", salaries: {} },
+      ])
+      .returning();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let chosen!: () => void;
+    const choosing = new Promise<void>((r) => (chosen = r));
+    const activating = db.transaction(async (tx) => {
+      await lockProfileChoices(tx);
+      await upsertSetting(tx, SK_ACTIVE_SALARY_PROFILE_ID, picked!.id);
+      chosen();
+      await held;
+    });
+    await choosing;
+    const deleting = app.caller.salaryProfile.delete({ id: picked!.id });
+    deleting.catch(() => {}); // awaited below; a failed wait mustn't leave it unhandled
+    try {
+      const deadline = Date.now() + 10_000;
+      for (;;) {
+        const waiting = await admin.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        );
+        if (waiting.rowCount) break;
+        if (Date.now() > deadline)
+          throw new Error("the delete never waited on the save");
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      release();
+    }
+    await activating;
+    await expect(deleting).rejects.toThrow(/active/i);
+  });
+
   it("a finalized year's edit carried into a later year waits on that year's rebuild, and neither change is lost", async () => {
     const { db, schema } = app;
     const { captureYearRollups, syncYearRollups } =

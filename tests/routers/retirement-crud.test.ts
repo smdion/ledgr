@@ -1172,7 +1172,7 @@ describe("retirement.retirementProfiles", () => {
         id: secondProfileId,
         retirementBudgetProfileId: 999_999,
       }),
-    ).rejects.toThrow("That Budget Profile doesn't exist.");
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("update rejects an out-of-range taxParamsYear", async () => {
@@ -1229,11 +1229,12 @@ describe("retirement.retirementProfiles", () => {
       caller.retirement.retirementProfiles.delete({ id: lowestId }),
     ).rejects.toThrow(/active profile/);
 
-    // Stale (points at a profile that no longer exists): same fallback.
-    await caller.settings.appSettings.upsert({
-      key: "active_retirement_profile_id",
-      value: 999999,
-    });
+    // Stale (points at a profile that no longer exists): same fallback. A save of one is refused.
+    const stale = { key: "active_retirement_profile_id", value: 999999 };
+    await expect(
+      caller.settings.appSettings.upsert(stale),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    db.insert(sqliteSchema.appSettings).values(stale).run();
     await expect(
       caller.retirement.retirementProfiles.delete({ id: lowestId }),
     ).rejects.toThrow(/active profile/);

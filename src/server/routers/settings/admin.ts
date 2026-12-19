@@ -47,15 +47,17 @@ import {
 } from "@/lib/config/permissions";
 import { saveGroupMapping } from "@/server/services/access/rbac-groups";
 import { settingValue } from "./_shared";
-import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
+import {
+  applyPlan,
+  createPlan,
+  updatePlan,
+} from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
 import {
   mergeSettingAtomically,
   upsertSetting,
   writeAppSetting,
 } from "@/server/data/settings";
-import { firstRow } from "@/lib/utils/first-row";
-import { writeStamp } from "@/lib/utils/clock";
 import {
   CLOSED_SET_SETTINGS,
   loadStoredStamp,
@@ -262,14 +264,7 @@ export const adminProcedures = {
           ...planProfileIdsInput.shape,
         }),
       )
-      .mutation(async ({ ctx, input }) => {
-        await assertPlanSave(ctx.db, input);
-        return ctx.db
-          .insert(schema.scenarios)
-          .values(input)
-          .returning()
-          .then(firstRow);
-      }),
+      .mutation(({ ctx, input }) => createPlan(ctx.db, input)),
     /** Rename a Plan or change which profiles it holds. */
     update: scenarioProcedure
       .input(
@@ -280,15 +275,9 @@ export const adminProcedures = {
           ...planProfileIdsInput.partial().shape,
         }),
       )
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        await assertPlanSave(ctx.db, data, id);
-        return ctx.db
-          .update(schema.scenarios)
-          .set({ ...data, updatedAt: writeStamp() })
-          .where(eq(schema.scenarios.id, id))
-          .returning()
-          .then(firstRow);
-      }),
+      .mutation(({ ctx, input: { id, ...data } }) =>
+        updatePlan(ctx.db, id, data),
+      ),
     /** Make this Plan's profiles the active ones, household-wide (applyPlan). */
     activate: protectedProcedure
       .input(z.object({ id: zId }))
