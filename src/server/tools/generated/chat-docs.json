@@ -2026,7 +2026,7 @@
       {
         "id": "SIM-30",
         "section": "Simulation",
-        "computes": "The Retirement budget's buying power in the plan's last year, as a share of the first retirement year's, in today's dollars, under a strategy that raises spending each year",
+        "computes": "The Retirement budget's buying power in the plan's last year, as a share of the first retirement year's, in today's dollars, under every strategy",
         "authority": "Arithmetic: ((1 + raise) / (1 + inflation))^years, the years from the first retirement year that spends (the Retirement budget's year 1, as ENG-23) to the plan's last; the Simulation's own inflation and spending raise, held to the engine's bounds. Ledgr's own rule for the Recommendations items: the budget item shows while the share rounds under 100%; the cuts item (SIM-29) while the cut rounds from 1% to 99%",
         "status": "Arithmetic",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",

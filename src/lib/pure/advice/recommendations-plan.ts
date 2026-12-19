@@ -7,6 +7,7 @@ import type { PlanSettingsReading } from "@/lib/pure/retirement/plan-settings-re
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
 import { spendingRaiseText } from "@/lib/config/display-labels/spending-raise";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
+import { NO_RAISE_WORDS } from "@/lib/config/display-labels/strategy-spending";
 import { formatPercent } from "@/lib/utils/format";
 
 type Simulation = NonNullable<PlanSettingsReading["simulation"]>;
@@ -17,6 +18,10 @@ const whole = (share: number) => Math.round(share * 100);
 function buyingPowerItem(s: Simulation): Recommendation[] {
   const power = s.budgetBuyingPower;
   if (!power || whole(power.share) >= 100) return [];
+  const apart = power.spendingApart;
+  const effect = apart
+    ? `${apart.strategy}'s spending ${NO_RAISE_WORDS[apart.use]}. The raise changes the budget that spending is measured against, not the spending. A budget that buys less makes "vs budget" easier to meet.`
+    : "That can be the plan: many households spend less as they age.";
   return [
     {
       id: "plan:budgetBuyingPower",
@@ -24,7 +29,7 @@ function buyingPowerItem(s: Simulation): Recommendation[] {
       urgency: "soon",
       title: "Retirement budget's buying power",
       action: `Check your spending raise: by ${power.to.year} your Retirement budget buys ${formatPercent(power.share, 0)} of what it buys in ${power.from.year}`,
-      context: `After you retire, your budget grows by its Spending raise, ${spendingRaiseText(power.raise)}, while the Simulation's prices rise ${formatPercent(s.inflation, 1)}. That can be the plan: many households spend less as they age. The Spending raise is set on the Retirement page.`,
+      context: `After you retire, your budget grows by its Spending raise, ${spendingRaiseText(power.raise)}, while the Simulation's prices rise ${formatPercent(s.inflation, 1)}. ${effect} The Spending raise is set on the Retirement page.`,
       impact: null,
       focus: { topic: "retirementProjection" },
       source: "ledgr",

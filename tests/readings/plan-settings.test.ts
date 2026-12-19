@@ -293,14 +293,29 @@ describe("plan_settings meets the reading contract", () => {
     ]);
   });
 
-  it("a strategy sized from the balance has neither figure, run or not", async () => {
+  it("a strategy sized from the balance has the raise and the budget's buying power, set apart from its spending, and no cut", async () => {
     const own = {
       ...ran,
       inputs: { ...ran.inputs!, withdrawalStrategy: "constant_percentage" },
     };
-    const envelope = await envelopeFor(planSettingsReadingOf(toEnd, own));
+    const raised = {
+      ...toEnd,
+      settings: {
+        ...settings,
+        withdrawalStrategy: "constant_percentage",
+        spendingRaise: "0.02",
+      },
+    } as unknown as PlanSettingsBaseline;
+    const reading = planSettingsReadingOf(raised, own);
+    expect(reading.simulation?.budgetBuyingPower?.spendingApart).toEqual({
+      strategy: "Constant Percentage",
+      use: "reference",
+    });
+    const envelope = await envelopeFor(reading);
     const k = byKey(envelope);
-    expect(k["planSettings.budgetBuyingPower"]).toBeUndefined();
+    expect(k["planSettings.spendingRaise"]?.[0]?.display).toBe("2.0%");
+    expect(k["planSettings.budgetBuyingPower"]?.[0]?.display).toBe("78%");
+    expect(k["planSettings.budgetBuyingPowerYear"]?.[0]?.value).toBe(2056);
     expect(k["planSettings.deepestCut"]).toBeUndefined();
     expect(envelope.missing).toEqual([]);
   });

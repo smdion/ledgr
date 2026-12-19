@@ -68,7 +68,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   spendingRaise: {
     label: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
     means:
-      'How fast retirement spending grows each year, in dollars, in place of inflation, under this strategy. Not an inflation rate. "follows inflation": spending grows with the plan\'s inflation.',
+      "How fast the Retirement budget grows each year in retirement, in dollars, in place of inflation. Not an inflation rate. Spending itself grows by it only under a strategy that raises the year before's spending by the Spending raise. Under any other strategy, the budget is what that spending is measured against. \"follows inflation\": the budget grows with the plan's inflation.",
     calculation: "ENG-09",
   },
   returnNow: {
@@ -162,7 +162,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   budgetBuyingPower: {
     label: "Retirement budget's buying power at the end",
     means:
-      "What the Retirement budget buys in the plan's last year, as a share of what it buys in the first retirement year that spends, in today's dollars. Under a strategy that raises spending each year, the budget grows by the Simulation's Spending raise while prices grow by the Simulation's inflation. A raise below inflation buys a little less each year. It shows what the raise alone does: a typed budget figure or a loan paid off changes the budget on its own.",
+      "What the Retirement budget buys in the plan's last year, as a share of what it buys in the first retirement year that spends, in today's dollars. The budget grows by the Simulation's Spending raise while prices grow by the Simulation's inflation. A raise below inflation buys a little less each year. It is the budget's, not the spending's, under a strategy that doesn't grow spending by the raise. It shows what the raise alone does: a typed budget figure or a loan paid off changes the budget on its own.",
     glossary: "Retirement budget",
     calculation: "SIM-30",
   },

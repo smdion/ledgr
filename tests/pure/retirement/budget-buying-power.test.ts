@@ -1,4 +1,4 @@
-/** What a raise strategy's Retirement budget buys in a later year, in today's dollars.
+/** What the Retirement budget buys in a later year, in today's dollars.
  *  Hand-worked. */
 import { describe, it, expect } from "vitest";
 import { budgetBuyingPower } from "@/lib/pure/retirement/budget-buying-power";

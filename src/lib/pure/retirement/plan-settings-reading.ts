@@ -26,7 +26,7 @@ import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { budgetBuyingPower } from "./budget-buying-power";
 import { buildStrategyParams } from "./projection-settings";
 import { firstSpendingYear } from "./spending-years";
-import { spendingGrowsByRaise } from "./strategy-spending";
+import { retirementBudgetUse, spendingGrowsByRaise } from "./strategy-spending";
 import { yearOneRate } from "./year-one-rate";
 import { yearlyRate } from "./yearly-rate";
 
@@ -91,8 +91,8 @@ export type PlanSettingsPeek = {
 };
 
 /** The Simulation's settings: glide path, its centre, today's mix (classes above 0), blended
- *  return and volatility, inflation and its spread. Under a raise strategy, also the budget's
- *  buying power in the plan's last year and, once run, the deepest cut. */
+ *  return and volatility, inflation and its spread, and the budget's buying power in the plan's
+ *  last year. Under a raise strategy, once run, also the deepest cut. */
 function simulationOf(
   inputs: NonNullable<PlanSettingsPeek["inputs"]>,
   result: PlanSettingsPeek["result"],
@@ -104,12 +104,11 @@ function simulationOf(
     const weight = inputs.currentAllocation[c.id];
     return weight !== undefined && weight > 0 ? [{ name: c.name, weight }] : [];
   });
-  // The buying power is a raise strategy's spending's: other strategies' spending grows by
-  // inflation or is sized from the balance (only their budget line grows by the raise).
   const strategy = runningStrategyConfig(
     runningStrategyKey(inputs.withdrawalStrategy),
   );
   const raises = spendingGrowsByRaise(strategy.spendingRule);
+  const use = retirementBudgetUse(strategy.spendingRule);
   const { from: retired, to: last } = span;
   const raise = inputs.spendingRaiseRate;
   return {
@@ -124,8 +123,9 @@ function simulationOf(
     blendedVolatility: inputs.blendedVol,
     inflation: inputs.inflationRate,
     inflationSpread: inputs.inflationRisk.stdDev,
+    /** The Retirement budget grows by the raise under every strategy. */
     budgetBuyingPower:
-      raises && retired && last
+      retired && last
         ? {
             share: budgetBuyingPower(
               raise,
@@ -135,6 +135,11 @@ function simulationOf(
             raise,
             from: planYear(retired.year, people),
             to: planYear(last.year, people),
+            /** A strategy whose spending the raise doesn't grow; null when it does. */
+            spendingApart:
+              use === "year_one_and_later"
+                ? null
+                : { strategy: strategy.label, use },
           }
         : null,
     cuts: !raises
@@ -209,10 +214,9 @@ export function planSettingsReadingOf(
         salaryRaise: toNumberOrNull(p.salaryAnnualIncrease),
       })),
       inflation,
-      // Only a raise strategy's spending reads the raise: "inflation" when none is set.
-      spendingRaise: !spendingGrowsByRaise(strategy.spendingRule)
-        ? null
-        : raise === null
+      // What the Retirement budget grows by under every strategy: "inflation" when none is set.
+      spendingRaise:
+        raise === null
           ? ("inflation" as const)
           : clampPostRetirementRaise(raise),
       returnNow: returnRates.currentRate,

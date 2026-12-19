@@ -533,8 +533,11 @@ export const EVAL_CASES: readonly EvalCase[] = [
     tools: ["plan_settings"],
     facts: async ({ answers }) => {
       const sent = answers.plan_settings;
-      // A Spending raise is stored, and this strategy never reads it.
-      expect(figuresOf(sent, "planSettings.spendingRaise")).toEqual([]);
+      // The raise grows the budget; this strategy's spending never reads it.
+      expect(figureOf(sent, "planSettings.spendingRaise")).toMatchObject({
+        value: SPENDING_RAISE,
+        means: expect.stringContaining("Spending itself grows by it only"),
+      });
       expect(figureOf(sent, "planSettings.strategy")?.display).toBe(
         WITHDRAWAL_STRATEGY_CONFIG.vanguard_dynamic.label,
       );
