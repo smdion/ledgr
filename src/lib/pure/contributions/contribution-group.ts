@@ -20,7 +20,7 @@ import {
 } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
 import { addMoney, type AccountMoney } from "./account-money-shares";
-import type { EndedJobMoney } from "./ended-job-money";
+import { noTaxSideMoney, type TaxSideMoney } from "./tax-side-money";
 
 type GroupRow = Pick<
   PaycheckContributionRow,
@@ -67,6 +67,9 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   ytd: AccountMoney | null;
   blendedEmployee: number;
   blendedMatch: number;
+  /** The rows' own money in `ytd` and in `blendedEmployee`, by tax side (addRowMoney). */
+  soFarBySide: TaxSideMoney;
+  yearEndBySide: TaxSideMoney;
   ytdDataStale: boolean;
   performanceAccountIds: Set<number>;
   /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed
@@ -76,15 +79,31 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   bonus: number;
   fullMatchShareOfPay: number | null;
   /** Only on an ended job's line (addEndedJobLines). */
-  endedJob?: EndedJobMoney;
+  endedJob?: true;
 };
 
 /** The side of the cards' four-way tax split a row's money lands on: after-tax and HSA money is
  *  never pre-tax. */
-export function taxSideOf(taxTreatment: TaxTreatment): keyof EndedJobMoney {
+export function taxSideOf(taxTreatment: TaxTreatment): keyof TaxSideMoney {
   if (isTaxFree(taxTreatment)) return "taxFree";
   if (isAfterTaxTreatment(taxTreatment)) return "afterTax";
   return isHsaTreatment(taxTreatment) ? "hsa" : "preTax";
+}
+
+/** Adds one row's money to its group: its share so far (none: no figures of its own), and its
+ *  year-end. Its own money lands on its tax side in both. */
+export function addRowMoney(
+  entry: ContributionGroupEntry,
+  row: { taxTreatment: TaxTreatment },
+  soFar: AccountMoney | undefined,
+  yearEnd: AccountMoney,
+) {
+  const side = taxSideOf(row.taxTreatment);
+  entry.ytd = addMoney(entry.ytd, soFar);
+  entry.soFarBySide[side] += soFar ? soFar.contributions : 0;
+  entry.blendedEmployee += yearEnd.contributions;
+  entry.blendedMatch += yearEnd.employerMatch;
+  entry.yearEndBySide[side] += yearEnd.contributions;
 }
 
 /** One person's groups, by groupKey. */
@@ -127,6 +146,8 @@ export function newGroupEntry(
     ytd,
     blendedEmployee: 0,
     blendedMatch: 0,
+    soFarBySide: noTaxSideMoney(),
+    yearEndBySide: noTaxSideMoney(),
     ytdDataStale: false,
     performanceAccountIds: new Set<number>(),
     electedPercent: isJoint ? null : 0,

@@ -511,6 +511,7 @@ import { householdSavings } from "@/lib/pure/contributions/savings-rate";
 
 describe("householdSavings", () => {
   // Invented household: one person on a $100k plan, plus a joint brokerage.
+  const noSides = { preTax: 0, taxFree: 0, afterTax: 0, hsa: 0 };
   const view = (ret: number, retMatch: number, comp: number) => ({
     retirementWithoutMatch: ret,
     retirementWithMatch: ret + retMatch,
@@ -523,11 +524,12 @@ describe("householdSavings", () => {
     accountTypes: [
       {
         parentCategory: "Retirement",
-        employeeContrib: 10_000,
-        tradContrib: 6_000,
-        taxFreeContrib: 4_000,
-        afterTaxContrib: 0,
-        hsaContrib: 0,
+        // The plan is 60% pre-tax; the money in so far is 80%.
+        taxSides: {
+          projected: { ...noSides, preTax: 6_000, taxFree: 4_000 },
+          blended: { ...noSides, preTax: 6_000, taxFree: 4_000 },
+          ytd: { ...noSides, preTax: 4_000, taxFree: 1_000 },
+        },
         views: {
           projected: { employeeContrib: 10_000, totalContrib: 12_000 },
           blended: { employeeContrib: 10_000, totalContrib: 12_000 },
@@ -546,11 +548,11 @@ describe("householdSavings", () => {
   };
   const joint = {
     parentCategory: "Portfolio",
-    employeeContrib: 6_000,
-    tradContrib: 0,
-    taxFreeContrib: 0,
-    afterTaxContrib: 6_000,
-    hsaContrib: 0,
+    taxSides: {
+      projected: { ...noSides, afterTax: 6_000 },
+      blended: { ...noSides, afterTax: 6_000 },
+      ytd: { ...noSides, afterTax: 2_000 },
+    },
     views: {
       projected: { employeeContrib: 6_000, totalContrib: 6_000 },
       blended: { employeeContrib: 6_000, totalContrib: 6_000 },
@@ -572,15 +574,15 @@ describe("householdSavings", () => {
     });
   });
 
-  it("splits each group by tax treatment, scaled to the view, so the lines add up", () => {
+  it("splits each group by the tax side of the view's own money, so the lines add up", () => {
     const { groups } = householdSavings([person], [joint], "ytd", {
       excludeMatch: false,
     });
     const ret = groups.find((g) => g.group === "retirement")!;
     expect(ret.share).toBeCloseTo(0.12, 6);
     expect(ret.lines.map((l) => [l.key, l.share])).toEqual([
-      ["preTax", 0.06],
-      ["taxFree", 0.04],
+      ["preTax", 0.08],
+      ["taxFree", 0.02],
       ["match", 0.02],
     ]);
     const port = groups.find((g) => g.group === "portfolio")!;

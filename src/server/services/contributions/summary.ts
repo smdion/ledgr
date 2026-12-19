@@ -69,6 +69,7 @@ import {
 } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
+  addRowMoney,
   contributionGroup,
   newCategoryMap,
   newGroupEntry,
@@ -351,7 +352,8 @@ export async function computeContributionSummary(
         const contributionActual = contributionActualMap.get(
           rawContribution.id,
         );
-        entry.ytd = addMoney(entry.ytd, contributionActual);
+        const withBonus = yearEmp + bonusEmp;
+        let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
         // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
         const remaining = contribRemainingFraction(
           rawContribution.contributionMethod,
@@ -399,8 +401,7 @@ export async function computeContributionSummary(
           if (stalePeriods > 0) entry.ytdDataStale = true;
           const regularMatch =
             account.employerMatch - account.employerMatchOnBonus;
-          const perPeriodEmp = account.annualContribution / periodsPerYear;
-          const perPeriodMatch = regularMatch / periodsPerYear;
+          const toCome = stalePeriods / periodsPerYear + remaining;
           const actualsThrough =
             rawContribution.performanceAccountId != null &&
             liveThroughToday.has(rawContribution.performanceAccountId)
@@ -410,20 +411,18 @@ export async function computeContributionSummary(
             bonusDate !== null &&
             actualsThrough != null &&
             bonusDate <= actualsThrough;
-          entry.blendedEmployee +=
-            contributionActual.contributions +
-            perPeriodEmp * stalePeriods +
-            account.annualContribution * remaining +
-            (bonusInActuals ? 0 : bonusEmp);
-          entry.blendedMatch +=
-            contributionActual.employerMatch +
-            perPeriodMatch * stalePeriods +
-            regularMatch * remaining +
-            (bonusInActuals ? 0 : bonusMatch);
-        } else {
-          entry.blendedEmployee += yearEmp + bonusEmp;
-          entry.blendedMatch += yearMatch;
+          yearEnd = {
+            contributions:
+              contributionActual.contributions +
+              account.annualContribution * toCome +
+              (bonusInActuals ? 0 : bonusEmp),
+            employerMatch:
+              contributionActual.employerMatch +
+              regularMatch * toCome +
+              (bonusInActuals ? 0 : bonusMatch),
+          };
         }
+        addRowMoney(entry, rawContribution, contributionActual, yearEnd);
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
             ? toNumber(rawContribution.priorYearContribAmount)
@@ -437,7 +436,6 @@ export async function computeContributionSummary(
         entry.match += yearMatch;
         entry.matchAvailable += roundToCents(money.matchAvailable);
         // Bonus-check money lands on the same tax side as the account's.
-        const withBonus = yearEmp + bonusEmp;
         entry[taxSideOf(rawContribution.taxTreatment)] += withBonus;
         // The paycheck input's isPayrollDeducted resolution (buildContribAccounts),
         // independent of the tax treatment split above.

@@ -4,6 +4,7 @@ import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { ContributionGroupEntry } from "@/lib/pure/contributions/contribution-group";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+import { taxSidesByView } from "@/lib/pure/contributions/tax-side-money";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
 /** The card of a group. `limitRows`: the rows its IRS limit judges (all of a person's of the type,
@@ -54,6 +55,7 @@ export function contributionCard(
     taxFreeContrib: roundToCents(e.taxFree),
     afterTaxContrib: roundToCents(e.afterTax),
     hsaContrib: roundToCents(e.hsa),
+    taxSides: taxSidesByView(e),
     nonPayrollContrib: roundToCents(e.nonPayroll),
     payrollDeductedContrib: roundToCents(e.payrollDeducted),
     bonusContrib,
@@ -62,6 +64,6 @@ export function contributionCard(
     employerMatchLabel: e.employerMatchLabel,
     targetAnnual: e.targetAnnual,
     allocationPriority: e.allocationPriority,
-    ...(e.endedJob && { endedJob: e.endedJob }),
+    ...(e.endedJob && { endedJob: true }),
   };
 }

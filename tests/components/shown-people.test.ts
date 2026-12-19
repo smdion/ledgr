@@ -5,7 +5,7 @@ import {
   shownPeople,
 } from "@/components/contributions/shown-people";
 
-const endedJob = { preTax: 1500, taxFree: 0, afterTax: 0, hsa: 0 };
+const endedJob = true as const;
 const alex = { name: "Alex", checksThisYear: 24, accountTypes: [{}] };
 const sam = { name: "Sam", checksThisYear: 0, accountTypes: [{ endedJob }] };
 const pat = { name: "Pat", checksThisYear: 26, accountTypes: [] };

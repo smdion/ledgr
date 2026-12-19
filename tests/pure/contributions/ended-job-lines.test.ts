@@ -97,8 +97,11 @@ describe("addEndedJobLines", () => {
       employeeContrib: 0,
       targetAnnual: null,
       performanceAccountIds: [12, 13],
-      endedJob: { preTax: 1000, taxFree: 500, afterTax: 0, hsa: 0 },
+      endedJob: true,
     });
+    const sides = { preTax: 1000, taxFree: 500, afterTax: 0, hsa: 0 };
+    expect(line!.taxSides).toMatchObject({ ytd: sides, blended: sides });
+    expect(line!.taxSides.projected).toMatchObject({ preTax: 0, taxFree: 0 });
     const shown = { employeeContrib: 1500, employerMatch: 300 };
     expect(line!.views.ytd).toMatchObject(shown);
     expect(line!.views.blended).toMatchObject(shown);

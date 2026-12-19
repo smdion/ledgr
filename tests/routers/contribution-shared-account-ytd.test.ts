@@ -19,7 +19,10 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
-import type { ContributionMethod } from "@/lib/config/enum-values";
+import type {
+  ContributionMethod,
+  TaxTreatment,
+} from "@/lib/config/enum-values";
 import { isRetirementMoney } from "@/lib/config/account-types";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
@@ -70,6 +73,8 @@ type Row = {
   ownAccount?: true;
   /** Pays into no tracked account, so it has no figures so far. */
   untracked?: true;
+  /** After-tax when left out. */
+  taxTreatment?: TaxTreatment;
   /** Employer dollars a year. */
   employer?: string;
 };
@@ -246,7 +251,7 @@ async function household(
       }),
       ownership: earnerOf ? "individual" : "joint",
       accountType: "brokerage",
-      taxTreatment: "after_tax",
+      taxTreatment: r.taxTreatment ?? "after_tax",
       parentCategory: r.parentCategory,
       performanceAccountId: r.ownAccount
         ? trackedAccount(`Own ${rows.indexOf(r)}`, "1500")
@@ -333,6 +338,11 @@ async function household(
       roundToCents(personOf(name).totals.views[view].totalWithMatch),
     /** The household's savings rate, as a percent. */
     rate: (view: View) => roundToCents(savings(view).rate * 100),
+    /** The rate's split by tax side, as percents of pay. */
+    split: (view: View) =>
+      savings(view).groups.flatMap((g) =>
+        g.lines.map((l) => [l.key, roundToCents(l.share * 100)]),
+      ),
     /** A person's own savings rate, joint cards left out, as a percent. */
     personRate: (name: string, view: View) => {
       const { id } = personOf(name).person;
@@ -927,6 +937,32 @@ describe("a person's own row with no figures yet", () => {
       expect(h.noPayYet(name, "ytd")).toBe(name === "Dee");
       expect(h.of(name, "blended")).toEqual(h.of(name, "projected"));
       expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+    },
+  );
+
+  it.each([
+    { where: "another account of Ana's", payer: "Ana" as const },
+    { where: "Dee's account, no check paid yet", payer: "Dee" as const },
+  ])(
+    "puts the rate on the tax side the money is on, none on $where",
+    async ({ payer }) => {
+      const plan = (p: Payer, taxTreatment: TaxTreatment): Row => ({
+        ...payroll(p, "5", "Retirement"),
+        taxTreatment,
+      });
+      const h = await household([
+        plan("Ana", "pre_tax"),
+        { ...plan(payer, "tax_free"), untracked: true },
+      ]);
+      // $2,400 of Ana's own and $600 from her employer, over $23,076.92 of pay.
+      expect(h.split("ytd")).toEqual([
+        ["preTax", 10.4],
+        ["match", 2.6],
+      ]);
+      expect(h.split("projected").map(([key]) => key)).toEqual([
+        "preTax",
+        "taxFree",
+      ]);
     },
   );
 

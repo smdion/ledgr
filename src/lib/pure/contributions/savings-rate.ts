@@ -1,18 +1,14 @@
 import { isRetirementMoney } from "@/lib/config/account-types";
-import { safeDivide } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
-import { endedJobMoneyIn, type EndedJobMoney } from "./ended-job-money";
+import type { TaxSideMoney } from "./tax-side-money";
 
-/** The part of a card (AccountTypeSnapshot) householdSavings reads. */
+/** The part of a card (AccountTypeSnapshot) the savings rate reads (`endedJob`: withCardsIn). */
 type SavingsAccount = {
-  endedJob?: EndedJobMoney | undefined;
+  endedJob?: true | undefined;
   parentCategory: string;
-  employeeContrib: number;
-  tradContrib: number;
-  taxFreeContrib: number;
-  afterTaxContrib: number;
-  hsaContrib: number;
+  taxSides: Record<ViewMode, TaxSideMoney>;
   views: Record<ViewMode, { employeeContrib: number; totalContrib: number }>;
 };
 
@@ -64,16 +60,10 @@ export const countedPeople = <
 
 export type SavingsGroup = "retirement" | "portfolio";
 
-const TREATMENTS = [
-  ["preTax", "tradContrib"],
-  ["taxFree", "taxFreeContrib"],
-  ["afterTax", "afterTaxContrib"],
-  ["hsa", "hsaContrib"],
-] as const;
-export type SavingsTreatment = (typeof TREATMENTS)[number][0];
+export type SavingsTreatment = keyof TaxSideMoney;
 
 /** Household savings rate for a view: all contributions over its compensation, by goal group, tax
- *  treatment (scaled to the view's employee dollars) and employer match, as shares of that pay. */
+ *  treatment (each card's own money in the view) and employer match, as shares of that pay. */
 export function householdSavings(
   people: SavingsRatePerson[],
   jointAccounts: SavingsAccount[],
@@ -112,14 +102,16 @@ export function householdSavings(
       ),
       ...joint,
     ];
-    const plan = accounts.reduce((s, a) => s + a.employeeContrib, 0);
-    const ended = endedJobMoneyIn(accounts, viewMode);
-    const scale = safeDivide(employee - ended.total, plan, 0);
-    const lines: { key: SavingsTreatment | "match"; share: number }[] =
-      TREATMENTS.map(([key, field]) => {
-        const planned = accounts.reduce((s, a) => s + a[field], 0);
-        return { key, share: share(planned * scale + ended[key]) };
-      });
+    const line = (key: SavingsTreatment) => ({
+      key,
+      share: share(sumBy(accounts, (a) => a.taxSides[viewMode][key])),
+    });
+    const lines: { key: SavingsTreatment | "match"; share: number }[] = [
+      line("preTax"),
+      line("taxFree"),
+      line("afterTax"),
+      line("hsa"),
+    ];
     if (!excludeMatch)
       lines.push({ key: "match", share: share(withMatch - employee) });
     const total = excludeMatch ? employee : withMatch;

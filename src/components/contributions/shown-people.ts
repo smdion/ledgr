@@ -1,14 +1,11 @@
 /** The people a contribution surface lists in a view, each with the cards that view shows. */
-import {
-  withCardsIn,
-  type EndedJobMoney,
-} from "@/lib/pure/contributions/ended-job-money";
+import { withCardsIn } from "@/lib/pure/contributions/ended-job-money";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { householdPeriodsPerYear } from "./contrib-period-toggle";
 
 type Person = {
   checksThisYear: number;
-  accountTypes: { endedJob?: EndedJobMoney | undefined }[];
+  accountTypes: { endedJob?: true | undefined }[];
 };
 
 /** Everyone with a card in the view, or whom `counts` names, and the household's paychecks a

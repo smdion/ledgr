@@ -6,7 +6,17 @@ import {
   savingsRateReadingOf,
   type SavingsRateChoices,
 } from "@/lib/pure/contributions/savings-rate-reading";
+import {
+  noTaxSideMoney,
+  type TaxSideMoney,
+} from "@/lib/pure/contributions/tax-side-money";
 import { setQuery } from "./trpc-mock";
+
+/** A card's own money by tax side, the same in every view. */
+export function taxSidesOf(money: Partial<TaxSideMoney>) {
+  const sides = { ...noTaxSideMoney(), ...money };
+  return { projected: sides, blended: sides, ytd: sides };
+}
 
 export function savingsRateFrom(
   summary: unknown,

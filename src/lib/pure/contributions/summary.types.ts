@@ -4,7 +4,7 @@ import type {
   ViewAwareTotals,
 } from "@/lib/pure/contributions/view-metrics";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
-import type { EndedJobMoney } from "./ended-job-money";
+import type { TaxSideMoney } from "./tax-side-money";
 
 export type AccountTypeSnapshot = {
   accountType: string; // display label (e.g. '401k', 'ESPP', 'Long Term Brokerage')
@@ -39,9 +39,9 @@ export type AccountTypeSnapshot = {
   afterTaxContrib: number;
   /** HSA contributions (taxTreatment: "hsa"), never folded into tradContrib. */
   hsaContrib: number;
-  /** Contributions not deducted from the paycheck (IRA, manually-funded brokerage/HSA), resolved
-   *  like buildContribAccounts' isPayrollDeducted. Not tax treatment: a Roth 401k is post-tax
-   *  but payroll-deducted, so it is not here. */
+  taxSides: Record<ViewMode, TaxSideMoney>; // each view's own money by tax side
+  /** Contributions not deducted from the paycheck (IRA, manually-funded brokerage/HSA), as
+   *  buildContribAccounts' isPayrollDeducted. Not tax treatment: a Roth 401k is not here. */
   nonPayrollContrib: number;
   /** The complement of nonPayrollContrib: taken from the paycheck, whatever its tax treatment. */
   payrollDeductedContrib: number;
@@ -54,7 +54,7 @@ export type AccountTypeSnapshot = {
   performanceAccountIds: number[];
   allocationPriority: number; // overflow routing priority (lower = higher priority)
   /** Only on an ended job's line (addEndedJobLines), which plans $0. */
-  endedJob?: EndedJobMoney;
+  endedJob?: true;
   priorYear?: {
     amount: number; // total designated for prior tax year across this type's groups
     limit: number; // prior year's IRS limit

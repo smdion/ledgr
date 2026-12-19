@@ -1,34 +1,32 @@
 /** What each view and the savings rate read of an ended job's line. Invented figures only. */
 import { describe, expect, it } from "vitest";
-import {
-  cardsIn,
-  endedJobMoneyIn,
-  withCardsIn,
-} from "@/lib/pure/contributions/ended-job-money";
+import { cardsIn, withCardsIn } from "@/lib/pure/contributions/ended-job-money";
 import {
   countedPeople,
   householdSavings,
 } from "@/lib/pure/contributions/savings-rate";
 
+const noSides = { preTax: 0, taxFree: 0, afterTax: 0, hsa: 0 };
 const planned = { employeeContrib: 4000, totalContrib: 4000 };
+const plannedSides = { ...noSides, preTax: 4000 };
 const none = { employeeContrib: 0, totalContrib: 0 };
 const card = {
   parentCategory: "Retirement",
-  employeeContrib: 4000,
-  tradContrib: 4000,
-  taxFreeContrib: 0,
-  afterTaxContrib: 0,
-  hsaContrib: 0,
   views: { projected: planned, blended: planned, ytd: planned },
+  taxSides: {
+    projected: plannedSides,
+    blended: plannedSides,
+    ytd: plannedSides,
+  },
   endedJob: undefined,
 };
 const soFar = { employeeContrib: 1000, totalContrib: 1000 };
+const soFarSides = { ...noSides, taxFree: 1000 };
 const line = {
   ...card,
-  employeeContrib: 0,
-  tradContrib: 0,
   views: { projected: none, blended: soFar, ytd: soFar },
-  endedJob: { preTax: 0, taxFree: 1000, afterTax: 0, hsa: 0 },
+  taxSides: { projected: noSides, blended: soFarSides, ytd: soFarSides },
+  endedJob: true as const,
 };
 
 describe("cardsIn", () => {
@@ -38,19 +36,6 @@ describe("cardsIn", () => {
     expect(withCardsIn([{ accountTypes: [line] }], "projected")).toEqual([
       { accountTypes: [] },
     ]);
-  });
-});
-
-describe("endedJobMoneyIn", () => {
-  it("adds the lines' money by tax side, $0 in Projected", () => {
-    expect(endedJobMoneyIn([card, line, line], "blended")).toEqual({
-      preTax: 0,
-      taxFree: 2000,
-      afterTax: 0,
-      hsa: 0,
-      total: 2000,
-    });
-    expect(endedJobMoneyIn([line], "projected").total).toBe(0);
   });
 });
 

@@ -99,7 +99,7 @@ describe("contributionsReadingOf", () => {
               ...ira,
               employeeContrib: 0,
               nonPayrollContrib: 0,
-              endedJob: { preTax: 900, taxFree: 0, afterTax: 0, hsa: 0 },
+              endedJob: true as const,
             },
           ],
           totals: projected(0, 0, 0),

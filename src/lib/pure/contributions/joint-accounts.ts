@@ -1,4 +1,5 @@
 import {
+  addRowMoney,
   contributionGroup,
   newGroupEntry,
   taxSideOf,
@@ -17,11 +18,7 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import {
-  addMoney,
-  nothingSoFar,
-  type AccountMoney,
-} from "./account-money-shares";
+import { nothingSoFar, type AccountMoney } from "./account-money-shares";
 
 /** The household's joint rows, one card per group (contributionGroup's
  *  groupKey, as a person's rows are grouped into their entries). */
@@ -73,18 +70,19 @@ export function jointAccountRows(
     if (accountId != null) e.performanceAccountIds.add(accountId);
     const actual = contributionActualMap.get(c.id);
     if (accountId == null || !actual) {
-      e.blendedEmployee += annual;
-      e.blendedMatch += matchAnnual;
+      const planned = { contributions: annual, employerMatch: matchAnnual };
+      addRowMoney(e, c, undefined, planned);
       continue;
     }
-    e.ytd = addMoney(e.ytd, actual);
     const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
       ...rowYearLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
     });
-    e.blendedEmployee += actual.contributions + annual * remaining;
-    e.blendedMatch += actual.employerMatch + matchAnnual * remaining;
+    addRowMoney(e, c, actual, {
+      contributions: actual.contributions + annual * remaining,
+      employerMatch: actual.employerMatch + matchAnnual * remaining,
+    });
   }
   // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
   const coverageOf = (r: ContributionAccountRow) =>

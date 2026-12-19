@@ -8,7 +8,7 @@ import {
   setQueryState,
   type MockOutput,
 } from "./trpc-mock";
-import { savingsRateFrom } from "./savings-rate-mock";
+import { savingsRateFrom, taxSidesOf } from "./savings-rate-mock";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
@@ -76,6 +76,7 @@ function makeAccountType(overrides: Partial<Record<string, unknown>> = {}) {
     totalContrib: 6000,
     tradContrib: 5000,
     taxFreeContrib: 0,
+    taxSides: taxSidesOf({ preTax: 5000 }),
     views: {
       projected: {
         employeeContrib: 5000,
@@ -267,6 +268,7 @@ describe("ContributionSnapshot", () => {
             employeeContrib: 2000,
             employerMatch: 0,
             totalContrib: 2000,
+            taxSides: taxSidesOf({ afterTax: 2000 }),
             views,
           },
         ],
@@ -321,6 +323,7 @@ describe("ContributionSnapshot", () => {
             tradContrib: 0,
             taxFreeContrib: 0,
             hsaContrib: 0,
+            taxSides: taxSidesOf({ afterTax: 2000 }),
             views: Object.fromEntries(
               ["projected", "blended", "ytd"].map((v) => [
                 v,

@@ -12,7 +12,7 @@ import {
   setQuery,
   type MockOutput,
 } from "../trpc-mock";
-import { savingsRateFrom } from "../savings-rate-mock";
+import { savingsRateFrom, taxSidesOf } from "../savings-rate-mock";
 
 // Direct smoke test for
 // src/components/dashboard/financial-checkup-card.tsx: milestone rows
@@ -123,10 +123,7 @@ const baseContribs = {
           employerMatch: 3000,
           parentCategory: "Retirement",
           employeeContrib: 30000,
-          tradContrib: 20000,
-          taxFreeContrib: 10000,
-          afterTaxContrib: 0,
-          hsaContrib: 0,
+          taxSides: taxSidesOf({ preTax: 20000, taxFree: 10000 }),
         },
       ],
       result: {},

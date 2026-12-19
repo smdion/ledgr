@@ -1524,6 +1524,12 @@ describe("input builders", () => {
   });
 
   it("buildMilestoneInput applies Money Guy's savings rate and the mortgage costs", () => {
+    const preTaxOnly = (preTax: number) => ({
+      preTax,
+      taxFree: 0,
+      afterTax: 0,
+      hsa: 0,
+    });
     const account = {
       categoryKey: "401k",
       accountType: "401k",
@@ -1536,10 +1542,11 @@ describe("input builders", () => {
       employerMatch: 5_000,
       employerMatchAvailable: 7_500,
       parentCategory: "Retirement",
-      tradContrib: 15_000,
-      taxFreeContrib: 0,
-      afterTaxContrib: 0,
-      hsaContrib: 0,
+      taxSides: {
+        projected: preTaxOnly(15_000),
+        blended: preTaxOnly(15_000),
+        ytd: preTaxOnly(10_000),
+      },
       views: {
         projected: { employeeContrib: 15_000, totalContrib: 20_000 },
         blended: { employeeContrib: 15_000, totalContrib: 20_000 },

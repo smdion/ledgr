@@ -8,7 +8,7 @@ import {
   setQueryState,
   type MockOutput,
 } from "../trpc-mock";
-import { savingsRateFrom } from "../savings-rate-mock";
+import { savingsRateFrom, taxSidesOf } from "../savings-rate-mock";
 
 // Direct smoke test for src/components/dashboard/contributions-card.tsx.
 // tests/components/dashboard/dashboard.test.tsx mocks out all dashboard cards at the
@@ -103,6 +103,7 @@ const acct401k = {
   },
   ytdDataStale: false,
   currentPctOfSalary: 10,
+  taxSides: taxSidesOf({ preTax: 10000 }),
   tradContrib: 10000,
   taxFreeContrib: 0,
   afterTaxContrib: 0,
@@ -129,6 +130,7 @@ const acctEspp = {
   },
   ytdDataStale: false,
   currentPctOfSalary: null,
+  taxSides: taxSidesOf({ afterTax: 5000 }),
   tradContrib: 0,
   taxFreeContrib: 0,
   afterTaxContrib: 5000,
