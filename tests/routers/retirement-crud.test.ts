@@ -92,6 +92,20 @@ describe("retirement.retirementSettings", () => {
     });
   });
 
+  describe("rates no plan can have", () => {
+    it.each([{ withdrawalRate: "-0.04" }, { salaryAnnualIncrease: "-1.5" }])(
+      "refuses %o",
+      async (rate) => {
+        await expect(
+          caller.retirement.retirementSettings.upsert({
+            ...baseSettings(),
+            ...rate,
+          }),
+        ).rejects.toThrow();
+      },
+    );
+  });
+
   describe("upsert (insert)", () => {
     it("inserts retirement settings for a person", async () => {
       const result =

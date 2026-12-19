@@ -81,14 +81,14 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
     limitsMap.set(l.limitType, l);
   }
 
-  /** `placeholder`: "+ Set" — a carried-forward 0 until it's filled in or
-   *  the real figure ships, not the household's own figure. */
+  /** "+ Set" adds a missing limit: a carried-forward 0 until it's filled in or the real figure ships. */
   const handleSave = (
     limitType: string,
     value: string,
     format: LimitFormat,
-    placeholder = false,
   ) => {
+    // A cleared field is no edit, never 0.
+    if (value.trim() === "") return;
     const existing = limitsMap.get(limitType);
     const numericValue = fromInput(value, format);
 
@@ -106,7 +106,7 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
         limitType,
         value: numericValue,
         notes: null,
-        ...(placeholder && { carried: true }),
+        carried: true,
       });
     }
   };

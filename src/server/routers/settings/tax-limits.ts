@@ -8,7 +8,7 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { zDecimalFor } from "@/lib/db/column-bounds";
+import { zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
 import {
   fplByHouseholdAmountsWriteSchema,
   irmaaBracketsWriteSchema,
@@ -38,7 +38,7 @@ import {
 const contributionLimitInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   limitType: z.string().refine(isTaxLimitKey, "Not a limit Ledgr knows"),
-  value: zDecimalFor(schema.contributionLimits.value),
+  value: zNonNegativeDecimalFor(schema.contributionLimits.value),
   notes: z.string().nullable().optional(),
 });
 

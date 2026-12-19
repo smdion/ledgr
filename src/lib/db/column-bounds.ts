@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm";
 import { PgNumeric, PgTable } from "drizzle-orm/pg-core";
 import type { z } from "zod/v4";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import * as pgSchema from "./schema-pg";
 import { fitsNumericColumn, fitsNumericText } from "./pg-decimal";
 
@@ -97,6 +97,10 @@ export function fitsColumn(column: Column) {
 /** zDecimal held to one column (fitsColumn). */
 export const zDecimalFor = (column: Column) =>
   zDecimal.refine(...fitsColumn(column));
+
+/** zDecimalFor for a figure that can't be below zero (a tax limit, a withdrawal rate). */
+export const zNonNegativeDecimalFor = (column: Column) =>
+  zNonNegativeDecimal.refine(...fitsColumn(column));
 
 /** zDecimalFor for text read into a number before it's stored: the number
  *  holds fewer digits than the text, so both must fit. */

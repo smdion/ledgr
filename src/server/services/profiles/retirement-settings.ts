@@ -17,7 +17,7 @@ import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
-import { zDecimalFor } from "@/lib/db/column-bounds";
+import { zDecimalFor, zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
 import {
   MAX_INFLATION_RATE,
   MAX_POST_RETIREMENT_RAISE,
@@ -53,6 +53,11 @@ const rateWithin = (min: number, max: number) =>
     message: `Must be from ${formatPercent(min)} to ${formatPercent(max)}`,
   });
 
+/** A person's yearly raise as a save takes it: a cut can take all of the pay, never more. */
+export const salaryRaiseInput = zDecimalFor(
+  schema.retirementProfilePeople.salaryAnnualIncrease,
+).refine((v) => Number(v) >= -1, { message: "Must be -100% or more" });
+
 export const retirementSettingsInput = z.object({
   personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
@@ -78,13 +83,11 @@ export const retirementSettingsInput = z.object({
     .optional(),
   /** This person's raise rate: written to their per-person row. Null (none
    *  stored yet) writes nothing. */
-  salaryAnnualIncrease: zDecimalFor(
-    schema.retirementProfilePeople.salaryAnnualIncrease,
-  )
-    .nullable()
-    .optional(),
+  salaryAnnualIncrease: salaryRaiseInput.nullable().optional(),
   salaryCap: zDecimal.nullable().optional(),
-  withdrawalRate: zDecimal.optional(),
+  withdrawalRate: zNonNegativeDecimalFor(
+    schema.retirementSettings.withdrawalRate,
+  ).optional(),
   taxMultiplier: zDecimal
     .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
       message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,

@@ -9,9 +9,10 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { fitsColumnsOf, zDecimalFor } from "@/lib/db/column-bounds";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   retirementSettingsInput,
+  salaryRaiseInput,
   upsertRetirementSettings,
 } from "@/server/services/profiles/retirement-settings";
 
@@ -44,9 +45,7 @@ export const settingsProcedures = {
           .object({
             profileId: zId,
             personId: zId,
-            salaryAnnualIncrease: zDecimalFor(
-              schema.retirementProfilePeople.salaryAnnualIncrease,
-            ),
+            salaryAnnualIncrease: salaryRaiseInput,
           })
           .superRefine(settingsBounds),
       )

@@ -149,6 +149,26 @@ describe("ContributionLimitsSettings smoke", () => {
     );
   });
 
+  it.each([
+    ["6.20%", "6.2"],
+    ["$176,100.00", "176100"],
+  ])("a cleared limit (%s) saves nothing, never 0", (shown, opened) => {
+    render(<ContributionLimitsSettings year={2025} />);
+    fireEvent.click(screen.getByText(shown));
+    const input = screen.getByDisplayValue(opened);
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+    expect(mutationCalls("settings.contributionLimits.update")).toEqual([]);
+  });
+
+  it("+ Set adds a carried 0, which the real figure replaces when it ships", () => {
+    render(<ContributionLimitsSettings year={2025} />);
+    fireEvent.click(screen.getAllByText("+ Set")[0]!);
+    expect(mutationCalls("settings.contributionLimits.create")).toEqual([
+      expect.objectContaining({ taxYear: 2025, value: "0", carried: true }),
+    ]);
+  });
+
   it("refuses a typed -5 for a percent limit", () => {
     render(<ContributionLimitsSettings year={2025} />);
     fireEvent.click(screen.getByText("6.20%"));
