@@ -97,7 +97,6 @@ export async function computeRelocationAnalysis(
       c.performanceAccountId != null &&
       isRetirementParent(perfCatMap.get(c.performanceAccountId)),
   );
-
   const primaryPerson = getPrimaryPerson(people);
   if (!primaryPerson) return { result: null, budgetInfo: null };
   // The active profile's row, as build-engine-payload reads it: the same assumptions as the projection.
@@ -299,7 +298,8 @@ export async function computeRelocationAnalysis(
     asOfDate: referenceDate,
     fiSpending: fi.spending,
   });
-  const warnings = [...salaryNotes, raise.note ?? [], ...typed.notes].flat();
+  const notes = [...typed.notes, ...(settings.inflationHeld?.notes ?? [])];
+  const warnings = [...salaryNotes, raise.note ?? [], ...notes].flat();
   result.reasons.push(...typed.reasons, ...adjusted.reasons);
   return {
     result: { ...result, warnings },

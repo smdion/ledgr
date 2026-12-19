@@ -60,9 +60,7 @@ describe("toTodaysDollars with a flat deflator", () => {
     }
   });
 
-  it("compounds the engine's rate: a stored rate past -10%..20% is held at that bound", () => {
-    expect(flatDeflator(2026, 0.3).indexOf(2027)).toBe(1.2);
-    expect(flatDeflator(2026, -0.5).indexOf(2027)).toBe(0.9);
+  it("compounds falling prices too", () => {
     expect(flatDeflator(2026, -0.02).indexOf(2027)).toBe(0.98);
   });
 });

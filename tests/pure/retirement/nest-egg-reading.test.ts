@@ -110,17 +110,12 @@ describe("nestEggReadingOf", () => {
     ]);
   });
 
-  it("deflates at the plan's inflation as held: a falling price level counts, and a rate past 20% is held at 20%", () => {
-    for (const [stored, rate] of [
-      ["-0.02", -0.02],
-      ["0.3", 0.2],
-    ] as const) {
-      const reading = nestEggReadingOf(baseline(ROWS, 65, stored), noRun);
-      expect(reading.atRetirement?.baseline?.today).toBeCloseTo(
-        500_000 / (1 + rate) ** 25,
-        6,
-      );
-    }
+  it("deflates at the plan's inflation: a falling price level counts", () => {
+    const reading = nestEggReadingOf(baseline(ROWS, 65, "-0.02"), noRun);
+    expect(reading.atRetirement?.baseline?.today).toBeCloseTo(
+      500_000 / 0.98 ** 25,
+      6,
+    );
   });
 
   it("with a run: the band at the age leads, today's from the Simulation itself, nominal its own", () => {

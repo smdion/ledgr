@@ -70,6 +70,7 @@ import {
   SK_IRS_LIMIT_GROWTH_RATE,
 } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
+import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 
 /**
  * Build the shared engine payload from raw DB data: computed values plus a base engine input
@@ -129,10 +130,8 @@ export async function buildEnginePayload(
       : resolveRetirementProfileIdFrom(allAppSettings, retProfiles);
   // The primary person's row in the profile: each person's row has its own copy of the
   // household columns, and the copies can disagree.
-  const settings = pickProfileSettingsRow(
-    retSettings,
-    activeProfileId,
-    primaryPerson.id,
+  const settings = readStoredInflation(
+    pickProfileSettingsRow(retSettings, activeProfileId, primaryPerson.id),
   );
   if (!settings) return null;
   // The household person's per-person row: the ages a person with none reads.
@@ -333,6 +332,7 @@ export async function buildEnginePayload(
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
   inputWarnings.push(...growthModel.unreadable);
+  inputWarnings.push(...(settings.inflationHeld?.notes ?? []));
 
   const viewedProfile = retProfiles.find((p) => p.id === settings.profileId);
   const globalColSetting = settingsMap.get(SK_BUDGET_ACTIVE_COLUMN);

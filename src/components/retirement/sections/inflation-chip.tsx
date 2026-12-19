@@ -1,7 +1,7 @@
 import { formatPercent } from "@/lib/utils/format";
 import {
   buildPercentPatch,
-  decimalToWhole,
+  storedInflationPercent,
 } from "@/components/retirement/sections/helpers";
 import type {
   Settings,
@@ -22,7 +22,7 @@ export function InflationChip({
   return (
     <SettingChip label="Inflation">
       <ChipEdit
-        value={decimalToWhole(settings.annualInflation)}
+        value={storedInflationPercent(settings)}
         onSave={(v) => {
           const patch = buildPercentPatch(settings, "annualInflation", v);
           if (patch) upsertSettings.mutate(patch);

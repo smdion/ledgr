@@ -1972,7 +1972,7 @@
       {
         "id": "SIM-24",
         "section": "Simulation",
-        "computes": "A view's figure in today's dollars at the plan's flat rate; the plan's inflation rate and Spending raise held to the engine's bounds on every path",
+        "computes": "A view's figure in today's dollars at the plan's flat rate; the plan's inflation rate held to the engine's bounds once, where it is read, and its Spending raise on every path",
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",

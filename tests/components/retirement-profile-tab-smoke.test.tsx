@@ -268,6 +268,32 @@ describe("RetirementProfileTab smoke", () => {
     },
   );
 
+  it("an inflation rate the plan is held from shows as stored, with its note, and the held rate can be saved over it", async () => {
+    const note = "The saved inflation rate of 25.00% is outside -10% to 20%.";
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      settings: {
+        ...mockSettings,
+        annualInflation: "0.2",
+        inflationHeld: { stored: "0.25", notes: [note] },
+      },
+    } as MockOutput<"projection.getProjectionMetadata">);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab locked={false} />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+    const inflation = within(screen.getByText("Inflation").parentElement!);
+    fireEvent.click(inflation.getByText("25.00%"));
+    const input = inflation.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "20" } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
+        expect.objectContaining({ annualInflation: "0.2" }),
+      ]),
+    );
+  });
+
   it("a late refusal of an earlier save doesn't hide a later save", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");

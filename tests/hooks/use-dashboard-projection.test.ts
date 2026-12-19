@@ -46,14 +46,4 @@ describe("useProjectedFiYear", () => {
     const { result } = renderHook(() => useProjectedFiYear(100_000, 0, 2026));
     expect(result.current.fi).toEqual({ year: 2027, age: 37 });
   });
-
-  it("holds a stored rate past the engine's bound, as the engine does", () => {
-    // 30% is held at 20%: $100,000 in 2026 is $120,000 in 2027.
-    setQuery("projection.computeProjection", {
-      result: { projectionByYear: [row(2026, 0), row(2027, 125_000)] },
-      settings: { annualInflation: "0.30" },
-    });
-    const { result } = renderHook(() => useProjectedFiYear(100_000, 0, 2026));
-    expect(result.current.fi).toEqual({ year: 2027, age: 37 });
-  });
 });

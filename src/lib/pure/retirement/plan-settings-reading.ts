@@ -12,10 +12,7 @@ import {
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
-import {
-  clampInflationRate,
-  clampPostRetirementRaise,
-} from "@/lib/pure/simulation/inflation-rate";
+import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import type {
   ProjectionNotConfigured,
   SimulationNotConfigured,
@@ -186,7 +183,7 @@ export function planSettingsReadingOf(
       fixed: null,
     };
   const { result, settings, perPersonSettings: people, returnRates } = baseline;
-  const inflation = clampInflationRate(Number(settings.annualInflation));
+  const inflation = Number(settings.annualInflation);
   const strategyKey = runningStrategyKey(settings.withdrawalStrategy);
   const strategy = runningStrategyConfig(strategyKey);
   const params = buildStrategyParams(settings)[strategyKey] ?? {};

@@ -15,7 +15,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { RunBadge } from "@/components/retirement/run-badge";
-import { InlineEdit } from "@/components/ui/inline-edit";
+import { InflationField } from "./inflation-field";
 import { formatPercent } from "@/lib/utils/format";
 import { RetirementSetup } from "@/components/retirement/retirement-setup";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -36,7 +36,6 @@ import { SpendingRaiseSection } from "@/components/retirement/sections/spending-
 import { FiRateSection } from "@/components/retirement/sections/fi-rate";
 import {
   buildPercentPatch,
-  decimalToWhole,
   wholeToDecimal,
 } from "@/components/retirement/sections/helpers";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
@@ -326,24 +325,11 @@ export function RetirementProfileTab({
               <div className="flex-1 border-t" />
             </div>
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
-              <div>
-                <span className="text-muted">
-                  Inflation
-                  <HelpTip text="How much prices rise each year in the projection. It raises your expenses and converts amounts to today's dollars. The Simulation varies inflation around this rate from year to year." />
-                </span>
-                <div className="font-medium">
-                  <InlineEdit
-                    value={decimalToWhole(settings.annualInflation)}
-                    onSave={(v) =>
-                      handleSettingPercentUpdate("annualInflation", v)
-                    }
-                    formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-                    type="number"
-                    className="text-sm"
-                    isEditable={editable}
-                  />
-                </div>
-              </div>
+              <InflationField
+                settings={settings}
+                onSave={(v) => handleSettingPercentUpdate("annualInflation", v)}
+                isEditable={editable}
+              />
               <div>
                 <span className="text-muted">
                   IRS Limit Growth

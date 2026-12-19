@@ -66,6 +66,7 @@ export function projectionSettings(payload: Payload) {
     ownRetirementAge: householdPerson.retirementAge,
     ownEndAge: householdPerson.endAge,
     annualInflation: settings.annualInflation,
+    inflationHeld: settings.inflationHeld,
     spendingRaise: settings.spendingRaise,
     // The household person's raise rate (a save sends it back for them).
     salaryAnnualIncrease:

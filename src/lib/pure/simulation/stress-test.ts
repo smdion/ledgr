@@ -9,7 +9,6 @@ import {
   STRESS_GROWTH_SHIFT,
 } from "@/lib/config/rosy-assumptions";
 import { budgetBuyingPower } from "@/lib/pure/retirement/budget-buying-power";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import type { GrowingPay } from "@/lib/pure/retirement/growing-pay";
 import {
   STRESS_SCENARIO_DESCRIPTIONS,
@@ -99,9 +98,8 @@ function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
  *  compared at the stored rates' 6 decimals. Its `userValue` is the highest. */
 function rosySalaryGrowth(
   raises: readonly GrowingPay[],
-  inflationRate: number,
+  inflation: number,
 ): RosyAssumptionFlag | null {
-  const inflation = clampInflationRate(inflationRate);
   const fast = raises
     .map((raise) => ({
       ...raise,

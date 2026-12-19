@@ -30,7 +30,6 @@ import {
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
 import { glidePathDescription } from "@/lib/config/display-labels/simulation";
 import {
@@ -209,8 +208,8 @@ export async function computeMonteCarloProjection(
           (v) => v,
         ),
       annualExpenses: accumulationExpenses,
-      // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
-      inflationRate: clampInflationRate(mcEngineInput.inflationRate),
+      // The rates, as the engine runs them, that trials vary around (inflation risk is the spread).
+      inflationRate: mcEngineInput.inflationRate,
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,

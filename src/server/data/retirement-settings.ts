@@ -3,6 +3,7 @@
 import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
+import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 import {
   pickProfileSettingsRow,
   resolveRetirementProfileIdFrom,
@@ -10,7 +11,8 @@ import {
 
 /**
  * The settings row of the active retirement profile (unset or stale = the
- * lowest id), the primary person's within it (pickProfileSettingsRow).
+ * lowest id), the primary person's within it (pickProfileSettingsRow), its
+ * inflation rate held (readStoredInflation).
  */
 export async function loadActiveRetirementSettings(
   db: Db,
@@ -24,10 +26,12 @@ export async function loadActiveRetirementSettings(
       .from(schema.retirementProfiles)
       .orderBy(asc(schema.retirementProfiles.id)),
   ]);
-  return pickProfileSettingsRow(
-    retSettings,
-    resolveRetirementProfileIdFrom(appSettings, retProfiles),
-    primaryPersonId,
+  return readStoredInflation(
+    pickProfileSettingsRow(
+      retSettings,
+      resolveRetirementProfileIdFrom(appSettings, retProfiles),
+      primaryPersonId,
+    ),
   );
 }
 
