@@ -19,6 +19,8 @@ vi.mock("@/lib/context/user-context", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 const note = {
   table: "retirement_settings",
@@ -41,6 +43,7 @@ async function renderPage() {
 describe("Versions page: values a restore or import set to their default", () => {
   beforeEach(() => {
     resetTrpcMock();
+    refresh.mockClear();
     setQuery("version.list", [
       {
         id: 4,
@@ -106,6 +109,20 @@ describe("Versions page: values a restore or import set to their default", () =>
     expect(screen.queryByText(/set to their defaults/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByText(/spouse person id/)).toBeNull();
+  });
+
+  it("redraws the layout after a restore, so the pages take its time zone", async () => {
+    setMutationResult("version.restore", {
+      restoredTables: 80,
+      restoredRows: 100,
+      valueNotes: [],
+      linkNotes: [],
+      refusedAdminGroup: null,
+    });
+    await renderPage();
+    expect(refresh).not.toHaveBeenCalled();
+    await restore();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("lists nothing after a restore that changed no value or link", async () => {
@@ -174,5 +191,6 @@ describe("Versions page: values a restore or import set to their default", () =>
       ),
     );
     expect(screen.getByText(/spouse person id/).textContent).toBe(LINK_LINE);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

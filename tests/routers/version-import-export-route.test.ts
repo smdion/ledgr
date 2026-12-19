@@ -44,6 +44,9 @@ vi.mock("@/server/trpc", () => ({
 vi.mock("@/server/data/first-run", () => ({
   settleFirstRunGate: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("@/server/data/household-timezone", () => ({
+  loadHouseholdTimeZone: vi.fn().mockResolvedValue(undefined),
+}));
 // The browser's demo cookie (none unless a case sets one).
 const demoCookie = vi.hoisted(() => ({
   value: undefined as string | undefined,

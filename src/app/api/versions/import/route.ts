@@ -10,6 +10,7 @@ import { withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { dataWrite } from "@/server/data/data-write";
 import { settleFirstRunGate } from "@/server/data/first-run";
+import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -128,7 +129,8 @@ export async function POST(request: Request) {
           mayNameAdminGroup: caller.mayNameAdminGroup,
           user: caller.session ? getSessionUserLabel(caller.session) : "dev",
         },
-      );
+        // Failed too: the error can come after the settings are stored.
+      ).finally(() => loadHouseholdTimeZone(db));
       await settleFirstRunGate(db, "import");
       return imported;
     });

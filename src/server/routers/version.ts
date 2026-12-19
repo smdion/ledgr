@@ -14,6 +14,7 @@ import {
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { settleFirstRunGate } from "@/server/data/first-run";
+import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
@@ -155,10 +156,16 @@ export const versionRouter = createTRPCRouter({
         mayNameAdminGroup: (group) =>
           adminGroupRisk(ctx.session.user.signedInBy, group) === null,
         user: getSessionUserLabel(ctx.session),
-      }).catch((err: unknown) => {
-        if (!(err instanceof BackupRefusal)) throw err;
-        throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
-      });
+      })
+        .catch((err: unknown) => {
+          if (!(err instanceof BackupRefusal)) throw err;
+          throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+        })
+        // Failed too: the error can come after the settings are stored. A demo's zone is never the server's.
+        .finally(async () => {
+          if (ctx.source.kind === "household")
+            await loadHouseholdTimeZone(ctx.db);
+        });
       await settleFirstRunGate(ctx.db, "restore");
       return restored;
     }),

@@ -26,8 +26,8 @@ export function applyHouseholdTimeZone(tz: unknown): void {
   log("info", "household_timezone_applied", { timeZone: next ?? "UTC" });
 }
 
-/** Apply the saved household zone (server start). Never throws.
- *  @public — loaded by instrumentation.node.ts's dynamic import, which knip can't follow. */
+/** Apply the saved household zone: at the server's start, and after a restore or import, which
+ *  can replace the setting. Never throws; a zone that can't be read leaves the one in use. */
 export async function loadHouseholdTimeZone(db: Db): Promise<void> {
   try {
     const [row] = await db

@@ -5,6 +5,7 @@
  *  cleared. */
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 
@@ -49,13 +50,17 @@ const NO_RESTORE_NOTES: RestoreNotes = {
 };
 
 /** The notes the Versions page shows: `take` keeps a restore's or an
- *  import's, `dismiss` clears them. */
+ *  import's, `dismiss` clears them. `take` also redraws the layout: it sends
+ *  the server's time zone, which the backup can change, to every page. */
 export function useRestoreNotes() {
+  const router = useRouter();
   const [shown, setShown] = useState<RestoreNotes>(NO_RESTORE_NOTES);
   return {
     shown,
-    take: ({ valueNotes, linkNotes, refusedAdminGroup }: RestoreNotes) =>
-      setShown({ valueNotes, linkNotes, refusedAdminGroup }),
+    take: ({ valueNotes, linkNotes, refusedAdminGroup }: RestoreNotes) => {
+      setShown({ valueNotes, linkNotes, refusedAdminGroup });
+      router.refresh();
+    },
     dismiss: () => setShown(NO_RESTORE_NOTES),
   };
 }
