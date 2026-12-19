@@ -120,7 +120,7 @@ export function SettlementSuggestions({
             <p className="text-xs text-blue-700 dark:text-blue-300">
               <CheckCircle2 className="-mt-0.5 mr-1 inline-block h-3.5 w-3.5" />
               {suggestions.length} planned transaction
-              {suggestions.length === 1 ? "" : "s"} look{" "}
+              {suggestions.length === 1 ? "" : "s"} look
               {suggestions.length === 1 ? "s" : ""} settled — real activity was
               found in the linked category.
             </p>

@@ -350,9 +350,8 @@ describe("AllTransactionsTab smoke", () => {
     ]);
     const oil = screen.getByText(/Car — Oil change/).closest("li")!;
     fireEvent.click(within(oil).getByRole("button", { name: "Dismiss" }));
-    // Today's wording for one ("look s"; a v0.11 wording bug, pinned as is).
     expect(document.body).toHaveTextContent(
-      "1 planned transaction look s settled",
+      "1 planned transaction looks settled",
     );
     expect(screen.queryByText(/Car — Oil change/)).toBeNull();
   });
