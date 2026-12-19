@@ -27,6 +27,7 @@ import {
   resetTrpcMock,
   setMutationResult,
   setQuery,
+  utilsCalledPaths,
 } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -178,6 +179,31 @@ describe("Savings, by permission", () => {
       expect(mutationCalls("budget.createProfile")).toEqual([{ name: "Lean" }]),
     );
     await waitFor(() => expect(onSelectProfile).toHaveBeenLastCalledWith(3));
+  });
+
+  it("an allocation edit refreshes the list's Allocated and Unspent", () => {
+    setQuery("savings.goalProfileAllocations.list", [
+      {
+        goalId: 5,
+        name: "Roof",
+        isEmergencyFund: false,
+        allocationPercent: null,
+        monthlyContribution: 100,
+      },
+    ]);
+    renderAs(["savings"], savingsTab());
+    const monthly = screen.getByRole("spinbutton", {
+      name: "Roof monthly contribution",
+    });
+    fireEvent.change(monthly, { target: { value: "250" } });
+    fireEvent.blur(monthly);
+    expect(mutationCalls("savings.goalProfileAllocations.upsert")).toHaveLength(
+      1,
+    );
+    expect(utilsCalledPaths()).toEqual([
+      "budget.computeProfileTotals.invalidate",
+      "savings.invalidate",
+    ]);
   });
 
   it("without the Budget permission, offers no create and no activate", () => {

@@ -207,8 +207,8 @@ function SavingsAllocationTable({
   } = useDraftCommit();
 
   const invalidate = () => {
-    utils.savings.goalProfileAllocations.list.invalidate();
-    utils.savings.computeSummary.invalidate();
+    utils.savings.invalidate();
+    utils.budget.computeProfileTotals.invalidate();
   };
 
   const upsert = trpc.savings.goalProfileAllocations.upsert.useMutation({
