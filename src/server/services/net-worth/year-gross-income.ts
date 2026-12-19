@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import {
   grossIncomeMissingPayRefusal,
   pastYearMissingPayRefusal,
-} from "@/lib/config/display-labels/pay";
+} from "@/lib/config/pay-refusals";
 import { findActiveJob, workedInYear } from "@/lib/pure/household/profiles";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";

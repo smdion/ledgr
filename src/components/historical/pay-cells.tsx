@@ -1,6 +1,5 @@
 /** Each person's recorded pay on the Historical page: the salary and bonus cells of a year. */
 import { Card } from "@/components/ui/card";
-import { OPEN_YEAR_PAY } from "@/lib/config/display-labels/pay";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { ColHeader, EditableCell } from "./cells";
 
@@ -65,17 +64,21 @@ export function OpenYearPay({
   const names = Object.keys(editing.personIdByName);
   if (!admin || years.length === 0 || names.length === 0) return null;
   return (
-    <Card title={OPEN_YEAR_PAY.title} className="mb-6">
-      <p className="text-muted mb-2 text-sm">{OPEN_YEAR_PAY.help}</p>
+    <Card title="Pay for years not finalized yet" className="mb-6">
+      <p className="text-muted mb-2 text-sm">
+        Finalizing a year records everyone&apos;s pay for it. Double-click a
+        cell to enter it: the salary first, then any bonus. Without one, the
+        bonus counts as $0. Enter a $0 salary for someone who had no pay.
+      </p>
       <div className="overflow-x-auto">
         <table className="text-xs">
           <thead>
             <tr className="border-b">
               <ColHeader>Year</ColHeader>
-              {OPEN_YEAR_PAY.columns.map((column) =>
+              {PAY_FIELDS.map(({ field }) =>
                 names.map((name, index) => (
-                  <ColHeader key={`${column}-${name}`} border={index === 0}>
-                    {`${name}, ${column}`}
+                  <ColHeader key={`${field}-${name}`} border={index === 0}>
+                    {`${name}, ${field}`}
                   </ColHeader>
                 )),
               )}

@@ -17,7 +17,7 @@ import type { DbOrTx } from "@/lib/db";
 import { requireJobNetPay } from "@/server/services/paycheck/job-net-pay";
 import { storableNetPay } from "@/server/services/paycheck/storable-net-pay";
 import { listExtraPaycheckJobs } from "@/server/services/savings/extra-paycheck-jobs";
-import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
+import { NET_PAY_REFUSALS } from "@/lib/config/pay-refusals";
 
 /**
  * Write a job's extraPaycheckRouting into the globally-ACTIVE Salary Profile only, so

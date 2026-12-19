@@ -29,7 +29,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import type { PayPeriod } from "@/lib/config/enum-values";
-import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
+import { NET_PAY_REFUSALS } from "@/lib/config/pay-refusals";
 import {
   readWithholdingTables,
   resolvePaycheckTaxParams,

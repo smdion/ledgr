@@ -18,7 +18,7 @@ import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/sala
 import {
   bonusNeedsSalaryRefusal,
   bonusNeedsYearSalaryRefusal,
-} from "@/lib/config/display-labels/pay";
+} from "@/lib/config/pay-refusals";
 import { countedJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";

@@ -6,7 +6,7 @@ import {
   salaryUnreadable,
   unreadableSalaryNotes,
 } from "@/lib/db/stored-salary-entries";
-import { noPayRecordedNote } from "@/lib/config/display-labels/pay";
+import { noPayRecordedNote } from "@/lib/config/pay-refusals";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 
 type NamedJob = { id: number; employerName: string };
