@@ -24,6 +24,8 @@ import type {
   SimulationInputs,
 } from "@/components/retirement-projection/simulation/mc-simulation-types";
 
+type SaveAssetClassChanges = (changes: AssetClassOverride[] | null) => void;
+
 // HelpTip needs a Radix TooltipProvider ancestor this component doesn't
 // supply on its own — stub it to render `text` as a queryable title, same
 // pattern as overrides-panel.test.tsx / projection-splits.test.tsx.
@@ -285,7 +287,7 @@ describe("where the asset class table's figures come from", () => {
   });
 });
 
-describe("what Apply keeps of the saved asset class changes", () => {
+describe("what Apply sends of the asset class editor", () => {
   const twoClasses = () =>
     baseInputs({
       assetClasses: [
@@ -308,32 +310,41 @@ describe("what Apply keeps of the saved asset class changes", () => {
   // The average return an older version saved on stocks.
   const SAVED = [{ id: 1, meanReturn: 0.1 }];
 
-  /** Opens the editor, types, applies; returns what was saved. */
+  /** Opens the editor, types, applies; returns what was sent, undefined when nothing was. */
   const applied = (
     type: (d: ReturnType<typeof useSimulationAssumptionDrafts>) => void,
   ) => {
-    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const onChange = vi.fn<SaveAssetClassChanges>();
     const { result } = renderHook(() =>
       useSimulationAssumptionDrafts(twoClasses(), onChange, SAVED),
     );
     act(() => result.current.startEditing());
     act(() => type(result.current));
     act(() => result.current.applyEdits());
-    return onChange.mock.calls[0]![0];
+    return onChange.mock.calls[0]?.[0];
   };
 
-  it("an untouched Apply keeps the saved average, not its rounded compounded text", () => {
-    expect(applied(() => undefined)).toEqual(SAVED);
+  it("an untouched Apply sends nothing, so it never clears what is saved", () => {
+    expect(applied(() => undefined)).toBeUndefined();
   });
 
-  it("the same number typed another way, or cleared text, saves nothing new", () => {
+  it("the same number typed another way, or cleared text, sends nothing", () => {
     expect(
       applied((d) => d.setDraftReturns((r) => ({ ...r, 2: "3.30", 1: "" }))),
-    ).toEqual(SAVED);
+    ).toBeUndefined();
+  });
+
+  it("Reset sends null, which clears every change", () => {
+    const onChange = vi.fn<SaveAssetClassChanges>();
+    const { result } = renderHook(() =>
+      useSimulationAssumptionDrafts(twoClasses(), onChange, SAVED),
+    );
+    act(() => result.current.resetOverrides());
+    expect(onChange).toHaveBeenCalledWith(null);
   });
 
   it("figures that arrive between Edit and Apply are not saved as typed", () => {
-    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const onChange = vi.fn<SaveAssetClassChanges>();
     const { result, rerender } = renderHook(
       ({ inputs }) => useSimulationAssumptionDrafts(inputs, onChange, []),
       { initialProps: { inputs: twoClasses() } },
@@ -350,12 +361,12 @@ describe("what Apply keeps of the saved asset class changes", () => {
       }),
     });
     act(() => result.current.applyEdits());
-    expect(onChange).toHaveBeenCalledWith([]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("a change to one class keeps the other's", () => {
+  it("a change to one class sends only that class", () => {
     expect(applied((d) => d.setDraftVols((v) => ({ ...v, 2: "2.0" })))).toEqual(
-      [...SAVED, { id: 2, stdDev: 0.02 }],
+      [{ id: 2, stdDev: 0.02 }],
     );
   });
 
@@ -368,12 +379,12 @@ describe("what Apply keeps of the saved asset class changes", () => {
     ).toEqual([{ id: 1, compoundedReturn: 0.085, stdDev: 0.2 }]);
   });
 
-  it("a typed return replaces the saved average; a typed volatility keeps it", () => {
+  it("only the figure typed is sent, never the other one", () => {
     expect(
       applied((d) => d.setDraftReturns((r) => ({ ...r, 1: "6.0" }))),
     ).toEqual([{ id: 1, compoundedReturn: 0.06 }]);
     expect(
       applied((d) => d.setDraftVols((v) => ({ ...v, 1: "17.0" }))),
-    ).toEqual([{ id: 1, meanReturn: 0.1, stdDev: 0.17 }]);
+    ).toEqual([{ id: 1, stdDev: 0.17 }]);
   });
 });

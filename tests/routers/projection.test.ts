@@ -22,6 +22,10 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
+import {
+  loadHouseholdAssumptions,
+  withAssetClassChanges,
+} from "@/server/services/simulation/household-assumptions";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -99,36 +103,54 @@ describe("projection router — updateAssetClassOverrides", () => {
     }
   });
 
-  it("clears overrides when called with empty array", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
+  it("null clears every change; an empty list changes nothing", async () => {
+    const { caller: c, rawDb, cleanup } = await createTestCaller();
     try {
-      // Seed some overrides first
       await c.projection.updateAssetClassOverrides([
         { id: 1, meanReturn: 0.08 },
       ]);
-      // Now clear
-      const result = await c.projection.updateAssetClassOverrides([]);
-      expect(result.updated).toBe(true);
-      expect(result.count).toBe(0);
+      expect((await c.projection.updateAssetClassOverrides([])).count).toBe(1);
+      expect((await c.projection.updateAssetClassOverrides(null)).count).toBe(
+        0,
+      );
+      const saved = await loadHouseholdAssumptions(rawDb);
+      expect(saved.savedAssetOverrides).toEqual([]);
     } finally {
       cleanup();
     }
   });
 
-  it("upserts (idempotent) — second write replaces first", async () => {
-    const { caller: c, cleanup } = await createTestCaller();
+  it("two tabs' saves both stay, and a class keeps the figure not sent", async () => {
+    const { caller: c, rawDb, cleanup } = await createTestCaller();
     try {
       await c.projection.updateAssetClassOverrides([
-        { id: 1, meanReturn: 0.07 },
+        { id: 1, meanReturn: 0.07, stdDev: 0.15 },
       ]);
-      const result = await c.projection.updateAssetClassOverrides([
-        { id: 1, meanReturn: 0.09 },
+      await Promise.all([
+        c.projection.updateAssetClassOverrides([{ id: 2, stdDev: 0.2 }]),
+        c.projection.updateAssetClassOverrides([
+          { id: 1, compoundedReturn: 0.06 },
+        ]),
+      ]);
+      const saved = await loadHouseholdAssumptions(rawDb);
+      expect(
+        [...saved.savedAssetOverrides].sort((a, b) => a.id - b.id),
+      ).toEqual([
+        { id: 1, compoundedReturn: 0.06, stdDev: 0.15 },
         { id: 2, stdDev: 0.2 },
       ]);
-      expect(result.count).toBe(2);
     } finally {
       cleanup();
     }
+  });
+
+  it("a new volatility keeps the saved average return", () => {
+    expect(
+      withAssetClassChanges(
+        [{ id: 1, meanReturn: 0.1 }],
+        [{ id: 1, stdDev: 0.17 }],
+      ),
+    ).toEqual([{ id: 1, meanReturn: 0.1, stdDev: 0.17 }]);
   });
 
   it("allows partial overrides (only meanReturn or only stdDev)", async () => {

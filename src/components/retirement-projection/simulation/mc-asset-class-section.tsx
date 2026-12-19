@@ -16,7 +16,7 @@ export type AssetClassSectionProps = {
   hasOverrides: boolean | undefined;
   inputs: SimulationInputs;
   onAssetClassOverridesChange:
-    ((overrides: AssetClassOverride[]) => void) | undefined;
+    ((changes: AssetClassOverride[] | null) => void) | undefined;
   resetOverrides: () => void;
   setDraftReturns: Dispatch<SetStateAction<Record<number, string>>>;
   setDraftVols: Dispatch<SetStateAction<Record<number, string>>>;

@@ -42,9 +42,7 @@ export function ProjectionSlidePanels({
     showAssumptions,
     setShowAssumptions,
     mcQuery,
-    setSimulationAssetClassOverrides,
     updateAssetClassOverrides,
-    simulationAssetClassOverrides,
     fanBandRange,
     updateInflationOverrides,
     updateClampBounds,
@@ -90,11 +88,12 @@ export function ProjectionSlidePanels({
             inputs={mcQuery.data.simulationInputs}
             numTrials={mcQuery.data.result.numTrials}
             people={state.planPeople}
-            onAssetClassOverridesChange={(overrides) => {
-              setSimulationAssetClassOverrides(overrides);
-              updateAssetClassOverrides.mutate(overrides);
-            }}
-            assetClassOverrides={simulationAssetClassOverrides}
+            onAssetClassOverridesChange={(changes) =>
+              updateAssetClassOverrides.mutate(changes)
+            }
+            assetClassOverrides={
+              mcQuery.data.savedOverrides.assetClassOverrides
+            }
             fanBandRange={fanBandRange}
             onInflationRiskChange={(stdDev) =>
               updateInflationOverrides.mutate({ stdDev })

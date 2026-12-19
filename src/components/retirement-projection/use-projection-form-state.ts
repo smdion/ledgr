@@ -9,7 +9,6 @@ import {
 } from "react";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { trpc } from "@/lib/trpc";
-import { type AssetClassOverride } from "@/components/retirement-projection/simulation/mc-simulation-types";
 import {
   defaultDecumulationConfig,
   getDefaultDecumulationOrder,
@@ -132,8 +131,6 @@ export function useProjectionFormState() {
   const [simulationTaxMode, setSimulationTaxMode] = useState<
     "simple" | "advanced"
   >(DEFAULT_SIMULATION.taxMode);
-  const [simulationAssetClassOverrides, setSimulationAssetClassOverrides] =
-    useState<AssetClassOverride[]>([]);
   const [balanceView, setBalanceView] = useState<"taxType" | "account">(
     "taxType",
   );
@@ -231,8 +228,6 @@ export function useProjectionFormState() {
     setSimulationTrials,
     simulationTaxMode,
     setSimulationTaxMode,
-    simulationAssetClassOverrides,
-    setSimulationAssetClassOverrides,
     balanceView,
     setBalanceView,
     contributionView,

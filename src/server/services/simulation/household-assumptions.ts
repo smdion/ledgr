@@ -22,6 +22,7 @@ import type { SavedInflationOverrides } from "@/lib/pure/simulation/inflation-ri
 import { arithmeticMean, geometricMean } from "@/lib/pure/simulation/random";
 import type { ReturnFigureKind } from "@/lib/config/enum-values";
 import { toNumber } from "@/lib/utils/numbers";
+import { mergeSettingAtomically } from "@/server/data/settings";
 
 const SK_SIMULATION_ASSET_CLASS_OVERRIDES = "mc_asset_class_overrides";
 const SK_SIMULATION_INFLATION_OVERRIDES = "mc_inflation_overrides";
@@ -101,6 +102,39 @@ export function householdAssumptionsFrom(
     },
     ...readCentreSwitch(row(SK_SIMULATION_CENTRE_ON_RATE_TABLE)),
   };
+}
+
+/** The saved changes with `changes` added: a class keeps each figure not sent, and a new return
+ *  replaces its saved one, whichever kind that is. */
+export function withAssetClassChanges(
+  saved: readonly AssetClassOverride[],
+  changes: readonly AssetClassOverride[],
+): AssetClassOverride[] {
+  const byId = new Map(saved.map((o) => [o.id, o]));
+  for (const change of changes) {
+    const next = { ...byId.get(change.id), ...change };
+    if (change.compoundedReturn !== undefined) delete next.meanReturn;
+    if (change.meanReturn !== undefined) delete next.compoundedReturn;
+    byId.set(change.id, next);
+  }
+  return [...byId.values()];
+}
+
+/** Adds changes to the saved ones in one step, so two tabs' saves both stay; null clears them
+ *  all. Returns what is saved. */
+export function saveAssetClassChanges(
+  db: Db,
+  changes: readonly AssetClassOverride[] | null,
+): Promise<AssetClassOverride[]> {
+  return mergeSettingAtomically(
+    db,
+    SK_SIMULATION_ASSET_CLASS_OVERRIDES,
+    (stored) => {
+      if (changes === null) return [];
+      const saved = assetClassOverrides.safeParse(stored);
+      return withAssetClassChanges(saved.success ? saved.data : [], changes);
+    },
+  );
 }
 
 /** The household's saved assumptions, in one read of their settings. */

@@ -1,5 +1,5 @@
 /** Data fetching and mutations for the projection card — deterministic engine query, Monte Carlo queries with prefetch, salary/budget override CRUD, and the Simulation's assumption mutations. */
-import { useMemo, useEffect, useReducer, useRef, useState } from "react";
+import { useMemo, useEffect, useReducer, useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useBoundedPollInterval } from "@/components/retirement-projection/use-bounded-poll-interval";
@@ -54,8 +54,6 @@ export function useProjectionQueries(
     projectionMode,
     simulationTrials,
     simulationTaxMode,
-    simulationAssetClassOverrides,
-    setSimulationAssetClassOverrides,
     projectionView,
     coastFireCustomAge,
   } = form;
@@ -215,21 +213,6 @@ export function useProjectionQueries(
     trpc.retirement.projectionOverrides.clear.useMutation({
       onSuccess: invalidateEngine,
     });
-  const invalidateSimulation = () => {
-    utils.projection.computeSimulation.invalidate();
-    utils.projection.computeStrategyComparison.invalidate();
-  };
-  const updateClampBounds = trpc.projection.updateClampBounds.useMutation({
-    onSuccess: invalidateSimulation,
-  });
-  const updateAssetClassOverrides =
-    trpc.projection.updateAssetClassOverrides.useMutation({
-      onSuccess: invalidateSimulation,
-    });
-  const updateInflationOverrides =
-    trpc.projection.updateInflationOverrides.useMutation({
-      onSuccess: invalidateSimulation,
-    });
 
   // --- Explicit re-run actions ---
   // Fetch with forceRefresh (new seed, bypassing the persistent cache), then
@@ -247,18 +230,9 @@ export function useProjectionQueries(
     () => ({
       numTrials: simulationTrials,
       taxMode: simulationTaxMode,
-      assetClassOverrides:
-        simulationAssetClassOverrides.length > 0
-          ? simulationAssetClassOverrides
-          : undefined,
       ...debouncedBaseInput,
     }),
-    [
-      simulationTrials,
-      simulationTaxMode,
-      simulationAssetClassOverrides,
-      debouncedBaseInput,
-    ],
+    [simulationTrials, simulationTaxMode, debouncedBaseInput],
   );
   // Shared with coastFireSimulationQuery and its re-run so both poll the same
   // progress entry. Derived from the input (not a per-mount random id) so
@@ -325,6 +299,26 @@ export function useProjectionQueries(
   const [coastFireProbeError, setCoastFireProbeError] = useState<string | null>(
     null,
   );
+  // A saved Simulation assumption feeds every Simulation, Coast FIRE's and the probe's included.
+  const refreshAssumptions = () => {
+    setCoastFireProbeResult(null);
+    return invalidateEngine();
+  };
+  const updateClampBounds = trpc.projection.updateClampBounds.useMutation({
+    onSuccess: refreshAssumptions,
+  });
+  const updateInflationOverrides =
+    trpc.projection.updateInflationOverrides.useMutation({
+      onSuccess: refreshAssumptions,
+    });
+  const updateAssetClassOverrides =
+    trpc.projection.updateAssetClassOverrides.useMutation({
+      // Reset, not just stale: the editor compares what is typed with the figures shown.
+      onSuccess: () => {
+        void utils.projection.computeSimulation.reset();
+        return refreshAssumptions();
+      },
+    });
   // Set before each probe fetch, for coastFireProbeProgressQuery. A fresh id per
   // click is fine: the call completes within one press, with no remount to reconnect.
   const [coastFireProbeRunId, setCoastFireProbeRunId] = useState<string | null>(
@@ -420,21 +414,9 @@ export function useProjectionQueries(
       },
     );
 
-  // Same shape as runMonteCarloInput; simulationRunId derives from it, so the progress poll finds the job after a remount.
-  const simulationQueryInput = {
-    numTrials: simulationTrials,
-    taxMode: simulationTaxMode,
-    assetClassOverrides:
-      simulationAssetClassOverrides.length > 0
-        ? simulationAssetClassOverrides
-        : undefined,
-    ...debouncedBaseInput,
-  };
+  // simulationRunId derives from the input, so the progress poll finds the job after a remount.
   const mcQuery = trpc.projection.computeSimulation.useQuery(
-    {
-      ...simulationQueryInput,
-      runId: simulationRunId,
-    },
+    { ...runMonteCarloInput, runId: simulationRunId },
     {
       enabled:
         mcAutoloadEnabled &&
@@ -517,23 +499,6 @@ export function useProjectionQueries(
   const coastFireTodaySimulationResult = (coastFireSimulationQuery.data?.result
     ?.stopNowMcResult ?? coastFireSimulationQuery.data?.result?.mcResult) as
     MonteCarloResult | undefined;
-
-  // Initialize asset class overrides from saved DB values on first MC query success
-  const simulationOverridesInitialized = useRef(false);
-  useEffect(() => {
-    if (simulationOverridesInitialized.current) return;
-    const saved =
-      mcQuery.data?.savedOverrides ?? mcPrefetchQuery.data?.savedOverrides;
-    if (!saved) return;
-    simulationOverridesInitialized.current = true;
-    if (saved.assetClassOverrides.length > 0) {
-      setSimulationAssetClassOverrides(saved.assetClassOverrides);
-    }
-  }, [
-    mcQuery.data?.savedOverrides,
-    mcPrefetchQuery.data?.savedOverrides,
-    setSimulationAssetClassOverrides,
-  ]);
 
   // inCoastFireScenario: which Simulation source to load (a spinner shows before its data);
   // viewSimulation below picks which to read. Both variants read one coastFireSimulationQuery.
@@ -668,7 +633,7 @@ export function useProjectionQueries(
     engineQuery,
     mcPrefetchQuery,
     mcQuery,
-    simulationQueryInput,
+    simulationQueryInput: runMonteCarloInput,
     simulationLoading,
     simulationBandsByYear,
     simulationStabilityBands,

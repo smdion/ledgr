@@ -186,8 +186,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     showAssumptions: false,
     setShowAssumptions: vi.fn(),
     setPersonFilter: vi.fn(),
-    simulationAssetClassOverrides: null,
-    setSimulationAssetClassOverrides: vi.fn(),
     showDecumConfig: false,
     setShowDecumConfig: vi.fn(),
     withdrawalRoutingMode: "waterfall",

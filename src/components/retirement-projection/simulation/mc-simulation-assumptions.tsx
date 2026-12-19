@@ -32,7 +32,7 @@ export function SimulationAssumptions({
   inputs: SimulationInputs;
   numTrials: number;
   people: readonly PlanPerson[];
-  onAssetClassOverridesChange?: (overrides: AssetClassOverride[]) => void;
+  onAssetClassOverridesChange?: (changes: AssetClassOverride[] | null) => void;
   assetClassOverrides?: AssetClassOverride[];
   fanBandRange?: "off" | "p25-p75" | "p10-p90" | "p5-p95";
   onInflationRiskChange?: (stdDev: number) => void;

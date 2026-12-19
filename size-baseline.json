@@ -156,7 +156,7 @@
     "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 82,
     "src/components/retirement-projection/projection-card/report-controls.tsx": 85,
     "src/components/retirement-projection/projection-card/simulation-settings.tsx": 67,
-    "src/components/retirement-projection/projection-card/slide-panels.tsx": 121,
+    "src/components/retirement-projection/projection-card/slide-panels.tsx": 120,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 680,
@@ -178,7 +178,7 @@
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 139,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
-    "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 108,
+    "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 103,
     "src/components/retirement-projection/spending-stability-chart.tsx": 493,
     "src/components/retirement-projection/strategy-analyzer.tsx": 161,
     "src/components/retirement-projection/table/account-notes.ts": 200,
@@ -194,7 +194,7 @@
     "src/components/retirement-projection/table/projection-table.tsx": 420,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 537,
-    "src/components/retirement-projection/use-projection-queries.ts": 691,
+    "src/components/retirement-projection/use-projection-queries.ts": 656,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
     "src/components/retirement/profile-settings-band.tsx": 249,
@@ -384,7 +384,7 @@
     "src/server/routers/projection/monte-carlo.ts": 116,
     "src/server/routers/projection/relocation.ts": 74,
     "src/server/routers/projection/scenarios.ts": 19,
-    "src/server/routers/projection/strategy.ts": 63,
+    "src/server/routers/projection/strategy.ts": 54,
     "src/server/routers/projection/tax-optimization.ts": 433,
     "src/server/routers/retirement/index.ts": 13,
     "src/server/routers/salary-profiles.ts": 286,
@@ -763,10 +763,10 @@
       "useProjectionDerived": 492
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
-      "useProjectionFormState": 263
+      "useProjectionFormState": 259
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 652
+      "useProjectionQueries": 617
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 237
