@@ -26,11 +26,8 @@ import {
   returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import {
-  contributionPay,
-  getTotalCompensation,
-  resolveCompensation,
-} from "@/lib/pure/household/compensation";
+import { thisYearJobPay } from "@/lib/pure/household/compensation";
+import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
@@ -218,28 +215,21 @@ export async function buildEnginePayload(
     salaryProfileActiveMap,
     { ...data, paycheckData },
   );
-  const jobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
-    const salary = comp.salary;
-    const bonusTerms = comp.terms;
-    const totalComp = getTotalCompensation(salary, bonusTerms);
-    return {
-      job: j,
-      // Base salary + the bonus (each account takes from it only when set
-      // to, fromBonus; the formula bonus — the projection grows it forward).
-      ...contributionPay(salary, bonusTerms, null),
-      // This year's — the pinned bonus when there is one — for this year's
-      // contribution lines (display specs), never for growth.
-      bonusGrossThisYear: contributionPay(
-        salary,
-        bonusTerms,
-        comp.bonusOverride,
-      ).bonusGross,
-      totalComp,
-    };
-  });
+  const jobSalaries = activeJobs.map((j) => ({
+    job: j,
+    // An account takes from the bonus only when set to (fromBonus).
+    ...projectedJobPay(salaryProfileActiveMap, j.id, currentYear),
+    // This year's, the set bonus when there is one: for this year's contribution lines
+    // (display specs), never for growth.
+    bonusGrossThisYear: thisYearJobPay(
+      j,
+      salaryProfileActiveMap,
+      undefined,
+      currentYear,
+    ).bonusGross,
+  }));
   // Base salaries plus the formula bonus: the engine's compounding baseline. Percent-of-pay
-  // contributions and the match read base pay (contributionPay).
+  // contributions and the match read base pay (projectedJobPay's `salary`).
   const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
 
   const {

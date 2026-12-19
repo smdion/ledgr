@@ -14,12 +14,8 @@ import { asc } from "drizzle-orm";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import * as schema from "@/lib/db/schema";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
-import {
-  contributionPay,
-  getTotalCompensation,
-  resolveCompensation,
-  mergeSalaryProfileJobFields,
-} from "@/lib/pure/household/compensation";
+import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
+import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { budgetSummaries } from "@/server/services/projection/engine-payload/display";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -170,16 +166,11 @@ export async function computeRelocationAnalysis(
     filterActiveJobs(allJobs, referenceDate),
     salaryProfileActiveMap,
   );
-  const jobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id, year);
-    return {
-      job: j,
-      ...contributionPay(comp.salary, comp.terms, null),
-      baseSalary: comp.salary,
-      totalComp: getTotalCompensation(comp.salary, comp.terms),
-      resolvedBonusOverride: null,
-    };
-  });
+  const jobSalaries = activeJobs.map((j) => ({
+    job: j,
+    ...projectedJobPay(salaryProfileActiveMap, j.id, year),
+    resolvedBonusOverride: null,
+  }));
   const activeContributions = allContributions.filter(
     (c) =>
       activeJobs.some((j) => j.id === c.jobId) ||

@@ -10,11 +10,8 @@ import {
   checkSalaryEntries,
   unreadableSalaryNotes,
 } from "@/lib/db/stored-salary-entries";
-import {
-  contributionPay,
-  getTotalCompensation,
-  resolveCompensation,
-} from "@/lib/pure/household/compensation";
+import { getTotalCompensation } from "@/lib/pure/household/compensation";
+import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { toNumber } from "@/lib/utils/numbers";
@@ -152,15 +149,12 @@ export function buildProfileSwitches<
   }));
   // The active Salary Profile's salaries (the only live source): the baseline
   // a switch's stored salary override is grown from below.
-  const liveJobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
-    return {
+  const jobSalariesOn = (salaries: SalaryProfileActiveMap) =>
+    activeJobs.map((j) => ({
       job: { id: j.id, personId: j.personId },
-      ...contributionPay(comp.salary, comp.terms, null),
-      baseSalary: comp.salary,
-      totalComp: getTotalCompensation(comp.salary, comp.terms),
-    };
-  });
+      ...projectedJobPay(salaries, j.id, currentYear),
+    }));
+  const liveJobSalaries = jobSalariesOn(salaryProfileActiveMap);
 
   const profileSwitches: ProfileSwitch[] = [];
 
@@ -287,19 +281,7 @@ export function buildProfileSwitches<
         ? new Map(salaryProfileActiveMap).set(ownJob.id, ownEntryNormalized)
         : salaryProfileActiveMap;
     const switchJobSalaries = salaryProfile
-      ? activeJobs.map((j) => {
-          const comp = resolveCompensation(
-            switchedSalaryProfileActiveMap,
-            j.id,
-            currentYear,
-          );
-          return {
-            job: { id: j.id, personId: j.personId },
-            ...contributionPay(comp.salary, comp.terms, null),
-            baseSalary: comp.salary,
-            totalComp: getTotalCompensation(comp.salary, comp.terms),
-          };
-        })
+      ? jobSalariesOn(switchedSalaryProfileActiveMap)
       : liveJobSalaries;
 
     // Percent-of-salary contributions are computed against the switched SALARY
