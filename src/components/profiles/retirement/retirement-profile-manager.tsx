@@ -115,11 +115,6 @@ export function RetirementProfileManager({
               admin && profiles ? () => setCreatingNew(true) : undefined
             }
           />
-          {!admin && (
-            <p className="text-caption text-muted">
-              Only an admin can add Retirement Profiles.
-            </p>
-          )}
           {isLoading && <Skeleton className="h-16" />}
 
           {profiles?.map((p) => (
