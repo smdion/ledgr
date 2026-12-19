@@ -157,7 +157,11 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     // (wrongly) gated on that toggle instead of rmdSmoothingEnabled, this
     // would fail to update it.
     const { mutate } = renderTaxesSection(
-      { enableRothConversions: false, rmdSmoothingEnabled: true },
+      {
+        enableRothConversions: false,
+        rmdSmoothingEnabled: true,
+        rmdSmoothingMaxBracketTarget: "0.12",
+      },
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
     );
     expect(screen.getByText(/RMD Smoothing ceiling/)).toBeInTheDocument();
@@ -166,6 +170,18 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     expect(patch.rothBracketTarget).toBe("0.22");
     expect(patch.rothConversionTarget).toBeUndefined();
     expect(patch.rmdSmoothingMaxBracketTarget).toBe("0.22");
+  });
+
+  it("Apply leaves an unset smoothing ceiling unset: it follows the ceiling it sets", () => {
+    const { mutate } = renderTaxesSection(
+      { rmdSmoothingEnabled: true, rmdSmoothingMaxBracketTarget: null },
+      { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },
+    );
+    expect(screen.queryByText(/RMD Smoothing ceiling/)).toBeNull();
+    screen.getByText("Apply").click();
+    const patch = mutate.mock.calls[0]![0];
+    expect(patch.rothBracketTarget).toBe("0.22");
+    expect(patch).not.toHaveProperty("rmdSmoothingMaxBracketTarget");
   });
 
   it("Apply leaves an unset conversion rate unset: the conversion follows the ceiling it sets", () => {
@@ -206,6 +222,7 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
       {
         enableRothConversions: true,
         rmdSmoothingEnabled: true,
+        rmdSmoothingMaxBracketTarget: "0.24",
         rothConversionTarget: "0.12",
       },
       { recommendedTarget: 0.22, currentTarget: 0.12, candidates: [] },

@@ -65,12 +65,13 @@ export function TaxesSection({
     getDefaultDecumulationOrder();
   const routingMode = settings.withdrawalRoutingMode;
 
-  // The withdrawal-policy optimizer's recommendation beside the Bracket
-  // Ceiling, whatever the toggles: rothBracketTarget also sets RMD
-  // smoothing's ceiling and, under bracket filling, distribution routing.
+  // Shown beside the Bracket Ceiling whatever the toggles: it also sets routing
+  // under bracket filling. An unset smoothing ceiling follows it, so none is saved.
   const recommendedTarget = optimizer?.result?.recommendedTarget ?? null;
   const willChangeSmoothingCeiling =
-    recommendedTarget != null && settings.rmdSmoothingEnabled;
+    recommendedTarget != null &&
+    settings.rmdSmoothingEnabled &&
+    settings.rmdSmoothingMaxBracketTarget != null;
 
   const applyRecommendedTarget = () => {
     if (recommendedTarget == null) return;
@@ -78,15 +79,14 @@ export function TaxesSection({
     upsertSettings.mutate(
       buildSettingsPatch(settings, {
         rothBracketTarget: target,
-        // Moved together as the optimizer scores a candidate
-        // (buildCandidateInput), each on its own toggle. Only a saved rate above 0 moves: an unset
-        // rate stays unset, a saved 0 stays off, and a 0% target leaves the rate.
+        // Moved together as buildCandidateInput scores them, each on its own toggle. Only a saved
+        // rate above 0 moves: unset stays unset, 0 stays off, and a 0% target leaves the rate.
         ...(settings.enableRothConversions &&
         Number(settings.rothConversionTarget) > 0 &&
         recommendedTarget > 0
           ? { rothConversionTarget: target }
           : {}),
-        ...(settings.rmdSmoothingEnabled
+        ...(willChangeSmoothingCeiling
           ? { rmdSmoothingMaxBracketTarget: target }
           : {}),
       }),

@@ -1,7 +1,7 @@
 /**
  * RMD Handling panel: excess RMD reinvested (into a Retirement brokerage) or spent, QCDs applied
- * against the RMD, and RMD smoothing (pre-RMD-age Roth conversions). Smoothing's bracket ceiling
- * is seeded from the household's current rothBracketTarget the first time it is enabled.
+ * against the RMD, and RMD smoothing (pre-RMD-age Roth conversions). With no ceiling of its own
+ * saved, smoothing follows the Bracket Ceiling.
  */
 "use client";
 
@@ -17,6 +17,8 @@ import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-label
 import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
+import { rothTargetOf } from "./helpers";
+import { SmoothingCeilingOptions, savedRateValue } from "./rate-options";
 
 type Props = {
   settings: Settings;
@@ -44,13 +46,6 @@ export function RmdHandlingSection({
   );
   const qcdMaximize = settings.qcdMaximize;
   const rmdSmoothingEnabled = settings.rmdSmoothingEnabled;
-  const rmdSmoothingMaxBracketTarget = String(
-    Number(
-      settings.rmdSmoothingMaxBracketTarget ??
-        settings.rothBracketTarget ??
-        "0.24",
-    ),
-  );
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -181,29 +176,22 @@ export function RmdHandlingSection({
             RMD Smoothing
             <HelpTip
               text={
-                "Proactively convert Traditional to Roth in the years BEFORE " +
-                "RMD age to shrink the future RMD toward what you'll actually " +
-                "need — instead of reacting to an already-forced excess. May " +
-                "elevate your effective conversion rate above the Bracket " +
-                "Ceiling above (never below it) up to a separate limit you " +
-                "set here. Requires individual account tracking."
+                "Convert Traditional to Roth in the years before RMD age, so later " +
+                "RMDs are nearer what you need. It can raise your conversion rate " +
+                "up to the limit you pick here, and never lowers it. “Same as " +
+                "Bracket Ceiling” follows that setting. If Roth Conversions " +
+                "already fills that bracket, smoothing adds nothing until you pick " +
+                "a higher limit. A saved conversion rate of 0 stops smoothing. " +
+                "Requires individual account tracking."
               }
             />
           </span>
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                const enabling = !rmdSmoothingEnabled;
                 upsertSettings.mutate(
                   buildSettingsPatch(settings, {
-                    rmdSmoothingEnabled: enabling,
-                    // Seed the new ceiling from the household's CURRENT
-                    // rothBracketTarget the first time they turn this on
-                    // (not a hardcoded default) -- see module docblock.
-                    ...(enabling &&
-                    settings.rmdSmoothingMaxBracketTarget == null
-                      ? { rmdSmoothingMaxBracketTarget }
-                      : {}),
+                    rmdSmoothingEnabled: !rmdSmoothingEnabled,
                   }),
                 );
               }}
@@ -219,22 +207,21 @@ export function RmdHandlingSection({
             {rmdSmoothingEnabled && (
               <select
                 aria-label="RMD smoothing bracket ceiling"
-                value={rmdSmoothingMaxBracketTarget}
+                value={savedRateValue(settings.rmdSmoothingMaxBracketTarget)}
                 onChange={(e) => {
                   upsertSettings.mutate(
                     buildSettingsPatch(settings, {
-                      rmdSmoothingMaxBracketTarget: e.target.value,
+                      rmdSmoothingMaxBracketTarget: e.target.value || null,
                     }),
                   );
                 }}
                 disabled={!isEditable}
-                className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-w-0 rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <option value="0.1">Up to 10%</option>
-                <option value="0.12">Up to 12%</option>
-                <option value="0.22">Up to 22%</option>
-                <option value="0.24">Up to 24%</option>
-                <option value="0.32">Up to 32%</option>
+                <SmoothingCeilingOptions
+                  saved={settings.rmdSmoothingMaxBracketTarget}
+                  ceiling={rothTargetOf(settings.rothBracketTarget)}
+                />
               </select>
             )}
           </div>

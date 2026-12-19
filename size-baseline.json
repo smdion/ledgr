@@ -197,7 +197,7 @@
     "src/components/retirement-projection/use-projection-queries.ts": 646,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 267,
-    "src/components/retirement/profile-settings-band.tsx": 237,
+    "src/components/retirement/profile-settings-band.tsx": 231,
     "src/components/retirement/sections/taxes.tsx": 395,
     "src/components/savings/api-sync-section.tsx": 575,
     "src/components/savings/contribution-grid.tsx": 469,
@@ -232,12 +232,12 @@
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 291,
     "src/lib/config/withdrawal-strategies.ts": 720,
-    "src/lib/constants.ts": 336,
+    "src/lib/constants.ts": 327,
     "src/lib/db/backup/backup-transforms.ts": 973,
     "src/lib/db/backup/version-logic.ts": 513,
     "src/lib/db/migrate/reference-reconcile-core.ts": 704,
     "src/lib/db/pg/api-sync.ts": 550,
-    "src/lib/db/pg/retirement.ts": 386,
+    "src/lib/db/pg/retirement.ts": 385,
     "src/lib/db/shapes/json-schemas.ts": 340,
     "src/lib/demo/profiles/debt-payoff.ts": 446,
     "src/lib/demo/profiles/dual-income-family.ts": 838,
@@ -775,7 +775,7 @@
       "IncomeSection": 156
     },
     "src/components/retirement/sections/rmd-handling.tsx": {
-      "RmdHandlingSection": 219
+      "RmdHandlingSection": 204
     },
     "src/components/retirement/sections/social-security.tsx": {
       "SocialSecuritySection": 229

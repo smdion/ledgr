@@ -15,6 +15,7 @@ import { formatPercent } from "@/lib/utils/format";
 import { StrategyChip } from "@/components/retirement/sections/strategy-picker";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
+import { ceilingTip } from "@/lib/config/display-labels/bracket-ceiling";
 import {
   monthlyBenefitLabel,
   rothTargetOf,
@@ -77,14 +78,7 @@ function CeilingChip({
 }) {
   const ceiling = rothTargetOf(settings.rothBracketTarget);
   return (
-    <SettingChip
-      label="Bracket Ceiling"
-      tip={
-        settings.rothConversionTarget == null
-          ? "Fill traditional (pre-tax) withdrawals up to this bracket, then use Roth for the rest. Keeps taxable income in cheaper brackets. Also governs Roth conversions, since you haven't set their own target bracket. Same setting as the Bracket Ceiling on Profiles → Retirement, under Taxes in Retirement."
-          : "Fill traditional (pre-tax) withdrawals up to this bracket, then use Roth for the rest. Keeps taxable income in cheaper brackets. Roth conversions use their own target bracket, not this. Both are on Profiles → Retirement, under Taxes in Retirement."
-      }
-    >
+    <SettingChip label="Bracket Ceiling" tip={ceilingTip(settings)}>
       {editable ? (
         <select
           aria-label="Bracket ceiling"

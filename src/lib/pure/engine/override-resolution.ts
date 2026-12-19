@@ -19,7 +19,7 @@ import {
   buildCategoryRecord,
   getDefaultDecumulationOrder,
 } from "../../config/account-types";
-import { RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK } from "../../constants";
+import { DEFAULT_ROTH_BRACKET_TARGET } from "../../constants";
 import { storedRothOverlay } from "../../config/roth-bracket-overlay";
 
 /**
@@ -112,11 +112,18 @@ export function resolveAccumulationConfig(
   return config;
 }
 
+/** The config while a year's overrides are applied: a smoothing ceiling still unset is the
+ *  year's Bracket Ceiling, so it is filled in last. */
+type PendingDecumulationConfig = Omit<
+  ResolvedDecumulationConfig,
+  "rmdSmoothingMaxBracketTarget"
+> & { rmdSmoothingMaxBracketTarget: number | undefined };
+
 /** A fresh decumulation config holding only the plan defaults: the first
  *  year starts from it and a `reset: true` override reverts to it. */
 function decumulationDefaultsFor(
   defaults: DecumulationDefaults,
-): ResolvedDecumulationConfig {
+): PendingDecumulationConfig {
   return {
     withdrawalRate: defaults.withdrawalRate,
     withdrawalRoutingMode: defaults.withdrawalRoutingMode ?? "bracket_filling",
@@ -142,9 +149,7 @@ function decumulationDefaultsFor(
     rmdExcessHandling: defaults.rmdExcessHandling ?? "reinvest",
     qcdMaximize: defaults.qcdMaximize ?? false,
     rmdSmoothingEnabled: defaults.rmdSmoothingEnabled ?? false,
-    rmdSmoothingMaxBracketTarget:
-      defaults.rmdSmoothingMaxBracketTarget ??
-      RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK,
+    rmdSmoothingMaxBracketTarget: defaults.rmdSmoothingMaxBracketTarget,
     discretionaryWithdrawalOrder:
       defaults.discretionaryWithdrawalOrder ?? "roth_first",
   };
@@ -213,17 +218,19 @@ export function resolveDecumulationConfig(
     // undefined means the plan default.
     if (o.rothBracketTarget !== undefined)
       config.rothBracketTarget = o.rothBracketTarget;
-    // Seeded by decumulationDefaultsFor; this sticky-forward line lets it
-    // vary per year.
     if (o.rmdSmoothingMaxBracketTarget !== undefined)
       config.rmdSmoothingMaxBracketTarget = o.rmdSmoothingMaxBracketTarget;
     if (o.avoidPenalizedWithdrawals !== undefined)
       config.avoidPenalizedWithdrawals = o.avoidPenalizedWithdrawals;
   }
 
-  config.withdrawalOrder = ensureCompleteWithdrawalOrder(
-    config.withdrawalOrder,
-  );
-
-  return config;
+  return {
+    ...config,
+    withdrawalOrder: ensureCompleteWithdrawalOrder(config.withdrawalOrder),
+    rmdSmoothingMaxBracketTarget:
+      config.rmdSmoothingMaxBracketTarget ??
+      config.rothBracketTarget ??
+      defaults.distributionTaxRates.rothBracketTarget ??
+      DEFAULT_ROTH_BRACKET_TARGET,
+  };
 }

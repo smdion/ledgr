@@ -147,8 +147,7 @@ export const retirementSettings = sqliteTable(
       .notNull()
       .default(false),
     /** How far smoothing may raise the effective conversion target above `rothBracketTarget` /
-     *  `rothConversionTarget`; never lowers it. Null = not set: the UI seeds it from the current
-     *  `rothBracketTarget`, not a hardcoded value. */
+     *  `rothConversionTarget`; never lowers it. Null = follows the year's `rothBracketTarget`. */
     rmdSmoothingMaxBracketTarget: decimalText(
       "rmd_smoothing_max_bracket_target",
     ),

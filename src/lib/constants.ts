@@ -289,15 +289,6 @@ export const MAX_POST_RETIREMENT_RAISE = 0.2;
 export const MAX_BROKERAGE_RAMP_YEARS = 40;
 
 // ---------------------------------------------------------------------------
-// RMD-aware Roth conversion smoothing
-// ---------------------------------------------------------------------------
-
-/** RMD smoothing's ceiling when enabled without `rmdSmoothingMaxBracketTarget`: a backstop
- *  for input that skips the UI (which seeds from `rothBracketTarget`). 24% stays below the
- *  two highest ordinary brackets. */
-export const RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK = 0.24;
-
-// ---------------------------------------------------------------------------
 // Settings Forms
 // ---------------------------------------------------------------------------
 
