@@ -202,13 +202,10 @@ export function ContributionSnapshot() {
               {/* Joint accounts: show once without per-person breakdown */}
               {isJoint &&
                 renderJointAccount(
-                  categoryKey,
-                  employerMatchLabel,
-                  hasDiscountBar,
+                  jointAccountTypes.find((a) => a.groupKey === type),
+                  viewMode,
                   householdMult,
-                  jointAccountTypes,
                   periodSuffix,
-                  type,
                 )}
 
               {!isJoint &&

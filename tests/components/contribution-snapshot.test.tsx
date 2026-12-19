@@ -24,8 +24,9 @@ vi.mock("@/lib/hooks/use-persisted-setting", () => ({
 }));
 
 vi.mock("@/lib/context/scenario-context", () => ({
-  useScenario: () => ({ viewMode: "projected" }),
+  useScenario: () => ({ viewMode: shownView.mode }),
 }));
+const shownView = vi.hoisted(() => ({ mode: "projected" }));
 
 vi.mock("@/lib/utils/colors", () => ({
   accountColor: () => "bg-blue-500",
@@ -120,6 +121,7 @@ function makeData(overrides: Partial<Record<string, unknown>> = {}) {
 describe("ContributionSnapshot", () => {
   beforeEach(() => {
     resetTrpcMock();
+    shownView.mode = "projected";
     // Reached via useEffectiveSalaryProfileId → useActiveSalaryProfile.
     // An empty list is the "nothing to resolve" case: the hook leaves the
     // active id alone rather than re-pointing it.
@@ -216,6 +218,68 @@ describe("ContributionSnapshot", () => {
     expect(screen.getByText("Retirement")).toBeInTheDocument();
     expect(screen.getByText("Brokerage")).toBeInTheDocument();
     expect(screen.getByText("Total Portfolio")).toBeInTheDocument();
+  });
+
+  it.each([
+    { mode: "projected", shown: "$2,000.00/yr" },
+    { mode: "blended", shown: "$1,800.00/yr" },
+    // A year-to-date amount isn't a rate.
+    { mode: "ytd", shown: "$300.00" },
+  ])("shows a joint account's money in the $mode view", ({ mode, shown }) => {
+    const amounts = { projected: 2000, blended: 1800, ytd: 300 };
+    const views = Object.fromEntries(
+      Object.entries(amounts).map(([view, employeeContrib]) => [
+        view,
+        { employeeContrib, employerMatch: 0, totalContrib: employeeContrib },
+      ]),
+    );
+    const none = {
+      retirementWithoutMatch: 0,
+      retirementWithMatch: 0,
+      portfolioWithoutMatch: 0,
+      portfolioWithMatch: 0,
+      totalWithoutMatch: 0,
+      totalWithMatch: 0,
+      compensation: 0,
+    };
+    shownView.mode = mode;
+    summary(
+      makeData({
+        people: [
+          {
+            person: basePerson,
+            checksThisYear: 26,
+            accountTypes: [],
+            totals: { views: { projected: none, blended: none, ytd: none } },
+          },
+        ],
+        jointAccountTypes: [
+          {
+            accountType: "Shared Brokerage",
+            groupKey: "shared",
+            categoryKey: "brokerage",
+            overBy: 0,
+            capMessages: [],
+            parentCategory: "Portfolio",
+            hasDiscountBar: false,
+            employerMatchLabel: "match",
+            isJoint: true,
+            employeeContrib: 2000,
+            employerMatch: 0,
+            totalContrib: 2000,
+            views,
+          },
+        ],
+      }),
+    );
+    render(<ContributionSnapshot />);
+    const card = screen.getByText("Shared Brokerage").closest(".rounded-xl")!;
+    expect(card).toHaveTextContent(shown);
+    expect(card.textContent?.includes("/yr")).toBe(shown.endsWith("/yr"));
+    for (const other of Object.values(amounts).filter(
+      (n) => n !== amounts[mode as keyof typeof amounts],
+    ))
+      expect(card).not.toHaveTextContent(`$${other.toLocaleString("en-US")}`);
   });
 
   it("renders joint account type once without per-person breakdown", () => {

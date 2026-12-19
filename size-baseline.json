@@ -48,9 +48,9 @@
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 648,
     "src/components/contributions/contribution-accounts.tsx": 415,
-    "src/components/contributions/contribution-snapshot.tsx": 567,
+    "src/components/contributions/contribution-snapshot.tsx": 564,
     "src/components/contributions/contributions-section.tsx": 414,
-    "src/components/dashboard/contributions-card.tsx": 556,
+    "src/components/dashboard/contributions-card.tsx": 480,
     "src/components/dashboard/linked-balance-card.tsx": 428,
     "src/components/dashboard/living-costs-card.tsx": 593,
     "src/components/dashboard/retirement-card-figures.ts": 99,
@@ -559,8 +559,8 @@
       "ContributionAccountsSettings": 383
     },
     "src/components/contributions/contribution-snapshot.tsx": {
-      "ContributionSnapshot": 527,
-      "ContributionSnapshot.map()": 371,
+      "ContributionSnapshot": 524,
+      "ContributionSnapshot.map()": 368,
       "ContributionSnapshot.map().map()": 312
     },
     "src/components/contributions/contributions-section.tsx": {
@@ -571,7 +571,7 @@
       "useContributionAccountsMutations": 271
     },
     "src/components/dashboard/contributions-card.tsx": {
-      "ContributionsCardImpl": 510,
+      "ContributionsCardImpl": 433,
       "ContributionsCardImpl.map()": 269,
       "ContributionsCardImpl.map().map()": 251
     },

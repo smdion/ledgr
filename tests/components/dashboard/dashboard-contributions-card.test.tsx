@@ -22,8 +22,9 @@ import { savingsRateFrom } from "../savings-rate-mock";
 // matches how leaf components consume them.
 
 vi.mock("@/lib/context/scenario-context", () => ({
-  useScenario: () => ({ viewMode: "projected" as const, isInScenario: false }),
+  useScenario: () => ({ viewMode: shownView.mode, isInScenario: false }),
 }));
+const shownView = vi.hoisted(() => ({ mode: "projected" }));
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
   isAdmin: (u: { role: string }) => u.role === "admin",
@@ -260,6 +261,33 @@ describe("ContributionsCard smoke", () => {
     render(<ContributionsCard />);
     expect(screen.getByText("Joint")).toBeInTheDocument();
     expect(screen.getByText("Joint Brokerage")).toBeInTheDocument();
+  });
+
+  it("shows a joint account's employer money so far in Year to date, not its planned year", () => {
+    const joint = {
+      ...acct401k,
+      groupKey: "shared",
+      accountType: "Joint Brokerage",
+      categoryKey: "brokerage",
+      isJoint: true,
+      limit: 0,
+      employeeContrib: 6000,
+      employerMatch: 600,
+      employerMatchLabel: "Joint Match",
+      views: { ...acct401k.views, ytd: view(2400, 150, 0) },
+    };
+    contribQueryIs({
+      data: { ...mockData, jointAccountTypes: [joint] },
+      isLoading: false,
+      error: null,
+    });
+    shownView.mode = "ytd";
+    render(<ContributionsCard />);
+    shownView.mode = "projected";
+    expect(screen.getByText(/Joint Match$/)).toHaveTextContent(
+      "+$150.00 Joint Match",
+    );
+    expect(screen.getByTitle("You: $2,400.00")).toBeInTheDocument();
   });
 
   it("shows the 'Over' badge when funding exceeds the over-limit threshold", () => {

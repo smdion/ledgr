@@ -411,7 +411,7 @@ export function ContributionsContent() {
                   )),
               )}
               {jointAccountTypes
-                .filter((a) => a.employerMatch > 0)
+                .filter((a) => showsMatch(a, viewMode))
                 .map((a) => (
                   <tr
                     key={`joint-${a.groupKey}`}
@@ -711,7 +711,7 @@ export function ContributionsContent() {
                     )}
                   </td>
                   <td className="py-2 text-right">
-                    {a.employerMatch > 0 ? (
+                    {showsMatch(a, viewMode) ? (
                       <span className="text-emerald-600">
                         {formatCurrency(
                           toContributionPeriod(
