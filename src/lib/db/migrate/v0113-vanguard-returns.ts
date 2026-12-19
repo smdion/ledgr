@@ -4,8 +4,7 @@
 import { isEmpty, type Row, type Update } from "./converter-rows";
 import { rowsOf } from "./v0112-retirement-one-source";
 
-/** The Vanguard returns tag: the one name to change when it is renumbered. */
-export const VANGUARD_RETURNS_TAG = "0048_v0113_vanguard_returns";
+const VANGUARD_RETURNS_TAG = "0048_v0113_vanguard_returns";
 
 const CLASSES = "asset_class_params";
 

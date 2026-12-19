@@ -7,7 +7,6 @@
 import { describe, it, expect } from "vitest";
 import {
   PUBLISHED_MIXES_CONVERTER,
-  PUBLISHED_MIXES_TAG,
   SHIPPED_MIXES,
 } from "@/lib/db/migrate/v0113-published-mixes";
 import {
@@ -33,6 +32,8 @@ import {
 } from "./more-stocks-mix-cases";
 
 type Row = Record<string, unknown>;
+
+const TAG = "0047_v0113_published_mixes";
 
 /** A backup's preset tables, each built-in holding a mix (none: no rows). */
 function tablesOf(
@@ -60,17 +61,15 @@ const convert = (tables: Record<string, Row[]>) =>
 describe("the published mixes tag", () => {
   it("is a journal tag in both dialects, after the More stocks mix tag, and only deletes glide path rows", () => {
     const tags = pgJournal.entries.map((e) => e.tag);
-    expect(tags.indexOf(PUBLISHED_MIXES_TAG)).toBeGreaterThan(
+    expect(tags.indexOf(TAG)).toBeGreaterThan(
       tags.indexOf("0041_v0113_more_stocks_mix"),
     );
     expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(tags);
     const registry = Object.keys(MIGRATION_CONVERTERS);
-    expect(registry.indexOf(PUBLISHED_MIXES_TAG)).toBeGreaterThan(
+    expect(registry.indexOf(TAG)).toBeGreaterThan(
       registry.indexOf("0041_v0113_more_stocks_mix"),
     );
-    expect(tagConverters(PUBLISHED_MIXES_TAG)).toEqual([
-      PUBLISHED_MIXES_CONVERTER,
-    ]);
+    expect(tagConverters(TAG)).toEqual([PUBLISHED_MIXES_CONVERTER]);
     expect(PUBLISHED_MIXES_CONVERTER.rowCounts).toEqual({
       shrinks: ["mc_preset_glide_paths"],
     });

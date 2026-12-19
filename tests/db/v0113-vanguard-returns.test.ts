@@ -4,10 +4,7 @@
  * that isn't theirs; a replay writes nothing.
  */
 import { describe, it, expect } from "vitest";
-import {
-  VANGUARD_RETURNS_CONVERTER,
-  VANGUARD_RETURNS_TAG,
-} from "@/lib/db/migrate/v0113-vanguard-returns";
+import { VANGUARD_RETURNS_CONVERTER } from "@/lib/db/migrate/v0113-vanguard-returns";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -35,7 +32,6 @@ const notes = (rows: Record<string, unknown>[]) =>
 
 describe("the Vanguard returns tag", () => {
   it("is the journal's tag in both dialects, its converter after the SQL", () => {
-    expect(VANGUARD_RETURNS_TAG).toBe(TAG);
     expect(TAGS).toContain(TAG);
     expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
     expect(tagConverters(TAG)).toEqual(CONVERTERS);

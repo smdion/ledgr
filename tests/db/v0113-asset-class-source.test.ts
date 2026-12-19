@@ -6,10 +6,7 @@
  * named; a replay writes nothing.
  */
 import { describe, it, expect } from "vitest";
-import {
-  ASSET_CLASS_SOURCE_CONVERTER,
-  ASSET_CLASS_SOURCE_TAG,
-} from "@/lib/db/migrate/v0113-asset-class-source";
+import { ASSET_CLASS_SOURCE_CONVERTER } from "@/lib/db/migrate/v0113-asset-class-source";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -61,7 +58,6 @@ const notes = (t: Tables) => CONVERTERS.flatMap((c) => c.convert(t).notes);
 
 describe("the asset-class source tag", () => {
   it("is a journal tag after the More stocks mix tag in both dialects, its converter after the SQL", () => {
-    expect(ASSET_CLASS_SOURCE_TAG).toBe(TAG);
     expect(TAGS.indexOf(TAG)).toBeGreaterThan(
       TAGS.indexOf("0041_v0113_more_stocks_mix"),
     );

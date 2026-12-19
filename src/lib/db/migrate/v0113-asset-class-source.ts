@@ -5,8 +5,7 @@
 import { isEmpty, type Row, type Update } from "./converter-rows";
 import { rowsOf } from "./v0112-retirement-one-source";
 
-/** The asset-class source tag: the one name to change when it is renumbered. */
-export const ASSET_CLASS_SOURCE_TAG = "0042_v0113_asset_class_source";
+const ASSET_CLASS_SOURCE_TAG = "0042_v0113_asset_class_source";
 
 const CLASSES = "asset_class_params";
 

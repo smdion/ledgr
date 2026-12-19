@@ -13,8 +13,7 @@ import {
   type ShippedMix,
 } from "./v0113-more-stocks-mix";
 
-/** The published mixes tag: the one name to change when it is renumbered. */
-export const PUBLISHED_MIXES_TAG = "0047_v0113_published_mixes";
+const PUBLISHED_MIXES_TAG = "0047_v0113_published_mixes";
 
 const ROWS = "mc_preset_glide_paths";
 
