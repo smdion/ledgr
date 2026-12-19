@@ -5,6 +5,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
@@ -190,6 +191,76 @@ describe("recording a year's gross income", () => {
     household(async (ctx) => {
       expect((await record(ctx)).grossIncome).toBe(100_000);
     }, "0"));
+});
+
+describe("recording a past year's gross income", () => {
+  const lastYear = thisYear - 1;
+  const record = ({ rawDb }: Ctx) =>
+    loadYearGrossToRecord(
+      rawDb,
+      new Map(),
+      new Date(thisYear, 0, 15),
+      lastYear,
+    );
+  const entered = (
+    { caller }: Ctx,
+    personId: number,
+    pay: { salary?: number; bonus?: number },
+  ) => caller.historical.upsertSalary({ personId, year: lastYear, ...pay });
+  const alexId = ({ db }: Ctx) => db.select().from(schema.people).all()[0]!.id;
+
+  it("is refused, naming each person who held a job that year and has no salary for it", () =>
+    household(async (ctx) => {
+      await expect(record(ctx)).rejects.toThrow(
+        /leave out pay that isn't recorded: Alex, Sam\./,
+      );
+      await entered(ctx, alexId(ctx), { salary: 100_000 });
+      await expect(record(ctx)).rejects.toThrow(
+        `${lastYear}'s gross income would leave out pay that isn't recorded: Sam. Record the salary for ${lastYear} on the Historical page ($0 if there was none), then finalize.`,
+      );
+    }));
+
+  it("goes ahead with an entered $0", () =>
+    household(async (ctx, { samId }) => {
+      await entered(ctx, alexId(ctx), { salary: 100_000 });
+      await entered(ctx, samId, { salary: 0 });
+      expect((await record(ctx)).grossIncome).toBe(100_000);
+    }));
+
+  it.each([
+    ["ended before it", { endDate: `${lastYear - 1}-12-31` }],
+    ["started after it", { startDate: `${thisYear}-01-01` }],
+  ])("is not held up by a person whose only job %s, or a child", (_, dates) =>
+    household(async (ctx, { samId }) => {
+      ctx.db
+        .update(schema.jobs)
+        .set(dates)
+        .where(eq(schema.jobs.personId, samId))
+        .run();
+      await seedPerson(ctx.db, "Robin", "2018-05-05");
+      await entered(ctx, alexId(ctx), { salary: 100_000 });
+      expect((await record(ctx)).grossIncome).toBe(100_000);
+    }),
+  );
+
+  it("is refused for a job that ended during the year", () =>
+    household(async (ctx, { samId }) => {
+      ctx.db
+        .update(schema.jobs)
+        .set({ endDate: `${lastYear}-01-31` })
+        .where(eq(schema.jobs.personId, samId))
+        .run();
+      await entered(ctx, alexId(ctx), { salary: 100_000 });
+      await expect(record(ctx)).rejects.toThrow(/isn't recorded: Sam\./);
+    }));
+
+  it("a bonus alone is refused, so no $0 salary is recorded", () =>
+    household(async (ctx, { samId }) => {
+      await expect(entered(ctx, samId, { bonus: 5_000 })).rejects.toThrow(
+        `Sam has no salary recorded for ${lastYear}. Enter the salary first ($0 if there was none), then the bonus.`,
+      );
+      expect(ctx.db.select().from(schema.historicalSalaries).all()).toEqual([]);
+    }));
 });
 
 describe("a job whose entered salary is $0", () => {

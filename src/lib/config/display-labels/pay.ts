@@ -64,6 +64,10 @@ export const NET_PAY_REFUSALS = {
 export const noPayRecordedNote = (employer: string, profile: string | null) =>
   `The job at ${employer} has no salary in ${profile === null ? "a Salary Profile" : `the Salary Profile "${profile}"`}, so its pay counts as $0 here. Add its salary in Profiles → Salary.`;
 
+/** A bonus typed for a past year on the Historical page while the person has no salary for it. */
+export const bonusNeedsYearSalaryRefusal = (person: string, year: number) =>
+  `${person} has no salary recorded for ${year}. Enter the salary first ($0 if there was none), then the bonus.`;
+
 /** A bonus typed for this year on the Historical page while the job's salary isn't known. */
 export const bonusNeedsSalaryRefusal = (employer: string) =>
   `The job at ${employer} has no salary recorded for this year. Enter the salary first, then the bonus.`;
@@ -81,6 +85,13 @@ export const OPEN_YEAR_PAY = {
   help: "Finalizing a year records everyone's pay for it. Double-click a cell to enter it: the salary first, then any bonus. Without one, the bonus counts as $0. Enter a $0 salary for someone who had no pay.",
   columns: ["salary", "bonus"],
 } as const;
+
+/** Finalizing a past year while someone who held a job in it has no salary recorded for it. */
+export const pastYearMissingPayRefusal = (
+  people: readonly string[],
+  year: number,
+) =>
+  `${year}'s gross income would leave out pay that isn't recorded: ${people.join(", ")}. Record the salary for ${year} on the Historical page ($0 if there was none), then finalize.`;
 
 /** Savings allocations refused while the income pool (pay less the budget)
  *  can't be worked out: no budget, or no current job's paycheck. */

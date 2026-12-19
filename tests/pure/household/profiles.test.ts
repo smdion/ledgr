@@ -15,6 +15,7 @@ import {
   otherCurrentJobs,
   filterActiveJobs,
   projectionJobs,
+  workedInYear,
   workingYears,
   jobYearsNote,
   canDeletePerformanceAccount,
@@ -274,6 +275,35 @@ describe("findActiveJob", () => {
     const picked = findActiveJob(jobs, 1, TODAY)!;
     expect(otherCurrentJobs(jobs, picked, TODAY)).toEqual(["Beacon"]);
     expect(otherCurrentJobs(jobs.slice(0, 1), picked, TODAY)).toEqual([]);
+  });
+});
+
+describe("workedInYear", () => {
+  const job = (startDate: string, endDate: string | null = null) => ({
+    personId: 1,
+    startDate,
+    endDate,
+    isSpeculative: false,
+  });
+
+  it.each([
+    ["a job held all year", job("2020-01-01"), true],
+    ["a job that started on its last day", job("2025-12-31"), true],
+    [
+      "a job that ended on its first day",
+      job("2020-01-01", "2025-01-01"),
+      true,
+    ],
+    [
+      "a job that ended the year before",
+      job("2020-01-01", "2024-12-31"),
+      false,
+    ],
+    ["a job that started the year after", job("2026-01-01"), false],
+    ["a speculative job", { ...job("2020-01-01"), isSpeculative: true }, false],
+    ["someone else's job", { ...job("2020-01-01"), personId: 2 }, false],
+  ])("%s", (_, held, worked) => {
+    expect(workedInYear([held], 1, 2025)).toBe(worked);
   });
 });
 

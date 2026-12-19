@@ -3,7 +3,11 @@
  * No DB or I/O dependency.
  */
 
-import { localMidnight, parseLocalDateOnly } from "@/lib/utils/date";
+import {
+  calendarYear,
+  localMidnight,
+  parseLocalDateOnly,
+} from "@/lib/utils/date";
 
 // --- Profile deletion guards ---
 
@@ -163,6 +167,21 @@ export function findActiveJob<T extends JobLike & { id: number }>(
   return jobs
     .filter((j) => j.personId === personId && isJobCurrent(j, asOf))
     .sort(startedFirst)[0];
+}
+
+/** Whether a person held a job on any day of `year`, going by its dates; never a speculative one. */
+export function workedInYear(
+  jobs: readonly JobLike[],
+  personId: number,
+  year: number,
+): boolean {
+  return jobs.some(
+    (job) =>
+      job.personId === personId &&
+      !job.isSpeculative &&
+      calendarYear(job.startDate) <= year &&
+      (job.endDate === null || calendarYear(job.endDate) >= year),
+  );
 }
 
 /** Each person's one counted job on `asOf` (findActiveJob), the one started first leading. */

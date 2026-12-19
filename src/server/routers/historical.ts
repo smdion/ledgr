@@ -15,7 +15,10 @@ import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
 import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
-import { bonusNeedsSalaryRefusal } from "@/lib/config/display-labels/pay";
+import {
+  bonusNeedsSalaryRefusal,
+  bonusNeedsYearSalaryRefusal,
+} from "@/lib/config/display-labels/pay";
 import { countedJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
@@ -173,8 +176,8 @@ export const historicalRouter = createTRPCRouter({
 
   /**
    * Upsert one (person, year); editing `salary` or `bonus` keeps the other. With no row,
-   * the other field takes `computeSummary`'s live estimate for the current year (not 0,
-   * which would zero it), or 0 for a past year.
+   * a salary alone takes the bonus of `computeSummary`'s live estimate for the current year, or 0
+   * for another. A bonus alone needs a salary to go with: the live estimate's, else it is refused.
    */
   upsertSalary: adminProcedure
     .input(
@@ -196,11 +199,22 @@ export const historicalRouter = createTRPCRouter({
           ),
         );
       const person = { sent: input.personId, stored: existing[0]?.personId };
-      await personForSave(ctx.db, person, "this salary");
+      const name = await personForSave(ctx.db, person, "this salary");
 
       let fallbackSalary = toNumber(existing[0]?.salary);
       let fallbackBonus = toNumber(existing[0]?.bonus);
-      if (!existing[0] && input.year === ctx.scope.asOf.getFullYear()) {
+      const currentYear = ctx.scope.asOf.getFullYear();
+      if (
+        name !== null &&
+        !existing[0] &&
+        input.year !== currentYear &&
+        input.salary === undefined
+      )
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: bonusNeedsYearSalaryRefusal(name, input.year),
+        });
+      if (!existing[0] && input.year === currentYear) {
         const [jobs, salaryProfileActiveMap] = await Promise.all([
           ctx.db.select().from(schema.jobs),
           loadEffectiveSalaryProfile(ctx.db, null),
