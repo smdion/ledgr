@@ -124,6 +124,7 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   return {
     bonusDate,
     accounts,
+    yearAccounts: input.contributionAccounts,
     rawContribs,
     result: calculateContributions(input),
     resolveContributionLimit,
@@ -133,7 +134,7 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
 
 export function perContributionRows(
   rawContribs: ContributionAccountRow[],
-  accounts: ContributionAccountInput[],
+  yearAccounts: ContributionAccountInput[], // the year's money, the bonus check's included
   resolveContributionLimit: (
     accountType: string,
     hsaCoverageType: string | null,
@@ -147,8 +148,8 @@ export function perContributionRows(
   household: CoverageHousehold,
 ) {
   const perContribData: PerContributionData[] = rawContribs.map((rc, i) => {
-    const annual = accounts[i]!.annualContribution;
-    const matchAnnual = accounts[i]!.employerMatch;
+    const annual = yearAccounts[i]!.annualContribution;
+    const matchAnnual = yearAccounts[i]!.employerMatch;
     const group = getLimitGroup(rc.accountType as AccountCategory);
     // At the coverage the cap sizes the person's limit at (a spouse's Family included).
     const coverage = personLimitCoverage(rc.accountType, household);
@@ -156,10 +157,9 @@ export function perContributionRows(
     // The person's other group rows (match too when it counts), plus others' money on a shared limit.
     const siblingAnnualTotal = group
       ? computeSiblingTotal(
-          rawContribs.map((rc, index) => ({
-            accountType: rc.accountType,
-            annualContribution: accounts[index]!.annualContribution,
-            employerMatch: accounts[index]!.employerMatch,
+          rawContribs.map(({ accountType }, index) => ({
+            ...yearAccounts[index]!,
+            accountType,
           })),
           i,
           getAccountTypeConfig(rc.accountType as AccountCategory)

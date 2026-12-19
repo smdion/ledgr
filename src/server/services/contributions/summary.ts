@@ -280,6 +280,7 @@ export async function computeContributionSummary(
       const {
         bonusDate,
         accounts,
+        yearAccounts,
         rawContribs,
         result,
         resolveContributionLimit,
@@ -307,7 +308,7 @@ export async function computeContributionSummary(
       };
       const { perContribData } = perContributionRows(
         rawContribs,
-        accounts,
+        yearAccounts,
         resolveContributionLimit,
         inPriorYearWindow,
         priorYear,
@@ -322,7 +323,6 @@ export async function computeContributionSummary(
         const linkedPerfLabel = rawContribution.performanceAccountId
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
-
         const group = contributionGroup(rawContribution, linkedPerfLabel);
         const { groupKey } = group;
         const entry =

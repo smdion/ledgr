@@ -66,7 +66,7 @@ export type AccountTypeSnapshot = {
 /** Per-raw-contrib computed data: consumers (the Paycheck page) read it, not re-deriving it. */
 export type PerContributionData = {
   contribId: number;
-  annualAmount: number;
+  annualAmount: number; // employee money, the bonus check's included
   employerMatchAnnual: number;
   limit: number; // resolved IRS limit (with coverage variant + catchup)
   siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit

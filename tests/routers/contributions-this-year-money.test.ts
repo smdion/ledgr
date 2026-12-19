@@ -237,6 +237,37 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
     expect(hsa.employerMatch).toBeCloseTo(1_000, 2);
   });
 
+  it("a row's bonus-check money counts on the limit its other rows share", async () => {
+    const p = await summaryFor(
+      { bonusPercent: "0.10", bonusMonth: 12, bonusDayOfMonth: 15 },
+      [
+        {
+          fields: {
+            contributionMethod: "percent_of_salary",
+            contributionValue: "5",
+            fromBonus: true,
+          },
+        },
+        {
+          row: { accountType: "403b" },
+          fields: {
+            contributionMethod: "percent_of_salary",
+            contributionValue: "2",
+          },
+        },
+      ],
+    );
+    const [plan, other] = p.perContribData;
+    // 5% of $240,000 and of the $24,000 bonus; the 403(b) takes 2% of the salary alone. Its room
+    // on the 402(g) limit they share is what $13,200 leaves.
+    expect([plan!.annualAmount, plan!.siblingAnnualTotal]).toEqual([
+      13_200, 4_800,
+    ]);
+    expect([other!.annualAmount, other!.siblingAnnualTotal]).toEqual([
+      4_800, 13_200,
+    ]);
+  });
+
   it("a row the limit cuts cuts its bonus-check money by the same share", async () => {
     const p = await summaryFor(
       { bonusPercent: "0.10", bonusMonth: 12, bonusDayOfMonth: 15 },
