@@ -51,7 +51,7 @@ describe("House page", () => {
     ]);
   });
 
-  it("saves an edited property tax row under its own loan, and names the loan", async () => {
+  it("saves an edited property tax row under its own loan, and shows the year alone", async () => {
     const { caller } = page.household();
     const paidOff = await caller.mortgage.mortgageLoans.create({
       name: "Paid-Off Loan",
@@ -86,7 +86,8 @@ describe("House page", () => {
         note: null,
       },
     ]);
-    expect(screen.getByText("2018 · Paid-Off Loan")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "2018" })).toBeTruthy();
+    expect(screen.queryByText(/Paid-Off Loan/)).toBeNull();
   });
 
   it("shows Net Worth's mortgage balance and equity when two loans are owed", async () => {

@@ -385,7 +385,7 @@ export function HouseContent() {
                 <th className="py-1 text-right font-medium">Assessed Value</th>
                 <th className="py-1 text-right font-medium">Tax Amount</th>
                 <th className="py-1 text-right font-medium">Eff. Rate</th>
-                <th className="py-1 font-medium">Note</th>
+                <th className="py-1 pl-4 font-medium">Note</th>
                 <th className="w-8 py-1" />
               </tr>
             </thead>
@@ -420,7 +420,7 @@ export function HouseContent() {
                       />
                     </td>
                     <td className="py-1.5" />
-                    <td className="py-1.5">
+                    <td className="py-1.5 pl-4">
                       <input
                         aria-label="Note"
                         type="text"
@@ -477,9 +477,7 @@ export function HouseContent() {
                       setTaxDraft("note", pt.note ?? "");
                     }}
                   >
-                    <td className="py-1.5 font-medium">
-                      {taxList.propertyTaxYearLabel(pt, mortgageData?.loans)}
-                    </td>
+                    <td className="py-1.5 font-medium">{pt.year}</td>
                     <td className="py-1.5 text-right tabular-nums">
                       {pt.assessedValue != null
                         ? formatCurrency(pt.assessedValue)
@@ -496,7 +494,7 @@ export function HouseContent() {
                           )
                         : "—"}
                     </td>
-                    <td className="text-muted max-w-[120px] truncate py-1.5 text-xs">
+                    <td className="text-muted max-w-[120px] truncate py-1.5 pl-4 text-xs">
                       {pt.note ?? ""}
                     </td>
                     <td className="py-1.5">

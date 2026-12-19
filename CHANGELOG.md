@@ -222,6 +222,7 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 - **Finalizing a year stops while a mapped cash account or card is missing from your budget app.** It would have saved a total that was too low for good. Sync, or fix the mapping, then finalize.
 - **A household has one primary person.** Marking someone primary clears the mark on anyone else.
 - **A saved Spending raise must be from -10% to 20%.** The projection already held it to that range. Views in today's dollars now hold an older out-of-range inflation rate to it too.
+- **The House page's property taxes show the year alone.** With more than one loan, each year also named a loan.
 - **Benchmarks marks an asset class amber sooner:** once it is off by 5 points or, for a target of 5% or more, by a quarter of that target.
 - **Net Worth says "No portfolio snapshot yet."** when there is none, not $0. Finalized years still show.
 
