@@ -1,7 +1,7 @@
 /** finalizeYear's input: each account-type category's reviewed figures. The
  *  server derives a rollup (Portfolio, Retirement), so a sent one is refused. */
 import { z } from "zod/v4";
-import { zYear } from "@/lib/utils/zod-fields";
+import { zMoneyDecimal, zYear } from "@/lib/utils/zod-fields";
 import {
   isRollupCategory,
   PERF_CATEGORY_DISPLAY_ORDER,
@@ -20,17 +20,17 @@ export const finalizeYearInput = z.object({
           .refine((c) => !isRollupCategory(c), {
             message: ROLLUP_SENT,
           }),
-        beginningBalance: z.string(),
-        totalContributions: z.string(),
-        yearlyGainLoss: z.string(),
-        endingBalance: z.string(),
-        employerContributions: z.string(),
-        distributions: z.string(),
-        fees: z.string(),
-        rollovers: z.string().default("0"),
-        lifetimeGains: z.string(),
-        lifetimeContributions: z.string(),
-        lifetimeMatch: z.string(),
+        beginningBalance: zMoneyDecimal,
+        totalContributions: zMoneyDecimal,
+        yearlyGainLoss: zMoneyDecimal,
+        endingBalance: zMoneyDecimal,
+        employerContributions: zMoneyDecimal,
+        distributions: zMoneyDecimal,
+        fees: zMoneyDecimal,
+        rollovers: zMoneyDecimal.default("0"),
+        lifetimeGains: zMoneyDecimal,
+        lifetimeContributions: zMoneyDecimal,
+        lifetimeMatch: zMoneyDecimal,
       }),
     )
     .optional(),

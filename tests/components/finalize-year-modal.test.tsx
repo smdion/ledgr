@@ -129,6 +129,33 @@ describe("FinalizeYearModal", () => {
     expect(screen.getAllByText(UNCOUNTED_ROW_LABEL)).toHaveLength(1);
   });
 
+  it.each(["abc", "12,x", ""])(
+    "holds back a figure that isn't a number (%j), and names it",
+    (typed) => {
+      const onConfirm = vi.fn();
+      render(
+        <FinalizeYearModal
+          year={2026}
+          rows={rows}
+          onConfirm={onConfirm}
+          onCancel={vi.fn()}
+          isPending={false}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "$12,500.00" }));
+      const input = screen.getByDisplayValue("12500.00");
+      fireEvent.change(input, { target: { value: typed } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(
+        screen.getByText("Not a number: Ending Balance, HSA"),
+      ).toBeTruthy();
+      const confirm = screen.getByRole("button", { name: "Finalize 2026" });
+      expect(confirm).toBeDisabled();
+      fireEvent.click(confirm);
+      expect(onConfirm).not.toHaveBeenCalled();
+    },
+  );
+
   it("confirms with an edited figure", () => {
     const onConfirm = vi.fn();
     render(

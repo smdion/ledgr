@@ -26,7 +26,12 @@ import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
-import { updateInputOf, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zId,
+  zInt4,
+  zNonNegativeDecimal,
+} from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { writtenRow } from "@/server/data/written-row";
@@ -51,7 +56,7 @@ const performanceAccountInput = z.object({
     .enum(CONTRIBUTION_SCALING_VALUES)
     .default("scales_with_salary"),
   allowPenalizedWithdrawals: z.boolean().default(false),
-  costBasis: zDecimal.default("0"),
+  costBasis: zNonNegativeDecimal.default("0"),
   parentCategory: z.enum(parentCategoryEnum()),
   isActive: z.boolean().default(true),
   displayOrder: zInt4.default(0),
@@ -64,7 +69,7 @@ export const accountProcedures = {
       z
         .object({
           performanceAccountId: zId,
-          costBasis: zDecimal,
+          costBasis: zNonNegativeDecimal,
         })
         .superRefine(accountBounds),
     )

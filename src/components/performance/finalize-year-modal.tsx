@@ -71,6 +71,40 @@ const FIELDS = [
 
 type FieldKey = (typeof FIELDS)[number]["key"];
 
+const isNumber = (typed: string) =>
+  typed.trim() !== "" && Number.isFinite(Number(typed));
+
+/** Names each typed figure that isn't a number; finalizing waits for them. */
+function NotNumbersNote({ figures }: { figures: string[] }) {
+  if (figures.length === 0) return null;
+  return (
+    <p role="alert" className="mr-auto self-center text-sm text-red-600">
+      Not a number: {figures.join("; ")}
+    </p>
+  );
+}
+
+/** A category's figure, opened for editing on click. Text that isn't a number
+ *  shows as typed, never as $0. */
+function FigureButton({
+  typed,
+  onEdit,
+}: {
+  typed: string;
+  onEdit: () => void;
+}) {
+  const amount = isNumber(typed) ? Number(typed) : null;
+  const tone = amount === null || amount < 0 ? "text-red-600" : "text-primary";
+  return (
+    <button
+      onClick={onEdit}
+      className={`w-full rounded px-2 py-1 text-right transition-colors hover:bg-blue-50 ${tone}`}
+    >
+      {amount === null ? typed.trim() || "Blank" : formatCurrency(amount)}
+    </button>
+  );
+}
+
 /** Accounts with an open check or a figure still estimated. Finalizing
  *  doesn't clear estimate marks: only confirming them does. */
 function figuresToLookAt(accounts: AccountRow[]) {
@@ -126,13 +160,16 @@ export function FinalizeYearModal({
       return order.indexOf(a) - order.indexOf(b);
     });
 
-  const handleConfirm = () => {
-    const overrides: CategoryOverride[] = categories.map((cat) => ({
-      category: cat,
-      ...values[cat]!,
-    }));
-    onConfirm(overrides);
-  };
+  const notNumbers = categories.flatMap((category) =>
+    FIELDS.filter((f) => !isNumber(values[category]![f.key])).map(
+      (f) => `${f.label}, ${category}`,
+    ),
+  );
+
+  const handleConfirm = () =>
+    onConfirm(
+      categories.map((category) => ({ category, ...values[category]! })),
+    );
 
   const updateValue = (cat: string, field: FieldKey, val: string) => {
     setValues((prev) => ({
@@ -219,7 +256,6 @@ export function FinalizeYearModal({
                   const val = values[cat]?.[key] ?? "0";
                   const isEditing =
                     editingCell?.cat === cat && editingCell.field === key;
-                  const numVal = parseFloat(val) || 0;
 
                   return (
                     <td key={cat} className="px-3 py-1 text-right">
@@ -242,14 +278,10 @@ export function FinalizeYearModal({
                           className="w-full rounded border border-blue-400 px-2 py-1 text-right text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none"
                         />
                       ) : (
-                        <button
-                          onClick={() => setEditingCell({ cat, field: key })}
-                          className={`w-full rounded px-2 py-1 text-right transition-colors hover:bg-blue-50 ${
-                            numVal < 0 ? "text-red-600" : "text-primary"
-                          }`}
-                        >
-                          {formatCurrency(numVal)}
-                        </button>
+                        <FigureButton
+                          typed={val}
+                          onEdit={() => setEditingCell({ cat, field: key })}
+                        />
                       )}
                     </td>
                   );
@@ -261,6 +293,7 @@ export function FinalizeYearModal({
       </div>
 
       <div className="bg-surface-primary sticky bottom-0 flex justify-end gap-3 border-t px-6 py-4">
+        <NotNumbersNote figures={notNumbers} />
         <ModalCancel>
           <button className="text-muted hover:bg-surface-elevated rounded-md px-4 py-2 text-sm transition-colors">
             Cancel
@@ -268,7 +301,7 @@ export function FinalizeYearModal({
         </ModalCancel>
         <button
           onClick={handleConfirm}
-          disabled={isPending}
+          disabled={isPending || notNumbers.length > 0}
           className="rounded-md bg-amber-600 px-4 py-2 text-sm text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
         >
           {isPending

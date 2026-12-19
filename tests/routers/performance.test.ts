@@ -103,6 +103,48 @@ describe("performance router", () => {
       expect(typeof account!.id).toBe("number");
     });
 
+    it("refuses a cost basis below zero, on a new account and on an edit", async () => {
+      const account = {
+        institution: "Vanguard",
+        accountType: "brokerage" as const,
+        ownershipType: "individual" as const,
+        parentCategory: "Portfolio" as const,
+      };
+      await expect(
+        caller.performance.performanceAccounts.create({
+          ...account,
+          costBasis: "-1",
+        }),
+      ).rejects.toThrow(/zero or more/);
+      const id = seedPerformanceAccount(db, { costBasis: "-5" });
+      await expect(
+        caller.performance.updateCostBasis({
+          performanceAccountId: id,
+          costBasis: "-0.01",
+        }),
+      ).rejects.toThrow(/zero or more/);
+      await expect(
+        caller.performance.performanceAccounts.update({
+          ...account,
+          id,
+          costBasis: "-1",
+        }),
+      ).rejects.toThrow(/zero or more/);
+      // An edit of another field still saves beside a basis stored below zero.
+      const saved = await caller.performance.performanceAccounts.update({
+        ...account,
+        id,
+        displayOrder: 7,
+      });
+      expect(saved).toMatchObject({ displayOrder: 7, costBasis: "-5" });
+      await caller.performance.updateCostBasis({
+        performanceAccountId: id,
+        costBasis: "12.5",
+      });
+      const list = await caller.performance.performanceAccounts.list();
+      expect(Number(list.find((a) => a.id === id)?.costBasis)).toBe(12.5);
+    });
+
     it("creates a performance account without an owner", async () => {
       const account = await caller.performance.performanceAccounts.create({
         institution: "Fidelity",

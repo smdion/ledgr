@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
+import { finalizeYearInput } from "@/lib/db/shapes/finalize-year-input";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import {
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -319,6 +320,33 @@ describe("performance.finalizeYear", () => {
     } finally {
       cleanup();
     }
+  });
+
+  it("refuses a figure that isn't a number, or is past what its column holds", () => {
+    const figures = {
+      beginningBalance: "0",
+      totalContributions: "0",
+      yearlyGainLoss: "-25.5",
+      endingBalance: "500",
+      employerContributions: "0",
+      distributions: "0",
+      fees: "0",
+      rollovers: "-10",
+      lifetimeGains: "0",
+      lifetimeContributions: "0",
+      lifetimeMatch: "0",
+    };
+    const sent = (over: Partial<typeof figures>) =>
+      finalizeYearInput.safeParse({
+        year: 2024,
+        overrides: [{ category: "Brokerage", ...figures, ...over }],
+      });
+    expect(sent({}).success).toBe(true);
+    for (const field of Object.keys(figures))
+      for (const typed of ["abc", "", "1,200", "NaN", "9999999999999"])
+        expect(
+          sent({ [field]: typed }).error?.issues.map((i) => i.path.at(-1)),
+        ).toEqual([field]);
   });
 
   // No earlier Portfolio row (a demo-shaped seed), or a doubled one: Portfolio
