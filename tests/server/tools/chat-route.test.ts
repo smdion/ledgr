@@ -230,6 +230,35 @@ describe("POST /api/chat refuses, before counting a question", () => {
     expect(takeQuestion).not.toHaveBeenCalled();
   });
 
+  it("a body past the size limit, and stops reading it there", async () => {
+    const megabyte = new Uint8Array(1024 ** 2);
+    let sent = 0;
+    const loadSetup = vi.fn(async () => null);
+    const answer = createChatRoute({
+      context: async () => ({
+        db: {} as Context["db"], // never read: the body is refused first
+        session: viewerSession,
+        demoSchema: null,
+      }),
+      loadSetup,
+    });
+    const response = await answer(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        body: new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (sent++ < 40) controller.enqueue(megabyte);
+            else controller.close();
+          },
+        }),
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(400);
+    expect(sent).toBeLessThan(10);
+    expect(loadSetup).not.toHaveBeenCalled();
+  });
+
   it("with no chat set up (no key, or chat off)", async () => {
     const { model } = scriptedModel();
     const { ask } = await route(model, { setUp: false });
