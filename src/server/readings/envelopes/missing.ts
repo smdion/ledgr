@@ -13,7 +13,7 @@ import { ledgr, where, type LedgrText } from "@/server/readings/ledgr-text";
 
 /** Why a retirement figure isn't ready, in the pages' words, and where it is set up. */
 const NOT_READY = {
-  not_set_up: `Not set up: add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
+  not_set_up: `Not set up: an admin can add a person (Settings → General: People) and retirement settings (${RETIREMENT_PROFILE_PLACE}) to see the Projection.`,
   no_return_rate: `${PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate} Growth rates are in Settings → Reference Data → Growth and glide paths.`,
   ...SIMULATION_NOT_CONFIGURED_MESSAGE,
 };
