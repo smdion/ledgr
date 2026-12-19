@@ -200,6 +200,7 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
   | ref. rate (Simulation)                             | First-year rate: the first year's withdrawal as a share of the balance |
 
 - **The Spending raise reads one way, such as "2.5% a year (in dollars)",** or "Follow inflation" when none is set. "In dollars" means it replaces inflation and isn't added to it. It shows for every strategy, because it grows every strategy's Retirement budget. The setting itself shows a second decimal only when your saved rate has one, such as "2.25% a year (in dollars)".
+- **The Profile settings box on Retirement shows every setting at once,** Social Security included, with nothing to expand.
 - **Profiles → Retirement says how your strategy spends the budget,** and never locks the budget's settings.
 - **The Simulation's growth tile shows the rate a typical run compounds at,** not the higher yearly average. Its tip gives the average.
 - **Projection health warns about the right things:**

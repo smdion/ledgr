@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
 import {
   buildPercentPatch,
@@ -9,11 +7,10 @@ import type {
   Settings,
   UpsertSettingsMutation,
 } from "@/components/retirement/sections/types";
+import { ChipEdit, SettingChip } from "./setting-chip";
 
 /** One percent chip (inflation, withdrawal rate): shows the setting and saves an edit. */
 export function PercentChip({
-  chipCls,
-  labelCls,
   label,
   field,
   settings,
@@ -21,9 +18,7 @@ export function PercentChip({
   editable,
   min,
 }: {
-  chipCls: string;
-  labelCls: string;
-  label: ReactNode;
+  label: string;
   /** A percent setting stored as a decimal fraction (e.g. "0.035"). */
   field: "annualInflation" | "withdrawalRate";
   settings: Settings;
@@ -33,9 +28,8 @@ export function PercentChip({
   min?: number;
 }) {
   return (
-    <span className={chipCls}>
-      <span className={labelCls}>{label}</span>
-      <InlineEdit
+    <SettingChip label={label}>
+      <ChipEdit
         value={decimalToWhole(settings[field])}
         onSave={(v) => {
           const patch = buildPercentPatch(settings, field, v);
@@ -44,9 +38,8 @@ export function PercentChip({
         formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
         type="number"
         min={min}
-        className="text-caption"
         isEditable={editable}
       />
-    </span>
+    </SettingChip>
   );
 }

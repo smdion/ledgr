@@ -4,8 +4,7 @@ Projection
 Projection Health
 Profile settingsCurrent Retirement
 View only — unlock to edit
-RetireJordan60Riley60Through?Jordan95Riley95Inflation3.00%Spending raiseFollow inflationStrategyVariable Percentage (VPW)Bracket Ceiling?12%
-SS (per person) ▼
+RetireJordan60Riley60Through?Jordan95Riley95StrategyVariable Percentage (VPW)Spending raiseFollow inflationBracket Ceiling?12%Inflation3.00%Jordan's SS$3,200.00/moRiley's SS$2,200.00/moSS Start AgeJordan67Riley67
 Print Chart & Table
 Print Full Report
 Portfolio Survival?

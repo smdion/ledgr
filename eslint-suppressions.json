@@ -2277,12 +2277,6 @@
   "src/components/retirement/profile-settings-band.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/profiles/retirement/retirement-profile-tab.tsx": {

@@ -15,6 +15,7 @@ import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { recommendWithdrawalStrategy } from "@/lib/pure/retirement/withdrawal-strategy-recommendation";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
+import { SettingChip, chipSelectCls } from "./setting-chip";
 
 /** A restored backup can carry a strategy key Ledgr doesn't have. */
 function UnknownStrategyNote({ storedKey }: { storedKey: string }) {
@@ -120,22 +121,17 @@ export function StrategyPickerSection({
 /** The Profile settings band's strategy chip: a select while editable, else the
  *  strategy's label. */
 export function StrategyChip({
-  chipCls,
-  labelCls,
   settings,
   upsertSettings,
   editable,
 }: {
-  chipCls: string;
-  labelCls: string;
   settings: Settings;
   upsertSettings: UpsertSettingsMutation;
   editable: boolean;
 }) {
   const strategyMeta = storedStrategyConfig(settings.withdrawalStrategy);
   return (
-    <span className={chipCls}>
-      <span className={labelCls}>Strategy</span>
+    <SettingChip label="Strategy">
       {editable ? (
         <select
           aria-label="Strategy"
@@ -143,7 +139,7 @@ export function StrategyChip({
           onChange={(e) =>
             saveStrategy(upsertSettings, settings, e.target.value)
           }
-          className="text-caption bg-transparent"
+          className={chipSelectCls}
         >
           <UnknownStrategyOption stored={settings.withdrawalStrategy} />
           {getAllStrategyKeys().map((key) => (
@@ -153,13 +149,11 @@ export function StrategyChip({
           ))}
         </select>
       ) : (
-        strategyMeta && (
-          <span className="font-medium">{strategyMeta.label}</span>
-        )
+        strategyMeta && <span>{strategyMeta.label}</span>
       )}
       {!strategyMeta && (
         <UnknownStrategyNote storedKey={settings.withdrawalStrategy} />
       )}
-    </span>
+    </SettingChip>
   );
 }

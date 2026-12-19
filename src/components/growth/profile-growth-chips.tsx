@@ -6,14 +6,14 @@ import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import {
   SIMULATION_PRESET_LABELS,
   glidePathStocksText,
+  stocksNowText,
 } from "@/lib/config/display-labels/retirement-projection";
 import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
-import { HelpTip } from "@/components/ui/help-tip";
 import {
-  chipCls,
-  labelCls,
-} from "@/components/retirement/profile-settings-band";
+  SettingChip,
+  chipSelectCls,
+} from "@/components/retirement/sections/setting-chip";
 import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
 /** A chip's picker over a closed set of keys, in the band's select look. */
@@ -41,7 +41,7 @@ function ChipSelect<K extends string>({
         const key = keys.find((k) => k === e.target.value);
         if (key !== undefined) onChange(key);
       }}
-      className="text-caption bg-transparent font-medium"
+      className={chipSelectCls}
     >
       {keys.map((key) => (
         <option key={key} value={key}>
@@ -75,26 +75,27 @@ export function ProfileGrowthChips({
 
   return (
     <>
-      <span className={chipCls}>
-        <span className={labelCls}>
-          {MIX_CHIP_LABELS.mix}
-          <HelpTip text={MIX_CHIP_LABELS.tip} />
-        </span>
+      <SettingChip label={MIX_CHIP_LABELS.mix} tip={MIX_CHIP_LABELS.tip}>
         {editable ? (
-          <ChipSelect
-            label={MIX_CHIP_LABELS.mix}
-            value={data.glidePath}
-            keys={SIMULATION_PRESET_KEYS}
-            labels={SIMULATION_PRESET_LABELS}
-            disabled={writes.pending || growth.isPlaceholderData}
-            onChange={writes.pick}
-          />
+          <>
+            <ChipSelect
+              label={MIX_CHIP_LABELS.mix}
+              value={data.glidePath}
+              keys={SIMULATION_PRESET_KEYS}
+              labels={SIMULATION_PRESET_LABELS}
+              disabled={writes.pending || growth.isPlaceholderData}
+              onChange={writes.pick}
+            />
+            {data.stocksNowPercent !== null && (
+              <span>· {stocksNowText(data.stocksNowPercent)}</span>
+            )}
+          </>
         ) : (
-          <span className="font-medium">
+          <span>
             {glidePathStocksText(data.glidePath, data.stocksNowPercent)}
           </span>
         )}
-      </span>
+      </SettingChip>
       {editable && (data.glidePath === "custom" || writes.error) && (
         <Link
           href={GROWTH_CARD_HREF}
@@ -104,12 +105,16 @@ export function ProfileGrowthChips({
         </Link>
       )}
       {editable && writes.error && (
-        <p role="alert" className="basis-full text-red-600">
+        <p role="alert" className="order-last basis-full text-red-600">
           {writes.error.message}
         </p>
       )}
       {data.notes.map((text) => (
-        <p key={text} role="note" className="basis-full text-amber-700">
+        <p
+          key={text}
+          role="note"
+          className="order-last basis-full text-amber-700"
+        >
           {text}
         </p>
       ))}

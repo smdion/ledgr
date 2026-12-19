@@ -27,15 +27,19 @@ export const SIMULATION_PRESET_LABELS = {
   custom: "Custom",
 } as const satisfies Record<SimulationPresetKey, string>;
 
-/** A glide path's name with its stock share at the household's age, e.g. "Balanced · 63% stocks
- *  now". `stockPercent` is 0–100 from the mix's data; null (no class mapped) gives the name alone. */
+/** A mix's stock share at the household's age, 0–100 from the mix's data. */
+export const stocksNowText = (stockPercent: number) =>
+  `${Math.round(stockPercent)}% stocks now`;
+
+/** A glide path's name with its stock share, e.g. "Balanced · 63% stocks now". A null share (no
+ *  class mapped) gives the name alone. */
 export const glidePathStocksText = (
   key: SimulationPresetKey,
   stockPercent: number | null,
 ) =>
   stockPercent === null
     ? SIMULATION_PRESET_LABELS[key]
-    : `${SIMULATION_PRESET_LABELS[key]} · ${Math.round(stockPercent)}% stocks now`;
+    : `${SIMULATION_PRESET_LABELS[key]} · ${stocksNowText(stockPercent)}`;
 
 const STRESS_SHIFT_POINTS = Math.round(STRESS_GROWTH_SHIFT * 100);
 

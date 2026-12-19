@@ -128,8 +128,6 @@ const PERCENT_FIELDS: [string, (rate: string, save: Save) => void][] = [
     (rate, save) => {
       render(
         <PercentChip
-          chipCls=""
-          labelCls=""
           label="Inflation"
           field="annualInflation"
           settings={makeSettings({ annualInflation: rate })}

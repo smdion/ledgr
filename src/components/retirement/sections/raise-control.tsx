@@ -6,6 +6,7 @@ import {
 } from "@/lib/config/display-labels/retirement-projection";
 import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
+import { ChipEdit, SettingChip } from "./setting-chip";
 import type { Settings, UpsertSettingsMutation } from "./types";
 
 type RaiseProps = {
@@ -61,5 +62,15 @@ export function RaiseControl({
       <InlineEdit {...raiseEdit(raise)} className={className} />
       <FollowInflationButton {...raise} className="ml-1" />
     </>
+  );
+}
+
+/** The same control as one Profile settings chip. */
+export function RaiseChip(raise: RaiseProps) {
+  return (
+    <SettingChip label={RAISE_WORDS.spending}>
+      <ChipEdit {...raiseEdit(raise)} />
+      <FollowInflationButton {...raise} className="-my-0.5" />
+    </SettingChip>
   );
 }

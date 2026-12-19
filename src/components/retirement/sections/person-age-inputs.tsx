@@ -2,10 +2,11 @@
 
 import { Fragment } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { ChipEdit, ChipPeople, SettingChip } from "./setting-chip";
 
 type AgeField = "retirementAge" | "endAge" | "ssStartAge";
 
-type Props<F extends AgeField> = {
+type AgeProps<F extends AgeField> = {
   /** Each person, or the household's one entry when there is no per-person list. */
   people: readonly ({ personId: number; name: string } & Record<F, number>)[];
   field: F;
@@ -13,35 +14,48 @@ type Props<F extends AgeField> = {
   onSave: (personId: number, age: number) => void;
   min?: number;
   max?: number;
-  labelCls: string;
-  className: string;
   isEditable: boolean;
 };
 
+/** One person's age field: its value, and a save that takes whole ages in range only. */
+const ageEdit = <F extends AgeField>(
+  { field, onSave, min = -Infinity, max = Infinity, isEditable }: AgeProps<F>,
+  person: AgeProps<F>["people"][number],
+) => ({
+  value: String(person[field]),
+  onSave: (v: string) => {
+    const n = parseInt(v, 10);
+    if (n >= min && n <= max) onSave(person.personId, n);
+  },
+  type: "number" as const,
+  isEditable,
+});
+
 /** Each person's age, edited in place. Names show only for two or more people. */
 export function PersonAgeInputs<F extends AgeField>({
-  people,
-  field,
-  onSave,
-  min = -Infinity,
-  max = Infinity,
   labelCls,
   className,
-  isEditable,
-}: Props<F>) {
-  return people.map((p) => (
+  ...age
+}: AgeProps<F> & { labelCls: string; className: string }) {
+  return age.people.map((p) => (
     <Fragment key={p.personId}>
-      {people.length > 1 && <span className={labelCls}>{p.name}</span>}
-      <InlineEdit
-        value={String(p[field])}
-        onSave={(v) => {
-          const n = parseInt(v, 10);
-          if (n >= min && n <= max) onSave(p.personId, n);
-        }}
-        type="number"
-        className={className}
-        isEditable={isEditable}
-      />
+      {age.people.length > 1 && <span className={labelCls}>{p.name}</span>}
+      <InlineEdit {...ageEdit(age, p)} className={className} />
     </Fragment>
   ));
+}
+
+/** The same ages as one Profile settings chip. */
+export function PersonAgeChip<F extends AgeField>({
+  label,
+  tip,
+  ...age
+}: AgeProps<F> & { label: string; tip?: string }) {
+  return (
+    <SettingChip label={label} tip={tip}>
+      <ChipPeople people={age.people}>
+        {(p) => <ChipEdit {...ageEdit(age, p)} />}
+      </ChipPeople>
+    </SettingChip>
+  );
 }
