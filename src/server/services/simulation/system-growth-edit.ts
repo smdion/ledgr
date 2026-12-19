@@ -14,7 +14,10 @@ import type {
   saveSystemGlidePathInputSchema,
   SystemGlidePath,
 } from "@/lib/config/growth-model.schema";
-import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
+import {
+  SYSTEM_GLIDE_PATH_KEYS,
+  type SystemGlidePathKey,
+} from "@/lib/constants/glide-path";
 import type { Db, DbOrTx } from "@/lib/db";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
@@ -48,10 +51,6 @@ import {
   revisionOf,
 } from "./growth-model-edit";
 
-type SystemKey = Exclude<GlidePathKey, "custom">;
-const SYSTEM_KEYS = GLIDE_PATH_KEYS.filter(
-  (k): k is SystemKey => k !== "custom",
-);
 type Classes = Awaited<ReturnType<typeof loadGrowthClasses>>;
 
 /** Each profile's pick as the readers take it. */
@@ -64,7 +63,7 @@ async function profilePicks(db: DbOrTx) {
 /** The shipped rows of a system glide path, by class name, each age listing every active class
  *  (one the file leaves out at 0%), as a save stores them; `refused` names a shipped class that
  *  is gone or turned off. */
-function shippedMix(key: SystemKey, classes: Classes) {
+function shippedMix(key: SystemGlidePathKey, classes: Classes) {
   const byName = new Map(classes.map((c) => [c.name, c]));
   const shipped = readSimulationPresetsFile().mc_preset_glide_paths.filter(
     (r) => r.preset === key,
@@ -91,7 +90,7 @@ function shippedMix(key: SystemKey, classes: Classes) {
 }
 
 /** A system glide path's stored mix. */
-async function systemMix(db: DbOrTx, key: SystemKey) {
+async function systemMix(db: DbOrTx, key: SystemGlidePathKey) {
   const p = schema.simulationPresets;
   const preset = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
   const g = schema.simulationPresetGlidePaths;
@@ -103,7 +102,7 @@ async function systemMix(db: DbOrTx, key: SystemKey) {
 
 async function systemView(
   db: Db,
-  key: SystemKey,
+  key: SystemGlidePathKey,
   classes: Classes,
   usedBy: number,
 ): Promise<SystemGlidePath> {
@@ -123,7 +122,7 @@ async function systemView(
 }
 
 /** The system glide paths named, in display order, each with the profiles on it. */
-async function systemGlidePaths(db: Db, keys: readonly SystemKey[]) {
+async function systemGlidePaths(db: Db, keys: readonly SystemGlidePathKey[]) {
   const [classes, picks] = await Promise.all([
     loadGrowthClasses(db),
     profilePicks(db),
@@ -142,9 +141,9 @@ async function systemGlidePaths(db: Db, keys: readonly SystemKey[]) {
 
 /** The three system glide paths: More stocks, Balanced, Fewer stocks. */
 export const listSystemGlidePaths = (db: Db) =>
-  systemGlidePaths(db, SYSTEM_KEYS);
+  systemGlidePaths(db, SYSTEM_GLIDE_PATH_KEYS);
 
-async function systemGlidePath(db: Db, key: SystemKey) {
+async function systemGlidePath(db: Db, key: SystemGlidePathKey) {
   const [one] = await systemGlidePaths(db, [key]);
   if (!one) throw new Error(`No glide path read for ${key}`);
   return one;
@@ -153,7 +152,7 @@ async function systemGlidePath(db: Db, key: SystemKey) {
 /** Replaces a system glide path's rows under its preset row's lock. */
 async function writeSystemRows(
   db: Db,
-  key: SystemKey,
+  key: SystemGlidePathKey,
   expectedRevision: string | undefined,
   rowsFor: (tx: DbOrTx) => Promise<WireMixRow[]>,
 ) {

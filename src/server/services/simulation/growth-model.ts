@@ -5,7 +5,11 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
+import {
+  GLIDE_PATH_KEYS,
+  type GlidePathKey,
+  type SystemGlidePathKey,
+} from "@/lib/constants/glide-path";
 import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
@@ -112,7 +116,7 @@ export function readPick(profile: { glidePath: string } | undefined) {
 }
 
 /** The mix a system glide path holds, and whether its row exists. */
-async function loadSystemMix(db: Db, key: Exclude<GlidePathKey, "custom">) {
+async function loadSystemMix(db: Db, key: SystemGlidePathKey) {
   const p = schema.simulationPresets;
   const row = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
   if (!row) return { found: false, rows: [] };

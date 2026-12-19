@@ -3,14 +3,15 @@
 // strings ("0.07"); a cleared field is no value and is refused, never read as 0.
 import { z } from "zod/v4";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
+import { SYSTEM_GLIDE_PATH_KEYS } from "@/lib/constants/glide-path";
 import { GROWTH_RATE_SOURCES } from "@/lib/constants/growth-choice";
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
 /** A profile's pick: one of the three system glide paths or Custom. The stored keys are
  *  unchanged: `default` is shown as Balanced (labels: config/display-labels). */
 export const glidePathKeySchema = z.enum(SIMULATION_PRESET_KEYS);
-/** The three system glide paths: every pick but Custom. */
-export const systemGlidePathKeySchema = glidePathKeySchema.exclude(["custom"]);
+/** The three system glide paths. */
+export const systemGlidePathKeySchema = z.enum(SYSTEM_GLIDE_PATH_KEYS);
 const growthRateSourceSchema = z.enum(GROWTH_RATE_SOURCES);
 
 /** How far a row's shares may sit off 100%: the column keeps 6 decimals, so a third is stored

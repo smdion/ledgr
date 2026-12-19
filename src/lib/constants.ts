@@ -180,13 +180,10 @@ export const SIMULATION_MAX_WORKERS = 8;
 /** A Simulation worker idle this long stops, freeing its memory; the next range respawns it. */
 export const SIMULATION_WORKER_IDLE_MS = 15 * 60 * 1000;
 
+/** The built-in Simulation presets, in display order: each holds a mix of its own. */
+export const SYSTEM_MIXES = ["aggressive", "default", "conservative"] as const;
 /** The Simulation presets; Custom is the household's own values. */
-export const SIMULATION_PRESET_KEYS = [
-  "aggressive",
-  "default",
-  "conservative",
-  "custom",
-] as const;
+export const SIMULATION_PRESET_KEYS = [...SYSTEM_MIXES, "custom"] as const;
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
 /** The default simulation for the router, the Retirement page and the dashboard's peeks (which
