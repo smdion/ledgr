@@ -113,6 +113,8 @@ fi
 WORK_DIR="$(mktemp -d -t ledgr-mig-test-XXXXXX)"
 DUMP_FILE="$WORK_DIR/dump.sql"
 SQLITE_COPY="$WORK_DIR/ledgr.db"
+# One log per run, inside this run's folder: two runs on a host never read each other's lines.
+MIGRATE_LOG="$WORK_DIR/migrate.log"
 # The migrator's pre-upgrade backup is a full copy of the source's data —
 # keep it out of the repo and delete it with the copy.
 export LEDGR_BACKUP_DIR="$WORK_DIR/backups"
@@ -139,9 +141,9 @@ if [[ "$DIALECT" == postgresql ]]; then
 
 step "Snapshotting source database"
 
-if ! pg_dump --no-owner --no-acl --clean --if-exists "$SOURCE_URL" > "$DUMP_FILE" 2>/tmp/ledgr-pgdump.log; then
-  err "pg_dump failed (see /tmp/ledgr-pgdump.log)"
-  cat /tmp/ledgr-pgdump.log >&2
+if ! pg_dump --no-owner --no-acl --clean --if-exists "$SOURCE_URL" > "$DUMP_FILE" 2>"$WORK_DIR/pgdump.log"; then
+  err "pg_dump failed:"
+  cat "$WORK_DIR/pgdump.log" >&2
   exit 1
 fi
 
@@ -202,9 +204,9 @@ fi
 
 step "Restoring snapshot"
 
-if ! psql "$TEMP_URL" -v ON_ERROR_STOP=1 < "$DUMP_FILE" >/tmp/ledgr-restore.log 2>&1; then
-  err "psql restore failed (see /tmp/ledgr-restore.log)"
-  tail -40 /tmp/ledgr-restore.log >&2
+if ! psql "$TEMP_URL" -v ON_ERROR_STOP=1 < "$DUMP_FILE" >"$WORK_DIR/restore.log" 2>&1; then
+  err "psql restore failed:"
+  tail -40 "$WORK_DIR/restore.log" >&2
   exit 1
 fi
 ok "Snapshot restored"
@@ -287,26 +289,26 @@ migrate() {
     DATABASE_URL="file:$SQLITE_COPY" SQLITE_PATH="$SQLITE_COPY" node db-migrate.js
   fi
 }
-if ! migrate 2>&1 | tee /tmp/ledgr-migrate.log; then
-  err "Migration failed (see /tmp/ledgr-migrate.log)"
+if ! migrate 2>&1 | tee "$MIGRATE_LOG"; then
+  err "Migration failed (its output is above)"
   exit 1
 fi
-if ! grep -q '"migrations_applied"' /tmp/ledgr-migrate.log; then
-  err "The migrator didn't report finishing (see /tmp/ledgr-migrate.log)"
+if ! grep -q '"migrations_applied"' "$MIGRATE_LOG"; then
+  err "The migrator didn't report finishing (its output is above)"
   exit 1
 fi
-if grep -q '"squash_upgrade_failed"\|"migration_failed"' /tmp/ledgr-migrate.log; then
-  err "The migrator logged a failure (see /tmp/ledgr-migrate.log)"
+if grep -q '"squash_upgrade_failed"\|"migration_failed"' "$MIGRATE_LOG"; then
+  err "The migrator logged a failure (its output is above)"
   exit 1
 fi
 JOURNAL_ENTRIES=$(node -e 'console.log(require(`./${process.argv[1]}/meta/_journal.json`).entries.length)' "$FOLDER")
-if (( ROWS_BEFORE > JOURNAL_ENTRIES )) && ! grep -q '"squash_upgrade_complete"\|"sqlite_squash_upgrade_complete"' /tmp/ledgr-migrate.log; then
+if (( ROWS_BEFORE > JOURNAL_ENTRIES )) && ! grep -q '"squash_upgrade_complete"\|"sqlite_squash_upgrade_complete"' "$MIGRATE_LOG"; then
   err "Source had $ROWS_BEFORE journal rows (> $JOURNAL_ENTRIES entries) but no squash completed"
   exit 1
 fi
 while IFS='|' read -r tag lines; do
   [[ -z "$tag" ]] && continue
-  logged=$(grep -c "\"event\":\"migration_conversion\",\"tag\":\"$tag\"" /tmp/ledgr-migrate.log || true)
+  logged=$(grep -c "\"event\":\"migration_conversion\",\"tag\":\"$tag\"" "$MIGRATE_LOG" || true)
   if [[ "$logged" != "$lines" ]]; then
     err "$tag has converters at $lines phase(s) but logged $logged migration_conversion line(s)"
     exit 1
@@ -369,7 +371,7 @@ done <<< "$ALLOWED"
 CHANGED=$(awk -F'|' -v refs=" $REFERENCE_TABLES " -f "$REPO/scripts/row-count-changes.awk" \
   <(echo "$ALLOWED") <(echo "$COUNTS_BEFORE") <(echo "$COUNTS_AFTER"))
 if [[ -n "$CHANGED" ]]; then
-  err "Row counts changed where nothing allows it (see /tmp/ledgr-migrate.log):"
+  err "Row counts changed where nothing allows it (its output is above):"
   echo "$CHANGED" >&2
   exit 1
 fi
