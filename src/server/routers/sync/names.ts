@@ -17,6 +17,7 @@ import {
   linkNameMissingRefusal,
   notLinkedRefusal,
 } from "@/lib/config/display-labels";
+import { writtenRow } from "@/server/data/written-row";
 import { syncAllNames } from "@/server/services/sync/sync-names";
 
 export const syncNamesRouter = createTRPCRouter({
@@ -41,7 +42,9 @@ export const syncNamesRouter = createTRPCRouter({
       await ctx.db
         .update(schema.budgetItems)
         .set({ subcategory: link.categoryName })
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
+        .where(eq(schema.budgetItems.id, input.budgetItemId))
+        .returning()
+        .then(writtenRow("Budget item"));
       return { ok: true, newName: link.categoryName };
     }),
 
@@ -95,7 +98,9 @@ export const syncNamesRouter = createTRPCRouter({
       await ctx.db
         .update(schema.budgetItems)
         .set({ category: input.apiGroupName })
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
+        .where(eq(schema.budgetItems.id, input.budgetItemId))
+        .returning()
+        .then(writtenRow("Budget item"));
       return { ok: true };
     }),
 
@@ -121,7 +126,9 @@ export const syncNamesRouter = createTRPCRouter({
       await ctx.db
         .update(schema.savingsGoals)
         .set({ name: link.categoryName })
-        .where(eq(schema.savingsGoals.id, input.goalId));
+        .where(eq(schema.savingsGoals.id, input.goalId))
+        .returning()
+        .then(writtenRow("Savings goal"));
       return { ok: true, newName: link.categoryName };
     }),
 

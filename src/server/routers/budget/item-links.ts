@@ -8,6 +8,7 @@ import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { listTrackedAccounts } from "@/server/data/account-names";
+import { writtenRow } from "@/server/data/written-row";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { TAX_TREATMENT_LABELS } from "@/lib/config/display-labels";
 
@@ -99,7 +100,9 @@ export const itemLinkProcedures = {
                 eq(schema.budgetItems.id, input.itemId),
                 eq(schema.budgetItems.profileId, input.budgetProfileId),
               ),
-            );
+            )
+            .returning()
+            .then(writtenRow("Budget item"));
         }
       });
       return { ok: true };
@@ -117,7 +120,9 @@ export const itemLinkProcedures = {
       await ctx.db
         .update(schema.budgetItems)
         .set({ contributionAccountId: input.contributionAccountId })
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
+        .where(eq(schema.budgetItems.id, input.budgetItemId))
+        .returning()
+        .then(writtenRow("Budget item"));
       return { ok: true };
     }),
 
@@ -128,7 +133,9 @@ export const itemLinkProcedures = {
       await ctx.db
         .update(schema.budgetItems)
         .set({ contributionAccountId: null })
-        .where(eq(schema.budgetItems.id, input.budgetItemId));
+        .where(eq(schema.budgetItems.id, input.budgetItemId))
+        .returning()
+        .then(writtenRow("Budget item"));
       return { ok: true };
     }),
 

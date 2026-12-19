@@ -67,12 +67,10 @@ describe("sync config router", () => {
   });
 
   describe("setLinkedProfile", () => {
-    it("succeeds even when no connection row exists (updates 0 rows)", async () => {
-      const result = await caller.sync.setLinkedProfile({
-        service: "ynab",
-        profileId: 1,
-      });
-      expect(result).toEqual({ ok: true });
+    it("refuses, naming the missing connection, when there is none to save it on", async () => {
+      await expect(
+        caller.sync.setLinkedProfile({ service: "ynab", profileId: null }),
+      ).rejects.toThrow("No YNAB connection is set up.");
     });
 
     it("updates the linked profile on an existing connection", async () => {
@@ -122,19 +120,19 @@ describe("sync config router", () => {
   });
 
   describe("skipCategory", () => {
-    it("throws NOT_FOUND when no connection exists", async () => {
+    it("refuses, naming the missing connection, when there is none", async () => {
       // Use getApiConnection mock which returns null
       await expect(
         caller.sync.skipCategory({ service: "actual", categoryId: "cat-1" }),
-      ).rejects.toThrow(/No connection/);
+      ).rejects.toThrow("No Actual Budget connection is set up.");
     });
   });
 
   describe("unskipCategory", () => {
-    it("throws NOT_FOUND when no connection exists", async () => {
+    it("refuses, naming the missing connection, when there is none", async () => {
       await expect(
         caller.sync.unskipCategory({ service: "actual", categoryId: "cat-1" }),
-      ).rejects.toThrow(/No connection/);
+      ).rejects.toThrow("No Actual Budget connection is set up.");
     });
   });
 });

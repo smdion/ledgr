@@ -10,6 +10,7 @@ import {
 } from "@/server/services/budget/budget-client";
 import type { DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 
 type BudgetItemRow = typeof schema.budgetItems.$inferSelect;
 
@@ -124,7 +125,7 @@ export const itemProcedures = {
         .set({ category: input.newCategory })
         .where(eq(schema.budgetItems.id, input.id))
         .returning()
-        .then(firstRow);
+        .then(writtenRow("Budget item"));
     }),
 
   /** Swap a category's whole block of items with an adjacent category's
@@ -213,7 +214,7 @@ export const itemProcedures = {
         .set({ isEssential: input.isEssential })
         .where(eq(schema.budgetItems.id, input.id))
         .returning()
-        .then(firstRow);
+        .then(writtenRow("Budget item"));
     }),
 
   /** Toggle isEssential for all items in a category. */

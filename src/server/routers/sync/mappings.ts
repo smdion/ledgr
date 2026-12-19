@@ -26,13 +26,10 @@ import {
 import { lockAccountMappings } from "@/server/data/lock-row";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
 import { formatList } from "@/lib/utils/format-list";
-import { serviceEnum } from "./_shared";
+import { savedConnection, serviceEnum } from "./_shared";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { firstRow } from "@/lib/utils/first-row";
-import {
-  noConnectionRefusal,
-  savedMappingsRefusal,
-} from "@/lib/config/display-labels";
+import { savedMappingsRefusal } from "@/lib/config/display-labels";
 
 /** A mapping names its Ledgr account: a `localId`, or a typed id. */
 const namesTarget = (m: AccountMapping) =>
@@ -184,6 +181,7 @@ export const syncMappingsRouter = createTRPCRouter({
           input.mappings,
           before?.accountMappings ?? [],
         );
+        savedConnection(before, input.service, ctx.scope.can);
         await tx
           .update(schema.apiConnections)
           .set({ accountMappings: sent.toSave })
@@ -275,11 +273,7 @@ export const syncMappingsRouter = createTRPCRouter({
           .where(eq(schema.apiConnections.service, input.service))
           .returning({ id: schema.apiConnections.id });
         // No connection row: the asset is rolled back with the mapping.
-        if (saved.length === 0)
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: noConnectionRefusal(input.service, ctx.scope.can),
-          });
+        savedConnection(saved[0], input.service, ctx.scope.can);
       });
 
       return { ok: true };
