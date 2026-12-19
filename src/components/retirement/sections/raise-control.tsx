@@ -8,50 +8,58 @@ import { buildSettingsPatch } from "./settings-patch";
 import { buildPercentPatch, raiseRateField } from "./helpers";
 import type { Settings, UpsertSettingsMutation } from "./types";
 
-/** The Spending raise's control: "Follow inflation" (no raise set) or a raise a year in
- *  dollars. Typing a rate sets it; the Follow inflation button clears it. */
-export function RaiseControl({
+type RaiseProps = {
+  settings: Settings;
+  upsertSettings: UpsertSettingsMutation;
+  editable: boolean;
+};
+
+/** The raise's field: "Follow inflation" (no raise set) or a raise a year in dollars. */
+const raiseEdit = ({ settings, upsertSettings, editable }: RaiseProps) => ({
+  value: raiseRateField(settings.spendingRaise),
+  onSave: (v: string) => {
+    const patch = buildPercentPatch(settings, "spendingRaise", v);
+    if (patch) upsertSettings.mutate(patch);
+  },
+  formatDisplay: (v: string) =>
+    spendingRaiseText(v === "" ? null : Number(v) / 100, { asSaved: true }),
+  type: "number" as const,
+  isEditable: editable,
+});
+
+/** Clears a set raise. It shows only while there is one to clear. */
+function FollowInflationButton({
   settings,
   upsertSettings,
   editable,
   className,
-}: {
-  settings: Settings;
-  upsertSettings: UpsertSettingsMutation;
-  editable: boolean;
-  className: string;
-}) {
-  const followInflation = () =>
-    upsertSettings.mutate(
-      buildSettingsPatch(settings, { spendingRaise: null }),
-    );
+}: RaiseProps & { className: string }) {
+  if (!editable || settings.spendingRaise == null) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      className={className}
+      onClick={() =>
+        upsertSettings.mutate(
+          buildSettingsPatch(settings, { spendingRaise: null }),
+        )
+      }
+    >
+      {RAISE_WORDS.followInflation}
+    </Button>
+  );
+}
+
+/** The Spending raise's control: typing a rate sets it; the button clears it. */
+export function RaiseControl({
+  className,
+  ...raise
+}: RaiseProps & { className: string }) {
   return (
     <>
-      <InlineEdit
-        value={raiseRateField(settings.spendingRaise)}
-        onSave={(v) => {
-          const patch = buildPercentPatch(settings, "spendingRaise", v);
-          if (patch) upsertSettings.mutate(patch);
-        }}
-        formatDisplay={(v) =>
-          spendingRaiseText(v === "" ? null : Number(v) / 100, {
-            asSaved: true,
-          })
-        }
-        type="number"
-        className={className}
-        isEditable={editable}
-      />
-      {editable && settings.spendingRaise != null && (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="ml-1"
-          onClick={followInflation}
-        >
-          {RAISE_WORDS.followInflation}
-        </Button>
-      )}
+      <InlineEdit {...raiseEdit(raise)} className={className} />
+      <FollowInflationButton {...raise} className="ml-1" />
     </>
   );
 }
