@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { sumBy } from "@/lib/utils/math";
+import { friendlyMutationError } from "@/lib/utils/mutation-error";
 import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assumed-card";
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
 import { CategoryTabs, TabGroup } from "@/components/performance/category-tabs";
@@ -113,8 +114,7 @@ export function PerformanceContent() {
   const updateCostBasis = trpc.performance.updateCostBasis.useMutation({
     onSuccess: () => utils.performance.computeSummary.invalidate(),
   });
-  // Reuses Tax Buckets' own mutation (not a second write path for the same
-  // account_basis row) — this table and Tax Buckets edit the same figure.
+  // Tax Buckets' own mutation: this table and Tax Buckets edit the same figure.
   const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
     onSuccess: () => {
       utils.performance.computeSummary.invalidate();
@@ -225,11 +225,9 @@ export function PerformanceContent() {
   const annualRows = annualRowsRaw as AnnualRow[];
   const filtered = annualRows.filter((r) => r.category === activeCategory);
 
-  // ── Custom filter derived state ──
   const typedMasterAccounts = masterAccounts as MasterAccount[];
-  // The default selection includes INACTIVE accounts: they hold past balances
-  // the category rollups count, so excluding them would break whole-category
-  // matches for history. "Show inactive" only affects the picker list.
+  // The default selection includes inactive accounts: the category rollups count their
+  // past balances. "Show inactive" only affects the picker list.
   const allAccountIds = new Set(typedMasterAccounts.map((m) => m.id));
   const selectedAccountIds = selectedAccountIdsFrom(
     selectedAccountIdsStr,
@@ -296,12 +294,10 @@ export function PerformanceContent() {
     rollovers: String(r.rollovers),
   }));
 
-  // Finalized annual rows can differ from a fresh account sum (finalize-time
-  // overrides, seeded history). A whole-category selection uses the stored
-  // annual row so it agrees with the main table; anything else sums live.
-  function setsEqual(a: Set<number>, b: Set<number>): boolean {
-    return a.size === b.size && [...a].every((x) => b.has(x));
-  }
+  // A whole-category selection uses the stored annual row, which finalizing can
+  // set apart from its accounts' sum; anything else sums live.
+  const setsEqual = (a: Set<number>, b: Set<number>) =>
+    a.size === b.size && [...a].every((x) => b.has(x));
   // Portfolio = every account-type category. Retirement = the accounts whose
   // own stored parent category is Retirement, the rollup's rule.
   function matchedCategoryForYear(year: number): string | null {
@@ -390,8 +386,7 @@ export function PerformanceContent() {
       ? filteredYearRows[filteredYearRows.length - 1]!.endBal
       : 0;
 
-  // Quick-select toggles reuse CategoryTabs' TabGroup, so they look and
-  // behave like the category page's "By Account" / "Rollup" split.
+  // CategoryTabs' TabGroup, as the category page's "By Account" / "Rollup" split.
   const accountTypeQuickSelects = accountTypeCategories.map((cat) => ({
     label: cat,
     ids: new Set(
@@ -754,7 +749,6 @@ export function PerformanceContent() {
         </div>
       )}
 
-      {/* Actual returns vs the projections' assumption (display only) */}
       <RealizedVsAssumedCard />
 
       {pastEdit && (
@@ -788,8 +782,14 @@ export function PerformanceContent() {
               { onSuccess: () => setShowFinalizeModal(false) },
             )
           }
-          onCancel={() => setShowFinalizeModal(false)}
+          onCancel={() => {
+            setShowFinalizeModal(false);
+            finalizeYear.reset();
+          }}
           isPending={finalizeYear.isPending}
+          refusal={
+            finalizeYear.error && friendlyMutationError(finalizeYear.error)
+          }
         />
       )}
     </div>

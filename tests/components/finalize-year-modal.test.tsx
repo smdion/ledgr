@@ -144,6 +144,25 @@ describe("FinalizeYearModal", () => {
     ).toBeTruthy();
   });
 
+  it("shows why the server refused, inside the review, with the button ready for another try", () => {
+    const refusal = "2026's gross income would leave out pay: Sam.";
+    render(
+      <FinalizeYearModal
+        year={2026}
+        rows={rows}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+        refusal={refusal}
+      />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Finalize 2026" });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(refusal);
+    expect(
+      within(dialog).getByRole("button", { name: "Finalize 2026" }),
+    ).toBeEnabled();
+  });
+
   it("names a category whose money no account counts, before it is locked in", () => {
     render(
       <FinalizeYearModal

@@ -57,6 +57,8 @@ type FinalizeYearModalProps = {
   onConfirm: (overrides: CategoryOverride[]) => void;
   onCancel: () => void;
   isPending: boolean;
+  /** Why the server refused the last try. Shown here, because the dialog covers messages. */
+  refusal?: string | null;
 };
 
 const FIELDS = [
@@ -78,12 +80,21 @@ type FieldKey = (typeof FIELDS)[number]["key"];
 const isNumber = (typed: string) =>
   typed.trim() !== "" && Number.isFinite(Number(typed));
 
-/** Names each typed figure that isn't a number; finalizing waits for them. */
-function NotNumbersNote({ figures }: { figures: string[] }) {
-  if (figures.length === 0) return null;
+/** Why the year can't be finalized: each typed figure that isn't a number, which it waits for,
+ *  else the server's refusal. */
+function CannotFinalizeNote({
+  notNumbers,
+  refusal,
+}: {
+  notNumbers: string[];
+  refusal: string | null | undefined;
+}) {
+  const note =
+    notNumbers.length > 0 ? `Not a number: ${notNumbers.join("; ")}` : refusal;
+  if (!note) return null;
   return (
-    <p role="alert" className="mr-auto self-center text-sm text-red-600">
-      Not a number: {figures.join("; ")}
+    <p role="alert" className="w-full text-sm text-red-600">
+      {note}
     </p>
   );
 }
@@ -144,6 +155,7 @@ export function FinalizeYearModal({
   onConfirm,
   onCancel,
   isPending,
+  refusal,
 }: FinalizeYearModalProps) {
   const toLookAt = figuresToLookAt(accounts);
   const history = trpc.netWorth.listHistory.useQuery();
@@ -193,12 +205,11 @@ export function FinalizeYearModal({
       categories.map((category) => ({ category, ...values[category]! })),
     );
 
-  const updateValue = (cat: string, field: FieldKey, val: string) => {
+  const updateValue = (cat: string, field: FieldKey, val: string) =>
     setValues((prev) => ({
       ...prev,
       [cat]: { ...prev[cat]!, [field]: val },
     }));
-  };
 
   return (
     <Modal
@@ -315,8 +326,8 @@ export function FinalizeYearModal({
         </table>
       </div>
 
-      <div className="bg-surface-primary sticky bottom-0 flex justify-end gap-3 border-t px-6 py-4">
-        <NotNumbersNote figures={notNumbers} />
+      <div className="bg-surface-primary sticky bottom-0 flex flex-wrap justify-end gap-3 border-t px-6 py-4">
+        <CannotFinalizeNote notNumbers={notNumbers} refusal={refusal} />
         <ModalCancel>
           <button className="text-muted hover:bg-surface-elevated rounded-md px-4 py-2 text-sm transition-colors">
             Cancel
