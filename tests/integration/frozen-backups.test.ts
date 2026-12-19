@@ -134,6 +134,21 @@ const DEMO_CHANGES: {
     why: "the demo seeded these settings with other values and number formats",
   },
   {
+    before: "v0.11.3",
+    table: "retirement_settings",
+    columns: [
+      "tax_multiplier",
+      "gk_upper_guardrail",
+      "gk_lower_guardrail",
+      "gk_increase_pct",
+      "gk_decrease_pct",
+      "cp_floor_percent",
+      "en_floor_percent",
+      "rmd_multiplier",
+    ],
+    why: "the demo seeded the second earner's settings row, in a new household's number formats (9eff0e89c)",
+  },
+  {
     before: "v0.11.1",
     table: "retirement_settings",
     columns: ["irmaa_on_top_of_budget", "roth_bracket_overlay"],
