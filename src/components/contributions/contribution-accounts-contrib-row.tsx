@@ -478,8 +478,8 @@ export function AddContributionForm({
   onSave: (data: Record<string, unknown>) => void;
   onCancel: () => void;
 }) {
-  const defaultPersonId = ownerPersonId ?? people[0]?.id ?? 1;
-  const [personId, setPersonId] = useState(defaultPersonId);
+  const [chosenPersonId, setPersonId] = useState(ownerPersonId);
+  const personId = chosenPersonId ?? people[0]?.id;
   const [jobId, setJobId] = useState<number | null>(jobs[0]?.id ?? null);
   const [taxTreatment, setTaxTreatment] = useState<string>(
     getDefaultTaxTreatment(accountType as AccountCategory),
@@ -543,9 +543,7 @@ export function AddContributionForm({
           <select
             id={`${id}-job`}
             value={jobId ?? ""}
-            onChange={(e) =>
-              setJobId(e.target.value ? parseInt(e.target.value, 10) : null)
-            }
+            onChange={(e) => setJobId(parseInt(e.target.value, 10) || null)}
             className="bg-surface-primary w-full rounded border px-1.5 py-1 text-xs"
           >
             <option value="">Personal</option>
@@ -633,9 +631,10 @@ export function AddContributionForm({
       <div className="flex gap-2 pt-1">
         <button
           onClick={handleSubmit}
+          disabled={personId === undefined}
           className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          Create
+          {personId === undefined ? "Add a person first" : "Create"}
         </button>
         <button
           onClick={onCancel}

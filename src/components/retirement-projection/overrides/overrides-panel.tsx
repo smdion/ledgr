@@ -190,7 +190,6 @@ export function OverridesPanel({
           <SalaryOverrideForm
             year={year}
             contributionProfiles={state.contributionProfileSummaries ?? []}
-            personId={state.salaryOverridePersonId ?? 1}
             initialValue={editingOverride?.initialValue}
             onSubmit={(salary, profileId, notes) => {
               if (!state.salaryOverridePersonId) return;
@@ -211,7 +210,6 @@ export function OverridesPanel({
           <BudgetOverrideForm
             year={year}
             budgetProfiles={state.budgetProfileSummaries ?? []}
-            personId={state.salaryOverridePersonId ?? 1}
             initialValue={editingOverride?.initialValue}
             onSubmit={(annualBudget, notes) => {
               if (state.engineSettings?.profileId == null) return;

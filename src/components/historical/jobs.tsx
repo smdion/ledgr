@@ -232,9 +232,8 @@ function JobForm({
   onCancel: () => void;
   isPending: boolean;
 }) {
-  const [personId, setPersonId] = useState(
-    initial?.personId ?? people[0]?.id ?? 0,
-  );
+  const [chosenPersonId, setPersonId] = useState(initial?.personId);
+  const personId = chosenPersonId ?? people[0]?.id;
   const [employer, setEmployer] = useState(initial?.employerName ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [startDate, setStartDate] = useState(initial?.startDate ?? "");
@@ -244,6 +243,7 @@ function JobForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (personId === undefined) return;
         onSubmit({
           personId,
           employerName: employer,
@@ -257,10 +257,12 @@ function JobForm({
       <label className="flex flex-col text-sm">
         Person
         <select
-          value={personId}
+          value={personId ?? ""}
           onChange={(e) => setPersonId(Number(e.target.value))}
+          required
           className="mt-1 rounded border px-2 py-1"
         >
+          {people.length === 0 && <option value="">Add a person first</option>}
           {people.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

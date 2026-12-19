@@ -123,7 +123,6 @@ export function SalaryOverrideForm({
     name: string;
     summary?: { combinedSalary: number | null };
   }[];
-  personId: number;
   initialValue?: string;
   onSubmit: (salary: number, profileId: number | null, notes: string) => void;
 }) {
@@ -244,7 +243,6 @@ export function BudgetOverrideForm({
     columnTotals: number[];
     columnLabels: string[];
   }[];
-  personId: number;
   initialValue?: string;
   onSubmit: (annualBudget: number, notes: string) => void;
 }) {
