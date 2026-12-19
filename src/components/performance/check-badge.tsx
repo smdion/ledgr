@@ -2,7 +2,10 @@
 
 import { Tooltip } from "@/components/ui/tooltip";
 import { describeCheck, PERF_FIELD_HELP } from "@/lib/config/performance-help";
-import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
+import {
+  openChecks,
+  type PerfCheck,
+} from "@/lib/pure/investments/performance-checks";
 import type { PerfField } from "@/lib/pure/investments/performance-annotations";
 
 /**
@@ -20,7 +23,7 @@ export function CheckBadge({
   estimatedFields: PerfField[];
   onOpen?: () => void;
 }) {
-  const open = checks.filter((c) => !c.accepted);
+  const open = openChecks(checks);
   const hasAnything = checks.length > 0 || !!note || estimatedFields.length > 0;
   if (!hasAnything && !onOpen) return null;
 

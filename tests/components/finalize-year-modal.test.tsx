@@ -87,7 +87,7 @@ const flagged: AccountRow = {
   contributionBasis: null,
   conversionBasis: null,
   latestConversionYear: null,
-  checks: [{ kind: "unbalanced", amount: 50, accepted: false }],
+  checks: [{ kind: "transfers", amount: 50, accepted: false }],
   estimatedFields: [],
 };
 
@@ -110,9 +110,37 @@ describe("FinalizeYearModal", () => {
     expect(headers).toEqual(["Field", "401k/IRA", "HSA"]);
     expect(within(dialog).getByText("$178,000.00")).toBeTruthy();
     expect(dialog).toHaveTextContent("Before you lock 2026");
-    expect(dialog).toHaveTextContent("Doesn't add up by $50.00");
+    expect(dialog).toHaveTextContent(
+      "Moves between tracked accounts are off by $50.00 this year",
+    );
     expect(
       within(dialog).getByRole("button", { name: "Finalize 2026 anyway" }),
+    ).toBeTruthy();
+  });
+
+  it("states, and doesn't warn about, a gain that differs from the row's other figures", () => {
+    render(
+      <FinalizeYearModal
+        year={2026}
+        rows={rows}
+        accounts={[
+          {
+            ...flagged,
+            checks: [{ kind: "unbalanced", amount: 50, accepted: false }],
+          },
+        ]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Finalize 2026" });
+    expect(dialog).not.toHaveTextContent("Before you lock 2026");
+    expect(dialog).toHaveTextContent(
+      "The gain is $50.00 less than the other figures give",
+    );
+    expect(
+      within(dialog).getByRole("button", { name: "Finalize 2026" }),
     ).toBeTruthy();
   });
 

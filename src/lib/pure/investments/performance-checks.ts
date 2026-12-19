@@ -37,6 +37,26 @@ export type PerfCheck = CheckBase &
     | { kind: "snapshot"; snapshotDate: string; snapshotBalance: number }
   );
 
+/** A row's own gain against its other figures. A difference is normal (they are entered at
+ *  different times), so pages state it quietly until the household accepts it. */
+export const rowDifference = (
+  checks: readonly PerfCheck[] = [],
+): PerfCheck | undefined =>
+  checks.find((c) => c.kind === "unbalanced" && !c.accepted);
+
+/** Whether the row's gain is as entered on purpose: the household accepted a difference, which the
+ *  row still has. Its size can move since: a new snapshot moves the ending. */
+export const keepsEnteredGain = (row: {
+  checks?: readonly PerfCheck[];
+  acceptedChecks?: Partial<Record<PerfCheckKind, unknown>>;
+}): boolean =>
+  !!row.acceptedChecks?.unbalanced &&
+  !!row.checks?.some((c) => c.kind === "unbalanced");
+
+/** The checks a page asks the household to look at: each gap not accepted, bar `rowDifference`. */
+export const openChecks = (checks: readonly PerfCheck[] = []): PerfCheck[] =>
+  checks.filter((c) => c.kind !== "unbalanced" && !c.accepted);
+
 /** A check before it's matched against what the household accepted. */
 type FoundCheck = PerfCheck extends infer C
   ? C extends PerfCheck

@@ -10,7 +10,9 @@ import {
   PERF_CATEGORY_RETIREMENT,
   type PerfCategory,
 } from "@/lib/config/display-labels";
+import { openChecks } from "@/lib/pure/investments/performance-checks";
 import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
+import { RowDifferences } from "./row-difference";
 import { UncountedNote } from "./uncounted-note";
 import { trpc } from "@/lib/trpc";
 import { WarningBox } from "@/components/ui/warning-lines";
@@ -125,7 +127,7 @@ function figuresToLookAt(accounts: AccountRow[]) {
   return accounts
     .map((a) => ({
       a,
-      open: (a.checks ?? []).filter((c) => !c.accepted),
+      open: openChecks(a.checks),
       estimated: a.estimatedFields ?? [],
     }))
     .filter((x) => x.open.length > 0 || x.estimated.length > 0);
@@ -207,8 +209,8 @@ export function FinalizeYearModal({
           Review and adjust values before locking
         </p>
       </div>
-
       <LeftOutLoans history={history} />
+      <RowDifferences accounts={accounts} />
       {toLookAt.length > 0 && (
         <div className="mx-6 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p className="font-semibold">

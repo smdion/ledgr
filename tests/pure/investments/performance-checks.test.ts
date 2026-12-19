@@ -1,8 +1,11 @@
 /** Performance reconciliation checks — what fails to fit, per account (part). */
 import { describe, it, expect } from "vitest";
 import {
+  keepsEnteredGain,
+  openChecks,
   ownerKey,
   performanceChecks,
+  rowDifference,
   type CheckRow,
   type YearEndSnapshot,
 } from "@/lib/pure/investments/performance-checks";
@@ -24,6 +27,45 @@ const row = (o: Partial<CheckRow>): CheckRow => ({
 });
 const kinds = (m: Map<number, { kind: string }[]>, r: CheckRow) =>
   (m.get(r.id) ?? []).map((c) => c.kind);
+
+describe("openChecks, rowDifference and keepsEnteredGain", () => {
+  const difference = {
+    kind: "unbalanced",
+    amount: 10,
+    accepted: false,
+  } as const;
+  const transfers = { kind: "transfers", amount: 5, accepted: false } as const;
+
+  it("a row's own difference is stated, not a check to look at", () => {
+    expect(openChecks([difference, transfers])).toEqual([transfers]);
+    expect(rowDifference([transfers, difference])).toEqual(difference);
+  });
+
+  it("the gain stays as entered while an accepted difference remains, at any size", () => {
+    const acceptedChecks = { unbalanced: { amount: 99 } };
+    expect(keepsEnteredGain({ checks: [difference] })).toBe(false);
+    expect(keepsEnteredGain({ checks: [difference], acceptedChecks })).toBe(
+      true,
+    );
+    expect(keepsEnteredGain({ checks: [transfers], acceptedChecks })).toBe(
+      false,
+    );
+    expect(keepsEnteredGain({})).toBe(false);
+  });
+
+  it("accepted, it is neither stated nor to look at", () => {
+    const accepted = { ...difference, accepted: true };
+    expect(openChecks([accepted, { ...transfers, accepted: true }])).toEqual(
+      [],
+    );
+    expect(rowDifference([accepted])).toBeUndefined();
+  });
+
+  it("a row with no checks has neither", () => {
+    expect(openChecks()).toEqual([]);
+    expect(rowDifference()).toBeUndefined();
+  });
+});
 
 describe("unbalanced", () => {
   it("flags what the row's figures leave unexplained; cents rounding is not a gap", () => {

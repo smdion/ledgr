@@ -67,7 +67,7 @@ export function AccountNotesDialog({
       {checks.length > 0 && (
         <section className="mt-4">
           <h3 className="text-primary text-sm font-semibold">
-            Figures that don&apos;t fit together
+            Differences in the figures
           </h3>
           <ul className="mt-2 space-y-3">
             {checks.map((c) => {

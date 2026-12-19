@@ -193,6 +193,7 @@ export type UpdateFormRow = {
     rollovers: number;
     fees: number;
     endingBalance: number;
+    yearlyGainLoss: number;
   };
 };
 

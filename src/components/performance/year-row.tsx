@@ -15,7 +15,9 @@ import {
   tracksCostBasis,
   tracksRothBasis,
 } from "@/lib/config/account-types";
+import { openChecks } from "@/lib/pure/investments/performance-checks";
 import { CheckBadge } from "./check-badge";
+import { RowDifference } from "./row-difference";
 import { UncountedNote } from "./uncounted-note";
 import { ReturnFigure } from "./return-figure";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -83,10 +85,7 @@ export function YearRow({
   const rothBasisAccountsForYear = accounts.filter(hasRothBasis);
   // A rollup adds up its categories, and a row built on read (id -1) isn't stored.
   const isEditable = canEdit && !isRollupCategory(row.category) && row.id >= 0;
-  const openChecks = accounts.reduce(
-    (n, a) => n + (a.checks ?? []).filter((c) => !c.accepted).length,
-    0,
-  );
+  const toCheck = sumBy(accounts, (a) => openChecks(a.checks).length);
   const isEditingAnnual = (field: string) =>
     editingCell?.type === "annual" &&
     editingCell.id === row.id &&
@@ -126,13 +125,13 @@ export function YearRow({
                 In Progress
               </Badge>
             )}
-            {!onlyBasis && openChecks > 0 && (
+            {!onlyBasis && toCheck > 0 && (
               <Badge
                 color="amber"
                 className="rounded-full"
                 title="Figures that don't fit together — expand the year and hover the ⚠ on an account"
               >
-                {openChecks} to check
+                {toCheck} to check
               </Badge>
             )}
             {!onlyBasis && <UncountedNote row={row} />}
@@ -350,8 +349,7 @@ export function YearRow({
       {isExpanded &&
         accounts.map((a, index) => {
           const accountEditable = row.isCurrentYear && canEdit;
-          // Figures in any year: a past year's change is previewed first.
-          const figuresEditable = canEdit;
+          const figuresEditable = canEdit; // any year: a past year's change is previewed first
           const accountGainColor =
             a.yearlyGainLoss >= 0 ? "text-green-600" : "text-red-600";
           const isHistoricalDivider =
@@ -408,6 +406,7 @@ export function YearRow({
                       />
                     )}
                   </span>
+                  {!onlyBasis && <RowDifference checks={a.checks} />}
                 </td>
                 {!onlyBasis && (
                   <>

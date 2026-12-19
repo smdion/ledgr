@@ -98,8 +98,8 @@ export function describeCheck(c: PerfCheck): { title: string; help: string } {
   switch (c.kind) {
     case "unbalanced":
       return {
-        title: `Doesn't add up by ${money(c.amount)}`,
-        help: "Ending − beginning − added + paid out − moved in + fees should equal the gain. Usually a gain entered from the provider (accept it if that's on purpose), or something added, paid out or withheld that isn't entered. A new snapshot moves the ending before the gain is updated, so this shows until the next update.",
+        title: `The gain is ${money(c.amount)} ${c.amount > 0 ? "less" : "more"} than the other figures give`,
+        help: "The other figures give ending − beginning − added + paid out − moved in + fees. A difference is normal: balances and gains are often entered at different times, or the gain is the provider's own. Accept the difference to keep the gain as entered. Otherwise, Update Performance works it out again from the other figures.",
       };
     case "chain":
       return {

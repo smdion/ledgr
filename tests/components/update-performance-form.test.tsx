@@ -362,6 +362,42 @@ describe("UpdatePerformanceForm", () => {
     expect(acct2.yearlyGainLoss).toBe("-500.00");
   });
 
+  it("keeps a gain whose difference was accepted, though the ending moved since, and says what another was", () => {
+    render(
+      <UpdatePerformanceForm
+        currentYear={2026}
+        accountRows={accountRows.map((r) => ({
+          ...r,
+          yearlyGainLoss: 1234.56,
+          checks: [{ kind: "unbalanced", amount: 10, accepted: false }],
+          acceptedChecks:
+            r.id === 1
+              ? {
+                  unbalanced: {
+                    amount: 25,
+                    note: "The provider's gain",
+                    on: "2026-01-31",
+                  },
+                }
+              : {},
+        }))}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText("was $1,234.56")).toHaveLength(
+      accountRows.length - 1,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save Update" }));
+    const { accounts } = mutationCalls(BATCH)[0] as {
+      accounts: { id: number; yearlyGainLoss: string }[];
+    };
+    const gainOf = (id: number) =>
+      accounts.find((a) => a.id === id)!.yearlyGainLoss;
+    expect(gainOf(1)).toBe("1234.56");
+    expect(gainOf(2)).not.toBe("1234.56");
+  });
+
   it("a year that doesn't start where the last ended: one click starts it there, and the gain follows", () => {
     const rows: AccountRow[] = accountRows.map((r) =>
       r.id === 1

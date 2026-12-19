@@ -12,6 +12,8 @@ import {
   describeCheck,
   PERF_STORED_FIELD_LABELS,
 } from "@/lib/config/performance-help";
+import { openChecks } from "@/lib/pure/investments/performance-checks";
+import { RowDifference } from "./row-difference";
 import type { AccountRow } from "./types";
 
 type Change = { field: string; from: number | null; to: number | null };
@@ -130,11 +132,11 @@ export function PastYearEditDialog({
               ))}
             </div>
           )}
-          {after.filter((c) => !c.accepted).length > 0 && (
+          <RowDifference checks={after} />
+          {openChecks(after).length > 0 && (
             <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               After this change:{" "}
-              {after
-                .filter((c) => !c.accepted)
+              {openChecks(after)
                 .map((c) => describeCheck(c).title)
                 .join("; ")}
             </div>

@@ -23,6 +23,8 @@ import {
   PERF_NOTE_MAX,
   type PerfField,
 } from "@/lib/pure/investments/performance-annotations";
+import { keepsEnteredGain } from "@/lib/pure/investments/performance-checks";
+import { Was } from "./row-difference";
 import type { UpdateFormRow, UpdatePerformanceFormProps } from "./types";
 
 type EndingBalanceSource = "snapshot" | "manual";
@@ -113,7 +115,7 @@ export function UpdatePerformanceForm({
         fees: String(a.fees),
         endingBalance: String(a.endingBalance),
         yearlyGainLoss: String(a.yearlyGainLoss),
-        gainLossOverride: false,
+        gainLossOverride: keepsEnteredGain(a),
         note: a.note ?? "",
         estimatedFields: a.estimatedFields ?? [],
         snapshotEndingBalance: snapBalance,
@@ -125,6 +127,7 @@ export function UpdatePerformanceForm({
           rollovers: a.rollovers,
           fees: a.fees,
           endingBalance: a.endingBalance,
+          yearlyGainLoss: a.yearlyGainLoss,
         },
       };
     });
@@ -161,7 +164,6 @@ export function UpdatePerformanceForm({
     [endingBalanceSource],
   );
 
-  // Compute gain/loss for a row using the pure function
   const getComputedGainLoss = useCallback(
     (row: UpdateFormRow): number => {
       const totalContrib =
@@ -268,8 +270,7 @@ export function UpdatePerformanceForm({
             .filter(Boolean)
             .join(" "),
         );
-        // Figures worked out from the paycheck setup are estimates to
-        // confirm against a statement.
+        // Figures from the paycheck setup are estimates, to confirm against a statement.
         const estimatedNow = new Set(r.estimatedFields);
         if (s.estimate || a.estimated) {
           if (untouched("employeeContrib", r.employeeContrib))
@@ -712,14 +713,12 @@ function AccountFormRow({
               />
             </div>
           )}
-          {row.original.endingBalance !== effectiveEndingBalance && (
-            <span className="text-caption text-faint">
-              was {formatCurrency(row.original.endingBalance)}
-            </span>
-          )}
+          <Was
+            before={row.original.endingBalance}
+            now={effectiveEndingBalance}
+          />
         </div>
 
-        {/* Gain/loss */}
         <div className="flex items-center gap-1.5">
           <span className="text-muted text-xs">Gain/Loss:</span>
           {row.gainLossOverride ? (
@@ -783,6 +782,7 @@ function AccountFormRow({
               </button>
             </>
           )}
+          <Was before={row.original.yearlyGainLoss} now={gainLoss} />
           {displayCfg.employerContribKind === "discount" && (
             <HelpTip
               text={`${formatCurrency(
