@@ -7,7 +7,7 @@
  * - person + settings but no budget profiles -> null
  * - fully populated data -> non-null result with expected shape
  * - expense overrides, year adjustments, contribution overrides, large purchases
- * - return rates, retirement scenarios
+ * - return rates, the profile's FI rate
  * - multi-column / weighted budget profiles
  * - contribution profile switching
  * - auth (viewer access)
@@ -161,27 +161,6 @@ async function seedReturnRate(
  *  rates, and with none the analysis has no growth rate to run on. */
 const seedFlatReturnRate = (db: BetterSQLite3Database<typeof sqliteSchema>) =>
   seedReturnRate(db, 0, "0.07");
-
-/** Insert a retirement scenario. */
-async function seedRetirementScenario(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-  overrides: Record<string, unknown> = {},
-) {
-  const schema = await getSchema();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-  return (db as any)
-    .insert(schema.retirementScenarios)
-    .values({
-      name: "Base Scenario",
-      withdrawalRate: "0.04",
-      targetAnnualIncome: "80000",
-      annualInflation: "0.03",
-      isSelected: false,
-      ...overrides,
-    })
-    .returning({ id: schema.retirementScenarios.id })
-    .get();
-}
 
 /** Insert a contribution account linked to a performance account and job. */
 /**
@@ -1306,10 +1285,10 @@ describe("projection.computeRelocationAnalysis -- the plan's age", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Tests -- retirement scenarios
+// Tests -- the profile's FI rate
 // ---------------------------------------------------------------------------
 
-describe("projection.computeRelocationAnalysis -- selected scenario", () => {
+describe("projection.computeRelocationAnalysis -- FI rate", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let cleanup: () => void;
@@ -1339,13 +1318,6 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
     profileId = await insertBudgetProfile(db, "Scenario Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
 
-    // Seed a selected scenario with a different withdrawal rate
-    await seedRetirementScenario(db, {
-      name: "Aggressive",
-      withdrawalRate: "0.05",
-      isSelected: true,
-    });
-
     const perfAcctId = seedPerformanceAccount(db, {
       parentCategory: "Retirement",
       ownerPersonId: personId,
@@ -1357,7 +1329,7 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
 
   afterAll(() => cleanup());
 
-  it("reads the profile's FI rate, not the selected scenario's rate", async () => {
+  it("reads the profile's FI rate, not its withdrawal rate", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -1365,7 +1337,7 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    // The FI rate 3% (the scenario's 5% is not read): 24,000 / 0.03 = 800,000.
+    // The FI rate 3% (the 4% withdrawal rate is not read): 24,000 / 0.03 = 800,000.
     expect(r.currentFiTarget).toBe(800000);
   });
 });
@@ -1927,13 +1899,6 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
     await seedReturnRate(db, 40, "0.08");
     await seedReturnRate(db, 50, "0.07");
     await seedReturnRate(db, 60, "0.05");
-
-    // Scenario
-    await seedRetirementScenario(db, {
-      name: "Balanced",
-      withdrawalRate: "0.035",
-      isSelected: true,
-    });
   });
 
   afterAll(() => cleanup());

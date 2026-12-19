@@ -15,6 +15,13 @@
       "when": 1797699094870,
       "tag": "0001_v0114_drop_is_immutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797700340519,
+      "tag": "0002_v0114_drop_retirement_scenarios",
+      "breakpoints": true
     }
   ]
 }

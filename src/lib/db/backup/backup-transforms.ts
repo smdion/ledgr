@@ -501,7 +501,7 @@ export function schemaEra(
 
 /**
  * v0.1.x → v0.2.0, cumulative by source tag: 0002+ renames "Retirement" → "401k/IRA", 0003–0008
- * add their columns where missing, and api_sync_enabled / lt_brokerage_enabled get `is_` names.
+ * add their columns where missing, and api_sync_enabled gets its `is_` name.
  */
 function transformV01xToV020(
   tables: TableData,
@@ -565,18 +565,12 @@ function transformV01xToV020(
     );
   }
 
-  // --- Always apply: v0.2.0 boolean column renames ---
+  // --- Always apply: v0.2.0 boolean column rename ---
   renameColumn(
     tables,
     "savings_goals",
     "api_sync_enabled",
     "is_api_sync_enabled",
-  );
-  renameColumn(
-    tables,
-    "retirement_scenarios",
-    "lt_brokerage_enabled",
-    "is_lt_brokerage_enabled",
   );
 
   return tables;

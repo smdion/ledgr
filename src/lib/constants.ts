@@ -50,7 +50,7 @@ export const FALLBACK_CONTRIBUTION_RATE = 0.25;
 /** Fallback pay periods per year (biweekly) when a job's schedule can't be resolved. */
 export const DEFAULT_PAY_PERIODS_PER_YEAR = 26;
 // ---------------------------------------------------------------------------
-// Distribution Tax Rates (defaults for new retirement scenarios)
+// Distribution Tax Rates (when the Retirement Profile stores none)
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_TAX_RATE_BROKERAGE = 0.15;

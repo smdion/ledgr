@@ -248,23 +248,6 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
     expect(goals[0]!).not.toHaveProperty("api_sync_enabled");
     expect(goals[1]!.is_api_sync_enabled).toBe(false);
   });
-
-  it("renames lt_brokerage_enabled to is_lt_brokerage_enabled in retirement_scenarios", () => {
-    const tables = makeBackup({
-      retirement_scenarios: [{ id: 1, lt_brokerage_enabled: true }],
-    });
-    const result = transformBackupToCurrentSchema(
-      tables,
-      "0008_prior_year_contrib",
-      CURRENT_VERSION,
-    );
-    const scenario = result.tables.retirement_scenarios![0] as Record<
-      string,
-      unknown
-    >;
-    expect(scenario.is_lt_brokerage_enabled).toBe(true);
-    expect(scenario).not.toHaveProperty("lt_brokerage_enabled");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -321,13 +304,8 @@ describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
     >;
     expect(settings.filing_status).toBeNull();
 
-    // Retirement scenarios: boolean rename
-    const scenario = result.tables.retirement_scenarios![0] as Record<
-      string,
-      unknown
-    >;
-    expect(scenario.is_lt_brokerage_enabled).toBe(true);
-    expect(scenario).not.toHaveProperty("lt_brokerage_enabled");
+    // Retirement scenarios: tag 0002 drops their table
+    expect(result.tables).not.toHaveProperty("retirement_scenarios");
 
     // Contribution accounts: prior-year columns
     const account = result.tables.contribution_accounts![0] as Record<

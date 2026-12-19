@@ -706,16 +706,6 @@ describe("retirement.retirementBudgetOverrides", () => {
 });
 
 // ---------------------------------------------------------------------------
-// RETIREMENT SCENARIOS
-// ---------------------------------------------------------------------------
-
-// retirement.retirementScenarios CRUD tests removed alongside the router
-// (Retirement Profiles step B, 2026-08-30). The router had no UI callers and
-// wrote columns the engine no longer reads; the four distribution tax rates
-// it carried are now on retirement_settings. The table itself survives only
-// for the relocation comparison's withdrawal_rate read.
-
-// ---------------------------------------------------------------------------
 // RETIREMENT PROFILES (multiple profiles + the Plan field).
 //
 // A household's first profile ("Current Retirement") comes from its first

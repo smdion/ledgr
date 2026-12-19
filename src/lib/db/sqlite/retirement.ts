@@ -271,35 +271,3 @@ export const projectionOverrides = sqliteTable(
     uniqueIndex("projection_overrides_type_idx").on(table.overrideType),
   ],
 );
-
-export const retirementScenarios = sqliteTable("retirement_scenarios", {
-  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-  name: text("name").notNull(),
-  withdrawalRate: decimalText("withdrawal_rate").notNull(),
-  targetAnnualIncome: decimalText("target_annual_income").notNull(),
-  annualInflation: decimalText("annual_inflation").notNull(),
-  distributionTaxRateTraditional: decimalText(
-    "distribution_tax_rate_traditional",
-  )
-    .notNull()
-    .default("0.22"),
-  distributionTaxRateRoth: decimalText("distribution_tax_rate_roth")
-    .notNull()
-    .default("0"),
-  distributionTaxRateHsa: decimalText("distribution_tax_rate_hsa")
-    .notNull()
-    .default("0"),
-  distributionTaxRateBrokerage: decimalText("distribution_tax_rate_brokerage")
-    .notNull()
-    .default("0.15"),
-  isLtBrokerageEnabled: integer("is_lt_brokerage_enabled", { mode: "boolean" })
-    .notNull()
-    .default(true),
-  ltBrokerageAnnualContribution: decimalText("lt_brokerage_annual_contribution")
-    .notNull()
-    .default("0"),
-  isSelected: integer("is_selected", { mode: "boolean" })
-    .notNull()
-    .default(false),
-  notes: text("notes"),
-});

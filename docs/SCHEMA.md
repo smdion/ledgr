@@ -2,16 +2,17 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**84 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**83 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0001_v0114_drop_is_immutable`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0002_v0114_drop_retirement_scenarios`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                    | PostgreSQL | SQLite |
-| ---- | ----------------------- | ---------- | ------ |
-| 0000 | v0114_initial_schema    | yes        | yes    |
-| 0001 | v0114_drop_is_immutable | yes        | yes    |
+| Tag  | Name                            | PostgreSQL | SQLite |
+| ---- | ------------------------------- | ---------- | ------ |
+| 0000 | v0114_initial_schema            | yes        | yes    |
+| 0001 | v0114_drop_is_immutable         | yes        | yes    |
+| 0002 | v0114_drop_retirement_scenarios | yes        | yes    |
 
 ## Relations
 
@@ -616,21 +617,6 @@ erDiagram
     text notes
     text created_by
     text updated_by
-  }
-  retirement_scenarios {
-    serial id PK
-    text name
-    numeric_8_6 withdrawal_rate
-    numeric_14_2 target_annual_income
-    numeric_8_6 annual_inflation
-    numeric_8_6 distribution_tax_rate_traditional
-    numeric_8_6 distribution_tax_rate_roth
-    numeric_8_6 distribution_tax_rate_hsa
-    numeric_8_6 distribution_tax_rate_brokerage
-    boolean is_lt_brokerage_enabled
-    numeric_14_2 lt_brokerage_annual_contribution
-    boolean is_selected
-    text notes
   }
   retirement_settings {
     serial id PK
@@ -1872,24 +1858,6 @@ erDiagram
 | updated_by              | text           |          |         |                                                    |
 
 - Unique: (person_id, projection_year)
-
-### retirement_scenarios
-
-| Column                            | Type           | Not null | Default  | Notes |
-| --------------------------------- | -------------- | -------- | -------- | ----- |
-| id                                | serial         | yes      |          | PK    |
-| name                              | text           | yes      |          |       |
-| withdrawal_rate                   | numeric(8, 6)  | yes      |          |       |
-| target_annual_income              | numeric(14, 2) | yes      |          |       |
-| annual_inflation                  | numeric(8, 6)  | yes      |          |       |
-| distribution_tax_rate_traditional | numeric(8, 6)  | yes      | `'0.22'` |       |
-| distribution_tax_rate_roth        | numeric(8, 6)  | yes      | `'0'`    |       |
-| distribution_tax_rate_hsa         | numeric(8, 6)  | yes      | `'0'`    |       |
-| distribution_tax_rate_brokerage   | numeric(8, 6)  | yes      | `'0.15'` |       |
-| is_lt_brokerage_enabled           | boolean        | yes      | `true`   |       |
-| lt_brokerage_annual_contribution  | numeric(14, 2) | yes      | `'0'`    |       |
-| is_selected                       | boolean        | yes      | `false`  |       |
-| notes                             | text           |          |          |       |
 
 ### retirement_settings
 

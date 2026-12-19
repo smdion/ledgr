@@ -21,7 +21,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "savings_goals", tier: 0, scope: "household" },
   { name: "mortgage_loans", tier: 0, scope: "household" },
   { name: "contribution_limits", tier: 0, scope: "household" },
-  { name: "retirement_scenarios", tier: 0, scope: "household" },
   { name: "return_rate_table", tier: 0, scope: "household" },
   { name: "tax_brackets", tier: 0, scope: "household" },
   { name: "ltcg_brackets", tier: 0, scope: "household" },
