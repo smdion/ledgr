@@ -459,13 +459,13 @@ export function MethodologyContent() {
             used to fine-tune.
           </li>
           <li>
-            <strong>Social Security is modeled but simplified.</strong> The
-            engine applies a flat monthly benefit starting at the configured SS
-            start age (default 67). It reduces withdrawal needs accordingly and
-            uses the IRS provisional income formula (3-tier: 0%/50%/85% taxable)
-            for accurate SS taxation. However, it does not model spousal
-            benefits, early/delayed claiming strategies, or benefit reductions
-            for early retirement.
+            <strong>Social Security is modeled but simplified.</strong> If you
+            enter a PIA (the benefit at full retirement age), Ledgr adjusts it
+            for claiming early or late, and can add a spousal benefit. A typed
+            monthly amount is used as typed. Benefits grow with the plan&apos;s
+            inflation, and up to 85% is taxed, by the IRS formula. The
+            Retirement page can compare claiming ages. Ledgr doesn&apos;t raise
+            a survivor&apos;s benefit at the first death.
           </li>
           <li>
             <strong>

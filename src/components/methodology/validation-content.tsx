@@ -153,26 +153,26 @@ export function ValidationContent() {
 
       <ProseSection title="Validated Against IRS Tax Law">
         <p>
-          Tax calculations are verified against{" "}
-          <strong>IRS Rev. Proc. 2024-40</strong> (2025 tax tables) with exact
-          matching &mdash; no tolerance needed.
+          The 2025 brackets are checked against{" "}
+          <strong>IRS Rev. Proc. 2024-40</strong>, and the 2025 standard
+          deduction against <strong>Public Law 119-21 § 70102</strong>.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
           Federal bracket math
         </h4>
         <p>
-          Every bracket boundary, rate, and the standard deduction ($30,000 MFJ)
-          are validated line by line. Example: $200k gross income, $0
-          deductions, MFJ filing:
+          Every bracket boundary, rate, and the standard deduction ($31,500 MFJ)
+          are validated line by line. Example: $200k gross income in 2025, no
+          other deductions, MFJ filing:
         </p>
         <ul className="list-disc space-y-1 pl-5 text-xs">
-          <li>Taxable = $200k &minus; $30k standard deduction = $170k</li>
+          <li>Taxable = $200,000 &minus; $31,500 = $168,500</li>
           <li>$0&ndash;$23,850 @ 10% = $2,385</li>
           <li>$23,850&ndash;$96,950 @ 12% = $8,772</li>
-          <li>$96,950&ndash;$170,000 @ 22% = $16,071</li>
+          <li>$96,950&ndash;$168,500 @ 22% = $15,741</li>
           <li>
-            <strong>Total = $27,228</strong> &mdash; engine: exact match
+            <strong>Total = $26,898</strong> &mdash; engine: exact match
           </li>
         </ul>
 
