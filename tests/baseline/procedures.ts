@@ -61,6 +61,30 @@ const relocationWithAdjustments = (ctx: ProcedureContext) => ({
   ],
 });
 
+/** The same inputs with invented large purchases: a house on a 30-year loan with upkeep, whose
+ *  payments run into retirement, a camper paid in cash, and a sale that brings money in. */
+const relocationWithPurchases = (ctx: ProcedureContext) => ({
+  ...relocation(ctx),
+  largePurchases: [
+    {
+      name: "House",
+      purchasePrice: 300000,
+      downPaymentPercent: 0.2,
+      loanRate: 0.06,
+      loanTermYears: 30,
+      ongoingMonthlyCost: 400,
+      purchaseYear: 2029,
+    },
+    { name: "Camper", purchasePrice: 60000, purchaseYear: 2046 },
+    {
+      name: "Smaller home",
+      purchasePrice: 200000,
+      saleProceeds: 250000,
+      purchaseYear: 2052,
+    },
+  ],
+});
+
 const primary = ({ household, ids }: ProcedureContext) => {
   const person = household.people.find((p) => p.isPrimaryUser)!;
   return { key: person.key, id: ids.people[person.key]! };
@@ -286,6 +310,16 @@ export const PROCEDURES: BaselineProcedure[] = [
       ...relocationWithAdjustments(ctx),
       salaryProfileId: ctx.ids.salaryProfile,
       moveYear: null,
+    }),
+  },
+  // Moving in 2028, before the first purchase, so the move year's verdict is recorded too.
+  {
+    path: "projection.computeRelocationFiProjection",
+    variant: "large-purchases",
+    input: (ctx) => ({
+      ...relocationWithPurchases(ctx),
+      salaryProfileId: ctx.ids.salaryProfile,
+      moveYear: 2028,
     }),
   },
   { path: "projection.relocationScenarios.list" },
