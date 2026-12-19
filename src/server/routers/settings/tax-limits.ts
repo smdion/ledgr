@@ -115,7 +115,7 @@ export const taxLimitsProcedures = {
       ][];
       const [tableRows, pending] = await Promise.all([
         Promise.all(tables.map(([, table]) => ctx.db.select().from(table))),
-        pendingUpdate(ctx.db),
+        pendingUpdate(ctx),
       ]);
       for (const [i, [name]] of tables.entries()) {
         const rows = tableRows[i] as Record<string, unknown>[];

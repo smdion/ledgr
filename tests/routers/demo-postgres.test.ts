@@ -292,6 +292,75 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     },
   );
 
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "a waiting tax data update is neither shown nor decided with a demo active",
+    async () => {
+      const version = 2_000_000_000;
+      await admin.query(
+        "INSERT INTO public.tax_data_updates (data_version, file_text, signature, status) VALUES ($1, '{}', '[]', 'pending')",
+        [version],
+      );
+      try {
+        const { taxDataSync } = (await callerFor(schemaName)).settings;
+        const refused = {
+          code: "BAD_REQUEST",
+          message: expect.stringMatching(/Leave the demo/),
+        };
+        await expect(
+          taxDataSync.dismiss({ dataVersion: version }),
+        ).rejects.toMatchObject(refused);
+        await expect(
+          taxDataSync.approve({ dataVersion: version, diffHash: "" }),
+        ).rejects.toMatchObject(refused);
+        await expect(taxDataSync.checkNow()).rejects.toMatchObject(refused);
+        expect(await taxDataSync.getStatus()).toMatchObject({
+          offReason: "demo",
+          pending: null,
+        });
+        expect(await taxDataSync.computePreview()).toBeNull();
+        const household = (await callerFor(null)).settings.taxDataSync;
+        expect((await household.getStatus()).pending).toMatchObject({
+          dataVersion: version,
+        });
+      } finally {
+        await admin.query(
+          "DELETE FROM public.tax_data_updates WHERE data_version = $1",
+          [version],
+        );
+      }
+    },
+  );
+
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "Reset all data with a demo active empties the demo, not the tables it shares",
+    async () => {
+      const { schemaName: demo } = await (
+        await callerFor(null)
+      ).demo.activateProfile({ slug: "debt-payoff" });
+      const version = 2_000_000_001;
+      await admin.query(
+        "INSERT INTO public.tax_data_updates (data_version, file_text, signature, status) VALUES ($1, '{}', '[]', 'dismissed')",
+        [version],
+      );
+      try {
+        await (
+          await callerFor(demo)
+        ).version.resetAllData({ confirmation: "delete" });
+        const { rows } = await admin.query<{ people: number; kept: number }>(
+          `SELECT (SELECT count(*)::int FROM "${demo}".people) AS people,
+                  (SELECT count(*)::int FROM public.tax_data_updates WHERE data_version = $1) AS kept`,
+          [version],
+        );
+        expect(rows[0]).toEqual({ people: 0, kept: 1 });
+      } finally {
+        await admin.query(
+          "DELETE FROM public.tax_data_updates WHERE data_version = $1",
+          [version],
+        );
+      }
+    },
+  );
+
   it.runIf(process.env.DEMO_ONLY === "true")(
     "savings.recalculateAllocation is refused on the public demo",
     async () => {

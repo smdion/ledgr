@@ -18,6 +18,7 @@ import { versionRetention } from "@/lib/db/backup/version-retention";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
 import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
+import { DEMO_SHARED_TABLES } from "@/lib/db/migrate/demo-schema-marker";
 import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
@@ -261,6 +262,8 @@ export const versionRouter = createTRPCRouter({
         "state_version_tables",
         "app_settings",
         "local_admins",
+        // A demo's reset would empty the household's own copy of these.
+        ...(ctx.source.kind === "household" ? [] : DEMO_SHARED_TABLES),
       ]);
 
       // Truncate all user data tables
