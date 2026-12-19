@@ -518,7 +518,6 @@
     "src/lib/pure/investments/fill-suggestions.ts:suggestBasisRow",
     "src/lib/pure/investments/fill-suggestions.ts:withoutRecordedMoves",
     "src/lib/pure/investments/flow-suggestions.ts:attributeFeeds",
-    "src/lib/pure/investments/flow-suggestions.ts:estimateFromPaycheck",
     "src/lib/pure/investments/flow-suggestions.ts:flowsSinceFill",
     "src/lib/pure/investments/flow-suggestions.ts:initialBaseline",
     "src/lib/pure/investments/flow-suggestions.ts:mixFor",

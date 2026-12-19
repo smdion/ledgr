@@ -2237,7 +2237,7 @@
         "authority": "Ledgr's own rule (the household reviews each one)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "none known"
+        "gaps": "A raise since January reads as paid all year. A new job counts at its own pay from an earlier job's start when that job was held in the year and paid the same account. An earlier job with no contribution row left counts as one that did. A row moved to the new job counts from the new job's start when the earlier job still has another row"
       },
       {
         "id": "HH-20",

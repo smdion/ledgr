@@ -57,7 +57,7 @@ export async function loadPerformanceSuggestions(
         .where(eq(schema.appSettings.key, "performance_last_updated")),
       getTransactionCoverageStart(db),
       loadFeedContext(db),
-      loadContributionMix(db, asOf),
+      loadContributionMix(db, asOf, undefined, year),
       loadFillRecord(db, "performance", year),
       loadYearRows(db, year, reads),
     ]);

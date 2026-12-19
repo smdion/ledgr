@@ -4,25 +4,29 @@
  */
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import {
+  type CapJob,
   capForRequest,
   partYearJob,
 } from "@/lib/pure/contributions/cap-request";
 import { getAllPeople } from "@/server/data/people";
-import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { isPreTaxTreatment, isTaxFree } from "@/lib/config/account-types";
 import type {
   AccountContributionMix,
   ContributionMix,
 } from "@/lib/pure/investments/flow-suggestions";
-import { filterActiveJobs } from "@/lib/pure/household/profiles";
-import { payCalendarDay } from "@/lib/utils/date";
+import {
+  filterActiveJobs,
+  hasJobEnded,
+  type JobLike,
+} from "@/lib/pure/household/profiles";
+import { type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
 import {
   contribRemainingFraction,
   contribStepFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
+import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   NO_YEAR_PAY,
@@ -61,21 +65,52 @@ function mixMatch(
   );
 }
 
+/**
+ * The first day a job's row brings money: its job's first day, or that of an ended job held in
+ * `year` that it took over from. Null before the job's first check. An ended job with no row left
+ * could have paid this account (its row moved to the new job), so it counts as taken over.
+ */
+function firstPayDay(
+  c: MixRow,
+  job: CapJob,
+  allJobs: readonly (JobLike & { id: number })[],
+  allRows: readonly Pick<MixRow, "jobId" | "performanceAccountId">[],
+  asOf: PayCalendarDay,
+  year: number,
+): string | null {
+  const tookOver = allJobs.filter((j) => {
+    if (j.personId !== job.personId || j.isSpeculative) return false;
+    if (!hasJobEnded(j, asOf) || j.endDate! < `${year}-01-01`) return false;
+    const its = allRows.filter((o) => o.jobId === j.id);
+    return (
+      c.jobId === null ||
+      its.length === 0 ||
+      its.some((o) => o.performanceAccountId === c.performanceAccountId)
+    );
+  });
+  const unpaid =
+    tookOver.length === 0 &&
+    job.startDate >= `${asOf.getFullYear()}-01-01` &&
+    job.payPeriod !== undefined &&
+    jobChecksLeft(job, job.payPeriod, asOf).paid === 0;
+  return unpaid ? null : [job, ...tookOver].map((j) => j.startDate).sort()[0]!;
+}
+
 export async function loadContributionMix(
   db: Db,
   when: Date,
   /** Tracked account → the day its latest contribution actually arrived (live data). */
   contributedThrough?: ReadonlyMap<number, string>,
+  /** The year an estimate fills: last year's, when its Performance is still open. */
+  fillYear = when.getFullYear(),
 ): Promise<Map<number, AccountContributionMix>> {
   // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
   const asOf = payCalendarDay(when);
-  const [allJobs, contribs] = await Promise.all([
+  const [allJobs, allRows] = await Promise.all([
     db.select().from(schema.jobs),
-    db
-      .select()
-      .from(schema.contributionAccounts)
-      .where(eq(schema.contributionAccounts.isActive, true)),
+    db.select().from(schema.contributionAccounts),
   ]);
+  const contribs = allRows.filter((c) => c.isActive);
   if (!contribs.some((c) => c.performanceAccountId != null)) return new Map();
 
   const active = await loadEffectiveSalaryProfile(db, null);
@@ -134,6 +169,14 @@ export async function loadContributionMix(
       job,
       matchPay,
       annual,
+      // A monthly or yearly row with no job of its own isn't paid from a paycheck.
+      from:
+        job &&
+        (c.jobId !== null ||
+          (c.contributionMethod !== "fixed_monthly" &&
+            c.contributionMethod !== "fixed_annual"))
+          ? firstPayDay(c, job, allJobs, allRows, asOf, fillYear)
+          : undefined,
       regularShare,
       bonusLeft: bonusDate === null ? null : bonusDate > asOf ? 1 : 0,
       remaining: contribRemainingFraction(c.contributionMethod, elapsed),
@@ -152,34 +195,32 @@ export async function loadContributionMix(
   });
   const add = (
     mix: ContributionMix,
-    c: (typeof resolved)[number]["c"],
-    annual: number,
+    { c, annual, from }: (typeof resolved)[number],
   ) => {
     if (isTaxFree(c.taxTreatment)) mix.employeeRoth += annual;
     else if (isPreTaxTreatment(c.taxTreatment)) mix.employeePreTax += annual;
     else mix.employeeOther += annual;
     const m = match.get(c.id);
-    mix.employer += m?.matchAnnual ?? 0;
+    const employer = m?.matchAnnual ?? 0;
+    mix.employer += employer;
     if (m && isTaxFree(m.employerMatchTaxTreatment))
       mix.employerRoth += m.matchAnnual;
+    if (from === undefined) return;
+    mix.jobParts = [
+      ...(mix.jobParts ?? []),
+      { from, employee: annual, employer },
+    ];
   };
   const out = new Map<number, AccountContributionMix>();
-  for (const {
-    c,
-    job,
-    annual,
-    regularShare,
-    bonusLeft,
-    remaining,
-    step,
-  } of resolved) {
+  for (const r of resolved) {
+    const { c, job, annual, regularShare, bonusLeft, remaining, step } = r;
     const account = out.get(c.performanceAccountId!) ?? {
       ...empty(),
       byPerson: new Map(),
       remainingThisYear: 0,
       perContribution: 0,
     };
-    add(account, c, annual);
+    add(account, r);
     const withMatch = annual + (match.get(c.id)?.matchAnnual ?? 0);
     // A paycheck's worth is the regular paychecks' part; the bonus check's
     // part is still to come only until its date.
@@ -192,7 +233,7 @@ export async function loadContributionMix(
     const person = c.personId ?? job?.personId ?? null;
     if (person !== null) {
       const own = account.byPerson.get(person) ?? empty();
-      add(own, c, annual);
+      add(own, r);
       account.byPerson.set(person, own);
     }
     out.set(c.performanceAccountId!, account);
