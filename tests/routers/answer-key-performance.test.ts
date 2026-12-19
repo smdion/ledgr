@@ -225,7 +225,6 @@ describe("household: lifetime totals across finalized years", () => {
     for (const category of ["401k/IRA", "Portfolio"])
       annual(2029, category, {
         isFinalized: true,
-        isImmutable: true,
         beginningBalance: "100000",
         endingBalance: "100000",
         lifetimeGains: "40000",
@@ -315,7 +314,7 @@ describe("household: lifetime totals across finalized years", () => {
       yearlyGainLoss: "200",
       endingBalance: "4200",
     });
-    const locked = { isFinalized: true, isImmutable: true };
+    const locked = { isFinalized: true };
     annual(2030, "401k/IRA", {
       ...locked,
       beginningBalance: "10000",

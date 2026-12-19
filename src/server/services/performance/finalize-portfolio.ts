@@ -48,7 +48,7 @@ export async function finalizePortfolio(
     if (reviewed) categories.set(r.category, reviewed);
     const fields = reviewed
       ? finalizedAnnualFields(reviewed)
-      : { isFinalized: true, isCurrentYear: false, isImmutable: true };
+      : { isFinalized: true, isCurrentYear: false };
     await tx
       .update(schema.annualPerformance)
       .set(fields)

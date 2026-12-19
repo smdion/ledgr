@@ -198,12 +198,9 @@ export const annualPerformance = sqliteTable(
     isCurrentYear: integer("is_current_year", { mode: "boolean" })
       .notNull()
       .default(false),
-    isFinalized: integer("is_finalized", { mode: "boolean" })
-      .notNull()
-      .default(false),
-    /** True once finalized: lifetime_* fields are authoritative. No edit sends them (updateAnnual's
+    /** Once true, the lifetime_* fields are authoritative. No edit sends them (updateAnnual's
      *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
-    isImmutable: integer("is_immutable", { mode: "boolean" })
+    isFinalized: integer("is_finalized", { mode: "boolean" })
       .notNull()
       .default(false),
   },

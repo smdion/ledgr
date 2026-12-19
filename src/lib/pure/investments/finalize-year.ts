@@ -20,7 +20,6 @@ export function finalizedAnnualFields(row: YearRow) {
   return {
     isFinalized: true,
     isCurrentYear: false,
-    isImmutable: true,
     ...rowColumns(row),
   };
 }

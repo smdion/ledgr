@@ -19,8 +19,7 @@
      "lifetimeContributions": "15600",
      "lifetimeMatch": "2600",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 2,
@@ -39,8 +38,7 @@
      "lifetimeContributions": "1320",
      "lifetimeMatch": "220",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 3,
@@ -59,8 +57,7 @@
      "lifetimeContributions": "2700",
      "lifetimeMatch": "450",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 4,
@@ -79,8 +76,7 @@
      "lifetimeContributions": "19620",
      "lifetimeMatch": "3270",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 5,
@@ -99,8 +95,7 @@
      "lifetimeContributions": "15600",
      "lifetimeMatch": "2600",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 6,
@@ -119,8 +114,7 @@
      "lifetimeContributions": "1320",
      "lifetimeMatch": "220",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 7,
@@ -139,8 +133,7 @@
      "lifetimeContributions": "2700",
      "lifetimeMatch": "450",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 8,
@@ -159,8 +152,7 @@
      "lifetimeContributions": "19620",
      "lifetimeMatch": "3270",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     }
    ],
    "replacedOrRemoved": 0
@@ -368,8 +360,7 @@
      "lifetimeContributions": "15600",
      "lifetimeMatch": "2600",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 14,
@@ -388,8 +379,7 @@
      "lifetimeContributions": "1320",
      "lifetimeMatch": "220",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 15,
@@ -408,8 +398,7 @@
      "lifetimeContributions": "2700",
      "lifetimeMatch": "450",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 16,
@@ -428,8 +417,7 @@
      "lifetimeContributions": "19620",
      "lifetimeMatch": "3270",
      "isCurrentYear": true,
-     "isFinalized": false,
-     "isImmutable": false
+     "isFinalized": false
     },
     {
      "id": 5,
@@ -448,8 +436,7 @@
      "lifetimeContributions": "15600",
      "lifetimeMatch": "2600",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 6,
@@ -468,8 +455,7 @@
      "lifetimeContributions": "1320",
      "lifetimeMatch": "220",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 7,
@@ -488,8 +474,7 @@
      "lifetimeContributions": "2700",
      "lifetimeMatch": "450",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     },
     {
      "id": 8,
@@ -508,8 +493,7 @@
      "lifetimeContributions": "19620",
      "lifetimeMatch": "3270",
      "isCurrentYear": false,
-     "isFinalized": true,
-     "isImmutable": true
+     "isFinalized": true
     }
    ],
    "replacedOrRemoved": 4

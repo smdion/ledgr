@@ -15,6 +15,7 @@ import { dropRetirementSettingsPersonValues } from "../migrate/v0113-retirement-
 import { DROPPED_BUDGET_TABLE } from "../migrate/v0113-drop-budget-overrides";
 import { dropPresetTweaks } from "../migrate/v0113-drop-preset-tweaks";
 import { dropWhatIfRefinance } from "../migrate/v0113-drop-whatif-refinance";
+import { dropV0114 } from "../migrate/v0114-drops";
 
 /** A schema foreign key, with what deleting its parent row does. */
 type SchemaReference = Reference & {
@@ -51,7 +52,7 @@ function restoreDay(madeAt: string | Date | undefined): Date {
 
 /** Every registered converter over a restored backup, in registry order, on
  *  the backup's day (restoreDay); then what later tags drop goes: settings columns,
- *  the old budget table, the preset tweaks and the what-if refinance columns. */
+ *  the old budget table, the preset tweaks, the what-if refinance columns and dropV0114's. */
 export function convertRestoredBackup(
   tables: Record<string, unknown[]>,
   madeAt: string | Date | undefined,
@@ -69,4 +70,5 @@ export function convertRestoredBackup(
   delete tables[DROPPED_BUDGET_TABLE];
   dropPresetTweaks(tables);
   dropWhatIfRefinance(tables);
+  dropV0114(tables);
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "annual_performance" DROP COLUMN "is_immutable";

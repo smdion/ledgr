@@ -34,7 +34,6 @@ describe("finalizedAnnualFields", () => {
     expect(fields).toMatchObject({
       isFinalized: true,
       isCurrentYear: false,
-      isImmutable: true,
       beginningBalance: "1000.00",
       endingBalance: "1150.00",
       // 50 / (1000 + 100.005 / 2)

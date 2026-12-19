@@ -220,7 +220,6 @@ async function carryEditIntoLockedYear(
           lifetime: lifetimeAfter(prev.get(category), sums),
         }),
         isFinalized: true,
-        isImmutable: yearRows.some((r) => r.isImmutable),
       });
     } else {
       const was = rowRollup(row);

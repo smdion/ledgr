@@ -239,10 +239,9 @@ export const annualPerformance = pgTable(
       scale: 2,
     }).notNull(),
     isCurrentYear: boolean("is_current_year").notNull().default(false),
-    isFinalized: boolean("is_finalized").notNull().default(false),
-    /** True once finalized: lifetime_* fields are authoritative. No edit sends them (updateAnnual's
+    /** Once true, the lifetime_* fields are authoritative. No edit sends them (updateAnnual's
      *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
-    isImmutable: boolean("is_immutable").notNull().default(false),
+    isFinalized: boolean("is_finalized").notNull().default(false),
   },
   (table) => [
     uniqueIndex("annual_performance_year_cat_idx").on(

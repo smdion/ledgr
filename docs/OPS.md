@@ -114,8 +114,9 @@ new release's own migrations stay incremental after the baseline. Rules:
   `v09-line-migrations.json`) and add it to `squashed-lines.ts`. Its tags
   stay in order before the journal's (`schema-tags.ts`).
 - Keep every converter registered: a restore runs them all.
-- The same release drops a table or column of the baseline. The last release
-  then refuses the upgraded database instead of replaying its old line on it.
+- The release that squashes the line also drops a table or column of its own
+  baseline (`v0114-drops.test.ts` checks it). The line's last release then
+  refuses the upgraded database instead of replaying its old line on it.
 - Verify on a restored prod dump, a fresh install from the new chain and one
   from the old chain (`pg_dump -s`, by name, and the rows), both dialects,
   plus a refused older install.

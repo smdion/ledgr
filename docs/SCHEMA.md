@@ -6,11 +6,12 @@
 
 ## Schema version
 
-**Schema version: `0000_v0114_initial_schema`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0001_v0114_drop_is_immutable`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                 | PostgreSQL | SQLite |
-| ---- | -------------------- | ---------- | ------ |
-| 0000 | v0114_initial_schema | yes        | yes    |
+| Tag  | Name                    | PostgreSQL | SQLite |
+| ---- | ----------------------- | ---------- | ------ |
+| 0000 | v0114_initial_schema    | yes        | yes    |
+| 0001 | v0114_drop_is_immutable | yes        | yes    |
 
 ## Relations
 
@@ -72,7 +73,6 @@ erDiagram
     numeric_14_2 lifetime_match
     boolean is_current_year
     boolean is_finalized
-    boolean is_immutable
   }
   api_connections {
     serial id PK
@@ -1083,7 +1083,6 @@ erDiagram
 | lifetime_match         | numeric(14, 2) | yes      |         |       |
 | is_current_year        | boolean        | yes      | `false` |       |
 | is_finalized           | boolean        | yes      | `false` |       |
-| is_immutable           | boolean        | yes      | `false` |       |
 
 - Unique: (year, category)
 
