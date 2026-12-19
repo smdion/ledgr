@@ -73,8 +73,8 @@ export function StrategyPickerSection({
     mostlyTaxAdvantaged: false,
   });
   return (
-    <div className="grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-3">
-      <div className="col-span-2">
+    <div className="grid grid-cols-1 gap-y-1 text-sm">
+      <div>
         <span className="text-muted">
           Strategy
           <HelpTip

@@ -60,7 +60,7 @@ export function RmdHandlingSection({
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm @lg:grid-cols-2">
         <div>
           <label htmlFor={`${id}-excess`} className="text-muted">
             Excess RMD money

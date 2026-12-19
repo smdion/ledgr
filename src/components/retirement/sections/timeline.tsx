@@ -51,7 +51,7 @@ export function TimelineSection({
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm @sm:grid-cols-2">
         {perPersonSettings && perPersonSettings.length > 1 ? (
           <>
             {perPersonSettings.map((ps) => (
@@ -129,7 +129,7 @@ export function TimelineSection({
             Projection Through
             <HelpTip text="How long your money needs to last. Higher = more safety margin." />
           </span>
-          <div className="flex items-baseline gap-1 font-medium">
+          <div className="flex flex-wrap items-baseline gap-x-1 font-medium">
             <PersonAgeInputs
               people={
                 perPersonSettings?.length

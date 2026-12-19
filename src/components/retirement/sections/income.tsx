@@ -73,7 +73,7 @@ export function IncomeSection({
         </h4>
         <div className="flex-1 border-t" />
       </div>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
         <div>
           <span className="text-muted">
             Household Salary

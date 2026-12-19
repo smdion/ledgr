@@ -230,7 +230,7 @@ export function StrategyParamsSection({
   };
 
   return (
-    <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+    <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
       {layoutItems.map((item) => {
         if (item.kind === "group") {
           return item.fields.map((f) => renderField(f));

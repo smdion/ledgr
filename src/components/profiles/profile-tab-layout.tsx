@@ -17,7 +17,8 @@ import { formatCurrency } from "@/lib/utils/format";
 
 type ProfileTabLayoutProps = {
   /** The profile on view. Undefined while a new one is made or none is
-   *  picked: the bar and the name heading don't show then. */
+   *  picked: an empty space holds the bar's height, and the name heading
+   *  doesn't show. */
   profileName: string | undefined;
   /** Shown beside the name; leave it out where the detail edits it. */
   description?: string | null;
@@ -46,7 +47,9 @@ export function ProfileTabLayout({
 }: ProfileTabLayoutProps) {
   return (
     <div>
-      {profileName !== undefined && (
+      {profileName === undefined ? (
+        <div className="mb-4 h-11" aria-hidden />
+      ) : (
         <div className="bg-surface-sunken mb-4 flex items-center justify-between rounded-lg px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <ProfileViewingBadge
@@ -64,7 +67,7 @@ export function ProfileTabLayout({
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
         {list}
-        <div className="min-w-0 overflow-x-auto md:border-l md:pl-4">
+        <div className="@container min-w-0 overflow-x-auto md:border-l md:pl-4">
           {profileName !== undefined && (
             <div className="mb-4 flex items-center gap-2">
               <h3 className="text-primary text-sm font-semibold">

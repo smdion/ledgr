@@ -31,7 +31,7 @@ export function GlidePathSection({
         <RunBadge both={simulationCentred} />
         <div className="flex-1 border-t" />
       </div>
-      <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
+      <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm @xl:grid-cols-4">
         <div>
           <span className="text-muted">Now</span>
           <div className="font-medium text-blue-600">

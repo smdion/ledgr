@@ -212,7 +212,7 @@ export function RetirementProfileTab({
         fallback={
           <div className="space-y-4">
             <Skeleton className="h-8 w-1/3" />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
               <SkeletonChart height={128} />
               <SkeletonChart height={128} />
               <SkeletonChart height={128} />
@@ -237,7 +237,7 @@ export function RetirementProfileTab({
         </h4>
         <div className="space-y-4">
           {/* Two-column layout: Timeline+Income (left) | Retirement budget and strategy (right) */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2">
             <div className="bg-surface-sunken space-y-4 rounded-lg p-3">
               <TimelineSection
                 settings={settings}
@@ -325,7 +325,7 @@ export function RetirementProfileTab({
               <RunBadge />
               <div className="flex-1 border-t" />
             </div>
-            <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
               <div>
                 <span className="text-muted">
                   Inflation

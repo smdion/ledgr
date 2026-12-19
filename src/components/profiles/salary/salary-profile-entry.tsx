@@ -185,7 +185,7 @@ export function EntrySections({
 }) {
   const canRemoveLines = isAdmin(useUser());
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @2xl:grid-cols-2">
       <div className="space-y-4">
         <PayScheduleSection
           job={sd}

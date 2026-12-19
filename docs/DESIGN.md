@@ -1378,7 +1378,7 @@ dialogs: `confirm()`, `promptText()`. Toast hook: `useToasts()`.
 
 ### Layout Patterns
 
-**Responsive grids** (never use `grid-cols-N` without a responsive prefix):
+**Responsive grids** (never use `grid-cols-N` without a responsive prefix). Content inside a `ProfileTabLayout` pane uses container prefixes (`@lg:`, `@xl:`), never `sm:` or `md:`: the pane is narrower than the screen.
 
 ```
 grid-cols-1 sm:grid-cols-3 gap-4      -- Summary cards

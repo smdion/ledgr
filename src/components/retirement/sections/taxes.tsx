@@ -95,7 +95,7 @@ export function TaxesSection({
 
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
-      <div className="mb-2 flex items-center gap-2">
+      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           Taxes in Retirement
         </h4>
@@ -154,7 +154,7 @@ export function TaxesSection({
         </div>
       </div>
       {/* Tax controls */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm @xl:grid-cols-3">
         <div>
           <span className="text-muted">
             Tax Multiplier

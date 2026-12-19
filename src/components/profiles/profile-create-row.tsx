@@ -29,7 +29,7 @@ export function ProfileCreateRow({
         onCreate();
       }}
     >
-      <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-3 @lg:grid-cols-2">
         <FormField label="Name">
           <FormInput
             type="text"
