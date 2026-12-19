@@ -49,7 +49,7 @@ describe("glide paths by key", () => {
       .run();
     const def = db
       .insert(sqlite.simulationPresets)
-      .values({ key: "default", label: "default", defaultTrials: 1000 })
+      .values({ key: "default", label: "default" })
       .returning()
       .get().id;
     db.insert(sqlite.simulationPresetGlidePaths)

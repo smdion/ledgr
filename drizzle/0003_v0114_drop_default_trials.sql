@@ -1,0 +1,1 @@
+ALTER TABLE "mc_presets" DROP COLUMN "default_trials";

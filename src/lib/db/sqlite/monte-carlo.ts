@@ -130,7 +130,6 @@ export const simulationPresets = sqliteTable(
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
     key: text("key").notNull().unique(), // 'aggressive', 'default', 'conservative'
     label: text("label").notNull(),
-    defaultTrials: integer("default_trials").notNull().default(5000),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
   },

@@ -130,7 +130,6 @@ export const simulationPresets = pgTable(
     id: serial("id").primaryKey(),
     key: text("key").notNull().unique(), // 'aggressive', 'default', 'conservative'
     label: text("label").notNull(),
-    defaultTrials: integer("default_trials").notNull().default(5000),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
   },

@@ -6,13 +6,14 @@
 
 ## Schema version
 
-**Schema version: `0002_v0114_drop_retirement_scenarios`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0003_v0114_drop_default_trials`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
 | 0000 | v0114_initial_schema            | yes        | yes    |
 | 0001 | v0114_drop_is_immutable         | yes        | yes    |
 | 0002 | v0114_drop_retirement_scenarios | yes        | yes    |
+| 0003 | v0114_drop_default_trials       | yes        | yes    |
 
 ## Relations
 
@@ -384,7 +385,6 @@ erDiagram
     serial id PK
     text key UK
     text label
-    integer default_trials
     integer sort_order
     boolean is_active
   }
@@ -1534,14 +1534,13 @@ erDiagram
 
 ### mc_presets
 
-| Column         | Type    | Not null | Default | Notes  |
-| -------------- | ------- | -------- | ------- | ------ |
-| id             | serial  | yes      |         | PK     |
-| key            | text    | yes      |         | unique |
-| label          | text    | yes      |         |        |
-| default_trials | integer | yes      | `5000`  |        |
-| sort_order     | integer | yes      | `0`     |        |
-| is_active      | boolean | yes      | `true`  |        |
+| Column     | Type    | Not null | Default | Notes  |
+| ---------- | ------- | -------- | ------- | ------ |
+| id         | serial  | yes      |         | PK     |
+| key        | text    | yes      |         | unique |
+| label      | text    | yes      |         |        |
+| sort_order | integer | yes      | `0`     |        |
+| is_active  | boolean | yes      | `true`  |        |
 
 ### mc_user_presets
 

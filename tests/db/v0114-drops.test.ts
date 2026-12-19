@@ -12,12 +12,17 @@ import pgJournal from "../../drizzle/meta/_journal.json";
 import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
 
 const KEPT_YEAR = { id: 3, year: 2024, category: "HSA", is_finalized: true };
+const KEPT_PRESET = { id: 2, key: "default", label: "Example", sort_order: 2 };
 
 const older = (): Record<string, unknown[]> => ({
   annual_performance: [{ ...KEPT_YEAR, is_immutable: true }],
+  mc_presets: [{ ...KEPT_PRESET, default_trials: 1000 }],
   retirement_scenarios: [{ id: 2, name: "Example", is_selected: true }],
 });
-const restored = { annual_performance: [KEPT_YEAR] };
+const restored = {
+  annual_performance: [KEPT_YEAR],
+  mc_presets: [KEPT_PRESET],
+};
 
 describe("what v0.11.4's tags drop", () => {
   it("goes from an older backup, the rest stays, and a second pass changes nothing", () => {
@@ -41,6 +46,7 @@ describe("what v0.11.4's tags drop", () => {
       pgJournal.entries.at(-1)!.tag,
     );
     expect(tables["annual_performance"]).toEqual(restored.annual_performance);
+    expect(tables["mc_presets"]).toEqual(restored.mc_presets);
     expect(tables).not.toHaveProperty("retirement_scenarios");
   });
 

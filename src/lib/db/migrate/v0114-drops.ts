@@ -9,6 +9,7 @@ export const DROPPED_SCENARIOS_TABLE = "retirement_scenarios";
 /** The columns the tags' SQL drops, by table. */
 const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   annual_performance: ["is_immutable"],
+  mc_presets: ["default_trials"],
 };
 
 /** Restore, after every converter has read them: an older backup loses what the tags drop. */

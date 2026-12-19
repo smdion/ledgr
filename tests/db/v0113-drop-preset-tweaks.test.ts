@@ -23,7 +23,6 @@ const KEPT = {
   id: 2,
   key: "default",
   label: "Example label",
-  default_trials: 1000,
   sort_order: 2,
   is_active: true,
 };

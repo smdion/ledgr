@@ -561,7 +561,6 @@ export type SimulationPresetsFile = {
   mc_presets: {
     key: string;
     label: string;
-    default_trials: number;
     sort_order: number;
     is_active: boolean;
   }[];
@@ -670,7 +669,6 @@ function* presetSeedSteps(
     yield insert("mc_presets", {
       key: p.key,
       label: p.label,
-      default_trials: p.default_trials,
       sort_order: p.sort_order,
       is_active: bool(p.is_active),
     });

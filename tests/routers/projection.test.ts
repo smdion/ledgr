@@ -50,7 +50,6 @@ describe("projection router — updateClampBounds", () => {
         .values({
           key: "custom",
           label: "Custom",
-          defaultTrials: 1000,
           sortOrder: 99,
           isActive: true,
         })

@@ -2863,7 +2863,6 @@ function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .values({
       key: "default",
       label: "Moderate",
-      defaultTrials: 1000,
       sortOrder: 0,
       isActive: true,
     })
