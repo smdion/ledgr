@@ -201,6 +201,16 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
   | Est. Withdrawal (dashboard)                        | Sustainable withdrawal (before tax)                                    |
   | Portfolio withdrawal (Retirement chart)            | Withdrawal (before tax)                                                |
   | ref. rate (Simulation)                             | First-year rate: the first year's withdrawal as a share of the balance |
+  | Scenario (Retirement's four buttons)               | Stop saving                                                            |
+  | Fixed-return plan (Retirement's first button)      | At retirement (Already retired, if you are)                            |
+  | Coast FIRE (button)                                | As early as possible (Coast FIRE)                                      |
+  | Coast FIRE (Today) (button)                        | Today                                                                  |
+  | Coast FIRE (Custom) (button)                       | At an age I pick                                                       |
+  | Auto-load simulation (Settings)                    | The projection                                                         |
+  | Auto-load simulations (Settings)                   | The Simulation                                                         |
+  | Always prefetch Coast FIRE simulations (Settings)  | The Coast FIRE Simulation                                              |
+
+- **Retirement's buttons and settings say what they do.** The four buttons choose when saving stops, not which calculation runs, so the group is "Stop saving", and each choice shows the fixed-return line and, once it has run, the Simulation. The three automatic runs sit under "Run automatically" in Settings. What they do is unchanged.
 
 - **The Spending raise reads one way, such as "2.5% a year (in dollars)",** or "Follow inflation" when none is set. "In dollars" means it replaces inflation and isn't added to it. It shows for every strategy, because it grows every strategy's Retirement budget. The setting itself shows a second decimal only when your saved rate has one, such as "2.25% a year (in dollars)".
 - **The Profile settings box on Retirement shows every setting at once,** Social Security included, with nothing to expand.

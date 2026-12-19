@@ -7,7 +7,7 @@
  * The card mounts on mocked tRPC whose `projection.computeProjection`
  * answers with a real engine run of an invented household
  * (projection-household.ts). The simulation is left off, as a household
- * with simulation auto-load disabled sees it.
+ * with "The Simulation" set not to run automatically sees it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";

@@ -27,7 +27,7 @@ function renderPills(coastFireRun: CoastFireScenarioRun) {
 describe("the Stop saving help", () => {
   it("says the Coast FIRE choice's run starts on its own only with the setting on", () => {
     expect(scenarioHelpLines(true)[1]).toMatch(
-      /each time you open Retirement only with Settings' "Always prefetch Coast FIRE simulations" on/,
+      /each time you open Retirement only with Settings' "The Coast FIRE Simulation" on/,
     );
   });
 

@@ -217,7 +217,7 @@
     "src/components/savings/transactions/editor.tsx": 375,
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 596,
-    "src/components/settings/general.tsx": 439,
+    "src/components/settings/general.tsx": 411,
     "src/components/settings/integrations-simplefin.tsx": 435,
     "src/components/settings/integrations.tsx": 688,
     "src/components/settings/integrations/budget-section.tsx": 677,

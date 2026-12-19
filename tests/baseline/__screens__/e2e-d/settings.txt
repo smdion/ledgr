@@ -36,13 +36,13 @@ Edit
 Delete
 Tax return
 Retirement
-Controls for the retirement projection page.
-Auto-load simulation
-Runs the projection engine automatically on page load and whenever inputs change. Disable to trigger manually.
-Auto-load simulations
-Prefetches 500 simulation trials in the background after the engine completes. Disable on slow connections or to run manually.
-Always prefetch Coast FIRE simulations
-Runs the Coast FIRE simulation after the engine completes, even before you select that scenario. Takes 4–6s. Off by default — it already runs automatically the moment you pick a Coast FIRE scenario; enable this only if you want that switch to feel instant at the cost of a slower page load every time.
+Run automatically
+The projection
+Your year-by-year plan at fixed returns. Runs when you open Retirement or change something. Off: you start it yourself.
+The Simulation
+500 random futures, run after the projection. Off: you start it yourself.
+The Coast FIRE Simulation
+Runs each time you open Retirement, which makes the page slower. Off: it runs when you pick As early as possible or Today, or press Run.
 Living Costs Mapping
 Map your budget categories to Dave Ramsey's recommended spending ranges. The dashboard Living Costs card uses this mapping.
 Save

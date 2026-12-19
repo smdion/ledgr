@@ -7,6 +7,7 @@ import {
   RETIRED_PLAN_HOLDS,
   THE_FIXED_RETURN_PLAN,
 } from "./retirement-projection";
+import { RETIREMENT_AUTO_RUN_LABELS } from "./retirement-auto-run";
 import { SIMULATION_RUN_LABELS } from "./simulation-runs";
 
 /** The Coast FIRE scenario the Simulation's own answer draws: its age, today, not reachable,
@@ -81,7 +82,7 @@ export const COAST_FIRE_RUN_LABELS = {
 export const scenarioHelpLines = (coastFireAvailable: boolean): string[] => [
   "At retirement: you keep saving until you retire.",
   coastFireAvailable
-    ? `As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Once the Simulation has run, the button names the Simulation's own age. The Coast FIRE card can show a later age, since it also weighs ${THE_FIXED_RETURN_PLAN}'s answer. This Simulation runs when you pick it, and runs each time you open Retirement only with Settings' "Always prefetch Coast FIRE simulations" on.`
+    ? `As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Once the Simulation has run, the button names the Simulation's own age. The Coast FIRE card can show a later age, since it also weighs ${THE_FIXED_RETURN_PLAN}'s answer. This Simulation runs when you pick it, and runs each time you open Retirement only with Settings' "${RETIREMENT_AUTO_RUN_LABELS.coastFireSimulation.name}" on.`
     : "As early as possible (Coast FIRE): you stop saving at the earliest age that still passes. Not yet available.",
   "Today: you stop saving now. It shows what breaks, and when, if you stopped today, often a shortfall before 59½. It is off when the Simulation says you can stop today, or you are retired.",
   'At an age I pick: type an age and press "Check this age". The Simulation runs for that age when you press it.',
