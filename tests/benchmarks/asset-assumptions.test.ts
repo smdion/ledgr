@@ -12,6 +12,7 @@ import { describe, it, expect } from "vitest";
 import {
   choleskyDecomposition,
   buildCorrelationMatrix,
+  geometricMean,
 } from "@/lib/pure/simulation/random";
 import { ASSET_CLASSES, CORRELATIONS } from "./benchmark-helpers";
 
@@ -42,9 +43,11 @@ describe("Asset class assumptions — vs published data", () => {
   describe("Return rates within published ranges", () => {
     for (const ac of ASSET_CLASSES) {
       const range = PUBLISHED_RANGES[ac.name]!;
-      it(`${ac.name}: ${(ac.meanReturn * 100).toFixed(1)}% within [${range.minReturn * 100}%, ${range.maxReturn * 100}%]`, () => {
-        expect(ac.meanReturn).toBeGreaterThanOrEqual(range.minReturn);
-        expect(ac.meanReturn).toBeLessThanOrEqual(range.maxReturn);
+      // Forecasts are published compounded, so the class's compounded rate is compared.
+      const compounded = geometricMean(ac.meanReturn, ac.stdDev);
+      it(`${ac.name}: ${(compounded * 100).toFixed(1)}% within [${range.minReturn * 100}%, ${range.maxReturn * 100}%]`, () => {
+        expect(compounded).toBeGreaterThanOrEqual(range.minReturn);
+        expect(compounded).toBeLessThanOrEqual(range.maxReturn);
       });
     }
   });

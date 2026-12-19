@@ -3,7 +3,12 @@
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
 import { ReturnSamplingText } from "./return-sampling-text";
+import {
+  CLASS_FORECAST_SOURCE,
+  CLASS_FORECASTS,
+} from "@/lib/config/class-forecasts";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
+import { formatPercent } from "@/lib/utils/percent";
 const { presets } = SIMULATION_METHOD_FIGURES;
 
 export function MethodologyContent() {
@@ -19,10 +24,10 @@ export function MethodologyContent() {
           The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
           futures for the portfolio by default. Instead of assuming one fixed
           return every year, each trial draws random annual returns from a
-          statistical model calibrated to historical market data. The result is
-          a <strong>fan chart</strong> showing the range of outcomes and a{" "}
-          <strong>success rate</strong> — the percentage of trials where your
-          portfolio lasted through retirement.
+          statistical model built on Vanguard&apos;s 30-year forecasts. The
+          result is a <strong>fan chart</strong> showing the range of outcomes
+          and a <strong>success rate</strong> — the percentage of trials where
+          your portfolio lasted through retirement.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -134,7 +139,7 @@ export function MethodologyContent() {
           Data) use <strong>historical sequence returns</strong> — each trial
           replays an actual 30+ year historical period. We use{" "}
           <strong>parametric log-normal returns</strong> — each trial draws from
-          a statistical distribution calibrated to historical data. This means
+          a distribution built on Vanguard&apos;s 30-year forecasts. This means
           our engine can generate return sequences that never actually occurred,
           which may slightly differ in tail risk behavior.
         </p>
@@ -177,46 +182,33 @@ export function MethodologyContent() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <MethodologyTableHead
-              headers={["Asset Class", "Mean Return", "Std Dev", "Source"]}
+              headers={[
+                "Asset Class",
+                "Return a year, compounded",
+                "Volatility",
+                "Vanguard's name for it",
+              ]}
             />
             <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">US Equities</td>
-                <td className="pr-3">~11.9%</td>
-                <td className="pr-3">~19.4%</td>
-                <td>Damodaran, S&amp;P 500 with dividends, 1928&ndash;2025</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Int&apos;l Equities</td>
-                <td className="pr-3">~8%</td>
-                <td className="pr-3">~17%</td>
-                <td>Ledgr estimate, unsourced</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">US Bonds</td>
-                <td className="pr-3">~5%</td>
-                <td className="pr-3">~5%</td>
-                <td>Ledgr estimate, unsourced</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">TIPS</td>
-                <td className="pr-3">~3.5%</td>
-                <td className="pr-3">~4%</td>
-                <td>Ledgr estimate, unsourced</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Cash</td>
-                <td className="pr-3">~3%</td>
-                <td className="pr-3">~1%</td>
-                <td>Ledgr estimate, unsourced</td>
-              </tr>
+              {Object.entries(CLASS_FORECASTS).map(([name, c]) => (
+                <tr key={name}>
+                  <td className="py-1.5 pr-3">{name}</td>
+                  <td className="pr-3">{formatPercent(c.compounded, 1)}</td>
+                  <td className="pr-3">{formatPercent(c.volatility, 1)}</td>
+                  <td>{c.publishedAs}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
         <p className="text-faint mt-1 text-xs">
-          Your values are in Simulation Assumptions on the Retirement page.
-          Every glide path reads these same figures; it sets only how much of
-          each class to hold at each age.
+          These are Vanguard&apos;s 30-year forecasts,{" "}
+          {CLASS_FORECAST_SOURCE.date}. Half of Vanguard&apos;s simulated
+          futures did better, half worse. They assume 2.0% inflation. Your plan
+          keeps its own inflation rate, so a higher one lowers what these
+          returns buy. How the classes move together is Ledgr&apos;s own
+          estimate. Your values are in Simulation Assumptions on the Retirement
+          page. Every glide path reads these same figures.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

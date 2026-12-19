@@ -6,24 +6,24 @@ import type { SimulationPresetsFile } from "@/lib/db/migrate/reference-reconcile
 
 export const TAG = "0042_v0113_asset_class_source";
 
-/** The stock row as shipped before the tag. */
-export const OLD_STOCK = { mean_return: 0.1, std_dev: 0.16 };
-
-/** Today's shipped file as an install set up before the tag holds it: the
- *  old stock figures, and no source, years or kind. */
-export function shippedBeforeTag(file: SimulationPresetsFile) {
-  return {
-    classes: file.asset_class_params.map((c) => ({
-      name: c.name,
-      mean_return:
-        c.name === "US Equities" ? OLD_STOCK.mean_return : c.mean_return,
-      std_dev: c.name === "US Equities" ? OLD_STOCK.std_dev : c.std_dev,
-      sort_order: c.sort_order,
-      is_active: c.is_active,
-    })),
-    presets: file.mc_presets,
-  };
-}
+/** The class rows as shipped before the tag: no source, years or kind. */
+export const shippedBeforeTag = () =>
+  (
+    [
+      ["US Equities", 0.1, 0.16],
+      ["International Equities", 0.08, 0.17],
+      ["US Bonds", 0.05, 0.05],
+      ["International Bonds", 0.045, 0.05],
+      ["TIPS", 0.035, 0.04],
+      ["Cash", 0.03, 0.01],
+    ] as const
+  ).map(([name, mean_return, std_dev], i) => ({
+    name,
+    mean_return,
+    std_dev,
+    sort_order: i + 1,
+    is_active: true,
+  }));
 
 /** One statement per class and preset row of the old shipped set and one mix row, ids
  *  numbered from 1 in file order, in either dialect's placeholders. */
@@ -31,7 +31,7 @@ export function insertsBeforeTag(
   file: SimulationPresetsFile,
   dialect: "pg" | "sqlite",
 ): { sql: string; params: unknown[] }[] {
-  const old = shippedBeforeTag(file);
+  const old = { classes: shippedBeforeTag(), presets: file.mc_presets };
   const at = (n: number) =>
     Array.from({ length: n }, (_, i) =>
       dialect === "pg" ? `$${i + 1}` : "?",

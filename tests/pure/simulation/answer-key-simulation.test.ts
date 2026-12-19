@@ -29,6 +29,7 @@ import {
   type Retiree,
 } from "../../fixtures/answer-key-simulation";
 import {
+  arithmeticMean,
   blendedReturnStats,
   buildCorrelationMatrix,
   choleskyDecomposition,
@@ -694,24 +695,71 @@ describe('answer key: "vs budget" compares delivered spending', () => {
 describe("answer key: the shipped presets", () => {
   const presets = readSimulationPresetsFile();
 
-  describe("sim/SM5 [SIM-06] US Equities from one published series", () => {
-    // Damodaran, "Historical Returns on Stocks, Bonds and Bills: 1928-2025"
-    // (NYU Stern, histretSP), S&P 500 with dividends, nominal, 98 years:
-    // arithmetic mean 11.8547%, sample (n − 1) standard deviation
-    // 19.4034%, stored to 6 decimals as 0.118547 and 0.194034. Every glide
-    // path reads the row as stored. The row names that series and its years, and reads as arithmetic.
-    it("sim/SM5 [SIM-06] the stock row is 0.118547 / 0.194034 from histretSP, 1928-2025", () => {
-      const row = presets.asset_class_params.find(
-        (c) => c.name === "US Equities",
-      )!;
-      expect(Number(row.mean_return)).toBeCloseTo(0.118547, 6);
-      expect(Number(row.std_dev)).toBeCloseTo(0.194034, 6);
-      expect(row.source).toContain("histretSP");
-      expect([row.first_year, row.last_year, row.kind]).toEqual([
-        1928,
-        2025,
-        "arithmetic",
-      ]);
+  describe("sim/SM5 [SIM-06] every class from Vanguard's 30-year forecasts", () => {
+    // Vanguard Capital Markets Model, run of October 31, 2026, 30-year table: the 50th
+    // percentile (annualized, so compounded) and the median volatility. The yearly average is
+    // worked by hand from them: A² = (G² + √(G⁴ + 4G²σ²)) / 2 with G = 1 + median, mean A − 1.
+    const FORECASTS = [
+      {
+        id: "sim/SM5-us-stocks [SIM-06] US stocks alone compound at 6.0%",
+        figures: ["US Equities", 0.06, 0.168, 0.072916],
+      },
+      {
+        id: "sim/SM5-intl-stocks [SIM-06] international stocks alone compound at 7.3%",
+        figures: ["International Equities", 0.073, 0.207, 0.092104],
+      },
+      {
+        id: "sim/SM5-us-bonds [SIM-06] US bonds alone compound at 4.8%",
+        figures: ["US Bonds", 0.048, 0.064, 0.049945],
+      },
+      {
+        id: "sim/SM5-intl-bonds [SIM-06] international bonds alone compound at 4.4%",
+        figures: ["International Bonds", 0.044, 0.054, 0.045392],
+      },
+      {
+        id: "sim/SM5-tips [SIM-06] TIPS alone compound at 3.7%",
+        figures: ["TIPS", 0.037, 0.051, 0.03825],
+      },
+      {
+        id: "sim/SM5-cash [SIM-06] cash alone compounds at 3.3%",
+        figures: ["Cash", 0.033, 0.015, 0.033109],
+      },
+    ] as const;
+
+    for (const { id, figures } of FORECASTS)
+      it(id, () => {
+        const [name, median, volatility, average] = figures;
+        const row = presets.asset_class_params.find((c) => c.name === name)!;
+        expect([row.mean_return, row.std_dev, row.kind]).toEqual([
+          median,
+          volatility,
+          "compounded",
+        ]);
+        expect(row.source).toContain("October 31, 2026");
+        const mean = arithmeticMean(row.mean_return, row.std_dev);
+        expect(mean).toBeCloseTo(average, 6);
+        const alone = [{ id: 1, meanReturn: mean, stdDev: row.std_dev }];
+        expect(portfolioMedianRate(alone, [[1]], { 1: 1 })).toBeCloseTo(
+          median,
+          12,
+        );
+      });
+
+    it("sim/SM5 [SIM-18] 60% US stocks and 40% US bonds compound at 5.8917%, worked by hand", () => {
+      // Mean .6 × .072916 + .4 × .049945 = .063728. With log correlation −.10 the variance is
+      // .36 × .168² + .16 × .064² + 2 × .24 × cov = .101507². The median is
+      // 1.063728 / √(1 + .101507²/1.063728²) − 1 = .058917.
+      const two = [
+        { id: 1, meanReturn: arithmeticMean(0.06, 0.168), stdDev: 0.168 },
+        { id: 2, meanReturn: arithmeticMean(0.048, 0.064), stdDev: 0.064 },
+      ];
+      const correlation = [
+        [1, -0.1],
+        [-0.1, 1],
+      ];
+      expect(
+        portfolioMedianRate(two, correlation, { 1: 0.6, 2: 0.4 }),
+      ).toBeCloseTo(0.058917, 6);
     });
   });
 
@@ -905,7 +953,7 @@ describe("answer key: the worst 5% sentence", () => {
 describe("answer key: Simulation cases waiting on an item", () => {
   // K7: displayed volatility on the Default preset at 65 (weights
   // .40/.20/.25/.09/.06) by the blendedReturnStats formula, worked by hand
-  // on the shipped rows (US stocks 0.118547 / 0.194034). K5 covers the
+  // on the shipped rows (US stocks 6.0% compounded / 16.8%). K5 covers the
   // formula on invented rows meanwhile.
   it.todo(
     "sim/K7: blocked on working the Default mix at 65 by hand on the re-sourced rows",

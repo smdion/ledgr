@@ -76,6 +76,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0113-fi-rate.ts",
         "src/lib/db/migrate/v0113-published-mixes.ts",
         "src/lib/db/migrate/shipped-built-in-mixes.ts",
+        "src/lib/db/migrate/v0113-vanguard-returns.ts",
         "src/lib/db/migrate/v0106-active-fields.ts",
         "src/lib/db/migrate/v0106-performance-category.ts",
         "src/lib/db/migrate/v0106-retired-limits.ts",

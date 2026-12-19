@@ -58,9 +58,11 @@ const convert = (tables: Record<string, Row[]>) =>
   ] as Row[];
 
 describe("the published mixes tag", () => {
-  it("is the journal's last tag in both dialects, after the More stocks mix tag, and only deletes glide path rows", () => {
+  it("is a journal tag in both dialects, after the More stocks mix tag, and only deletes glide path rows", () => {
     const tags = pgJournal.entries.map((e) => e.tag);
-    expect(tags.at(-1)).toBe(PUBLISHED_MIXES_TAG);
+    expect(tags.indexOf(PUBLISHED_MIXES_TAG)).toBeGreaterThan(
+      tags.indexOf("0041_v0113_more_stocks_mix"),
+    );
     expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(tags);
     const registry = Object.keys(MIGRATION_CONVERTERS);
     expect(registry.indexOf(PUBLISHED_MIXES_TAG)).toBeGreaterThan(

@@ -1820,10 +1820,10 @@
         "id": "SIM-06",
         "section": "Simulation",
         "computes": "Return and volatility of each asset class",
-        "authority": "US stocks: Damodaran, _Historical Returns on Stocks, Bonds and Bills_, S&P 500 incl. dividends, 1928–2025, nominal, arithmetic mean and sample SD. The other classes: Ledgr's own rule (Ledgr estimates, no source)",
-        "status": "Verified (US stocks; the other classes cite no source)",
-        "tests": "1 test case worked out by hand passes.",
-        "gaps": "The other classes (international stocks, bonds, TIPS, cash) are Ledgr estimates, unsourced, until re-sourced (a later release)"
+        "authority": "Set out in Ledgr's developer docs.",
+        "status": "Verified (returns and volatilities; the correlations are Ledgr's estimate, no source)",
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "Vanguard's forecasts assume 2.0% inflation. A plan keeps its own rate, so a plan above 2.0% gets a lower real return than Vanguard's forecast implies. The correlations between classes cite no source"
       },
       {
         "id": "SIM-07",
@@ -1930,7 +1930,7 @@
         "computes": "Return and volatility shown for the mix, and the fixed-return line",
         "authority": "Arithmetic: the shown figures are the trials' own mean and deviation at today's age. The holdings' expected return compounds at the mix's median rate, the log-normal median of those moments. The Simulation's fixed-return line always runs at the household's growth rate table (SIM-31); centred (SIM-28, the household's setting) the shown figures are the mix's moments moved to the table's level. The Investments holdings' expected return stays on the preset mix's median rate, not the table",
         "status": "Arithmetic",
-        "tests": "1 test case worked out by hand passes.",
+        "tests": "2 test cases worked out by hand pass.",
         "gaps": "None"
       },
       {
@@ -3122,7 +3122,7 @@
       "section": "How It Works",
       "heading": null,
       "text": [
-        "The Simulation runs 500 possible futures for the portfolio by default. Instead of assuming one fixed return every year, each trial draws random annual returns from a statistical model calibrated to historical market data. The result is a fan chart showing the range of outcomes and a success rate — the percentage of trials where your portfolio lasted through retirement."
+        "The Simulation runs 500 possible futures for the portfolio by default. Instead of assuming one fixed return every year, each trial draws random annual returns from a statistical model built on Vanguard's 30-year forecasts. The result is a fan chart showing the range of outcomes and a success rate — the percentage of trials where your portfolio lasted through retirement."
       ]
     },
     {
@@ -3176,7 +3176,7 @@
       "section": "How It Works",
       "heading": "Why our numbers differ from other tools",
       "text": [
-        "Most retirement calculators (cFIREsim, FireCalc, FICalc, Engaging Data) use historical sequence returns — each trial replays an actual 30+ year historical period. We use parametric log-normal returns — each trial draws from a statistical distribution calibrated to historical data. This means our engine can generate return sequences that never actually occurred, which may slightly differ in tail risk behavior.",
+        "Most retirement calculators (cFIREsim, FireCalc, FICalc, Engaging Data) use historical sequence returns — each trial replays an actual 30+ year historical period. We use parametric log-normal returns — each trial draws from a distribution built on Vanguard's 30-year forecasts. This means our engine can generate return sequences that never actually occurred, which may slightly differ in tail risk behavior.",
         "Additionally, in Advanced mode, our tax-aware withdrawal engine adds realistic drag that single-balance models don't capture. Use Simple mode for the closest apples-to-apples comparison with tools like cFIREsim and FireCalc."
       ]
     },
@@ -3201,7 +3201,7 @@
       "section": "Technical Details",
       "heading": "Asset class parameters",
       "text": [
-        "Your values are in Simulation Assumptions on the Retirement page. Every glide path reads these same figures; it sets only how much of each class to hold at each age."
+        "These are Vanguard's 30-year forecasts, October 31, 2026. Half of Vanguard's simulated futures did better, half worse. They assume 2.0% inflation. Your plan keeps its own inflation rate, so a higher one lowers what these returns buy. How the classes move together is Ledgr's own estimate. Your values are in Simulation Assumptions on the Retirement page. Every glide path reads these same figures."
       ]
     },
     {
@@ -3361,7 +3361,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 99 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 589 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 594 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3370,7 +3370,7 @@
       "text": [
         "- 157 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 388 pass and 12 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 389 pass and 12 are known to fail today."
       ]
     },
     {

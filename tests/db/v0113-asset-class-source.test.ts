@@ -25,6 +25,7 @@ import {
   shippedView,
   storedView,
 } from "./asset-class-source-cases";
+import { ledgrRows } from "./vanguard-returns-cases";
 
 type Tables = Record<string, Record<string, unknown>[]>;
 const TAGS = pgJournal.entries.map((e) => e.tag);
@@ -39,7 +40,7 @@ const form = (n: number, i: number) => [n, n.toFixed(6), String(n)][i % 3]!;
  *  household's edits on top. */
 function backup(edits = false): Tables {
   const tables: Tables = {
-    asset_class_params: shippedBeforeTag(FILE).classes.map((c, i) => ({
+    asset_class_params: shippedBeforeTag().map((c, i) => ({
       id: i + 1,
       ...c,
       mean_return: form(c.mean_return, i),
@@ -69,16 +70,16 @@ describe("the asset-class source tag", () => {
     for (const c of CONVERTERS) expect(c.runs).toBe("afterSql");
   });
 
-  it("an upgraded install's old shipped rows become today's shipped rows, and a replay writes nothing", () => {
+  it("an upgraded install's old shipped rows take a source and a kind, and a replay writes nothing", () => {
     const tables = expectRestoreReplaySafe(CONVERTERS, backup());
-    expect(view(tables)).toEqual(shippedView(FILE));
+    expect(view(tables)).toEqual(storedView(ledgrRows()));
     expect(notes(backup())).toEqual(SHIPPED_NOTES);
   });
 
   it("a household's own figures and an added class keep them, with a kind and no source, named in the notes", () => {
     const tables = expectRestoreReplaySafe(CONVERTERS, backup(true));
     const got = view(tables);
-    const want = shippedView(FILE);
+    const want = storedView(ledgrRows());
     const byName = (name: string) => got.find((c) => c.name === name);
     expect(byName("Cash")).toEqual({
       ...want.find((c) => c.name === "Cash"),

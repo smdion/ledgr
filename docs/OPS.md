@@ -68,6 +68,17 @@ The image has no `pnpm` or scripts: on a Docker install, stop the container and 
 4. Merge only with the owner's explicit OK.
 5. On `main`, at the merged commit: `pnpm release X.Y.Z --dry-run`, then `pnpm release X.Y.Z` (`scripts/release.sh`): no soak wait (green CI on the merged commit is the gate); refuses unless `package.json` is already at X.Y.Z (the bump is a commit in the release PR, step 1), checks the CHANGELOG entry, that CI is green for the merged commit (`scripts/ci-gate.ts`, as `pnpm run deploy` does) and docs, tags `vX.Y.Z`, pushes the tag only (never a branch: `main` takes changes through a PR) and creates the GitHub release from the CHANGELOG section.
 
+### Vanguard's return forecasts
+
+Each release checks the Simulation's asset class figures against Vanguard's newest run. Nothing fetches them automatically.
+
+1. Open `https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html`. Select 30 years, then Table.
+2. Read each class's 50th percentile and median volatility. Read the run's date. `src/lib/config/class-forecasts.ts` gives Vanguard's name for each class.
+3. If the run is newer, change the figures and the date in that file and in `reference-data/simulation-presets.json`. A test holds the two equal. Both methodology pages read the first.
+4. Add a migration tag with a converter. It moves only a row that holds the last run's figures and names that run as its source. Do not copy the check on `kind` in `v0113-vanguard-returns.ts`: every shipped row is now compounded.
+5. Change `docs/CALCULATIONS.md` SIM-06 and the answer-key cases `sim/SM5`.
+6. Give the owner the before and after success rates. The owner signs them before the release.
+
 ## Rollback
 
 - **No migration in the release:** retag the previous image as `latest` and restart. `deploy.sh` keeps the current and the previous version's tag and prunes only older tags, dangling images and build cache; old images are also pruned on a schedule, so if it's gone, rebuild that version from its git tag.

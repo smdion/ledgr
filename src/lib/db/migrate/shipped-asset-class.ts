@@ -10,9 +10,9 @@ export type ShippedAssetClass = {
   std_dev: number;
   sort_order: number;
   is_active: boolean;
-  /** The published series the figures come from, or "Ledgr estimate, unsourced". */
+  /** The published forecast or series the figures come from. */
   source: string;
-  /** The first and last year that series covers; both null when unsourced. */
+  /** The first and last year a series covers; both null for a forecast. */
   first_year: number | null;
   last_year: number | null;
   kind: ReturnFigureKind;

@@ -79,3 +79,8 @@ export const ASSET_CLASS_SOURCE_CONVERTER = {
     };
   },
 } as const;
+
+/** The tag's entry in the converter registry. */
+export const ASSET_CLASS_SOURCE_TAG_CONVERTERS = {
+  [ASSET_CLASS_SOURCE_TAG]: ASSET_CLASS_SOURCE_CONVERTER,
+} as const;

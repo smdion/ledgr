@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0047_v0113_published_mixes`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0048_v0113_vanguard_returns`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -58,6 +58,7 @@
 | 0045 | v0113_fi_rate                          | yes        | yes    |
 | 0046 | v0113_fi_spending                      | yes        | yes    |
 | 0047 | v0113_published_mixes                  | yes        | yes    |
+| 0048 | v0113_vanguard_returns                 | yes        | yes    |
 
 ## Relations
 

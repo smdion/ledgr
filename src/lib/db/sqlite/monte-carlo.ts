@@ -30,10 +30,10 @@ export const assetClassParams = sqliteTable(
     stdDev: decimalText("std_dev").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
-    /** Where the mean and volatility come from: a published series, or
-     *  "Ledgr estimate, unsourced". */
+    /** The published forecast or series the return and volatility come from; null when they are
+     *  the household's own. */
     source: text("source"),
-    /** The first and last year that series covers; null when unsourced. */
+    /** The first and last year a series covers; null for a forecast or the household's own. */
     firstYear: integer("first_year"),
     lastYear: integer("last_year"),
     kind: text("kind").$type<ReturnFigureKind>(),

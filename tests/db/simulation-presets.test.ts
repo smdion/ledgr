@@ -12,6 +12,10 @@ import {
   SIMULATION_PRESET_TABLES,
 } from "@/lib/db/migrate/reference-reconcile-core";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
+import {
+  CLASS_FORECAST_SOURCE,
+  CLASS_FORECASTS,
+} from "@/lib/config/class-forecasts";
 import type { BuiltInMix } from "@/lib/config/published-mix";
 import { COMPOSITION_BUCKET_VALUES } from "@/lib/config/enum-values";
 
@@ -274,21 +278,22 @@ describe("the shipped bucket links", () => {
   });
 });
 
-describe("the shipped presets match the methodology page", () => {
+describe("the shipped presets match what the pages state", () => {
   const file = readSimulationPresetsFile();
 
-  it("asset class parameters: the table's mean return and standard deviation", () => {
-    const stated: Record<string, [number, number]> = {
-      "US Equities": [0.118547, 0.194034],
-      "International Equities": [0.08, 0.17],
-      "US Bonds": [0.05, 0.05],
-      TIPS: [0.035, 0.04],
-      Cash: [0.03, 0.01],
-    };
-    for (const [name, [mean, sd]] of Object.entries(stated)) {
-      const c = file.asset_class_params.find((a) => a.name === name);
-      expect(c, name).toBeDefined();
-      expect([c!.mean_return, c!.std_dev], name).toEqual([mean, sd]);
+  it("asset class figures: the forecast both methodology pages read, from the run they date", () => {
+    expect(
+      file.asset_class_params.map((c) => [c.name, c.mean_return, c.std_dev]),
+    ).toEqual(
+      Object.entries(CLASS_FORECASTS).map(([name, c]) => [
+        name,
+        c.compounded,
+        c.volatility,
+      ]),
+    );
+    for (const c of file.asset_class_params) {
+      expect(c.kind, c.name).toBe("compounded");
+      expect(c.source, c.name).toContain(CLASS_FORECAST_SOURCE.date);
     }
   });
 });

@@ -3,69 +3,69 @@
   "asset_class_params": [
     {
       "name": "US Equities",
-      "mean_return": 0.118547,
-      "std_dev": 0.194034,
+      "mean_return": 0.06,
+      "std_dev": 0.168,
       "sort_order": 1,
       "is_active": true,
-      "source": "Damodaran, Historical Returns on Stocks, Bonds and Bills (NYU Stern, histretSP), S&P 500 incl. dividends",
-      "first_year": 1928,
-      "last_year": 2025,
-      "kind": "arithmetic"
+      "source": "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026",
+      "first_year": null,
+      "last_year": null,
+      "kind": "compounded"
     },
     {
       "name": "International Equities",
-      "mean_return": 0.08,
-      "std_dev": 0.17,
+      "mean_return": 0.073,
+      "std_dev": 0.207,
       "sort_order": 2,
       "is_active": true,
-      "source": "Ledgr estimate, unsourced",
+      "source": "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026",
       "first_year": null,
       "last_year": null,
-      "kind": "arithmetic"
+      "kind": "compounded"
     },
     {
       "name": "US Bonds",
-      "mean_return": 0.05,
-      "std_dev": 0.05,
+      "mean_return": 0.048,
+      "std_dev": 0.064,
       "sort_order": 3,
       "is_active": true,
-      "source": "Ledgr estimate, unsourced",
+      "source": "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026",
       "first_year": null,
       "last_year": null,
-      "kind": "arithmetic"
+      "kind": "compounded"
     },
     {
       "name": "International Bonds",
-      "mean_return": 0.045,
-      "std_dev": 0.05,
+      "mean_return": 0.044,
+      "std_dev": 0.054,
       "sort_order": 4,
       "is_active": true,
-      "source": "Ledgr estimate, unsourced",
+      "source": "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026",
       "first_year": null,
       "last_year": null,
-      "kind": "arithmetic"
+      "kind": "compounded"
     },
     {
       "name": "TIPS",
-      "mean_return": 0.035,
-      "std_dev": 0.04,
+      "mean_return": 0.037,
+      "std_dev": 0.051,
       "sort_order": 5,
       "is_active": true,
-      "source": "Ledgr estimate, unsourced",
+      "source": "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026",
       "first_year": null,
       "last_year": null,
-      "kind": "arithmetic"
+      "kind": "compounded"
     },
     {
       "name": "Cash",
-      "mean_return": 0.03,
-      "std_dev": 0.01,
+      "mean_return": 0.033,
+      "std_dev": 0.015,
       "sort_order": 6,
       "is_active": true,
-      "source": "Ledgr estimate, unsourced",
+      "source": "Vanguard Capital Markets Model, 30-year forecasts, October 31, 2026",
       "first_year": null,
       "last_year": null,
-      "kind": "arithmetic"
+      "kind": "compounded"
     }
   ],
   "asset_class_correlations": [

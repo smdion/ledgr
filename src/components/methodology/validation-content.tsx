@@ -2,7 +2,22 @@
 
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
+import {
+  CLASS_FORECAST_SOURCE,
+  CLASS_FORECASTS,
+  type ForecastClass,
+} from "@/lib/config/class-forecasts";
 import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
+import { formatPercent } from "@/lib/utils/percent";
+
+/** A class, the range published for it (return / volatility) and who published it. */
+const PUBLISHED_RANGES: readonly [ForecastClass, string, string][] = [
+  ["US Equities", "4–12% / 12–20% vol", "Damodaran (1928–2025), Vanguard VCMM"],
+  ["International Equities", "4–9% / 14–22% vol", "MSCI EAFE, Morningstar"],
+  ["US Bonds", "2–6% / 3–8% vol", "Bloomberg US Agg"],
+  ["TIPS", "1–4% / 2–6% vol", "Barclays TIPS Index"],
+  ["Cash", "0.5–4% / 0.5–2% vol", "3-month T-bill"],
+];
 
 export function ValidationContent() {
   return (
@@ -237,8 +252,8 @@ export function ValidationContent() {
 
       <ProseSection title="Institutional Asset Assumptions">
         <p>
-          Return and volatility inputs are compared against three institutional
-          sources to ensure they fall within published ranges:
+          Vanguard&apos;s 30-year forecasts, {CLASS_FORECAST_SOURCE.date},
+          returns compounded. The five below are inside the published range:
         </p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
@@ -251,36 +266,17 @@ export function ValidationContent() {
               ]}
             />
             <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">US Equities</td>
-                <td className="pr-3">4&ndash;12% / 12&ndash;20% vol</td>
-                <td className="pr-3">11.9% / 19.4% vol</td>
-                <td>Damodaran (1928&ndash;2025), Vanguard VCMM</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Int&apos;l Equities</td>
-                <td className="pr-3">4&ndash;9% / 14&ndash;22% vol</td>
-                <td className="pr-3">8% / 17% vol</td>
-                <td>MSCI EAFE, Morningstar</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">US Bonds</td>
-                <td className="pr-3">2&ndash;6% / 3&ndash;8% vol</td>
-                <td className="pr-3">5% / 5% vol</td>
-                <td>Bloomberg US Agg</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">TIPS</td>
-                <td className="pr-3">1&ndash;4% / 2&ndash;6% vol</td>
-                <td className="pr-3">3.5% / 4% vol</td>
-                <td>Barclays TIPS Index</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Cash</td>
-                <td className="pr-3">0.5&ndash;4% / 0.5&ndash;2% vol</td>
-                <td className="pr-3">3% / 1% vol</td>
-                <td>3-month T-bill</td>
-              </tr>
+              {PUBLISHED_RANGES.map(([name, range, sources]) => (
+                <tr key={name}>
+                  <td className="py-1.5 pr-3">{name}</td>
+                  <td className="pr-3">{range}</td>
+                  <td className="pr-3">
+                    {formatPercent(CLASS_FORECASTS[name].compounded, 1)} /{" "}
+                    {formatPercent(CLASS_FORECASTS[name].volatility, 1)} vol
+                  </td>
+                  <td>{sources}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
