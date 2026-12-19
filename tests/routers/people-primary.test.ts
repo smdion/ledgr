@@ -4,7 +4,7 @@
  * reads the lowest id as its primary person.
  */
 import "./setup-mocks";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedPerson } from "./setup";
@@ -108,6 +108,25 @@ describe("one primary person", () => {
       isPrimaryUser: true,
     });
     expect(await primaries()).toEqual(["Ann"]);
+  });
+
+  it("a delete refuses someone another save made primary just before its transaction", async () => {
+    const begin = t.rawDb.transaction.bind(t.rawDb);
+    const spy = vi.spyOn(t.rawDb, "transaction");
+    spy.mockImplementationOnce((...args) => {
+      t.db
+        .update(sqliteSchema.people)
+        .set({ isPrimaryUser: false })
+        .where(eq(sqliteSchema.people.id, ann))
+        .run();
+      markPrimary(ben);
+      return begin(...args);
+    });
+    await expect(t.caller.people.delete({ id: ben })).rejects.toThrow(
+      "make someone else primary first",
+    );
+    spy.mockRestore();
+    expect(await primaries()).toEqual(["Ben"]);
   });
 
   it("with two stored primaries, saving either one as primary leaves only that one", async () => {

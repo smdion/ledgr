@@ -52,7 +52,7 @@ export const peopleProcedures = {
       .input(personInput)
       .mutation(async ({ ctx, input }) => {
         return ctx.db.transaction(async (tx) => {
-          if (input.isPrimaryUser) await lockPeopleRows(tx);
+          await lockPeopleRows(tx);
           // Resolved BEFORE inserting the new person: existing retirement_profile
           // rows are cloned from these people, never from the new one.
           const existingPeople = await tx
@@ -97,7 +97,7 @@ export const peopleProcedures = {
       .input(updateInputOf(personInput))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db.transaction(async (tx) => {
-          if (data.isPrimaryUser) await lockPeopleRows(tx);
+          if (data.isPrimaryUser !== undefined) await lockPeopleRows(tx);
           const person = await tx
             .update(schema.people)
             .set(data)
@@ -153,15 +153,6 @@ export const peopleProcedures = {
             code: "PRECONDITION_FAILED",
             message: `They own ${owned.map((d) => d.name).join(", ")} on Liabilities — make it joint, reassign or delete it first`,
           });
-        // The household's own retirement settings live on the primary
-        // person's rows: someone else must be primary first.
-        const everyone = await ctx.db.select().from(schema.people);
-        if (everyone.length > 1 && getPrimaryPerson(everyone)?.id === input.id)
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message:
-              "They're the primary person — make someone else primary first",
-          });
         // A real job or recorded Roth basis is history: block with a
         // clear reason rather than the foreign-key error.
         const [realJob] = await ctx.db
@@ -209,6 +200,18 @@ export const peopleProcedures = {
           );
           // Deleting them unlinks their spouse's row too (ON DELETE SET NULL).
           await lockPeopleRows(tx);
+          // The household's own retirement settings live on the primary person's rows: someone
+          // else must be primary first. Read under the lock a save that changes the mark takes.
+          const everyone = await tx.select().from(schema.people);
+          if (
+            everyone.length > 1 &&
+            getPrimaryPerson(everyone)?.id === input.id
+          )
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message:
+                "They're the primary person — make someone else primary first",
+            });
           // Their per-profile retirement rows and changes by year are
           // settings about them, not history: they go with them.
           await tx
