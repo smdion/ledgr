@@ -12,6 +12,7 @@ import { it, expect } from "vitest";
 import { inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as Schema from "@/lib/db/schema";
+import { admin } from "../fixtures/restore-callers";
 import { asPostgresMade } from "./backup-fence-cases";
 
 type Db = NodePgDatabase<typeof Schema>;
@@ -20,8 +21,6 @@ export interface JsonValuesDb {
   db: Db;
   done: () => Promise<void> | void;
 }
-
-const admin = { asAdmin: true, user: "Admin" };
 
 /** Invented settings keys, one per JSON value type. */
 const VALUES: Record<string, unknown> = {

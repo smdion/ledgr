@@ -17,6 +17,7 @@
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import type { SignedInBy } from "@/lib/config/permissions";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -250,8 +251,19 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     body.append("file", new File([JSON.stringify(backup)], "backup.json"));
     return body;
   };
-  const user = (role: "admin" | "viewer", permissions: string[]) => ({
-    user: { id: "u", name: "U", email: "u@test.local", role, permissions },
+  const user = (
+    role: "admin" | "viewer",
+    permissions: string[],
+    signedInBy?: SignedInBy,
+  ) => ({
+    user: {
+      id: "u",
+      name: "U",
+      email: "u@test.local",
+      role,
+      permissions,
+      signedInBy,
+    },
     expires: "2099-12-31T23:59:59.999Z",
   });
 
@@ -279,7 +291,7 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      { asAdmin: false, user: "U" },
+      expect.objectContaining({ asAdmin: false, user: "U" }),
     );
   });
 
@@ -289,8 +301,21 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      { asAdmin: true, user: "U" },
+      expect.objectContaining({ asAdmin: true, user: "U" }),
     );
+  });
+
+  it("an admin can name the Admin group only as their sign-in allows", async () => {
+    const mayName = async (signedInBy?: SignedInBy) => {
+      const { importBackup } = await importAs(user("admin", [], signedInBy));
+      const by = importBackup.mock.calls[0]![2];
+      return by.mayNameAdminGroup("owners");
+    };
+    expect(await mayName("local")).toBe(true);
+    expect(await mayName({ authentikGroups: ["owners"] })).toBe(true);
+    expect(await mayName({ authentikGroups: ["ledgr-admin"] })).toBe(false);
+    expect(await mayName({ authentikGroups: null })).toBe(false);
+    expect(await mayName()).toBe(false);
   });
 
   it("in production ALLOW_DEV_MODE doesn't make a version viewer's import an admin's", async () => {
@@ -302,7 +327,7 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      { asAdmin: false, user: "U" },
+      expect.objectContaining({ asAdmin: false, user: "U" }),
     );
   });
 

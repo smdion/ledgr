@@ -3,12 +3,18 @@
  *  profile rule. */
 import type { Session } from "next-auth";
 import { NextResponse } from "next/server";
+import { adminGroupRisk } from "@/lib/config/permissions";
 import { devBypass } from "@/server/auth-mode";
 import { requestDataSource } from "@/server/data-source";
 import { userHasPermission } from "@/server/data/request-scope";
 
-/** A caller the gate let through: an admin's call takes the whole backup. */
-export type VersionRouteCaller = { asAdmin: boolean; session: Session | null };
+/** A caller the gate let through: an admin's call takes the whole backup, but for group
+ *  names that could lock them out. */
+export type VersionRouteCaller = {
+  asAdmin: boolean;
+  mayNameAdminGroup: (group: string) => boolean;
+  session: Session | null;
+};
 
 /** A 409 while a demo profile is active: the versions routes read and write
  *  the household's own data, not the demo the browser is showing. */
@@ -42,5 +48,10 @@ export async function versionRouteCaller(
   }
   const demoActive = await refuseWhileDemoActive(action);
   if (demoActive) return demoActive;
-  return { asAdmin: allowDev || session?.user.role === "admin", session };
+  return {
+    asAdmin: allowDev || session?.user.role === "admin",
+    mayNameAdminGroup: (group) =>
+      allowDev || adminGroupRisk(session?.user.signedInBy, group) === null,
+    session,
+  };
 }

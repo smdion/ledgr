@@ -17,7 +17,8 @@ import {
   targetRows,
   type TargetRows,
 } from "./connection-links";
-import { isAccessSettingKey } from "@/lib/config/permissions";
+import { isAccessSettingKey, readGroupMapping } from "@/lib/config/permissions";
+import { parsedJson } from "../migrate/converter-rows";
 
 type Row = Record<string, unknown>;
 
@@ -81,14 +82,51 @@ function withBackupColumns(
   });
 }
 
+/** Who restores, and whether naming a group the Admin group leaves them able to sign in
+ *  as an admin (adminGroupRisk). */
+export type RestoreCaller = {
+  asAdmin: boolean;
+  mayNameAdminGroup: (group: string) => boolean;
+  user: string;
+};
+
 /** Who restores; whether the backup is a household-only export (no logins,
  *  access or chat settings, credentials); the dialect its rows' form is (a backup that
  *  names none: this install's, installBackupDialect). */
-export type RestoreScope = {
-  asAdmin: boolean;
+type RestoreScope = Omit<RestoreCaller, "user"> & {
   householdOnly?: boolean;
   sourceDialect: BackupDialect;
 };
+
+/** The tables a restore or import writes, and the backup's Admin group when the Authentik
+ *  group names weren't taken from it (null: they were, or the caller isn't an admin). */
+export type RestoredTables = {
+  tables: Record<string, unknown[]>;
+  refusedAdminGroup: string | null;
+};
+
+/** The backup's Admin group, when it isn't today's and the caller can't name it. Both lists
+ *  are in the backup's form, where a SQLite source holds a name as JSON text. */
+function refusedAdminGroup(
+  today: Row[],
+  backup: Row[],
+  by: RestoreScope,
+): string | null {
+  const named = (value: unknown) => {
+    if (by.sourceDialect !== "sqlite") return value;
+    const parsed = parsedJson(value);
+    // Text that isn't JSON is a name an older import stored unquoted.
+    return parsed === undefined ? value : parsed;
+  };
+  const adminGroupIn = (rows: Row[]) =>
+    readGroupMapping(
+      rows.map((r) => ({ key: String(r.key), value: named(r.value) })),
+    ).adminGroup;
+  const theirs = adminGroupIn(backup);
+  return theirs === adminGroupIn(today) || by.mayNameAdminGroup(theirs)
+    ? null
+    : theirs;
+}
 
 /** A settings row's onboarding flag; jsonb as read: parsed (PostgreSQL) or
  *  JSON text (SQLite). */
@@ -144,15 +182,15 @@ async function todayRows(
   return rowsInSourceForm(database, name, rows, sourceDialect);
 }
 
-/** The backup's tables as a restore or import writes them: whole for an admin's
- *  full backup, else with today's access, chat and credentials; either way today's local
- *  admins when it has none and a finished onboarding (the first-admin gate holds). */
+/** The backup's tables as a restore or import writes them: whole for an admin's full backup
+ *  (but for group names that could lock them out), else with today's access, chat and
+ *  credentials; always today's local admins when it has none, and a finished onboarding. */
 export async function withInstallationRows(
   database: Parameters<typeof queryRaw>[0],
   tables: Record<string, unknown[]>,
   by: RestoreScope,
   lists: ColumnLists = INSTALLATION_COLUMNS, // a test passes its own
-): Promise<Record<string, unknown[]>> {
+): Promise<RestoredTables> {
   const keepAccess = !by.asAdmin || by.householdOnly === true;
   const today = (name: string) => todayRows(database, name, by.sourceDialect);
   const out = { ...tables };
@@ -174,9 +212,14 @@ export async function withInstallationRows(
     );
   }
   const settings = await today("app_settings");
-  const kept = keepAccess
-    ? settings.filter((r) => isAdminSettingKey(r.key))
-    : [];
+  const theirSettings = rowsOf(tables["app_settings"]);
+  const refused = keepAccess
+    ? null
+    : refusedAdminGroup(settings, theirSettings, by);
+  const isKept = (r: Row) =>
+    (keepAccess && isAdminSettingKey(r.key)) ||
+    (refused !== null && isAccessSettingKey(r.key));
+  const kept = settings.filter(isKept);
   // A gate onboarding closes today stays closed for every caller, the CLI
   // included, which settles no gate: it never reopens through a backup.
   const onboarding = await keptOnboardingFlag(
@@ -187,12 +230,10 @@ export async function withInstallationRows(
   );
   if (onboarding) kept.push(onboarding);
   out["app_settings"] = withTodaySettings(
-    rowsOf(tables["app_settings"]).filter(
-      (r) => !(keepAccess && isAdminSettingKey(r.key)),
-    ),
+    theirSettings.filter((r) => !isKept(r)),
     kept,
   );
-  return out;
+  return { tables: out, refusedAdminGroup: refused };
 }
 
 /** An export for someone who isn't an admin: no logins, access or chat settings,

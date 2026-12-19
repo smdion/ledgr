@@ -12,9 +12,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { DEMO_PROFILE_SLUGS } from "@/lib/demo/slugs";
+import { admin } from "../fixtures/restore-callers";
 import type { FenceDb } from "./backup-fence-cases";
 
-const admin = { asAdmin: true, user: "Admin" };
 const FROZEN = path.resolve("tests/fixtures/frozen-backups");
 const SEEDED_ON = new Date("2026-03-07T18:00:00.000Z");
 

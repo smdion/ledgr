@@ -13,14 +13,19 @@ import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import {
   ClosedSetRefusal,
   closedSetColumns,
-  checkImportedValues,
-  checkRestoredValues,
+  checkImportedValues as checkImported,
+  checkRestoredValues as checkRestored,
 } from "@/lib/db/backup/closed-set-columns";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { VERSION_PREVIEW_WITHHELD_TABLES } from "@/lib/db/backup/version-tables";
 import { log } from "@/lib/logger";
 
 vi.mock("@/lib/logger", () => ({ log: vi.fn(), logWarnOnce: vi.fn() }));
+
+const checkImportedValues = (tables: Record<string, unknown[]>) =>
+  checkImported({ tables, refusedAdminGroup: null });
+const checkRestoredValues = (tables: Record<string, unknown[]>) =>
+  checkRestored({ tables, refusedAdminGroup: null });
 
 type Schema = typeof pgSchema;
 type TableExport = {

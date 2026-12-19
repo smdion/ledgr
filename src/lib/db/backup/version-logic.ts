@@ -28,6 +28,7 @@ import {
   tablesTakenCount,
 } from "./version-tables";
 import { householdOnlyTables, withInstallationRows } from "./installation-rows";
+import type { RestoreCaller } from "./installation-rows";
 import { checkImportedValues, checkRestoredValues } from "./closed-set-columns";
 import { log } from "@/lib/logger";
 import { transformFromSource, withSourceDialect } from "./restore-source";
@@ -153,19 +154,18 @@ async function cleanupAutoVersions(database: NodePgDatabase<typeof schema>) {
   }
 }
 
+/** Writes a stored version's tables over today's; `by` decides what of today's access stays. */
 export async function restoreVersion(
   database: NodePgDatabase<typeof schema>,
   versionId: number,
-  by: { asAdmin: boolean; user: string },
+  by: RestoreCaller,
 ) {
   const [version] = await database
     .select()
     .from(schema.stateVersions)
     .where(eq(schema.stateVersions.id, versionId));
 
-  if (!version) {
-    throw new Error(`Version ${versionId} not found`);
-  }
+  if (!version) throw new Error(`Version ${versionId} not found`);
 
   const tableDatas = await database
     .select()
@@ -268,7 +268,7 @@ export async function exportBackup(
 export async function importBackup(
   database: NodePgDatabase<typeof schema>,
   sent: BackupData,
-  by: { asAdmin: boolean; user: string },
+  by: RestoreCaller,
 ) {
   const backup = withSourceDialect(sent);
   const { tables: transformedTables, transformed } = transformFromSource(
@@ -289,7 +289,7 @@ export async function importBackup(
   const prepare = async (tx: RawDb) => {
     const { tables, ...checked } = checkImportedValues(
       await withInstallationRows(tx, transformedTables, {
-        asAdmin: by.asAdmin,
+        ...by,
         householdOnly: backup.householdOnly === true,
         sourceDialect: backup.sourceDialect,
       }),

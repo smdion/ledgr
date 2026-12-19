@@ -6,6 +6,7 @@
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { createTestCaller } from "../routers/setup-app";
+import { notAdmin } from "../fixtures/restore-callers";
 import { backupFenceCases } from "./backup-fence-cases";
 import { versionRestoreSettingsCases } from "./version-restore-settings-cases";
 import { versionRestoreConverterCases } from "./version-restore-converter-cases";
@@ -65,7 +66,7 @@ describe("an installation table with no column lists", () => {
         withInstallationRows(
           rawDb,
           backup.tables,
-          { asAdmin: false, sourceDialect: backup.sourceDialect! },
+          { ...notAdmin, sourceDialect: backup.sourceDialect! },
           {},
         ),
       ).rejects.toThrow("api_connections: no installation columns listed");

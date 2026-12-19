@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql, desc, inArray } from "drizzle-orm";
+import { adminGroupRisk } from "@/lib/config/permissions";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
 import {
   createTRPCRouter,
@@ -151,6 +152,8 @@ export const versionRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const restored = await restoreVersion(ctx.db, input.id, {
         asAdmin: ctx.session.user.role === "admin",
+        mayNameAdminGroup: (group) =>
+          adminGroupRisk(ctx.session.user.signedInBy, group) === null,
         user: getSessionUserLabel(ctx.session),
       }).catch((err: unknown) => {
         if (!(err instanceof BackupRefusal)) throw err;

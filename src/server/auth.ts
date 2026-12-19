@@ -7,7 +7,11 @@ import { authConfig, capSessionAge } from "./auth.config";
 import { isDevelopmentBuild } from "./auth-mode";
 import { log } from "@/lib/logger";
 import { authorizeLocalAdmin } from "./local-admin-login";
-import { readGroupMapping, type Permission } from "@/lib/config/permissions";
+import {
+  readGroupMapping,
+  type Permission,
+  type SignedInBy,
+} from "@/lib/config/permissions";
 
 /*
  * NextAuth v5 is a beta (pinned exact in package.json; its API is not stable).
@@ -50,9 +54,8 @@ declare module "next-auth" {
       email: string;
       role: "admin" | "viewer";
       permissions: Permission[];
-      /** How they signed in. An Authentik admin's groups are as sent at sign-in; null
-       *  when the token holds none. Absent: not known, so nothing is allowed by it. */
-      signedInBy?: "local" | { authentikGroups: string[] | null };
+      /** How they signed in. Absent: not known, so nothing is allowed by it. */
+      signedInBy?: SignedInBy;
     };
   }
 }

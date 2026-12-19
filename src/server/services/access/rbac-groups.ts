@@ -8,6 +8,7 @@ import type { Session } from "next-auth";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import {
+  adminGroupRisk,
   DEFAULT_ADMIN_GROUP,
   DEFAULT_PERMISSION_GROUPS,
   permissionGroupKey,
@@ -21,16 +22,15 @@ import { upsertSetting } from "@/server/data/settings";
 const refused = (message: string) =>
   new TRPCError({ code: "BAD_REQUEST", message });
 
-/** A local admin signs in without groups, so can correct any name. Anyone else shows
- *  from their own sign-in that the group exists and lets them in. */
+/** A local admin can correct any name. Anyone else shows from their own sign-in that the
+ *  group exists and lets them in. */
 function requireSaverInGroup(user: Session["user"], group: string): void {
-  if (user.signedInBy === "local") return;
-  const groups = user.signedInBy?.authentikGroups;
-  if (!groups)
+  const risk = adminGroupRisk(user.signedInBy, group);
+  if (risk === "groups_unknown")
     throw refused(
       "Ledgr doesn't have your Authentik groups, so it can't check the Admin group. Sign out and in again. If this message stays, you are in too many groups to check: save as a local admin.",
     );
-  if (!groups.includes(group))
+  if (risk === "not_in_group")
     throw refused(
       `You weren't in the Authentik group "${group}" when you signed in, so saving it as the Admin group could lock you out. Add yourself to it in Authentik, sign out and in again, then save.`,
     );

@@ -125,6 +125,7 @@ export async function POST(request: Request) {
         backup,
         {
           asAdmin: caller.asAdmin,
+          mayNameAdminGroup: caller.mayNameAdminGroup,
           user: caller.session ? getSessionUserLabel(caller.session) : "dev",
         },
       );

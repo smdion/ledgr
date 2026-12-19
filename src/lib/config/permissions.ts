@@ -49,6 +49,22 @@ export const DEFAULT_PERMISSION_GROUPS: Record<Permission, string> = {
   sync: "ledgr-sync",
 };
 
+/** How a session signed in. An Authentik admin's groups are as sent at sign-in; null when the
+ *  token holds none. */
+export type SignedInBy = "local" | { authentikGroups: string[] | null };
+
+/** Why naming `group` the Admin group could lock out whoever signed in this way; null when it
+ *  can't. A local admin signs in without groups; `undefined` is not known, so allows nothing. */
+export function adminGroupRisk(
+  signedInBy: SignedInBy | undefined,
+  group: string,
+): "groups_unknown" | "not_in_group" | null {
+  if (signedInBy === "local") return null;
+  const groups = signedInBy?.authentikGroups;
+  if (!groups) return "groups_unknown";
+  return groups.includes(group) ? null : "not_in_group";
+}
+
 /** The group mapping the settings rows hold: each stored name, else its default. */
 export function readGroupMapping(
   rows: readonly { key: string; value: unknown }[],

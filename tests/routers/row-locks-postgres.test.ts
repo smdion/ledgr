@@ -25,6 +25,7 @@ import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
+import { notAdmin } from "../fixtures/restore-callers";
 import { runMigrator } from "./fresh-install-cases";
 
 const adminSession: Session = {
@@ -353,7 +354,6 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
         createdBy: "test",
       });
       const backup = await exportBackup(db, { asAdmin: false });
-      const notAdmin = { asAdmin: false, user: "Viewer" };
 
       await admin.query("BEGIN");
       await admin.query(

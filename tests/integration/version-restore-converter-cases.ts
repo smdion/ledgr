@@ -9,6 +9,7 @@
  */
 import { it, expect } from "vitest";
 import { eq } from "drizzle-orm";
+import { admin } from "../fixtures/restore-callers";
 import type { FenceDb } from "./backup-fence-cases";
 import { pgJournal } from "../helpers/release-journals";
 
@@ -53,7 +54,7 @@ export function versionRestoreConverterCases(fresh: () => Promise<FenceDb>) {
         .set({ schemaVersion: before })
         .where(eq(schema.stateVersions.id, version.id));
 
-      await restoreVersion(db, version.id, { asAdmin: true, user: "Admin" });
+      await restoreVersion(db, version.id, admin);
       const [row] = await db.select().from(schema.projectionOverrides);
       expect(row!.overrides).toHaveLength(1);
       expect(row!.overrides[0]).toHaveProperty("targetPerformanceAccountId");
