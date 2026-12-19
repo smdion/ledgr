@@ -18,7 +18,10 @@ import { seedStandardDataset, seedPerson } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import { SIMULATION_PRESET_TABLES } from "@/lib/db/migrate/reference-reconcile-core";
+import {
+  SEEDED_PRESET_TABLES,
+  SIMULATION_PRESET_TABLES,
+} from "@/lib/db/migrate/reference-reconcile-core";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import {
   createVersion,
@@ -62,22 +65,34 @@ async function seedHousehold(db: TestCtx["db"]) {
     .set({ spousePersonId: first })
     .where(eq(sqliteSchema.people.id, second))
     .run();
-  // A Retirement profile with its settings row: export and import agree on
-  // every column the schema names.
+  // A Retirement profile with its settings row and per-person row, as the
+  // writers store them (the FI rate copied from its first settings row):
+  // export and import agree on every column the schema names.
   const retirementProfile = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Fixture Retirement" })
+    .values({ name: "Fixture Retirement", fiRate: "0.04" })
     .returning()
     .get().id;
   db.insert(sqliteSchema.retirementSettings)
     .values({
       profileId: retirementProfile,
       personId: first,
-      retirementAge: 62,
-      endAge: 95,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
+      rothBracketOverlay: true,
     })
+    .run();
+  db.insert(sqliteSchema.retirementProfilePeople)
+    .values({
+      profileId: retirementProfile,
+      personId: first,
+      retirementAge: 62,
+      endAge: 95,
+    })
+    .run();
+  // A typed growth rate: an empty table is filled with the shipped rates on import.
+  db.insert(sqliteSchema.returnRateTable)
+    .values({ age: 30, rateOfReturn: "0.070000" })
     .run();
   // A structured JSON setting exercises jsonb encoding on the way through.
   db.insert(sqliteSchema.appSettings)
@@ -233,8 +248,9 @@ describe("Backup Round-Trip (real version-logic)", () => {
     await importBackup(b.rawDb, backup, asAdmin);
     const after = await snapshotTables(b.rawDb);
     const shipped = readSimulationPresetsFile();
-    for (const t of SIMULATION_PRESET_TABLES)
+    for (const t of SEEDED_PRESET_TABLES)
       expect(after[t], t).toHaveLength(shipped[t].length);
+    expect(after["mc_preset_glide_paths"]).toEqual([]);
   });
 
   it("import replaces existing data rather than merging into it", async () => {
@@ -287,17 +303,20 @@ describe("Backup Round-Trip (real version-logic)", () => {
   it("a v0.11.1 backup lists no budget changes as lost: its restore rebuilds them from the per-person rows", async () => {
     // The backup: budget changes still stored per person, no changes table.
     const [person] = a.db.select().from(sqliteSchema.people).all();
-    a.db
-      .insert(sqliteSchema.retirementBudgetOverrides)
-      .values({
-        personId: person!.id,
-        projectionYear: 2040,
-        overrideMonthlyBudget: "4000",
-      })
-      .run();
     const backup = await exportBackup(a.rawDb, { asAdmin: true });
     backup.schemaVersion = "0024_v0111_spouse_link";
     delete backup.tables.retirement_budget_changes;
+    backup.tables.retirement_budget_overrides = [
+      {
+        id: 1,
+        person_id: person!.id,
+        projection_year: 2040,
+        override_monthly_budget: "4000.00",
+        notes: null,
+        created_by: null,
+        updated_by: null,
+      },
+    ];
     // Today's data holds a budget change on a Retirement Profile.
     await seedHousehold(b.db);
     const [profile] = b.db.select().from(sqliteSchema.retirementProfiles).all();
@@ -323,6 +342,13 @@ describe("Backup Round-Trip (real version-logic)", () => {
     const [change] = changes;
     expect(change!.projectionYear).toBe(2040);
     expect(Number(change!.overrideMonthlyBudget)).toBe(4000);
+    // Tag 0038: the marker the copy writes goes with the per-person table.
+    const keys = b.db
+      .select()
+      .from(sqliteSchema.appSettings)
+      .all()
+      .map((s) => s.key);
+    expect(keys).not.toContain("retirement_budget_changes_copied");
   });
 });
 

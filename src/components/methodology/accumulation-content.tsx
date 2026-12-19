@@ -37,7 +37,7 @@ export function AccumulationMethodologyContent() {
           </li>
           <li>
             <strong>IRS limit growth</strong> — each account&apos;s IRS
-            contribution limit is inflation-adjusted annually. Catch-up
+            contribution limit grows by the IRS limit growth rate. Catch-up
             contributions apply at age 50+, with SECURE 2.0 super catch-up for
             ages 60-63.
           </li>
@@ -48,9 +48,8 @@ export function AccumulationMethodologyContent() {
             spills to brokerage.
           </li>
           <li>
-            <strong>Employer match</strong> — applied per account, grows with
-            salary, and is subject to IRS limits. Always goes to the traditional
-            (pre-tax) side.
+            <strong>Employer match</strong> — applied per account and grows with
+            salary. Always goes to the traditional (pre-tax) side.
           </li>
           <li>
             <strong>Balance growth</strong> — all account balances grow by the
@@ -78,8 +77,8 @@ export function AccumulationMethodologyContent() {
             <strong>Specs (production default)</strong> — uses per-account
             contribution specs loaded from your database. Each spec defines a
             flat annual amount or a percentage of salary, with its own Roth
-            fraction. The engine routes each spec independently and
-            redistributes employer match overflow when limits are hit.
+            fraction. The engine routes each spec independently and sends what
+            is over a limit to brokerage.
           </li>
         </ul>
 
@@ -90,7 +89,7 @@ export function AccumulationMethodologyContent() {
           For accounts that support both Roth and Traditional contributions
           (401k, 403b, IRA), you configure a <strong>Roth fraction</strong> —
           the percentage of employee contributions that go to the Roth side. For
-          example, a 0.7 Roth fraction on your 401k means 70% of your 401k
+          example, a 0.7 Roth fraction on a 401k means 70% of that 401k&apos;s
           contributions are Roth and 30% are Traditional. HSA contributions are
           always pre-tax, and brokerage contributions are always after-tax.
         </p>
@@ -196,7 +195,7 @@ export function AccumulationMethodologyContent() {
           <code className="text-label bg-surface-elevated rounded px-1">
             contributionRate
           </code>{" "}
-          in 2030 does not affect your{" "}
+          in 2030 does not affect the{" "}
           <code className="text-label bg-surface-elevated rounded px-1">
             taxSplits
           </code>{" "}
@@ -289,8 +288,8 @@ export function AccumulationMethodologyContent() {
         </h4>
         <p>
           The first projection year is pro-rated based on the current month. If
-          your projection starts in March, year 0 contributions are multiplied
-          by 10/12 (remaining months). If you have real payroll data, the engine
+          the projection starts in March, year 0 contributions are multiplied by
+          10/12 (remaining months). If you have real payroll data, the engine
           uses your actual year-to-date contributions instead of projecting.
         </p>
 
@@ -312,9 +311,9 @@ export function AccumulationMethodologyContent() {
           The engine derives a retirement contribution rate from your current
           contributions to retirement accounts divided by total compensation —
           savings into Portfolio accounts don&apos;t count and are never scaled.
-          For example, if you contribute $81k to retirement accounts on a $280k
-          salary, your rate is ~29%. This becomes a ceiling: each projected
-          year, retirement contributions cannot exceed{" "}
+          For example, a household that contributes $81k to retirement accounts
+          on a $280k salary has a rate of ~29%. This becomes a ceiling: each
+          projected year, retirement contributions cannot exceed{" "}
           <code className="text-label bg-surface-elevated rounded px-1">
             salary × contributionRate
           </code>
@@ -335,10 +334,10 @@ export function AccumulationMethodologyContent() {
           to the next account in waterfall mode, or redistributes proportionally
           in percentage mode. Brokerage is always the final unlimited overflow
           target — any contribution that can&apos;t fit elsewhere lands here.
-          Overflow is retirement money, so it goes to a Retirement brokerage (a
-          Portfolio brokerage only when you have none). Portfolio savings — the
-          Brokerage page&apos;s contributions, yearly increase and lump sums —
-          stay in Portfolio accounts.
+          Overflow stays in its parent category: Retirement overflow goes to a
+          Retirement brokerage (a projected $0 one if there is none). Portfolio
+          savings — the Brokerage page&apos;s contributions, yearly increase and
+          lump sums — stay in Portfolio accounts.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -347,7 +346,7 @@ export function AccumulationMethodologyContent() {
         <p>
           Tax-type caps limit total Roth or Traditional contributions across all
           accounts in a year. For example, setting a Roth cap of $15,000 means
-          your combined Roth contributions across 401k + IRA can&apos;t exceed
+          the combined Roth contributions across 401k + IRA can&apos;t exceed
           $15,000 — any excess converts to Traditional within the same account.
           These caps are checked during routing and can be changed for any year.
         </p>
@@ -358,10 +357,10 @@ export function AccumulationMethodologyContent() {
         <p>
           Employer matches are computed per account category, grow
           proportionally with salary, and always go to the Traditional (pre-tax)
-          side. Matches are subject to IRS limits — if employee contributions
-          plus employer match exceed the total limit, the match is reduced.
-          Match amounts are tracked separately from employee contributions for
-          accurate reporting.
+          side. Only an HSA&apos;s match counts toward its IRS limit, which
+          leaves less room for yours. A match is never reduced. Match amounts
+          are tracked separately from employee contributions for accurate
+          reporting.
         </p>
       </ProseSection>
     </div>

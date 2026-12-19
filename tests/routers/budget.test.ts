@@ -1,7 +1,7 @@
 /**
  * Budget router integration tests.
  *
- * Covers: listProfiles, createProfile, renameProfile, deleteProfile,
+ * Covers: computeProfileTotals, createProfile, renameProfile, deleteProfile,
  * setActiveProfile, createItem, deleteItem, updateItemAmount,
  * updateItemEssential, moveItem, addColumn, removeColumn, renameColumn,
  * updateColumnMonths, linkToApi, unlinkFromApi, setSyncDirection,
@@ -93,18 +93,18 @@ describe("budget router", () => {
   afterAll(() => cleanup());
 
   // =========================================================================
-  // listProfiles
+  // computeProfileTotals
   // =========================================================================
 
-  describe("listProfiles", () => {
+  describe("computeProfileTotals", () => {
     it("returns all seeded profiles", async () => {
-      const result = await caller.budget.listProfiles();
+      const result = await caller.budget.computeProfileTotals();
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBeGreaterThanOrEqual(1);
     });
 
     it("includes the seeded Main Budget profile", async () => {
-      const result = await caller.budget.listProfiles();
+      const result = await caller.budget.computeProfileTotals();
       const main = result.find((p) => p.id === profileId);
       expect(main).toBeDefined();
       expect(main!.name).toBe("Main Budget");
@@ -112,7 +112,7 @@ describe("budget router", () => {
     });
 
     it("includes columnLabels and columnCount", async () => {
-      const result = await caller.budget.listProfiles();
+      const result = await caller.budget.computeProfileTotals();
       const main = result.find((p) => p.id === profileId)!;
       expect(Array.isArray(main.columnLabels)).toBe(true);
       expect(main.columnCount).toBe(1);
@@ -122,15 +122,30 @@ describe("budget router", () => {
       // seeded items: Rent 2000 + Groceries 600 + Dining 200 = 2800/month,
       // plus seedStandardDataset's default goal at $500/mo savings — annualTotal
       // is spending + savings, not budget items alone.
-      const result = await caller.budget.listProfiles();
+      const result = await caller.budget.computeProfileTotals();
       const main = result.find((p) => p.id === profileId)!;
       expect(main.annualTotal).toBe((2800 + 500) * 12);
+    });
+
+    it("listProfileChoices lists the same profiles, without the totals", async () => {
+      const full = await caller.budget.computeProfileTotals();
+      const choices = await caller.budget.listProfileChoices();
+      expect(choices).toEqual(
+        full.map((p) => ({
+          id: p.id,
+          name: p.name,
+          isActive: p.isActive,
+          columnLabels: p.columnLabels,
+          columnMonths: p.columnMonths,
+          ...(p.alsoMarkedActive ? { alsoMarkedActive: true } : {}),
+        })),
+      );
     });
 
     it("returns empty array when no profiles exist in a fresh environment", async () => {
       const fresh = await createTestCaller();
       try {
-        const result = await fresh.caller.budget.listProfiles();
+        const result = await fresh.caller.budget.computeProfileTotals();
         expect(result).toHaveLength(0);
       } finally {
         fresh.cleanup();
@@ -143,6 +158,17 @@ describe("budget router", () => {
   // =========================================================================
 
   describe("createProfile", () => {
+    it("makes an install's first profile active, and only the first", async () => {
+      const fresh = await createTestCaller();
+      try {
+        const first = await fresh.caller.budget.createProfile({ name: "Main" });
+        const next = await fresh.caller.budget.createProfile({ name: "Spare" });
+        expect([first!.isActive, next!.isActive]).toEqual([true, false]);
+      } finally {
+        fresh.cleanup();
+      }
+    });
+
     it("creates a new profile with default single column", async () => {
       const result = await caller.budget.createProfile({ name: "New Plan" });
       expect(result).toBeDefined();
@@ -154,7 +180,7 @@ describe("budget router", () => {
       const result = await caller.budget.createProfile({
         name: "Template Test",
       });
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const created = profiles.find((p) => p.id === result!.id);
       expect(created).toBeDefined();
       expect(created!.columnCount).toBe(1);
@@ -206,7 +232,7 @@ describe("budget router", () => {
       });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const found = profiles.find((p) => p.id === created!.id);
       expect(found!.name).toBe("Renamed Profile");
     });
@@ -217,7 +243,7 @@ describe("budget router", () => {
         id: created!.id,
         name: "  Trimmed  ",
       });
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const found = profiles.find((p) => p.id === created!.id);
       expect(found!.name).toBe("Trimmed");
     });
@@ -249,11 +275,11 @@ describe("budget router", () => {
 
     it("deletes an inactive profile successfully", async () => {
       const created = await caller.budget.createProfile({ name: "To Delete" });
-      // createProfile always returns isActive: false
+      // A profile created while another exists is inactive.
       const result = await caller.budget.deleteProfile({ id: created!.id });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles.find((p) => p.id === created!.id)).toBeUndefined();
     });
 
@@ -322,7 +348,7 @@ describe("budget router", () => {
 
       await caller.budget.deleteProfile({ id: newProfileId });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles.find((p) => p.id === newProfileId)).toBeUndefined();
     });
   });
@@ -340,7 +366,7 @@ describe("budget router", () => {
 
       await caller.budget.setActiveProfile({ id: secondaryId });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles.find((p) => p.id === secondaryId)!.isActive).toBe(true);
       expect(profiles.find((p) => p.id === profileId)!.isActive).toBe(false);
 
@@ -350,7 +376,7 @@ describe("budget router", () => {
 
     it("re-activating the already-active profile keeps it active", async () => {
       await caller.budget.setActiveProfile({ id: profileId });
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles.find((p) => p.id === profileId)!.isActive).toBe(true);
     });
 
@@ -358,12 +384,12 @@ describe("budget router", () => {
       await expect(
         caller.budget.setActiveProfile({ id: 999_999 }),
       ).rejects.toThrow(/no longer exists/);
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles.find((p) => p.id === profileId)!.isActive).toBe(true);
     });
 
     it("only one profile is active at a time", async () => {
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const activeProfiles = profiles.filter((p) => p.isActive);
       expect(activeProfiles).toHaveLength(1);
     });
@@ -887,7 +913,7 @@ describe("budget router", () => {
         }),
       ).rejects.toThrow("saved amounts aren't a list");
       // Readers take amounts that aren't a list as missing ($0, named).
-      const listed = await caller.budget.listProfiles();
+      const listed = await caller.budget.computeProfileTotals();
       expect(listed.some((p) => p.id === textProfileId)).toBe(true);
       const summary = await caller.budget.computeActiveSummary({
         profileId: textProfileId,
@@ -916,7 +942,9 @@ describe("budget router", () => {
       // The copy goes, items and all: no profile is left for later tests.
       await caller.budget.deleteProfile({ id: copy.id });
       expect(
-        (await caller.budget.listProfiles()).some((p) => p.id === copy.id),
+        (await caller.budget.computeProfileTotals()).some(
+          (p) => p.id === copy.id,
+        ),
       ).toBe(false);
       await caller.budget.deleteItem({ id: notAList });
     });
@@ -1052,7 +1080,7 @@ describe("budget router", () => {
       const result = await caller.budget.addColumn({ label: "High Spend" });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect(main.columnCount).toBe(2);
       expect(main.columnLabels).toContain("High Spend");
@@ -1087,7 +1115,7 @@ describe("budget router", () => {
       });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect((main.columnLabels as string[])[0]).toBe("Base");
     });
@@ -1099,7 +1127,7 @@ describe("budget router", () => {
       });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect((main.columnLabels as string[])[1]).toBe("Premium");
     });
@@ -1130,7 +1158,7 @@ describe("budget router", () => {
       });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect(main.columnMonths).toEqual([6, 6]);
     });
@@ -1140,7 +1168,7 @@ describe("budget router", () => {
       // col1: all items are 0 * 6 months
       // plus seedStandardDataset's default goal at $500/mo savings * 12
       // (savings funding doesn't vary by mode, so it's not weighted by column).
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect(main.annualTotal).toBe(2800 * 6 + 0 * 6 + 500 * 12);
     });
@@ -1158,7 +1186,7 @@ describe("budget router", () => {
       expect(result).toEqual({ ok: true });
 
       // After clearing, annualTotal should revert to col0 * 12
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect(main.columnMonths).toBeNull();
     });
@@ -1186,7 +1214,7 @@ describe("budget router", () => {
       const result = await caller.budget.removeColumn({ colIndex: 1 });
       expect(result).toEqual({ ok: true });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.id === profileId)!;
       expect(main.columnCount).toBe(1);
       expect((main.columnLabels as string[])[0]).toBe("Base");
@@ -1510,7 +1538,7 @@ describe("budget router", () => {
         const jobId2 = seedJob(fresh.db, personId);
         // Give the profile a second column so selectedColumn 0 vs 1 is a
         // real distinction, not a no-op clamp.
-        const prof = await fresh.caller.budget.listProfiles();
+        const prof = await fresh.caller.budget.computeProfileTotals();
         const activeProf = prof.find((p) => p.isActive)!;
         await fresh.caller.budget.addColumn({
           profileId: activeProf.id,
@@ -1797,6 +1825,39 @@ describe("budget router", () => {
       const linked = before.rawItems!.find((i) => i.id === itemId)!;
       expect(linked.contribAmount).toBe(0);
       expect(linked.contribStatus?.[0]).toBe("no_pay_period");
+    });
+
+    it("a percent account with no job's Salary Profile pay reads $0, flagged, never $0 as if set", async () => {
+      // No job at all.
+      const jobless = await seedLinkedItem({
+        contributionMethod: "percent_of_salary",
+        contributionValue: "6",
+      });
+      // A job with no entry in the Salary Profile.
+      const personId = await seedPerson(db, "Linked No Entry Percent");
+      const jobId = db
+        .insert(sqliteSchema.jobs)
+        .values({
+          personId,
+          employerName: "NoEntryCo",
+          startDate: "2020-01-01",
+        })
+        .returning({ id: sqliteSchema.jobs.id })
+        .get().id;
+      const noEntry = await seedLinkedItem({
+        contributionMethod: "percent_of_salary",
+        contributionValue: "6",
+        personId,
+        jobId,
+      });
+      for (const { itemId, contribProfileId } of [jobless, noEntry]) {
+        const result = await caller.budget.computeActiveSummary({
+          selection: { contribution: contribProfileId },
+        });
+        const linked = result.rawItems!.find((i) => i.id === itemId)!;
+        expect(linked.contribAmount).toBe(0);
+        expect(linked.contribStatus?.[0]).toBe("no_pay_period");
+      }
     });
 
     it("a percent account of a person with a job but none of its own reads the person's job pay, as on the Contributions page", async () => {
@@ -2195,10 +2256,10 @@ describe("budget router — auth", () => {
     }
   });
 
-  it("viewer (any role) can call listProfiles (read-only procedure)", async () => {
+  it("viewer (any role) can call computeProfileTotals (read-only procedure)", async () => {
     const { caller, cleanup } = await createTestCaller(viewerSession);
     try {
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(Array.isArray(profiles)).toBe(true);
     } finally {
       cleanup();

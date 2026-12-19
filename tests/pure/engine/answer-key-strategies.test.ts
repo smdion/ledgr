@@ -1,6 +1,6 @@
 /**
  * Answer key, strategies: the nine spending strategies
- * (`.scratch/docs/drafts/answer-key.md` § Strategies; rulings in
+ * (the private answer key, § Strategies; rulings in
  * `reviews/2026-11-01/rebuild/strategies-verdicts.md`, rules and worked
  * cases in `reviews/2026-11-01/specs/strategies.md` §§ 3–11 and § 15).
  * Ids are the spec's own, prefixed `strategies/`; the bracketed part is
@@ -77,7 +77,7 @@
  * C54-C56 (Horan and CMR routing references).
  */
 import { describe, expect, it } from "vitest";
-import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   applySpendingStrategy,
   initialCrossYearState,
@@ -116,6 +116,8 @@ function input(
     effectiveInflation: 0,
     cpiInflation: 0,
     hasBudgetOverride: false,
+    expenseEndingFactor: 1,
+    rmdOwners: () => [],
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     age: 70,
@@ -133,7 +135,7 @@ const amount = (
 ) => applySpendingStrategy(strategy, params, i).projectedExpenses;
 
 /** Strategies whose amount the orchestrator raises by inflation each year
- *  before the strategy sees it (`usesPostRetirementRaise`). */
+ *  before the strategy sees it (`laterYears: "raise"`). */
 const RAISED = new Set<WithdrawalStrategyType>([
   "fixed",
   "forgo_inflation_after_loss",
@@ -291,11 +293,6 @@ function withdrawn(y: EngineYearProjection): number {
   if (y.phase !== "decumulation") throw new Error(`${y.year} isn't retired`);
   return y.totalWithdrawal;
 }
-
-// The v0.11 items each expected failure waits on (todo/v0.11.x.md
-// § Strategies, § Engine).
-const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
-const DECLINE_CARRY = `v0.11 Strategies "RMD Spending starts at a hard-coded 72" (Spending Decline: carry last year's amount)`;
 
 // ---------------------------------------------------------------------------
 // Fixed real (spec § 3; B94)
@@ -680,15 +677,13 @@ describe("answer key: Spending Decline", () => {
   // N2: the real engine, Single born 1960, retired 2026 at 66, Retirement
   // budget 80,000, π 3%, 5% returns, d 2%; a quarter of the budget ends in
   // 2028 (a loan paid off: `expenseEndings`). The strategy is
-  // `incomeSource: "budget"` and endings work "on a reactive strategy's
+  // `yearOne: "budget"` and endings work "on a reactive strategy's
   // carried amount" (`expense-endings.ts`): 2027 80,000 × 1.0094 =
   // 80,752; 2028 80,752 × 0.75 × 1.0094 = 61,133.30 (= 80,000 × 1.0094² ×
-  // 0.75). Today the ending changes nothing: 80,000 × 1.0094² = 81,511.07
-  // (`spending-decline.ts:44-49` rebuilds from the first amount).
-  xfail({
-    id: "strategies/N2 [WDR-12]",
-    todo: DECLINE_CARRY,
-    run: () =>
+  // 0.75). Before v0.11.3 the ending changed nothing: 80,000 × 1.0094² =
+  // 81,511.07 (Spending Decline rebuilt from the first amount).
+  it("strategies/N2 [WDR-12] a loan ending carries into the decline: 80,752; 61,133.30", () => {
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -710,9 +705,38 @@ describe("answer key: Spending Decline", () => {
         ),
         { y2027: 2027, y2028: 2028 },
       ),
-    expected: { y2027: 80_752, y2028: 61_133.3 },
-    today: { y2027: 80_752, y2028: 81_511.07 },
-    tolerance: ENGINE,
+      { y2027: 80_752, y2028: 61_133.3 },
+      ENGINE,
+    );
+  });
+
+  // As N2 with no ending, 2028 set to 50,000 a month in today's dollars:
+  // the typed year spends 600,000 × 1.03² = 636,540, and the decline goes
+  // on from it: 2029 636,540 × 1.0094 = 642,523.48; 2030 × 1.0094 =
+  // 648,563.20. Before v0.11.3 the typed year was ignored: 2028 spent
+  // 80,000 × 1.0094² = 81,511.07.
+  it("strategies/SD-TYPED [WDR-12] a typed year restarts the decline: 636,540; 642,523.48", () => {
+    cents(
+      pick(
+        engineAmounts(
+          retiree({
+            birthYear: 1960,
+            startYear: 2026,
+            endYear: 2030,
+            accounts: [roth(5_000_000)],
+            spend: 80_000,
+            inflation: 0.03,
+            returns: { 0: 0.05 },
+            strategy: "spending_decline",
+            params: { annualDeclineRate: 0.02 },
+            overrides: { budgetOverrides: [{ year: 2028, value: 50_000 }] },
+          }),
+        ),
+        { y2027: 2027, y2028: 2028, y2029: 2029, y2030: 2030 },
+      ),
+      { y2027: 80_752, y2028: 636_540, y2029: 642_523.48, y2030: 648_563.2 },
+      ENGINE,
+    );
   });
 });
 
@@ -738,7 +762,8 @@ function rmdSpend(o: {
       effectiveInflation: o.raise ?? o.cpi ?? 0,
       cpiInflation: o.cpi ?? 0,
       age: o.age,
-      primaryPersonAge: o.age,
+      // One owner, RMD age 73 (C30's).
+      rmdOwners: () => [{ balance: o.B, age: o.age, startAge: 73 }],
       state: { decumulationYearCount: 1 },
     }),
   );
@@ -795,19 +820,15 @@ describe("answer key: RMD Spending", () => {
     );
   });
 
-  // C30b and RMD-1960 through the engine: the fix reads the cohort's
-  // start age (`ctx.rmdStartAge`, from the birth year), which the
-  // strategy function isn't given. Single, Roth 2,000,000, retired at 70
-  // on 70,000, π 3%, 5% returns.
-  xfail({
-    id: "strategies/C30b [WDR-11]",
-    todo: RMD_AGE,
+  // C30b and RMD-1960 through the engine: the divisor starts at the
+  // owner's cohort RMD age, from their birth year. Single, Roth
+  // 2,000,000, retired at 70 on 70,000, π 3%, 5% returns.
+  it("strategies/C30b [WDR-11] born 1956, 72 is before the RMD age: 74,263", () => {
     // Born 1956: RMD age 73 (SECURE 2.0 § 107). 2026 (70) 70,000 →
     // 2,026,500; 2027 (71) 72,100 → 2,052,120; 2028 (72) is before the
     // RMD age: 72,100 × 1.03 = 74,263.00 (RULES 615 "before the RMD age";
-    // spec RMD-5). Today the divisor starts at 72: 2,052,120 ÷ 27.4 =
-    // 74,894.89 (verdict G4).
-    run: () =>
+    // spec RMD-5), not 2,052,120 ÷ 27.4 = 74,894.89 (verdict G4).
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -823,21 +844,19 @@ describe("answer key: RMD Spending", () => {
         ),
         { a71: 2027, a72: 2028 },
       ),
-    expected: { a71: 72_100, a72: 74_263 },
-    today: { a71: 72_100, a72: 74_894.89 },
-    tolerance: ENGINE,
+      { a71: 72_100, a72: 74_263 },
+      ENGINE,
+    );
   });
 
-  xfail({
-    id: "strategies/RMD-1960 [WDR-11]",
-    todo: RMD_AGE,
+  it("strategies/RMD-1960 [WDR-11] born 1960, the divisor starts at 75: 86,282.95", () => {
     // Born 1960: RMD age 75 (401(a)(9)(C)(v)(II)). As C30b from 2030:
     // Fixed real through 74 — 70,000; 72,100; 74,263; 76,490.89;
     // 78,785.62 — and the divisor from 75: balance 2,122,560.60 (each
-    // year (B − w) × 1.05 from 2,000,000) ÷ 24.6 = 86,282.95. Today it
-    // switches at 72: 2,052,120 ÷ 27.4 = 74,894.89, then 26.5, 25.5, 24.6
-    // on the lower balances: 75 gets 2,116,139.16 ÷ 24.6 = 86,021.92.
-    run: () =>
+    // year (B − w) × 1.05 from 2,000,000) ÷ 24.6 = 86,282.95. A switch at
+    // 72 would give 2,052,120 ÷ 27.4 = 74,894.89, then 26.5, 25.5, 24.6 on
+    // the lower balances: 75 would get 2,116,139.16 ÷ 24.6 = 86,021.92.
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -853,9 +872,241 @@ describe("answer key: RMD Spending", () => {
         ),
         { a72: 2032, a74: 2034, a75: 2035 },
       ),
-    expected: { a72: 74_263, a74: 78_785.62, a75: 86_282.95 },
-    today: { a72: 74_894.89, a74: 82_260.03, a75: 86_021.92 },
-    tolerance: ENGINE,
+      { a72: 74_263, a74: 78_785.62, a75: 86_282.95 },
+      ENGINE,
+    );
+  });
+
+  // A couple: the primary person born 1960 (RMD age 75), the other 1956
+  // (73); one ownerless Roth 2,000,000. Ownerless money counts toward the
+  // older owner (owner rule), so 2029, the older one's 73rd year, divides:
+  // 2,000,000 ÷ 26.5 = 75,471.70, though the primary person is 69.
+  it("strategies/RMD-JOINT [WDR-11] ownerless money starts at the older owner's RMD age: 75,471.70", () => {
+    cents(
+      pick(
+        engineAmounts(
+          retiree({
+            birthYear: 1960,
+            people: [1960, 1956],
+            startYear: 2029,
+            endYear: 2030,
+            accounts: [
+              acct("Joint Roth", "ira", 2_000_000, undefined, "taxFree"),
+            ],
+            spend: 70_000,
+            inflation: 0.03,
+            returns: { 0: 0.05 },
+            strategy: "rmd_spending",
+          }),
+        ),
+        { y2029: 2029 },
+      ),
+      { y2029: 75_471.7 },
+      ENGINE,
+    );
+  });
+
+  // Each owner follows their own timeline. One
+  // owner at 73 (RMD age 73): 1,000,000 ÷ 26.5 = 37,735.85; the other at 69
+  // (RMD age 75) spends their half of the budget, 70,000 × 1.03 × 0.5 =
+  // 36,050. Together 73,785.85. A year before, neither is at their RMD age:
+  // last year's 70,000 × 1.03 = 72,100.
+  it("strategies/RMD-OWNERS [WDR-11] each owner on their own timeline: 73,785.85", () => {
+    const run = (ages: [number, number]) =>
+      amount(
+        "rmd_spending",
+        { rmdMultiplier: 1 },
+        input({
+          projectedExpenses: 70_000,
+          portfolioBalance: 2_000_000,
+          cpiInflation: 0.03,
+          age: ages[0],
+          rmdOwners: () => [
+            { balance: 1_000_000, age: ages[0], startAge: 73 },
+            { balance: 1_000_000, age: ages[1], startAge: 75 },
+          ],
+          state: { decumulationYearCount: 1 },
+        }),
+      );
+    cents(
+      { a73: run([73, 69]), a72: run([72, 68]) },
+      { a73: 73_785.85, a72: 72_100 },
+    );
+  });
+
+  // Two owners: Alex 1,200,000 (RMD age 73) and Sam 800,000
+  // (RMD age 75, so Sam's 72-74 are before it). The budget path runs on
+  // its own track: last year's budget 72,100 × 1.03 = 74,263, even after
+  // a year spent by the formula (last year's amount 80,000 here).
+  const couple = (
+    ages: [number, number],
+    multiplier = 1,
+    budget: number | null = 72_100,
+    ssIncome = 0,
+    ssInAmount = false,
+  ) =>
+    amount(
+      "rmd_spending",
+      { rmdMultiplier: multiplier, ssInAmount },
+      input({
+        projectedExpenses: budget === null ? 72_100 : 80_000,
+        portfolioBalance: 2_000_000,
+        cpiInflation: 0.03,
+        ssIncome,
+        age: ages[0],
+        rmdOwners: () => [
+          { balance: 1_200_000, age: ages[0], startAge: 73 },
+          { balance: 800_000, age: ages[1], startAge: 75 },
+        ],
+        state: { decumulationYearCount: 3, rmdBudget: budget },
+      }),
+    );
+
+  it("strategies/RMD-EACH-BEFORE [WDR-11] both before their RMD age: the budget, 74,263", () => {
+    // Neither at their RMD age: last year's 72,100 × 1.03, unmultiplied.
+    cents(
+      { m1: couple([72, 70], 1, null), m12: couple([72, 70], 1.2, null) },
+      { m1: 74_263, m12: 74_263 },
+    );
+  });
+
+  it("strategies/RMD-EACH-MIXED [WDR-11] Alex past the RMD age, Sam at 72-74 before it: 76,764.02", () => {
+    // Alex 74: 1,200,000 ÷ 25.5 = 47,058.82. Sam (40% of the balance)
+    // 74,263 × 0.4 = 29,705.20 at each of 72, 73 and 74, never Table
+    // III. 76,764.02. The year is a portfolio withdrawal (Social Security
+    // on top), so Sam's part is the budget Social Security leaves, as
+    // before the RMD age. 50,000: (74,263 − 50,000) × 0.4 = 9,705.20, plus
+    // 47,058.82 = 56,764.02. 80,000 covers the budget: Sam's part is 0,
+    // 47,058.82. Social Security counted in the amount: the amount is
+    // spending, Social Security pays part of all of it, Sam's part stays
+    // 29,705.20 and the year 76,764.02.
+    cents(
+      {
+        s72: couple([74, 72]),
+        s73: couple([74, 73]),
+        s74: couple([74, 74]),
+        ss50: couple([74, 72], 1, 72_100, 50_000),
+        ss80: couple([74, 72], 1, 72_100, 80_000),
+        inAmount: couple([74, 72], 1, 72_100, 50_000, true),
+      },
+      {
+        s72: 76_764.02,
+        s73: 76_764.02,
+        s74: 76_764.02,
+        ss50: 56_764.02,
+        ss80: 47_058.82,
+        inAmount: 76_764.02,
+      },
+    );
+  });
+
+  it("strategies/RMD-EACH-MULT [WDR-11] the multiplier scales the formula's part only: 81,469.91", () => {
+    // 47,058.82 × 1.1 = 51,764.71, plus Sam's 29,705.20 budget part.
+    cents(couple([74, 72], 1.1), 81_469.91);
+  });
+
+  it("strategies/RMD-EACH-AFTER [WDR-11] both at their RMD age: 83,153.24", () => {
+    // Alex 76: 1,200,000 ÷ 23.7 = 50,632.91; Sam 75: 800,000 ÷ 24.6 =
+    // 32,520.33. Sum 83,153.24; the budget no longer counts.
+    cents(couple([76, 75]), 83_153.24);
+  });
+
+  it("strategies/RMD-EACH-ONE [WDR-11] one owner: the budget to 74, the formula from 75", () => {
+    // Sam alone, RMD age 75: 74 spends 72,100 × 1.03 = 74,263; 75
+    // spends 2,000,000 ÷ 24.6 = 81,300.81.
+    const one = (age: number) =>
+      amount(
+        "rmd_spending",
+        { rmdMultiplier: 1 },
+        input({
+          projectedExpenses: 72_100,
+          portfolioBalance: 2_000_000,
+          cpiInflation: 0.03,
+          age,
+          rmdOwners: () => [{ balance: 2_000_000, age, startAge: 75 }],
+          state: { decumulationYearCount: 3, rmdBudget: 72_100 },
+        }),
+      );
+    cents({ a74: one(74), a75: one(75) }, { a74: 74_263, a75: 81_300.81 });
+  });
+
+  // Through the engine: Alex born 1955 (77, RMD age 73), Sam born 1960 (72,
+  // RMD age 75), each a 1,000,000 Roth, retired 2032 on 70,000. 2032:
+  // 1,000,000 ÷ 22.9 = 43,668.12 + 70,000 × 0.5 = 35,000 → 78,668.12.
+  it("strategies/RMD-EACH-ENGINE [WDR-11] a couple's mixed year through the engine: 78,668.12", () => {
+    cents(
+      pick(
+        engineAmounts(
+          retiree({
+            birthYear: 1960,
+            people: [1960, 1955],
+            startYear: 2032,
+            endYear: 2033,
+            accounts: [
+              acct("Roth A", "ira", 1_000_000, 1, "taxFree"),
+              acct("Roth B", "ira", 1_000_000, 2, "taxFree"),
+            ],
+            spend: 70_000,
+            inflation: 0.03,
+            returns: { 0: 0.05 },
+            strategy: "rmd_spending",
+          }),
+        ),
+        { y2032: 2032 },
+      ),
+      { y2032: 78_668.12 },
+      ENGINE,
+    );
+  });
+
+  // The same couple, Alex paid 20,000 of Social Security in 2032 (Roth
+  // money and 10,000 of provisional income: no tax). Off: Sam's part is
+  // (70,000 − 20,000) × 0.5 = 25,000, the year 43,668.12 + 25,000 =
+  // 68,668.12, all of it withdrawn, Social Security on top. On: the amount
+  // is spending, 78,668.12, and the withdrawal is what Social Security
+  // leaves, 78,668.12 − 20,000 = 58,668.12.
+  it("strategies/RMD-EACH-ENGINE-SS [WDR-11] a mixed year with Social Security through the engine: 68,668.12", () => {
+    const year2032 = (ssInAmount: boolean) => {
+      const y = calculateProjection(
+        retiree({
+          birthYear: 1960,
+          people: [1960, 1955],
+          startYear: 2032,
+          endYear: 2033,
+          accounts: [
+            acct("Roth A", "ira", 1_000_000, 1, "taxFree"),
+            acct("Roth B", "ira", 1_000_000, 2, "taxFree"),
+          ],
+          spend: 70_000,
+          inflation: 0.03,
+          returns: { 0: 0.05 },
+          strategy: "rmd_spending",
+          params: { rmdMultiplier: 1, ssInAmount },
+          overrides: {
+            socialSecurityEntries: [1960, 1955].map((birthYear, i) => ({
+              personId: i + 1,
+              personName: i === 0 ? "Ann" : "Bo",
+              birthYear,
+              startAge: 70,
+              annualAmount: i * 20_000,
+            })),
+          },
+        }),
+      ).projectionByYear.find((r) => r.year === 2032);
+      if (!y) throw new Error("no 2032 in the projection");
+      const key = ssInAmount ? "on" : "off";
+      return { [key]: y.projectedExpenses, [`${key}Drawn`]: withdrawn(y) };
+    };
+    cents(
+      { ...year2032(false), ...year2032(true) },
+      {
+        off: 68_668.12,
+        offDrawn: 68_668.12,
+        on: 78_668.12,
+        onDrawn: 58_668.12,
+      },
+      ENGINE,
+    );
   });
 
   // N1: the real engine, Single born 1960, retired 2026 at 66 (RMD age

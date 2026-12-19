@@ -14,6 +14,7 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { formatCurrency } from "@/lib/utils/format";
+import type { AccountCategory } from "@/lib/config/account-types";
 import {
   getAccountTypeConfig,
   getDisplayConfig,
@@ -41,7 +42,10 @@ import {
   proRateShown,
   savingsRateShown,
 } from "@/components/retirement-projection/table/contribution-total.model";
-import { salaryShown } from "@/components/retirement-projection/table/projection-table-accum-row.model";
+import {
+  salaryShown,
+  salaryTooltip,
+} from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import { taxTypeContributionShown } from "@/components/retirement-projection/table/tax-type-contribution.model";
 import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
@@ -59,10 +63,11 @@ import {
   withdrawalShown,
   withdrawnShown,
 } from "@/components/retirement-projection/table/withdrawal-total.model";
-import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
+import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { totalWithdrawalTooltip } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
 import { spendingSourceLabel } from "@/components/retirement-projection/table/spending-source-label";
 import { annAndBo, people } from "../projection-household";
+import { planYear } from "@/lib/utils/plan-year";
 
 const deflate: ProjectionState["deflate"] = (v) => v / 2;
 const renderTooltip = ((data: TooltipData) =>
@@ -87,21 +92,17 @@ beforeAll(() => {
 });
 
 describe("accumulation row view model", () => {
-  it("yearAgesTooltip names each person's age that year", () => {
-    const data = dataOf(
-      yearAgesTooltip(people, undefined, renderTooltip, accum(2027)),
-    );
+  it("yearAgesTooltip writes the year with each person's age", () => {
+    const data = dataOf(yearAgesTooltip(planYear(2027, people), renderTooltip));
     expect(data).toMatchObject({ kind: "info" });
     const texts = (data as { lines: { text: string }[] }).lines.map(
       (l) => l.text,
     );
-    expect(texts).toContain("Ann: 51");
+    expect(texts[0]).toMatch(/^2027 \(Ann 51/);
   });
 
   it("yearAgesTooltip shows nothing with no people", () => {
-    expect(
-      yearAgesTooltip([], undefined, renderTooltip, accum(2027)),
-    ).toBeUndefined();
+    expect(yearAgesTooltip(planYear(2027, []), renderTooltip)).toBeUndefined();
   });
 
   it("displaySalary is the household salary, deflated and formatted", () => {
@@ -109,6 +110,37 @@ describe("accumulation row view model", () => {
     expect(displaySalary(yr, "all", deflate)).toBe(
       formatCurrency(yr.projectedSalary / 2),
     );
+  });
+
+  it("salaryTooltip names the filtered person's own raise, not the household's", () => {
+    const perPerson = [
+      { personId: 1, name: "Ann", salaryAnnualIncrease: "0.04" },
+      { personId: 2, name: "Bo", salaryAnnualIncrease: "0.02" },
+    ] as unknown as ProjectionState["enginePerPersonSettings"];
+    const settings = {
+      salaryAnnualIncrease: "0.03",
+    } as unknown as ProjectionState["engineSettings"];
+    const raiseLine = (filter: ProjectionState["personFilter"]) => {
+      const data = dataOf(
+        salaryTooltip(
+          projection,
+          accum(2027),
+          filter !== "all",
+          people,
+          filter,
+          null,
+          settings,
+          perPerson,
+          people,
+          deflate,
+          renderTooltip,
+        ),
+      ) as { lines: { text: string }[] };
+      return data.lines.find((l) => l.text.startsWith("Annual raise"))?.text;
+    };
+    expect(raiseLine(1)).toBe("Annual raise: 4.0%/yr");
+    expect(raiseLine(2)).toBe("Annual raise: 2.0%/yr");
+    expect(raiseLine("all")).toBe("Annual raise: Ann 4.0%, Bo 2.0%/yr");
   });
 
   it("contributionTaxTypeTotals lists the shown own saving by the bucket each part books to, deflated", () => {
@@ -194,6 +226,47 @@ describe("accumulation row view model", () => {
     // Deflated by half: 2,400 shows as $1,200.00.
     expect(meta(2_400)).toContain(" tax, $1,200.00 of paycheck deductions and");
     expect(meta(0)).not.toContain("paycheck deductions");
+  });
+
+  it("totalContributionTooltip's header reads Employee only when every part that saved is a payroll plan's", () => {
+    const base = accum(2030);
+    const slice = base.sliceTotals[0]!;
+    /** The year's parts: [category, own saving]; a brokerage's money is overflow. */
+    const header = (...parts: [AccountCategory, number][]) =>
+      moneyOf(
+        totalContributionTooltip(
+          {
+            ...base,
+            sliceTotals: parts.map(([category, contribution]) => ({
+              ...slice,
+              category,
+              contribution,
+              rampContribution: 0,
+            })),
+          },
+          "all",
+          undefined,
+          undefined,
+          deflate,
+          undefined,
+          undefined,
+          undefined,
+          renderTooltip,
+          false,
+          "",
+          undefined,
+          [],
+          undefined,
+        ),
+      ).header;
+    expect(header(["401k", 1000], ["hsa", 500])).toMatch(/^Employee: /);
+    // A 401(k) over its limit overflows to a brokerage with no spec of its own.
+    expect(header(["401k", 1000], ["brokerage", 500])).toMatch(
+      /^Contributions: /,
+    );
+    // A part that saved nothing this year doesn't count.
+    expect(header(["401k", 1000], ["ira", 0])).toMatch(/^Employee: /);
+    expect(header(["ira", 500])).toMatch(/^Contributions: /);
   });
 
   it("totalContributionTooltip shows a gap year's withdrawal, deflated", () => {
@@ -551,7 +624,7 @@ describe("the withdrawal total a retirement year shows", () => {
     expect(household.meta2).toBeUndefined();
   });
 
-  it("names the rate as a Rate-Seeded year's source, and notes only a typed year", () => {
+  it("names a carried figure's year, a year's set figure or its budget, and notes only a typed year", () => {
     const profiles = [
       {
         id: 7,
@@ -563,15 +636,37 @@ describe("the withdrawal total a retirement year shows", () => {
         weightedAnnualTotal: null,
       },
     ];
-    const label = (source: EngineDecumulationYear["spendingSource"]) => ({
-      typed: spendingSourceLabel(source, 90000, 7, profiles, 1, "Bought a car"),
-      profile: spendingSourceLabel(source, undefined, 7, profiles, 1, "A note"),
+    const label = (
+      spendingSource: Exclude<
+        EngineDecumulationYear["spendingSource"],
+        "carried"
+      >,
+    ) => ({
+      typed: spendingSourceLabel(
+        { spendingSource },
+        90000,
+        7,
+        profiles,
+        1,
+        "Bought a car",
+      ),
+      profile: spendingSourceLabel(
+        { spendingSource },
+        undefined,
+        7,
+        profiles,
+        1,
+        "A note",
+      ),
     });
-    expect(label("carried")).toEqual(label("budget"));
-    expect(label("rate")).toEqual({
-      typed: "Initial Withdrawal Rate",
-      profile: "Initial Withdrawal Rate",
-    });
+    const carried = {
+      spendingSource: "carried",
+      carriedFromYear: 2031,
+    } as const;
+    for (const override of [90000, undefined])
+      expect(
+        spendingSourceLabel(carried, override, 7, profiles, 1, "A note"),
+      ).toBe("Carried from 2031");
     expect(label("typed")).toEqual({
       typed: "Set for this year (Bought a car)",
       profile: "Lean (High) (A note)",
@@ -581,7 +676,14 @@ describe("the withdrawal total a retirement year shows", () => {
       profile: "Lean (High)",
     });
     expect(
-      spendingSourceLabel("budget", undefined, 8, profiles, 1, null),
+      spendingSourceLabel(
+        { spendingSource: "budget" },
+        undefined,
+        8,
+        profiles,
+        1,
+        null,
+      ),
     ).toBeUndefined();
   });
 
@@ -781,10 +883,37 @@ describe("the contribution total a row shows", () => {
       1,
       1500,
     );
+    // A brokerage has no employer side: its line is the plain contribution.
     expect(split.items?.map((i) => [i.label, i.amount])).toEqual([
-      ["Employee", 750],
+      ["Contributions", 750],
     ]);
     expect(split.proRate).toBeUndefined();
+  });
+
+  it("names a lone unowned contribution line Employee only where its type has an employer side", () => {
+    const label = (cat: "401k" | "brokerage") =>
+      moneyOf(
+        categoryContributionTooltip(
+          [{ name: cat, baseAnnual: 1000 }] as unknown as NonNullable<
+            ProjectionState["contribSpecs"]
+          >,
+          "all",
+          1000,
+          1000,
+          deflate,
+          year(null),
+          cat,
+          0,
+          "",
+          1000,
+          0,
+          renderTooltip,
+          cat,
+          undefined,
+        ),
+      ).items?.[0]?.label;
+    expect(label("401k")).toBe("Employee");
+    expect(label("brokerage")).toBe("Contributions");
   });
 
   it("a tax type's full year is its shown specs', none for a person whose rows hold part of a shared spec", () => {

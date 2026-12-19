@@ -9,6 +9,7 @@ import {
   SK_EFUND_BUDGET_COLUMN,
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CUSTOM_GOALS,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 export const dualIncomeFamilyProfile: DemoProfile = {
@@ -218,7 +219,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   ],
 
   savingsMonthly: [
-    // Emergency Fund: grew from $15,000 to $20,000 over 12 months
     { goalName: "Emergency Fund", monthDate: "2025-04-01", balance: "15000" },
     { goalName: "Emergency Fund", monthDate: "2025-05-01", balance: "15450" },
     { goalName: "Emergency Fund", monthDate: "2025-06-01", balance: "15900" },
@@ -231,7 +231,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { goalName: "Emergency Fund", monthDate: "2026-01-01", balance: "19100" },
     { goalName: "Emergency Fund", monthDate: "2026-02-01", balance: "19550" },
     { goalName: "Emergency Fund", monthDate: "2026-03-01", balance: "20000" },
-    // Kids College: grew from $5,000 to $8,000 over 12 months
     { goalName: "Kids College", monthDate: "2025-04-01", balance: "5000" },
     { goalName: "Kids College", monthDate: "2025-05-01", balance: "5270" },
     { goalName: "Kids College", monthDate: "2025-06-01", balance: "5550" },
@@ -244,7 +243,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { goalName: "Kids College", monthDate: "2026-01-01", balance: "7450" },
     { goalName: "Kids College", monthDate: "2026-02-01", balance: "7730" },
     { goalName: "Kids College", monthDate: "2026-03-01", balance: "8000" },
-    // Family Vacation: grew from $1,000 to $3,000 over 12 months
     { goalName: "Family Vacation", monthDate: "2025-04-01", balance: "1000" },
     { goalName: "Family Vacation", monthDate: "2025-05-01", balance: "1180" },
     { goalName: "Family Vacation", monthDate: "2025-06-01", balance: "1360" },
@@ -257,7 +255,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     { goalName: "Family Vacation", monthDate: "2026-01-01", balance: "2640" },
     { goalName: "Family Vacation", monthDate: "2026-02-01", balance: "2820" },
     { goalName: "Family Vacation", monthDate: "2026-03-01", balance: "3000" },
-    // Home Repairs (existing single snapshot)
     { goalName: "Home Repairs", monthDate: "2026-03-01", balance: "8500" },
   ],
 
@@ -272,7 +269,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "1",
       employerMaxMatchPct: "0.04",
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       personName: "Jordan",
@@ -283,7 +280,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       personName: "Taylor",
@@ -295,7 +292,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "0.5",
       employerMaxMatchPct: "0.06",
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       personName: "Jordan",
@@ -306,7 +303,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerMatchType: "none",
       employerMatchValue: null,
       employerMaxMatchPct: null,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
       hsaCoverageType: "family",
     },
   ],
@@ -321,7 +318,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "222000",
       label: null,
       ownerPersonName: "Jordan",
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       institution: "AdAgency",
@@ -330,7 +327,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "51500",
       label: null,
       ownerPersonName: "Taylor",
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       institution: "Vanguard",
@@ -339,7 +336,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "64500",
       label: "Jordan",
       ownerPersonName: "Jordan",
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       institution: "Fidelity",
@@ -348,7 +345,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "39000",
       label: null,
       ownerPersonName: "Jordan",
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       institution: "Schwab",
@@ -357,7 +354,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       amount: "137000",
       label: null,
       ownerPersonName: "Jordan",
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
   ],
 
@@ -481,6 +478,10 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     ssStartAge: 67,
   },
 
+  perPersonRetirementSettings: [
+    { personName: "Taylor", socialSecurityMonthly: "3200", ssStartAge: 67 },
+  ],
+
   returnRates: [
     { age: 25, rateOfReturn: "0.08" },
     { age: 50, rateOfReturn: "0.07" },
@@ -506,7 +507,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   ],
 
   accountPerformance: [
-    // 2024
     {
       year: 2024,
       institution: "BigCo",
@@ -520,7 +520,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "5000",
       fees: "90",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       year: 2024,
@@ -535,7 +535,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       year: 2024,
@@ -550,7 +550,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "2100",
       fees: "60",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       year: 2024,
@@ -565,7 +565,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "25",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2024,
@@ -580,9 +580,8 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "35",
       parentCategory: "Portfolio" as const,
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
-    // 2025
     {
       year: 2025,
       institution: "BigCo",
@@ -596,7 +595,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "5200",
       fees: "95",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       year: 2025,
@@ -611,7 +610,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       year: 2025,
@@ -626,7 +625,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "2160",
       fees: "65",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       year: 2025,
@@ -641,7 +640,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "25",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2025,
@@ -656,9 +655,8 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "40",
       parentCategory: "Portfolio" as const,
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
-    // 2026 YTD (Q1)
     {
       year: 2026,
       institution: "BigCo",
@@ -672,7 +670,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "1300",
       fees: "24",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - BigCo",
+      performanceAccountLabel: "401(k) - BigCo",
     },
     {
       year: 2026,
@@ -687,7 +685,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "0",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "Roth IRA - Jordan",
+      performanceAccountLabel: "Roth IRA - Jordan",
     },
     {
       year: 2026,
@@ -702,7 +700,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "540",
       fees: "16",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - AdAgency",
+      performanceAccountLabel: "401(k) - AdAgency",
     },
     {
       year: 2026,
@@ -717,7 +715,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "6",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "HSA",
+      performanceAccountLabel: "HSA",
     },
     {
       year: 2026,
@@ -732,7 +730,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       employerContributions: "0",
       fees: "10",
       parentCategory: "Portfolio" as const,
-      perfAccountLabel: "Brokerage",
+      performanceAccountLabel: "Brokerage",
     },
   ],
 
@@ -818,6 +816,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
   appSettings: [
     { key: SK_BUDGET_ACTIVE_COLUMN, value: 1 },
     { key: SK_EFUND_BUDGET_COLUMN, value: 0 },
+    { key: SK_TAX_FILING_STATUS, value: "MFJ" },
     {
       key: SK_MILESTONE_CUSTOM_GOALS,
       value: [

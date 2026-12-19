@@ -3,7 +3,10 @@
  * treatment, to split a feed's single deposit (lib/pure/investments/flow-suggestions.ts).
  */
 import { loadCapHousehold } from "@/server/services/contributions/caps";
-import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import {
+  capForRequest,
+  partYearJob,
+} from "@/lib/pure/contributions/cap-request";
 import { getAllPeople } from "@/server/data/people";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
@@ -13,14 +16,13 @@ import type {
   ContributionMix,
 } from "@/lib/pure/investments/flow-suggestions";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
-import { toNumber } from "@/lib/utils/numbers";
 import { payCalendarDay } from "@/lib/utils/date";
 import {
   contribRemainingFraction,
   contribStepFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   contributionPay,
@@ -31,8 +33,8 @@ import {
   computeGroupedEmployerMatch,
   matchGroupKey,
   matchPayGroupsWithBonus,
-  storedMatchRate,
 } from "@/lib/pure/contributions/employer-match";
+import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
 import {
   loadAndApplyContribProfile,
   type applyContribProfileRow,
@@ -50,22 +52,10 @@ function mixMatch(
   limits: Readonly<Record<string, number>>,
 ) {
   return computeGroupedEmployerMatch(
-    resolved.map(({ c, matchPay, annual }) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual,
-      contributionMethod: c.contributionMethod,
-      salary: matchPay,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-    })),
+    // No room bound: the mix reads matchAnnual only.
+    resolved.map(({ c, matchPay, annual }) =>
+      groupableMatchRow(c, annual, matchPay, null),
+    ),
     limits,
   );
 }
@@ -125,11 +115,11 @@ export async function loadContributionMix(
     const regularShare = annual > 0 ? regular / annual : 1;
     const matchPay =
       salary + (bonusGroups.has(matchGroupKey(c)) ? pay.bonusGross : 0);
-    // Where the year stands on this contribution's schedule — the same
-    // paycheck walk the Contributions page's YTD / Year-End Estimate use.
+    // Where the year stands on this contribution's schedule, as the engine and
+    // the Contributions page's Year-end estimate count it (partYearJob).
     const payPeriods = periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR;
     const elapsed = {
-      checksLeft: rowChecksLeft(job, asOf, payPeriods),
+      ...rowYearLeft(partYearJob(c, jobs, year), asOf, payPeriods),
       monthsElapsed: monthsDoneYtd(
         asOf,
         contributedThrough?.get(c.performanceAccountId!),

@@ -1,25 +1,24 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-import { sumBy, safeDivide } from "@/lib/utils/math";
-import type { GoalProjection, RawGoal } from "./types";
-import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import { sumBy } from "@/lib/utils/math";
+import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
+import { efundNeededLabel } from "@/lib/config/display-labels/savings";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
+import { poolEditFields, poolShareText } from "./savings-pool-edit";
+import {
+  plannedWithdrawals,
+  upcomingOccurrences,
+  type PlannedTransaction,
+} from "@/lib/pure/savings/savings-projection";
 
-export function upcomingExpensesNote(transactions: PlannedTransaction[]) {
-  // Date-truncated cutoff — matches the shared
-  // isFuturePlannedTx predicate's boundary semantics.
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const upcomingExpenses = sumBy(
-    transactions.filter(
-      (t) => t.amount < 0 && new Date(t.transactionDate + "T00:00:00") >= today,
-    ),
-    (t) => Math.abs(t.amount),
-  );
-  if (upcomingExpenses > 0) {
+function upcomingExpensesNote(rows: PlannedTransaction[], months: number) {
+  const occurrences = upcomingOccurrences(rows, new Date(), months);
+  const planned = sumBy(plannedWithdrawals(occurrences), (o) => -o.tx.amount);
+  if (planned > 0) {
     return (
       <div>
         <div className="text-muted text-xs tabular-nums">
-          {formatCurrency(upcomingExpenses)} planned
+          {formatCurrency(planned)} planned
         </div>
         <div className="text-caption text-muted">in upcoming expenses</div>
       </div>
@@ -31,11 +30,9 @@ export function upcomingExpensesNote(transactions: PlannedTransaction[]) {
 export function FundMonthlySaving({
   canEdit,
   projection,
-  maxMonthlyFunding,
+  pool,
   onGoalUpdateMulti,
   onGoalUpdate,
-  totalMonthlyAllocation,
-  pct,
   rawGoal,
   onLockInAllocationPercent,
   lockInAllocationPercentPending,
@@ -44,19 +41,18 @@ export function FundMonthlySaving({
 }: {
   canEdit: boolean | undefined;
   projection: GoalProjection;
-  maxMonthlyFunding: number | null | undefined;
+  pool: SavingsPool;
   onGoalUpdateMulti:
     | ((goalId: number, fields: Record<string, string | null>) => void)
     | undefined;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  totalMonthlyAllocation: number;
-  pct: string;
   rawGoal: RawGoal;
   onLockInAllocationPercent: (() => void) | undefined;
   lockInAllocationPercentPending: boolean | undefined;
   onRecalculateAllocation: (() => void) | undefined;
   recalculateAllocationPending: boolean | undefined;
 }) {
+  const share = poolShareText(pool, projection.goalId);
   return (
     <>
       {/* Monthly contribution — inline editable */}
@@ -64,23 +60,20 @@ export function FundMonthlySaving({
         <span className="text-muted text-xs">Saving</span>
         {canEdit !== false ? (
           <InlineEdit
+            type="dollars"
             value={String(projection.monthlyAllocation)}
-            onSave={(v) => {
-              const dollar = v.replace(/[^0-9.]/g, "");
-              const pool = maxMonthlyFunding;
-              if (pool && pool > 0 && onGoalUpdateMulti) {
-                const pct = safeDivide(Number(dollar), pool, 0)! * 100;
-                onGoalUpdateMulti(projection.goalId, {
-                  monthlyContribution: dollar,
-                  allocationPercent: pct.toFixed(3),
-                });
+            onSave={(dollar) => {
+              // Typing $ keeps the goal's kind: a % goal stores its new percent too.
+              const fields = poolEditFields(pool, projection.goalId, {
+                dollars: Number(dollar),
+              });
+              if (fields && onGoalUpdateMulti) {
+                onGoalUpdateMulti(projection.goalId, fields);
               } else {
                 onGoalUpdate(projection.goalId, "monthlyContribution", dollar);
               }
             }}
             formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-            type="number"
             className="text-sm font-bold text-green-600"
           />
         ) : (
@@ -88,9 +81,7 @@ export function FundMonthlySaving({
             {formatCurrency(projection.monthlyAllocation)}/mo
           </span>
         )}
-        {totalMonthlyAllocation > 0 && (
-          <span className="text-caption text-muted">({pct}% of pool)</span>
-        )}
+        {share && <span className="text-caption text-muted">({share})</span>}
         {canEdit !== false && rawGoal.allocationPercent != null && (
           <>
             {onLockInAllocationPercent && (
@@ -144,10 +135,7 @@ export function FundProgressAndTargetDate({
   rawGoal: RawGoal;
   progress: number;
   progressPercent: string;
-  efundResult:
-    | { neededAfterRepay: number; targetAmount: number; progress: number }
-    | null
-    | undefined;
+  efundResult: EfundCardFigures | null | undefined;
   canEdit: boolean | undefined;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
   projection: GoalProjection;
@@ -172,9 +160,7 @@ export function FundProgressAndTargetDate({
               </span>
               <span className="text-muted text-xs">
                 {rawGoal.isEmergencyFund && efundResult
-                  ? efundResult.neededAfterRepay <= 0
-                    ? "Fully funded"
-                    : `${formatCurrency(efundResult.neededAfterRepay)} remaining`
+                  ? efundNeededLabel(efundResult.neededAfterRepay, true)
                   : `${formatCurrency(Math.max(0, savingsGoal.target - savingsGoal.current))} remaining`}
               </span>
             </div>
@@ -228,10 +214,7 @@ export function FundBalanceHeadline({
   transactions,
 }: {
   rawGoal: RawGoal;
-  efundResult:
-    | { neededAfterRepay: number; targetAmount: number; progress: number }
-    | null
-    | undefined;
+  efundResult: EfundCardFigures | null | undefined;
   savingsGoal: { current: number; target: number };
   canEdit: boolean | undefined;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
@@ -240,7 +223,6 @@ export function FundBalanceHeadline({
 }) {
   return (
     <>
-      {/* Balance + upcoming info */}
       <div className="mb-2 flex items-baseline justify-between">
         <div className="flex items-baseline gap-2">
           {rawGoal.isEmergencyFund && efundResult ? (
@@ -250,9 +232,7 @@ export function FundBalanceHeadline({
                   still needed
                 </div>
                 <span className="text-primary text-3xl font-extrabold tabular-nums">
-                  {efundResult.neededAfterRepay <= 0
-                    ? "Fully funded"
-                    : formatCurrency(efundResult.neededAfterRepay)}
+                  {efundNeededLabel(efundResult.neededAfterRepay)}
                 </span>
               </div>
               <span className="text-faint text-lg">/</span>
@@ -273,6 +253,7 @@ export function FundBalanceHeadline({
                   <span className="text-faint text-lg">/</span>
                   {canEdit !== false ? (
                     <InlineEdit
+                      type="dollars"
                       value={String(savingsGoal.target)}
                       onSave={(v) =>
                         onGoalUpdate(projection.goalId, "targetAmount", v)
@@ -282,8 +263,6 @@ export function FundBalanceHeadline({
                           ? "$0 — set target"
                           : formatCurrency(Number(v))
                       }
-                      parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-                      type="number"
                       className="text-muted text-xl"
                     />
                   ) : (
@@ -297,8 +276,9 @@ export function FundBalanceHeadline({
           )}
         </div>
 
-        {/* Upcoming expenses */}
-        <div className="text-right">{upcomingExpensesNote(transactions)}</div>
+        <div className="text-right">
+          {upcomingExpensesNote(transactions, projection.balances.length)}
+        </div>
       </div>
     </>
   );

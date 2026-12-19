@@ -1,12 +1,13 @@
 import type { UseTRPCQueryResult } from "@trpc/react-query/shared";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import type { DollarBasis } from "@/lib/config/enum-values";
-import type { buildBuckets } from "./tax-buckets-grouping";
+import type { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { BUCKET_KEYS, BUCKET_META } from "./tax-buckets-grouping";
 import type { trpc, RouterOutputs, RouterError } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { FocusTarget } from "@/components/ui/focus-target";
@@ -272,7 +273,7 @@ export function TaxBucketsHeader({
         title="Tax buckets & basis"
         subtitle={
           view === "now"
-            ? "What the household actually has, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
+            ? "What your Retirement money holds, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
             : projection?.retirementStartsThisYear
               ? `Retirement starts this year (${projection.transitionYear}): today's balances, with each account's access judged under the plan's assumptions for this year.`
               : projection?.transitionYear != null
@@ -307,24 +308,11 @@ export function TaxBucketsHeader({
         {/* Only meaningful for "At Retirement" — "Now" figures are already
             today's dollars, so deflating them is a no-op there. */}
         {view === "atRetirement" && (
-          <div className="border-subtle bg-surface mb-1 inline-flex rounded-md border p-0.5">
-            {[
-              { key: "real" as const, label: "Today's $" },
-              { key: "nominal" as const, label: "Future $" },
-            ].map((mode) => (
-              <button
-                key={mode.key}
-                type="button"
-                onClick={() => setDollarMode(mode.key)}
-                className={`rounded px-2.5 py-1 text-xs font-medium ${
-                  dollarMode === mode.key
-                    ? "bg-primary text-white"
-                    : "text-muted hover:text-primary"
-                }`}
-              >
-                {mode.label}
-              </button>
-            ))}
+          <div className="mb-1">
+            <DollarsPills
+              dollarMode={dollarMode}
+              setDollarMode={setDollarMode}
+            />
           </div>
         )}
       </div>

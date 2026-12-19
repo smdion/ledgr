@@ -5,19 +5,20 @@
  *  expensive query before rendering this. */
 
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
+import { isProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { useFocusedState } from "@/lib/hooks/use-focus";
-import { useState, useMemo } from "react";
+import type { FocusStateValue } from "@/lib/config/focus-topics";
+import { useState, useMemo, type ComponentProps } from "react";
+import { skipToken } from "@tanstack/react-query";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import dynamic from "next/dynamic";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
-import { toNumberOrNull } from "@/lib/utils/numbers";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -25,7 +26,8 @@ import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { ProjectionCard } from "@/components/retirement-projection";
-import { AssumptionsBand } from "@/components/retirement/assumptions-band";
+import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
+import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { RetirementPageTabs } from "./retirement-page-tabs";
 
 // Code-split the recharts-heavy withdrawal comparison card. Loads on
@@ -43,7 +45,9 @@ const WithdrawalComparisonCard = dynamic(
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
+import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
+import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 
 /** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
@@ -53,10 +57,50 @@ function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
       role="note"
       className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
     >
-      The saved Portfolio Snapshot can&apos;t be read, so the latest snapshot is
-      used.
+      {UNREADABLE_SNAPSHOT_NOTE}
     </p>
   );
+}
+
+/** The Profile settings band, with the shown profile's Growth chip. */
+function ProfileBand({
+  growth,
+  ...props
+}: ComponentProps<typeof ProfileSettingsBand> &
+  Pick<ComponentProps<typeof ProfileGrowthChips>, "growth">) {
+  return (
+    <ProfileSettingsBand {...props}>
+      {(editable, profileId) => (
+        <ProfileGrowthChips
+          retirementProfileId={profileId}
+          editable={editable}
+          growth={growth}
+        />
+      )}
+    </ProfileSettingsBand>
+  );
+}
+
+/** The band's growth model, for its Mix chip. The page waits for its first load, so the band's
+ *  chips are laid out once and the projection doesn't move. A failed load doesn't wait (no Mix
+ *  chip); a profile switch keeps the last model shown until the new one loads. */
+function useProfileBandGrowth(
+  pageTab: FocusStateValue<"retirementTab">,
+  data: RouterOutputs["projection"]["getProjectionMetadata"] | undefined,
+) {
+  const profileId =
+    showsProfileBand(pageTab) && data && "settings" in data
+      ? data.settings.profileId
+      : null;
+  return trpc.growthModel.get.useQuery(
+    profileId == null ? skipToken : { retirementProfileId: profileId },
+    { placeholderData: (prev) => prev },
+  );
+}
+
+/** The tabs that show the Profile settings band (and the projection). */
+function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
+  return pageTab !== "planHealth" && pageTab !== "comparison";
 }
 
 export function RetirementContent() {
@@ -66,8 +110,7 @@ export function RetirementContent() {
   // Links to Projection Health or a projection year open their tab.
   const [pageTab, setPageTab] = useFocusedState("retirementTab", "projection");
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
-  // Retirement Profile axis (the assumptions band) — the active profile;
-  // the band's picker changes it, same as the header.
+  // The active Retirement Profile; the band's picker and the header set it.
   const [activeRetirementId, setActiveRetirementId] =
     useActiveRetirementProfile();
   const retirementProfilesQuery =
@@ -110,21 +153,14 @@ export function RetirementContent() {
     { placeholderData: (prev) => prev, enabled: queryEnabled },
   );
   const { data, isFetching } = projectionQuery;
-  // Waiting to run = still loading (a disabled query reports isLoading
-  // false, which would read as "no projection").
+  const bandGrowth = useProfileBandGrowth(pageTab, data);
+  // A disabled query reports isLoading false: waiting to run is loading too.
   const isLoading =
     projectionQuery.isLoading || (!queryEnabled && !projectionQuery.data);
-  // Lazy-load strategy comparison only when expanded
   const [comparisonExpanded, setComparisonExpanded] =
     usePersistedSetting<boolean>(SK_RETIREMENT_COMPARISON_EXPANDED, false);
-  // The same preset the page's Simulation uses.
-  const [simulationPreset] = useSimulationPreset();
-  const comparisonInput = useMemo(
-    () => ({ ...baseInput, preset: simulationPreset }),
-    [baseInput, simulationPreset],
-  );
   const { data: comparisonData, isLoading: comparisonLoading } =
-    trpc.projection.computeStrategyComparison.useQuery(comparisonInput, {
+    trpc.projection.computeStrategyComparison.useQuery(baseInput, {
       enabled:
         plan.ready &&
         (comparisonExpanded || pageTab === "comparison") &&
@@ -133,8 +169,9 @@ export function RetirementContent() {
       placeholderData: (prev) => prev,
     });
 
-  // Waiting on the input shows the skeleton; a failed input query shows.
-  if (isLoading || queryPending([projectionQuery, plan.gate])) {
+  // Waiting on the input or the band shows the skeleton; a failed input shows.
+  const bandPending = bandGrowth.isLoading;
+  if (isLoading || bandPending || queryPending([projectionQuery, plan.gate])) {
     return (
       <QueryBoundary
         query={[projectionQuery, plan.gate]}
@@ -154,12 +191,7 @@ export function RetirementContent() {
   }
 
   if (!data || !("settings" in data)) {
-    return (
-      <EmptyState
-        message="No retirement data available."
-        hint="Configure retirement settings (age, return rates, contribution strategy) in Settings to see projections."
-      />
-    );
+    return <NoRetirementData />;
   }
 
   const { settings, people: peopleLookup, perPersonSettings } = data;
@@ -184,7 +216,6 @@ export function RetirementContent() {
         />
       </div>
 
-      {/* Page-level tabs */}
       <RetirementPageTabs
         pageTab={pageTab}
         setPageTab={setPageTab}
@@ -228,21 +259,15 @@ export function RetirementContent() {
       )}
 
       {pageTab === "planHealth" ? (
-        /* Projection Health tab — diagnostic callouts derived from plan state.
-           Consumes data.planHealth which the projection router builds
-           from contribution accounts and the active glide path. */
+        /* Projection Health tab: callouts on the plan's state and assumptions
+           (data.planHealth, the return table, the settings). */
         <PlanHealthCard
-          returnRate={parseFloat(settings.returnAfterRetirement)}
+          planHealth={data.planHealth}
+          returnRates={data.returnRateSummary.schedule}
           inflationRate={parseFloat(settings.annualInflation)}
-          salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}
           retirementHorizonYears={settings.endAge - settings.retirementAge}
           hasBudgetLink={!!data.accumulationBudgetProfileId}
           hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}
-          accumulationOrder={data.planHealth.accumulationOrder}
-          currentAge={data.planHealth.currentAge}
-          stockAllocationPercent={
-            data.planHealth.currentStockAllocationPercent ?? undefined
-          }
           projectionInput={debouncedEngineInput}
         />
       ) : pageTab === "comparison" ? (
@@ -255,7 +280,7 @@ export function RetirementContent() {
           </div>
         ) : comparisonData &&
           "notConfigured" in comparisonData &&
-          comparisonData.notConfigured === "no_return_rate" ? (
+          isProjectionNotConfigured(comparisonData.notConfigured) ? (
           <div className="p-4">
             <NotConfiguredNotice reason={comparisonData.notConfigured} />
           </div>
@@ -263,9 +288,10 @@ export function RetirementContent() {
           <WithdrawalComparisonCard
             comparison={comparisonData}
             dollarMode={dollarMode}
+            people={peopleLookup}
             onDollarModeChange={setDollarMode}
             inflationRate={parseFloat(settings.annualInflation)}
-            analyzerInput={comparisonInput}
+            analyzerInput={baseInput}
           />
         ) : (
           <div className="text-muted p-4 text-center text-xs">
@@ -274,7 +300,7 @@ export function RetirementContent() {
         )
       ) : (
         <>
-          <AssumptionsBand
+          <ProfileBand
             settings={settings}
             perPersonSettings={perPersonSettings}
             profiles={retirementProfiles}
@@ -284,6 +310,7 @@ export function RetirementContent() {
               utils.projection.invalidate();
             }}
             admin={admin}
+            growth={bandGrowth}
           />
 
           {/* Contribution / Distribution Engine — primary view */}
@@ -291,7 +318,7 @@ export function RetirementContent() {
             <ProjectionCard
               people={peopleLookup}
               withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
-              parentCategoryFilter="Retirement"
+              parentCategoryFilter={RETIREMENT_PAGE_PARENT}
               contributionProfileId={
                 effectiveContributionProfileId ?? undefined
               }

@@ -5,23 +5,19 @@ import { DEFAULT_SIMULATION_INFLATION_RISK } from "@/lib/constants";
 describe("resolveInflationRisk", () => {
   it("this run's override comes first", () => {
     expect(
-      resolveInflationRisk({
-        ui: { stdDev: 0.03 },
-        saved: { stdDev: 0.02 },
-        presetStdDev: 0.01,
-      }),
+      resolveInflationRisk({ ui: { stdDev: 0.03 }, saved: { stdDev: 0.02 } }),
     ).toEqual({ stdDev: 0.03 });
   });
 
-  it("then the saved override, then the preset's", () => {
-    expect(
-      resolveInflationRisk({ saved: { stdDev: 0.02 }, presetStdDev: 0.01 }),
-    ).toEqual({ stdDev: 0.02 });
-    expect(
-      resolveInflationRisk({ ui: null, saved: null, presetStdDev: 0.01 }),
-    ).toEqual({ stdDev: 0.01 });
-    expect(resolveInflationRisk({ saved: {}, presetStdDev: 0.01 })).toEqual({
-      stdDev: 0.01,
+  it("then the saved override, then the default", () => {
+    expect(resolveInflationRisk({ saved: { stdDev: 0.02 } })).toEqual({
+      stdDev: 0.02,
+    });
+    expect(resolveInflationRisk({ ui: null, saved: null })).toEqual({
+      stdDev: DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
+    });
+    expect(resolveInflationRisk({ saved: {} })).toEqual({
+      stdDev: DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
     });
   });
 
@@ -29,11 +25,5 @@ describe("resolveInflationRisk", () => {
     expect(
       resolveInflationRisk({ ui: { stdDev: 0 }, saved: { stdDev: 0.02 } }),
     ).toEqual({ stdDev: 0 });
-  });
-
-  it("with none of them, the default", () => {
-    expect(resolveInflationRisk({ saved: null, presetStdDev: null })).toEqual({
-      stdDev: DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
-    });
   });
 });

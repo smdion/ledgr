@@ -9,22 +9,19 @@ import type {
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
 import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
-import {
-  COMPARISON_SEED,
-  DEFAULT_SIMULATION,
-  SIMULATION_CONFIDENCE_THRESHOLD,
-} from "@/lib/constants";
-import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
+import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
+import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import {
-  buildCoastFireProfileSwitches,
-  simulatedCoastFirePasses,
+  retiredCoastFireAnswer,
+  type CoastFireAnswer,
 } from "@/lib/pure/retirement/coast-fire";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -34,9 +31,7 @@ import { writeStamp } from "@/lib/utils/clock";
 
 /** `computeCoastFireSimulation`'s cacheable result, every branch of the search
  *  (a not-configured state returns none and is never cached). */
-type CoastFireSimulationResult = {
-  coastFireAge: number | null;
-  status: "already_coast" | "unreachable" | "found";
+type CoastFireSimulationResult = CoastFireAnswer & {
   successRate: number;
   stopNowSuccessRate: number;
   /** % of stop-now trials failing because penalty-exposed money was excluded:
@@ -45,19 +40,18 @@ type CoastFireSimulationResult = {
   /** Median shortfall (today's $) among stop-now trials with a penalty-avoided
    *  shortfall (MonteCarloResult's medianPenaltyAvoidedShortfallPV). */
   stopNowMedianPenaltyAvoidedShortfallPV: number;
-  /** Full Simulation result for stopping at the current age, for a "Coast FIRE (Today)"
-   *  scenario. Null when coastAge is already the current age (`mcResult` covers it). */
-  stopNowMcResult: ReturnType<typeof calculateMonteCarlo> | null;
+  /** Full Simulation result for stopping at the current age, for the "Today" Stop saving
+   *  choice. Null when coastAge is already the current age (`mcResult` covers it). */
+  stopNowMcResult: MonteCarloResult | null;
   spendingStabilityRate: number;
   confidenceThreshold: number;
   retired: boolean;
   probesRun: number;
-  warning: string | null;
-  mcResult: ReturnType<typeof calculateMonteCarlo>;
+  mcResult: MonteCarloResult;
 };
 
 export async function computeCoastFireSimulation(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
     decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
@@ -69,27 +63,24 @@ export async function computeCoastFireSimulation(
     runId?: string;
   },
 ) {
-  // Engine payload + Simulation tables in parallel, like computeSimulation
-  // but on the default preset with no overrides, for reproducibility.
-  const [{ payload }, simulation] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, DEFAULT_SIMULATION.preset),
-  ]);
+  const { payload } = await prepareProjectionRun(ctx, {
+    selection: input.selection,
+    snapshotId: input.snapshotId,
+  });
   // No return rate: the projection card says so; nothing to search.
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
+  // Like computeSimulation, on the profile's glide path but with no run changes, for reproducibility.
+  const simulation = simulationInputsOf(payload.growthModel);
 
-  const engineInput = await prepareEngineInput(ctx.db, payload, input);
+  const engineInput = await prepareEngineInput(ctx, payload, input);
 
-  // No preset or nothing to draw returns from: a state, not a verdict.
-  if (simulation.notConfigured || !simulation.preset)
+  // Nothing to draw returns from: a state, not a verdict.
+  if (simulation.notConfigured)
     return {
       result: null,
       computedAt: null,
-      notConfigured: simulation.notConfigured ?? ("no_presets" as const),
+      notConfigured: simulation.notConfigured,
     };
 
   const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;
@@ -101,9 +92,8 @@ export async function computeCoastFireSimulation(
     mcGlidePath,
   );
   const inflationRisk = simulation.effectiveInflationRisk;
-
-  // The probe seed is a fixed constant, so the whole search is a pure function
-  // of its inputs and this cache stores no seed.
+  const centreRates = simulation.centreRatesFor(engineInput);
+  // The probe seed is fixed, so the search is a pure function of these inputs.
   const inputHash = hashEngineInput("coastFireMc", {
     engineInput,
     mcAssetClasses,
@@ -113,9 +103,9 @@ export async function computeCoastFireSimulation(
     returnClampMin,
     returnClampMax,
     inflationRisk,
+    centreRates,
   });
-  // peekOnly always reads the real cache regardless of forceRefresh, as
-  // the Simulation's run does (services/simulation/monte-carlo-projection.ts).
+  // peekOnly always reads the real cache, as the Simulation's run does.
   const cached =
     input.forceRefresh && !input.peekOnly
       ? null
@@ -138,41 +128,29 @@ export async function computeCoastFireSimulation(
   const retired = engineInput.currentAge >= planRetirementAgeOf(engineInput);
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
-  // Probe: no contributions or match from `coastAge` on, the plan before it. One
-  // seed for every probe (common random numbers) keeps the ages comparable.
-  let probesRun = 0;
-  const probeSimulation = (coastAge: number) => {
-    probesRun += 1;
-    return runMonteCarloOffThread(
-      {
-        engineInput: {
-          ...engineInput,
-          stockShareByAge: mcStockShareByAge,
-          profileSwitches: buildCoastFireProfileSwitches(engineInput, coastAge),
-        },
-        numTrials: NUM_TRIALS,
-        seed: COMPARISON_SEED,
-        assetClasses: mcAssetClasses,
-        returnClampMin,
-        returnClampMax,
-        correlations: mcCorrelations,
-        glidePath: mcGlidePath,
-        inflationRisk,
-      },
-      input.runId,
-    );
-  };
-  const passes = (run: Awaited<ReturnType<typeof probeSimulation>>) =>
-    simulatedCoastFirePasses(run, CONFIDENCE);
-  const probeAt = async (coastAge: number): Promise<boolean> =>
-    passes(await probeSimulation(coastAge));
+  const probes = coastFireProbes(
+    {
+      engineInput: { ...engineInput, stockShareByAge: mcStockShareByAge },
+      numTrials: NUM_TRIALS,
+      seed: COMPARISON_SEED,
+      assetClasses: mcAssetClasses,
+      returnClampMin,
+      returnClampMax,
+      correlations: mcCorrelations,
+      glidePath: mcGlidePath,
+      inflationRisk,
+      centreRates,
+    },
+    { priority: "coastFire", runId: input.runId, signal: ctx.signal },
+    CONFIDENCE,
+  );
+  const { probeSimulation, passes, probeAt } = probes;
 
   if (retired) {
     const fullResult = await probeSimulation(engineInput.currentAge);
     const retiredPasses = passes(fullResult);
     const result: CoastFireSimulationResult = {
-      coastFireAge: retiredPasses ? engineInput.currentAge : null,
-      status: retiredPasses ? "already_coast" : "unreachable",
+      ...retiredCoastFireAnswer(retiredPasses, engineInput.currentAge),
       successRate: fullResult.successRate,
       stopNowSuccessRate: fullResult.successRate,
       stopNowPenaltyAvoidedShortfallRate:
@@ -181,8 +159,7 @@ export async function computeCoastFireSimulation(
         fullResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: fullResult.spendingStabilityRate,
       ...verdict,
-      probesRun,
-      warning: null,
+      probesRun: probes.count(),
       mcResult: fullResult,
       stopNowMcResult: null,
     };
@@ -206,8 +183,7 @@ export async function computeCoastFireSimulation(
         stopNowResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: stopNowResult.spendingStabilityRate,
       ...verdict,
-      probesRun,
-      warning: null,
+      probesRun: probes.count(),
       mcResult: stopNowResult,
       stopNowMcResult: null,
     };
@@ -230,8 +206,7 @@ export async function computeCoastFireSimulation(
         stopNowResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: stopLateResult.spendingStabilityRate,
       ...verdict,
-      probesRun,
-      warning: null,
+      probesRun: probes.count(),
       mcResult: stopLateResult,
       stopNowMcResult: stopNowResult,
     };
@@ -251,19 +226,8 @@ export async function computeCoastFireSimulation(
     }
   }
 
-  // Boundary re-probe — non-monotonicity sanity check (advisor #2).
-  // If lo - 1 also passes, monotonicity broke somewhere; surface a
-  // warning so the user knows the answer may be conservative.
-  let warning: string | null = null;
-  if (lo - 1 >= engineInput.currentAge + 1) {
-    if (await probeAt(lo - 1)) {
-      warning =
-        "MC success rate is non-monotone near this age — the true earliest age may be lower. Likely caused by IRMAA/ACA/LTCG bracket interactions.";
-    }
-  }
-
-  // One more probe at lo for the spending stability rate + full MC data
-  // (chart and hero card consume the mcResult from this query).
+  // `lo` passed in the search, or is stopLate's age: its run gives the spending
+  // stability rate and the full data the chart and hero card read.
   const finalResult = await probeSimulation(lo);
 
   const result: CoastFireSimulationResult = {
@@ -277,8 +241,7 @@ export async function computeCoastFireSimulation(
       stopNowResult.medianPenaltyAvoidedShortfallPV,
     spendingStabilityRate: finalResult.spendingStabilityRate,
     ...verdict,
-    probesRun,
-    warning,
+    probesRun: probes.count(),
     mcResult: finalResult,
     stopNowMcResult: stopNowResult,
   };

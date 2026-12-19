@@ -3,44 +3,42 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { AssumptionRow } from "./assumption-row";
 import { InflationRiskRow, withdrawalRateRows } from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
+import { SpendingRaiseRow } from "./simulation-raise";
+import { ScenarioYears } from "./scenario-years";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
+import { blendedReturnRow } from "@/lib/config/display-labels/simulation";
+import { YOUR_INFLATION_ROW } from "@/lib/config/display-labels/simulation";
 
 export type ScenarioInputsProps = {
   draftInflationStdDev: string;
   editingInflation: boolean;
+  /** The run's first year and age; none for a run with no years. */
+  firstBand: { year: number; age: number } | undefined;
   inputs: SimulationInputs;
   numTrials: number;
+  people: readonly PlanPerson[];
   onInflationRiskChange: ((stdDev: number) => void) | undefined;
   setDraftInflationStdDev: Dispatch<SetStateAction<string>>;
   setEditingInflation: Dispatch<SetStateAction<boolean>>;
 };
 
 export function ScenarioInputs({
-  draftInflationStdDev,
-  editingInflation,
+  firstBand,
   inputs,
   numTrials,
-  onInflationRiskChange,
-  setDraftInflationStdDev,
-  setEditingInflation,
+  people,
+  ...inflationRiskEdit
 }: ScenarioInputsProps) {
+  const year = (age: number) =>
+    firstBand && planYear(yearOfPlanAge(firstBand, age), people);
   return (
     <div>
       <div className="text-label text-muted mb-1 font-medium">
         Scenario Inputs
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs md:grid-cols-4">
-        <AssumptionRow
-          label="Withdrawals Start"
-          value={String(
-            new Date().getFullYear() + inputs.retirementAge - inputs.currentAge,
-          )}
-        />
-        <AssumptionRow
-          label="Projection Through"
-          value={String(
-            new Date().getFullYear() + inputs.endAge - inputs.currentAge,
-          )}
-        />
+        <ScenarioYears year={year} inputs={inputs} />
         <AssumptionRow
           label="Trials"
           value={numTrials.toLocaleString()}
@@ -65,27 +63,19 @@ export function ScenarioInputs({
           highlight={inputs.accumulationExpenseOverride != null}
         />
         <AssumptionRow
-          label="Deterministic Inflation"
+          {...YOUR_INFLATION_ROW}
           value={formatPercent(inputs.inflationRate, 1)}
-          tip="Fixed annual inflation rate used in the deterministic projection. The Fed targets 2%; historical US average is ~3%."
         />
-        <InflationRiskRow
-          draftInflationStdDev={draftInflationStdDev}
-          editingInflation={editingInflation}
-          inputs={inputs}
-          onInflationRiskChange={onInflationRiskChange}
-          setDraftInflationStdDev={setDraftInflationStdDev}
-          setEditingInflation={setEditingInflation}
-        />
+        <InflationRiskRow inputs={inputs} {...inflationRiskEdit} />
+        <SpendingRaiseRow inputs={inputs} />
         <AssumptionRow
-          label="Blended Return"
+          {...blendedReturnRow(inputs)}
           value={formatPercent(inputs.blendedReturn, 1)}
-          tip="Weighted average expected return across all asset classes based on this year's allocation on the simulation's glide path. Typical range: 5-10% (bonds-heavy to equity-heavy)."
         />
         <AssumptionRow
           label="Blended Volatility"
           value={formatPercent(inputs.blendedVol, 1)}
-          tip="Standard deviation of the mix's yearly return, counting how the asset classes move together. Higher = wider range of outcomes. Typical range: 8-16% (diversified to all-equity)."
+          tip="Standard deviation of the mix's yearly return, counting how the asset classes move together. Higher = wider range of outcomes. Typical range: 8-19% (diversified to all-equity)."
         />
         {withdrawalRateRows(inputs)}
       </div>

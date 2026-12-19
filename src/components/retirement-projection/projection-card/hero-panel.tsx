@@ -1,5 +1,6 @@
 import { ProjectionHeroKpis } from "../projection-hero-kpis";
 import type { ProjectionState, ReportMode } from "../projection-table-types";
+import { WhyResultsDiffer } from "../why-results-differ";
 
 export function HeroKpisPanel({
   reportMode,
@@ -17,11 +18,8 @@ export function HeroKpisPanel({
           {[0, 1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="border-subtle bg-surface-primary/40 min-h-[128px] animate-pulse rounded-lg border p-3"
-              style={{
-                animationDelay: `${i * 80}ms`,
-                animationDuration: "1.8s",
-              }}
+              className="border-subtle bg-surface-primary/40 min-h-[128px] animate-pulse rounded-lg border p-3 [animation-duration:1.8s]"
+              style={{ animationDelay: `${i * 80}ms` }}
             >
               <div className="bg-surface-strong/20 h-2.5 w-20 rounded" />
               <div className="bg-surface-strong/20 mt-4 h-8 w-24 rounded" />
@@ -32,6 +30,7 @@ export function HeroKpisPanel({
       ) : (
         <ProjectionHeroKpis state={state} />
       )}
+      <WhyResultsDiffer viewSimulation={state.viewSimulation} />
     </div>
   );
 }

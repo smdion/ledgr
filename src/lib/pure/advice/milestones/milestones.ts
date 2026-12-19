@@ -1,10 +1,9 @@
-/**
- * Milestones: the one place financial rules and milestones are judged (`evaluateMilestones()`),
- * for every surface. Pure: callers pass the household's figures; thresholds and wording are in
- * `lib/config/milestones.ts`. Reached dates from yearly history, expected from the projection.
- */
+/** Milestones: the one place financial rules and milestones are judged (`evaluateMilestones()`),
+ *  for every surface. Pure, on the household's figures; thresholds in `lib/config/milestones.ts`,
+ *  wording in `milestone-definitions.ts`. Reached dates from history, expected from the projection. */
 import {
   FIDELITY_CHECKPOINTS,
+  FOO_LAST_STEP,
   MONEY_GUY_CHECKPOINTS,
 } from "@/lib/config/milestones";
 import { checkpointBalance } from "@/lib/pure/advice/milestones/milestones.shared";
@@ -29,19 +28,16 @@ import {
 import {
   investing,
   megaBackdoor,
-  goalHorizon,
   fundCosts,
 } from "@/lib/pure/advice/milestones/investing";
+import { goalHorizon } from "@/lib/pure/advice/milestones/goal-horizon";
 import { customGoal } from "@/lib/pure/advice/milestones/custom-goals";
 import { journey } from "@/lib/pure/advice/milestones/journey";
 import { foo } from "@/lib/pure/advice/milestones/financial-order-of-operations";
 import { protection, housing } from "@/lib/pure/advice/milestones/housing";
+import { isOpenFooStep } from "@/lib/pure/advice/recommendations";
 
 export * from "@/lib/pure/advice/milestones/milestones.types";
-
-// ---------------------------------------------------------------------------
-// Entry points
-// ---------------------------------------------------------------------------
 
 /** Judge every milestone. Empty when there's no history yet. */
 export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
@@ -49,10 +45,11 @@ export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
   if (!now) return [];
   const savings = savingsRate(input);
   const efund = emergencyFund("emergencyFund", input);
+  const fooSteps = foo(input, now, savings, efund);
   return [
     ...journey(input, now),
     ...input.customGoals.map((g) => customGoal(g, input, now)),
-    ...foo(input, now, savings, efund),
+    ...fooSteps,
     wealthFormula(input, now),
     input.checkpointSource === "moneyGuy"
       ? checkpoints(
@@ -78,7 +75,7 @@ export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
     goalHorizon(input),
     efund,
     protection(input, now),
-    ...housing(input, now),
+    ...housing(input, now, currentFooStep(fooSteps)),
     carRule(input, now),
     studentLoans(input),
     ...investing(input),
@@ -86,14 +83,13 @@ export function evaluateMilestones(input: MilestoneInput): MilestoneResult[] {
   ];
 }
 
-/** The FOO step you're on: the first one not reached and not waiting on
- *  information. Null once every judged step is done. */
+/** The FOO step you're on: the first open one (isOpenFooStep); null once every step is done. */
 export function currentFooStep(
   results: readonly MilestoneResult[],
 ): number | null {
-  for (let step = 1; step <= 9; step++) {
+  for (let step = 1; step <= FOO_LAST_STEP; step++) {
     const r = results.find((x) => x.id === `foo${step}`);
-    if (r && r.status === "behind") return step;
+    if (r && isOpenFooStep(r)) return step;
   }
   return null;
 }

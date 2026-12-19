@@ -1,10 +1,11 @@
 /**
- * Tests for the mix's median rate in random.ts: the fixed-return line's and
- * the holdings' compounding rate (SIM-18).
+ * Tests for the mix's median rate in random.ts: an uncentred Simulation run's
+ * and the holdings' compounding rate (SIM-18).
  * Covers: portfolioMedianRate, resolveCorrelationPairs, correlationTable.
  */
 import { describe, it, expect } from "vitest";
 import {
+  arithmeticMean,
   blendedReturnStats,
   buildCorrelationMatrix,
   geometricMean,
@@ -47,6 +48,24 @@ describe("portfolioMedianRate", () => {
     expect(
       portfolioMedianRate(assetClasses, uncorrelated, { 1: 1, 2: 0 }),
     ).toBeCloseTo(geometricMean(0.1, 0.18), 12);
+  });
+});
+
+describe("arithmeticMean", () => {
+  it("6% compounded at 16.8% volatility is a 7.2916% yearly average, worked by hand", () => {
+    // G² = 1.06² = 1.1236; G⁴ + 4G²σ² = 1.26247696 + 4 × 1.1236 × .028224
+    // = 1.38932691, root 1.17869713; A² = (1.1236 + 1.17869713) / 2
+    // = 1.15114857; A = 1.07291592.
+    expect(arithmeticMean(0.06, 0.168)).toBeCloseTo(0.07291592, 7);
+  });
+
+  it("is geometricMean's inverse, a loss and no volatility included", () => {
+    for (const rate of [-0.3, 0, 0.033, 0.12])
+      for (const stdDev of [0, 0.015, 0.2, 0.5])
+        expect(geometricMean(arithmeticMean(rate, stdDev), stdDev)).toBeCloseTo(
+          rate,
+          12,
+        );
   });
 });
 

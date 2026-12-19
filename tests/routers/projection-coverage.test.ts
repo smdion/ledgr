@@ -22,19 +22,27 @@ import {
   seedPerformanceAccount,
   seedSnapshot,
   seedContributionProfile,
+  seedActiveContributions,
   seedJob,
   seedFirstProfileWithRaise,
+  seedAppSetting,
   adminSession,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
-import { clearSimulationPresets } from "../helpers/db-harness";
-import { DEFAULT_SIMULATION } from "@/lib/constants";
+import {
+  clearSimulationPresets,
+  noGrowthRateToday,
+} from "../helpers/db-harness";
+import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
+import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
+import { interpolateAllocations } from "@/lib/pure/simulation/random";
+import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -51,8 +59,20 @@ vi.mock("@/lib/budget-api", () => ({
 // projection cache, not the simulation's statistics (pure/simulation/
 // monte-carlo* and the worker client have their own tests), and a full-size
 // run here cost minutes. The real engine still runs, so results are real;
-// `mcRuns` counts runs so cache tests can prove a hit doesn't recompute.
-const mcRuns = vi.hoisted(() => ({ count: 0 }));
+// `mcRuns` counts runs so cache tests can prove a hit doesn't recompute, and
+// keeps each run's engine input for the cases that compare a lever's rates.
+const mcRuns = vi.hoisted(() => ({
+  count: 0,
+  engineInputs: [] as {
+    retirementYear: number;
+    returnRates: { label: string; rate: number }[];
+    stockShareByAge?: Record<number, number>;
+  }[],
+  glidePaths: [] as {
+    age: number;
+    allocations: Record<number, number>;
+  }[][],
+}));
 // Blocks that never read a rate's value (the cache blocks, the strategy
 // comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
@@ -64,6 +84,8 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       input: Parameters<typeof calculateMonteCarlo>[0],
     ) => {
       mcRuns.count++;
+      mcRuns.engineInputs.push(input.engineInput);
+      mcRuns.glidePaths.push(input.glidePath);
       return calculateMonteCarlo({
         ...input,
         numTrials: Math.min(input.numTrials, mcTrialCap.value),
@@ -77,6 +99,14 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Each seeded person's own retirement values, on their per-person row. */
+const PERSON_VALUES = {
+  retirementAge: 65,
+  endAge: 90,
+  socialSecurityMonthly: "2500",
+  ssStartAge: 67,
+};
+
 /** Every Retirement Profile's Retirement budget set to a typed yearly amount;
  *  settings seeded with no profile first get one, as tag 0027 gives them. */
 function setRetirementBudget(
@@ -84,7 +114,7 @@ function setRetirementBudget(
   annualExpenses: number,
 ) {
   if (db.select().from(schema.retirementProfiles).all().length === 0)
-    seedFirstProfileWithRaise(db, "0");
+    seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
   db.update(schema.retirementProfiles)
     .set({ retirementBudgetAmount: String(annualExpenses) })
     .run();
@@ -132,15 +162,52 @@ function seedCorrelations(db: BetterSQLite3Database<typeof sqliteSchema>) {
     .run();
 }
 
-/** Seed glide path allocations (custom, not preset-bound). */
+/** The seeded mix by age: 80/20 Stocks/Bonds at 30, 40/60 from 65. */
+const SEEDED_MIX = [
+  { age: 30, assetClassId: 1, allocation: "0.80" },
+  { age: 30, assetClassId: 2, allocation: "0.20" },
+  { age: 65, assetClassId: 1, allocation: "0.40" },
+  { age: 65, assetClassId: 2, allocation: "0.60" },
+];
+
+/** Seed Moderate (the `default` system glide path, where a profile starts) holding the seeded mix. */
 function seedGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
-  db.insert(schema.glidePathAllocations)
-    .values([
-      { age: 30, assetClassId: 1, allocation: "0.80" },
-      { age: 30, assetClassId: 2, allocation: "0.20" },
-      { age: 65, assetClassId: 1, allocation: "0.40" },
-      { age: 65, assetClassId: 2, allocation: "0.60" },
-    ])
+  seedDefaultMcPreset(db);
+  const moderate = db
+    .select({ id: schema.simulationPresets.id })
+    .from(schema.simulationPresets)
+    .where(eq(schema.simulationPresets.key, "default"))
+    .get()!;
+  db.insert(schema.simulationPresetGlidePaths)
+    .values(SEEDED_MIX.map((row) => ({ presetId: moderate.id, ...row })))
+    .run();
+}
+
+/** The active Retirement Profile's glide path; a profile is made first when none exists. */
+function setProfileGrowth(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  pick: { glidePath: SimulationPresetKey },
+): number {
+  if (db.select().from(schema.retirementProfiles).all().length === 0)
+    seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
+  db.update(schema.retirementProfiles).set(pick).run();
+  return db.select().from(schema.retirementProfiles).get()!.id;
+}
+
+/** Settings' switch that centres the Simulation on the growth rate table. */
+function centreSimulationOnRateTable(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+) {
+  db.insert(schema.appSettings)
+    .values({ key: "simulation_centre_on_rate_table", value: true })
+    .run();
+}
+
+/** The active profile on its own Custom glide path, holding the seeded mix. */
+function seedCustomGlidePath(db: BetterSQLite3Database<typeof sqliteSchema>) {
+  const profileId = setProfileGrowth(db, { glidePath: "custom" });
+  db.insert(schema.retirementProfileGlidePaths)
+    .values(SEEDED_MIX.map((row) => ({ profileId, ...row })))
     .run();
 }
 
@@ -154,18 +221,14 @@ function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      postRetirementInflation: "0.025",
+      spendingRaise: "0.025",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -173,6 +236,7 @@ function seedFullProjectionData(
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
 
   // Return rate table
   db.insert(schema.returnRateTable)
@@ -359,7 +423,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       const meta = await caller.projection.getProjectionMetadata({});
       expect(meta).not.toHaveProperty("notConfigured");
       expect(meta).toHaveProperty("settings");
@@ -372,7 +436,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(await caller.projection.computeStrategyComparison()).toEqual({
         strategies: [],
         activeStrategy: null,
@@ -430,8 +494,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       db.insert(schema.retirementSettings)
         .values({
           personId,
-          retirementAge: 65,
-          endAge: 90,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           withdrawalRate: "0.04",
@@ -439,8 +501,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
           gkSkipInflationAfterLoss: true,
-          socialSecurityMonthly: "2500",
-          ssStartAge: 67,
           enableRothConversions: false,
           enableIrmaaAwareness: false,
           enableAcaAwareness: false,
@@ -448,6 +508,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           filingStatus: "MFJ",
         })
         .run();
+      seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
 
       db.insert(schema.returnRateTable)
         .values({ age: 35, rateOfReturn: "0.07" })
@@ -470,6 +531,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
+      seedActiveContributions(db, "20");
 
       const base = await projectionRows(caller);
       const capped = await projectionRows(caller, {
@@ -483,9 +545,8 @@ describe("projection router — computeProjection edge cases (continued)", () =>
         ],
       });
 
-      // The fixture saves ~25% of pay (401k + savings goal); contributionRate
-      // is the total-savings ceiling, so 15% from 2030 saves less — and
-      // leaves earlier years alone.
+      // The 401k saves 20% of pay; contributionRate is the retirement-savings
+      // ceiling, so 15% from 2030 saves less, and leaves earlier years alone.
       const at = (rows: typeof base, year: number) =>
         rows.find((r) => r.year === year)!.allAccountsBalance;
       expect(at(capped, 2029)).toBe(at(base, 2029));
@@ -601,7 +662,6 @@ describe("projection router — computeSimulation", () => {
       });
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       });
@@ -614,17 +674,16 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("runs MC simulation with custom preset and seeded data", async () => {
+  it("runs the Simulation on the profile's own Custom glide path", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      seedGlidePath(db);
+      seedCustomGlidePath(db);
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       });
@@ -644,14 +703,10 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("the deterministic line compounds below the mix's arithmetic mean (SIM baseline, D5)", async () => {
-    // From 65 the seeded glide path holds 40/60 (Stocks 10% ± 18%, Bonds
-    // 4% ± 6%): arithmetic mean 6.4%. A compounding (median) rate sits
-    // below it whenever there's volatility (SP-10; the portfolio's own
-    // σ²/2 is about 0.27 points here, the classes' Σ w·σ²/2 about 0.69),
-    // so the line is under 6.2% and over 5%. November's S27 (compound the
-    // arithmetic means) survived every test. Which median is right is
-    // v0.11's (answer key K6, decision F2).
+  it("uncentred, the run's fixed-return line stays on the table and the mix compounds below its mean (SIM baseline, D5)", async () => {
+    // The table holds 5% from 65: the run's fixed-return line grows at it, never at the mix.
+    // The mix's own compounding (median) rate sits below its arithmetic mean whenever there's
+    // volatility (SP-10). Which median is right is v0.11's (answer key K6, decision F2).
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -660,19 +715,19 @@ describe("projection router — computeSimulation", () => {
       seedGlidePath(db);
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       });
+      expect(response.simulationInputs!.centred).toBe(false);
       const retired =
         response.result!.deterministicProjection.projectionByYear.filter(
           (y) => y.age >= 65,
         );
       expect(retired.length).toBeGreaterThan(0);
-      for (const y of retired) {
-        expect(y.returnRate, `${y.year}`).toBeLessThan(0.062);
-        expect(y.returnRate, `${y.year}`).toBeGreaterThan(0.05);
-      }
+      for (const y of retired)
+        expect(y.returnRate, `${y.year}`).toBeCloseTo(0.05, 6);
+      const shown = response.simulationInputs!;
+      expect(shown.blendedMedianRate).toBeLessThan(shown.blendedReturn);
     } finally {
       cleanup();
     }
@@ -695,7 +750,6 @@ describe("projection router — computeSimulation", () => {
       seedGlidePath(db);
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       });
@@ -704,6 +758,40 @@ describe("projection router — computeSimulation", () => {
       expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
       expect(shown.blendedReturn).toBeCloseTo(0.084571, 5);
       expect(shown.blendedVol).toBeCloseTo(0.13153, 4);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("with Settings' switch on, a typical run compounds at the table; off, at the mix", async () => {
+    // The table holds 7% at 35 and 5% from 65. Centred, the shown return is the glide path's
+    // mix moved so that its compounding rate is the table's 7% at 35. The line runs on the
+    // table either way.
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      const run = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
+      setProfileGrowth(db, { glidePath: "default" });
+      const uncentred = await caller.projection.computeSimulation(run);
+      centreSimulationOnRateTable(db);
+      const response = await caller.projection.computeSimulation(run);
+      const shown = response.simulationInputs!;
+      expect(shown.centred).toBe(true);
+      expect(shown.blendedMedianRate).toBeCloseTo(0.07, 6);
+      for (const result of [response.result!, uncentred.result!]) {
+        const retired = result.deterministicProjection.projectionByYear.filter(
+          (y) => y.age >= 65,
+        );
+        for (const y of retired) expect(y.returnRate).toBeCloseTo(0.05, 6);
+      }
+      expect(uncentred.simulationInputs!.centred).toBe(false);
+      expect(uncentred.simulationInputs!.blendedReturn).not.toBeCloseTo(
+        shown.blendedReturn,
+        3,
+      );
     } finally {
       cleanup();
     }
@@ -719,7 +807,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         taxMode: "advanced",
         seed: 42,
       });
@@ -741,7 +828,6 @@ describe("projection router — computeSimulation", () => {
       const run = (taxMode: "simple" | "advanced") =>
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           taxMode,
           seed: 42,
           forceRefresh: true,
@@ -806,40 +892,22 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
-  it("runs a named preset from mc_presets", async () => {
+  it("runs the system glide path a profile is on, by its stored name", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-
-      // Seed a named preset in mc_presets table
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
+      setProfileGrowth(db, { glidePath: "default" });
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "default",
         seed: 42,
       });
       expect(response.result).not.toBeNull();
       expect(response.simulationInputs!.preset).toBe("default");
+      expect(response.simulationInputs!.presetLabel).toBe("Balanced");
     } finally {
       cleanup();
     }
@@ -855,7 +923,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         assetClassOverrides: [{ id: 1, meanReturn: 0.12, stdDev: 0.2 }],
       });
@@ -882,7 +949,6 @@ describe("projection router — computeSimulation", () => {
       await expect(
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           assetClassOverrides: [{ id: 9999, meanReturn: 0.12 }],
         }),
       ).rejects.toThrow(/no longer active/);
@@ -917,7 +983,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
       });
 
@@ -954,7 +1019,6 @@ describe("projection router — computeSimulation", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         inflationRisk: { stdDev: 0.008 },
       });
@@ -983,7 +1047,6 @@ describe("projection router — computeSimulation", () => {
           accumulationBudget: { annualExpenses: 50000 },
         },
         numTrials: 100,
-        preset: "custom",
         seed: 42,
       });
 
@@ -1010,7 +1073,6 @@ describe("projection router — computeSimulation", () => {
       const run = (extra: object) =>
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           seed: 42,
           ...extra,
         });
@@ -1036,11 +1098,11 @@ describe("projection router — computeSimulation", () => {
 });
 
 // ---------------------------------------------------------------------------
-// getSimulationSummary — the dashboard tile's slice of a cached run
+// The readings' peek of a cached run (read through getNestEgg)
 // ---------------------------------------------------------------------------
 
-describe("projection router — getSimulationSummary", () => {
-  it("returns the cached run's success rate, today's bands and run time, never running trials", async () => {
+describe("projection router — a reading's Simulation peek", () => {
+  it("reads the cached run and its run time, never running trials", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
@@ -1049,13 +1111,12 @@ describe("projection router — getSimulationSummary", () => {
       seedGlidePath(db);
       const input = {
         numTrials: 100,
-        preset: "custom",
         taxMode: "simple",
         seed: 42,
       } as const;
       const runsBefore = mcRuns.count;
-      const empty = await caller.projection.getSimulationSummary(input);
-      expect(empty).toEqual({ result: null, computedAt: null });
+      const empty = await caller.projection.readings.getNestEgg(input);
+      expect(empty.run).toEqual({ status: "notRun" });
       expect(mcRuns.count).toBe(runsBefore);
 
       await caller.projection.computeSimulation(input);
@@ -1065,27 +1126,61 @@ describe("projection router — getSimulationSummary", () => {
         peekOnly: true,
       });
       assert(full.result && "simulationInputs" in full);
-      const peek = await caller.projection.getSimulationSummary(input);
+      const peek = await caller.projection.readings.getNestEgg(input);
       expect(mcRuns.count).toBe(runsBefore + 1);
-      expect(peek).toEqual({
-        result: {
-          successRate: full.result.successRate,
-          // Today's dollars (deflated per trial), not the nominal bands.
-          todayBands: full.result.today.percentileBands.map(
-            ({ age, year, p25, p50, p75 }) => ({ age, year, p25, p50, p75 }),
-          ),
-        },
-        computedAt: full.simulationInputs.computedAt,
+      // The run names the glide path it ran on: Moderate, with no profile.
+      expect(peek.run).toEqual({
+        status: "ran",
+        ranAt: full.simulationInputs.computedAt,
+        preset: "default",
       });
-      expect(peek.result!.todayBands).not.toEqual(
-        full.result.percentileBands.map(({ age, year, p25, p50, p75 }) => ({
-          age,
-          year,
-          p25,
-          p50,
-          p75,
-        })),
-      );
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("reads the run on the profile's glide path, whatever preset is stored; a page can't send one", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      db.insert(schema.appSettings)
+        .values({
+          key: "simulation_preset",
+          value: "custom" as unknown as string,
+        })
+        .run();
+      const input = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
+      await caller.projection.computeSimulation(input);
+      const peek = await caller.projection.readings.getNestEgg(input);
+      expect(peek.run).toMatchObject({ status: "ran", preset: "default" });
+      await expect(
+        caller.projection.computeSimulation({
+          ...input,
+          ...({ preset: "custom" } as object),
+        }),
+      ).rejects.toThrow();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("peeks at Default when the saved preset is one this version doesn't know", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      db.insert(schema.appSettings)
+        .values({
+          key: "simulation_preset",
+          value: "newer-preset" as unknown as string,
+        })
+        .run();
+      const peek = await caller.projection.readings.getNestEgg({
+        numTrials: 100,
+      });
+      expect(peek.run.status).not.toBe("ran");
     } finally {
       cleanup();
     }
@@ -1095,7 +1190,7 @@ describe("projection router — getSimulationSummary", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       await expect(
-        caller.projection.getSimulationSummary({ numTrials: 5 }),
+        caller.projection.readings.getNestEgg({ numTrials: 5 }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     } finally {
       cleanup();
@@ -1117,7 +1212,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const first = await caller.projection.computeSimulation(input);
       const second = await caller.projection.computeSimulation(input);
@@ -1138,7 +1233,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const, seed: 777 };
+      const input = { numTrials: 100, seed: 777 };
 
       const first = await caller.projection.computeSimulation(input);
       const second = await caller.projection.computeSimulation(input);
@@ -1158,7 +1253,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const first = await caller.projection.computeSimulation(input);
       const refreshed = await caller.projection.computeSimulation({
@@ -1186,7 +1281,6 @@ describe("projection router — computeSimulation cache", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         peekOnly: true,
       });
 
@@ -1206,7 +1300,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const real = await caller.projection.computeSimulation(input);
       const peeked = await caller.projection.computeSimulation({
@@ -1240,7 +1334,6 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
       // Both build from usePlanEngineInput; the page adds the default
       // simulation's settings, the dashboard sends none of them.
       const plan = {
@@ -1252,7 +1345,6 @@ describe("projection router — computeSimulation cache", () => {
       const page = {
         ...plan,
         numTrials: DEFAULT_SIMULATION.numTrials,
-        preset: DEFAULT_SIMULATION.preset,
         taxMode: DEFAULT_SIMULATION.taxMode,
       };
       const dashboardPeek = () =>
@@ -1287,7 +1379,7 @@ describe("projection router — computeSimulation cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      const input = { numTrials: 100, preset: "custom" as const };
+      const input = { numTrials: 100 };
 
       const real = await caller.projection.computeSimulation(input);
       const peeked = await caller.projection.computeSimulation({
@@ -1370,8 +1462,6 @@ describe("projection router — computeStrategyComparison", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
 
       const response = await caller.projection.computeStrategyComparison();
 
@@ -1435,6 +1525,9 @@ describe("projection router — computeStrategyComparison", () => {
       expect(fixedOf(older).endRetirementBalance).toBeLessThan(
         fixedOf(latest).endRetirementBalance,
       );
+      // Today's dollars start at the as-of year, the snapshot's, not the clock's.
+      assert("asOfYear" in latest);
+      expect(latest.asOfYear).toBe(2025);
     } finally {
       cleanup();
     }
@@ -1444,6 +1537,7 @@ describe("projection router — computeStrategyComparison", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
+      seedActiveContributions(db, "20");
       // endRetirementBalance comes from the deterministic projection: no
       // simulation needs to run.
       clearSimulationPresets(db);
@@ -1527,8 +1621,6 @@ describe("projection router — computeStrategyComparison cache", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
 
       await caller.projection.computeStrategyComparison();
       const before = db.select().from(schema.projectionCache).all();
@@ -1683,8 +1775,6 @@ describe("projection router — computeProjection edge cases", () => {
       db.insert(schema.retirementSettings)
         .values({
           personId: person1Id,
-          retirementAge: 65,
-          endAge: 90,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           withdrawalRate: "0.04",
@@ -1692,8 +1782,6 @@ describe("projection router — computeProjection edge cases", () => {
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
           gkSkipInflationAfterLoss: true,
-          socialSecurityMonthly: "2500",
-          ssStartAge: 67,
           enableRothConversions: false,
           enableIrmaaAwareness: false,
           enableAcaAwareness: false,
@@ -1701,6 +1789,7 @@ describe("projection router — computeProjection edge cases", () => {
           filingStatus: "MFJ",
         })
         .run();
+      seedFirstProfileWithRaise(db, "0", PERSON_VALUES);
 
       db.insert(schema.returnRateTable)
         .values({ age: 35, rateOfReturn: "0.07" })
@@ -1782,6 +1871,121 @@ describe("projection router — computeProjection edge cases", () => {
     }
   });
 
+  it("names an HSA spec's stored coverage in its tax type", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { personId } = seedFullProjectionData(db);
+      const hsaPerformanceAccountId = seedPerformanceAccount(db, {
+        accountLabel: "HSA",
+        institution: "Example HSA Bank",
+        accountType: "hsa",
+        parentCategory: "Retirement",
+      });
+      const hsaAccount = db
+        .insert(schema.contributionAccounts)
+        .values({
+          accountType: "hsa",
+          taxTreatment: "hsa",
+          employerMatchType: "none",
+          hsaCoverageType: "family",
+          isActive: true,
+          personId,
+          performanceAccountId: hsaPerformanceAccountId,
+          parentCategory: "Retirement",
+        })
+        .returning({ id: schema.contributionAccounts.id })
+        .get();
+      const profileId = seedContributionProfile(db, {
+        name: "HSA Profile",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [String(hsaAccount.id)]: {
+              contributionValue: "100",
+              contributionMethod: "fixed_monthly",
+            },
+          },
+        },
+      });
+
+      const response = await caller.projection.computeProjection({
+        selection: { contribution: profileId },
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      });
+      if (!("settings" in response)) throw new Error("no metadata");
+
+      const hsa = response.contributionSpecs!.find((s) => s.category === "hsa");
+      expect(hsa?.taxTypeText).toBe("HSA · Family");
+      const others = response.contributionSpecs!.filter(
+        (s) => s.category !== "hsa",
+      );
+      expect(others.every((s) => !s.taxTypeText.includes("·"))).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("adds the Family limit to an HSA row the cap sizes at Family though it isn't", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { personId } = seedFullProjectionData(db);
+      const hsaPerformanceAccountId = seedPerformanceAccount(db, {
+        accountLabel: "HSA",
+        institution: "Example HSA Bank",
+        accountType: "hsa",
+        parentCategory: "Retirement",
+      });
+      // One person, married filing jointly: a Self Only row, a Family row, one with no coverage.
+      const ids = (["self_only", "family", null] as const).map(
+        (hsaCoverageType) =>
+          db
+            .insert(schema.contributionAccounts)
+            .values({
+              accountType: "hsa",
+              taxTreatment: "hsa",
+              employerMatchType: "none",
+              hsaCoverageType,
+              isActive: true,
+              personId,
+              performanceAccountId: hsaPerformanceAccountId,
+              parentCategory: "Retirement",
+            })
+            .returning({ id: schema.contributionAccounts.id })
+            .get().id,
+      );
+      const profileId = seedContributionProfile(db, {
+        name: "HSA Profile",
+        contributionActiveFields: {
+          contributionAccounts: Object.fromEntries(
+            ids.map((id) => [
+              String(id),
+              { contributionValue: "50", contributionMethod: "fixed_monthly" },
+            ]),
+          ),
+        },
+      });
+
+      const response = await caller.projection.computeProjection({
+        selection: { contribution: profileId },
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      });
+      if (!("settings" in response)) throw new Error("no metadata");
+
+      const texts = response
+        .contributionSpecs!.filter((s) => s.category === "hsa")
+        .map((s) => s.taxTypeText)
+        .sort();
+      expect(texts).toEqual([
+        "HSA (Family limit)",
+        "HSA · Family",
+        "HSA · Self Only (Family limit)",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("exercises the returnRateSummary computation", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -1824,11 +2028,12 @@ describe("projection router — MC edge cases", () => {
   it("every shipped preset can run", async () => {
     const { rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      const { buildSimulationInputs } =
-        await import("@/server/services/simulation/mc-inputs");
+      const { loadGrowthModel } =
+        await import("@/server/services/simulation/growth-model");
       for (const key of ["aggressive", "default", "conservative"] as const)
         expect(
-          (await buildSimulationInputs(rawDb, key)).notConfigured,
+          (await loadGrowthModel(rawDb, null, 65, undefined, key))
+            .notConfigured,
           key,
         ).toBeNull();
     } finally {
@@ -1836,26 +2041,23 @@ describe("projection router — MC edge cases", () => {
     }
   });
 
-  it("a named preset the database lacks never runs Custom's mix under its name", async () => {
+  it("a profile on a system glide path the database lacks never runs another mix under its name", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
+      seedCustomGlidePath(db);
+      setProfileGrowth(db, { glidePath: "aggressive" });
       const mc = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "aggressive",
         seed: 42,
       });
       expect(mc).toMatchObject({ result: null, notConfigured: "no_presets" });
-      const comparison = await caller.projection.computeStrategyComparison({
-        preset: "aggressive",
-      });
+      const comparison = await caller.projection.computeStrategyComparison();
       expect(comparison).toMatchObject({ notConfigured: "no_presets" });
-      const analysis = await caller.projection.computeStrategyAnalysis({
-        preset: "aggressive",
-      });
+      const analysis = await caller.projection.computeStrategyAnalysis();
       expect(analysis).toMatchObject({
         baseline: null,
         notConfigured: "no_presets",
@@ -1871,11 +2073,11 @@ describe("projection router — MC edge cases", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // No glide path seeded — glidePath will be empty
+      // The profile is on Custom with no rows of its own.
+      setProfileGrowth(db, { glidePath: "custom" });
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
       });
 
@@ -1896,7 +2098,6 @@ describe("projection router — MC edge cases", () => {
 
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         decumulationDefaults: {
           withdrawalRoutingMode: "waterfall",
@@ -1929,7 +2130,6 @@ describe("projection router — MC edge cases", () => {
       const run = (extra: object) =>
         caller.projection.computeSimulation({
           numTrials: 100,
-          preset: "custom",
           seed: 42,
           ...extra,
         });
@@ -1964,7 +2164,6 @@ describe("projection router — MC edge cases", () => {
       // UI override for asset class 2 (should merge, not replace)
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         assetClassOverrides: [{ id: 2, meanReturn: 0.06 }],
       });
@@ -2004,7 +2203,6 @@ describe("projection router — MC edge cases", () => {
       // UI override for the SAME asset class 1 (should replace)
       const response = await caller.projection.computeSimulation({
         numTrials: 100,
-        preset: "custom",
         seed: 42,
         assetClassOverrides: [{ id: 1, meanReturn: 0.15 }],
       });
@@ -2057,8 +2255,6 @@ describe("projection router — computeStrategyAnalysis", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
       seedCorrelations(db);
 
       const response = await caller.projection.computeStrategyAnalysis();
@@ -2086,8 +2282,6 @@ describe("projection router — computeStrategyAnalysis", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedGlidePath(db);
-      // The Default preset the run names, using the glide path above.
-      seedDefaultMcPreset(db);
       seedCorrelations(db);
 
       // Switch strategy to guyton_klinger
@@ -2105,6 +2299,101 @@ describe("projection router — computeStrategyAnalysis", () => {
       cleanup();
     }
   });
+
+  /** The baseline run's engine input and the "retire 2 years later" run's. */
+  async function retireLaterRuns(
+    caller: Caller,
+    db: BetterSQLite3Database<typeof sqliteSchema>,
+    pick: { emptyTable: boolean },
+  ) {
+    seedAssetClasses(db);
+    seedGlidePath(db);
+    seedCorrelations(db);
+    if (pick.emptyTable) db.delete(schema.returnRateTable).run();
+    mcRuns.engineInputs = [];
+    // The lever runs whether or not it ranks as a recommendation.
+    const response = await caller.projection.computeStrategyAnalysis();
+    expect(response.baseline).not.toBeNull();
+    const base = mcRuns.engineInputs[0]!;
+    const later = mcRuns.engineInputs.find(
+      (i) => i.retirementYear === base.retirementYear + 2,
+    );
+    assert(later);
+    return { base, later };
+  }
+
+  const ageOf = (label: string) => Number(label.replace("Age ", ""));
+
+  it("retire later on the growth rule: the rates slide to 5.5% at the later age", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { base, later } = await retireLaterRuns(caller, db, {
+        emptyTable: true,
+      });
+      const rule = shippedGrowthRates();
+      expect(base.returnRates.at(-1)).toEqual({ label: "Age 65", rate: 0.055 });
+      expect(later.returnRates.at(-1)).toEqual({
+        label: "Age 67",
+        rate: 0.055,
+      });
+      for (const { label, rate } of later.returnRates)
+        expect(rate).toBe(ruleRateAtAge(rule, 67, ageOf(label)));
+      expect(later.stockShareByAge).toEqual(base.stockShareByAge);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("retire later on a published mix: the draws and VPW's stock share take the later plan's mix", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      mcRuns.engineInputs = [];
+      mcRuns.glidePaths = [];
+      expect(
+        (await caller.projection.computeStrategyAnalysis()).baseline,
+      ).not.toBeNull();
+      const [base] = mcRuns.engineInputs;
+      const i = mcRuns.engineInputs.findIndex(
+        (run) => run.retirementYear === base!.retirementYear + 2,
+      );
+      assert(i > 0);
+      const stockIds = db
+        .select()
+        .from(schema.assetClassParams)
+        .all()
+        .filter((c) => c.name.endsWith("Equities"))
+        .map((c) => c.id);
+      const stocksAt = (run: number, age: number) => {
+        const at = interpolateAllocations(mcRuns.glidePaths[run]!, age);
+        return stockIds.reduce((sum, id) => sum + (at[id] ?? 0), 0);
+      };
+      // Balanced holds 50% at the plan's retirement age: 65, then 67. At 65 the later plan is 2 of
+      // the 5 years from 60% to 50% away, so 54%.
+      expect(stocksAt(0, 65)).toBeCloseTo(0.5, 9);
+      expect(stocksAt(i, 67)).toBeCloseTo(0.5, 9);
+      expect(stocksAt(i, 65)).toBeCloseTo(0.54, 9);
+      expect(base!.stockShareByAge![65]).toBeCloseTo(0.5, 9);
+      expect(mcRuns.engineInputs[i]!.stockShareByAge![65]).toBeCloseTo(0.54, 9);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("retire later on a typed table: the same rates", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { base, later } = await retireLaterRuns(caller, db, {
+        emptyTable: false,
+      });
+      expect(later.returnRates).toEqual(base.returnRates);
+      expect(later.stockShareByAge).toEqual(base.stockShareByAge);
+    } finally {
+      cleanup();
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2116,24 +2405,112 @@ describe("projection router — computeStressTest", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const response = await caller.projection.computeStressTest();
-      expect(response).toEqual({ scenarios: [], retirementAge: null });
+      expect(response).toEqual({
+        plan: null,
+        scenarios: [],
+        retirementAge: null,
+      });
     } finally {
       cleanup();
     }
   });
 
-  it("returns three scenarios with seeded data", async () => {
+  it("no return rate: says so, with no rows", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      noGrowthRateToday(db);
+      expect(await caller.projection.computeStressTest()).toEqual({
+        plan: null,
+        scenarios: [],
+        retirementAge: null,
+        notConfigured: "no_return_rate",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  /** The stress test's plan row, its stress rows and the nest egg reading, on the page's input. */
+  async function planBesideReading(caller: Caller) {
+    const page = { selection: {} };
+    const stress = await caller.projection.computeStressTest(page);
+    const reading = await caller.projection.readings.getNestEgg(page);
+    const [weak, strong] = stress.scenarios;
+    return { stress, weak, strong, atRetirement: reading.atRetirement };
+  }
+
+  it("a single person: the plan row is the nest egg reading's, at their retirement age", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const { stress, weak, strong, atRetirement } =
+        await planBesideReading(caller);
+      expect(stress.retirementAge).toBe(65);
+      expect(atRetirement?.age).toBe(65);
+      expect(stress.plan?.nestEggToday).toBe(
+        Math.round(atRetirement!.baseline!.today * 100) / 100,
+      );
+      expect(weak!.nestEggToday).toBeLessThan(stress.plan!.nestEggToday!);
+      expect(strong!.nestEggToday).toBeGreaterThan(stress.plan!.nestEggToday!);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("a couple whose partner retires later: the plan row sits between Weak and Strong, at the reading's age", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const partner = db
+        .insert(schema.people)
+        .values({ name: "Partner", dateOfBirth: "1990-06-15" })
+        .returning({ id: schema.people.id })
+        .get().id;
+      seedJob(db, partner);
+      // seedFullProjectionData made the first profile; both people raise 3% a year.
+      const profileId = db.select().from(schema.retirementProfiles).get()!.id;
+      db.update(schema.retirementProfilePeople)
+        .set({ salaryAnnualIncrease: "0.03" })
+        .run();
+      db.insert(schema.retirementProfilePeople)
+        .values({
+          profileId,
+          personId: partner,
+          retirementAge: 70,
+          endAge: 90,
+          salaryAnnualIncrease: "0.03",
+        })
+        .run();
+      const { stress, weak, strong, atRetirement } =
+        await planBesideReading(caller);
+      // Withdrawals start when the partner retires: the plan's age then is 70, not the
+      // primary person's own 65, for the reading and every row alike.
+      expect(stress.retirementAge).toBe(70);
+      expect(atRetirement?.age).toBe(70);
+      expect(stress.plan?.nestEggToday).toBe(
+        Math.round(atRetirement!.baseline!.today * 100) / 100,
+      );
+      expect(weak!.nestEggToday).toBeLessThan(stress.plan!.nestEggToday!);
+      expect(strong!.nestEggToday).toBeGreaterThan(stress.plan!.nestEggToday!);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("returns the two stress rows with seeded data", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
 
       const response = await caller.projection.computeStressTest();
       expect(Array.isArray(response.scenarios)).toBe(true);
-      expect(response.scenarios.length).toBe(3);
+      expect(response.scenarios.map((s) => s.key)).toEqual(["weak", "strong"]);
       expect(response.retirementAge).toBeGreaterThan(0);
 
       for (const scenario of response.scenarios) {
         expect(scenario).toHaveProperty("label");
+        expect(scenario).toHaveProperty("firstYearRate");
       }
     } finally {
       cleanup();
@@ -2192,6 +2569,46 @@ describe("projection router — computeCoastFire", () => {
     }
   });
 
+  it("notes an unreadable saved snapshot pick in the reading, input sent or not", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const note =
+        "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
+      const unnoted = await caller.projection.readings.getCoastFire();
+      expect(unnoted.notes).not.toContain(note);
+
+      seedAppSetting(db, "retirement_snapshot_id", "not an id");
+      // No input is the chat's call; an input with no snapshot is the pages'.
+      for (const input of [undefined, {}]) {
+        const reading = await caller.projection.readings.getCoastFire(input);
+        expect(reading.notes).toContain(note);
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("notes an unreadable saved snapshot pick in the plan verdict reading too", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      const note =
+        "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
+      expect((await caller.projection.readings.getPlanVerdict()).notes).toEqual(
+        [],
+      );
+
+      seedAppSetting(db, "retirement_snapshot_id", "not an id");
+      for (const input of [undefined, {}]) {
+        const reading = await caller.projection.readings.getPlanVerdict(input);
+        expect(reading.notes).toContain(note);
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
   it("accepts a client decumulation routing override", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -2243,7 +2660,6 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
       // Bonds (class 2) holds part of every age's mix.
       db.update(schema.assetClassParams)
         .set({ isActive: false })
@@ -2263,7 +2679,6 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
       // A correlation above 1: no two returns can have it.
       db.update(schema.assetClassCorrelations)
         .set({ correlation: "1.5" })
@@ -2315,31 +2730,13 @@ describe("projection router — computeCoastFireSimulation", () => {
     }
   });
 
-  it("returns a result with seeded data and a default MC preset", async () => {
+  it("returns a result with seeded data on Moderate", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
 
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response.result).not.toBeNull();
@@ -2347,7 +2744,9 @@ describe("projection router — computeCoastFireSimulation", () => {
       expect(response.result?.retired).toBe(false);
 
       // Past the plan's retirement age the result says the household is retired.
-      db.update(schema.retirementSettings).set({ retirementAge: 25 }).run();
+      db.update(schema.retirementProfilePeople)
+        .set({ retirementAge: 25 })
+        .run();
       const retired = await caller.projection.computeCoastFireSimulation({
         forceRefresh: true,
       });
@@ -2364,24 +2763,7 @@ describe("projection router — computeCoastFireSimulation", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
 
       const response = await caller.projection.computeCoastFireSimulation({
         decumulationDefaults: { withdrawalRoutingMode: "waterfall" },
@@ -2417,24 +2799,7 @@ describe("projection router — computeCoastFireProbe", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
 
       const response = await caller.projection.computeCoastFireProbe({
         probeAge: 40,
@@ -2460,22 +2825,7 @@ describe("projection router — computeCoastFireProbe", () => {
       seedFullProjectionData(db); // retirementAge: 65
       seedAssetClasses(db);
       seedCorrelations(db);
-      db.insert(schema.simulationPresets)
-        .values({
-          key: "default",
-          label: "Default",
-          description: "Default preset for testing",
-          returnMultiplier: "1.0",
-          volMultiplier: "1.0",
-          inflationMean: "0.025",
-          inflationStdDev: "0.012",
-          defaultTrials: 1000,
-          returnClampMin: "-0.5",
-          returnClampMax: "1.0",
-          sortOrder: 0,
-          isActive: true,
-        })
-        .run();
+      seedDefaultMcPreset(db);
 
       await expect(
         caller.projection.computeCoastFireProbe({ probeAge: 65 }),
@@ -2507,22 +2857,17 @@ describe("projection router — computeCoastFireProbe", () => {
 // computeCoastFireSimulation — persistent projection cache
 // ---------------------------------------------------------------------------
 
+/** Moderate's row (the `default` key), once. */
 function seedDefaultMcPreset(db: BetterSQLite3Database<typeof sqliteSchema>) {
   db.insert(schema.simulationPresets)
     .values({
       key: "default",
-      label: "Default",
-      description: "Default preset for testing",
-      returnMultiplier: "1.0",
-      volMultiplier: "1.0",
-      inflationMean: "0.025",
-      inflationStdDev: "0.012",
+      label: "Moderate",
       defaultTrials: 1000,
-      returnClampMin: "-0.5",
-      returnClampMax: "1.0",
       sortOrder: 0,
       isActive: true,
     })
+    .onConflictDoNothing()
     .run();
 }
 
@@ -2535,9 +2880,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       const first = await caller.projection.computeCoastFireSimulation({});
       const runsAfterFirst = mcRuns.count;
@@ -2559,9 +2902,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       await caller.projection.computeCoastFireSimulation({});
       const before = db.select().from(schema.projectionCache).all();
@@ -2590,9 +2931,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       const runsBefore = mcRuns.count;
       const response = await caller.projection.computeCoastFireSimulation({
@@ -2615,9 +2954,7 @@ describe("projection router — computeCoastFireSimulation cache", () => {
       seedFullProjectionData(db);
       seedAssetClasses(db);
       seedCorrelations(db);
-      // A named preset with no glide path of its own uses the household's.
       seedGlidePath(db);
-      seedDefaultMcPreset(db);
 
       const real = await caller.projection.computeCoastFireSimulation({});
       const runsAfterReal = mcRuns.count;

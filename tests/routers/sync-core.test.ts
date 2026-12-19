@@ -146,6 +146,7 @@ describe("sync core — syncAll", () => {
           id: "tx-1",
           date: "2026-01-15",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -641,6 +642,13 @@ describe("sync core — getPreview", () => {
         hidden: false,
         categories: [{ id: "c3", name: "Dining", hidden: false }],
       },
+      {
+        id: "g3",
+        name: "Income",
+        hidden: true,
+        isIncome: true,
+        categories: [{ id: "c4", name: "Pay", hidden: false }],
+      },
     ];
 
     mockCacheGet.mockImplementation(
@@ -676,7 +684,7 @@ describe("sync core — getPreview", () => {
     expect(result.accounts.onBudget).toBe(1);
     expect(result.accounts.tracking).toBe(1);
 
-    // Categories
+    // Categories: the visible groups' categories, the ones the preview lists
     expect(result.categories.groups).toBe(2);
     expect(result.categories.total).toBe(3);
 
@@ -984,11 +992,11 @@ describe("sync core — getPreview", () => {
   // showing $0 — a second, differently-computed number for the same thing.
   it("uses mapped Cash accounts for the preview total when mappings exist, ignoring type", async () => {
     const mockAccounts = [
-      // No recognizable "type" at all — matches Actual's real account
-      // shape (no account-type field exists there), which is exactly why
-      // type-based detection alone can't work for this household.
-      { id: "acct-checking", name: "BCU Checking", balance: 21112.06 },
-      { id: "acct-hysa", name: "Vanguard HYSA", balance: 33623.99 },
+      // No recognizable "type" at all — matches Actual's account shape
+      // (no account-type field exists there), which is exactly why
+      // type-based detection alone can't work.
+      { id: "acct-checking", name: "Northwind Checking", balance: 20000 },
+      { id: "acct-hysa", name: "Northwind HYSA", balance: 30000 },
       // Present but NOT mapped to cash — must be excluded from the total.
       { id: "acct-other", name: "Unrelated", balance: 999999 },
     ];
@@ -1034,11 +1042,11 @@ describe("sync core — getPreview", () => {
     expect(result.synced).toBe(true);
     if (!result.synced) throw new Error("Expected synced:true");
 
-    expect(result.cash.api).toBeCloseTo(21112.06 + 33623.99, 2);
+    expect(result.cash.api).toBeCloseTo(20000 + 30000, 2);
     expect(result.cash.apiAccounts).toHaveLength(2);
     expect(result.cash.apiAccounts.map((a) => a.name).sort()).toEqual([
-      "BCU Checking",
-      "Vanguard HYSA",
+      "Northwind Checking",
+      "Northwind HYSA",
     ]);
   });
 
@@ -1275,6 +1283,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-03-10",
           amount: -100,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1282,6 +1291,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-15",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1289,6 +1299,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t3",
           date: "2026-02-10",
           amount: -80,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1296,6 +1307,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t4",
           date: "2026-03-05",
           amount: -200,
+          categoryId: "c-dining",
           categoryName: "Dining",
           deleted: false,
         },
@@ -1303,6 +1315,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t5",
           date: "2026-02-20",
           amount: -150,
+          categoryId: "c-dining",
           categoryName: "Dining",
           deleted: false,
         },
@@ -1333,6 +1346,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-03-10",
           amount: -100,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1340,6 +1354,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-15",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: true,
         },
@@ -1347,6 +1362,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t3",
           date: "2026-03-20",
           amount: -75,
+          categoryId: null,
           categoryName: null,
           deleted: false,
         },
@@ -1367,6 +1383,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-01-10",
           amount: -100,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1374,6 +1391,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-10",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1388,6 +1406,39 @@ describe("sync core — computeExpenseComparison", () => {
     expect(result.categories[0]!.prior).toBe(0);
   });
 
+  it("leaves out YNAB's own categories without reading the saved credentials", async () => {
+    mockGetActiveBudgetApi.mockResolvedValue("ynab");
+    mockGetClientForService.mockRejectedValue(new Error("unreadable"));
+    const tx = (id: string, categoryName: string) => ({
+      id,
+      date: "2026-03-10",
+      amount: -40,
+      categoryId: `cat-${id}`,
+      categoryName,
+      deleted: false,
+    });
+    mockCacheGet.mockImplementation(async (_db, _service, key) =>
+      key === "transactions"
+        ? {
+            data: [
+              tx("t1", "Groceries"),
+              tx("t2", "Inflow: Ready to Assign"),
+              tx("t3", "Split"),
+            ],
+            fetchedAt: new Date(),
+          }
+        : null,
+    );
+
+    try {
+      const result = await caller.sync.computeExpenseComparison(dateRange);
+      expect(result.categories.map((c) => c.name)).toEqual(["Groceries"]);
+      expect(mockGetClientForService).not.toHaveBeenCalled();
+    } finally {
+      mockGetClientForService.mockResolvedValue(null);
+    }
+  });
+
   it("computes pctChange correctly, null when prior is zero", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({
@@ -1396,6 +1447,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-03-10",
           amount: -200,
+          categoryId: "c-new",
           categoryName: "NewCat",
           deleted: false,
         },
@@ -1403,6 +1455,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-10",
           amount: -100,
+          categoryId: "c-old",
           categoryName: "OldCat",
           deleted: false,
         },
@@ -1410,6 +1463,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t3",
           date: "2026-02-10",
           amount: -100,
+          categoryId: "c-old",
           categoryName: "OldCat",
           deleted: false,
         },
@@ -1505,37 +1559,27 @@ describe("sync core — computeExpenseComparison", () => {
       "actual",
       new ActualClient("http://actual.local", "key", "sync-id"),
     );
-    // The recorded checking account, Nov against Oct, in dollars. Its
-    // October salary (Test Salary, an income category) isn't an expense.
+    // The recorded checking account, Nov against Oct, in dollars, splits
+    // by their parts. Its October salary (Test Salary, an income category)
+    // isn't an expense.
+    const row = (name: string, current: number, prior: number) =>
+      expect.objectContaining({ id: expect.any(String), name, current, prior });
     expect(result).toEqual({
       service: "actual",
+      total: { current: -84.75, prior: -380.45 },
       categories: [
-        {
-          name: "Test Groceries",
-          current: 15.24,
-          prior: 0,
-          diff: 15.24,
-          percentChange: null,
-        },
-        {
-          name: "Test Dining",
-          current: 0,
-          prior: -1.1,
-          diff: 1.1,
-          percentChange: 100,
-        },
-        {
-          name: "Test Misc",
-          current: 0,
-          prior: -300,
-          diff: 300,
-          percentChange: 100,
-        },
+        row("Test Gas Utility", -33.33, -11.1),
+        row("Test Dining", -33.33, -1.1),
+        row("Test Vacation", -33.33, 0),
+        row("Test Groceries", 15.24, -93.5),
+        row("Test Misc", 0, -274.75),
       ],
     });
+    expect(result.categories[3]).toMatchObject({ diff: 108.74 });
   });
 
-  it("compares expense categories on YNAB, named as YNAB sends them, income left out", async () => {
+  it("compares expense categories on YNAB, income left out by its group whatever its name", async () => {
+    const inflowName = "Inflow: To be Budgeted";
     const group = (id: string, name: string, cats: unknown[]) => ({
       id,
       name,
@@ -1551,7 +1595,7 @@ describe("sync core — computeExpenseComparison", () => {
             ynabCategory({
               id: "inflow",
               category_group_id: "g-internal",
-              name: "Inflow: Ready to Assign",
+              name: inflowName,
             }),
           ]),
           group("g1", "Everyday", [
@@ -1566,8 +1610,7 @@ describe("sync core — computeExpenseComparison", () => {
         date,
         amount,
         category_id: cat,
-        category_name:
-          cat === "inflow" ? "Inflow: Ready to Assign" : "Groceries",
+        category_name: cat === "inflow" ? inflowName : "Groceries",
       });
     standIn((url) =>
       url.endsWith("/categories")
@@ -1589,8 +1632,10 @@ describe("sync core — computeExpenseComparison", () => {
     );
     expect(result).toEqual({
       service: "ynab",
+      total: { current: -42, prior: -30 },
       categories: [
         {
+          id: "cat-1",
           name: "Groceries",
           current: -42,
           prior: -30,
@@ -1644,5 +1689,81 @@ describe("sync core — computeExpenseComparison", () => {
       priorEnd: "2026-10-31",
     });
     expect(result.categories.map((c) => c.name)).toEqual(["Salary", "Food"]);
+  });
+
+  it("keeps each category's money by id: renamed, same-named and split", async () => {
+    const tx = (
+      id: string,
+      amount: number,
+      categoryId: string | null,
+      categoryName: string | null,
+      parts?: [string, string, number][],
+    ) => ({
+      id,
+      date: "2026-11-05",
+      amount,
+      categoryId,
+      categoryName,
+      deleted: false,
+      ...(parts && {
+        subtransactions: parts.map(([partId, partName, partAmount]) => ({
+          categoryId: partId,
+          categoryName: partName,
+          amount: partAmount,
+          memo: null,
+        })),
+      }),
+    });
+    const cached = {
+      transactions: [
+        // Sent before the category was renamed to "Food".
+        tx("t1", -10, "c-food", "Groceries"),
+        tx("t2", -20, "c-food", "Food"),
+        tx("t3", -5, "c-misc-home", "Misc"),
+        tx("t4", -7, "c-misc-car", "Misc"),
+        tx("t5", -100, null, "Split", [
+          ["c-food", "Food", -60],
+          ["c-misc-car", "Misc", -40],
+        ]),
+      ],
+      categories: [
+        {
+          id: "g1",
+          name: "Home",
+          hidden: false,
+          isIncome: false,
+          categories: [
+            { id: "c-food", name: "Food" },
+            { id: "c-misc-home", name: "Misc" },
+          ],
+        },
+        {
+          id: "g2",
+          name: "Car",
+          hidden: false,
+          isIncome: false,
+          categories: [{ id: "c-misc-car", name: "Misc" }],
+        },
+      ],
+    };
+    mockGetActiveBudgetApi.mockResolvedValue("ynab");
+    mockCacheGet.mockImplementation(
+      async (_db: unknown, _service: unknown, key: string) => ({
+        data: cached[key as keyof typeof cached],
+        fetchedAt: new Date(),
+      }),
+    );
+    const result = await caller.sync.computeExpenseComparison({
+      currentStart: "2026-11-01",
+      currentEnd: "2026-11-30",
+      priorStart: "2026-10-01",
+      priorEnd: "2026-10-31",
+    });
+    expect(result.categories.map((c) => [c.id, c.name, c.current])).toEqual([
+      ["c-food", "Food", -90],
+      ["c-misc-car", "Misc (Car)", -47],
+      ["c-misc-home", "Misc (Home)", -5],
+    ]);
+    expect(result.total).toEqual({ current: -142, prior: 0 });
   });
 });

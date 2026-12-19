@@ -1,7 +1,6 @@
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import type { SimulationPresetKey } from "@/lib/constants";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 import type {
   decumulationDefaultsInputSchema,
@@ -9,181 +8,130 @@ import type {
 } from "@/lib/pure/engine/types";
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import {
-  loadSimulationPreset,
-  presetAssetClasses,
-  loadSavedAssetOverrides,
-} from "@/server/services/simulation/simulation-preset";
-import { TRPCError } from "@trpc/server";
+  applyAssetClassOverrides,
+  loadHouseholdAssumptions,
+  withCompoundedReturn,
+  type AssetClassOverride,
+} from "@/server/services/simulation/household-assumptions";
+import { assertActiveAssetClasses } from "./asset-class-overrides";
+import { growthToday } from "./growth-today";
 import {
   calculateMonteCarlo,
   simulationNotConfigured,
 } from "@/lib/pure/simulation/monte-carlo";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
-import {
-  blendedReturnStats,
-  buildCorrelationMatrix,
-  interpolateAllocations,
-} from "@/lib/pure/simulation/random";
+import { runPageSimulation } from "@/server/services/simulation/shared-simulation-run";
+import { centreRatesFor } from "./simulation-centre";
 import { simulationEngineInput } from "./simulation-engine-input";
-import { toNumber } from "@/lib/utils/numbers";
+import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
+import { toNumber } from "@/lib/utils/numbers";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import { gkAnchorRangeOf } from "@/lib/pure/simulation/anchor-range";
+import { glidePathDescription } from "@/lib/config/display-labels/simulation";
 import {
   hashEngineInput,
   readProjectionCache,
-  writeProjectionCache,
   generateSeed,
 } from "@/server/services/projection/projection-cache";
-import { writeStamp } from "@/lib/utils/clock";
 
 export async function computeMonteCarloProjection(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
     numTrials: number;
     seed?: number;
-    preset: SimulationPresetKey;
     taxMode: "simple" | "advanced";
     selection?: ProfileSelection;
-    assetClassOverrides?: {
-      id: number;
-      meanReturn?: number;
-      stdDev?: number;
-    }[];
+    assetClassOverrides?: AssetClassOverride[];
     decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.output<typeof decumulationOverrideArraySchema>;
     inflationRisk?: { stdDev: number };
     snapshotId?: number;
-    rateSeededDecumulationYear1?: boolean;
     forceRefresh?: boolean;
     peekOnly?: boolean;
     runId?: string;
   },
 ) {
-  // Fetch shared data + MC-specific tables + saved overrides in parallel
-  const [
-    { profiles, payload },
-    {
-      mcAssetClasses: baseSimulationAssetClasses,
-      mcCorrelations,
-      savedInflationOverrides,
-    },
-    savedAssetOverrides,
-  ] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db),
-    loadSavedAssetOverrides(ctx.db),
-  ]);
+  // The plan's payload; its growth model holds the saved changes. With no plan, the household's.
+  const { profiles, payload } = await prepareProjectionRun(ctx, {
+    selection: input.selection,
+    snapshotId: input.snapshotId,
+  });
+  const saved =
+    payload?.growthModel ?? (await loadHouseholdAssumptions(ctx.db));
+  const savedOverrides = {
+    assetClassOverrides: saved.savedAssetOverrides,
+    inflationOverrides: saved.savedInflationOverrides,
+  };
 
   // No return rate: the projection card says so.
   if (!payload || payload.notConfigured)
-    return {
-      result: null,
-      savedOverrides: {
-        assetClassOverrides: savedAssetOverrides,
-        inflationOverrides: savedInflationOverrides,
-      },
-    };
+    return { result: null, savedOverrides };
 
   const {
     settings,
-    bracketData: _bracketData,
     age,
     planRetirementAge,
     planEndAge,
     totalCompensation,
-    selectedScenario: _selectedScenario,
-    annualExpensesVal,
+    accumulationExpenses,
   } = payload;
 
-  // Build the full engine input — mirrors getProjection so MC respects the same overrides.
-  // Note: Coast FIRE scenario rendering goes through computeCoastFireSimulation (which returns
-  // its final-probe mcResult for the chart), NOT this procedure with a coast flag.
-  const engineInput = {
-    ...(await prepareEngineInput(ctx.db, payload, input)),
-    rateSeededDecumulationYear1: input.rateSeededDecumulationYear1,
-  };
+  // The full engine input, as getProjection builds it. Coast FIRE's chart reads
+  // computeCoastFireSimulation's final probe, never this procedure.
+  const engineInput = await prepareEngineInput(ctx, payload, input);
 
   const retirementBuckets = payload.simpleTaxMode.retirementBuckets;
 
-  // Simple tax mode: retirement money as one tax-free pot
-  // (cFIREsim-comparable) — never Portfolio money (simple-tax-mode.ts).
+  // Simple tax mode: retirement money only, as one tax-free pot (cFIREsim-comparable).
   const simInput =
     input.taxMode === "simple"
       ? toSimpleTaxMode(engineInput, payload.simpleTaxMode)
       : engineInput;
 
-  // ----- What this run's preset means (services/simulation/simulation-preset.ts) -----
-  const preset = await loadSimulationPreset(ctx.db, input.preset);
+  // ----- The profile's glide path and growth (services/simulation/growth-model.ts) -----
+  const { growthModel: model } = payload;
+  assertActiveAssetClasses(model.dbAssetClasses, input.assetClassOverrides);
 
-  // Validate asset class override IDs match DB
-  if (input.assetClassOverrides) {
-    const activeIds = new Set(baseSimulationAssetClasses.map((ac) => ac.id));
-    for (const override of input.assetClassOverrides) {
-      if (!activeIds.has(override.id)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message:
-            "One of the asset classes you changed is no longer active — reload and try again.",
-        });
-      }
-    }
-  }
-
-  const mcAssetClasses = presetAssetClasses(
-    baseSimulationAssetClasses,
-    preset,
+  const mcAssetClasses = applyAssetClassOverrides(
+    model.dbAssetClasses,
+    model.savedAssetOverrides,
     input.assetClassOverrides,
   );
-  const mcGlidePath = preset.glidePath;
+  const mcGlidePath = model.mix;
+  const mcCorrelations = model.correlations;
   // Nothing to draw returns from: say so rather than run on 0%.
   const notConfigured = simulationNotConfigured(
-    preset,
+    { found: model.found },
     mcAssetClasses,
     mcGlidePath,
     mcCorrelations,
   );
-  if (notConfigured)
-    return {
-      result: null,
-      notConfigured,
-      savedOverrides: {
-        assetClassOverrides: savedAssetOverrides,
-        inflationOverrides: savedInflationOverrides,
-      },
-    };
+  if (notConfigured) return { result: null, notConfigured, savedOverrides };
 
   const effectiveInflationRisk = resolveInflationRisk({
     ui: input.inflationRisk,
-    saved: savedInflationOverrides,
-    presetStdDev: preset.inflationStdDev,
+    saved: model.savedInflationOverrides,
   });
 
-  const { returnClampMin, returnClampMax } = preset;
+  const { returnClampMin, returnClampMax } = model;
 
-  // The fixed-return line compounds at the mix's median rate (portfolioMedianRate), so
-  // it tracks the trials' median; the trials compound on their own.
-  // simInput's ages are the household's in either tax mode.
+  // The run's fixed-return line always grows at the plan's own rates, whatever the trials do.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
     mcGlidePath,
-    mcAssetClasses,
-    mcCorrelations,
   );
+  const centreRates = centreRatesFor(model)(mcEngineInput);
 
-  // Cache key covers every trial input plus an explicit client seed's value, so
-  // identical explicit-seed requests hit cache and an unseeded request reuses the
-  // seed the cache already minted.
+  // Cache key covers every trial input plus an explicit client seed's value: the same
+  // explicit seed hits cache, and an unseeded request reuses the seed already minted.
   const simulationInputHash = hashEngineInput("monteCarlo", {
     mcEngineInput,
     numTrials: input.numTrials,
@@ -193,10 +141,10 @@ export async function computeMonteCarloProjection(
     inflationRisk: effectiveInflationRisk,
     returnClampMin,
     returnClampMax,
+    centreRates,
     explicitSeed: input.seed ?? null,
   });
-  // peekOnly always reads the cache, even with forceRefresh: it promises never to
-  // run trials, so it wins over the contradictory force flag.
+  // peekOnly always reads the cache, even with forceRefresh: it never runs trials.
   const simulationCached =
     input.forceRefresh && !input.peekOnly
       ? null
@@ -219,42 +167,24 @@ export async function computeMonteCarloProjection(
     usedSeed = null;
     computedAt = null;
   } else {
-    usedSeed = input.seed ?? generateSeed();
-    result = await runMonteCarloOffThread(
+    ({ result, usedSeed, computedAt } = await runPageSimulation(
+      ctx,
+      simulationInputHash,
       {
         engineInput: mcEngineInput,
         numTrials: input.numTrials,
-        seed: usedSeed,
+        seed: input.seed,
         assetClasses: mcAssetClasses,
         correlations: mcCorrelations,
         glidePath: mcGlidePath,
         inflationRisk: effectiveInflationRisk,
         returnClampMin,
         returnClampMax,
+        centreRates,
       },
-      input.runId,
-    );
-    computedAt = writeStamp();
-    await writeProjectionCache(ctx.db, simulationInputHash, result, usedSeed);
+      input,
+    ));
   }
-
-  // Today's mix, and the return and volatility a trial draws at today's age (a configured
-  // run has asset classes and a glide path, so blendedReturnStats isn't null).
-  const currentAllocation = interpolateAllocations(mcGlidePath, age);
-  const shown = blendedReturnStats(
-    mcAssetClasses,
-    buildCorrelationMatrix(mcAssetClasses, mcCorrelations),
-    mcGlidePath,
-    age,
-  )!;
-
-  // Build DB (raw) asset class values for comparison
-  const dbAssetClasses = baseSimulationAssetClasses.map((ac) => ({
-    id: ac.id,
-    name: ac.name,
-    meanReturn: ac.meanReturn,
-    stdDev: ac.stdDev,
-  }));
 
   return {
     result,
@@ -279,42 +209,38 @@ export async function computeMonteCarloProjection(
           Object.values(payload.simpleTaxMode.defaults.baseYearEmployerMatch),
           (v) => v,
         ),
-      annualExpenses: annualExpensesVal,
-      inflationRate: toNumber(settings.annualInflation),
-      // The rates trials vary around (inflation risk is the spread).
-      postRetirementInflationRate:
-        mcEngineInput.postRetirementInflationRate ??
-        mcEngineInput.inflationRate,
+      annualExpenses: accumulationExpenses,
+      // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
+      inflationRate: clampInflationRate(mcEngineInput.inflationRate),
+      spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
+      spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
-      assetClasses: mcAssetClasses,
-      dbAssetClasses,
-      currentAllocation: currentAllocation,
+      assetClasses: mcAssetClasses.map(withCompoundedReturn),
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
-      preset: input.preset,
-      presetLabel: preset.label,
-      presetDescription:
-        preset.description ?? "Raw DB values — no preset adjustments applied",
-      blendedReturn: shown.expectedReturn,
-      blendedVol: shown.volatility,
+      preset: model.glidePath,
+      /** The trials centre on yearly rates, the pick's own or the plan's, or draw from the mix. */
+      centred: centreRates !== undefined,
+      presetLabel: model.label,
+      presetDescription: glidePathDescription(model.glidePath),
       inflationRisk: effectiveInflationRisk,
+      gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
       withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
-      hasAssetClassOverrides:
-        savedAssetOverrides.length > 0 ||
-        (input.assetClassOverrides?.length ?? 0) > 0,
+      ...growthToday(model, {
+        age,
+        assetClasses: mcAssetClasses,
+        centreRates,
+        returnRates: mcEngineInput.returnRates,
+        overrides: input.assetClassOverrides,
+      }),
       correlations: mcCorrelations,
       returnClampMin,
       returnClampMax,
-      returnMultiplier: preset.returnMultiplier,
-      volMultiplier: preset.volMultiplier,
     },
-    savedOverrides: {
-      assetClassOverrides: savedAssetOverrides,
-      inflationOverrides: savedInflationOverrides,
-    },
+    savedOverrides,
   };
 }

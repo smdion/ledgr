@@ -5,7 +5,8 @@ import {
 import { asc } from "drizzle-orm";
 import { updateRetirementProfile } from "@/server/services/profiles/update-retirement-profile";
 import { z } from "zod/v4";
-import { zId, zInt4 } from "@/lib/utils/zod-fields";
+import { zFraction, zId, zInt4 } from "@/lib/utils/zod-fields";
+import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -14,10 +15,6 @@ import {
 import * as schema from "@/lib/db/schema";
 
 export const profileProcedures = {
-  // retirement_scenarios has no write procedures: nothing in the app edits
-  // it, so it can't change a projection unseen. Its selected row is read by
-  // build-engine-payload and the relocation analysis.
-
   /**
    * Retirement Profiles CRUD; each profile is a complete, independent world. New profiles
    * come only from `duplicate`: retirement_settings has many NOT NULL columns with no
@@ -32,7 +29,7 @@ export const profileProcedures = {
         .orderBy(asc(schema.retirementProfiles.id)),
     ),
 
-    /** Clone a profile's per-person rows into a new profile (profile-lifecycle.ts). */
+    /** Duplicate a profile's per-person rows into a new profile (profile-lifecycle.ts). */
     duplicate: adminProcedure
       .input(
         z.object({
@@ -45,8 +42,8 @@ export const profileProcedures = {
         duplicateProfile(ctx.db, "retirement", input),
       ),
 
-    /** Rename / re-describe a profile, set its tax-law year, or set its Retirement budget
-     *  (other assumptions: retirementSettings.upsert). `taxParamsYear` null tracks the latest tax
+    /** Set a profile's own fields: name, tax-law year, Retirement budget, FI rate, FI target
+     *  spending (the rest: retirementSettings.upsert). `taxParamsYear` null tracks the latest tax
      *  data. A null budget part reads today's Budget's; a new Budget Profile clears the column. */
     update: adminProcedure
       .input(
@@ -58,6 +55,10 @@ export const profileProcedures = {
           retirementBudgetProfileId: zId.nullish(),
           retirementBudgetColumn: zInt4.min(0).nullish(),
           retirementBudgetAmount: z.number().min(0).lt(1e12).nullish(),
+          fiRate: zFraction
+            .refine((v) => Number(v) > 0, { message: "Must be above 0" })
+            .optional(),
+          fiSpending: z.enum(FI_SPENDING_VALUES).optional(),
         }),
       )
       .mutation(({ ctx, input }) => updateRetirementProfile(ctx.db, input)),

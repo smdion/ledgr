@@ -3,75 +3,68 @@ import { ProfileCreatePanel } from "./salary-profile-create-panel";
 import { ProfileEditPanel } from "./salary-profile-edit-panel";
 import type { Dispatch, SetStateAction } from "react";
 import type { trpc, RouterOutputs } from "@/lib/trpc";
+import { FormError } from "@/components/ui/form-error";
 import {
   ProfileListRow,
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 
-import { formatCurrency } from "@/lib/utils/format";
-import { HelpTip } from "@/components/ui/help-tip";
-import { ProfileViewingBadge } from "../../budget/profile-viewing-badge";
-
 export type SalaryProfilePaneProps = {
-  canEdit: boolean;
+  readOnly: boolean;
   creatingNew: boolean;
   effectiveSelectedId: number | null;
   globalActiveSalaryId: number | null;
   invalidateProfileDeps: () => void;
-  locked: boolean;
   setCreatingNew: Dispatch<SetStateAction<boolean>>;
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
 };
 
 /** The selected profile: the create form, the read-only view or the editor. */
 export function SalaryProfilePane({
-  canEdit,
+  readOnly,
   creatingNew,
   effectiveSelectedId,
   globalActiveSalaryId,
   invalidateProfileDeps,
-  locked,
   setCreatingNew,
   setSelectedProfileId,
 }: SalaryProfilePaneProps) {
-  return (
-    <div>
-      {creatingNew ? (
-        <ProfileCreatePanel
-          onCancel={() => setCreatingNew(false)}
-          onSaved={(newId) => {
-            setCreatingNew(false);
-            invalidateProfileDeps();
-            if (newId !== undefined) setSelectedProfileId(newId);
-          }}
-        />
-      ) : effectiveSelectedId != null ? (
-        !canEdit || locked ? (
-          <ProfileDetail
-            profileId={effectiveSelectedId}
-            isActiveProfile={effectiveSelectedId === globalActiveSalaryId}
-          />
-        ) : (
-          <ProfileEditPanel
-            profileId={effectiveSelectedId}
-            isActiveProfile={effectiveSelectedId === globalActiveSalaryId}
-            onSaved={() => invalidateProfileDeps()}
-          />
-        )
-      ) : (
-        <div className="text-faint text-xs">Select a profile.</div>
-      )}
-    </div>
+  if (creatingNew)
+    return (
+      <ProfileCreatePanel
+        onCancel={() => setCreatingNew(false)}
+        onSaved={(newId) => {
+          setCreatingNew(false);
+          invalidateProfileDeps();
+          if (newId !== undefined) setSelectedProfileId(newId);
+        }}
+      />
+    );
+  if (effectiveSelectedId == null)
+    return <div className="text-faint text-xs">Select a profile.</div>;
+  return readOnly ? (
+    <ProfileDetail
+      profileId={effectiveSelectedId}
+      isActiveProfile={effectiveSelectedId === globalActiveSalaryId}
+    />
+  ) : (
+    <ProfileEditPanel
+      profileId={effectiveSelectedId}
+      isActiveProfile={effectiveSelectedId === globalActiveSalaryId}
+      onSaved={() => invalidateProfileDeps()}
+    />
   );
 }
 
 export type SalaryProfileListProps = {
   canDeleteAny: boolean;
   canEdit: boolean;
-  cloneProfile: (sourceProfileId: number, currentName: string) => Promise<void>;
+  deleteError: string | null;
+  duplicate: (sourceProfileId: number, currentName: string) => Promise<void>;
   creatingNew: boolean;
   effectiveSelectedId: number | null;
   globalActiveSalaryId: number | null;
+  handleActivate: (id: number) => void;
   handleDelete: (id: number, name: string) => Promise<void>;
   profiles: RouterOutputs["salaryProfile"]["list"];
   renameMutation: ReturnType<typeof trpc.salaryProfile.update.useMutation>;
@@ -79,14 +72,16 @@ export type SalaryProfileListProps = {
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
 };
 
-/** The profile list, with create, rename, clone and delete. */
+/** The profile list, with create, rename, activate, duplicate and delete. */
 export function SalaryProfileList({
   canDeleteAny,
   canEdit,
-  cloneProfile,
+  deleteError,
+  duplicate,
   creatingNew,
   effectiveSelectedId,
   globalActiveSalaryId,
+  handleActivate,
   handleDelete,
   profiles,
   renameMutation,
@@ -96,6 +91,7 @@ export function SalaryProfileList({
   return (
     <div className="space-y-1.5">
       <ProfileSidebarHeader
+        help="A Salary Profile sets each person's pay. You pick it separately from the Contribution Profile. The Paycheck page edits the active Salary Profile."
         onCreate={
           canEdit
             ? () => {
@@ -121,12 +117,13 @@ export function SalaryProfileList({
               ? (name) => renameMutation.mutate({ id: p.id, name })
               : undefined
           }
+          onActivate={canEdit ? () => handleActivate(p.id) : undefined}
           onDelete={
             canEdit && canDeleteAny
               ? () => handleDelete(p.id, p.name)
               : undefined
           }
-          onClone={canEdit ? () => cloneProfile(p.id, p.name) : undefined}
+          onDuplicate={canEdit ? () => duplicate(p.id, p.name) : undefined}
           meta={
             p.description ??
             (p.pinnedCount === 0
@@ -135,56 +132,7 @@ export function SalaryProfileList({
           }
         />
       ))}
+      {deleteError && <FormError message={deleteError} className="mt-2 px-2" />}
     </div>
-  );
-}
-
-export type SalaryProfileBarProps = {
-  activeProfileName: string | undefined;
-  canEdit: boolean;
-  creatingNew: boolean;
-  displayedProfile: RouterOutputs["salaryProfile"]["list"][number] | undefined;
-  handleActivate: (id: number) => void;
-  isViewingNonActive: boolean;
-};
-
-/** The viewed profile's name, its salary total and the help tip. */
-export function SalaryProfileBar({
-  activeProfileName,
-  canEdit,
-  creatingNew,
-  displayedProfile,
-  handleActivate,
-  isViewingNonActive,
-}: SalaryProfileBarProps) {
-  return (
-    <>
-      {displayedProfile && !creatingNew && (
-        <div className="bg-surface-sunken mb-4 flex items-center justify-between rounded-lg px-4 py-3">
-          <div className="flex items-center gap-6">
-            <ProfileViewingBadge
-              profileName={displayedProfile.name}
-              activeProfileName={activeProfileName}
-              isViewingNonActive={isViewingNonActive}
-              onActivate={
-                canEdit ? () => handleActivate(displayedProfile.id) : undefined
-              }
-            />
-            <div className="flex items-center gap-5 text-xs">
-              {displayedProfile.pinnedSalaryTotal > 0 && (
-                <div>
-                  <span className="text-faint">Salary total </span>
-                  <span className="text-secondary font-semibold">
-                    {formatCurrency(displayedProfile.pinnedSalaryTotal)}
-                    <span className="text-faint font-normal">/yr</span>
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-          <HelpTip text="A Salary Profile sets each person's pay for what-if analysis. Each job either has a complete entry in this profile — salary, bonus %, and multiplier — or it isn't in the profile at all and contributes $0. There's no fallback to a job record: if you want a different number, use a different profile. It is independent of the Contribution Profile — set either, both, or neither. The Paycheck page edits the active Salary Profile." />
-        </div>
-      )}
-    </>
   );
 }

@@ -21,6 +21,10 @@ const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../components/trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
 vi.mock("@/lib/hooks/use-toast", () => ({
   toast: {
     success: toastSuccess,
@@ -38,10 +42,17 @@ import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-muta
 const SUMMARY = [
   "budget.computeActiveSummary.invalidate",
   "budget.listApiActuals.invalidate",
+  "budget.computeProfileTotals.invalidate",
   "savings.invalidate",
 ];
-const PROFILES = ["budget.listProfiles.invalidate"];
-const SUMMARY_AND_PROFILES = [...SUMMARY, ...PROFILES];
+const PROFILES = [
+  "budget.listProfileChoices.invalidate",
+  "budget.computeProfileTotals.invalidate",
+];
+const SUMMARY_AND_PROFILES = [
+  ...SUMMARY,
+  "budget.listProfileChoices.invalidate",
+];
 const SUMMARY_AND_CONTRIBUTIONS = [
   ...SUMMARY,
   "paycheck.invalidate",
@@ -69,7 +80,7 @@ const ITEM: Row[] = [
 ];
 const PROFILE: Row[] = [
   ["setActiveProfile", "budget.setActiveProfile", SUMMARY_AND_PROFILES],
-  ["createProfile", "budget.createProfile", PROFILES],
+  ["createProfile", "budget.createProfile", SUMMARY_AND_PROFILES],
   ["deleteProfile", "budget.deleteProfile", PROFILES],
   ["renameProfile", "budget.renameProfile", PROFILES],
   ["duplicateProfile", "budget.duplicateProfile", PROFILES],

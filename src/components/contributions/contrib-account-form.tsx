@@ -6,7 +6,7 @@
  * Profile's active fields, set afterward (see applyContribActiveFields).
  */
 
-import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
@@ -32,6 +32,7 @@ import {
   rowMatchValue,
   withMatchClear,
 } from "@/lib/pure/contributions/match-display";
+import { capForForm, capToStore } from "@/lib/utils/match-rate";
 import { LabelOptions } from "@/components/ui/label-options";
 import { renderProfilesNote } from "./contrib-account-profiles-note";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
@@ -119,9 +120,7 @@ export function ContributionAccountForm({
   );
   // The match cap is stored as a fraction (0.07), edited as a percent (7).
   const [matchCapPercent, setMatchCapPercent] = useState(
-    v.employerMaxMatchPct
-      ? String(parseFloat(v.employerMaxMatchPct) * 100)
-      : "",
+    capForForm(v.employerMaxMatchPct),
   );
 
   // The first loaded person until one is picked (`people` loads async).
@@ -188,11 +187,7 @@ export function ContributionAccountForm({
       notes: match.notes,
       isPayrollDeducted: match.isPayrollDeducted,
     }));
-    setMatchCapPercent(
-      match.employerMaxMatchPct
-        ? String(parseFloat(match.employerMaxMatchPct) * 100)
-        : "",
-    );
+    setMatchCapPercent(capForForm(match.employerMaxMatchPct));
   };
 
   const canSubmit = v.ownership === "joint" || effectivePersonId != null;
@@ -227,7 +222,7 @@ export function ContributionAccountForm({
       personId: v.ownership === "joint" ? null : effectivePersonId,
       employerMaxMatchPct:
         v.employerMatchType === "percent_of_contribution" && matchCapPercent
-          ? String(parseFloat(matchCapPercent) / 100)
+          ? capToStore(matchCapPercent)
           : null,
     });
   };
@@ -490,7 +485,7 @@ export function ContributionAccountForm({
           <input
             type="checkbox"
             id="contrib-account-form-payroll"
-            checked={isPaidThroughPayroll(v)}
+            checked={payrollElection(v)}
             onChange={(e) => set("isPayrollDeducted", e.target.checked)}
             className="border-strong rounded"
           />

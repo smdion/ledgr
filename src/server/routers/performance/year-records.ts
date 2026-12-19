@@ -7,7 +7,7 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   captureYearRollups,
-  keepCarriedIn,
+  editAnnualRow,
   lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
@@ -32,6 +32,7 @@ import { ROLLUP_SENT } from "@/lib/db/shapes/finalize-year-input";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
 import type { DbOrTx } from "@/lib/db";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
+import { definedFields } from "@/lib/utils/defined-fields";
 
 /** Thrown inside a preview's transaction to roll it back; caught by the
  *  procedure itself, never sent to the client. */
@@ -85,9 +86,8 @@ const accountCreateInput = z.object({
 
 export const yearRecordProcedures = {
   /**
-   * Edit a year's category totals row (it takes no lifetime fields): an open row's lifetimes move by its
-   * flows' change, under the year's lock in one transaction. Stamps the performance date.
-   * Refuses a row that isn't stored and a rollup row (the server adds a rollup up).
+   * Edit a year's category totals row (no lifetime fields) via editAnnualRow, under the year's lock;
+   * a finalized row carries to Portfolio and later lifetimes, as an account edit does. Stamps the performance date. Refuses a row that isn't stored and a rollup row.
    */
   updateAnnual: performanceProcedure
     .input(
@@ -95,12 +95,7 @@ export const yearRecordProcedures = {
     )
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
-      const updates: Record<string, string | null> = {};
-      for (const [key, value] of Object.entries(fields)) {
-        if (value !== undefined /* superjson keeps a key sent as undefined */) {
-          updates[key] = value;
-        }
-      }
+      const updates = definedFields(fields);
       if (Object.keys(updates).length === 0) return { ok: true };
 
       await ctx.db.transaction(async (tx) => {
@@ -109,7 +104,7 @@ export const yearRecordProcedures = {
           .from(schema.annualPerformance)
           .where(eq(schema.annualPerformance.id, id));
         if (!located) throw rowGone();
-        // The year's lock before the read the lifetime move starts from, so a
+        // The year's lock before the read the edit's change starts from, so a
         // concurrent rebuild of the year can't rewrite the row between the steps.
         await lockPerformanceYear(tx, located.year);
         const [before] = await tx
@@ -119,11 +114,7 @@ export const yearRecordProcedures = {
         if (!before) throw rowGone();
         if (isRollupCategory(before.category))
           throw new TRPCError({ code: "BAD_REQUEST", message: ROLLUP_SENT });
-        await tx
-          .update(schema.annualPerformance)
-          .set(updates)
-          .where(eq(schema.annualPerformance.id, id));
-        await keepCarriedIn(tx, before);
+        await editAnnualRow(tx, before, updates);
         await stampPerformanceUpdated(tx);
       });
       return { ok: true };
@@ -144,9 +135,7 @@ export const yearRecordProcedures = {
     )
     .mutation(async ({ ctx, input }) => {
       const { id, chainNextYear, dryRun, annualReturnPct, ...fields } = input;
-      const edit = Object.fromEntries(
-        Object.entries(fields).filter(([, v]) => v !== undefined), // see above
-      ) as AccountEdit;
+      const edit: AccountEdit = definedFields(fields);
       if (Object.keys(edit).length === 0 && annualReturnPct === undefined)
         return { ok: true, preview: null };
       const run = async (tx: DbOrTx) => {

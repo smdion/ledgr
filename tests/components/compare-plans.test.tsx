@@ -2,7 +2,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
+vi.mock("@/components/ui/help-tip", () => ({
+  HelpTip: ({ text }: { text: string }) => <span data-tip={text} />,
+}));
 
 vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
   usePlanEngineInput: () => ({
@@ -34,6 +36,10 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 
+import {
+  SUSTAINABLE_WITHDRAWAL_LABEL,
+  SUSTAINABLE_WITHDRAWAL_TIP,
+} from "@/lib/config/display-labels/withdrawal";
 import { ComparePlans } from "@/components/plans/compare-plans";
 import { queryCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 
@@ -54,6 +60,7 @@ function figures() {
   setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
   setQuery(PROJECTION, {
     result: { sustainableWithdrawal: 80000, projectionByYear: [] },
+    people: [],
   });
 }
 
@@ -111,6 +118,72 @@ describe("ComparePlans", () => {
     expect(screen.getByText("$60,000")).toBeInTheDocument(); // take-home
     expect(screen.getByText("$12,000")).toBeInTheDocument(); // left over
     expect(screen.getByText("through the projection")).toBeInTheDocument();
+  });
+  it("shows year 1's withdrawal in today's dollars, by that year's price level", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
+    setQuery(PROJECTION, {
+      result: {
+        sustainableWithdrawal: 80000,
+        projectionByYear: [
+          { year: 2040, phase: "decumulation", priceLevel: 1.25 },
+        ],
+      },
+    });
+    render(<ComparePlans />);
+    expect(screen.getByText("$64,000")).toBeInTheDocument();
+    expect(screen.queryByText("$80,000")).not.toBeInTheDocument();
+  });
+  it("names year 1's withdrawal and its tip from the shared labels", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    figures();
+    const { container } = render(<ComparePlans />);
+    expect(screen.getByText(SUSTAINABLE_WITHDRAWAL_LABEL)).toBeInTheDocument();
+    expect(
+      container.querySelector(`[data-tip="${SUSTAINABLE_WITHDRAWAL_TIP}"]`),
+    ).not.toBeNull();
+  });
+  it("a Plan that falls short names every person's age that year on hover", () => {
+    plans.mockReturnValue({
+      plans: [plan],
+      activeIds: {},
+      planInUse: null,
+      apply,
+    });
+    setQuery(BUDGET, { netMonthlyIncome: 5000, weightedAnnualTotal: 48000 });
+    setQuery(PROJECTION, {
+      result: {
+        sustainableWithdrawal: 80000,
+        projectionByYear: [
+          {
+            year: 2050,
+            age: 70,
+            phase: "decumulation",
+            priceLevel: 1,
+            unmetNeedMaterial: true,
+          },
+        ],
+      },
+      people: [
+        { id: 1, name: "Alex", birthYear: 1980 },
+        { id: 2, name: "Sam", birthYear: 1984 },
+      ],
+    });
+    render(<ComparePlans />);
+    expect(screen.getByText("falls short in 2050")).toHaveAttribute(
+      "title",
+      "2050 (Alex 70, Sam 66)",
+    );
   });
   it("the Plan in use runs exactly the dashboard's projection (same cached run)", () => {
     // The earlier test's answers stay registered, as they did before.

@@ -2,7 +2,7 @@
 
 /**
  * Budget column mutations (add, remove, rename, months). updateColumnMonths
- * also invalidates listProfiles for the sidebar's weighted annual total.
+ * also invalidates computeProfileTotals for the sidebar's weighted annual total.
  */
 
 import { trpc } from "@/lib/trpc";

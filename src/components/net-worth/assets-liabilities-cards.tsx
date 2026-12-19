@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { HelpTip } from "@/components/ui/help-tip";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
+import { MissingMappedNote } from "@/components/ui/missing-mapped-note";
 import { formatCurrency } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
@@ -44,6 +45,7 @@ export function AssetsLiabilitiesCards({
     manual: number;
     itemized: number;
     creditCardMapped: number;
+    creditCardMissing: number;
   };
   totalLiabilities: number;
   useMarketValue: boolean;
@@ -96,22 +98,13 @@ export function AssetsLiabilitiesCards({
             <span className="text-muted">
               Cash
               {cashSource !== "manual" && <SyncBadge source={cashSource} />}
-              {cashMissingAccounts > 0 && (
-                <span
-                  className="text-caption ml-1 text-amber-600"
-                  title="A cash account you mapped is no longer in your budget app (closed or deleted), so it counts as $0. Check your account mappings."
-                >
-                  {cashMissingAccounts} mapped{" "}
-                  {cashMissingAccounts === 1 ? "account" : "accounts"} missing
-                </span>
-              )}
+              <MissingMappedNote count={cashMissingAccounts} noun="account" />
             </span>
             {cashSource === "manual" ? (
               <InlineEdit
                 value={String(cash)}
                 onSave={(v) => onSettingUpdate("current_cash", v)}
                 formatDisplay={(v) => formatCurrency(Number(v))}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="font-medium"
               />
@@ -150,10 +143,10 @@ export function AssetsLiabilitiesCards({
             <div className="border-subtle flex items-center justify-between border-b py-1">
               <span className="text-muted">Other Assets</span>
               <InlineEdit
+                min={0}
                 value={String(otherAssets)}
                 onSave={(v) => onSettingUpdate("current_other_assets", v)}
                 formatDisplay={(v) => formatCurrency(Number(v))}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="font-medium"
               />
@@ -190,9 +183,16 @@ export function AssetsLiabilitiesCards({
               </span>
             </div>
           )}
-          {otherLiabilities.creditCardMapped > 0 && (
+          {(otherLiabilities.creditCardMapped > 0 ||
+            otherLiabilities.creditCardMissing > 0) && (
             <div className="border-subtle flex justify-between border-b py-1">
-              <span className="text-muted">Credit cards (from budget)</span>
+              <span className="text-muted">
+                Credit cards (from budget)
+                <MissingMappedNote
+                  count={otherLiabilities.creditCardMissing}
+                  noun="card"
+                />
+              </span>
               <span className="font-medium">
                 {formatCurrency(otherLiabilities.creditCardMapped)}
               </span>
@@ -207,8 +207,8 @@ export function AssetsLiabilitiesCards({
               value={String(otherLiabilities.manual)}
               onSave={(v) => onSettingUpdate("current_other_liabilities", v)}
               formatDisplay={(v) => formatCurrency(Number(v))}
-              parseInput={(v) => v.replace(/[^0-9.]/g, "")}
               type="number"
+              min={0}
               className="font-medium"
             />
           </div>

@@ -5,7 +5,8 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { strategyBudgetUse, taxTypeLabel } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { formatPercent } from "@/lib/utils/format";
 import {
@@ -89,7 +90,7 @@ type DecumulationConfigProps = {
   /** Active spending strategy key (from retirement settings). */
   activeSpendingStrategy?: string;
   /** Household default from retirement settings, shown read-only here (edited
-   *  on the settings page) beside bracket_filling's other routing controls. */
+   *  on Profiles → Retirement) beside bracket_filling's other routing controls. */
   discretionaryWithdrawalOrder?: string | null;
   /** The persisted `retirement_settings.withdrawal_routing_mode`; `displayedMode` uses it until
    *  `withdrawalRoutingModeTouched`, so an untouched session shows the real plan default.
@@ -124,6 +125,7 @@ export function DecumulationConfig({
 }: DecumulationConfigProps) {
   const strategyCfg = runningStrategyConfig(activeSpendingStrategy ?? "");
   const isDynamic = !strategyCfg.noSpendingRule;
+  const budgetUse = retirementBudgetUse(strategyCfg.spendingRule);
   // A saved mode this version doesn't know runs as the default (setup notes).
   const knownMode = knownRoutingMode(persistedWithdrawalRoutingMode);
   const persistedModeLabel =
@@ -186,7 +188,7 @@ export function DecumulationConfig({
               ? `Withdrawal Routing — ${personFilterName}`
               : "Withdrawal Routing"}
           </h4>
-          <HelpTip text="Determines WHICH accounts fund your spending. The spending amount comes from your strategy in Retirement budget and strategy above." />
+          <HelpTip text="Determines WHICH accounts fund your spending. The spending amount comes from your strategy, set on Profiles → Retirement." />
           {!showDecumConfig && (
             <span className="text-caption text-faint">
               {modeLabel} · {orderSummary}
@@ -209,12 +211,8 @@ export function DecumulationConfig({
       {/* Spending strategy context — always visible when dynamic */}
       {isDynamic && (
         <div className="text-caption rounded bg-indigo-50 px-2.5 py-1.5 text-indigo-700">
-          <span className="font-medium">{strategyCfg.label}</span>
-          {strategyCfg.incomeSource === "formula"
-            ? " determines HOW MUCH to withdraw. This section determines FROM WHICH accounts."
-            : strategyCfg.incomeSource === "rate"
-              ? " adjusts HOW MUCH to withdraw each year. This section determines FROM WHICH accounts."
-              : " spends your Retirement budget. This section determines FROM WHICH accounts pay for it."}
+          {strategyBudgetUse(strategyCfg.label, budgetUse)}. This section picks
+          the accounts that pay.
         </div>
       )}
 
@@ -248,8 +246,8 @@ export function DecumulationConfig({
           {persistedModeLabel != null && (
             <p className="text-caption text-faint">
               Your saved default is{" "}
-              <span className="font-medium">{persistedModeLabel}</span> (Taxes
-              in Retirement).
+              <span className="font-medium">{persistedModeLabel}</span>{" "}
+              (Profiles → Retirement).
               {isOverridingPlanDefault
                 ? " The selection above only changes it for this session — it isn't saved."
                 : ""}
@@ -270,7 +268,7 @@ export function DecumulationConfig({
               {withdrawalOrderTouched && (
                 <p className="text-caption text-faint mt-1.5">
                   This order only changes your projection for this session —
-                  save it in Taxes in Retirement to make it your default.
+                  save it on Profiles → Retirement to make it your default.
                 </p>
               )}
             </div>
@@ -293,7 +291,7 @@ export function DecumulationConfig({
               {withdrawalOrderTouched && (
                 <p className="text-caption text-faint mt-1.5">
                   This order only changes your projection for this session —
-                  save it in Taxes in Retirement to make it your default.
+                  save it on Profiles → Retirement to make it your default.
                 </p>
               )}
               <div className="mt-3 border-t pt-3">
@@ -309,7 +307,7 @@ export function DecumulationConfig({
                   </span>
                   <span className="text-faint">
                     {" "}
-                    — edit in Retirement Settings &rarr; Taxes in Retirement.
+                    — edit on Profiles → Retirement, under Taxes in Retirement.
                   </span>
                 </div>
                 {discretionaryWithdrawalOrder === "brokerage_first" && (
@@ -363,7 +361,7 @@ export function DecumulationConfig({
               {withdrawalSplitsTouched && (
                 <p className="text-caption text-faint mt-1.5">
                   These splits only change your projection for this session —
-                  save them in Taxes in Retirement to make them your default.
+                  save them on Profiles → Retirement to make them your default.
                 </p>
               )}
             </div>

@@ -1,16 +1,14 @@
 // Budget API client interface — implemented by YNAB and Actual Budget clients.
 // All amounts in the interface use dollars (number).
 
+import type { GoalShape } from "@/lib/config/budget-apps";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
-  BudgetMonth,
   BudgetMonthDetail,
   BudgetTransaction,
   NewBudgetTransaction,
 } from "./types";
-
-export type GoalShape = "monthly" | "target-balance";
 
 /** A goal write whose reads and checks are done; `apply` only writes. */
 export interface PreparedGoalWrite {
@@ -40,25 +38,14 @@ export interface BudgetAPIClient {
   /** Category groups with nested categories; numbers are `asOf`'s month's. */
   getCategories(asOf: Date): Promise<BudgetCategoryGroup[]>;
 
-  /** List monthly summaries for a date range */
-  getMonths(start: string, end: string): Promise<BudgetMonth[]>;
-
   /** Detailed month with per-category data. Callers always pass `month` as
    *  `YYYY-MM-01`; each client converts to its own wire format (Actual's
    *  wrapper wants `YYYY-MM`, see ActualClient's `toActualMonthId`). */
   getMonthDetail(month: string): Promise<BudgetMonthDetail>;
 
-  /** Update the budgeted amount for a category in a month.
-   *  `month` format: same `YYYY-MM-01` contract as getMonthDetail above. */
-  updateCategoryBudgeted(
-    month: string,
-    categoryId: string,
-    amount: number,
-  ): Promise<void>;
-
-  /** Reads and checks a goal write (`"conflict"` if the target has another
-   *  shape); `apply()` only writes, so a push reads every item first. Each
-   *  client's implementation says how it stores the two shapes. */
+  /** Reads and checks a goal write: `"orphaned-link"` if the category is gone,
+   *  `"conflict"` if its target has another shape. `apply()` only writes, so a
+   *  push reads every item first. Each client says how it stores the shapes. */
   prepareGoalWrite(
     categoryId: string,
     shape: GoalShape,
@@ -78,12 +65,6 @@ export interface BudgetAPIClient {
    *  response was lost or unreadable: it may have been applied. */
   findCreatedTransaction(tx: NewBudgetTransaction): Promise<string | null>;
 
-  /** Update an existing transaction */
-  updateTransaction(
-    txId: string,
-    tx: Partial<NewBudgetTransaction>,
-  ): Promise<void>;
-
   /** Delete a transaction by ID */
   deleteTransaction(transactionId: string): Promise<void>;
 
@@ -92,9 +73,4 @@ export interface BudgetAPIClient {
     accountId: string,
     sinceDate: string,
   ): Promise<BudgetTransaction[]>;
-
-  /** Category names that should never surface in expense comparisons
-   *  (system/non-expense categories — e.g. YNAB's "Split", "Uncategorized").
-   *  Returns an empty set for services with no such concept. */
-  getExcludedCategoryNames(): Set<string>;
 }

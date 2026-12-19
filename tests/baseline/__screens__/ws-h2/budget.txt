@@ -1,7 +1,7 @@
 Budget
 Spends the take-home pay your Salary and Contribution profiles produce; Savings allocates what’s left. Salary, Contribution, Savings and Retirement profiles have their own page.
 View only — unlock to edit
-Your retirement projection spends Household budget · Standard ($43,800.00 a year) until retirement and Household budget · Standard ($43,800.00 a year) in retirement — change these on Retirement.
+Your retirement projection spends Household budget · Standard ($43,800.00 a year) until retirement; it plans Household budget · Standard ($43,800.00 a year) for retirement, and your Spending Decline strategy spends your Retirement budget in year 1, then grows it with inflation less its decline rate — change the Retirement budget on Profiles → Retirement.
 ActiveHousehold budget
 Mode: StandardUnallocated: $985.16/moTotal spending + savings: $43,800.00/yr
 Manage Modes
@@ -9,7 +9,7 @@ Profiles
 + New
 Household budget
 ACTIVE
-clone
+duplicate
 $43,800.00/yr1 mode
 Standard●
 Gross Income

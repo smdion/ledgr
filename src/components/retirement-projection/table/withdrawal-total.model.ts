@@ -1,7 +1,7 @@
 /** The withdrawal total a retirement-year row shows: the shown draw, its
  *  cell's figure and colour, and the household facts named beside it. */
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
-import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
+import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipData } from "../types";

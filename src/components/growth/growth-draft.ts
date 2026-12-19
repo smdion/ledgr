@@ -1,0 +1,72 @@
+import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
+
+/** A fraction as percent text at the column's 6 decimals (0.333333 is "33.3333"). */
+function fractionToPercentText(fraction: number): string {
+  return String(Math.round(fraction * 1e6) / 1e4);
+}
+
+/** Percent text as a fraction at 6 decimals, so an unchanged edit saves the stored value.
+ *  Text with no number (a cleared field) is null: no value, never 0. */
+function percentTextToFraction(text: string): number | null {
+  if (text.trim() === "") return null;
+  const percent = Number(text);
+  return Number.isFinite(percent) ? Math.round(percent * 1e4) / 1e6 : null;
+}
+
+type Rows = ProfileGrowthModel["rows"];
+
+/** A mix editor's rows: each class's share as typed whole-percent text. */
+export type MixDraft = { age: number; cells: Record<number, string> }[];
+
+/** A mix save's rows, as the contract takes them. */
+export type MixSaveRows = {
+  age: number;
+  allocations: { assetClassId: number; share: number }[];
+}[];
+
+/** The stored mix as editor rows. A class a row doesn't name starts at 0 only when the row's
+ *  named shares already add up to 100%; otherwise it starts empty, never a guessed 0. */
+export function mixDraft(
+  rows: Rows,
+  assetClasses: ProfileGrowthModel["assetClasses"],
+): MixDraft {
+  return rows.map((row) => {
+    const total = row.allocations.reduce((sum, a) => sum + a.share, 0);
+    const absent = Math.abs(total - 1) <= 1e-4 ? "0" : "";
+    return {
+      age: row.age,
+      cells: Object.fromEntries(
+        assetClasses.map((ac) => {
+          const share = row.allocations.find((a) => a.assetClassId === ac.id);
+          return [ac.id, share ? fractionToPercentText(share.share) : absent];
+        }),
+      ),
+    };
+  });
+}
+
+/** The editor's rows as a save's rows, or the first problem in words. A cleared cell is
+ *  a problem, not 0%; each age must add up to 100%. */
+export function mixDraftRows(
+  draft: MixDraft,
+  assetClasses: ProfileGrowthModel["assetClasses"],
+): { rows: MixSaveRows } | { problem: string } {
+  const out: MixSaveRows = [];
+  for (const row of draft) {
+    const allocations: MixSaveRows[number]["allocations"] = [];
+    let total = 0;
+    for (const ac of assetClasses.filter((c) => c.isActive)) {
+      const share = percentTextToFraction(row.cells[ac.id] ?? "");
+      if (share === null)
+        return { problem: `Age ${row.age}: fill in ${ac.name}.` };
+      total += share;
+      allocations.push({ assetClassId: ac.id, share });
+    }
+    if (Math.abs(total - 1) > 1e-4)
+      return {
+        problem: `Age ${row.age} adds up to ${Math.round(total * 1000) / 10}%, not 100%.`,
+      };
+    out.push({ age: row.age, allocations });
+  }
+  return { rows: out };
+}

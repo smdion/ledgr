@@ -13,8 +13,8 @@ import type { TaxYearTables } from "./tax-year-tables";
  */
 export type DecumulationDefaults = {
   /**
-   * Withdrawal rate as decimal (e.g. 0.04 = 4% rule).
-   * Applied to total portfolio to determine annual withdrawal target.
+   * The profile's FI rate as a decimal (0.04 = 4%). No strategy reads it: only the sustainable
+   * withdrawal's reference figure does, when no retirement year spends.
    */
   withdrawalRate: number;
 

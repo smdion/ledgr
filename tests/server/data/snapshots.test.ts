@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   getLatestSnapshot,
-  getLatestSnapshotId,
+  getLatestSnapshotHead,
 } from "@/server/data/snapshots";
 import { createTestDb, type TestDbContext } from "../../helpers/db-harness";
 
@@ -137,12 +137,13 @@ describe("getLatestSnapshot", () => {
 });
 
 /**
- * `getLatestSnapshotId` (server/data/snapshots.ts): the one read
+ * `getLatestSnapshotHead` (server/data/snapshots.ts): the one read
  * behind the "latest snapshot only" guards (editing or adding a balance,
- * resyncing to the budget API). Guards the data-write boundary (TESTING
- * keep rule 3): the latest is by snapshot date, not by id, and none is null.
+ * resyncing to the budget API) and the plan's first day. Guards the data-write
+ * boundary (TESTING keep rule 3): the latest is by snapshot date, not by id,
+ * and none is null.
  */
-describe("getLatestSnapshotId", () => {
+describe("getLatestSnapshotHead", () => {
   let ctx: TestDbContext;
   beforeAll(async () => {
     ctx = await createTestDb();
@@ -150,7 +151,7 @@ describe("getLatestSnapshotId", () => {
   afterAll(() => ctx.cleanup());
 
   it("is null with no snapshot, then the latest by date whatever the id order", async () => {
-    expect(await getLatestSnapshotId(ctx.rawDb)).toBeNull();
+    expect(await getLatestSnapshotHead(ctx.rawDb)).toBeNull();
     const snapshot = (snapshotDate: string) =>
       ctx.db
         .insert(schema.portfolioSnapshots)
@@ -159,6 +160,9 @@ describe("getLatestSnapshotId", () => {
         .get().id;
     const later = snapshot("2026-03-31");
     snapshot("2025-12-31");
-    expect(await getLatestSnapshotId(ctx.rawDb)).toBe(later);
+    expect(await getLatestSnapshotHead(ctx.rawDb)).toEqual({
+      id: later,
+      snapshotDate: "2026-03-31",
+    });
   });
 });

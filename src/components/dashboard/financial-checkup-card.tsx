@@ -1,39 +1,21 @@
 "use client";
 
-import { useHighIncomeHousehold } from "@/lib/hooks/use-high-income-household";
-import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
 import Link from "next/link";
 import { FocusLink } from "@/components/ui/focus-link";
 import type { Focus } from "@/lib/config/focus-topics";
 import { memo, useState, type ReactNode } from "react";
 
-import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { formatSavingsRate } from "@/lib/utils/format";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import { CHECKUP_MILESTONES } from "@/lib/config/milestones";
+import { CHECKUP_MILESTONES } from "@/lib/config/milestone-definitions";
 import { type MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
-import { meetsRateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
-import { householdSavings } from "@/lib/pure/contributions/savings-rate";
 import { useScenario } from "@/lib/context/scenario-context";
-import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { SavingsRateBreakdown } from "./savings-rate-breakdown";
-import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
-import { SK_SAVINGS_RATE_THRESHOLDS } from "@/lib/constants/settings-keys";
-import { parseStoredJson } from "@/lib/hooks/browser-storage";
-
-/** The Savings Rate row's default bars (green at or above the first, yellow
- *  at or above the second) until the household saves its own. */
-const DEFAULT_SAVINGS_RATE_BARS = [0.25, 0.15] as const;
-/** The stored bars: two or more, each a rate or null (the default's bar). */
-const isRateBars = (v: unknown): v is (number | null)[] =>
-  Array.isArray(v) &&
-  v.length >= 2 &&
-  v.every((bar) => bar === null || typeof bar === "number");
+import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 
 type CheckupStep = {
   label: string;
@@ -170,35 +152,23 @@ function CheckupRow({ step }: { step: CheckupStep }) {
 /** A milestone's status as the Checkup's traffic light. */
 function checkupStatus(r: MilestoneResult): CheckupStep["status"] {
   if (r.alert) return "red";
-  if (r.status === "reached" || r.status === "onTrack") return "green";
+  if (
+    r.status === "reached" ||
+    r.status === "covered" ||
+    r.status === "onTrack"
+  )
+    return "green";
   if (r.status === "behind") return "yellow";
   return "gray";
 }
 
 function FinancialCheckupCardImpl() {
   const { viewMode } = useScenario();
-  const contributionInput = useContributionSummaryInput();
-  const highIncomeLine = useHighIncomeLine();
-  const { threshold: highIncomeThreshold } = highIncomeLine;
-  const [savingsRateThresholds] = usePersistedSetting<string>(
-    SK_SAVINGS_RATE_THRESHOLDS,
-    `[${DEFAULT_SAVINGS_RATE_BARS.join(", ")}]`,
-  );
   const milestones = useRecommendations();
-  const contribs = trpc.contribution.computeSummary.useQuery(contributionInput);
+  const savings = useSavingsRateReading();
 
-  const contributionPeople =
-    contribs.data?.people.filter((d) => d.result) ?? [];
-  const { highIncome, queries: highIncomeQueries } = useHighIncomeHousehold();
-  const { excludeMatch, includePortfolio, toggleMatch, togglePortfolio } =
-    useSavingsRateOptions(highIncome === true);
-
-  const queries = [milestones, contribs, highIncomeLine, ...highIncomeQueries];
-  if (
-    queryPending(queries) ||
-    highIncomeThreshold === undefined ||
-    highIncome === undefined
-  )
+  const queries = [milestones, savings.reading];
+  if (queryPending(queries) || !savings.reading.data)
     return <CardQueryBoundary title="Financial Checkup" query={queries} />;
 
   const byId = new Map(milestones.results.map((r) => [r.id, r]));
@@ -231,34 +201,17 @@ function FinancialCheckupCardImpl() {
     ...(debtRow ?? []),
   ];
 
-  // 4. Savings Rate — expands into what it's made of.
-  const savingsBreakdown = householdSavings(
-    contributionPeople,
-    contribs.data?.jointAccountTypes ?? [],
-    viewMode,
-    { excludeMatch, includePortfolio },
-  );
-  const savingsRate = savingsBreakdown.rate;
-  const parsedThresholds =
-    parseStoredJson(
-      SK_SAVINGS_RATE_THRESHOLDS,
-      typeof savingsRateThresholds === "string"
-        ? savingsRateThresholds
-        : JSON.stringify(savingsRateThresholds),
-      isRateBars,
-    ) ?? DEFAULT_SAVINGS_RATE_BARS;
-  // The stored setting is any JSON array: a null element falls back.
-  const greenThreshold = parsedThresholds[0] ?? DEFAULT_SAVINGS_RATE_BARS[0];
-  const yellowThreshold = parsedThresholds[1] ?? DEFAULT_SAVINGS_RATE_BARS[1];
+  // 4. Savings Rate — the reading's, at its light; expands into what it's made of.
+  const { switches, verdict } = savings.reading.data;
+  const { excludeMatch, includePortfolio, highIncome } = switches;
+  const savingsBreakdown =
+    savings.reading.data[excludeMatch ? "withoutMatch" : "withMatch"].counted;
+  const [greenThreshold, yellowThreshold] = verdict.bars;
 
   steps.push({
     label: "Savings Rate",
-    status: meetsRateTarget(savingsRate, greenThreshold)
-      ? "green"
-      : meetsRateTarget(savingsRate, yellowThreshold)
-        ? "yellow"
-        : "red",
-    text: formatSavingsRate(savingsRate),
+    status: verdict.level,
+    text: formatSavingsRate(savingsBreakdown.rate),
     subText:
       [
         excludeMatch ? null : "incl. match",
@@ -272,11 +225,11 @@ function FinancialCheckupCardImpl() {
         savings={savingsBreakdown}
         viewMode={viewMode}
         excludeMatch={excludeMatch}
-        onToggleMatch={toggleMatch}
+        onToggleMatch={savings.toggleMatch}
         includePortfolio={includePortfolio}
-        onTogglePortfolio={togglePortfolio}
+        onTogglePortfolio={savings.togglePortfolio}
         highIncome={highIncome}
-        highIncomeThreshold={highIncomeThreshold}
+        highIncomeThreshold={switches.highIncomeLine}
         targets={{ good: yellowThreshold, great: greenThreshold }}
       />
     ),

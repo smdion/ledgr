@@ -9,6 +9,7 @@ import type {
   MonteCarloResult,
 } from "@/lib/pure/simulation/monte-carlo.types";
 import type { DollarBasis } from "@/lib/config/enum-values";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 
 export function simulationDollars(
   result: Pick<
@@ -38,16 +39,26 @@ export type Deflator = {
   readonly indexOf: (year: number) => number;
 };
 
-/** One flat annual rate compounded from `baseYear` (a view's own rate). */
+/** The plan's flat inflation rate, held as the engine holds it, compounded
+ *  from `baseYear`. */
 export function flatDeflator(
   baseYear: number,
   annualInflation: number,
 ): Deflator {
+  const rate = clampInflationRate(annualInflation);
   return {
     baseYear,
     indexOf: (year) =>
-      year > baseYear ? Math.pow(1 + annualInflation, year - baseYear) : 1,
+      year > baseYear ? Math.pow(1 + rate, year - baseYear) : 1,
   };
+}
+
+/** Today's $ from a run's first year, its as-of year; with no run, figures stay as they are. */
+export function runDeflator(
+  firstYear: number | null | undefined,
+  annualInflation: number,
+): Deflator {
+  return flatDeflator(firstYear ?? Number.POSITIVE_INFINITY, annualInflation);
 }
 
 /** A `year` figure in the deflator's base-year dollars. */

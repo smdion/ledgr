@@ -1,7 +1,7 @@
 /**
  * Answer key, household: net worth, the emergency fund, the FI number and
- * progress, the wealth formula and Coast FIRE (`.scratch/docs/drafts/
- * answer-key.md` § Household math; rulings in `reviews/2026-11-01/
+ * progress, the wealth formula and Coast FIRE (the private
+ * answer key, § Household math; rulings in `reviews/2026-11-01/
  * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
  * specs/household-math.md` §§ 5, 7, 9, 13). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md
@@ -24,19 +24,39 @@
  *   Millionaire Next Door calculation"; verdict G5).
  * - Coast FIRE reads retirement money only (DESIGN § Account Categories;
  *   S154).
+ * - A sinking fund's upcoming withdrawals are its planned rows' unsettled
+ *   occurrences from today through the months shown, each recurring row
+ *   repeating as in the balance walk (decision H6).
+ * - A transfer from one fund to another moves money; it isn't spending.
+ * - Sinking funds and brokerage goals (decision H6): balance = last +
+ *   allocation − planned spending, months to a goal rounded up (S90, S93);
+ *   average-cost basis, tax on the gain only, a goal's target after tax
+ *   (S95–S97).
+ * - Savings allocations, $ then % (decision H6, S92): dollar goals take
+ *   their amounts first; a percent goal gets p × (surplus − dollar goals).
+ *   Percents over 100 in total scale down to 100; dollar goals over the
+ *   surplus leave percent goals at $0. Both are flagged.
  *
  * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
- * a stored target column; the `it.todo` at the end. Decision H6's spec
- * cases C85–C93 aren't run yet and stay out of the key.
+ * a stored target column; the `it.todo` at the end. C92–C93 aren't run yet.
  *
  * Inputs: invented households.
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents, present } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
+import { calculateSavings } from "@/lib/pure/savings/savings";
+import { fillSavingsPool } from "@/lib/pure/savings/savings-capacity";
+import {
+  plannedWithdrawals,
+  projectGoalBalances,
+  upcomingOccurrences,
+  type PlannedTransaction,
+} from "@/lib/pure/savings/savings-projection";
+import { saleForNet, sellAtCost } from "@/lib/pure/engine/brokerage-basis";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
-import { computePortfolioTotal } from "@/lib/pure/investments/returns";
+import { computePortfolioTotal } from "@/lib/pure/investments/year-close";
 import { inflateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
@@ -63,8 +83,9 @@ const nothing: NetWorthInput = {
   effectiveIncome: 100_000,
   lifetimeEarnings: 1_000_000,
   annualExpenses: 80_000,
-  withdrawalRate: 0.04,
+  fiRate: 0.04,
   asOfDate: AS_OF,
+  fiSpending: { mode: "todays_budget" },
 };
 const netWorth = (v: Partial<NetWorthInput>) =>
   calculateNetWorth({ ...nothing, ...v });
@@ -117,8 +138,72 @@ describe("household: net worth", () => {
     // (S69). Read as FI progress's numerator: at 52,000 of expenses and 4%
     // the FI number is 1,300,000, and 520,000 / 1,300,000 = 40%.
     const r = netWorth({ ...C64, annualExpenses: 52_000 });
-    cents(r.fiTarget, 1_300_000);
-    cents(r.fiProgress, 0.4, 0.00005);
+    cents(present(r.fiTarget), 1_300_000);
+    cents(present(r.fiProgress), 0.4, 0.00005);
+  });
+});
+
+describe("household: a sinking fund's upcoming withdrawals", () => {
+  // Every occurrence dated today or later in the months shown, less any
+  // already settled; a recurring row counts once per occurrence.
+  const plannedSpending = (settled: string[] = []) =>
+    upcomingOccurrences(
+      [
+        {
+          id: 1,
+          goalId: 1,
+          transactionDate: "2026-01-10",
+          description: "Car insurance",
+          amount: -100,
+          isRecurring: true,
+          recurrenceMonths: 2,
+          settledOccurrences: settled,
+        },
+      ],
+      new Date(2026, 2, 15),
+      12,
+    ).reduce((sum, o) => sum - o.tx.amount, 0);
+
+  it("household/HH15a [HH-34] 100 every 2 months from January 10, seen March 15 for a year: 500", () => {
+    // March 2026 to February 2027: January 10 and March 10 are past;
+    // May, July, September, November and January remain, 5 × 100 = 500.
+    cents(plannedSpending(), 500);
+  });
+
+  it("household/HH15b [HH-34] the same with July settled: 400", () => {
+    // A settled occurrence is no longer upcoming: 4 × 100 = 400.
+    cents(plannedSpending(["2026-07"]), 400);
+  });
+
+  it("household/HH15c [HH-34] HH15a plus a 300 transfer to another fund in June: still 500", () => {
+    // A transfer between funds moves money; it isn't spending. The five
+    // withdrawals remain, 5 × 100 = 500.
+    const rows: PlannedTransaction[] = [
+      {
+        id: 1,
+        goalId: 1,
+        transactionDate: "2026-01-10",
+        description: "Car insurance",
+        amount: -100,
+        isRecurring: true,
+        recurrenceMonths: 2,
+      },
+      {
+        id: 2,
+        goalId: 1,
+        transactionDate: "2026-06-01",
+        description: "Move to the travel fund",
+        amount: -300,
+        isRecurring: false,
+        recurrenceMonths: null,
+        transferPairId: "pair-2",
+      },
+    ];
+    const upcoming = upcomingOccurrences(rows, new Date(2026, 2, 15), 12);
+    cents(
+      plannedWithdrawals(upcoming).reduce((sum, o) => sum - o.tx.amount, 0),
+      500,
+    );
   });
 });
 
@@ -142,59 +227,52 @@ describe("household: the emergency fund", () => {
     // it's 3 × 5,000 − 12,500 = 2,500 short.
     const r = months(12_500, 5_000);
     expect(r.monthsCovered).toBe(2.5);
-    cents(r.neededAfterRepay, 2_500);
+    cents(r.neededAfterRepay ?? Number.NaN, 2_500);
   });
 
   it("household/C83e [HH-33] 15,000: 3.0 months, the bottom of 3–6", () => {
     // 15,000 / 5,000 = 3; nothing more needed for 3 months.
     const r = months(15_000, 5_000);
     expect(r.monthsCovered).toBe(3);
-    cents(r.neededAfterRepay, 0);
+    cents(r.neededAfterRepay ?? Number.NaN, 0);
   });
 
   it("household/C84 [HH-33] 10,000 with essentials 0: no figure", () => {
     // Decision H6: months on 0 essentials has no value; the screen prompts
     // to set essentials.
-    expect(months(10_000, 0).monthsCovered).toBeNull();
+    const r = months(10_000, 0);
+    expect(r.monthsCovered).toBeNull();
+    expect(r.neededAfterRepay).toBeNull();
   });
 });
 
 describe("household: the FI number and progress", () => {
   it("household/C97 [HH-26] expenses 80,000 at 4%: 2,000,000", () => {
     // 80,000 / 0.04 = 2,000,000 (25×).
-    cents(netWorth({}).fiTarget, 2_000_000);
+    cents(present(netWorth({}).fiTarget), 2_000_000);
   });
 
   it("household/C98 [HH-26] expenses 80,000 at 3.5%: 2,285,714.29", () => {
     // 80,000 / 0.035 = 2,285,714.2857.
-    cents(netWorth({ withdrawalRate: 0.035 }).fiTarget, 2_285_714.29);
+    cents(present(netWorth({ fiRate: 0.035 }).fiTarget), 2_285_714.29);
   });
 
   it("household/C99 [HH-26] liquid 500,000 against 2,000,000: 25.00%", () => {
     // 500,000 / 2,000,000 = 25%.
-    cents(netWorth({ portfolioTotal: 500_000 }).fiProgress, 0.25, 0.00005);
+    cents(
+      present(netWorth({ portfolioTotal: 500_000 }).fiProgress),
+      0.25,
+      0.00005,
+    );
   });
 
   it("household/C100 [HH-26] C99's target in 10 years at 3% inflation: 2,687,832.76", () => {
     // 2,000,000 × 1.03^10 = 2,000,000 × 1.3439164 = 2,687,832.76 (S109).
-    const target = netWorth({}).fiTarget;
+    const target = present(netWorth({}).fiTarget);
     cents(inflateTarget(target, 2026, 2036, 0.03), 2_687_832.76);
   });
 
-  xfail({
-    id: "household/T1 [HH-26]",
-    todo: 'v0.11 Household math "One `fiTarget` in `lib/pure`" (decisions H1 and "FI target = (Retirement budget − Social Security) ÷ the FI rate")',
-    // Budget 120,000; Retirement budget 90,000; Social Security 40,000; FI
-    // rate 4% (its own setting): (90,000 − 40,000) / 0.04 = 1,250,000.
-    // Today the caller (`server/services/net-worth/year-end-history.ts`) passes the Budget and
-    // the Initial Withdrawal Rate: 120,000 / 0.04 = 3,000,000. The fix
-    // gives the FI target its own inputs; this run changes with it.
-    run: () =>
-      netWorth({ annualExpenses: 120_000, withdrawalRate: 0.04 }).fiTarget,
-    expected: 1_250_000,
-    today: 3_000_000,
-  });
-
+  // household/T1 (the Retirement budget mode) lives in answer-key-fi-target.test.ts.
   it.todo(
     'household/FI-FINAL: blocked on v0.11 Household math "One `fiTarget` in `lib/pure`" (a stored FI target per finalized year)',
   );
@@ -366,5 +444,115 @@ describe("household: Coast FIRE reads retirement money only", () => {
     expect(without.status).toBe("found");
     expect(withPortfolio.status).toBe(without.status);
     expect(withPortfolio.coastFireAge).toBe(without.coastFireAge);
+  });
+});
+
+describe("household: sinking funds and brokerage goals", () => {
+  it("household/C85 [HH-34] 1,000 + 200 a month, 1,500 spent in month 4: 500 in month 5", () => {
+    // b_m = b_(m−1) + allocation − planned spending (S90): 1,200; 1,400;
+    // 1,600; 1,600 + 200 − 1,500 = 300; 500.
+    const r = projectGoalBalances(
+      { id: 1, current: 1_000, monthlyAllocation: 200 },
+      {
+        now: new Date(2026, 5, 1),
+        projectionMonths: 5,
+        plannedTransactions: [
+          {
+            id: 1,
+            goalId: 1,
+            transactionDate: "2026-09-15",
+            description: "Planned spending",
+            amount: -1_500,
+            isRecurring: false,
+            recurrenceMonths: null,
+          },
+        ],
+      },
+    );
+    expect(r.balances).toEqual([1_200, 1_400, 1_600, 300, 500]);
+  });
+
+  const goal = (current: number, target: number, monthly: number) =>
+    calculateSavings({
+      goals: [
+        {
+          id: 1,
+          name: "Goal",
+          currentBalance: current,
+          targetBalance: target,
+          allocationPercent: 1,
+          isEmergencyFund: false,
+          isActive: true,
+        },
+      ],
+      monthlySavingsPool: monthly,
+      essentialMonthlyExpenses: 0,
+      asOfDate: AS_OF,
+    }).goals[0];
+
+  it("household/C88 [HH-32] 1,000 of 5,000 at 300 a month: 14 months", () => {
+    // (5,000 − 1,000) / 300 = 13.33, rounded up to 14 (S93).
+    expect(goal(1_000, 5_000, 300)?.monthsToTarget).toBe(14);
+  });
+
+  it("household/C89 [HH-32] 5,000 of 5,000: met, 0 months", () => {
+    // A goal is met when balance ≥ target (S93).
+    expect(goal(5_000, 5_000, 300)?.monthsToTarget).toBe(0);
+  });
+
+  it("household/C90 [ENG-20] 20,000 drawn from 100,000 with 60,000 basis at 15%: 1,200 tax", () => {
+    // Basis out = 20,000 × 60,000 / 100,000 = 12,000 (S96); gain 8,000;
+    // tax 8,000 × 15% = 1,200; basis left 60,000 − 12,000 = 48,000.
+    const sale = sellAtCost(20_000, 60_000 / 100_000);
+    cents(sale.basisOut, 12_000);
+    cents(sale.gainsPortion, 8_000);
+    cents(sale.gainsPortion * 0.15, 1_200);
+    cents(60_000 - sale.basisOut, 48_000);
+  });
+
+  it("household/C91 [ENG-14] C90 with 20,000 wanted after tax: draw 21,276.60", () => {
+    // Decision H6: the target is after tax, so D = 20,000 / (1 − 0.4 × 15%)
+    // = 20,000 / 0.94 = 21,276.60; its gain 8,510.64 is taxed 1,276.60,
+    // leaving 20,000.00.
+    cents(saleForNet(20_000, 0.6, 0.15), 21_276.6);
+  });
+});
+
+describe("household: savings allocations, $ then %", () => {
+  const pct = (p: number) => ({ allocationPercent: p, monthlyContribution: 0 });
+  const usd = (d: number) => ({
+    allocationPercent: null,
+    monthlyContribution: d,
+  });
+
+  it("household/C86 [HH-35] surplus 1,000; 40% and $300: 280 + 300, 420 left", () => {
+    // $300 first; base 1,000 − 300 = 700; 40% × 700 = 280; 1,000 − 580 = 420.
+    const fill = fillSavingsPool([pct(40), usd(300)], 1_000);
+    cents(fill.amounts[0]!, 280);
+    cents(fill.amounts[1]!, 300);
+    cents(1_000 - fill.amounts[0]! - fill.amounts[1]!, 420);
+  });
+
+  it("household/C87 [HH-35] surplus 1,000; 70% and $500: 350 + 500, 150 left, no flag", () => {
+    // Base 1,000 − 500 = 500; 70% × 500 = 350; 1,000 − 850 = 150.
+    const fill = fillSavingsPool([pct(70), usd(500)], 1_000);
+    cents(fill.amounts[0]!, 350);
+    cents(1_000 - fill.amounts[0]! - fill.amounts[1]!, 150);
+    expect(fill.percentsOver100 || fill.dollarsOverSurplus).toBe(false);
+  });
+
+  it("household/C87b [HH-35] 60% and 60% of 1,000: scaled to 500 + 500, flagged", () => {
+    // 120% in total scales by 100 / 120: 60% → 50%; 50% × 1,000 = 500.
+    const fill = fillSavingsPool([pct(60), pct(60)], 1_000);
+    cents(fill.amounts[0]!, 500);
+    cents(fill.amounts[1]!, 500);
+    expect(fill.percentsOver100).toBe(true);
+  });
+
+  it("household/C87c [HH-35] $1,200 on a 1,000 surplus with a 50% goal: the 50% goal gets $0, flagged", () => {
+    // Base max(0, 1,000 − 1,200) = 0; 50% × 0 = 0.
+    const fill = fillSavingsPool([usd(1_200), pct(50)], 1_000);
+    cents(fill.amounts[1]!, 0);
+    expect(fill.dollarsOverSurplus).toBe(true);
   });
 });

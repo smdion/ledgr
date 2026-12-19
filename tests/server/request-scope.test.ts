@@ -54,9 +54,11 @@ const probeRouter = createTRPCRouter({
     today: ctx.scope.today,
     sameDb: ctx.scope.db === ctx.db,
   })),
+  signal: publicProcedure.query(({ ctx }) => ctx.signal?.aborted ?? "none"),
   can: publicProcedure.query(({ ctx }) => ({
     portfolio: ctx.scope.can("portfolio"),
     brokerage: ctx.scope.can("brokerage"),
+    admin: ctx.scope.can("admin"),
   })),
   /** Reads, writes a person, reads again: through nested query calls. */
   readWriteRead: publicProcedure.mutation(async ({ ctx }) => {
@@ -103,6 +105,18 @@ describe("RequestScope", () => {
     expect(second.today).toBe("2026-03-02");
   });
 
+  it("hands each call its caller's abort signal on ctx, so a long run can stop", async () => {
+    const ctx = { db: harness.rawDb, session: null, demoSchema: null };
+    const controller = new AbortController();
+    const caller = createCallerFactory(probeRouter)(ctx, {
+      signal: controller.signal,
+    });
+    expect(await caller.signal()).toBe(false);
+    controller.abort();
+    expect(await caller.signal()).toBe(true);
+    expect(await createCallerFactory(probeRouter)(ctx).signal()).toBe("none");
+  });
+
   it("dates today in the household time zone, not UTC", () => {
     process.env.TZ = "America/Chicago";
     const asOf = new Date("2026-01-01T03:00:00Z");
@@ -110,7 +124,7 @@ describe("RequestScope", () => {
     expect(scope.today).toBe("2025-12-31");
   });
 
-  it("asks the viewer: admins hold every permission, a viewer only theirs, no session none", async () => {
+  it("asks the viewer: admins pass every gate, a viewer only their permissions, no session none", async () => {
     const can = (session: typeof adminSession | null) =>
       createCallerFactory(probeRouter)({
         db: harness.rawDb,
@@ -120,15 +134,21 @@ describe("RequestScope", () => {
     expect(await can(adminSession)).toEqual({
       portfolio: true,
       brokerage: true,
+      admin: true,
     });
     expect(
       await can(createViewerSessionWithPermissions(["portfolio"])),
-    ).toEqual({ portfolio: true, brokerage: false });
+    ).toEqual({ portfolio: true, brokerage: false, admin: false });
     expect(await can(viewerSession)).toEqual({
       portfolio: false,
       brokerage: false,
+      admin: false,
     });
-    expect(await can(null)).toEqual({ portfolio: false, brokerage: false });
+    expect(await can(null)).toEqual({
+      portfolio: false,
+      brokerage: false,
+      admin: false,
+    });
   });
 
   describe("load", () => {
@@ -148,6 +168,27 @@ describe("RequestScope", () => {
       await scope.load(people.read);
       await scope.load(people.read);
       expect(people.reads()).toBe(2);
+    });
+
+    it("share: one run per key under a memo, deep-frozen; every call without one", async () => {
+      let runs = 0;
+      const run = async () => ({ run: ++runs, rows: [{ id: 1 }] });
+      const direct = createRequestScope(harness.rawDb, new Date(), undefined);
+      await direct.share("k", run);
+      await direct.share("k", run);
+      expect(runs).toBe(2);
+
+      const memo = createReadMemo({ freeze: true });
+      const a = createRequestScope(harness.rawDb, new Date(), undefined, memo);
+      const b = createRequestScope(harness.rawDb, new Date(), undefined, memo);
+      const [first, second] = await Promise.all([
+        a.share("k", run),
+        b.share("k", run),
+      ]);
+      expect(second).toBe(first);
+      expect(Object.isFrozen(first.rows[0])).toBe(true);
+      await a.share("other", run);
+      expect(runs).toBe(4);
     });
 
     it("shares one read across a request's scopes on one db, [] included", async () => {

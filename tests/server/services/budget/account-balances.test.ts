@@ -326,6 +326,44 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
     expect(result.cash).toBe(3000 + 15000);
   });
 
+  it.each(["ynab", "actual"] as const)(
+    "%s: mapped cash with no fetched accounts reads the manual figure, with none missing",
+    async (service) => {
+      mockGetActiveBudgetApi.mockResolvedValue(service);
+      mockCacheGet.mockResolvedValue(null);
+      const accountMappings = [
+        {
+          localId: "cash",
+          localName: "Cash",
+          remoteAccountId: "acct-checking",
+          syncDirection: "pull" as const,
+        },
+      ];
+      ctx.db
+        .insert(ctx.schema.apiConnections)
+        .values({ service, config: {}, accountMappings })
+        .onConflictDoUpdate({
+          target: ctx.schema.apiConnections.service,
+          set: { accountMappings },
+        })
+        .run();
+      const result = await getEffectiveCash(ctx.rawDb, [
+        { key: "current_cash", value: 4200 },
+      ]);
+      // Later cases read the mappings of their own connection.
+      ctx.db
+        .update(ctx.schema.apiConnections)
+        .set({ accountMappings: [] })
+        .run();
+      expect(result).toEqual({
+        cash: 4200,
+        source: "manual",
+        cacheAgeDays: null,
+        missingAccounts: 0,
+      });
+    },
+  );
+
   it("falls back to type-based auto-detection when no 'cash' mapping exists", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({
@@ -363,14 +401,47 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
     ]);
 
     const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
-    expect(debt).toBe(1200 + 350);
+    expect(debt).toMatchObject({ total: 1200 + 350, missing: 0 });
+  });
+
+  it("counts a mapped card the budget app no longer lists as missing, not as a $0 card", async () => {
+    mockGetActiveBudgetApi.mockResolvedValue("actual");
+    mockCacheGet.mockResolvedValue({
+      data: [{ id: "acct-visa", balance: -900 }],
+      fetchedAt: new Date(),
+    });
+    seedActualConnection(
+      ["acct-visa", "acct-closed"].map((remoteAccountId) => ({
+        localId: "creditCard",
+        localName: "Credit Card",
+        remoteAccountId,
+        syncDirection: "pull" as const,
+      })),
+    );
+    const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
+    expect(debt).toMatchObject({ total: 900, missing: 1 });
+  });
+
+  it("counts every mapped card as missing while no accounts have been fetched", async () => {
+    mockGetActiveBudgetApi.mockResolvedValue("actual");
+    mockCacheGet.mockResolvedValue(null);
+    seedActualConnection([
+      {
+        localId: "creditCard",
+        localName: "Credit Card",
+        remoteAccountId: "acct-visa",
+        syncDirection: "pull",
+      },
+    ]);
+    const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
+    expect(debt).toMatchObject({ total: 0, missing: 1 });
   });
 
   it("returns 0 credit card debt when nothing is mapped (no auto-detection fallback)", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("actual");
     seedActualConnection([]);
     const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
-    expect(debt).toBe(0);
+    expect(debt).toEqual({ total: 0, missing: 0 });
   });
 
   it("ignores a 'both'-direction credit card mapping's push side but still sums it (pull applies)", async () => {
@@ -388,6 +459,6 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
       },
     ]);
     const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
-    expect(debt).toBe(800);
+    expect(debt).toMatchObject({ total: 800, missing: 0 });
   });
 });

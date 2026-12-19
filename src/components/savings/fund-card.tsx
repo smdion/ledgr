@@ -26,6 +26,7 @@ const FundMiniChart = dynamic(
 import { FundTransactionList } from "./fund-transaction-list";
 import { FundOverridesSummary } from "./fund-overrides-summary";
 import { FundCardMenuItems } from "./fund-card-menu";
+import type { EmergencyFundMark } from "./use-emergency-fund-mark";
 import {
   FundBalanceHeadline,
   FundMonthlySaving,
@@ -38,13 +39,11 @@ import {
 } from "./fund-card-sub-goals";
 import { FundApiSyncPanel, FundSummaryRow } from "./fund-card-summary";
 import { GoalProjection, PlannedTxForm, NewFundForm, RawGoal } from "./types";
+import type { EfundCardFigures } from "./types";
+import type { SyncedFund } from "./goal-target-preview";
+import { efundNeedKind } from "@/lib/config/display-labels/savings";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
-
-interface EfundResult {
-  neededAfterRepay: number;
-  targetAmount: number;
-  progress: number;
-}
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 
 interface AllocationOverride {
   goalId: number;
@@ -68,7 +67,7 @@ function getGoalStatus(
   rawGoal: RawGoal,
   projection: GoalProjection,
   transactions: PlannedTransaction[],
-  efundResult?: EfundResult | null,
+  efundResult?: EfundCardFigures | null,
 ): { label: string; color: string; bgColor: string; borderColor: string } {
   // Balance goes negative — needs attention regardless
   const goesNegative = projection.balances.some((b) => b < 0);
@@ -91,16 +90,20 @@ function getGoalStatus(
     };
   }
 
-  // Emergency fund — use Ledgr-computed neededAfterRepay as the funded check
-  if (rawGoal.isEmergencyFund && efundResult) {
-    if (efundResult.neededAfterRepay <= 0) {
-      return {
-        label: "Funded",
-        color: "text-green-600",
-        bgColor: "bg-green-100",
-        borderColor: "border-green-200",
-      };
-    }
+  // Emergency fund against its target; with $0 essentials it has none and
+  // reads as a fund with no target below.
+  const efundNeed =
+    rawGoal.isEmergencyFund &&
+    efundNeedKind(efundResult?.neededAfterRepay ?? null);
+  if (efundNeed === "funded") {
+    return {
+      label: "Funded",
+      color: "text-green-600",
+      bgColor: "bg-green-100",
+      borderColor: "border-green-200",
+    };
+  }
+  if (efundNeed === "short") {
     if (savingsGoal.monthlyAllocation > 0) {
       return {
         label: "In progress",
@@ -191,11 +194,10 @@ export function FundCard({
   transactions,
   overrides,
   monthDates,
-  totalMonthlyAllocation,
   fundColor,
   onGoalUpdate,
   onGoalUpdateMulti,
-  maxMonthlyFunding,
+  pool,
   onRecalculateAllocation,
   recalculateAllocationPending,
   onLockInAllocationPercent,
@@ -222,10 +224,11 @@ export function FundCard({
   createGoalPending,
   canEdit,
   efundResult,
-  apiBalance,
+  apiFund,
   onLinkToApi,
   onUnlinkFromApi,
   onConvertToBudgetItem,
+  emergencyFundMark,
   onUpdateParent,
   availableParents,
   defaultExpanded,
@@ -238,14 +241,13 @@ export function FundCard({
   transactions: PlannedTransaction[];
   overrides: AllocationOverride[];
   monthDates: Date[];
-  totalMonthlyAllocation: number;
   fundColor: string;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
   onGoalUpdateMulti?: (
     goalId: number,
     fields: Record<string, string | null>,
   ) => void;
-  maxMonthlyFunding?: number | null;
+  pool: SavingsPool;
   onRecalculateAllocation?: () => void;
   recalculateAllocationPending?: boolean;
   onLockInAllocationPercent?: () => void;
@@ -274,13 +276,8 @@ export function FundCard({
   onCreateFund: () => void;
   createGoalPending: boolean;
   canEdit?: boolean;
-  efundResult?: EfundResult | null;
-  apiBalance?: {
-    balance: number;
-    budgeted: number;
-    activity: number;
-    goalTarget: number | null;
-  } | null;
+  efundResult?: EfundCardFigures | null;
+  apiFund: SyncedFund;
   onLinkToApi?: (goalId: number) => void;
   onUnlinkFromApi?: (goalId: number) => void;
   onConvertToBudgetItem?: (
@@ -288,6 +285,7 @@ export function FundCard({
     name: string,
     goalMet: boolean,
   ) => void;
+  emergencyFundMark?: EmergencyFundMark;
   onUpdateParent?: (childGoalId: number, newParentId: number | null) => void;
   availableParents?: { id: number; name: string }[];
   defaultExpanded?: boolean;
@@ -315,9 +313,6 @@ export function FundCard({
     transactions,
     efundResult,
   );
-  const pct = (
-    safeDivide(projection.monthlyAllocation, totalMonthlyAllocation, 0)! * 100
-  ).toFixed(0);
   // E-fund uses Ledgr-computed progress (balanceWithRepay / target); others use raw balance
   const progress =
     rawGoal.isEmergencyFund && efundResult
@@ -327,7 +322,6 @@ export function FundCard({
 
   const serviceLabel = budgetApiServiceLabel(apiServiceName);
 
-  /* ── Menu dropdown (shared by compact row) ── */
   const menuDropdown = canEdit !== false && !rawGoal.isEmergencyFund && (
     <div className="relative shrink-0">
       <button
@@ -355,6 +349,7 @@ export function FundCard({
             projection={projection}
             onGoalUpdateMulti={onGoalUpdateMulti}
             onConvertToBudgetItem={onConvertToBudgetItem}
+            emergencyFundMark={emergencyFundMark}
             savingsGoal={savingsGoal}
             onDeleteGoal={onDeleteGoal}
           />
@@ -384,7 +379,7 @@ export function FundCard({
       {!collapsed && (
         <div className="border-t px-4 pt-1 pb-4">
           <FundApiSyncPanel
-            apiBalance={apiBalance}
+            fund={apiFund}
             rawGoal={rawGoal}
             serviceLabel={serviceLabel}
           />
@@ -414,11 +409,9 @@ export function FundCard({
             <FundMonthlySaving
               canEdit={canEdit}
               projection={projection}
-              maxMonthlyFunding={maxMonthlyFunding}
+              pool={pool}
               onGoalUpdateMulti={onGoalUpdateMulti}
               onGoalUpdate={onGoalUpdate}
-              totalMonthlyAllocation={totalMonthlyAllocation}
-              pct={pct}
               rawGoal={rawGoal}
               onLockInAllocationPercent={onLockInAllocationPercent}
               lockInAllocationPercentPending={lockInAllocationPercentPending}
@@ -439,7 +432,6 @@ export function FundCard({
             }
           />
 
-          {/* ── Planned Transactions ── */}
           <div className="mt-3">
             <FundTransactionList
               transactions={transactions}
@@ -458,7 +450,6 @@ export function FundCard({
             />
           </div>
 
-          {/* ── Allocation Overrides ── */}
           <div className="mt-2">
             <FundOverridesSummary
               overrides={overrides}
@@ -470,7 +461,6 @@ export function FundCard({
             />
           </div>
 
-          {/* ── Sub-Goals ── */}
           {childGoals.length > 0 && (
             <div className="mt-3 border-t pt-2">
               <p className="text-caption text-muted mb-1.5 tracking-wide uppercase">

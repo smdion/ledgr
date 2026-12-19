@@ -1,83 +1,36 @@
 "use client";
 
-/** Hero KPI cards — MC-adaptive 5-card grid. Unified card chrome across
- *  all metrics so the row reads as a single design language. Uses the same
- *  visual pattern as the MC summary bar in projection-mc-results.tsx. */
+/** The hero figures: five cards in one look, the Simulation's once it has run. */
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   baselineNestEgg,
   simulatedOrBaseline,
 } from "@/lib/pure/retirement/nest-egg-display";
 import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { rowTotal } from "./parent-category-filter";
-import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
+import { simulationRateTone } from "@/lib/config/simulation-bar";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
+import { usePlanVerdict } from "./use-plan-verdict";
+import { useNestEgg } from "./use-nest-egg";
+import { formatCurrency } from "@/lib/utils/format";
+import { LIFETIME_STABILITY_TIPS } from "@/lib/config/display-labels/simulation-results";
 import type { ProjectionState } from "./projection-table-types";
-import { KpiCard } from "./kpi-card";
+import { KpiCard, KpiSkeleton } from "./kpi-card";
+import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
-import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { simulationToneClass } from "@/lib/config/simulation-tones";
-import { baselineRateNote } from "./simulation-line-view";
-
-// ---------------------------------------------------------------------------
-// Compact ring — no colored background, just the ring + inline label
-// ---------------------------------------------------------------------------
-
-function CompactRing({ rate, size = 48 }: { rate: number; size?: number }) {
-  const pct = successPercentPoints(rate);
-  const { ring, ringText: textColor } = simulationToneClass(rate);
-  const r = (size - 8) / 2;
-  const circumference = 2 * Math.PI * r;
-  const dashOffset = circumference * (1 - rate);
-  const textSize = size >= 56 ? "text-sm" : "text-xs";
-
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg
-        aria-hidden="true"
-        className="-rotate-90"
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-      >
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth="4"
-          className="stroke-surface-divider"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth="4"
-          className={ring}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-        />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className={`${textSize} font-bold tabular-nums ${textColor}`}>
-          {pct}%
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
+import {
+  FIXED_RETURN_PLAN,
+  glidePathName,
+} from "@/lib/config/display-labels/retirement-projection";
 
 export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
-  // Check via `state.result` before destructuring — result truthy always
-  // implies engineSettings defined (see use-projection-derived.ts).
+  // The plan verdict: the main view's Portfolio Survival and Funding Duration word it.
+  const verdict = usePlanVerdict(
+    state.simulationQueryInput,
+    state.mcQuery.dataUpdatedAt,
+  );
+  const served = useNestEgg(state);
+  // A truthy `state.result` implies engineSettings (use-projection-derived.ts).
   if (!state.result) return null;
 
   const {
@@ -91,11 +44,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     viewSimulation,
     simulationLoading,
     debouncedBaseInput,
-    projectionView,
     coastFireSimulationQuery,
-    activeAltMcResult,
     dollarMode,
-    ageLabel,
     yearOfAge,
   } = state;
 
@@ -107,8 +57,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         (yearRow) => yearRow.age === engineSettings.retirementAge,
       );
   const retPt = retYear ? getPersonYearTotals(retYear) : null;
-  // The household's figure is the engine's retirement money — the same one
-  // the dashboard shows (baselineNestEgg); a person filter shows theirs.
+  // The engine's retirement money (baselineNestEgg, as the reading); a person filter shows theirs.
   const household = baselineNestEgg(
     result.projectionByYear,
     alreadyRetired ? currentAge : engineSettings.retirementAge,
@@ -131,146 +80,95 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     peakPt ? peakPt.balance : rowTotal(peakYear),
     peakYear.year,
   );
-  // The view's run (`viewSimulation`): Coast FIRE and Rate-Seeded read only their own. Null while
+  // The view's run (`viewSimulation`): Coast FIRE's views read only their own. Null while
   // it loads; the `!simulation && simulationLoading` skeleton covers that.
   const simulation = viewSimulation.run;
   // In the shown dollars — today's from the Simulation's per-trial deflation.
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
     : null;
-  // One rule for simulated vs baseline (nest-egg-display.ts, shared with
-  // the dashboard): a person filter shows the baseline — the simulation is
-  // the whole household's.
-  const nestEggDisplay = simulatedOrBaseline({
+  // useNestEgg words the main view. A person filter shows the baseline: one person has no run.
+  const ownNestEgg = simulatedOrBaseline({
     bands: simulationBands,
     baseline: nestEgg,
     targetAge: alreadyRetired ? currentAge : engineSettings.retirementAge,
     personFiltered: isPersonFiltered,
   });
-  // A non-default preset of the run shown is named next to its range.
+  // The run's glide path, when not Balanced, is named next to its range.
   const simInputs = viewSimulation.inputs;
   const presetNote =
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
-      ? ` · ${simInputs.presetLabel} preset`
+      ? ` · ${glidePathName(simInputs.preset)}`
       : "";
-  const rateNote = baselineRateNote(projectionView, activeAltMcResult);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
-  const endDisplay = simulatedOrBaseline({
+  const ownEnd = simulatedOrBaseline({
     bands: simulationBands,
     baseline: lastYear
       ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
       : 0,
-    // The last projected year, the plan's end age: the same row the
-    // baseline came from.
+    // The last projected year, the plan's end age: the baseline's own row.
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
   });
-  // The plan judge: retirement money runs out, or a year falls short.
-  const outcome = assessPlan(result);
+  const [nestEggDisplay, endDisplay] = served
+    ? [served.nestEgg, served.end]
+    : [ownNestEgg, ownEnd];
+  // The Projection's half of the reading; a person filter shows that person's money instead.
+  const planBaseline =
+    verdict && "holds" in verdict.baseline ? verdict.baseline : null;
   const depl = isPersonFiltered
     ? personDepletionInfo
-    : !outcome.succeeded
-      ? {
-          age: outcome.failureAge,
-          year: outcome.failureYear,
-          reason: outcome.failureReason,
-        }
-      : null;
+    : (planBaseline?.failure ?? null);
+  const fundingPending = !isPersonFiltered && !planBaseline;
 
-  // MC loading — show skeleton instead of flashing deterministic cards
-  if (!simulation && simulationLoading) {
-    return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="border-subtle bg-surface-primary/40 min-h-[128px] animate-pulse rounded-lg border p-3"
-          >
-            <div className="bg-surface-strong/20 h-2.5 w-20 rounded" />
-            <div className="bg-surface-strong/20 mt-4 h-8 w-24 rounded" />
-            <div className="bg-surface-strong/20 mt-2 h-2 w-16 rounded" />
-          </div>
-        ))}
-      </div>
-    );
-  }
+  // A loading run shows the skeleton, never the fixed-return cards it will replace.
+  if (!simulation && simulationLoading) return <KpiSkeleton />;
 
   if (simulation) {
-    // MC-primary hero
-    const retSpan = engineSettings.endAge - engineSettings.retirementAge;
-
-    // Long-horizon tip names the strategy's real knob: the withdrawal rate
-    // for budget-continuation strategies, none for RMD-Based (IRS formula),
-    // Strategy Params for Constant %/Endowment/Vanguard Dynamic.
-    const strategyMeta = runningStrategyConfig(
-      engineSettings.withdrawalStrategy,
+    // The main view words the reading's Simulation half (none until it holds the run); the Coast
+    // FIRE views show their own run's rate, not a plan verdict.
+    const failureAge = simulation.distributions.failureAge;
+    const survival = viewSimulation.readsOwn
+      ? {
+          successRate: simulation.successRate,
+          tone: simulationRateTone(simulation.successRate),
+          failure: failureAge && {
+            reason: dominantFailureReason(simulation.failureReasonRates),
+            ...state.planYearOf(yearOfAge(Math.round(failureAge.median))),
+          },
+        }
+      : verdict && "successRate" in verdict.simulated
+        ? verdict.simulated
+        : null;
+    const stabilityRing = (rate: number) => (
+      <CompactRing rate={rate} tone={simulationRateTone(rate)} size={56} />
     );
-    const longHorizonTip =
-      strategyMeta.incomeSource === "formula"
-        ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
-        : strategyMeta.usesWithdrawalRate
-          ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement budget, not this Initial Withdrawal Rate field.`
-          : `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
-
-    const strategyGap = strategyStabilityGap(simulation);
-    const strategyGapUrgent = strategyGap.alert;
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {/* Card 1: Portfolio Survival */}
-        <KpiCard
-          label="Portfolio Survival"
-          tooltip={[
-            `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — funded from age ${engineSettings.retirementAge} through age ${engineSettings.endAge}. This is the industry-standard metric (Trinity Study, cFIREsim).`,
-            "90%+ — Strong. Most planners consider this the target.",
-            "75–89% — Moderate. Workable but with meaningful risk.",
-            "Below 75% — Elevated risk. Review your assumptions.",
-            ...(retSpan > 30 ? [longHorizonTip] : []),
-            "For dynamic strategies that reduce spending, see Yearly Income Stability for the full picture.",
-            ...(isPersonFiltered
-              ? [
-                  `Always reflects the WHOLE household, not just ${personFilterName} — a simulated trial's survival depends on your shared withdrawal strategy and combined spending, not one person's accounts alone.`,
-                ]
-              : []),
-          ]}
-        >
-          <div className="flex flex-1 flex-col items-center justify-center gap-1">
-            <CompactRing rate={simulation.successRate} size={68} />
-            <div className="text-micro text-faint">
-              {simulation.distributions.failureAge
-                ? `${dominantFailureReason(simulation.failureReasonRates) === "depleted" ? "runs out" : "falls short"} ~${yearOfAge(Math.round(simulation.distributions.failureAge.median))}`
-                : `through ${lastYear?.year ?? "?"}`}
-            </div>
-          </div>
-        </KpiCard>
+        <PortfolioSurvivalCard
+          survival={survival}
+          engineSettings={engineSettings}
+          isPersonFiltered={isPersonFiltered}
+          personFilterName={personFilterName}
+          lastYear={lastYear?.year}
+        />
 
-        {/* Card 2: Lifetime Income Stability */}
+        {/* Card 2: Lifetime Stability */}
         <KpiCard
-          label="Lifetime Income Stability"
-          tooltip={[
-            '% of simulated futures where income NEVER dropped below the 75% floor, in ANY year, across your entire retirement — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Income Stability chart for the year-by-year detail behind this number.',
-            '"vs Strategy": compares against the strategy\'s own target for each year. Measures self-consistency.',
-            '"vs Budget": compares against your stated Retirement budget. Measures whether your actual needs are met.',
-            "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
-            ...(strategyGapUrgent
-              ? [
-                  `⚠ Your money survives in ${successPercentPoints(simulation.successRate)} out of 100 simulated futures, but only ${successPercentPoints(simulation.spendingStabilityRate)} out of 100 stick to your strategy's own year-by-year target the whole way through. So in ${strategyGap.sharePoints} out of 100 simulated futures, the money lasts, yet at least one year's withdrawal falls more than 25% below that target. Open the Yearly Income Stability chart to see which years.`,
-                ]
-              : []),
-          ]}
+          label="Lifetime Stability"
+          tooltip={[...LIFETIME_STABILITY_TIPS]}
         >
           <div className="flex flex-1 items-center justify-center gap-4">
             <div className="flex flex-col items-center gap-1">
-              <CompactRing rate={simulation.spendingStabilityRate} size={56} />
-              <div
-                className={`text-micro flex items-center gap-0.5 ${strategyGapUrgent ? "font-medium text-red-500" : "text-faint"}`}
-              >
-                {strategyGapUrgent && <span>⚠</span>}
-                vs strategy
+              {stabilityRing(simulation.spendingStabilityRate)}
+              <div className="text-micro text-faint text-center leading-tight">
+                vs strategy <br />
+                tracks survival
               </div>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <CompactRing rate={simulation.budgetStabilityRate} size={56} />
+              {stabilityRing(simulation.budgetStabilityRate)}
               <div className="text-micro text-faint">vs budget</div>
             </div>
           </div>
@@ -278,6 +176,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
 
         {/* Card 3: Nest Egg at Retirement */}
         <KpiCard
+          reading="nestEgg"
           label={
             isPersonFiltered
               ? `${personFilterName}'s Nest Egg`
@@ -301,12 +200,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(nestEggDisplay.baseline)} ({rateNote})
+                {FIXED_RETURN_PLAN}: {formatCurrency(nestEggDisplay.baseline)}
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline ({rateNote})
+              {FIXED_RETURN_PLAN}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -328,12 +227,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(endDisplay.baseline)} ({rateNote})
+                {FIXED_RETURN_PLAN}: {formatCurrency(endDisplay.baseline)}
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline ({rateNote}) in {lastYear?.year ?? "?"}
+              {FIXED_RETURN_PLAN} in {lastYear?.year ?? "?"}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -342,21 +241,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         {/* Card 5: Coast FIRE */}
         <CoastFireCard
           input={debouncedBaseInput}
-          coastFireSimulationResult={
-            coastFireSimulationQuery.data?.result ?? undefined
-          }
           coastFireSimulationLoading={coastFireSimulationQuery.isFetching}
           onRunSimulation={state.startCoastFireRun}
-          coastFireSimulationComputedAt={
-            coastFireSimulationQuery.data?.computedAt
-          }
-          coastFireSimulationNotConfigured={
-            coastFireSimulationQuery.data &&
-            "notConfigured" in coastFireSimulationQuery.data
-              ? coastFireSimulationQuery.data.notConfigured
-              : null
-          }
-          ageLabel={ageLabel}
         />
       </div>
     );
@@ -375,9 +261,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         }
       >
         <div className="text-primary text-xl font-bold tabular-nums">
-          {formatCurrency(nestEgg)}
+          {formatCurrency(nestEggDisplay.baseline)}
         </div>
-        <div className="text-caption text-faint mt-1">
+        <div
+          className="text-caption text-faint mt-1"
+          title={retYear && state.yearText(retYear.year)}
+        >
           {alreadyRetired
             ? `${result.projectionByYear[0]?.year} (today's $)`
             : `In ${yearOfAge(engineSettings.retirementAge)}`}
@@ -402,25 +291,26 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             : "Funding Duration"
         }
       >
-        <div
-          className={`text-xl font-bold tabular-nums ${depl ? "text-red-500" : "text-green-500"}`}
-        >
-          {depl ? String(depl.year) : "Lasts ✓"}
-        </div>
-        <div className="text-caption text-faint mt-1">
-          {depl
-            ? `${"reason" in depl && depl.reason !== "depleted" ? "Falls short" : "Runs out"} then`
-            : `Through ${lastYear?.year ?? "?"}`}
-        </div>
+        {fundingPending ? (
+          <div className="bg-surface-strong/20 mt-1 h-7 w-20 animate-pulse rounded" />
+        ) : (
+          <>
+            <div
+              className={`text-xl font-bold tabular-nums ${depl ? "text-red-500" : "text-green-500"}`}
+              title={depl ? state.yearText(depl.year) : undefined}
+            >
+              {depl ? String(depl.year) : "Lasts ✓"}
+            </div>
+            <div className="text-caption text-faint mt-1">
+              {depl
+                ? `${"reason" in depl && depl.reason !== "depleted" ? "Falls short" : "Runs out"} then`
+                : `Through ${lastYear?.year ?? "?"}`}
+            </div>
+          </>
+        )}
       </KpiCard>
 
-      {/* Coast FIRE — 4th card in deterministic mode */}
-      <CoastFireCard
-        input={debouncedBaseInput}
-        coastFireSimulationResult={undefined}
-        coastFireSimulationLoading={false}
-        ageLabel={ageLabel}
-      />
+      <CoastFireCard input={debouncedBaseInput} />
     </div>
   );
 }

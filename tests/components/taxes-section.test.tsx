@@ -44,7 +44,6 @@ function renderTaxesSection(
   render(
     <TaxesSection
       settings={settings}
-      selectedScenario={null}
       upsertSettings={{ mutate }}
       isEditable={true}
       optimizer={
@@ -54,6 +53,20 @@ function renderTaxesSection(
   );
   return { settings, mutate };
 }
+
+describe("TaxesSection: the brokerage gains rate", () => {
+  it("varies with income, with a tip that says gains are taxed by bracket", () => {
+    renderTaxesSection();
+    const entry = screen.getByText("Brokerage", {
+      selector: "span",
+    }).parentElement!;
+    expect(entry.textContent).toBe("BrokerageVaries with income");
+    expect(entry.querySelector("[title]")).toHaveAttribute(
+      "title",
+      "In retirement years, gains are taxed by bracket, on top of that year's other income.",
+    );
+  });
+});
 
 describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
   it("doesn't render a recommendation while the query hasn't resolved yet (prop undefined)", () => {
@@ -84,7 +97,6 @@ describe("TaxesSection — withdrawal bracket optimizer recommendation", () => {
     render(
       <TaxesSection
         settings={settings}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={false}
         optimizer={{

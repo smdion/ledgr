@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
+import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
+import { yearAdjustmentGapLabel } from "@/lib/config/display-labels/relocation";
 import type { RelocationBudgetInfo, YearAdjustmentRow } from "./types";
 
 export type RelocAdjFormState = {
@@ -221,8 +223,7 @@ export function RelocationYearAdjustments({
                         id: crypto.randomUUID(),
                         year,
                         monthlyExpenses: 0,
-                        profileId: profId,
-                        budgetColumn: col,
+                        budget: { profileId: profId, column: col },
                         notes: relocAdjForm.notes || undefined,
                       },
                     ].sort((a, b) => a.year - b.year);
@@ -269,13 +270,16 @@ function adjustmentChipLabel(
 ): string {
   const gap = yearAdjustmentGap(adj, profiles);
   const typed = `${formatCurrency(adj.monthlyExpenses)}/mo`;
-  if (gap === "negative-amount") return `${typed}, below $0: spends the budget`;
-  if (adj.profileId == null) return typed;
-  const adjProf = profiles.find((p) => p.id === adj.profileId);
-  if (gap === "profile-gone" || !adjProf) return "Budget Profile not found";
-  if (gap === "no-column" || adj.budgetColumn == null)
-    return `${adjProf.name}, no column`;
-  return `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, adj.budgetColumn)] ?? ""}` : ""}`;
+  const budget = yearAdjustmentBudget(adj);
+  const adjProf = budget && profiles.find((p) => p.id === budget.profileId);
+  if (gap)
+    return yearAdjustmentGapLabel(gap, {
+      typed,
+      profileName: adjProf ? adjProf.name : "",
+    });
+  // With no gap, a named profile exists and has its column.
+  if (!budget || !adjProf || budget.column == null) return typed;
+  return `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, budget.column)] ?? ""}` : ""}`;
 }
 
 /** The add form's selected budget profile and column, previewed from the relocation scenario's totals. */

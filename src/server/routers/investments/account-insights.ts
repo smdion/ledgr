@@ -6,7 +6,8 @@ import { changeSinceSnapshot } from "@/lib/pure/accounts/current-balances";
 import { loadCurrentBalances } from "@/server/services/investments/current-balances";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { addDays, utcDayOf } from "@/lib/utils/date";
+import { addDays } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { accountInsight } from "@/lib/pure/investments/account-insights";
 import { tracksCostBasis } from "@/lib/config/account-types";
 import {
@@ -33,12 +34,12 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
    * link status, holdings, and deposits against the paycheck setup.
    */
   computeAccountInsights: portfolioProcedure.query(async ({ ctx }) => {
-    const today = utcDayOf(ctx.scope.asOf);
+    const today = ctx.scope.today;
     const since = addDays(today, -RECENT_ACTIVITY_DAYS);
     const [context, accounts, mix, holdings, coverage, perfRows] =
       await Promise.all([
         loadFeedContext(ctx.db),
-        loadAccounts(ctx.db),
+        loadAccounts(ctx.db, ctx.scope),
         loadContributionMix(ctx.db, ctx.scope.asOf),
         loadLatestHoldings(ctx.db),
         getTransactionCoverageStart(ctx.db),
@@ -54,8 +55,8 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
     // Since the snapshot needs transactions back to it, not just the window.
     const loadFrom =
       snapshotDate !== null && snapshotDate < since ? snapshotDate : since;
-    const [rows, valued, current] = await Promise.all([
-      loadClassifiedTransactions(ctx.db, { since: loadFrom }),
+    const [rows, { valued, unvalued }, current] = await Promise.all([
+      loadClassifiedTransactions(ctx.db, ctx.scope, { since: loadFrom }),
       valueHoldings(ctx.db, holdings, ctx.scope.asOf),
       loadCurrentBalances(ctx.db, ctx.scope.asOf),
     ]);
@@ -73,6 +74,8 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
         (f) => f.performanceAccountId === performanceAccountId,
       );
       const ids = new Set(mine.map((f) => f.id));
+      const inAccount = (h: { simplefinAccountId: number }) =>
+        ids.has(h.simplefinAccountId);
       const m = mix.get(performanceAccountId);
       const perf = perfById.get(performanceAccountId);
       return accountInsight({
@@ -92,7 +95,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
         snapshotCovered:
           snapshotDate !== null &&
           coverage !== null &&
-          utcDayOf(coverage) <= snapshotDate,
+          calendarDateOf(coverage) <= snapshotDate,
         depositsSince: since,
         sendsTransactions: sentTransactions(
           [...ids],
@@ -100,8 +103,12 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
           since,
         ),
         transactions: rows.filter((r) => ids.has(r.simplefinAccountId)),
-        holdings: valued.filter((h) => ids.has(h.simplefinAccountId)),
-        costHoldings: holdings.filter((h) => ids.has(h.simplefinAccountId)),
+        holdings: valued.filter(inAccount),
+        unvalued: unvalued.filter(inAccount).length,
+        costHoldings: [
+          ...valued.filter(inAccount),
+          ...unvalued.filter(inAccount).map((h) => ({ ...h, value: null })),
+        ],
         expectedYearly: m
           ? m.employeePreTax + m.employeeRoth + m.employeeOther + m.employer
           : null,
@@ -160,7 +167,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
       })
       .filter((a): a is NonNullable<typeof a> => a !== null);
     const days: string[] = [];
-    const today = utcDayOf(ctx.scope.asOf);
+    const today = ctx.scope.today;
     for (let d = addDays(snapshotDate, 1); d <= today; d = addDays(d, 1))
       days.push(d);
     return {

@@ -8,6 +8,7 @@ import {
   pct,
   rollupColumns,
   storedOrComputedReturn,
+  storedReturnAfterEdit,
 } from "@/lib/pure/investments/annual-rollups";
 import { sumAccounts } from "@/lib/pure/investments/returns";
 
@@ -63,5 +64,24 @@ describe("rollupColumns", () => {
     expect(columns.yearlyGainLoss).toBe("500.00");
     expect(columns.endingBalance).toBe("501.00");
     expect(columns.annualReturnPct).toBeNull();
+  });
+});
+
+describe("storedReturnAfterEdit", () => {
+  const row = { annualReturnPct: "0.3" };
+  const moved = (change: Partial<ReturnType<typeof sumAccounts>>) => ({
+    ...sumAccounts([]),
+    ...change,
+  });
+
+  it("an open row's return is read from its flows", () => {
+    expect(storedReturnAfterEdit(row, moved({ gainLoss: 60 }))).toBeNull();
+    expect(storedReturnAfterEdit(row, moved({ contribs: 100 }))).toBeNull();
+  });
+
+  it("an edit the return doesn't read keeps it", () => {
+    expect(storedReturnAfterEdit(row, moved({ endBal: 10, employer: 5 }))).toBe(
+      "0.3",
+    );
   });
 });

@@ -3,7 +3,7 @@
  * for the investments routers (Benchmarks, Portfolio account insights).
  */
 import { sumBy } from "@/lib/utils/math";
-import { accountFeesForYears } from "@/lib/pure/investments/returns";
+import { accountFeesForYears } from "@/lib/pure/investments/account-fees";
 import { eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import {
@@ -18,24 +18,35 @@ import {
   portfolioBuckets,
   valueByClass,
 } from "@/lib/pure/investments/fund-facts";
+import { assetMixReadingOf } from "@/lib/pure/investments/asset-mix-reading";
 import {
   buildCorrelationMatrix,
   interpolateAllocations,
   portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
+import type { MixSource } from "@/lib/config/published-mix";
+import {
+  LAST_MIX_AGE,
+  publishedStockShare,
+} from "@/lib/pure/simulation/published-mix";
+import { publishedMixes } from "@/server/services/simulation/built-in-mix";
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { getLatestMarketClose } from "@/server/services/investments/market-prices";
-import { getSecConnection } from "@/lib/sec/connection";
+import { readLatestMarketCloses } from "@/server/services/investments/market-prices";
+import { getSecContact } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
-import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
+import { loadMarkedPrimaryPerson } from "@/server/data/people";
+import { loadActiveMix } from "@/server/services/simulation/growth-model";
 import {
-  parseCurrentGlidePath,
-  unknownAssetClassIds,
-} from "@/lib/pure/simulation/current-glide-path";
+  applyAssetClassOverrides,
+  storedAssetClass,
+} from "@/server/services/simulation/household-assumptions";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 
 /**
  * Which active asset class each composition bucket counts toward. A link to
@@ -54,86 +65,65 @@ async function loadBucketLinks(
   return new Map(rows.map((r) => [r.bucket, r.assetClassId]));
 }
 
+/** The share of stocks Vanguard's standard target-date funds hold at each age (0 on), for the plan's
+ *  retirement age, to draw beside the glide path. Null with no plan, or when the mix is published
+ *  Balanced (Money Guy's too), which is that line. */
+function vanguardStockLine(
+  shown: { glidePath: GlidePathKey; source: MixSource | null },
+  retirementAge: number | null,
+): number[] | null {
+  const { mixFrom } = GLIDE_PATH_PICKS[shown.glidePath];
+  const isThatLine = mixFrom === "default" && shown.source !== null;
+  if (retirementAge === null || isThatLine) return null;
+  return Array.from({ length: LAST_MIX_AGE + 1 }, (_, age) =>
+    publishedStockShare(publishedMixes(), "default", retirementAge, age),
+  );
+}
+
 /**
- * Target allocation by asset class for the primary person's age: the
- * household's current glide path when it has set one, otherwise the
- * retirement simulation's glide path (the engine's own interpolation).
+ * Target allocation by asset class for the primary person's age: the active Retirement
+ * Profile's glide path (the engine's own interpolation). A mix that can't be used gives no
+ * target; `glidePath.mixIssue` says why.
  */
 async function targetByAssetClass(
   db: Db,
   asOf: Date,
-): Promise<{
-  age: number | null;
-  target: Record<number, number>;
-  source: "current" | "retirement";
-  /** The glide path the target comes from (for charting). */
-  glidePath: { age: number; allocations: Record<number, number> }[];
-  currentGlidePath:
-    { age: number; allocations: Record<number, number> }[] | null;
-  /** The saved current glide path names a missing asset class, so the
-   *  target falls back to the retirement glide path. */
-  currentGlidePathStale: boolean;
-}> {
-  const [[person], rows, [currentRow], activeClasses] = await Promise.all([
-    db
-      .select({ dob: schema.people.dateOfBirth })
-      .from(schema.people)
-      .where(eq(schema.people.isPrimaryUser, true))
-      .limit(1),
-    db.select().from(schema.glidePathAllocations),
-    db
-      .select({ value: schema.appSettings.value })
-      .from(schema.appSettings)
-      .where(eq(schema.appSettings.key, SK_CURRENT_GLIDE_PATH))
-      .limit(1),
-    db
-      .select({ id: schema.assetClassParams.id })
-      .from(schema.assetClassParams)
-      .where(eq(schema.assetClassParams.isActive, true)),
+  reads: Reads,
+  activeClasses: readonly { id: number; name: string }[],
+) {
+  const [person, model] = await Promise.all([
+    loadMarkedPrimaryPerson(reads),
+    loadActiveMix(db, asOf, reads, activeClasses),
   ]);
-  const currentGlidePath = parseCurrentGlidePath(currentRow?.value ?? null);
-  const currentGlidePathStale =
-    currentGlidePath !== null &&
-    unknownAssetClassIds(
-      currentGlidePath,
-      new Set(activeClasses.map((c) => c.id)),
-    ).length > 0;
-  const usable = currentGlidePathStale ? null : currentGlidePath;
-  const source = usable ? "current" : "retirement";
-  const byAge = new Map<number, Record<number, number>>();
-  for (const r of rows) {
-    const a = byAge.get(r.age) ?? {};
-    a[r.assetClassId] = Number(r.allocation);
-    byAge.set(r.age, a);
-  }
-  const retirementPath = [...byAge.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([gpAge, allocations]) => ({ age: gpAge, allocations }));
-  const glidePath = usable ?? retirementPath;
-  if (!person)
-    return {
-      age: null,
-      target: {},
-      source,
-      glidePath,
-      currentGlidePath,
-      currentGlidePathStale,
-    };
-  const age = ageOnDate(person.dob, asOf);
+  const { retirementAge } = model;
+  const pick = {
+    key: model.glidePath,
+    label: model.label,
+    mixIssue: model.mixIssue,
+    source: model.source,
+    profile: model.profile,
+    pickNote: model.pickNote,
+  };
+  const usable = model.mixIssue === "none" ? model.mix : [];
+  const age = person ? ageOnDate(person.dateOfBirth, asOf) : null;
   return {
-    age,
-    target: interpolateAllocations(glidePath, age),
-    source,
-    glidePath,
-    currentGlidePath,
-    currentGlidePathStale,
+    target: age === null ? {} : interpolateAllocations(usable, age),
+    pick,
+    chart: {
+      age,
+      /** The glide path the target comes from; empty when it can't be used. */
+      glidePath: usable,
+      /** The plan's retirement age under the active profile; null with no plan. */
+      retirementAge,
+      vanguardStocks: vanguardStockLine(model, retirementAge),
+    },
   };
 }
 
 /**
  * Latest holdings valued today (shares × latest close when the ticker is
  * priced, else the institution's reported value) with each fund's facts.
- * Shared by Benchmarks and the Portfolio page so both value alike.
+ * A holding with neither is `unvalued`: its value is absent, never $0.
  */
 export async function valueHoldings(
   db: Db,
@@ -164,20 +154,19 @@ export async function valueHoldings(
       ),
     ]),
   );
-  const closes = new Map(
-    await Promise.all(
-      [
-        ...new Set(
-          holdings.map((h) => h.ticker).filter((t): t is string => !!t),
-        ),
-      ].map(async (t) => [t, await getLatestMarketClose(db, t)] as const),
-    ),
-  );
+  const closes = await readLatestMarketCloses(db, [
+    ...new Set(holdings.map((h) => h.ticker).filter((t): t is string => !!t)),
+  ]);
 
-  const valued = holdings.map((h) => {
+  const unvalued: typeof holdings = [];
+  const valued = holdings.flatMap((h) => {
     const close = h.ticker ? closes.get(h.ticker) : null;
     const security = securityById.get(h.securityId);
-    const value = close ? h.shares * close.close : (h.reportedMarketValue ?? 0);
+    const value = close ? h.shares * close.close : h.reportedMarketValue;
+    if (value === null) {
+      unvalued.push(h);
+      return [];
+    }
     return {
       ...h,
       value,
@@ -195,13 +184,13 @@ export async function valueHoldings(
           : null,
     };
   });
-
-  return valued;
+  return { valued, unvalued };
 }
 
 /**
  * Cash not in any reported position (HSA cash, brokerage settlement): feed balance less the
- * positions as the institution valued them, only when both are same-day. null = can't tell.
+ * positions as the institution valued them, only when both are same-day. null = can't tell,
+ * as when one of its holdings has no value.
  */
 function uninvestedCash(
   account: { balance: number | null; balanceDay: string | null } | undefined,
@@ -210,8 +199,10 @@ function uninvestedCash(
     value: number;
     reportedMarketValue: number | null;
   }[],
+  holdsUnvalued: boolean,
 ): number | null {
   if (!account || account.balance === null || rows.length === 0) return null;
+  if (holdsUnvalued) return null;
   if (rows.some((r) => r.asOf !== account.balanceDay)) return null;
   const reported = sumBy(rows, (r) => r.reportedMarketValue ?? r.value);
   return Math.max(0, account.balance - reported);
@@ -221,16 +212,12 @@ function uninvestedCash(
  *  weighted by the money in it; what the compounded fund cost grows at. Null: no money. */
 async function mixMedianRate(
   db: Db,
-  rows: readonly { id: number; meanReturn: string; stdDev: string }[],
+  rows: readonly Parameters<typeof storedAssetClass>[0][],
   byClass: ReadonlyMap<number, number>,
 ) {
   const classTotal = sumBy([...byClass.values()], (v) => v);
   if (classTotal <= 0) return null;
-  const classes = rows.map((a) => ({
-    id: a.id,
-    meanReturn: Number(a.meanReturn),
-    stdDev: Number(a.stdDev),
-  }));
+  const classes = applyAssetClassOverrides(rows.map(storedAssetClass));
   const correlations = await listCorrelationPairs(db);
   return portfolioMedianRate(
     classes,
@@ -242,34 +229,32 @@ async function mixMedianRate(
 }
 
 /** Holdings valued today, with each fund's facts; allocation vs target; blended cost. */
-export async function loadHoldingsOverview(db: Db, asOf: Date) {
+export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
   const year = asOf.getFullYear();
-  const [holdings, accounts, sec, assetClasses, target] = await Promise.all([
+  const [holdings, accounts, sec, assetClasses] = await Promise.all([
     loadLatestHoldings(db),
-    loadAccounts(db),
-    getSecConnection(db),
+    loadAccounts(db, reads),
+    getSecContact(db),
     db
-      .select({
-        id: schema.assetClassParams.id,
-        name: schema.assetClassParams.name,
-        meanReturn: schema.assetClassParams.meanReturn,
-        stdDev: schema.assetClassParams.stdDev,
-      })
+      .select()
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))
       .orderBy(schema.assetClassParams.sortOrder),
-    targetByAssetClass(db, asOf),
   ]);
-  const [allValued, links] = await Promise.all([
-    valueHoldings(db, holdings, asOf),
-    loadBucketLinks(db),
-  ]);
+  const [{ valued: allValued, unvalued: allUnvalued }, links, target] =
+    await Promise.all([
+      valueHoldings(db, holdings, asOf),
+      loadBucketLinks(db),
+      targetByAssetClass(db, asOf, reads, assetClasses),
+    ]);
   // Only SimpleFIN accounts linked to a Ledgr account count: an unlinked feed
   // would count the same money twice. Their dollars are reported so the page
   // can say what's left out.
   const isLinked = (simplefinAccountId: number) =>
     accounts.get(simplefinAccountId)?.performanceAccountId != null;
   const valued = allValued.filter((v) => isLinked(v.simplefinAccountId));
+  const unvalued = allUnvalued.filter((h) => isLinked(h.simplefinAccountId));
+  const unvaluedIn = new Set(unvalued.map((h) => h.simplefinAccountId));
   const unlinkedTotals = new Map<number, number>();
   for (const v of allValued)
     if (!isLinked(v.simplefinAccountId))
@@ -277,7 +262,6 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
         v.simplefinAccountId,
         (unlinkedTotals.get(v.simplefinAccountId) ?? 0) + v.value,
       );
-
   const { buckets, unknown, total } = portfolioBuckets(valued);
   const { byClass, unlinked } = valueByClass(buckets, links);
   const expectedReturn = await mixMedianRate(db, assetClasses, byClass);
@@ -290,13 +274,9 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
 
   return {
     secConnected: sec !== null,
-    age: target.age,
-    /** Where the targets come from: the household's current glide path, or
-     *  (unset) the retirement simulation's. */
-    targetSource: target.source,
-    glidePath: target.glidePath,
-    currentGlidePath: target.currentGlidePath,
-    currentGlidePathStale: target.currentGlidePathStale,
+    ...target.chart,
+    /** The active Retirement Profile's glide path the targets come from. */
+    targetGlidePath: target.pick,
     /** SimpleFIN accounts with holdings that aren't linked to a Ledgr
      *  account — left out of everything below. */
     unlinkedAccounts: [...unlinkedTotals.entries()]
@@ -307,6 +287,15 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
       }))
       .filter((a) => a.total > 0)
       .sort((x, y) => y.total - x.total),
+    /** Linked holdings with no price and no reported value: absent, left out of everything below. */
+    unvalued: unvalued.map((h) => ({
+      simplefinAccountId: h.simplefinAccountId,
+      securityId: h.securityId,
+      symbol: h.ticker ?? h.sourceSymbol,
+      name: h.name,
+      shares: h.shares,
+      label: accounts.get(h.simplefinAccountId)?.label ?? "",
+    })),
     accounts: [...byAccount.entries()]
       .map(([id, rows]) => {
         const a = accounts.get(id);
@@ -319,7 +308,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
           taxType: a?.taxType ?? null,
           ownerPersonId: a?.ownerPersonId ?? a?.accountOwnerPersonId ?? null,
           total: rows.reduce((s, r) => s + r.value, 0),
-          uninvestedCash: uninvestedCash(a, rows),
+          uninvestedCash: uninvestedCash(a, rows, unvaluedIn.has(id)),
           /** Its funds added up (null when it holds no money). */
           rollup: accountRollup(rows),
           holdings: rows
@@ -383,4 +372,14 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
       year,
     ),
   };
+}
+
+/** The holdings overview with its asset mix reading. */
+export async function loadHoldingsOverviewWithMix(
+  db: Db,
+  asOf: Date,
+  reads: Reads,
+) {
+  const overview = await loadHoldingsOverview(db, asOf, reads);
+  return { ...overview, mix: assetMixReadingOf(overview) };
 }

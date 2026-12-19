@@ -8,14 +8,16 @@ import { createHash } from "node:crypto";
 import * as crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import {
   BackupRequiredError,
   pendingJournalEntries,
+  preUpgradeBackupTables,
   prunePreUpgradeBackups,
   requireBackupOrAbort,
 } from "../../db-migrate";
+import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 
 const journal = JSON.parse(
   readFileSync(path.join(process.cwd(), "drizzle/meta/_journal.json"), "utf8"),
@@ -69,22 +71,44 @@ describe("requireBackupOrAbort", () => {
 describe("prunePreUpgradeBackups", () => {
   it("keeps the newest five backups and leaves other files alone", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "ledgr-prune-"));
-    for (let i = 1; i <= 7; i++)
-      writeFileSync(
-        path.join(dir, `pre-upgrade-backup-2026-10-0${i}T00-00-00-000Z.json`),
-        "{}",
-      );
-    writeFileSync(path.join(dir, "ledgr.db"), "");
-    writeFileSync(path.join(dir, "my-notes.json"), "{}");
-    prunePreUpgradeBackups(dir);
-    expect(readdirSync(dir).sort()).toEqual([
-      "ledgr.db",
-      "my-notes.json",
-      "pre-upgrade-backup-2026-10-03T00-00-00-000Z.json",
-      "pre-upgrade-backup-2026-10-04T00-00-00-000Z.json",
-      "pre-upgrade-backup-2026-10-05T00-00-00-000Z.json",
-      "pre-upgrade-backup-2026-10-06T00-00-00-000Z.json",
-      "pre-upgrade-backup-2026-10-07T00-00-00-000Z.json",
-    ]);
+    try {
+      for (let i = 1; i <= 7; i++)
+        writeFileSync(
+          path.join(dir, `pre-upgrade-backup-2026-10-0${i}T00-00-00-000Z.json`),
+          "{}",
+        );
+      writeFileSync(path.join(dir, "ledgr.db"), "");
+      writeFileSync(path.join(dir, "my-notes.json"), "{}");
+      prunePreUpgradeBackups(dir);
+      expect(readdirSync(dir).sort()).toEqual([
+        "ledgr.db",
+        "my-notes.json",
+        "pre-upgrade-backup-2026-10-03T00-00-00-000Z.json",
+        "pre-upgrade-backup-2026-10-04T00-00-00-000Z.json",
+        "pre-upgrade-backup-2026-10-05T00-00-00-000Z.json",
+        "pre-upgrade-backup-2026-10-06T00-00-00-000Z.json",
+        "pre-upgrade-backup-2026-10-07T00-00-00-000Z.json",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("preUpgradeBackupTables (PostgreSQL's pre-upgrade backup)", () => {
+  it("holds every versioned table, and a table a tag drops while the database still has it", () => {
+    // Containment, not order: a later tag that declares a drop changes the list.
+    expect(preUpgradeBackupTables(new Set())).toEqual(
+      expect.arrayContaining([...VERSION_TABLE_NAMES]),
+    );
+    // One drop a converter declares, one a plain-SQL tag declares.
+    const withDropped = preUpgradeBackupTables(
+      new Set(["retirement_budget_overrides", "mc_preset_return_overrides"]),
+    );
+    expect(withDropped).toEqual(
+      expect.arrayContaining([...VERSION_TABLE_NAMES]),
+    );
+    expect(withDropped).toContain("retirement_budget_overrides");
+    expect(withDropped).toContain("mc_preset_return_overrides");
   });
 });

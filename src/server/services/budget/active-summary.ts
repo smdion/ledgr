@@ -23,7 +23,7 @@ import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
-import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { clampBudgetColumn, monthWeights } from "@/lib/pure/budget/item-amount";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import {
@@ -157,7 +157,7 @@ export async function computeBudgetActiveSummary(
   // Linked items use the contribution's monthly amount under the page's (Contribution,
   // Salary) pair (What-If selection, else active profiles), the same for every column.
   const profiles = await resolveProfileSelection(ctx.scope, input?.selection);
-  // The same resolveLinkedBudgetItemAmounts as listProfiles, What-If sandbox included.
+  // The same resolveLinkedBudgetItemAmounts as computeProfileTotals, What-If sandbox included.
   const resolvedItemsById = new Map(
     (
       await resolveLinkedBudgetItemAmounts(ctx, items, numColumns, profiles, {
@@ -236,7 +236,7 @@ export async function computeBudgetActiveSummary(
     };
   });
 
-  const columnMonths = activeProfile.columnMonths ?? null;
+  const columnMonths = monthWeights(activeProfile.columnMonths);
   const weightedAnnualTotal = computeBudgetAnnualTotal(
     budgetItems.map((i) => ({ amounts: i.amounts })),
     selectedColumn,
@@ -244,7 +244,7 @@ export async function computeBudgetActiveSummary(
   );
 
   // Monthly take-home under the pair in use (with sandboxSalaryEntries), via the same
-  // computePaycheckSummary + netMonthlyTakeHome as listProfiles, so What-If's available
+  // computePaycheckSummary + netMonthlyTakeHome as computeProfileTotals, so What-If's available
   // income matches Savings' Unspent.
   let netMonthlyIncome: number | null = null;
   try {

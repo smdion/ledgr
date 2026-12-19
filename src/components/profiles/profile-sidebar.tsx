@@ -6,6 +6,7 @@
  */
 
 import { Badge } from "@/components/ui/badge";
+import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { asButton } from "@/components/ui/as-button";
 import { TextAction } from "@/components/ui/text-action";
@@ -15,9 +16,8 @@ type ProfileListRowProps = {
   /** The profile being viewed/edited, which need not be the active one (`isActive`). */
   isSelected: boolean;
   isActive: boolean;
-  /** Defaults to "ACTIVE"; pass a more specific badge, e.g. Retirement's "Active in this Plan"
-   *  when a session Plan selects this profile. */
-  activeLabel?: string;
+  /** Shown after the ACTIVE badge (What-If's marks). */
+  badges?: React.ReactNode;
   onSelect: () => void;
 
   /** Click-to-edit rename. Omit to render a plain, non-editable name
@@ -28,7 +28,7 @@ type ProfileListRowProps = {
   /** Row actions — each is only rendered when its handler is provided.
    *  `onActivate` additionally hides itself once `isActive` is true. */
   onActivate?: () => void;
-  onClone?: () => void;
+  onDuplicate?: () => void;
   onDelete?: () => void;
 
   /** Type-specific summary line (Budget: $/yr + mode count; Contribution:
@@ -43,16 +43,16 @@ export function ProfileListRow({
   name,
   isSelected,
   isActive,
-  activeLabel = "ACTIVE",
+  badges,
   onSelect,
   onRename,
   onActivate,
-  onClone,
+  onDuplicate,
   onDelete,
   meta,
   metaTag,
 }: ProfileListRowProps) {
-  const hasRowActions = onActivate || onClone || onDelete;
+  const hasRowActions = onActivate || onDuplicate || onDelete;
   return (
     <div
       {...asButton(() => onSelect())}
@@ -62,17 +62,19 @@ export function ProfileListRow({
           : "hover:bg-surface-sunken border border-transparent"
       }`}
     >
-      {/* flex-wrap: on the narrow rail the visible actions drop to their own
-          line; on md+ they appear on hover/focus and never wrap. */}
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      {/* A name takes the width it needs: what doesn't fit beside it wraps under it. On md+ an
+          unselected row shows its actions on hover or focus, and stays one line tall then. */}
+      <div
+        className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${isSelected ? "" : "md:flex-nowrap"}`}
+      >
+        <div className="flex min-w-0 flex-auto flex-wrap items-center gap-x-1.5 gap-y-1">
           {onRename ? (
             // Keep the row's own click/keyboard (select) from firing when
             // the name field is used — same guard the row-actions and
             // meta slots use.
             <span
               role="presentation"
-              className="min-w-0 flex-1"
+              className="min-w-0 flex-auto"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
@@ -87,20 +89,21 @@ export function ProfileListRow({
               />
             </span>
           ) : (
-            <span className="text-primary min-w-0 flex-1 truncate text-xs font-medium">
+            <span className="text-primary min-w-0 flex-auto truncate text-xs font-medium">
               {name}
             </span>
           )}
           {isActive && (
             <Badge color="green" className="shrink-0">
-              {activeLabel}
+              ACTIVE
             </Badge>
           )}
+          {badges}
         </div>
         {hasRowActions && (
           <div
             role="presentation"
-            className="flex shrink-0 gap-2 md:max-w-0 md:overflow-hidden md:opacity-0 md:transition-all md:group-focus-within:max-w-[13rem] md:group-focus-within:opacity-100 md:group-hover:max-w-[13rem] md:group-hover:opacity-100"
+            className={`flex shrink-0 gap-2 ${isSelected ? "" : "md:max-w-0 md:overflow-hidden md:opacity-0 md:transition-all md:group-focus-within:max-w-[13rem] md:group-focus-within:opacity-100 md:group-hover:max-w-[13rem] md:group-hover:opacity-100"}`}
             onClick={(e) => e.stopPropagation()}
           >
             {onActivate && !isActive && (
@@ -108,9 +111,9 @@ export function ProfileListRow({
                 activate
               </TextAction>
             )}
-            {onClone && (
-              <TextAction tone="neutral" onClick={onClone}>
-                clone
+            {onDuplicate && (
+              <TextAction tone="neutral" onClick={onDuplicate}>
+                duplicate
               </TextAction>
             )}
             {onDelete && (
@@ -131,20 +134,25 @@ export function ProfileListRow({
   );
 }
 
-/** Shared "Profiles" header: title + optional "+ New". Omit `onCreate` for a profile type with no
- *  bare create (Retirement creates only by Duplicate). */
+/** Shared "Profiles" header: title, "?" tip and an optional "+ New" action. */
 export function ProfileSidebarHeader({
   title = "Profiles",
+  help,
   onCreate,
 }: {
   title?: string;
+  /** The "?" tip: what this kind of profile sets. */
+  help?: string;
   onCreate?: () => void;
 }) {
   return (
     <div className="mb-2 flex items-center justify-between">
-      <h3 className="text-label text-muted font-semibold tracking-wide uppercase">
-        {title}
-      </h3>
+      <div className="flex items-center">
+        <h3 className="text-label text-muted font-semibold tracking-wide uppercase">
+          {title}
+        </h3>
+        {help && <HelpTip text={help} maxWidth={340} />}
+      </div>
       {onCreate && (
         <TextAction tone="link" onClick={onCreate}>
           + New

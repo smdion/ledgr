@@ -2,6 +2,10 @@
 
 import type { PlanFailureReason } from "../retirement/plan-outcome";
 import type { ProjectionInput, ProjectionResult } from "../engine/types/index";
+import type { ExampleRuns } from "./example-runs";
+
+/** A year's values across the trials: the median and the middle half. */
+export type MiddleHalf = { p25: number; p50: number; p75: number };
 
 /** Per-year percentile band for fan chart rendering. */
 export type MonteCarloPercentileBand = {
@@ -20,16 +24,28 @@ export type MonteCarloPercentileBand = {
   assumptions?: {
     expectedReturn: number;
     volatility: number;
+    /** This year's drawn return across the trials. */
+    drawnReturn: MiddleHalf;
+    /** Share of the trials whose drawn return was below zero this year (0.23 = 23%). Absent on
+     *  a cached older result. */
+    lostMoneyShare?: number;
     /** With inflation risk: each year's draw has this spread, and prices at
      *  this year against today landed in this range across the trials. */
     inflation?: {
       stdDev: number;
-      priceLevel: { p25: number; p50: number; p75: number };
+      priceLevel: MiddleHalf;
+      /** This year's drawn inflation across the trials. */
+      rate: MiddleHalf;
+      /** The spending raise drawn, only with a raise strategy, in retirement years. */
+      raise?: MiddleHalf;
     };
     /** Retirement years on Guyton-Klinger: the rate each trial anchored on
      *  (it's held from then on, so it's the same every year). */
     gkAnchorRange?: { p25: number; p75: number };
   };
+  /** The example runs' balances this year (example-runs.ts), only on balance bands. Absent on a
+   *  cached older result or a run of under 10 trials. */
+  exampleRuns?: ExampleRuns;
   /** % of trials whose ratio fell below SIMULATION_SPENDING_STABILITY_THRESHOLD in THIS year,
    *  only on `spendingStabilityBands` entries: says which years breach when the percentile
    *  bands stay flat. */
@@ -83,8 +99,8 @@ export type MonteCarloInput = {
   }[];
 
   /** Optional inflation randomization: each year's inflation varies by
-   *  this spread around the plan's own rates (`engineInput.inflationRate`
-   *  and `postRetirementInflationRate`). */
+   *  this spread around the plan's own inflation rate
+   *  (`engineInput.inflationRate`), through the engine's inflation path. */
   inflationRisk?: {
     stdDev: number;
   };
@@ -93,6 +109,11 @@ export type MonteCarloInput = {
   returnClampMin?: number;
   /** Max return clamp per year (default 1.0 = max 100% gain). */
   returnClampMax?: number;
+
+  /** The yearly rates to centre the returns on, from the plan's first age: each year's blended
+   *  draw is scaled so a typical run compounds at that rate (return-centre.ts). Absent = the
+   *  asset classes' own returns. */
+  centreRates?: { label: string; rate: number }[];
 };
 
 /** Full result from a Monte Carlo simulation. */
@@ -100,9 +121,9 @@ export type MonteCarloResult = {
   /** Share of trials the plan judge passes (assessPlan): retirement money lasts and no year's
    *  spending falls short by more than the materiality floor (SHORTFALL_MATERIALITY). */
   successRate: number;
-  /** % of trials where withdrawals stayed ≥75% of initial inflation-adjusted withdrawal in every decumulation year. */
+  /** % of trials whose draw stayed ≥75% of the strategy's own target in every retirement year that spends. */
   spendingStabilityRate: number;
-  /** % of trials where withdrawals stayed ≥75% of the user's retirement budget (inflation-adjusted) in every decumulation year. */
+  /** % of trials whose delivered spending stayed ≥75% of the Retirement budget line in every retirement year that spends. */
   budgetStabilityRate: number;
   /** % of trials that failed because `avoidPenalizedWithdrawals` left a year's need unfunded
    *  (savings out of reach before 59½), as opposed to running out of money. */
@@ -140,6 +161,9 @@ export type MonteCarloResult = {
     /** The whole age by which 5% of all trials have failed; null while fewer than 5% fail. */
     p5FailureAge: number | null;
     p5EndBalance: number;
+    /** The median, over the tenth of trials that cut deepest, of each trial's deepest cut below
+     *  the Retirement budget (a share of it, spending-cuts.ts); null with no year that spends. */
+    deepestCut: number | null;
   };
 
   /** The dollar outcomes in today's dollars, each trial deflated by its own inflation before
@@ -154,9 +178,9 @@ export type MonteCarloResult = {
   /** Spending stability percentile bands as ratios to baseline (p25=0.82: the 25th percentile
    *  spent 82% of baseline). Null when there are no decumulation years. */
   spendingStabilityBands: {
-    /** Bands for vs-Strategy ratio (withdrawal / the year's strategy baseline, strategyBaselines). */
+    /** Bands for vs-Strategy ratio (withdrawal / the strategy's own target for the year). */
     stratRatio: MonteCarloPercentileBand[];
-    /** Bands for vs-Budget ratio (withdrawal / retirement budget inflation-adjusted). Null when no budget set. */
+    /** Bands for vs-Budget ratio (delivered spending / the year's Retirement budget). Null when no budget set. */
     budgetRatio: MonteCarloPercentileBand[] | null;
   } | null;
 
@@ -165,6 +189,9 @@ export type MonteCarloResult = {
   computeTimeMs: number;
   warnings: string[];
 };
+
+/** Trials `from` to `to - 1` of a run, by index (trial-chunks.ts splits a run into these). */
+export type TrialRange = { from: number; to: number };
 
 /** What every trial runs on, fixed before the first one (monte-carlo.ts's trialSetup). */
 export type TrialSetup = {
@@ -176,6 +203,8 @@ export type TrialSetup = {
   seed: number;
   clampMin: number;
   clampMax: number;
+  /** Each year's scale on the blended gross return, by year index; absent = uncentred. */
+  returnScales?: number[];
   strategyUsesRaise: boolean;
   correlationMatrix: number[][];
   choleskyL: number[][];

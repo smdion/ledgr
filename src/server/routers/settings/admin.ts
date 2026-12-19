@@ -1,13 +1,5 @@
-import {
-  SK_SIMULATION_PRESET,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { z } from "zod/v4";
-import {
-  parseCurrentGlidePath,
-  unknownAssetClassIds,
-} from "@/lib/pure/simulation/current-glide-path";
 import { TRPCError } from "@trpc/server";
 import { eq, asc, desc } from "drizzle-orm";
 import {
@@ -26,11 +18,11 @@ import {
   SK_MILESTONE_CUSTOM_GOALS,
   SK_MILESTONE_SAVINGS_TARGET_SOURCE,
   SK_RECOMMENDATION_DISMISSALS,
-  SK_CURRENT_GLIDE_PATH,
   SK_ROTH_IRA_DIRECT_MARGIN,
   SK_HSA_CASH_BUFFER,
+  SK_TAX_FILING_STATUS,
+  SK_CHAT_USAGE,
 } from "@/lib/constants/settings-keys";
-import { currentGlidePathSchema } from "@/lib/pure/simulation/current-glide-path";
 import {
   dismissalIdSchema,
   dismissalSchema,
@@ -48,20 +40,28 @@ import {
 } from "@/lib/pure/advice/milestones/milestones";
 import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingValue } from "./_shared";
 import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
-import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
+import {
+  mergeSettingAtomically,
+  upsertSetting,
+  writeAppSetting,
+} from "@/server/data/settings";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
-import { loadStoredStamp } from "@/lib/db/stored-setting";
+import {
+  CLOSED_SET_SETTINGS,
+  loadStoredStamp,
+  readableSettingRows,
+  writableSettingKey,
+} from "@/lib/db/stored-setting";
+import { CHAT_SETTING_SHAPES } from "@/server/data/chat-settings";
 
 const appSettingInput = z.object({
-  key: z.string().min(1),
+  key: writableSettingKey,
   value: settingValue,
 });
 
@@ -69,14 +69,14 @@ const appSettingInput = z.object({
  *  is refused instead of read back later as empty. */
 const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS]: returnFilingStatusSchema,
-  [SK_SIMULATION_PRESET]: z.enum(SIMULATION_PRESET_KEYS),
+  ...CLOSED_SET_SETTINGS,
+  ...CHAT_SETTING_SHAPES,
   [SK_MILESTONE_CUSTOM_GOALS]: customGoalsSchema,
   [SK_MILESTONE_CHECKLIST]: milestoneChecklistSchema,
   [SK_MILESTONE_FIRST_REACHED]: firstReachedSchema,
   [SK_MILESTONE_CHECKPOINT_SOURCE]: checkpointSourceSchema,
   [SK_MILESTONE_SAVINGS_TARGET_SOURCE]: savingsTargetSourceSchema,
   [SK_RECOMMENDATION_DISMISSALS]: dismissalsSchema,
-  [SK_CURRENT_GLIDE_PATH]: currentGlidePathSchema,
   [SK_ROTH_IRA_DIRECT_MARGIN]: zMoneyNumber.min(0).multipleOf(0.01),
   [SK_HSA_CASH_BUFFER]: zMoneyNumber.min(0).multipleOf(0.01),
 };
@@ -170,21 +170,20 @@ export const adminProcedures = {
 
   // ══ APP SETTINGS ══
   appSettings: createTRPCRouter({
-    /** Every app setting, by key; the RBAC group keys only for an admin. */
+    /** Every app setting by key, but chat_usage (each person's chat count); the RBAC keys only for an admin. */
     list: protectedProcedure.query(async ({ ctx }) => {
-      const rows = await ctx.db
+      const stored = await ctx.db
         .select()
         .from(schema.appSettings)
         .orderBy(asc(schema.appSettings.key));
-      // Non-admin users shouldn't see RBAC configuration
-      if (ctx.session.user.role !== "admin") {
-        return rows.filter(
-          (r) =>
-            !r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
-            r.key !== RBAC_ADMIN_GROUP_KEY,
-        );
-      }
-      return rows;
+      const isAdmin = ctx.session.user.role === "admin";
+      return readableSettingRows(stored).filter(
+        (r) =>
+          r.key !== SK_CHAT_USAGE &&
+          (isAdmin ||
+            (!r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
+              r.key !== RBAC_ADMIN_GROUP_KEY)),
+      );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
     upsert: adminProcedure
@@ -205,54 +204,16 @@ export const adminProcedures = {
               message: `Invalid ${input.key}: ${parsed.error.issues[0]?.message ?? "bad value"}`,
             });
         }
-        if (input.key === SK_CURRENT_GLIDE_PATH && input.value != null) {
-          const active = await ctx.db
-            .select({ id: schema.assetClassParams.id })
-            .from(schema.assetClassParams)
-            .where(eq(schema.assetClassParams.isActive, true));
-          const path = parseCurrentGlidePath(input.value);
-          if (
-            path &&
-            unknownAssetClassIds(path, new Set(active.map((c) => c.id)))
-              .length > 0
-          )
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message:
-                "The glide path uses an asset class that doesn't exist (or is turned off)",
-            });
-        }
-        // value column is NOT NULL — when null, delete the row so the default applies
-        if (input.value === null) {
-          await ctx.db
-            .delete(schema.appSettings)
-            .where(eq(schema.appSettings.key, input.key));
-          if (isTimeZone) applyHouseholdTimeZone(null);
-          return null;
-        }
-        const result = await ctx.db
-          .insert(schema.appSettings)
-          .values(input)
-          .onConflictDoUpdate({
-            target: schema.appSettings.key,
-            set: { value: input.value },
-          })
-          .returning()
-          .then(firstRow);
+        const result = await writeAppSetting(ctx.db, input.key, input.value);
         // Server date math moves to the new zone right away.
         if (isTimeZone) applyHouseholdTimeZone(input.value);
-        // Invalidate year-end cache when settings change (e.g. salary averaging toggle)
-        invalidateYearEndCache();
         return result;
       }),
     /** Dismiss, snooze or restore one recommendation (merged on the
      *  server, so two admins changing different items both stick). */
     setDismissal: adminProcedure
       .input(
-        z.object({
-          id: dismissalIdSchema,
-          value: dismissalSchema.nullable(),
-        }),
+        z.object({ id: dismissalIdSchema, value: dismissalSchema.nullable() }),
       )
       .mutation(({ ctx, input }) =>
         mergeSettingAtomically(ctx.db, SK_RECOMMENDATION_DISMISSALS, (stored) =>
@@ -260,12 +221,8 @@ export const adminProcedures = {
         ),
       ),
     delete: adminProcedure
-      .input(z.object({ key: z.string() }))
-      .mutation(({ ctx, input }) =>
-        ctx.db
-          .delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, input.key)),
-      ),
+      .input(z.object({ key: writableSettingKey }))
+      .mutation(({ ctx, input }) => writeAppSetting(ctx.db, input.key, null)),
   }),
 
   // ══ RBAC GROUP MAPPING ══
@@ -346,7 +303,6 @@ export const adminProcedures = {
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
-        await invalidateYearEndCache();
         return { ok: true };
       }),
     delete: scenarioProcedure

@@ -5,6 +5,7 @@
  * procedures run with that Plan's profiles (an empty slot uses the active profile of that kind).
  */
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
@@ -12,6 +13,11 @@ import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
+import {
+  SUSTAINABLE_WITHDRAWAL_LABEL,
+  SUSTAINABLE_WITHDRAWAL_TIP,
+} from "@/lib/config/display-labels/withdrawal";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { useConfirmApplyPlan, usePlans } from "@/lib/hooks/use-plans";
 import {
   PLAN_PROFILE_KINDS,
@@ -81,6 +87,11 @@ function PlanColumn({
     summary?.netMonthlyIncome != null ? summary.netMonthlyIncome * 12 : null;
   const spending = summary?.weightedAnnualTotal ?? null;
   const result = projection.data?.result ?? null;
+  // Null when no year spends: the figure is then missing, not $0.
+  const yearOne = result && yearOneWithdrawal(result);
+  const run = projection.data;
+  const lasts =
+    run?.result && "people" in run ? moneyLasts(run.result, run.people) : null;
   const money = (v: number | null) =>
     v == null ? (budget.isLoading ? "…" : "—") : formatCurrency(v, 0);
 
@@ -129,22 +140,22 @@ function PlanColumn({
         <FieldRow
           label={
             <>
-              Sustainable withdrawal
-              <HelpTip text="At retirement: the portfolio × your withdrawal rate (a reference figure, from the Retirement projection)." />
+              {SUSTAINABLE_WITHDRAWAL_LABEL}
+              <HelpTip text={SUSTAINABLE_WITHDRAWAL_TIP} />
             </>
           }
         >
           <span>
-            {result
-              ? formatCurrency(result.sustainableWithdrawal, 0)
+            {yearOne
+              ? formatCurrency(yearOne.today, 0)
               : projection.isLoading
                 ? "…"
                 : "—"}
           </span>
         </FieldRow>
         <FieldRow label="Money lasts">
-          <span>
-            {result ? moneyLastsText(result) : projection.isLoading ? "…" : "—"}
+          <span title={lasts?.title}>
+            {lasts ? lasts.text : projection.isLoading ? "…" : "—"}
           </span>
         </FieldRow>
         {onApply && !inUse && (
@@ -249,12 +260,19 @@ export function ComparePlans() {
   );
 }
 
-/** How long the money lasts under a plan's projection. */
-function moneyLastsText(result: Parameters<typeof assessPlan>[0]) {
+/** How long the money lasts under a plan's projection; a last year shows every person's age
+ *  on hover. */
+function moneyLasts(
+  result: Parameters<typeof assessPlan>[0],
+  people: readonly PlanPerson[],
+) {
   const outcome = assessPlan(result);
-  return outcome.succeeded
-    ? "through the projection"
-    : outcome.failureReason === "depleted"
-      ? `to ${outcome.failureYear}`
-      : `falls short in ${outcome.failureYear}`;
+  if (outcome.succeeded) return { text: "through the projection" };
+  return {
+    text:
+      outcome.failureReason === "depleted"
+        ? `to ${outcome.failureYear}`
+        : `falls short in ${outcome.failureYear}`,
+    title: planYear(outcome.failureYear, people).label,
+  };
 }

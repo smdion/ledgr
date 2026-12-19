@@ -1,13 +1,20 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { MAKE_ORDINARY_FUND_LABEL } from "@/lib/config/display-labels/emergency-fund-mark";
 import {
   formatCurrency,
   formatNumber,
   formatPercent,
 } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import {
+  EFUND_NEED_TONE,
+  efundNeedKind,
+  efundNeededLabel,
+} from "@/lib/config/display-labels/savings";
 
 interface EfundData {
   trueBalance: number;
@@ -15,7 +22,7 @@ interface EfundData {
   targetMonths: number;
   targetAmount: number;
   progress: number;
-  neededAfterRepay: number;
+  neededAfterRepay: number | null;
 }
 
 interface ReimbursementData {
@@ -34,8 +41,9 @@ export function EmergencyFundDetail({
   onTargetMonthsChange,
   reimbursements,
   monthlyAllocation,
-  poolPercent,
+  poolShare,
   isApiSyncEnabled,
+  onMakeOrdinary,
 }: {
   efund: EfundData;
   budgetTierLabels: string[];
@@ -44,19 +52,22 @@ export function EmergencyFundDetail({
   onTargetMonthsChange?: (months: number) => void;
   reimbursements?: ReimbursementData | null;
   monthlyAllocation?: number;
-  poolPercent?: string;
+  /** Its share of the pool in words; none for a $ goal. */
+  poolShare?: string | null;
   isApiSyncEnabled?: boolean;
+  onMakeOrdinary?: () => void;
 }) {
   const [showReimbursements, setShowReimbursements] = useState(false);
   const id = useId();
+  const headerRight = onMakeOrdinary && renderMakeOrdinary(onMakeOrdinary);
 
   return (
-    <Card title="Emergency Fund Detail">
+    <Card title="Emergency Fund Detail" headerRight={headerRight}>
       <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
         <div>
           <p className="text-faint mb-1 text-xs">
             True Balance
-            <HelpTip text="Current balance minus outstanding self-loans (money owed back to the fund)" />
+            <HelpTip text="The fund's recorded balance: the money in it now. Money lent out as a self-loan has already left it." />
           </p>
           <p className="text-primary text-lg font-semibold">
             {formatCurrency(efund.trueBalance)}
@@ -100,7 +111,6 @@ export function EmergencyFundDetail({
         </div>
       </div>
 
-      {/* Progress bar */}
       {efund.targetAmount > 0 && (
         <div className="mt-4">
           <div className="bg-surface-strong h-2.5 overflow-hidden rounded-full">
@@ -114,24 +124,19 @@ export function EmergencyFundDetail({
               {formatPercent(efund.progress, 0)}
             </span>
             <span className="tabular-nums">
-              {efund.neededAfterRepay <= 0.005
-                ? "Fully funded"
-                : `${formatCurrency(efund.neededAfterRepay)} remaining`}
+              {efundNeededLabel(efund.neededAfterRepay, true)}
             </span>
           </div>
         </div>
       )}
 
-      {/* Monthly saving line */}
       {monthlyAllocation !== undefined && (
         <div className="mt-3 flex items-center gap-2 border-t pt-3 text-xs">
           <span className="text-muted">Saving</span>
           <span className="font-bold text-green-600 tabular-nums">
             {formatCurrency(monthlyAllocation)}/mo
           </span>
-          {poolPercent && (
-            <span className="text-faint">({poolPercent}% of pool)</span>
-          )}
+          {poolShare && <span className="text-faint">({poolShare})</span>}
           {isApiSyncEnabled && (
             <span
               className="text-caption text-blue-600/70"
@@ -143,7 +148,6 @@ export function EmergencyFundDetail({
         </div>
       )}
 
-      {/* Pending Reimbursements */}
       {reimbursements && reimbursements.items.length > 0 && (
         <div className="mt-3 border-t pt-3">
           <button
@@ -206,15 +210,23 @@ export function EmergencyFundDetail({
   );
 }
 
+/** The control that takes the mark off the fund, beside the card's title. */
+function renderMakeOrdinary(onClick: () => void) {
+  return (
+    <Button variant="ghost" size="xs" onClick={onClick}>
+      {MAKE_ORDINARY_FUND_LABEL}
+    </Button>
+  );
+}
+
 /** What the emergency fund still needs, or that it's fully funded. */
 function renderStillNeeded(efund: EfundData) {
-  const stillNeeded = efund.neededAfterRepay;
-  const funded = stillNeeded <= 0.005;
+  const needed = efund.neededAfterRepay;
   return (
     <p
-      className={`text-lg font-semibold ${funded ? "text-green-600" : "text-red-600"}`}
+      className={`text-lg font-semibold ${EFUND_NEED_TONE[efundNeedKind(needed)]}`}
     >
-      {funded ? "Fully funded" : formatCurrency(stillNeeded)}
+      {efundNeededLabel(needed)}
     </p>
   );
 }

@@ -51,6 +51,39 @@ export function householdRows(settings: readonly Row[], primary: unknown) {
   return byProfile;
 }
 
+/** A row's (profile, person) key. */
+export const pairKey = (profileId: unknown, personId: unknown) =>
+  `${String(profileId)}:${String(personId)}`;
+
+/** A retirement tag's rows: people by id; each existing profile's household row, from the settings
+ *  rows in a profile that still hold `column`; those rows and every per-person row by pairKey; and
+ *  how many settings rows with no profile still hold it. */
+export function retirementTagRows(
+  tables: Readonly<Record<string, readonly unknown[] | undefined>>,
+  column: string,
+) {
+  const people = [...rowsOf(tables, "people")].sort(
+    (a, b) => Number(a["id"]) - Number(b["id"]),
+  );
+  const profiles = new Set(
+    rowsOf(tables, "retirement_profiles").map((p) => p["id"]),
+  );
+  const holding = rowsOf(tables, SETTINGS).filter((s) => column in s);
+  const settings = holding.filter((s) => !isEmpty(s["profile_id"]));
+  const byPair = (rows: Row[]) =>
+    new Map(rows.map((r) => [pairKey(r["profile_id"], r["person_id"]), r]));
+  const households = [
+    ...householdRows(settings, primaryPersonId(people)),
+  ].filter(([profileId]) => profiles.has(profileId));
+  return {
+    people,
+    households,
+    own: byPair(settings),
+    personRows: byPair(rowsOf(tables, PERSON_ROWS)),
+    noProfile: holding.length - settings.length,
+  };
+}
+
 // Gated on structure: an empty per-person setting in a profile whose
 // household row holds the column. A replay writes only a setting that is
 // still empty.

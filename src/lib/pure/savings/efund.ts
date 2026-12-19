@@ -1,13 +1,17 @@
 /**
- * Emergency fund: months of essential expenses (budget items with isEssential) covered by the raw,
- * true (less self-loans) and with-repay balances, and the target (targetMonths) and what's
- * needed after repay (negative = ahead).
+ * Emergency fund: months of essential expenses (budget items with isEssential) covered by the
+ * recorded (true) and with-repay balances, and the target (targetMonths) and what's needed
+ * after repay (negative = ahead).
  */
 import type { EFundInput, EFundResult } from "./efund.types";
 import { safeDivide } from "../../utils/math";
 
 /** The target, in months, for an emergency fund goal that stores none. */
 export const DEFAULT_EFUND_MONTHS = 4;
+
+/** The months the Financial Checkup counts: with self-loans repaid. Null with no goal. */
+export const checkupMonthsOf = (efund: EFundResult | null) =>
+  efund ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered) : null;
 
 export function calculateEFund(input: EFundInput): EFundResult {
   const warnings: string[] = [];
@@ -19,8 +23,8 @@ export function calculateEFund(input: EFundInput): EFundResult {
   } = input;
 
   const rawBalance = emergencyFundBalance;
-  // True balance = actual balance minus money loaned out from this fund
-  const trueBalance = Math.max(0, rawBalance - outstandingSelfLoans);
+  // The recorded balance already lacks money loaned out, so it is the true balance.
+  const trueBalance = rawBalance;
   // "With repay" = what you'd have once all self-loans are repaid back
   const balanceWithRepay = rawBalance + outstandingSelfLoans;
 
@@ -51,8 +55,10 @@ export function calculateEFund(input: EFundInput): EFundResult {
   // Target in dollars
   const targetAmount = targetMonths * essentialMonthlyExpenses;
 
-  // How much more is needed after loan repayment (negative = ahead of target)
-  const neededAfterRepay = targetAmount - balanceWithRepay;
+  // How much more is needed after loan repayment (negative = ahead of target);
+  // with no essentials there is no target to be ahead of or short of.
+  const neededAfterRepay =
+    essentialMonthlyExpenses > 0 ? targetAmount - balanceWithRepay : null;
 
   // Progress uses "with repay" view (assumes loans will be repaid)
   const progress =
@@ -65,6 +71,7 @@ export function calculateEFund(input: EFundInput): EFundResult {
     trueBalance,
     outstandingSelfLoans,
     balanceWithRepay,
+    essentialMonthlyExpenses,
     monthsCovered,
     monthsCoveredWithRepay,
     targetMonths,

@@ -14,12 +14,17 @@ import { irsLimitOrNull } from "@/lib/pure/contributions/irs-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
 import { rothIraPhaseoutKeys } from "@/lib/config/tax-params";
-import { parseReturnFilingStatus } from "@/lib/config/filing-status";
+import {
+  parseReturnFilingStatus,
+  returnSpouses,
+} from "@/lib/config/filing-status";
 
 export type RothIraSummary = {
   filingStatus: string;
   /** null when the tax data lacks the year's phase-out rows. */
   phaseOut: { start: number; end: number } | null;
+  /** The two spouses whose pay a spousal IRA joins (returnSpouses); none: []. */
+  spouses: readonly number[];
   people: {
     personId: number;
     name: string;
@@ -49,10 +54,13 @@ function isEmployerPlanType(accountType: string): boolean {
  */
 export function rothIraSummary(args: {
   filingStatus: string | null;
-  taxYear: number;
+  /** The year being priced: each person's catch-up age reads it. */
+  pricedYear: number;
   limits: Record<string, number>;
   people: readonly {
     personId: number;
+    /** Their stored spouse (`people.spouse_person_id`); null = none stored. */
+    spouseId: number | null;
     name: string;
     birthYear: number;
     earnings: { gross: number; preTaxFederal: number } | null;
@@ -74,6 +82,10 @@ export function rothIraSummary(args: {
   return {
     filingStatus: args.filingStatus,
     phaseOut: start !== undefined && end !== undefined ? { start, end } : null,
+    spouses: returnSpouses(
+      args.filingStatus,
+      args.people.map((p) => ({ id: p.personId, spouseId: p.spouseId })),
+    ),
     people: args.people.map((p) => ({
       personId: p.personId,
       name: p.name,
@@ -82,7 +94,7 @@ export function rothIraSummary(args: {
         : 0,
       iraLimit: irsLimitOrNull(
         iraCategory,
-        ageInYear(p.birthYear, args.taxYear),
+        ageInYear(p.birthYear, args.pricedYear),
         null,
         args.limits,
       ),

@@ -3,22 +3,21 @@
  * before the write, `syncYearRollups` after, same transaction. An open year is rebuilt from the
  * account rows; a finalized year (authoritative) moves only by the edit's change, lifetime onward.
  */
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, max } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import {
   addRollups,
-  rebaseLockedReturn,
   rollupByCategory,
   rollupDeltas,
   sumAccounts,
   type Rollup,
 } from "@/lib/pure/investments/returns";
-import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
+import { toNumber } from "@/lib/utils/numbers";
 import {
   latestByCategory,
   lifetimeAfter,
@@ -33,8 +32,10 @@ import {
   buildPerfAccountLookups,
   getEffectiveCategory,
   money,
+  rebasedStoredReturn,
   rowRollup,
-  pct,
+  storedReturnAfterEdit,
+  type AnnualRowEdit,
 } from "@/lib/pure/investments/annual-rollups";
 
 type AnnualRow = typeof schema.annualPerformance.$inferSelect;
@@ -47,13 +48,49 @@ export function lockPerformanceYear(tx: DbOrTx, year: number): Promise<void> {
 /** A year's per-category sums, taken before an edit. */
 type YearRollups = { year: number; byCategory: Map<string, Rollup> };
 
-/** Takes the year's lock first (held to the transaction's end), so two edits to
- *  one year can't both carry their change into a finalized year's rollups. */
+/** Takes every lock the year's sync can write under first (held to the transaction's end): the
+ *  year's, so two edits to it can't both carry their change, and a finalized year's later years. */
 export async function captureYearRollups(
   tx: DbOrTx,
   year: number,
 ): Promise<YearRollups> {
   await lockPerformanceYear(tx, year);
+  const [finalized] = await tx
+    .select({ id: schema.annualPerformance.id })
+    .from(schema.annualPerformance)
+    .where(
+      and(
+        eq(schema.annualPerformance.year, year),
+        eq(schema.annualPerformance.isFinalized, true),
+      ),
+    )
+    .limit(1);
+  if (finalized) await lockLaterYears(tx, year);
+  return readYearRollups(tx, year);
+}
+
+/** A finalized year's change moves every later year's lifetimes: their locks, ascending, through
+ *  one past the last stored year (a finalize's next year), re-read until no later year appears. */
+async function lockLaterYears(tx: DbOrTx, year: number): Promise<void> {
+  let next = year + 1;
+  let last = await lastStoredYear(tx);
+  while (next <= last + 1) {
+    for (; next <= last + 1; next++) await lockPerformanceYear(tx, next);
+    last = await lastStoredYear(tx);
+  }
+}
+
+async function lastStoredYear(tx: DbOrTx): Promise<number> {
+  const [annual] = await tx
+    .select({ year: max(schema.annualPerformance.year) })
+    .from(schema.annualPerformance);
+  const [account] = await tx
+    .select({ year: max(schema.accountPerformance.year) })
+    .from(schema.accountPerformance);
+  return Math.max(annual?.year ?? -Infinity, account?.year ?? -Infinity);
+}
+
+async function readYearRollups(tx: DbOrTx, year: number): Promise<YearRollups> {
   // One query at a time: `tx` is usually a transaction's single connection.
   const rows = await tx
     .select()
@@ -67,13 +104,23 @@ export async function captureYearRollups(
   };
 }
 
-/** Bring `before.year`'s rollups in step with its account rows after an edit. */
+/** Bring `before.year`'s rollups in step with its account rows after an edit, under the locks
+ *  `before`'s capture took. */
 export async function syncYearRollups(
   tx: DbOrTx,
   before: YearRollups,
 ): Promise<void> {
+  const after = await readYearRollups(tx, before.year);
+  await applyYearRollups(tx, before, after);
+}
+
+/** Moves `before.year`'s stored rows from the `before` sums to the `after` sums. */
+async function applyYearRollups(
+  tx: DbOrTx,
+  before: YearRollups,
+  after: YearRollups,
+): Promise<void> {
   const { year } = before;
-  const after = await captureYearRollups(tx, year);
   const yearRows = await tx
     .select()
     .from(schema.annualPerformance)
@@ -135,10 +182,7 @@ async function rebuildOpenYear(
     categories.set(category, row);
     await upsert(category, row);
   }
-  await upsert(
-    PERF_CATEGORY_PORTFOLIO,
-    portfolioRow(categories, yearRows, prevRows),
-  );
+  await upsert(PERF_CATEGORY_ALL, portfolioRow(categories, yearRows, prevRows));
 
   // Retirement is a read-time rollup over account-type categories; a stored
   // row would only ever be a stale copy.
@@ -192,20 +236,7 @@ async function carryEditIntoLockedYear(
           distributions: money(now.distributions),
           fees: money(now.fees),
           rollovers: money(now.rollovers),
-          annualReturnPct: pct(
-            rebaseLockedReturn(
-              {
-                beginningBalance: was.beginBal,
-                totalContributions: was.contribs,
-                yearlyGainLoss: was.gainLoss,
-                distributions: was.distributions,
-                fees: was.fees,
-                rollovers: was.rollovers,
-                annualReturnPct: toNumberOrNull(row.annualReturnPct),
-              },
-              d,
-            ),
-          ),
+          annualReturnPct: rebasedStoredReturn(row, d),
           ...lifetimeMovedBy(row, d),
         })
         .where(eq(schema.annualPerformance.id, row.id));
@@ -220,20 +251,20 @@ async function carryEditIntoLockedYear(
     new Map(),
     new Map([
       [
-        PERF_CATEGORY_PORTFOLIO,
+        PERF_CATEGORY_ALL,
         Array.from(deltas.values()).reduce(addRollups, sumAccounts([])),
       ],
     ]),
-  ).get(PERF_CATEGORY_PORTFOLIO);
+  ).get(PERF_CATEGORY_ALL);
   if (!net) return;
-  if (existing.has(PERF_CATEGORY_PORTFOLIO))
-    await carry(PERF_CATEGORY_PORTFOLIO, net);
+  if (existing.has(PERF_CATEGORY_ALL)) await carry(PERF_CATEGORY_ALL, net);
   // No stored Portfolio row this year (the page sums one on read): later
   // years' stored Portfolio lifetime totals still include this year.
-  else await carryLifetimeForward(tx, year, PERF_CATEGORY_PORTFOLIO, net);
+  else await carryLifetimeForward(tx, year, PERF_CATEGORY_ALL, net);
 }
 
-/** Later years' lifetime totals in `category` move by what the edit moved. */
+/** Later years' lifetime totals in `category` move by what the edit moved, under their locks
+ *  (lockLaterYears). */
 async function carryLifetimeForward(
   tx: DbOrTx,
   year: number,
@@ -275,25 +306,40 @@ function lifetimeMovedBy(row: AnnualRow, d: Rollup) {
   };
 }
 
-/** After an edit to an open annual row's flows, its lifetime moves by the
- *  same change, so what it carried in (lifetime − flows) stays put. */
-export async function keepCarriedIn(
+/** An edit to a category row's own figures. A finalized row takes an account edit's path
+ *  (applyYearRollups). An open row takes one write: its return follows its flows
+ *  (storedReturnAfterEdit) and its lifetime moves with them. A sent return is stored. */
+export async function editAnnualRow(
   tx: DbOrTx,
-  before: AnnualRow | undefined,
+  before: AnnualRow,
+  edit: AnnualRowEdit,
 ): Promise<void> {
-  if (!before || before.isFinalized) return;
-  const [after] = await tx
-    .select()
-    .from(schema.annualPerformance)
+  const { year, category } = before;
+  const was = new Map([[category, rowRollup(before)]]);
+  const now = new Map([[category, rowRollup({ ...before, ...edit })]]);
+  const d = rollupDeltas(was, now).get(category);
+  if (d && before.isFinalized) {
+    await lockLaterYears(tx, year);
+    await applyYearRollups(
+      tx,
+      { year, byCategory: was },
+      { year, byCategory: now },
+    );
+    if (edit.annualReturnPct !== undefined)
+      await tx
+        .update(schema.annualPerformance)
+        .set({ annualReturnPct: edit.annualReturnPct })
+        .where(eq(schema.annualPerformance.id, before.id));
+    return;
+  }
+  await tx
+    .update(schema.annualPerformance)
+    .set({
+      ...edit,
+      ...(d && edit.annualReturnPct === undefined
+        ? { annualReturnPct: storedReturnAfterEdit(before, d) }
+        : {}),
+      ...(d ? lifetimeMovedBy(before, d) : {}),
+    })
     .where(eq(schema.annualPerformance.id, before.id));
-  if (!after) return;
-  const d = rollupDeltas(
-    new Map([[before.category, rowRollup(before)]]),
-    new Map([[before.category, rowRollup(after)]]),
-  ).get(before.category);
-  if (d)
-    await tx
-      .update(schema.annualPerformance)
-      .set(lifetimeMovedBy(after, d))
-      .where(eq(schema.annualPerformance.id, before.id));
 }

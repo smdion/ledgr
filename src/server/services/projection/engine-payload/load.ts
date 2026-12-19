@@ -7,8 +7,8 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
 import { getRunSnapshot } from "@/server/data/run-snapshot";
-import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
-import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { listTrackedAccounts } from "@/server/data/account-names";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -25,9 +25,10 @@ export async function fetchRetirementData(
     contributionProfileId?: number;
     salaryProfileId?: number;
   } = {},
+  shared: Reads = readsOf(db),
 ) {
   const reads = {
-    people: getAllPeople(db),
+    people: shared.load(getAllPeople),
     allJobs: db.select().from(schema.jobs),
     allEarnings: db.select().from(schema.paycheckEarnings),
     retSettings: db.select().from(schema.retirementSettings),
@@ -36,11 +37,6 @@ export async function fetchRetirementData(
       .from(schema.retirementProfiles)
       .orderBy(asc(schema.retirementProfiles.id)),
     retProfilePeople: db.select().from(schema.retirementProfilePeople),
-    retScenarios: db.select().from(schema.retirementScenarios),
-    returnRates: db
-      .select()
-      .from(schema.returnRateTable)
-      .orderBy(asc(schema.returnRateTable.age)),
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),
@@ -58,7 +54,7 @@ export async function fetchRetirementData(
       .from(schema.budgetProfiles)
       .orderBy(asc(schema.budgetProfiles.id)),
     allBudgetItems: db.select().from(schema.budgetItems),
-    perfAccounts: db.select().from(schema.performanceAccounts),
+    perfAccounts: listTrackedAccounts(shared),
     allTaxBrackets: db.select().from(schema.taxBrackets),
     allLtcgBrackets: db.select().from(schema.ltcgBrackets),
     allIrmaaBrackets: db.select().from(schema.irmaaBrackets),
@@ -70,15 +66,12 @@ export async function fetchRetirementData(
       .where(eq(schema.brokerageGoals.isActive, true))
       .orderBy(asc(schema.brokerageGoals.targetYear)),
     allAppSettings: db.select().from(schema.appSettings),
-    // The Contribution Profile the projection runs on (fetchContributionProfile).
     contributionProfileRow: fetchContributionProfile(
       db,
       opts.contributionProfileId,
     ),
-    // Same batching for the independent Salary Profile axis.
     salaryProfileRow: fetchEffectiveSalaryProfile(db, opts.salaryProfileId),
-    // Which job funds which performance account, unfiltered: Rule of 55 needs a
-    // separated employer's inactive link (the same query as tax-buckets.ts's).
+    // Job → account links, unfiltered: Rule of 55 needs a past employer's link.
     jobLinkRows: db
       .select({
         performanceAccountId: schema.contributionAccounts.performanceAccountId,
@@ -86,12 +79,8 @@ export async function fetchRetirementData(
       })
       .from(schema.contributionAccounts),
     accountBasisRows: db.select().from(schema.accountBasis),
-    // The Default preset's glide path and stock classes, for VPW's stock
-    // share; a Simulation run replaces this with its own preset's.
-    defaultPreset: loadSimulationPreset(db, DEFAULT_SIMULATION.preset),
     classBucketRows: db.select().from(schema.assetClassBuckets),
   };
-  // Every read starts now, together; each is awaited by its name.
   const settled = await Promise.all(
     Object.entries(reads).map(async ([name, read]) => [name, await read]),
   );

@@ -1,6 +1,6 @@
 "use client";
 
-/** Tax Location YTD: side-by-side Retirement and Portfolio tax-type tables.
+/** Tax Location YTD: side-by-side Retirement and all-accounts tax-type tables.
  *  Labels come from taxTypeLabel() (lib/config/display-labels/tax-treatments.ts), the source
  *  tax-location-pie.tsx uses, so both show the same text. */
 
@@ -123,9 +123,9 @@ export function SpreadsheetTaxLocation({
           yearALabel={yearALabel}
           yearBLabel={yearBLabel}
         />
-        {/* Portfolio = total (all accounts = retirement + portfolio parent categories merged) */}
+        {/* All accounts = retirement + portfolio parent categories merged */}
         <TaxLocationMiniTable
-          title="Portfolio"
+          title="All accounts"
           yearAData={mergeTaxBuckets(a.retirement, a.portfolio)}
           yearBData={mergeTaxBuckets(b.retirement, b.portfolio)}
           yearALabel={yearALabel}

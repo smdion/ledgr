@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpContent } from "@/components/help/help-content";
+import { ChatSecurityContent } from "@/components/help/chat-security";
+import { FigureChecksContent } from "@/components/help/figure-checks";
+import { PageGuideContent } from "@/components/help/page-guide";
 
 export default function HelpPage() {
   return (
@@ -12,6 +15,9 @@ export default function HelpPage() {
         subtitle="Everything you need to know to get the most out of Ledgr"
       />
       <HelpContent />
+      <PageGuideContent />
+      <FigureChecksContent />
+      <ChatSecurityContent />
       <div className="pt-4 text-center">
         <Link
           href="/"

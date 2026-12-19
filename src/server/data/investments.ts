@@ -17,7 +17,8 @@ import {
 import { newestReportPerDay } from "@/lib/pure/sync/simplefin-holdings";
 import * as schema from "@/lib/db/schema";
 import { paysMedical } from "@/lib/config/account-types";
-import { addDays, utcDayOf } from "@/lib/utils/date";
+import { addDays } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import {
   balanceAsOf,
   effectiveTransactionKind,
@@ -38,6 +39,7 @@ import {
   type SubAccount,
 } from "@/server/data/sub-accounts";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
+import type { Reads } from "@/server/data/request-scope";
 import { toNumber } from "@/lib/utils/numbers";
 import type { FeedAccount } from "@/lib/pure/investments/flow-suggestions";
 import {
@@ -72,7 +74,7 @@ type AccountInfo = {
   accountType: string | null;
   /** The tracked account's own owner (null for joint or unlinked). */
   accountOwnerPersonId: number | null;
-  /** The feed's last reported balance and the UTC day it's from. */
+  /** The feed's last reported balance and the household's day it's from. */
   balance: number | null;
   balanceDay: string | null;
   performanceAccountId: number | null;
@@ -150,7 +152,7 @@ export async function loadFeedContext(db: Db): Promise<FeedContext> {
       ? (subByKey.get(r.subKey)?.ownerPersonId ?? null)
       : null,
     balance: toNumber(r.balance),
-    balanceDay: r.balanceDate ? utcDayOf(r.balanceDate) : null,
+    balanceDay: r.balanceDate ? calendarDateOf(r.balanceDate) : null,
     reportedAt: r.balanceDate,
     lastSeenAt: r.lastSeenAt,
   }));
@@ -174,7 +176,7 @@ export async function loadFeedContext(db: Db): Promise<FeedContext> {
  * rolling out of, for accounts whose row that year records money rolling in
  * (positive rollovers) while another's records it rolling out.
  */
-async function recordedMovesIn(db: Db): Promise<Map<string, string>> {
+async function recordedMovesIn(db: Db, reads: Reads) {
   const [rows, names] = await Promise.all([
     db
       .select({
@@ -183,7 +185,7 @@ async function recordedMovesIn(db: Db): Promise<Map<string, string>> {
         rollovers: schema.accountPerformance.rollovers,
       })
       .from(schema.accountPerformance),
-    loadTrackedAccountNames(db),
+    loadTrackedAccountNames(reads),
   ]);
   const out = new Map<string, string>();
   for (const into of rows) {
@@ -204,7 +206,7 @@ async function recordedMovesIn(db: Db): Promise<Map<string, string>> {
 }
 
 /** SimpleFIN accounts with stored investment data, by id. */
-export async function loadAccounts(db: Db): Promise<Map<number, AccountInfo>> {
+export async function loadAccounts(db: Db, reads: Reads) {
   const rows = await db
     .select({
       id: schema.simplefinAccounts.id,
@@ -230,9 +232,9 @@ export async function loadAccounts(db: Db): Promise<Map<number, AccountInfo>> {
     rows.some((r) => r.linkedSubKey)
       ? loadLatestSubAccounts(db).then((l) => new Map(l.map((s) => [s.key, s])))
       : new Map(),
-    loadTrackedAccountNames(db),
+    loadTrackedAccountNames(reads),
   ]);
-  return new Map(
+  return new Map<number, AccountInfo>(
     rows.map((r) => {
       // An unchecked account keeps its link (HSA redaction still follows
       // it) but feeds no tracked account — see countsAsFeed.
@@ -261,7 +263,7 @@ export async function loadAccounts(db: Db): Promise<Map<number, AccountInfo>> {
           accountType: feeds ? r.accountType : null,
           accountOwnerPersonId: feeds ? r.accountOwnerPersonId : null,
           balance: r.lastBalance === null ? null : toNumber(r.lastBalance),
-          balanceDay: r.lastBalanceDate ? utcDayOf(r.lastBalanceDate) : null,
+          balanceDay: r.lastBalanceDate && calendarDateOf(r.lastBalanceDate),
           performanceAccountId: feeds ? r.performanceAccountId : null,
           subKey:
             feeds && r.performanceAccountId != null
@@ -277,7 +279,7 @@ export async function loadAccounts(db: Db): Promise<Map<number, AccountInfo>> {
 
 type BalanceHistory = Map<number, { day: string; balance: number }[]>;
 
-/** Each account's stored balances by UTC day, ascending — input to {@link balanceAsOf}. */
+/** Each account's stored balances by the household's day, ascending — input to {@link balanceAsOf}. */
 export async function loadBalanceHistory(db: Db): Promise<BalanceHistory> {
   const rows = await db
     .select()
@@ -286,7 +288,8 @@ export async function loadBalanceHistory(db: Db): Promise<BalanceHistory> {
   const history: BalanceHistory = new Map();
   for (const r of rows) {
     const list = history.get(r.simplefinAccountId) ?? [];
-    list.push({ day: utcDayOf(r.balanceDate), balance: Number(r.balance) });
+    const day = calendarDateOf(r.balanceDate);
+    list.push({ day, balance: Number(r.balance) });
     history.set(r.simplefinAccountId, list);
   }
   return history;
@@ -315,6 +318,7 @@ type ClassifiedTransactionRow = {
 /** Stored transactions with the kind each is shown as (worked out now, never stored). */
 export async function loadClassifiedTransactions(
   db: Db,
+  reads: Reads,
   filter: {
     simplefinAccountId?: number;
     since?: string;
@@ -322,7 +326,7 @@ export async function loadClassifiedTransactions(
   },
 ): Promise<ClassifiedTransactionRow[]> {
   const [accounts, balances] = await Promise.all([
-    loadAccounts(db),
+    loadAccounts(db, reads),
     loadBalanceHistory(db),
   ]);
   const t = schema.investmentTransactions;
@@ -405,7 +409,7 @@ export async function loadClassifiedTransactions(
   }
 
   // Deposits that are probably money already recorded as moved in.
-  const recorded = await recordedMovesIn(db);
+  const recorded = await recordedMovesIn(db, reads);
   const likely = recordedMoveDeposits(
     classified
       .filter((r) => !r.pending && !r.voided)
@@ -491,13 +495,11 @@ export async function loadLatestHoldings(db: Db) {
  *  and the matched mix. */
 export async function loadDailyPositions(
   db: Db,
+  reads: Reads,
   /** Only observations on or after this day (YYYY-MM-DD). */
   since?: string,
-): Promise<{
-  positions: DailyPosition[];
-  latest: Map<number, string>;
-}> {
-  const accounts = await loadAccounts(db);
+) {
+  const accounts = await loadAccounts(db, reads);
   const h = schema.holdingObservations;
   const rows = await db
     .select({
@@ -546,8 +548,8 @@ export async function loadDailyPositions(
 }
 
 /** Every account's observed periods, from daily holdings of counted feeds. */
-export async function loadObservedPeriods(db: Db): Promise<HoldingPeriod[]> {
-  const { positions, latest } = await loadDailyPositions(db);
+export async function loadObservedPeriods(db: Db, reads: Reads) {
+  const { positions, latest } = await loadDailyPositions(db, reads);
   return deriveObservedPeriods(positions, latest);
 }
 

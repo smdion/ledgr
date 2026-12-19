@@ -91,6 +91,7 @@ vi.mock("@/components/budget", async (importOriginal) => ({
 }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { UserProvider } from "@/lib/context/user-context";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
@@ -103,7 +104,7 @@ beforeEach(() => {
     { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 7 },
     { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 9 },
   ]);
-  setQuery("budget.listProfiles", [
+  setQuery("budget.listProfileChoices", [
     { id: 2, name: "Lean Year", isActive: false },
     { id: 3, name: "Household 2026", isActive: true },
   ]);
@@ -127,9 +128,17 @@ beforeEach(() => {
 
 const renderTab = () =>
   render(
-    <TooltipProvider>
-      <WhatIfTab canDuplicateProfile canCreatePlan canManagePaycheck={false} />
-    </TooltipProvider>,
+    <UserProvider
+      user={{ name: "Alex", role: "viewer", permissions: ["budget"] }}
+    >
+      <TooltipProvider>
+        <WhatIfTab
+          canDuplicateProfile
+          canCreatePlan
+          canManagePaycheck={false}
+        />
+      </TooltipProvider>
+    </UserProvider>,
   );
 
 /** The salary input on a person's row in step 1. */

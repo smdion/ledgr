@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { checkStoredStamp } from "@/lib/db/stored-setting";
 import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sync";
-import { utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mixFor } from "@/lib/pure/investments/flow-suggestions";
 import {
   rowsPerAccount,
@@ -17,10 +17,11 @@ import {
   loadFeedContext,
 } from "@/server/data/investments";
 import type { Db } from "@/lib/db";
+import type { Reads } from "@/server/data/request-scope";
 
 /** The year's transactions (voided ones too, so a fill can take them back out). */
-export async function loadYearRows(db: Db, year: number) {
-  const rows = await loadClassifiedTransactions(db, {
+export async function loadYearRows(db: Db, year: number, reads: Reads) {
+  const rows = await loadClassifiedTransactions(db, reads, {
     since: `${year}-01-01`,
     includeVoided: true,
   });
@@ -36,6 +37,7 @@ export async function loadPerformanceSuggestions(
   db: Db,
   year: number,
   asOf: Date,
+  reads: Reads,
 ) {
   const [perfRows, stamp, coverage, context, mix, ledger, flows] =
     await Promise.all([
@@ -57,7 +59,7 @@ export async function loadPerformanceSuggestions(
       loadFeedContext(db),
       loadContributionMix(db, asOf),
       loadFillRecord(db, "performance", year),
-      loadYearRows(db, year),
+      loadYearRows(db, year, reads),
     ]);
   const perAccount = rowsPerAccount(perfRows);
   // A stamp stored as anything but a string reads as none (logged once).
@@ -69,15 +71,15 @@ export async function loadPerformanceSuggestions(
     year,
     stamped:
       stampRead.fits && stampRead.value !== undefined
-        ? utcDayOf(new Date(stampRead.value))
+        ? calendarDateOf(new Date(stampRead.value))
         : null,
     feeds: context.feeds,
     subs: context.subs,
     lastTransactionDay: context.lastTransactionDay,
     ledger,
     flows,
-    coverageStart: coverage ? utcDayOf(coverage) : null,
-    today: utcDayOf(asOf),
+    coverageStart: coverage ? calendarDateOf(coverage) : null,
+    today: calendarDateOf(asOf),
   };
   const accounts = perfRows.map((r) => {
     const rowsOnAccount = perAccount.get(r.performanceAccountId) ?? 1;

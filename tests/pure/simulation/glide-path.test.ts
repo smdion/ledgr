@@ -42,15 +42,15 @@ describe("checkGlidePath", () => {
 
   it("prints whole percentages, not raw floats", () => {
     const w = checkGlidePath(50, 72.3);
-    expect(w?.message).toContain("(72%)");
-    expect(w?.message).toContain(" 12pp ");
+    expect(w?.message).toContain(" 72% in stocks");
+    expect(w?.message).toContain(" 12 points above ");
   });
 
   it("returns 'warn' for 20-35pp deviation (audit's main concern)", () => {
     // Age 60 → recommend 50. 85% stock is +35pp.
     const w = checkGlidePath(60, 85);
     expect(w?.severity).toBe("warn");
-    expect(w?.message).toMatch(/110.*age|aggressive/i);
+    expect(w?.message).toMatch(/110 − age/);
   });
 
   it("returns 'danger' for >35pp deviation (very aggressive at old age)", () => {
@@ -64,7 +64,9 @@ describe("checkGlidePath", () => {
     // Age 30 → recommend 80. 40% stock is -40pp.
     const w = checkGlidePath(30, 40);
     expect(w?.severity).toBe("danger");
-    expect(w?.message).toMatch(/conservative/i);
+    expect(w?.message).toContain(" 40 points below the 80% ");
+    // A glide path's name never describes a mix: "Conservative" names one glide path.
+    expect(w?.message).not.toMatch(/aggressive|conservative/i);
   });
 
   it("returns null for invalid inputs", () => {

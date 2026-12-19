@@ -5,13 +5,16 @@ import { routeYearSlots, yearContributionLimits } from "./contribution-slots";
 import {
   asConfigured,
   heldThisPart,
+  type LimitGrowth,
   partOverLimit,
 } from "../contribution-projection";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
 import { fundGapYearSaving } from "./gap-year-saving";
+import { withStoredAmounts } from "../maximize-rows";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
+import { oneTimeExpenseOf } from "../one-time-expenses";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { growYearTaxTables } from "./year-tax-tables";
 import {
@@ -38,7 +41,7 @@ export function sizeYearContributions(
   terms: {
     yearIndex: number;
     config: ReturnType<typeof resolveAccumulationConfig>;
-    lgf: number;
+    lgf: LimitGrowth;
   },
 ) {
   const { yearIndex } = terms;
@@ -55,9 +58,12 @@ export function sizeYearContributions(
   const route = (s: typeof specs) =>
     routeYearContributions(ctx, state, setup, { ...terms, specs: s });
   const first = route(specs);
-  // Each owner's RMD owed this year: the year draws for it, gap year or not.
+  // Each owner's RMD and the one-time expenses: the year draws for them, gap year or not.
   const owed = rmdIncomeByOwner(ctx, state, year);
-  const draws = setup.gapYear || (owed.rmdByPerson ?? []).length > 0;
+  const draws =
+    setup.gapYear ||
+    (owed.rmdByPerson ?? []).length > 0 ||
+    oneTimeExpenseOf(input, year) > 0;
   // Neither changes as the year's saving is re-sized: the tables are grown at the first need.
   const before = wagesBeforePlan(ctx, setup);
   let tables: ReturnType<typeof growYearTaxTables> | undefined;
@@ -72,7 +78,7 @@ export function sizeYearContributions(
         ? projectedSalaryByPerson
         : new Map([[input.salaryPersonId, projectedSalary]]),
       budget: state.projectedExpenses * proRate,
-      spendingSource: setup.spendingSource,
+      spendingSource: setup.source.spendingSource,
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       yearWages: workingYearWages(ctx, setup, sized, before),
@@ -174,11 +180,16 @@ export function routeYearContributions(
   terms: {
     yearIndex: number;
     config: ReturnType<typeof resolveAccumulationConfig>;
-    lgf: number;
+    lgf: LimitGrowth;
     specs: ProjectionLoopState["contributionSpecs"];
   },
 ) {
-  const { yearIndex, config, lgf, specs: contributionSpecs } = terms;
+  const { yearIndex, config, lgf } = terms;
+  // Year 0 keeps a maximize row's stored amount: it holds this year's room.
+  const contributionSpecs =
+    yearIndex === 0 && terms.specs
+      ? withStoredAmounts(terms.specs)
+      : terms.specs;
   const {
     year,
     effectiveSalary: projectedSalary,

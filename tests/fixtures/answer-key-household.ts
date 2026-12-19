@@ -31,6 +31,7 @@ import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 import { fixturePaychecks } from "../pure/fixtures/fixture-paychecks";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 const YEAR = 2026;
 
@@ -42,6 +43,8 @@ export interface KeyPerson {
    *  $0 job that ended before 2026 marks the retired one, so the other's
    *  working years are gap years (the engine needs a job per earner). */
   job?: { salary: number; lastYear: number };
+  /** Their stored spouse, by place in `people` (1 = the first). */
+  spouse?: number;
 }
 
 export interface KeyHousehold {
@@ -363,6 +366,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       filingStatus: h.status,
       limits,
       limitsYear: YEAR,
+      held: HELD_LIMIT_KEYS,
       people: people.map((p) => ({ id: p.id, birthYear: p.birthYear })),
       accounts: [],
     },
@@ -397,6 +401,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
             annualAmount: p.socialSecurity ?? 0,
             startAge: 67,
             birthYear: p.birthYear,
+            ...(p.spouse !== undefined && { spousePersonId: p.spouse }),
           }))
         : undefined,
     birthYear: primary.birthYear,

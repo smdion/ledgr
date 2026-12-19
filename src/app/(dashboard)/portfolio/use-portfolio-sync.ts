@@ -13,7 +13,7 @@ export function usePortfolioSync(
   resyncPush: ReturnType<typeof usePortfolioSnapshotMutations>["resyncPush"],
 ) {
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
-  const budgetApiConnected = !!syncStatus?.connected;
+  const budgetApiConnected = syncStatus?.credentials === "ok";
   const syncServiceLabel = budgetApiServiceLabel(syncStatus?.service ?? "none");
 
   const {
@@ -39,9 +39,8 @@ export function usePortfolioSync(
       accountId: number,
       snapshotId: number,
       snapshotDate: string,
-      rawAmount: string,
+      amount: string,
     ) => {
-      const amount = rawAmount.replace(/[^0-9.]/g, "");
       const n = Number(amount);
       if (!amount || Number.isNaN(n) || n < 0) {
         toast.error("Enter a valid balance.");

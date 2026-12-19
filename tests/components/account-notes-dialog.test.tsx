@@ -20,7 +20,7 @@ const account: AccountRow = {
   accountLabel: "Joint Brokerage (Example Brokerage)",
   ownerName: null,
   ownerPersonId: null,
-  ownershipType: "joint",
+  partsOwner: "Joint",
   beginningBalance: 100000,
   totalContributions: 6000,
   yearlyGainLoss: 8000,

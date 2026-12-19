@@ -1,5 +1,4 @@
 /** Form and UI state for the projection card — withdrawal config, override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   useCallback,
@@ -9,7 +8,6 @@ import {
   type SetStateAction,
 } from "react";
 import type { AccountCategory } from "@/lib/config/account-types";
-import type { DollarBasis } from "@/lib/config/enum-values";
 import { trpc } from "@/lib/trpc";
 import { type AssetClassOverride } from "@/components/retirement-projection/simulation/mc-simulation-types";
 import {
@@ -26,6 +24,7 @@ import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
 import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
+import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 
 export function useProjectionFormState() {
   // --- Withdrawal config --- (seeded from defaultDecumulationConfig())
@@ -128,17 +127,13 @@ export function useProjectionFormState() {
   const [simulationTrials, setSimulationTrials] = useState(
     SIMULATION_DEFAULT_TRIALS,
   );
-  // Shared with the strategy comparison.
-  const [simulationPreset, setSimulationPreset] = useSimulationPreset();
-  // Default Advanced (real per-account tax tracking): Simple's single-bucket
-  // collapse misleads when read as an account breakdown. Simple stays
-  // available for a cFIREsim-comparable view.
+  // Default Advanced (real per-account tax tracking): Simple's one bucket misleads as an
+  // account breakdown. Simple stays available for a cFIREsim-comparable view.
   const [simulationTaxMode, setSimulationTaxMode] = useState<
     "simple" | "advanced"
   >(DEFAULT_SIMULATION.taxMode);
   const [simulationAssetClassOverrides, setSimulationAssetClassOverrides] =
     useState<AssetClassOverride[]>([]);
-  const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
   const [balanceView, setBalanceView] = useState<"taxType" | "account">(
     "taxType",
   );
@@ -164,16 +159,15 @@ export function useProjectionFormState() {
   >(null);
   const [showAllYears, setShowAllYears] = useState(false);
   const [showBars, setShowBars] = useState(true);
-  // Separate from `showBars` so the Yearly Income Stability chart can default
-  // off for reactive strategies without hiding the Balance chart's baseline.
-  // The one BASELINE pill reads/writes whichever applies to the active chart.
+  // The Yearly Stability chart's own baseline, apart from the Balance chart's: the one
+  // BASELINE pill reads/writes whichever applies to the active chart.
   const [showStabilityBars, setShowStabilityBars] = useState(true);
-  // Balance chart's decumulation income overlay (withdrawal + SS, secondary
-  // axis; see projection-chart.tsx). On by default: "what am I living on".
-  const [showIncome, setShowIncome] = useState(true);
+  // The Balance chart's income overlay (withdrawal + SS, secondary axis), off by default.
+  const [showIncome, setShowIncome] = useState(false);
+  const [showExampleRuns, setShowExampleRuns] = useState(false);
   const [fanBandRange, setFanBandRange] = useState<
     "off" | "p25-p75" | "p10-p90" | "p5-p95"
-  >("p25-p75");
+  >(RETIREMENT_PAGE_BAND);
   const [diagMode] = usePersistedToggle(SK_DIAG_MODE, false);
   const [showMethodology, setShowMethodology] = useState(false);
   const [showAccumMethodology, setShowAccumMethodology] = useState(false);
@@ -235,14 +229,10 @@ export function useProjectionFormState() {
     setProjectionMode,
     simulationTrials,
     setSimulationTrials,
-    simulationPreset,
-    setSimulationPreset,
     simulationTaxMode,
     setSimulationTaxMode,
     simulationAssetClassOverrides,
     setSimulationAssetClassOverrides,
-    dollarMode,
-    setDollarMode,
     balanceView,
     setBalanceView,
     contributionView,
@@ -263,6 +253,8 @@ export function useProjectionFormState() {
     setShowStabilityBars,
     showIncome,
     setShowIncome,
+    showExampleRuns,
+    setShowExampleRuns,
     fanBandRange,
     setFanBandRange,
     diagMode,

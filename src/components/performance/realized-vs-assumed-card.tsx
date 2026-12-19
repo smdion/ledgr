@@ -9,24 +9,27 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatPercent } from "@/lib/utils/format";
-import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { useActiveGrowthModel } from "@/lib/hooks/use-active-growth-model";
 
 export function RealizedVsAssumedCard() {
   const { data: perf } = trpc.performance.computeSummary.useQuery();
-  const { data: rates } = trpc.retirement.returnRates.list.useQuery();
+  const { data: model } = useActiveGrowthModel();
   const { data: people } = trpc.people.list.useQuery();
-  if (!perf || !rates || !people) return null;
+  if (!perf || !model || !people) return null;
+  const rates = model.rates.points;
 
-  const primary = people.find((p) => p.isPrimaryUser) ?? people[0];
+  const primary = getPrimaryPerson(people);
   const primaryYear = calendarYear(String(primary?.dateOfBirth ?? ""));
-  const { rows, realizedAnnual, assumedAnnual } = realizedVsAssumed(
+  const { rows, leftOut, realizedAnnual, assumedAnnual } = realizedVsAssumed(
     perf.annualRows
-      .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
-      .map((r) => ({ year: r.year, returnPct: r.annualReturnPct })),
+      .filter((r) => r.category === PERF_CATEGORY_ALL)
+      .map((r) => ({ ...r, returnPct: r.annualReturnPct })),
     primaryYear > 1900 ? primaryYear : null,
-    rates.map((r) => ({ age: r.age, rate: Number(r.rateOfReturn) })),
+    rates.map((r) => ({ age: r.age, rate: Number(r.rate) })),
     new Date().getFullYear(),
   );
   if (rows.length === 0 || realizedAnnual === null || assumedAnnual === null)
@@ -39,7 +42,7 @@ export function RealizedVsAssumedCard() {
       title={
         <>
           Realized vs assumed returns{" "}
-          <HelpTip text="Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year, from the return-rate table. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
+          <HelpTip text="Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year: the active retirement profile's growth rate. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
         </>
       }
       className="mt-6"
@@ -61,6 +64,12 @@ export function RealizedVsAssumedCard() {
         </span>
         <span className="text-muted"> a year.</span>
       </p>
+      {leftOut.length > 0 && (
+        <p className="text-muted mt-1 text-xs">
+          Left out: {leftOut.join(", ")}. Each year&apos;s average invested
+          money was zero or below, so it has no meaningful return.
+        </p>
+      )}
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-xs tabular-nums">
           <thead>

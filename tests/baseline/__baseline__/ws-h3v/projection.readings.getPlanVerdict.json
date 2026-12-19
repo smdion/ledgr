@@ -1,0 +1,1 @@
+{"asOf":{"age":47,"year":2026},"baseline":{"endYear":2070,"failure":{"ages":[{"age":65},{"age":64}],"year":2044}},"simulated":{"bar":0.9,"failure":{"ages":[{"age":65},{"age":64}],"year":2044},"successRate":0},"today":{"ages":[{"age":47},{"age":46}],"year":2026}}

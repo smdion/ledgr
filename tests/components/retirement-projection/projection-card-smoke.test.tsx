@@ -7,7 +7,7 @@
  * The card mounts on mocked tRPC whose `projection.computeProjection`
  * answers with a real engine run of an invented household
  * (projection-household.ts). The simulation is left off, as a household
- * with simulation auto-load disabled sees it.
+ * with "The Simulation" set not to run automatically sees it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
@@ -16,7 +16,7 @@ import { UserProvider } from "@/lib/context/user-context";
 import { calculateProjection } from "@/lib/pure/engine";
 import { SK_RETIREMENT_MC_AUTOLOAD } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
-import { rowTotal } from "@/components/retirement-projection/parent-category-filter";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { annAndBo, engineDataFor, people } from "../projection-household";
 import { resetTrpcMock, setQuery } from "../trpc-mock";
 
@@ -73,7 +73,12 @@ const renderCard = () =>
   render(
     <UserProvider user={{ name: "Ann", role: "admin", permissions: [] }}>
       <TooltipProvider>
-        <ProjectionCard people={people} withdrawalRate={0.04} />
+        <ProjectionCard
+          people={people}
+          withdrawalRate={0.04}
+          dollarMode="real"
+          onDollarModeChange={vi.fn()}
+        />
       </TooltipProvider>
     </UserProvider>,
   );

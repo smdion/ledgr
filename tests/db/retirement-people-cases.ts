@@ -4,13 +4,25 @@
  * add, and what every reader of those rows reads, so the restore step, the
  * SQLite migrator and the PostgreSQL migrator are held to one list.
  */
-import {
+import type {
   settingsFor,
-  type ActiveProfileRows,
+  ActiveProfileRows,
 } from "@/server/services/projection/engine-payload/settings-for";
 import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { toNumber } from "@/lib/utils/numbers";
+import { finiteNumberOrNull, toNumber } from "@/lib/utils/numbers";
+
+/** A settings row as these readers read it: the person's values it held
+ *  before tag 0037 moved them to the per-person rows. */
+type SettingsRow = {
+  personId: number;
+  profileId: number | null;
+  retirementAge: number;
+  endAge: number;
+  socialSecurityMonthly: string;
+  ssStartAge: number;
+};
+type ProfilePersonRow = ActiveProfileRows["profilePeople"][number];
 
 export type Person = { id: number; name: string; is_primary_user: boolean };
 export type Settings = {
@@ -147,7 +159,7 @@ const settingsRow = (s: Settings) =>
     ssStartAge: s.ss_start_age,
     ruleOf55Override: Boolean(s.rule_of_55_override),
     // eslint-disable-next-line no-restricted-syntax -- invented rows hold only the fields the readers read
-  }) as unknown as ActiveProfileRows["settings"];
+  }) as unknown as SettingsRow;
 const personRow = (r: PersonRow) =>
   ({
     profileId: r.profile_id,
@@ -160,7 +172,7 @@ const personRow = (r: PersonRow) =>
     ruleOf55Override: bool(r.rule_of_55_override),
     salaryAnnualIncrease: r.salary_annual_increase,
     // eslint-disable-next-line no-restricted-syntax -- invented rows hold only the fields the readers read
-  }) as unknown as ActiveProfileRows["profilePeople"][number];
+  }) as unknown as ProfilePersonRow;
 
 /** The planned retirement age services/profiles/retirement-year.ts reads
  *  for a person under a profile (its per-person row, else its settings
@@ -179,10 +191,34 @@ function plannedAge(t: Tables, profileId: number, personId: number) {
 
 /** What the read before the money tag also saw: the active profile's id and
  *  every settings row. */
-type BeforeTagRows = ActiveProfileRows & {
+type BeforeTagRows = {
+  profilePeople: ProfilePersonRow[];
+  /** The profile's household settings row (pickProfileSettingsRow). */
+  settings: SettingsRow;
   activeProfileId: number | null;
-  retSettings: ActiveProfileRows["settings"][];
+  retSettings: SettingsRow[];
 };
+
+/** settingsFor as it read from the money tag until tag 0037: the per-person
+ *  row's field, the household settings row's where it is empty. Frozen here,
+ *  since these rows' tags come before 0037 moved those values. */
+export function settingsBefore0037(
+  personId: number,
+  profile: BeforeTagRows,
+): ReturnType<typeof settingsFor> {
+  const { settings } = profile;
+  const pp = profile.profilePeople.find((r) => r.personId === personId);
+  return {
+    retirementAge: pp?.retirementAge ?? settings.retirementAge,
+    endAge: pp?.endAge ?? settings.endAge,
+    salaryAnnualIncrease: finiteNumberOrNull(pp?.salaryAnnualIncrease),
+    socialSecurityMonthly:
+      pp?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
+    socialSecurityPia: pp?.socialSecurityPia ?? null,
+    ssStartAge: pp?.ssStartAge ?? settings.ssStartAge,
+    ruleOf55Override: pp?.ruleOf55Override ?? true,
+  };
+}
 
 /** settingsFor as it read before the money tag: a person's settings row
  *  stood in for a missing per-person row (`pp ?? rs`). Frozen here so the
@@ -223,7 +259,8 @@ const raiseRateOf = (row: object): string | undefined =>
 
 /**
  * What every reader of these rows reads, for each profile with a household
- * row and each person: the engine's per-person settings (settingsFor) and
+ * row and each person: the engine's per-person settings (as read before tag
+ * 0037, settingsBefore0037, unless another reader is given) and
  * the planned retirement age. Numbers compared as numbers, so PostgreSQL's
  * "2010.00" reads as SQLite's 2010.
  */
@@ -232,7 +269,7 @@ export function reads(
   read: (
     personId: number,
     rows: BeforeTagRows,
-  ) => ReturnType<typeof settingsFor> = settingsFor,
+  ) => ReturnType<typeof settingsFor> = settingsBefore0037,
 ) {
   const people = t.people.map((p) => ({
     id: p.id,

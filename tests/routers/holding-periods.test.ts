@@ -8,6 +8,7 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { loadDailyPositions } from "@/server/data/investments";
+import { readsOf } from "@/server/data/request-scope";
 import {
   createTestCallerFor,
   seedPerformanceAccount,
@@ -420,7 +421,10 @@ describe("holding periods — a report missing a fund's value", () => {
             })),
           )
           .run();
-      const { positions } = await loadDailyPositions(ctx.rawDb);
+      const { positions } = await loadDailyPositions(
+        ctx.rawDb,
+        readsOf(ctx.rawDb),
+      );
       // The 14th's report is left out whole (the 13th carries it), not
       // read as fund B at $0.
       expect(positions.some((p) => p.day === "2026-10-14")).toBe(false);

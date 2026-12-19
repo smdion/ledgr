@@ -15,8 +15,7 @@ import { SpreadsheetTaxLocation } from "./spreadsheet-tax-location";
 import { SpreadsheetNetWorthLocation } from "./spreadsheet-net-worth-location";
 import { NetWorthLineChart } from "@/components/net-worth/net-worth-line-chart";
 import { JourneyToAbundanceChart } from "@/components/net-worth/journey-to-abundance-chart";
-import { NetWorthLocationPie } from "@/components/net-worth/net-worth-location-pie";
-import { TaxLocationPie } from "@/components/net-worth/tax-location-pie";
+import { NetWorthPies } from "@/components/net-worth/net-worth-today-cards";
 import type { HistoryRow } from "@/components/net-worth/types";
 
 type SpreadsheetViewProps = {
@@ -26,8 +25,8 @@ type SpreadsheetViewProps = {
   primaryBirthYear: number | null;
   /** Current portfolio total (for pie charts). */
   portfolioTotal: number;
-  /** Display home value (market or cost basis). */
-  displayHomeValue: number;
+  /** Display home value (market or cost basis); null with no portfolio snapshot. */
+  displayHomeValue: number | null;
   /** Current cash value. */
   cash: number;
   /** Current other assets value. */
@@ -215,20 +214,15 @@ export function SpreadsheetView({
             />
           )}
 
-          <div className="grid grid-cols-1 gap-4">
-            <NetWorthLocationPie
-              portfolioTotal={portfolioTotal}
-              houseValue={displayHomeValue}
-              cash={cash}
-              otherAssets={otherAssets}
-              yearLabel={effectiveYearA}
-            />
-            <TaxLocationPie
-              byTaxType={byTaxType}
-              portfolioTotal={portfolioTotal}
-              yearLabel={effectiveYearA}
-            />
-          </div>
+          <NetWorthPies
+            portfolioTotal={portfolioTotal}
+            houseValue={displayHomeValue}
+            cash={cash}
+            otherAssets={otherAssets}
+            byTaxType={byTaxType}
+            yearLabel={effectiveYearA}
+            className="grid grid-cols-1 gap-4"
+          />
         </div>
       </div>
     </div>

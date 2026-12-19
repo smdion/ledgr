@@ -3,6 +3,7 @@
  * fallback) for the current inputs, baseline scenario and Advanced tax mode; other scenarios
  * pair different results with baseline assumption text, so they're not offered.
  */
+import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
 
 export type ReportGateFailure =
   | "not-baseline-scenario"
@@ -39,9 +40,9 @@ interface ReportGateResult {
   failure?: ReportGateFailure;
 }
 
-/** Deep-equal via JSON — matches the existing `simulationPrefetchRunId`/
- *  `rateSeededMcRunId` convention in use-projection-queries.ts, which
- *  already serializes these same plain-object query inputs the same way. */
+/** Deep-equal via JSON — matches the `simulationPrefetchRunId` convention in
+ *  use-projection-queries.ts, which serializes these same plain-object query
+ *  inputs the same way. */
 function deepEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -74,7 +75,7 @@ export function checkReportGate(input: ReportGateInput): ReportGateResult {
 export function reportGateFailureMessage(failure: ReportGateFailure): string {
   switch (failure) {
     case "not-baseline-scenario":
-      return "The full report is only available for the Baseline scenario — switch back from the current scenario view to generate it.";
+      return `The full report is only available for the ${FIXED_RETURN_PLAN} scenario — switch back from the current scenario view to generate it.`;
     case "simple-tax-mode":
       return "The full report's risk analysis needs Advanced tax mode. Switch to Advanced, then try again.";
     case "inputs-unsettled":

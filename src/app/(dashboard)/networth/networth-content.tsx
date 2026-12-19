@@ -7,20 +7,20 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { WarningLines } from "@/components/ui/warning-lines";
-import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
-import { NetWorthComposition } from "@/components/net-worth/net-worth-composition";
-import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilities-cards";
-import { MetricsRow } from "@/components/net-worth/metrics-row";
+import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards";
+import { todayFigures } from "@/components/net-worth/today-figures";
+import { NetWorthHero } from "@/components/net-worth/net-worth-hero";
 import { YoYTable } from "@/components/net-worth/yoy-table";
+import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
 
-// Code-split the Recharts charts (~250KB each) into chunks loaded on mount.
-// ssr:false because Recharts isn't SSR-friendly.
+// Recharts (~250KB each) is code-split; ssr:false as it isn't SSR-friendly.
 const NetWorthLineChart = dynamic(
   () =>
     import("@/components/net-worth/net-worth-line-chart").then((m) => ({
@@ -35,20 +35,6 @@ const JourneyToAbundanceChart = dynamic(
     })),
   { loading: () => <SkeletonChart />, ssr: false },
 );
-const NetWorthLocationPie = dynamic(
-  () =>
-    import("@/components/net-worth/net-worth-location-pie").then((m) => ({
-      default: m.NetWorthLocationPie,
-    })),
-  { loading: () => <SkeletonChart />, ssr: false },
-);
-const TaxLocationPie = dynamic(
-  () =>
-    import("@/components/net-worth/tax-location-pie").then((m) => ({
-      default: m.TaxLocationPie,
-    })),
-  { loading: () => <SkeletonChart />, ssr: false },
-);
 import { SpreadsheetView } from "@/components/net-worth/spreadsheet/spreadsheet-view";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -59,8 +45,7 @@ export function NetWorthContent() {
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
   const { data: historyData } = trpc.netWorth.listHistory.useQuery(targeting);
-  // Today's estimate from live balances — hidden (no error) without the
-  // portfolio permission it needs.
+  // Today's estimate: hidden (no error) without the portfolio permission.
   const { data: liveSinceSnapshot } =
     trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
       retry: false,
@@ -79,15 +64,16 @@ export function NetWorthContent() {
     },
   });
 
-  // useMemo must be called before any early returns to preserve hook order
   const displayHistory = useMemo(() => {
     const h = historyData?.years;
     if (!h || useMarketValue) return h;
-    return h.map((row) => ({
-      ...row,
-      houseValue: row.houseValueCostBasis,
-      netWorth: row.netWorthCostBasis,
-    }));
+    return withNetWorthChanges(
+      h.map((row) => ({
+        ...row,
+        houseValue: row.houseValueCostBasis,
+        netWorth: row.netWorthCostBasis,
+      })),
+    );
   }, [historyData, useMarketValue]);
 
   const handleSettingUpdate = useCallback(
@@ -100,7 +86,6 @@ export function NetWorthContent() {
     [upsertSetting],
   );
 
-  // Derive flat byTaxType from portfolioByTaxLocation (single source — no duplicate computation)
   const byTaxType = useMemo(() => {
     const loc = data?.portfolioByTaxLocation;
     if (!loc) return new Map<string, number>();
@@ -146,31 +131,22 @@ export function NetWorthContent() {
     );
   }
 
+  const { result } = data; // null with no portfolio snapshot
   const {
-    result,
     snapshotDate,
     performanceLastUpdated,
     portfolioTotal,
-    portfolioAccounts,
     homeValueEstimated,
-    homeValueConservative,
-    mortgageBalance,
     cash,
-    cashSource,
-    cashMissingAccounts,
     otherAssets,
-    otherAssetItems,
-    otherAssetsSyncSource,
-    otherLiabilitiesParts,
     hasHouse,
   } = data;
 
-  const displayNetWorth = useMarketValue
-    ? result.netWorthMarket
-    : result.netWorthCostBasis;
-  const displayHomeValue = useMarketValue
-    ? homeValueEstimated
-    : homeValueConservative;
+  const { displayNetWorth, displayHomeValue } = todayFigures(
+    result,
+    useMarketValue,
+    homeValueEstimated,
+  );
 
   return (
     <div>
@@ -204,46 +180,20 @@ export function NetWorthContent() {
       />
 
       {/* Hero: Net Worth with toggle — always shown */}
-      <div className="mb-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm tracking-wide uppercase opacity-80">
-            Net Worth
-          </p>
+      <NetWorthHero
+        displayNetWorth={displayNetWorth}
+        liveSinceSnapshot={liveSinceSnapshot}
+        hasHouse={hasHouse}
+        useMarketValue={useMarketValue}
+        toggle={
           <button
             onClick={() => setUseMarketValue(!useMarketValue)}
             className="bg-surface-primary/20 hover:bg-surface-primary/30 rounded-full px-3 py-1 text-xs transition-colors"
           >
             {useMarketValue ? "Market Value" : "Cost Basis"}
           </button>
-        </div>
-        <p className="text-3xl font-bold sm:text-4xl">
-          {formatCurrency(displayNetWorth)}
-        </p>
-        {(() => {
-          const today = liveSinceSnapshot?.estimate;
-          if (!today || !liveSinceSnapshot.snapshotDate) return null;
-          return (
-            <p className="mt-1 text-sm opacity-80">
-              ≈ {formatCurrency(displayNetWorth + today.change)} with current
-              balances ({today.change >= 0 ? "+" : "−"}
-              {formatCurrency(Math.abs(today.change))} since your{" "}
-              {formatDate(liveSinceSnapshot.snapshotDate, "medium")} snapshot,{" "}
-              {today.accounts} linked account{today.accounts === 1 ? "" : "s"}
-              {today.estimatedTo
-                ? `, ${today.estimateIsPartial ? "partly " : ""}estimated to the ${formatDate(today.estimatedTo, "medium")} close`
-                : ""}
-              )
-            </p>
-          );
-        })()}
-        {hasHouse && (
-          <p className="mt-1 text-sm opacity-70">
-            {useMarketValue
-              ? "Using current market value for home"
-              : "Using purchase price + improvements for home"}
-          </p>
-        )}
-      </div>
+        }
+      />
 
       {viewMode === "spreadsheet" ? (
         <SpreadsheetView
@@ -301,7 +251,6 @@ export function NetWorthContent() {
               )}
           </CardBoundary>
 
-          {/* Net Worth Comparison */}
           <CardBoundary title="Net Worth Comparison">
             <NetWorthCompare
               availableYears={availableYears}
@@ -309,76 +258,15 @@ export function NetWorthContent() {
             />
           </CardBoundary>
 
-          {/* Pie Charts: Net Worth Location + Tax Location */}
-          <CardBoundary title="Net Worth Allocation">
-            <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <NetWorthLocationPie
-                portfolioTotal={portfolioTotal}
-                houseValue={displayHomeValue}
-                cash={cash}
-                otherAssets={otherAssets}
-              />
-              <TaxLocationPie
-                byTaxType={byTaxType}
-                portfolioTotal={portfolioTotal}
-              />
-            </div>
-          </CardBoundary>
-
-          {/* Net Worth Composition */}
-          <CardBoundary title="Net Worth Composition">
-            <NetWorthComposition
-              portfolioTotal={portfolioTotal}
-              displayHomeValue={displayHomeValue}
-              cash={cash}
-              otherAssets={otherAssets}
-              totalLiabilities={result.totalLiabilities}
-              displayNetWorth={displayNetWorth}
-              hasHouse={hasHouse}
-            />
-          </CardBoundary>
-
-          {/* Asset & Liability breakdown */}
-          <CardBoundary title="Assets & Liabilities">
-            <AssetsLiabilitiesCards
-              portfolioTotal={portfolioTotal}
-              portfolioAccounts={portfolioAccounts}
-              byTaxType={byTaxType}
-              cash={cash}
-              cashSource={cashSource}
-              cashMissingAccounts={cashMissingAccounts}
-              displayHomeValue={displayHomeValue}
-              otherAssets={otherAssets}
-              otherAssetItems={otherAssetItems}
-              otherAssetsSyncSource={otherAssetsSyncSource}
-              mortgageBalance={mortgageBalance}
-              otherLiabilities={otherLiabilitiesParts}
-              totalLiabilities={result.totalLiabilities}
-              useMarketValue={useMarketValue}
-              hasHouse={hasHouse}
-              onSettingUpdate={handleSettingUpdate}
-            />
-          </CardBoundary>
-
-          {/* Metrics row */}
-          <CardBoundary title="Key Metrics">
-            <MetricsRow
-              wealthScore={
-                useMarketValue
-                  ? result.wealthScoreMarket
-                  : result.wealthScoreCostBasis
-              }
-              aawScore={
-                useMarketValue
-                  ? result.aawScoreMarket
-                  : result.aawScoreCostBasis
-              }
-              fiProgress={result.fiProgress}
-              fiTarget={result.fiTarget}
-              netWorthMarket={result.netWorthMarket}
-              netWorthCostBasis={result.netWorthCostBasis}
-            />
-          </CardBoundary>
+          <NetWorthTodayCards
+            data={data}
+            result={result}
+            displayHomeValue={displayHomeValue}
+            displayNetWorth={displayNetWorth}
+            byTaxType={byTaxType}
+            useMarketValue={useMarketValue}
+            handleSettingUpdate={handleSettingUpdate}
+          />
 
           {/* YoY History Table */}
           <CardBoundary title="Year-over-Year History">
@@ -387,23 +275,25 @@ export function NetWorthContent() {
             )}
           </CardBoundary>
 
-          {/* FI target explanation */}
           <CardBoundary title="Financial Independence">
             <FinancialIndependenceCard
-              fiTarget={result.fiTarget}
-              fiProgress={result.fiProgress}
+              fiTarget={data.fiTarget}
+              fiTargetYear={data.asOfYear}
+              fiProgress={result?.fiProgress ?? null}
+              hasSnapshot={result !== null}
               portfolioTotal={portfolioTotal}
               cash={cash}
-              withdrawalRate={data.withdrawalRate}
-              withdrawalRateIsDefault={data.withdrawalRateIsDefault}
+              fiRate={data.fiRate}
+              fiRateIsDefault={data.fiRateIsDefault}
+              fiSpending={data.fiSpending}
             />
           </CardBoundary>
         </>
       )}
 
-      {result.warnings.length > 0 && (
+      {data.warnings.length > 0 && (
         <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <WarningLines warnings={result.warnings} />
+          <WarningLines warnings={data.warnings} />
         </div>
       )}
     </div>

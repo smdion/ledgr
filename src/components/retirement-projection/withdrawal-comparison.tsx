@@ -9,8 +9,10 @@ import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
-import { simulationToneClass } from "@/lib/config/simulation-tones";
+import { simulationToneClass } from "@/lib/config/simulation-bar";
+import { STABILITY_TIP } from "@/lib/config/display-labels/simulation-results";
 import {
   strategyChartRows,
   type ChartMetric,
@@ -18,6 +20,7 @@ import {
 import { StrategyComparisonChart } from "./withdrawal-comparison-chart";
 import { EngineWarnings } from "./engine-warnings";
 import { StrategyAnalyzer } from "./strategy-analyzer";
+import { DollarsPills } from "./projection-card/dollars-pills";
 
 /** A comparison that ran: its strategies, the preset and the setup notes. */
 type StrategyComparison = Extract<
@@ -36,6 +39,7 @@ type AnalyzerInput = {
 type Props = {
   comparison: StrategyComparison;
   dollarMode: DollarBasis;
+  people: readonly PlanPerson[];
   onDollarModeChange: (mode: DollarBasis) => void;
   inflationRate: number;
   analyzerInput?: AnalyzerInput;
@@ -44,6 +48,7 @@ type Props = {
 export function WithdrawalComparisonCard({
   comparison,
   dollarMode,
+  people,
   onDollarModeChange,
   inflationRate,
   analyzerInput,
@@ -53,8 +58,6 @@ export function WithdrawalComparisonCard({
   const [chartMetric, setChartMetric] =
     useState<ChartMetric>("retirementBalance");
   const [analyzerEnabled, setAnalyzerEnabled] = useState(false);
-
-  // Analyzer query — only runs when user opts in
   const analyzerQuery = trpc.projection.computeStrategyAnalysis.useQuery(
     analyzerInput ?? {},
     { enabled: analyzerEnabled && !!analyzerInput },
@@ -62,7 +65,7 @@ export function WithdrawalComparisonCard({
 
   if (strategies.length === 0) return null;
 
-  const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
+  const deflator = flatDeflator(comparison.asOfYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
@@ -77,42 +80,21 @@ export function WithdrawalComparisonCard({
       isDefaultOpen={true}
       headerRight={
         <div className="flex items-center gap-2">
-          <div className="bg-surface-primary/60 inline-flex rounded-md border p-0.5">
-            <button
-              type="button"
-              onClick={() => onDollarModeChange("real")}
-              className={`text-caption rounded px-2 py-0.5 font-medium transition-colors ${
-                dollarMode === "real"
-                  ? "bg-surface-primary text-primary border shadow-sm"
-                  : "text-muted hover:text-secondary"
-              }`}
-            >
-              Today&apos;s $
-            </button>
-            <button
-              type="button"
-              onClick={() => onDollarModeChange("nominal")}
-              className={`text-caption rounded px-2 py-0.5 font-medium transition-colors ${
-                dollarMode === "nominal"
-                  ? "bg-surface-primary text-primary border shadow-sm"
-                  : "text-muted hover:text-secondary"
-              }`}
-            >
-              Future $
-            </button>
-          </div>
+          <DollarsPills
+            dollarMode={dollarMode}
+            setDollarMode={onDollarModeChange}
+          />
           <StrategyGuideButton />
         </div>
       }
     >
       {presetLabel && (
         <p className="text-caption text-faint mb-1">
-          Success and stability use the {presetLabel} preset&apos;s returns,
-          volatility and glide path — the preset chosen for the Simulation.
+          Success and stability use the {presetLabel} mix, the one the
+          Simulation runs on.
         </p>
       )}
       <EngineWarnings warnings={notes} />
-      {/* Table */}
       {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
@@ -128,14 +110,10 @@ export function WithdrawalComparisonCard({
                   </span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="% of scenarios where spending never drops below 75% of the strategy's own baseline: its year-by-year target, or, for a strategy without raises, its first drawing year's withdrawal (inflation-adjusted). Measures self-consistency.">
-                    Stab. (Strat)
-                  </span>
+                  <span title={STABILITY_TIP.strategy}>Stab. (Strat)</span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="% of scenarios where spending never drops below 75% of your stated Retirement budget (inflation-adjusted). Measures whether your actual needs are met.">
-                    Stab. (Budget)
-                  </span>
+                  <span title={STABILITY_TIP.budget}>Stab. (Budget)</span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
                   <span title="What you spend in the first retirement year, Social Security included">
@@ -192,13 +170,13 @@ export function WithdrawalComparisonCard({
                     <td className="text-faint px-2 py-1.5 text-right tabular-nums">
                       {s.failureYear != null ? (
                         <span
-                          title={
+                          title={`${planYear(s.failureYear, people).label}: ${
                             s.failureReason === "depleted"
                               ? "Retirement money runs out"
                               : s.failureReason === "penaltyGap"
                                 ? "Money locked by early-withdrawal penalties"
                                 : "Spending can't be fully funded"
-                          }
+                          }`}
                         >
                           {s.failureYear}
                         </span>
@@ -289,7 +267,6 @@ export function WithdrawalComparisonCard({
         </div>
       }
 
-      {/* Chart */}
       <StrategyComparisonChart
         chartMetric={chartMetric}
         setChartMetric={setChartMetric}
@@ -297,7 +274,6 @@ export function WithdrawalComparisonCard({
         strategies={strategies}
         activeStrategy={activeStrategy}
       />
-      {/* Strategy Analyzer — opt-in */}
       <StrategyAnalyzer
         analyzerEnabled={analyzerEnabled}
         setAnalyzerEnabled={setAnalyzerEnabled}

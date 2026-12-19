@@ -1,12 +1,9 @@
 /** A table row's notices: the year's unmet need and pay left out, worded from
  *  the year's own facts, then the engine's warnings. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
-import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
-import { moneyGone } from "@/lib/pure/retirement/plan-outcome";
-import {
-  PAY_LEFT_OUT_NOTE,
-  UNMET_PART_LABEL,
-} from "@/lib/config/display-labels";
+import { gapUnmetNeedMaterial, moneyGone } from "@/lib/pure/engine";
+import { PAY_LEFT_OUT_NOTE } from "@/lib/config/display-labels/retirement-projection";
+import { UNMET_PART_LABEL } from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 

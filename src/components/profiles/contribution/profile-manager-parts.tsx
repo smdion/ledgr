@@ -1,18 +1,17 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { RouterOutputs, trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
-import { HelpTip } from "@/components/ui/help-tip";
 import { FormError } from "@/components/ui/form-error";
 import type { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { planInUseMessage } from "@/lib/pure/household/plans";
 import { toast } from "@/lib/hooks/use-toast";
-import { ProfileViewingBadge } from "@/components/budget/profile-viewing-badge";
+import { ProfileBarAmount } from "@/components/profiles/profile-tab-layout";
 import {
   ProfileListRow,
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { confirm } from "@/components/ui/confirm-dialog";
-import type { useCloneProfile } from "@/components/budget/use-clone-profile";
+import type { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { Tabs } from "@/components/ui/tabs";
 import {
@@ -99,63 +98,31 @@ export function AddContributionAccountPanel({
   );
 }
 
-export function ProfileSummaryBar({
-  displayedProfile,
-  activeProfileName,
+/** The bar's figures: contributions only, because a Salary Profile sets the pay. */
+export function ProfileBarFigures({
+  summary,
   isViewingNonActive,
-  canEdit,
-  handleActivate,
 }: {
-  displayedProfile:
-    RouterOutputs["contributionProfile"]["list"][number] | undefined;
-  activeProfileName: string | undefined;
+  summary: RouterOutputs["contributionProfile"]["list"][number]["summary"];
   isViewingNonActive: boolean;
-  canEdit: boolean;
-  handleActivate: (id: number) => Promise<void>;
 }) {
   return (
     <>
-      {displayedProfile && (
-        <div className="bg-surface-sunken mb-4 flex items-center justify-between rounded-lg px-4 py-3">
-          <div className="flex items-center gap-6">
-            <ProfileViewingBadge
-              profileName={displayedProfile.name}
-              activeProfileName={activeProfileName}
-              isViewingNonActive={isViewingNonActive}
-              onActivate={
-                canEdit ? () => handleActivate(displayedProfile.id) : undefined
-              }
-            />
-            {/* Contribution-scoped figures only. Salary is the Salary
-            Profile's axis — showing a number here invited reading it as
-            something this profile sets, which it never did. */}
-            <div className="flex items-center gap-5 text-xs">
-              <div>
-                <span className="text-faint">Contributions </span>
-                <span className="text-secondary font-semibold">
-                  {formatCurrency(displayedProfile.summary.annualContributions)}
-                  <span className="text-faint font-normal">/yr</span>
-                </span>
-              </div>
-              <div>
-                <span className="text-faint">Employer Match </span>
-                <span className="text-secondary font-semibold">
-                  {formatCurrency(displayedProfile.summary.annualEmployerMatch)}
-                  <span className="text-faint font-normal">/yr</span>
-                </span>
-              </div>
-              {/* Held to this year's IRS limits at this year's ages; a
-                  profile used as a switch is capped at each year's
-                  ages in the projection (its save warning names them). */}
-              {isViewingNonActive && (
-                <span className="text-faint">
-                  at {new Date().getFullYear()}&apos;s IRS limits and ages
-                </span>
-              )}
-            </div>
-          </div>
-          <HelpTip text="Contributions and employer match for the profile shown below. Every profile is an ordinary, editable set of contribution settings — create more to model different contribution strategies, then use them in the Relocation tool. Salary and bonus are the Salary Profile's axis, not this one. Selected independently from the budget profile above — linked per budget column instead (see each column's settings)." />
-        </div>
+      <ProfileBarAmount
+        label="Contributions"
+        amount={summary.annualContributions}
+      />
+      <ProfileBarAmount
+        label="Employer Match"
+        amount={summary.annualEmployerMatch}
+      />
+      {/* Held to this year's IRS limits at this year's ages; a
+          profile used as a switch is capped at each year's
+          ages in the projection (its save warning names them). */}
+      {isViewingNonActive && (
+        <span className="text-faint">
+          at {new Date().getFullYear()}&apos;s IRS limits and ages
+        </span>
       )}
     </>
   );
@@ -174,7 +141,7 @@ export function ProfileList({
   canDeleteAny,
   planNamesUsing,
   deleteMutation,
-  cloneProfile,
+  duplicate,
 }: {
   canEdit: boolean;
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
@@ -192,11 +159,12 @@ export function ProfileList({
   deleteMutation: ReturnType<
     typeof trpc.contributionProfile.delete.useMutation
   >;
-  cloneProfile: ReturnType<typeof useCloneProfile>["clone"];
+  duplicate: ReturnType<typeof useDuplicateProfile>["duplicate"];
 }) {
   return (
     <div className="space-y-1.5">
       <ProfileSidebarHeader
+        help="A Contribution Profile sets what each person contributes and has deducted. Create more to compare contribution strategies, then use them in the Relocation tool. Each budget mode can link its own (see the mode's settings)."
         onCreate={
           canEdit
             ? () => {
@@ -237,7 +205,7 @@ export function ProfileList({
                 }
               : undefined
           }
-          onClone={canEdit ? () => cloneProfile(p.id, p.name) : undefined}
+          onDuplicate={canEdit ? () => duplicate(p.id, p.name) : undefined}
           meta={
             <>
               <span>{formatCurrency(p.summary.annualContributions)}/yr</span>
@@ -277,42 +245,34 @@ export function ProfileDetailSlot({
   invalidateProfileDeps,
   setSelectedProfileId,
   effectiveSelectedId,
-  canEdit,
-  locked,
+  readOnly,
 }: {
   creatingNew: boolean;
   setCreatingNew: Dispatch<SetStateAction<boolean>>;
   invalidateProfileDeps: () => void;
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
   effectiveSelectedId: number | null;
-  canEdit: boolean;
-  locked: boolean;
+  readOnly: boolean;
 }) {
-  return (
-    <div className="border-l pl-4">
-      {creatingNew ? (
-        <ProfileEditor
-          onCancel={() => setCreatingNew(false)}
-          onSaved={(newId) => {
-            setCreatingNew(false);
-            invalidateProfileDeps();
-            if (newId !== undefined) setSelectedProfileId(newId);
-          }}
-        />
-      ) : effectiveSelectedId != null ? (
-        !canEdit || locked ? (
-          <ProfileDetailPanel profileId={effectiveSelectedId} />
-        ) : (
-          <ProfileInlineEditor
-            profileId={effectiveSelectedId}
-            onSaved={() => invalidateProfileDeps()}
-          />
-        )
-      ) : (
-        <div className="text-faint flex h-40 items-center justify-center text-xs">
-          Select a profile to view details
-        </div>
-      )}
-    </div>
+  if (creatingNew)
+    return (
+      <ProfileEditor
+        onCancel={() => setCreatingNew(false)}
+        onSaved={(newId) => {
+          setCreatingNew(false);
+          invalidateProfileDeps();
+          if (newId !== undefined) setSelectedProfileId(newId);
+        }}
+      />
+    );
+  if (effectiveSelectedId == null)
+    return <div className="text-faint text-xs">Select a profile.</div>;
+  return readOnly ? (
+    <ProfileDetailPanel profileId={effectiveSelectedId} />
+  ) : (
+    <ProfileInlineEditor
+      profileId={effectiveSelectedId}
+      onSaved={() => invalidateProfileDeps()}
+    />
   );
 }

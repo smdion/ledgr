@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { RATE_8_6, percentForForm, rateToStore } from "@/lib/utils/match-rate";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import { DEBT_KIND_CONFIG } from "@/lib/config/debts";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
 import { DEBT_KIND_VALUES, type DebtKind } from "@/lib/config/enum-values";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
+import { OtherDebtsSummary } from "./other-debts-summary";
 
 type Draft = {
   name: string;
@@ -84,7 +86,7 @@ export function DebtsCard() {
   const save = () => {
     const toNum = (v: string) => (v.trim() === "" ? null : v.trim());
     const rate =
-      draft.ratePct.trim() === "" ? null : String(Number(draft.ratePct) / 100);
+      draft.ratePct.trim() === "" ? null : rateToStore(draft.ratePct, RATE_8_6);
     const fields = {
       name: draft.name.trim(),
       kind: draft.kind,
@@ -116,9 +118,7 @@ export function DebtsCard() {
       balance: String(d.balance),
       balanceAsOf: d.balanceAsOf,
       ratePct:
-        d.interestRate == null
-          ? ""
-          : String(+(d.interestRate * 100).toFixed(4)),
+        d.interestRate == null ? "" : percentForForm(d.interestRate, RATE_8_6),
       monthlyPayment: d.monthlyPayment == null ? "" : String(d.monthlyPayment),
       originalAmount: d.originalAmount == null ? "" : String(d.originalAmount),
       purchasePrice: d.purchasePrice == null ? "" : String(d.purchasePrice),
@@ -451,26 +451,7 @@ export function DebtsCard() {
         </table>
       )}
 
-      {summary && (summary.manual > 0 || summary.creditCardMapped > 0) && (
-        <div className="text-muted mt-3 space-y-1 border-t pt-2 text-xs">
-          {summary.manual > 0 && (
-            <div className="flex justify-between">
-              <span>Other debts, not itemized (set on Net Worth)</span>
-              <span className="tabular-nums">
-                {formatCurrency(summary.manual)}
-              </span>
-            </div>
-          )}
-          {summary.creditCardMapped > 0 && (
-            <div className="flex justify-between">
-              <span>Credit cards (from your budget)</span>
-              <span className="tabular-nums">
-                {formatCurrency(summary.creditCardMapped)}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      {summary && <OtherDebtsSummary summary={summary} />}
 
       {paid.length > 0 && (
         <div className="mt-3 border-t pt-2">

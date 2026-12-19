@@ -1,0 +1,4 @@
+-- v0.11.3 published mixes (the published mixes tag). No schema change: the entry
+-- keeps both journals in step. The converter in src/lib/db/migrate/v0113-published-mixes.ts
+-- runs after this SQL and on restore of an older backup. A built-in glide path that still holds a
+-- mix Ledgr shipped loses its stored rows, so it reads the published mix. Any other mix stays.

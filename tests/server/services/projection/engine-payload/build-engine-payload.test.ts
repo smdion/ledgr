@@ -27,6 +27,7 @@ import {
   seedPerson,
   seedJob,
   seedPerformanceAccount,
+  seedFirstProfileWithRaise,
   seedRetirementProfile,
   seedRetirementProfilePerson,
   seedSnapshot,
@@ -37,7 +38,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
-import { pastTypedBudgetNote } from "@/lib/config/display-labels";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
 
 // The test reads the database handles only, so it needs no routers.
 const createTestCaller = createTestCallerFor({});
@@ -88,6 +89,14 @@ async function insertBudgetItem(
     .run();
 }
 
+/** A person's own values, on their per-person row (seedFirstProfileWithRaise). */
+const PERSON_VALUES = {
+  retirementAge: 65,
+  endAge: 95,
+  socialSecurityMonthly: "2500",
+  ssStartAge: 67,
+};
+
 async function seedRetirementSettings(
   db: BetterSQLite3Database<typeof sqliteSchema>,
   personId: number,
@@ -99,13 +108,9 @@ async function seedRetirementSettings(
     .insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 95,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       filingStatus: "MFJ",
       ...overrides,
     })
@@ -185,6 +190,7 @@ describe("buildEnginePayload — single-person household", () => {
     personId = await seedPerson(db, "Alex", "1985-06-15");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    seedFirstProfileWithRaise(db, null, PERSON_VALUES);
     const jobId = seedJob(db, personId, { annualSalary: "150000" });
 
     const profileId = await insertBudgetProfile(db, "Main Budget");
@@ -241,7 +247,9 @@ describe("buildEnginePayload — single-person household", () => {
     );
     expect(later!.planRetirementAge).toBe(base!.planRetirementAge + 2);
     // The saved settings are untouched.
-    expect(later!.settings.retirementAge).toBe(base!.settings.retirementAge);
+    expect(later!.householdPerson.retirementAge).toBe(
+      base!.householdPerson.retirementAge,
+    );
   });
 
   it("aggregates starting balances from the latest snapshot", async () => {
@@ -289,6 +297,7 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
     await seedRetirementSettings(db, personBId);
+    seedFirstProfileWithRaise(db, null, PERSON_VALUES);
 
     const jobAId = seedJob(db, personAId, { annualSalary: "150000" });
     const jobBId = seedJob(db, personBId, { annualSalary: "120000" });
@@ -413,6 +422,7 @@ describe("buildEnginePayload — irmaa_brackets wiring (R43)", () => {
     const personId = await seedPerson(db, "Sam", "1980-01-10");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId, { filingStatus: "Single" });
+    seedFirstProfileWithRaise(db, null, PERSON_VALUES);
   });
 
   afterAll(() => cleanup());
@@ -494,7 +504,7 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any)
       .insert(schema.retirementProfilePeople)
-      .values({ profileId, personId, retirementAge: 65, endAge: 95 })
+      .values({ profileId, personId, ...PERSON_VALUES })
       .run();
   });
 
@@ -599,6 +609,7 @@ describe("buildEnginePayload — no withholding tables at all", () => {
       const personId = await seedPerson(ctx.db, "Jo", "1975-03-03");
       await markPrimary(ctx.db, personId);
       await seedRetirementSettings(ctx.db, personId, { filingStatus: "MFJ" });
+      seedFirstProfileWithRaise(ctx.db, null, PERSON_VALUES);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (ctx.db as any).delete(schema.taxBrackets).run();
       const data = await fetchRetirementData(ctx.rawDb, {});
@@ -639,10 +650,7 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
     // expected multiplier is the same well-known value.
     personId = await seedPerson(db, "Pat", "1963-04-10");
     await markPrimary(db, personId);
-    await seedRetirementSettings(db, personId, {
-      socialSecurityMonthly: "3000",
-      ssStartAge: 62, // 60 months early at FRA 67 -> 0.70 multiplier
-    });
+    await seedRetirementSettings(db, personId);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
       .insert(schema.retirementProfiles)
@@ -660,7 +668,7 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
         retirementAge: 65,
         endAge: 95,
         socialSecurityMonthly: "3000",
-        ssStartAge: 62,
+        ssStartAge: 62, // 60 months early at FRA 67 -> 0.70 multiplier
         // No socialSecurityPia yet — set per-test below where needed.
       })
       .run();
@@ -668,10 +676,9 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
 
   afterAll(() => cleanup());
 
-  // Reset both rows to their known-clean baseline after every test,
-  // regardless of pass/fail — a test that seeds a divergent ssStartAge (or
-  // fails partway through) must never leak state into the next test in
-  // this block.
+  // Reset the row to its known-clean baseline after every test, regardless
+  // of pass/fail — a test that seeds a divergent ssStartAge (or fails
+  // partway through) must never leak state into the next test in this block.
   afterEach(async () => {
     const schema = await getSchema();
     const { eq } = await import("drizzle-orm");
@@ -680,12 +687,6 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
       .update(schema.retirementProfilePeople)
       .set({ ssStartAge: 62, socialSecurityPia: null })
       .where(eq(schema.retirementProfilePeople.personId, personId))
-      .run();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (db as any)
-      .update(schema.retirementSettings)
-      .set({ ssStartAge: 62 })
-      .where(eq(schema.retirementSettings.personId, personId))
       .run();
   });
 
@@ -756,29 +757,11 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
     await setPia(null);
   });
 
-  // Permanent regression test: an earlier version of this fix computed
-  // the PIA-adjusted amount using
-  // retirement_profile_people.ss_start_age (the live value the "SS Start
-  // Age" UI control actually writes — upsertHouseholdFields writes ONLY
-  // that table) but emitted the separate, staler retirement_settings.ss_
-  // start_age as the projection's actual ssStartAge — so the engine could
-  // pay a benefit adjusted for one claiming age starting at a different
-  // one. This test deliberately seeds the two tables with DIFFERENT
-  // ss_start_age values (the earlier tests in this block seed them
-  // identically, which is exactly what let the bug through unnoticed).
-  it("uses retirement_profile_people's ssStartAge for BOTH the PIA adjustment and the emitted ssStartAge, not a stale retirement_settings value", async () => {
+  // The claiming age the PIA is adjusted for is the one the projection
+  // starts the benefit at: both read retirement_profile_people.ss_start_age.
+  it("uses retirement_profile_people's ssStartAge for BOTH the PIA adjustment and the emitted ssStartAge", async () => {
     const schema = await getSchema();
     const { eq } = await import("drizzle-orm");
-    // Simulate a household whose retirement_settings row is stale (never
-    // updated after the profile-people table became the live source) —
-    // retirement_settings still says 67, but retirement_profile_people
-    // (what the UI actually edited) says 70.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (db as any)
-      .update(schema.retirementSettings)
-      .set({ ssStartAge: 67 })
-      .where(eq(schema.retirementSettings.personId, personId))
-      .run();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any)
       .update(schema.retirementProfilePeople)
@@ -789,9 +772,8 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
 
-    // The emitted ssStartAge must be 70 (the live, per-person value) —
-    // NOT 67 (the stale retirement_settings value) — and the amount must
-    // be adjusted for claiming at 70 (delayed credits), not for 67.
+    // The emitted ssStartAge must be 70 (the per-person value), and the
+    // amount must be adjusted for claiming at 70 (delayed credits).
     expect(payload!.baseEngineInput.ssStartAge).toBe(70);
     // FRA 67, claiming at 70 (36 months delayed) -> 1.24 multiplier (SSA's
     // own published table).
@@ -799,7 +781,7 @@ describe("buildEnginePayload — socialSecurityPia (opt-in, step 5)", () => {
       48000 * 1.24,
       2,
     );
-    // afterEach resets both tables' ssStartAge to 62 and clears PIA.
+    // afterEach resets the row's ssStartAge to 62 and clears PIA.
   });
 });
 
@@ -821,12 +803,8 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
     personAId = await seedPerson(db, "Alex", "1963-04-10"); // FRA 67
     personBId = await seedPerson(db, "Sam", "1965-09-20"); // FRA 67
     await markPrimary(db, personAId);
-    await seedRetirementSettings(db, personAId, {
-      socialSecurityMonthly: "3000",
-    });
-    await seedRetirementSettings(db, personBId, {
-      socialSecurityMonthly: "1800",
-    });
+    await seedRetirementSettings(db, personAId);
+    await seedRetirementSettings(db, personBId);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
@@ -989,12 +967,8 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
     // filed, so the top-up must apply.
     const spouseId = await seedPerson(db, "Spouse", "1990-06-20");
     await markPrimary(db, workerId);
-    await seedRetirementSettings(db, workerId, {
-      socialSecurityMonthly: "0",
-    });
-    await seedRetirementSettings(db, spouseId, {
-      socialSecurityMonthly: "1200",
-    });
+    await seedRetirementSettings(db, workerId);
+    await seedRetirementSettings(db, spouseId);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const profileId = (db as any)
@@ -1058,6 +1032,7 @@ describe("buildEnginePayload — an employer match saved below 0", () => {
     const personId = await seedPerson(db, "Alex", "1985-06-15");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    seedFirstProfileWithRaise(db, null, PERSON_VALUES);
     const jobId = seedJob(db, personId, { annualSalary: "150000" });
     const profileId = await insertBudgetProfile(db, "Main Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [3000]);
@@ -1119,6 +1094,7 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
     await seedRetirementSettings(db, personBId);
+    seedFirstProfileWithRaise(db, null, PERSON_VALUES);
     // Alex's job ends in 2030; Sam has no job now and starts one in 2028.
     const jobAId = seedJob(db, personAId, {
       annualSalary: "150000",
@@ -1199,9 +1175,11 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     // Each raise rate lives on the person's row in the profile.
     const profileId = await seedRetirementProfile(db);
     await seedRetirementProfilePerson(db, profileId, primary, {
+      ...PERSON_VALUES,
       salaryAnnualIncrease: "0",
     });
     await seedRetirementProfilePerson(db, profileId, spouseId, {
+      ...PERSON_VALUES,
       salaryAnnualIncrease: "0.05",
     });
     const job = seedJob(ctx.db, spouseId, { annualSalary: "100000" });
@@ -1271,8 +1249,12 @@ describe("each retirement profile stands alone", () => {
           .get().id as number,
     );
     // Jo's only row with an age is in the OTHER profile.
-    await seedRetirementSettings(db, personId, { retirementAge: 50 });
+    await seedRetirementSettings(db, personId);
     anyDb.update(schema.retirementSettings).set({ profileId: other }).run();
+    anyDb
+      .insert(schema.retirementProfilePeople)
+      .values({ profileId: other, personId, retirementAge: 50, endAge: 95 })
+      .run();
     anyDb
       .insert(schema.appSettings)
       .values({ key: "active_retirement_profile_id", value: active })
@@ -1282,9 +1264,48 @@ describe("each retirement profile stands alone", () => {
   afterAll(() => cleanup());
 
   it("the planned retirement year never comes from another profile's row", async () => {
-    const { householdRetirementYear } =
+    const { householdWithdrawalsStart } =
       await import("@/server/services/profiles/retirement-year");
-    expect(await householdRetirementYear(appDb, new Date())).toBeNull();
+    expect(await householdWithdrawalsStart(appDb, new Date())).toBeNull();
+  });
+});
+
+describe("the planned retirement year reads each age as the engine does", () => {
+  let appDb: Db;
+  let cleanup: () => void;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    const db = ctx.db;
+    appDb = ctx.rawDb;
+    cleanup = ctx.cleanup;
+    const schema = await getSchema();
+    const alex = await seedPerson(db, "Alex", "1980-01-01");
+    await markPrimary(db, alex);
+    const sam = await seedPerson(db, "Sam", "1990-01-01");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyDb = db as any;
+    const profileId = anyDb
+      .insert(schema.retirementProfiles)
+      .values({ name: "Plan" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get().id as number;
+    await seedRetirementSettings(db, alex, { profileId });
+    // Sam has a settings row but no per-person row: the engine reads the
+    // household person's (Alex's) per-person age, 62, for Sam.
+    await seedRetirementSettings(db, sam, { profileId });
+    anyDb
+      .insert(schema.retirementProfilePeople)
+      .values({ profileId, personId: alex, retirementAge: 62, endAge: 95 })
+      .run();
+  });
+
+  afterAll(() => cleanup());
+
+  it("a person with no per-person row is planned at the household age", async () => {
+    const { householdWithdrawalsStart } =
+      await import("@/server/services/profiles/retirement-year");
+    expect(await householdWithdrawalsStart(appDb, new Date())).toBe(1990 + 62);
   });
 });
 
@@ -1302,6 +1323,7 @@ describe("buildEnginePayload — a snapshot row linked to no account", () => {
     const personId = await seedPerson(db, "Alex", "1985-06-15");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    seedFirstProfileWithRaise(db, null, PERSON_VALUES);
     seedJob(db, personId, { annualSalary: "150000" });
     const budgetId = await insertBudgetProfile(db, "Main Budget");
     await insertBudgetItem(db, budgetId, "Essentials", "Rent", [3000]);
@@ -1383,6 +1405,11 @@ describe("buildEnginePayload — a budget figure typed before the projection's f
     (db as any)
       .update(schema.retirementSettings)
       .set({ profileId: activeProfileId })
+      .run();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (db as any)
+      .insert(schema.retirementProfilePeople)
+      .values({ profileId: activeProfileId, personId, ...PERSON_VALUES })
       .run();
     const jobId = seedJob(db, personId, { annualSalary: "150000" });
     const profileId = await insertBudgetProfile(db, "Main Budget");

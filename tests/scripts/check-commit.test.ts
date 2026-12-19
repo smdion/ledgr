@@ -68,9 +68,10 @@ describe("checkCommit", () => {
     ).toEqual([]);
   });
 
-  it("counts src/ lines, not tests or generated SQLite files", () => {
+  it("counts src/ lines, not tests or generated files", () => {
     const files = parseNumstat(
       [
+        "2800\t0\tsrc/server/tools/generated/chat-docs.json",
         "500\t50\tsrc/lib/pure/a.ts",
         "60\t0\tsrc/lib/pure/b.ts",
         "900\t0\ttests/pure/a.test.ts",

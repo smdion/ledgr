@@ -31,6 +31,7 @@ import { fileURLToPath } from "url";
 import {
   CALCULATIONS_DOC,
   functionRefs,
+  independentlyTested,
   missingPaths,
   registerRows,
   type RegisterRow,
@@ -115,18 +116,6 @@ export function coveredExports(root = ROOT): string[] {
 
 // ── The checks ──────────────────────────────────────────────────────────
 
-const INDEPENDENT = /(?<!not )\bindependent\b/i;
-/** A passing answer-key case in the Tested column (`6 passing`). */
-const PASSING_ANSWER_KEY = /\b[1-9]\d* passing\b/;
-
-/** The Test column says independent, or an answer-key case passes. */
-function independentlyTested(row: RegisterRow): boolean {
-  return (
-    INDEPENDENT.test(row.cells.Test ?? "") ||
-    PASSING_ANSWER_KEY.test(row.cells.Tested ?? "")
-  );
-}
-
 /** What the register and the code say today. */
 export interface Measured {
   highRiskWithoutIndependentTest: string[];
@@ -146,7 +135,7 @@ export function measure(
   );
   return {
     highRiskWithoutIndependentTest: rows
-      .filter((r) => risk[r.cells.Id!] === "H" && !independentlyTested(r))
+      .filter((r) => risk[r.cells.Id!] === "H" && !independentlyTested(r.cells))
       .map((r) => r.cells.Id!)
       .sort(),
     exportsWithoutRow: exports.filter((e) => !named.has(e)).sort(),

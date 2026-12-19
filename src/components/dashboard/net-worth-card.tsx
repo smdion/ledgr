@@ -11,6 +11,8 @@ import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { MortgagePayoff } from "./mortgage-payoff";
 import { PlanPaceLine } from "./plan-pace-line";
+import { todayFigures } from "@/components/net-worth/today-figures";
+import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 
 function NetWorthCardImpl() {
@@ -27,22 +29,15 @@ function NetWorthCardImpl() {
   const [useMarket, setUseMarket] = useState(true);
   if (queryPending(summary))
     return <CardQueryBoundary title="Net Worth" query={summary} />;
-  if (!data)
+  if (!data?.result)
     return (
       <Card title="Net Worth" href="/networth">
-        <p className="text-faint text-sm">
-          Add a portfolio snapshot to start tracking net worth.
-        </p>
+        <NoSnapshotNote />
       </Card>
     );
 
-  const { result } = data;
-  const displayNW = useMarket
-    ? result.netWorthMarket
-    : result.netWorthCostBasis;
-  const homeValue = useMarket
-    ? data.homeValueEstimated
-    : data.homeValueConservative;
+  const { displayNetWorth: displayNW, displayHomeValue: homeValue } =
+    todayFigures(data.result, useMarket, data.homeValueEstimated);
 
   // Freshness footer: the snapshot half shows when a snapshot exists; the
   // budget-API half only when a budget API drives cash (cashSource !== "manual").

@@ -16,12 +16,15 @@ import {
   PARENT_CATEGORY_VALUES,
 } from "@/lib/config/account-types";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
 import {
   RETURN_FILING_STATUS_VALUES,
   TAX_TABLE_ROWS,
   W4_FILING_STATUS_VALUES,
 } from "@/lib/config/filing-status";
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
+import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
+import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import {
   ACCOUNT_OWNERSHIP_VALUES,
@@ -38,6 +41,7 @@ import {
   MATCH_TAX_TREATMENT_VALUES,
   PORTFOLIO_TAX_TYPE_VALUES,
   RETIREMENT_BEHAVIOR_VALUES,
+  RETURN_FIGURE_KIND_VALUES,
   SECURITY_FACT_SOURCE_VALUES,
   SECURITY_KIND_VALUES,
   TARGET_MODE_VALUES,
@@ -106,6 +110,16 @@ export function closedSetColumns(): ClosedSetColumn[] {
       },
       ["withdrawalStrategy", "withdrawalRoutingMode"],
     ),
+    ...columnsOf(
+      s.retirementProfiles,
+      {
+        glidePath: SIMULATION_PRESET_KEYS,
+        growth: GROWTH_CHOICES,
+        fiSpending: FI_SPENDING_VALUES,
+      },
+      ["glidePath", "growth"],
+    ),
+    ...columnsOf(s.netWorthAnnual, { fiSpending: FI_SPENDING_VALUES }),
     ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }, [
       "targetMode",
     ]),
@@ -179,6 +193,7 @@ export function closedSetColumns(): ClosedSetColumn[] {
       kindOverride: INVESTMENT_TRANSACTION_KIND_VALUES,
     }),
     ...columnsOf(s.assetClassBuckets, { bucket: COMPOSITION_BUCKET_VALUES }),
+    ...columnsOf(s.assetClassParams, { kind: RETURN_FIGURE_KIND_VALUES }),
   ];
 }
 

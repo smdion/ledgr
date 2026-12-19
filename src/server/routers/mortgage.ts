@@ -1,10 +1,16 @@
-/** Mortgage router for amortization calculations, extra payment tracking, loan/what-if/extra-payment CRUD, and what-if refinance scenarios across multiple loans. */
+/** Mortgage router for amortization calculations, extra payment tracking, and loan/what-if/extra-payment CRUD across multiple loans. */
 import { z } from "zod/v4";
 import { asc, eq } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zCalendarDate,
+  zDecimal,
+  zId,
+  zInt4,
+} from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { firstRow } from "@/lib/utils/first-row";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
@@ -34,8 +40,6 @@ const mortgageWhatIfInput = z.object({
   label: z.string().min(1),
   extraMonthlyPrincipal: zDecimal,
   extraOneTimePayment: zDecimal.default("0"),
-  refinanceRate: zDecimal.nullable().optional(),
-  refinanceTerm: zInt4.nullable().optional(),
   sortOrder: zInt4.default(0),
 });
 
@@ -80,12 +84,7 @@ export const mortgageRouter = createTRPCRouter({
           .then(firstRow),
       ),
     update: adminProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(mortgageLoanInput.shape)
-          .superRefine(loanBounds),
-      )
+      .input(updateInputOf(mortgageLoanInput).superRefine(loanBounds))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.mortgageLoans)
@@ -109,7 +108,7 @@ export const mortgageRouter = createTRPCRouter({
 
   mortgageWhatIfScenarios: createTRPCRouter({
     /**
-     * Every mortgage what-if (extra principal, a one-time payment or a refinance), in sort order.
+     * Every mortgage what-if (extra principal or a one-time payment), in sort order.
      */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db
@@ -127,12 +126,7 @@ export const mortgageRouter = createTRPCRouter({
           .then(firstRow),
       ),
     update: adminProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(mortgageWhatIfInput.shape)
-          .superRefine(whatIfBounds),
-      )
+      .input(updateInputOf(mortgageWhatIfInput).superRefine(whatIfBounds))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.mortgageWhatIfScenarios)
@@ -169,10 +163,9 @@ export const mortgageRouter = createTRPCRouter({
       ),
     update: adminProcedure
       .input(
-        z
-          .object({ id: zId })
-          .extend(mortgageExtraPaymentInput.shape)
-          .superRefine(extraPaymentBounds),
+        updateInputOf(mortgageExtraPaymentInput).superRefine(
+          extraPaymentBounds,
+        ),
       )
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db

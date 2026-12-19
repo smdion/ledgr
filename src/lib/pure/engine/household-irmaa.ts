@@ -44,7 +44,7 @@ export function checkHouseholdIrmaa(
   };
 }
 
-/** How many of the household's people reach Medicare's age in `year` and
+/** How many of `people` (the return's) reach Medicare's age in `year` and
  *  aren't on Part D. */
 export function countMedicareWithoutPartD(
   people: readonly Pick<EnginePerson, "birthYear" | "medicarePartD">[],

@@ -1,22 +1,4 @@
 {
- "accountDepletions": [
-  {
-   "category": "401k",
-   "subType": "roth"
-  },
-  {
-   "category": "403b",
-   "subType": "traditional"
-  },
-  {
-   "category": "403b",
-   "subType": "roth"
-  },
-  {
-   "category": "ira",
-   "subType": "traditional"
-  }
- ],
  "holdsRealAccount": true,
  "projectionByYear": [
   {
@@ -45,6 +27,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -149,6 +132,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -253,6 +237,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -357,6 +342,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -461,6 +447,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -565,6 +552,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -669,6 +657,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -773,6 +762,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -877,6 +867,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -981,6 +972,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1062,6 +1054,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1241,6 +1234,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1420,6 +1414,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1599,6 +1594,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1778,6 +1774,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1957,6 +1954,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2136,6 +2134,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2315,6 +2314,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2494,6 +2494,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2673,6 +2674,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2852,6 +2854,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3055,6 +3058,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3255,5 +3259,8 @@
    "unmetNeedMaterial": false,
    "withdrawalSized": false
   }
+ ],
+ "warnings": [
+  "Dana IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
  ]
 }

@@ -1,7 +1,4 @@
-/**
- * Shared constants — single source of truth for values used across routers and calculators.
- * Avoids magic numbers scattered throughout the codebase.
- */
+/** Shared constants: the one home of each value that routers and calculators share. */
 
 /** Milliseconds per day (24 * 60 * 60 * 1000). */
 export const MS_PER_DAY = 86_400_000;
@@ -20,7 +17,7 @@ export const MONTHS_PER_YEAR = 12;
 export const DEFAULT_WITHDRAWAL_RATE = 0.04;
 
 // ---------------------------------------------------------------------------
-// Return Rates
+// Growth rates
 // ---------------------------------------------------------------------------
 
 /** Default nominal return rate fallback when no user-configured rate is available. */
@@ -153,53 +150,45 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 // Monte Carlo / Projection
 // ---------------------------------------------------------------------------
 
-/** Success-rate threshold above which a Monte Carlo plan is considered
- *  "confident" (e.g. Coast FIRE reachability, strategy diagnosis). */
-export const SIMULATION_CONFIDENCE_THRESHOLD = 0.9;
-
-/** Default per-year return clamps for Monte Carlo trials (max 50% loss,
- *  max 100% gain), shared by the calculator's own default and the server
- *  fallback used when no preset is selected. */
+/** Default per-year return clamps for Monte Carlo trials (max 50% loss, max 100% gain), shared
+ *  by the calculator's own default and the server fallback used when no preset is selected. */
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
 export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 
-/** A trial is "spending stable" if withdrawals stay at or above this
- *  fraction of the initial inflation-adjusted withdrawal in every
- *  decumulation year. */
+/** A trial is stable if every retirement year reads at or above this fraction of its baseline:
+ *  the strategy's own target ("vs strategy"), the Retirement budget ("vs budget"). */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
-/** Alert when Lifetime Income Stability's "vs strategy" rate trails Portfolio Survival by
- *  more than this: that many trials last, yet cut a year's withdrawal below 75% of the
- *  strategy's own target. */
-export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
-
-/** The Simulation's default inflation spread around the plan's own rates: a Custom
- *  preset's, and the figure the methodology states. The engine reads a named preset's
- *  stored spread; the shipped Default and Aggressive rows equal this (test-pinned). */
+/** The Simulation's default inflation spread around the plan's own rates, for every glide
+ *  path, and the figure the methodology states. A household's saved spread replaces it;
+ *  no glide path's stored spread is read. */
 export const DEFAULT_SIMULATION_INFLATION_RISK = { stdDev: 0.012 };
 
-/** The least a year's price level can grow in a Simulation trial (1 + its
- *  inflation): only keeps a wild draw from reaching zero or below — not a
- *  floor on inflation, which would bias it up. */
+/** The least a year's price level can grow in a Simulation trial (1 + its inflation): only keeps
+ *  a wild draw from reaching zero or below — not a floor on inflation, which would bias it up. */
 export const SIMULATION_INFLATION_GROWTH_FLOOR = 0.5;
 
-/** Default number of trials for a Monte Carlo simulation run. A true 90%
- *  success rate carries about ±1.3 points of noise at 500 trials, fine for
- *  a figure shown to whole points. */
+/** Default number of trials for a Monte Carlo simulation run. A true 90% success rate carries
+ *  about ±1.3 points of noise at 500 trials, fine for a figure shown to whole points. */
 export const SIMULATION_DEFAULT_TRIALS = 500;
 
+/** Most Simulation worker threads, whatever the CPU count: each holds its own engine. */
+export const SIMULATION_MAX_WORKERS = 8;
+/** A Simulation worker idle this long stops, freeing its memory; the next range respawns it. */
+export const SIMULATION_WORKER_IDLE_MS = 15 * 60 * 1000;
+
+/** The built-in Simulation presets, in display order: each holds a mix of its own. */
+export const SYSTEM_MIXES = ["aggressive", "default", "conservative"] as const;
 /** The Simulation presets; Custom is the household's own values. */
 export const SIMULATION_PRESET_KEYS = [
-  "aggressive",
-  "default",
-  "conservative",
+  ...SYSTEM_MIXES,
+  "moneyGuy",
   "custom",
 ] as const;
 export type SimulationPresetKey = (typeof SIMULATION_PRESET_KEYS)[number];
 
-/** The default simulation for the router, the Retirement page and the dashboard's peeks (which
- *  share the page's run only while these agree). Coast FIRE's probes run more trials: each is
- *  a yes/no at a 90% bar. */
+/** The default simulation for the router, the Retirement page and the dashboard's peeks (they share
+ *  one run only while these agree). Coast FIRE's probes, a yes/no at a 90% bar, run more trials. */
 export const DEFAULT_SIMULATION = {
   numTrials: SIMULATION_DEFAULT_TRIALS,
   coastFireTrials: 1000,
@@ -288,11 +277,13 @@ export const MAX_EXTRA_PAYMENTS = 600;
 /** Return rates below -100% would produce negative balances. */
 export const MIN_RETURN_RATE = -1;
 
-/** Ceiling on inflation rate (20%) — hyperinflation guard. */
+/** Inflation rate's range: a hyperinflation guard (20%) and a deflation guard (-10%). */
 export const MAX_INFLATION_RATE = 0.2;
-
-/** Floor on inflation rate (-10%) — deflation guard. */
 export const MIN_INFLATION_RATE = -0.1;
+
+/** The Spending raise's range: the engine clamps to it, a settings save refuses. */
+export const MIN_POST_RETIREMENT_RAISE = -0.1;
+export const MAX_POST_RETIREMENT_RAISE = 0.2;
 
 /** Cap the brokerage ramp multiplier year to prevent unbounded growth. */
 export const MAX_BROKERAGE_RAMP_YEARS = 40;
@@ -310,10 +301,8 @@ export const RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK = 0.24;
 // Settings Forms
 // ---------------------------------------------------------------------------
 
-/** Minimum tax year selectable/editable across bracket and limit settings editors. */
+/** Tax years selectable/editable across bracket and limit settings editors: min to max. */
 export const TAX_YEAR_MIN = 2020;
-
-/** Maximum tax year selectable/editable across bracket and limit settings editors. */
 export const TAX_YEAR_MAX = 2040;
 
 // ---------------------------------------------------------------------------

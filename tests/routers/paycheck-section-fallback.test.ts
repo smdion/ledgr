@@ -20,8 +20,14 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
-import { earnerPaychecks } from "@/server/services/projection/engine-payload/paychecks";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
+import {
+  earnerPaychecks,
+  payloadPaycheckData,
+} from "@/server/services/projection/engine-payload/paychecks";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
@@ -111,10 +117,13 @@ async function paycheck2027(
     const picked = await ctx.caller.paycheck.computeSummary({
       taxYearOverride: 2027,
     });
-    const netPay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF);
-    const engine = await earnerPaychecks(ctx.rawDb, AS_OF, {}, [
-      { id: jobId, personId },
-    ]);
+    const netPay = requireJobNetPay(
+      await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF),
+    );
+    const engine = earnerPaychecks(
+      await payloadPaycheckData(ctx.rawDb, AS_OF, {}),
+      [{ id: jobId, personId }],
+    );
     return { asOfYear, picked, netPay, engine, tableFacts };
   } finally {
     ctx.cleanup();

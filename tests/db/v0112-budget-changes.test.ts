@@ -1,8 +1,8 @@
 /**
  * The budget changes tag (v0112-budget-changes.ts) as the restore step runs
  * it: each year's per-person budget change is copied onto every Retirement
- * Profile, amounts unchanged; the per-person rows stay; a replay writes
- * nothing.
+ * Profile, amounts unchanged; the converter keeps the per-person rows (tag
+ * 0038 drops them); a replay writes nothing.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -170,7 +170,7 @@ describe("the budget changes tag", () => {
     });
   });
 
-  it("a backup from before the tag restores converted", () => {
+  it("a backup from before the tag restores converted, without the old table or the marker (tag 0038)", () => {
     const before = TAGS[TAGS.indexOf(TAG) - 1]!;
     const { retirement_budget_changes: _, ...stored } = backup();
     const { tables } = transformBackupToCurrentSchema(
@@ -179,6 +179,13 @@ describe("the budget changes tag", () => {
       TAGS.at(-1)!,
     );
     expect(changes(tables)).toEqual(AFTER);
-    expect(oldIds(tables)).toEqual(OLD_ROWS.map((r) => r.id));
+    expect(tables).not.toHaveProperty("retirement_budget_overrides");
+    // Only the later filing-status tag's marker is left.
+    expect(tables["app_settings"]).toEqual([
+      expect.objectContaining({
+        key: "tax_filing_status_upgrade",
+        value: '"settled"',
+      }),
+    ]);
   });
 });

@@ -10,9 +10,12 @@ import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { formatCurrency } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { profilesHref } from "@/lib/config/profile-tabs";
+import { strategyBudgetUse } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 
 export function BudgetRetirementNote() {
-  const { data, engineInput } = useDashboardProjection();
+  const { data } = useDashboardProjection();
   const { data: profiles } = useBudgetProfilesList();
   if (!data || !("accumulationBudgetProfileId" in data)) return null;
   const phase = (
@@ -25,7 +28,7 @@ export function BudgetRetirementNote() {
     const label = p.columnLabels[column];
     return `${p.name}${label ? ` · ${label}` : ""}${yearly != null ? ` (${formatCurrency(yearly)} a year)` : ""}`;
   };
-  const setBefore = engineInput.selection.accumulationBudget?.annualExpenses;
+  const setBefore = data.accumulationExpenseOverride;
   const before =
     setBefore != null
       ? `${formatCurrency(setBefore)} a year (an amount you set)`
@@ -34,7 +37,7 @@ export function BudgetRetirementNote() {
           data.accumulationBudgetColumn,
           data.accumulationExpenses,
         );
-  // An amount set on Retirement replaces the budget for that phase.
+  // The profile's set amount replaces the budget for that phase.
   const setAfter = data.decumulationExpenseOverride;
   const after =
     setAfter != null
@@ -44,35 +47,27 @@ export function BudgetRetirementNote() {
           data.decumulationBudgetColumn,
           data.decumulationExpenses,
         );
-  // The withdrawal strategy decides what retirement spending really is:
-  // the budget itself, a start the portfolio then moves, or a formula on
-  // the portfolio that doesn't use the budget at all.
+  // The withdrawal strategy decides how far retirement spending is the budget
+  // (retirementBudgetUse).
   const strategyKey =
     "settings" in data
       ? (data.settings as { withdrawalStrategy?: string }).withdrawalStrategy
       : undefined;
   const strategy = runningStrategyConfig(strategyKey ?? "");
   if (!before && !after) return null;
+  const use = retirementBudgetUse(strategy.spendingRule);
   const inRetirement =
     after &&
-    (strategy.incomeSource === "formula" ? (
-      <>
-        ; in retirement your{" "}
-        <span className="text-secondary">{strategy.label}</span> withdrawal
-        strategy works spending out from the portfolio, so the budget isn&apos;t
-        used
-      </>
-    ) : strategy.incomeSource === "rate" ? (
-      <>
-        {" "}
-        and starts retirement at <span className="text-secondary">{after}</span>
-        , which your <span className="text-secondary">{strategy.label}</span>{" "}
-        withdrawal strategy then moves with the portfolio
-      </>
-    ) : (
+    (use === "year_one_and_later" ? (
       <>
         {" "}
         and <span className="text-secondary">{after}</span> in retirement
+      </>
+    ) : (
+      <>
+        ; it plans <span className="text-secondary">{after}</span> for
+        retirement, and your{" "}
+        {strategyBudgetUse(`${strategy.label} strategy`, use)}
       </>
     ));
   return (
@@ -84,8 +79,11 @@ export function BudgetRetirementNote() {
         </>
       )}
       {inRetirement} —{" "}
-      <Link href="/retirement" className="text-blue-600 hover:underline">
-        change these on Retirement
+      <Link
+        href={profilesHref("retirement")}
+        className="text-blue-600 hover:underline"
+      >
+        change the Retirement budget on Profiles → Retirement
       </Link>
       .
     </p>

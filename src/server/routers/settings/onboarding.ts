@@ -38,7 +38,8 @@ export const onboardingProcedures = {
    */
   completeOnboarding: adminProcedure.mutation(async ({ ctx }) => {
     await upsertSetting(ctx.db, SK_ONBOARDING_COMPLETED, true);
-    // Settings saved before onboarding finished become the first profile.
+    // A no-op in practice: the wizard's first settings save made the first profile.
+    // With no ages to give, it refuses a settings row still outside a profile.
     await adoptFirstRetirementProfile(ctx.db);
     return { ok: true };
   }),

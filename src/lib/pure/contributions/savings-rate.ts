@@ -1,4 +1,4 @@
-import { isRetirementParent } from "@/lib/config/account-types";
+import { isRetirementMoney } from "@/lib/config/account-types";
 import { safeDivide } from "@/lib/utils/math";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
@@ -36,9 +36,8 @@ export type SavingsRatePerson = {
   };
 };
 
-/** Sum of each person's total compensation (falls back to salary). Compute
- * once and reuse — callers typically need it both to decide `excludeMatch`
- * (via `isHighIncomeHousehold`) and to weight the rate itself. */
+/** Sum of each person's total compensation (falls back to salary): what `isHighIncomeHousehold`
+ *  judges. */
 export function householdTotalCompensation(
   people: Pick<SavingsRatePerson, "totalCompensation" | "salary">[],
 ): number {
@@ -58,6 +57,11 @@ export function isHighIncomeHousehold(
   );
 }
 
+/** Whose pay and saving the household rate counts: everyone with a current job (a `result`). */
+export const withCurrentJob = <P extends { result: unknown }>(
+  people: readonly P[],
+) => people.filter((p) => p.result != null);
+
 export type SavingsGroup = "retirement" | "portfolio";
 
 const TREATMENTS = [
@@ -68,11 +72,9 @@ const TREATMENTS = [
 ] as const;
 export type SavingsTreatment = (typeof TREATMENTS)[number][0];
 
-/**
- * Household savings rate for a view: all contributions over the compensation it divides by,
- * split by goal group then tax treatment (scaled to the view's employee dollars), with the
- * employer match as its own line. Shares are fractions of compensation.
- */
+/** Household savings rate for a view: all contributions over the compensation it divides by,
+ *  split by goal group then tax treatment (scaled to the view's employee dollars), with the
+ *  employer match as its own line. Shares are fractions of compensation. */
 export function householdSavings(
   people: SavingsRatePerson[],
   jointAccounts: SavingsAccount[],
@@ -80,19 +82,22 @@ export function householdSavings(
   {
     excludeMatch,
     includePortfolio = true,
+    jointPay = 0,
   }: {
     excludeMatch: boolean;
+    /** Ended jobs' pay beside their money on the joint accounts (endedPayByCard). */
+    jointPay?: number | undefined;
     /** false: Retirement accounts only (Portfolio money left out of the rate). */
     includePortfolio?: boolean;
   },
 ) {
   const compensation = people.reduce(
     (s, d) => s + d.totals.views[viewMode].compensation,
-    0,
+    jointPay,
   );
   const share = (n: number) => safeDivide(n, compensation, 0);
   const groupOf = (a: SavingsAccount): SavingsGroup =>
-    isRetirementParent(a.parentCategory) ? "retirement" : "portfolio";
+    isRetirementMoney(a.parentCategory) ? "retirement" : "portfolio";
   const groups = (["retirement", "portfolio"] as const).map((group) => {
     const persons = people.map((d) => d.totals.views[viewMode]);
     const joint = jointAccounts.filter((a) => groupOf(a) === group);
@@ -129,12 +134,7 @@ export function householdSavings(
     (g) => g.total !== 0 && (includePortfolio || g.group !== "portfolio"),
   );
   const total = counted.reduce((s, g) => s + g.total, 0);
-  return {
-    compensation,
-    total,
-    rate: share(total),
-    groups: counted,
-  };
+  return { compensation, total, rate: share(total), groups: counted };
 }
 
 export type HouseholdSavings = ReturnType<typeof householdSavings>;

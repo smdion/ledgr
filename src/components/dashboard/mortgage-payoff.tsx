@@ -7,6 +7,7 @@
  */
 import { trpc } from "@/lib/trpc";
 import { formatDate, formatPercent } from "@/lib/utils/format";
+import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 
 /** "7 yr 8 mo", "8 mo", "2 yr". */
 function formatMonths(months: number): string {
@@ -20,7 +21,7 @@ function formatMonths(months: number): string {
 export function MortgagePayoff() {
   const { data } = trpc.mortgage.computeActiveSummary.useQuery();
   const allLoans = data?.result.loans ?? [];
-  const activeLoans = allLoans.filter((l) => l.remainingMonths > 0);
+  const activeLoans = allLoans.filter(isLoanOwed);
   if (activeLoans.length === 0) return null;
   // Prefer the server-resolved active loan (single computation path — see
   // getActiveMortgageLoan) over just picking the first still-owed loan;
@@ -30,9 +31,9 @@ export function MortgagePayoff() {
       ? allLoans.find((l) => l.loanId === data.activeLoanId)
       : undefined;
   const loan =
-    activeLoan && activeLoan.remainingMonths > 0 ? activeLoan : activeLoans[0]!;
-  const { totalMonthsSaved: saved = 0, monthsSavedByRefi = 0 } =
-    data?.result ?? {};
+    activeLoan && isLoanOwed(activeLoan) ? activeLoan : activeLoans[0]!;
+  const saved = loan.refinance?.totalMonthsSaved ?? loan.monthsAheadOfSchedule;
+  const monthsSavedByRefi = loan.refinance?.monthsSavedByRefi ?? 0;
   const split =
     monthsSavedByRefi > 0
       ? ` — ${formatMonths(monthsSavedByRefi)} by refinancing, ${formatMonths(saved - monthsSavedByRefi)} by extra payments`

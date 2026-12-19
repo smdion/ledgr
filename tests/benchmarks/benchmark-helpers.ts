@@ -10,6 +10,8 @@ import {
 } from "../pure/fixtures/engine-fixtures";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
+import { arithmeticMean } from "@/lib/pure/simulation/random";
+import { CLASS_FORECASTS } from "@/lib/config/class-forecasts";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { onePerson } from "../fixtures/engine-people";
@@ -345,18 +347,25 @@ export function makeStandardInput(
 // Monte Carlo helpers
 // ---------------------------------------------------------------------------
 
-/** Asset class parameters from seed-monte-carlo.ts (canonical source). Historical long-run averages. */
-export const ASSET_CLASSES = [
-  { id: 1, name: "US Equities", meanReturn: 0.1, stdDev: 0.16 },
-  { id: 2, name: "International Equities", meanReturn: 0.08, stdDev: 0.17 },
-  { id: 3, name: "US Bonds", meanReturn: 0.05, stdDev: 0.05 },
-  { id: 4, name: "TIPS", meanReturn: 0.035, stdDev: 0.04 },
-  { id: 5, name: "Cash", meanReturn: 0.03, stdDev: 0.01 },
-];
+/** The shipped asset classes (class-forecasts.ts), International Bonds aside, as the engine takes
+ *  them: each compounds at Vanguard's published 30-year median. */
+export const ASSET_CLASSES = (
+  ["US Equities", "International Equities", "US Bonds", "TIPS", "Cash"] as const
+).map((name, i) => {
+  const { compounded, volatility: stdDev } = CLASS_FORECASTS[name];
+  return {
+    id: i + 1,
+    name,
+    meanReturn: arithmeticMean(compounded, stdDev),
+    stdDev,
+  };
+});
 
-/** Historical Ibbotson returns for Trinity Study comparisons. */
-export const IBBOTSON_CLASSES = [
-  { id: 1, name: "US Equities", meanReturn: 0.103, stdDev: 0.16 },
+/** Historical returns for the Trinity Study and cFIREsim comparisons: stocks
+ *  from Damodaran's histretSP (S&P 500 incl. dividends, 1928-2025, arithmetic
+ *  mean and sample SD), bonds a Ledgr estimate. */
+export const HISTORICAL_CLASSES = [
+  { id: 1, name: "US Equities", meanReturn: 0.118547, stdDev: 0.194034 },
   { id: 3, name: "US Bonds", meanReturn: 0.055, stdDev: 0.05 },
 ];
 

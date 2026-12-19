@@ -11,7 +11,7 @@ import {
   FinalizeYearModal,
 } from "@/components/performance/finalize-year-modal";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
   UNCOUNTED_ROW_HELP,
   UNCOUNTED_ROW_LABEL,
@@ -62,7 +62,7 @@ const flagged: AccountRow = {
   accountLabel: "Jordan 401k (Example Funds)",
   ownerName: "Jordan",
   ownerPersonId: 1,
-  ownershipType: "individual",
+  partsOwner: null,
   beginningBalance: 150000,
   totalContributions: 12000,
   yearlyGainLoss: 16000,
@@ -175,7 +175,7 @@ describe("finalizableRows", () => {
     const lastYear = { ...annual(5, "HSA", 0, 0), year: 2025 };
     const all = [
       ...rows,
-      annual(3, PERF_CATEGORY_PORTFOLIO, 0, 0),
+      annual(3, PERF_CATEGORY_ALL, 0, 0),
       retirement,
       lastYear,
     ];

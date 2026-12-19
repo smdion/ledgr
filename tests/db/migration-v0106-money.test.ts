@@ -32,6 +32,7 @@ import {
   type ProfileCase,
 } from "./net-pay-snapshot-cases";
 import { expectSqliteReplaySafe } from "./converter-replay";
+import { linkMigratorData } from "./migrator-data";
 import {
   ITEMS,
   PROFILES as BUDGETS,
@@ -85,8 +86,7 @@ describe("the money tag through the real migrator (SQLite)", () => {
     fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
       recursive: true,
     });
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

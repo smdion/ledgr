@@ -139,7 +139,7 @@ export function PayStub({
     );
 
   return (
-    <div className="space-y-2">
+    <div data-reading="paycheck" className="space-y-2">
       <SectionHeader note={note}>Pay stub (one check)</SectionHeader>
       <div className="bg-surface-sunken border-subtle space-y-2 rounded-lg border p-4 text-sm">
         <FieldRow

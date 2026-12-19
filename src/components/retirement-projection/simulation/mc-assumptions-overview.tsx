@@ -1,5 +1,10 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
+import {
+  growthRateToday,
+  yourRateNote,
+} from "@/lib/config/display-labels/simulation";
+import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 
 export type AssumptionsOverviewProps = {
   activeOverrides: string[];
@@ -18,7 +23,6 @@ export function AssumptionsOverview({
 }: AssumptionsOverviewProps) {
   return (
     <>
-      {/* Preset badge + description */}
       <div
         className={`text-label rounded border px-2.5 py-2 leading-relaxed ${presetColors[inputs.preset]}`}
       >
@@ -28,7 +32,6 @@ export function AssumptionsOverview({
         <span className="mx-1.5">&mdash;</span>
         {inputs.presetDescription}
       </div>
-      {/* Tax mode badge */}
       <div
         className={`text-label rounded border px-2.5 py-2 leading-relaxed ${
           inputs.taxMode === "simple"
@@ -45,8 +48,10 @@ export function AssumptionsOverview({
           : "Tax-aware multi-account simulation with gross-up"}
       </div>
 
-      {/* ELI5 explanation */}
-      <div className="text-label text-muted bg-surface-primary border-subtle rounded border px-2.5 py-2 leading-relaxed">
+      <div
+        data-reading="planSettings"
+        className="text-label text-muted bg-surface-primary border-subtle rounded border px-2.5 py-2 leading-relaxed"
+      >
         This runs{" "}
         <span className="text-secondary font-semibold">
           {numTrials.toLocaleString()}
@@ -56,7 +61,7 @@ export function AssumptionsOverview({
         {formatPercent(inputs.inflationRate, 1)} &plusmn;{" "}
         {formatPercent(inputs.inflationRisk.stdDev, 1)} std dev). Your portfolio
         follows a glide path that shifts from stocks to bonds as you age. At
-        your current allocation, the blended expected return is{" "}
+        your current allocation, the {growthRateToday()} is{" "}
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedReturn, 1)}
         </span>{" "}
@@ -64,16 +69,14 @@ export function AssumptionsOverview({
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedVol, 1)}
         </span>{" "}
-        volatility. The fan chart shows the{" "}
-        {fanBandRange === "p5-p95"
-          ? "90%"
-          : fanBandRange === "p10-p90"
-            ? "80%"
-            : "50%"}{" "}
-        confidence range across all trials.
+        volatility. The fan chart&apos;s band:{" "}
+        {
+          SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
+            .name
+        }
+        . {yourRateNote(inputs.preset)}
       </div>
 
-      {/* Active overrides callout */}
       {activeOverrides.length > 0 && (
         <div className="text-label rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-700">
           <span className="font-semibold">Set by you:</span>

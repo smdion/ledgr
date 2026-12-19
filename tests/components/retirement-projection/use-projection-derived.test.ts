@@ -193,6 +193,7 @@ function makeQueries(
     contributionProfilesQuery: { data: undefined },
     salaryProfilesQuery: { data: undefined },
     coastFireSimulationResult: undefined,
+    viewSimulation: { run: null, readsOwn: false },
     ...overrides,
   } as unknown as ProjectionQueries;
 }
@@ -203,7 +204,6 @@ function makeForm(
   return {
     accumOverrides: [],
     decumOverrides: [],
-    dollarMode: "nominal",
     showAllYears: false,
     personFilter: "all",
     isPersonFiltered: false,
@@ -217,6 +217,7 @@ function makeProps(
 ): UseProjectionStateProps {
   return {
     withdrawalRate: 0.04,
+    dollarMode: "nominal",
     ...overrides,
   };
 }
@@ -270,23 +271,11 @@ describe("useProjectionDerived", () => {
             isLoading: false,
             isFetching: false,
           },
-          // The hook now reads the ALREADY-selected `activeAltMcResult` off
-          // queries (computed once in use-projection-queries.ts, generalized
-          // 2026-08-28 to also cover the Rate-Seeded scenario alongside
-          // Coast FIRE) instead of re-deriving it from
-          // `coastFireSimulationResult`/`coastFireTodaySimulationResult` itself (code
-          // review, 2026-08-27 — that re-derivation used to happen
-          // independently in 3 places). Set all three so this mock matches
-          // what the real hook would have produced for the view
-          // "coastFire".
-          coastFireSimulationResult: {
-            deterministicProjection: { projectionByYear: coastYears },
-          },
-          activeCoastFireSimulationResult: {
-            deterministicProjection: { projectionByYear: coastYears },
-          },
-          activeAltMcResult: {
-            deterministicProjection: { projectionByYear: coastYears },
+          // The hook reads the run use-projection-queries.ts picked once
+          // (`viewSimulation`), as the real hook gives it for "coastFire".
+          viewSimulation: {
+            run: { deterministicProjection: { projectionByYear: coastYears } },
+            readsOwn: true,
           },
         }),
         makeProps(),
@@ -327,6 +316,38 @@ describe("useProjectionDerived", () => {
     const filteredYear = result.current.result?.projectionByYear[0];
     expect(filteredYear?.individualAccountBalances).toHaveLength(1);
     expect(filteredYear?.individualAccountBalances[0]?.category).toBe("401k");
+  });
+
+  it("keeps an account with no stored parent in the Retirement view, as moneyParent does", async () => {
+    const useProjectionDerived = await importHook();
+    const engineData = {
+      ...makeEngineData([makeAccumYear()]),
+      contributionSpecs: [
+        { category: "401k", name: "Unset", parentCategory: undefined },
+        { category: "brokerage", name: "Held", parentCategory: "Portfolio" },
+      ],
+      accountBreakdownByCategory: {
+        "401k": [{ name: "Unset", ownerPersonId: 1 }],
+        brokerage: [
+          { name: "Held", ownerPersonId: 1, parentCategory: "Portfolio" },
+        ],
+      },
+    };
+    const { result } = renderHook(() =>
+      useProjectionDerived(
+        makeForm(),
+        makeQueries({
+          engineQuery: {
+            data: engineData,
+            isLoading: false,
+            isFetching: false,
+          },
+        }),
+        makeProps({ parentCategoryFilter: "Retirement" }),
+      ),
+    );
+    expect(result.current.contribSpecs?.map((s) => s.name)).toEqual(["Unset"]);
+    expect(Object.keys(result.current.filteredBreakdown)).toEqual(["401k"]);
   });
 
   describe("the overflow column on a parent's view", () => {
@@ -603,7 +624,7 @@ describe("useProjectionDerived", () => {
     expect(result.current.personDepletionInfo).toEqual({ year: 2061, age: 66 });
   });
 
-  it("agesInYear gives each person their own age; derive from the people list", async () => {
+  it("planYearOf gives each person their own age, from the people list, and yearText writes it", async () => {
     const useProjectionDerived = await importHook();
     const { result } = renderHook(() =>
       useProjectionDerived(
@@ -617,18 +638,20 @@ describe("useProjectionDerived", () => {
         }),
       ),
     );
-    expect(result.current.agesInYear(2025)).toEqual([
-      { name: "Alice", age: 45 },
-      { name: "Bob", age: 35 },
+    expect(result.current.planYearOf(2025).ages).toEqual([
+      { person: "Alice", age: 45 },
+      { person: "Bob", age: 35 },
     ]);
+    expect(result.current.yearText(2025)).toBe("2025 (Alice 45, Bob 35)");
   });
 
-  it("agesInYear is empty when there are no people", async () => {
+  it("planYearOf has no ages when there are no people", async () => {
     const useProjectionDerived = await importHook();
     const { result } = renderHook(() =>
       useProjectionDerived(makeForm(), makeQueries(), makeProps()),
     );
-    expect(result.current.agesInYear(2025)).toEqual([]);
+    expect(result.current.planYearOf(2025).ages).toEqual([]);
+    expect(result.current.yearText(2025)).toBe("2025");
   });
 
   it("getFilteredYears returns all years unchanged when showAllYears is true", async () => {

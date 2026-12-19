@@ -129,6 +129,8 @@ describe("mergeGoalIntoNote", () => {
       const result = mergeGoalIntoNote("Rent — due on the 1st", "fixed", -50);
       expect(result).toEqual({
         ok: false,
+        // Not another target kept: no remedy in the budget app to name.
+        code: "unsupported",
         reason: expect.stringContaining("zero or positive"),
       });
     });

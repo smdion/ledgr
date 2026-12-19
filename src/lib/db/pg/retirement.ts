@@ -32,8 +32,6 @@ export const retirementSettings = pgTable(
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
-    retirementAge: integer("retirement_age").notNull(),
-    endAge: integer("end_age").notNull(),
     returnAfterRetirement: decimal("return_after_retirement", {
       precision: 8,
       scale: 6,
@@ -42,7 +40,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }).notNull(),
-    postRetirementInflation: decimal("post_retirement_inflation", {
+    spendingRaise: decimal("post_retirement_inflation", {
       precision: 8,
       scale: 6,
     }),
@@ -61,15 +59,6 @@ export const retirementSettings = pgTable(
     }).default("0.12"),
     /** Waterfall's Roth bracket overlay on/off. No DB default: null only before tag 0022 sets it. */
     rothBracketOverlay: boolean("roth_bracket_overlay"),
-    /** Monthly Social Security benefit estimate in today's dollars. */
-    socialSecurityMonthly: decimal("social_security_monthly", {
-      precision: 14,
-      scale: 2,
-    })
-      .notNull()
-      .default("2500"),
-    /** Age at which Social Security income begins. */
-    ssStartAge: integer("ss_start_age").notNull().default(67),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: boolean("enable_roth_conversions")
       .notNull()
@@ -236,7 +225,7 @@ export const retirementSettings = pgTable(
     householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household
-     *  setting, else a W-4). Resolved by resolveRetirementFilingStatus. */
+     *  setting). Resolved by resolveRetirementFilingStatus. */
     filingStatus: text("filing_status").$type<ReturnFilingStatus>(),
 
     // --- Retirement Profiles migration, step A (expand) ---------------------
@@ -327,31 +316,6 @@ export const retirementSalaryOverrides = pgTable(
     index("retirement_salary_overrides_salary_profile_id_idx").on(
       table.salaryProfileId,
     ),
-  ],
-);
-
-export const retirementBudgetOverrides = pgTable(
-  "retirement_budget_overrides",
-  {
-    id: serial("id").primaryKey(),
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
-    projectionYear: integer("projection_year").notNull(),
-    overrideMonthlyBudget: decimal("override_monthly_budget", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    notes: text("notes"),
-    createdBy: text("created_by"),
-    updatedBy: text("updated_by"),
-  },
-  (table) => [
-    uniqueIndex("retirement_budget_overrides_person_year_idx").on(
-      table.personId,
-      table.projectionYear,
-    ),
-    index("retirement_budget_overrides_person_id_idx").on(table.personId),
   ],
 );
 

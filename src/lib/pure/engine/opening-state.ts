@@ -12,12 +12,13 @@ import {
   isPreTaxType,
   isRetirementMoney,
   moneyParent,
+  overflowTargetCategory,
 } from "../../config/account-types";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
-  PROJECTED_RETIREMENT_BROKERAGE_LABEL,
 } from "../../config/display-labels";
+import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "../../config/display-labels/retirement-projection";
 import {
   SPLIT_TAX_TYPES,
   taxTypeOnSide,
@@ -76,7 +77,7 @@ function withProjectedParts(
   parts: IndividualAccountInput[],
   flows: OpeningFlows,
 ): IndividualAccountInput[] {
-  const overflowCategory = getAllCategories().find(isOverflowTarget)!;
+  const overflowCategory = overflowTargetCategory();
   if (
     !parts.some((ia) => isRetirementBrokerage(ia.category, ia.parentCategory))
   )
@@ -98,7 +99,7 @@ function withProjectedParts(
       projectedPart({
         category: overflowCategory,
         taxType: getAccountTypeConfig(overflowCategory).taxBucketKey,
-        parentCategory: PERF_CATEGORY_PORTFOLIO,
+        parentCategory: PERF_CATEGORY_ALL,
       }),
     );
   for (const slice of [...unclaimedSlices(flows), ...matchSlices(flows)])

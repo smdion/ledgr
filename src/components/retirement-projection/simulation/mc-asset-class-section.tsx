@@ -3,6 +3,7 @@ import type {
   SimulationInputs,
 } from "./mc-simulation-types";
 import { AssetClassTable } from "./mc-asset-classes";
+import { ClassFiguresAbout } from "./class-figures-about";
 import type { Dispatch, SetStateAction } from "react";
 
 export type AssetClassSectionProps = {
@@ -41,10 +42,7 @@ export function AssetClassSection({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <div className="text-label text-muted font-medium">
-          Asset Classes (Return / Volatility)
-          {hasOverrides && (
-            <span className="ml-1 text-amber-600">(your own values)</span>
-          )}
+          Asset Classes (Compounded Return / Volatility)
         </div>
         {onAssetClassOverridesChange && !editing && (
           <div className="flex gap-1.5">
@@ -94,6 +92,7 @@ export function AssetClassSection({
         setDraftReturns={setDraftReturns}
         setDraftVols={setDraftVols}
       />
+      <ClassFiguresAbout figures={inputs.classFigures} />
     </div>
   );
 }

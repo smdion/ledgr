@@ -32,14 +32,25 @@ const category = z.looseObject({
   goal_type: z.string().nullish(),
   goal_cadence: z.number().int().nullish(),
   goal_cadence_frequency: z.number().int().nullish(),
+  /** On a spending target: true asks for all of it each time, false refills up to it. */
+  goal_needs_whole_amount: z.boolean().nullish(),
   note: z.string().nullish(),
+  deleted: z.boolean(),
 });
+
+/** YNAB keeps a deleted category or group in its lists, marked: it reads
+ *  as gone, as Actual's lists leave it out. */
+const live = <T extends { deleted: boolean }>(items: T[]) =>
+  items.filter((item) => !item.deleted);
+
+const categories = z.array(category).transform(live);
 
 const categoryGroup = z.looseObject({
   id: z.string(),
   name: z.string(),
   hidden: z.boolean(),
-  categories: z.array(category),
+  deleted: z.boolean(),
+  categories,
 });
 
 const monthSummary = z.looseObject({
@@ -91,12 +102,10 @@ export const ynabSchemas = {
   }),
   accounts: data({ accounts: z.array(account) }),
   account: data({ account }),
-  categories: data({ category_groups: z.array(categoryGroup) }),
-  category: data({ category }),
-  months: data({ months: z.array(monthSummary) }),
-  month: data({
-    month: monthSummary.extend({ categories: z.array(category) }),
+  categories: data({
+    category_groups: z.array(categoryGroup).transform(live),
   }),
+  month: data({ month: monthSummary.extend({ categories }) }),
   transactions: data({ transactions: z.array(transaction) }),
   /** A duplicate import_id comes back without `transaction`. */
   created: data({

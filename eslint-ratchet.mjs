@@ -78,6 +78,11 @@ export function abbreviationIn(name) {
 const RETIRED_UI_WORD =
   /\bMC\b|\b(?:pin(?:s|ned|ning)?|overrid(?:e|es|den|ing)|customi[sz](?:e|ed|es|ing|ation|ations))\b/i;
 const RETIRED_UI_WORD_CASED = /\bMC\b/;
+/** The growth model's retired labels, in their own case: a glide path is never a "… markets"
+ *  preset, "Preset's", "Your table", a "Target mix" or an Aggressive, Moderate or Conservative
+ *  glide path or mix; growth rates are never "Return Rates". */
+const RETIRED_GROWTH_LABEL =
+  /\b(?:Typical|Cautious) markets\b|\bReturn Rates\b|\bYour table\b|\bPreset(?:'|’|&apos;)s\b|\bTarget mix\b|\b(?:Aggressive|Moderate|Conservative) (?:glide path|mix)\b/;
 /** Attributes that never reach the screen. */
 const HIDDEN_ATTRIBUTE =
   /^(?:className|key|id|href|src|htmlFor|name|type|role|value|data-.*|on[A-Z].*)$/;
@@ -91,6 +96,8 @@ function offCaseRetirementBudget(text) {
 
 /** The retired word in `text`, if any: "MC" in capitals only. */
 function retiredUiWord(text) {
+  const label = RETIRED_GROWTH_LABEL.exec(text);
+  if (label) return label[0];
   const match = RETIRED_UI_WORD.exec(text);
   if (!match) return undefined;
   if (match[0].toLowerCase() === "mc")
@@ -594,7 +601,7 @@ const customRules = {
         if (word)
           context.report({
             node,
-            message: `"${word}" on screen. Say "Simulation" for MC, and "active" for a profile, never pin, override or customize.`,
+            message: `"${word}" on screen. Say "Simulation" for MC, and "active" for a profile, never pin, override or customize. A glide path is named by its own name ("Balanced glide path"), never Aggressive, Moderate or Conservative; growth rates are "Growth rates".`,
           });
         const term = offCaseRetirementBudget(text);
         if (term)

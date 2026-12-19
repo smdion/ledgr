@@ -31,6 +31,12 @@ vi.mock("recharts", () => ({
 
 import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilities-cards";
 import { FinancialIndependenceCard } from "@/components/net-worth/financial-independence-card";
+import {
+  FI_SPENDING_BASIS,
+  FI_SPENDING_ISSUE_NOTES,
+  FI_SPENDING_NO_PROJECTION_NOTE,
+} from "@/lib/config/display-labels";
+import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 
 let projectedFi: {
   isLoading: boolean;
@@ -61,7 +67,12 @@ describe("AssetsLiabilitiesCards smoke", () => {
     displayHomeValue: 400000,
     otherAssets: 0,
     mortgageBalance: 250000,
-    otherLiabilities: { manual: 0, itemized: 0, creditCardMapped: 0 },
+    otherLiabilities: {
+      manual: 0,
+      itemized: 0,
+      creditCardMapped: 0,
+      creditCardMissing: 0,
+    },
     totalLiabilities: 250000,
     useMarketValue: true,
     hasHouse: true,
@@ -112,6 +123,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
           manual: 500,
           itemized: 12000,
           creditCardMapped: 800,
+          creditCardMissing: 0,
         }}
       />,
     );
@@ -120,16 +132,91 @@ describe("AssetsLiabilitiesCards smoke", () => {
       screen.getByText(/Credit cards \(from budget\)/),
     ).toBeInTheDocument();
   });
+
+  it("names mapped cards the budget app lacks, even when no card is left", () => {
+    render(
+      <AssetsLiabilitiesCards
+        {...baseProps}
+        cashMissingAccounts={1}
+        otherLiabilities={{
+          manual: 0,
+          itemized: 0,
+          creditCardMapped: 0,
+          creditCardMissing: 2,
+        }}
+      />,
+    );
+    expect(screen.getByText("2 mapped cards missing")).toBeInTheDocument();
+    expect(screen.getByText("1 mapped account missing")).toBeInTheDocument();
+  });
 });
 
 describe("FinancialIndependenceCard smoke", () => {
   const baseProps = {
     fiTarget: 1000000,
+    fiTargetYear: 2026,
     fiProgress: 0.5,
+    hasSnapshot: true,
     portfolioTotal: 480000,
     cash: 20000,
-    withdrawalRate: 0.04,
+    fiRate: 0.04,
+    fiSpending: {
+      mode: "todays_budget",
+      noProjection: false,
+      budgetIssues: [],
+    } satisfies FiSpendingBasis,
   };
+
+  it("names the spending the target covers, with no note when it is the one chosen", () => {
+    render(<FinancialIndependenceCard {...baseProps} />);
+    expect(
+      screen.getByText(FI_SPENDING_BASIS.todays_budget),
+    ).toBeInTheDocument();
+    render(
+      <FinancialIndependenceCard
+        {...baseProps}
+        fiSpending={{ ...baseProps.fiSpending, mode: "retirement_budget" }}
+      />,
+    );
+    expect(
+      screen.getByText(FI_SPENDING_BASIS.retirement_budget),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(FI_SPENDING_NO_PROJECTION_NOTE)).toBeNull();
+  });
+
+  it("says when the Retirement budget is chosen but the target covers Today's Budget", () => {
+    render(
+      <FinancialIndependenceCard
+        {...baseProps}
+        fiSpending={{ ...baseProps.fiSpending, noProjection: true }}
+      />,
+    );
+    expect(
+      screen.getByText(FI_SPENDING_BASIS.todays_budget),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(FI_SPENDING_NO_PROJECTION_NOTE),
+    ).toBeInTheDocument();
+  });
+
+  it("names each Retirement budget issue", () => {
+    render(
+      <FinancialIndependenceCard
+        {...baseProps}
+        fiSpending={{
+          mode: "retirement_budget",
+          noProjection: false,
+          budgetIssues: ["profile_gone", "amount_unreadable"],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(FI_SPENDING_ISSUE_NOTES.profile_gone),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(FI_SPENDING_ISSUE_NOTES.amount_unreadable),
+    ).toBeInTheDocument();
+  });
 
   it("asks for a retirement setup when there's no projection yet", () => {
     projectedFi = {
@@ -176,6 +263,19 @@ describe("FinancialIndependenceCard smoke", () => {
     };
     render(<FinancialIndependenceCard {...baseProps} fiProgress={1.1} />);
     expect(screen.getByText("Reached")).toBeInTheDocument();
+  });
+
+  it("names the FI rate and where to set it when it is the default", () => {
+    render(<FinancialIndependenceCard {...baseProps} fiRateIsDefault />);
+    expect(screen.getByText(/^FI rate/)).toBeInTheDocument();
+    expect(
+      screen.getByText("FI target (spending ÷ FI rate)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("FI target spending")).toBeInTheDocument();
+    expect(
+      screen.getByText(/set it on Profiles → Retirement/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Withdrawal Rate/)).toBeNull();
   });
 
   it("has no expense scenario picker (the FI target reads the active budget column)", () => {

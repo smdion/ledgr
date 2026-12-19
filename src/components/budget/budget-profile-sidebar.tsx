@@ -1,17 +1,22 @@
 "use client";
 
 /**
- * Presentational left-rail budget profile picker; the parent owns the query,
- * mutations and permissions. Rename is click-to-edit via `onRename`.
+ * Left-rail budget profile picker; the parent owns the list, mutations and edit permission,
+ * and each row's yearly total fills in from useBudgetProfileTotals. Rename is click-to-edit.
  */
 
 import { formatCurrency } from "@/lib/utils/format";
 import {
   budgetApiServiceLabel,
-  STALE_SYNC_LINK_NOTE,
+  budgetProfilesMarkedActiveNote,
+  staleSyncLinkNote,
+  type CanTake,
 } from "@/lib/config/display-labels";
-import { confirm, promptText } from "@/components/ui/confirm-dialog";
+import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
+import { useBudgetProfileTotals } from "@/lib/hooks/use-budget-profile-totals";
 import { planInUseMessage } from "@/lib/pure/household/plans";
 import { toast } from "@/lib/hooks/use-toast";
 import {
@@ -19,6 +24,7 @@ import {
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { Badge } from "@/components/ui/badge";
+import { promptNewBudgetProfile } from "./prompt-new-budget-profile";
 import type { BudgetProfileListEntry } from "./types";
 
 type Props = {
@@ -44,7 +50,7 @@ type Props = {
   onCreateProfile: (name: string) => void;
   onSetActiveProfile: (profileId: number) => void;
   onDeleteProfile: (profileId: number) => void;
-  onCloneProfile: (profileId: number, currentName: string) => void;
+  onDuplicateProfile: (profileId: number, currentName: string) => void;
 };
 
 export function BudgetProfileSidebar({
@@ -58,27 +64,25 @@ export function BudgetProfileSidebar({
   onCreateProfile,
   onSetActiveProfile,
   onDeleteProfile,
-  onCloneProfile,
+  onDuplicateProfile,
 }: Props) {
   const planNamesUsing = usePlanNamesUsing();
+  const canTake = canTakeStep(useUser());
+  const { data: totals } = useBudgetProfileTotals();
+  const annualTotals = new Map(totals?.map((t) => [t.id, t.annualTotal]));
 
   return (
     <div className="space-y-1.5">
+      <StoredDataNotes notes={markedActiveNotes(profiles, canTake)} />
       <ProfileSidebarHeader
         onCreate={
-          canEdit
-            ? async () => {
-                const name = await promptText(
-                  "New budget profile name:",
-                  "e.g. Aggressive Savings",
-                );
-                if (name) onCreateProfile(name);
-              }
-            : undefined
+          canEdit ? () => promptNewBudgetProfile(onCreateProfile) : undefined
         }
       />
       {profiles.map((p) => {
         const isViewing = p.id === displayProfileId;
+        const annualTotal = annualTotals.get(p.id);
+        const columnCount = p.columnLabels.length;
         return (
           <ProfileListRow
             key={p.id}
@@ -92,7 +96,9 @@ export function BudgetProfileSidebar({
                 ? () => onSetActiveProfile(p.id)
                 : undefined
             }
-            onClone={canEdit ? () => onCloneProfile(p.id, p.name) : undefined}
+            onDuplicate={
+              canEdit ? () => onDuplicateProfile(p.id, p.name) : undefined
+            }
             onDelete={
               canEdit && !p.isActive
                 ? async () => {
@@ -113,14 +119,16 @@ export function BudgetProfileSidebar({
             }
             metaTag={
               apiService && apiLink?.syncedProfile?.id === p.id
-                ? renderApiLinkBadge(apiLink, apiService, p)
+                ? renderApiLinkBadge(apiLink, apiService, p, canTake)
                 : undefined
             }
             meta={
               <>
-                <span>{formatCurrency(p.annualTotal)}/yr</span>
+                {annualTotal !== undefined && (
+                  <span>{formatCurrency(annualTotal)}/yr</span>
+                )}
                 <span>
-                  {p.columnCount} mode{p.columnCount !== 1 ? "s" : ""}
+                  {columnCount} mode{columnCount !== 1 ? "s" : ""}
                   {(p.columnMonths as number[] | null) ? " (weighted)" : ""}
                 </span>
               </>
@@ -132,12 +140,25 @@ export function BudgetProfileSidebar({
   );
 }
 
+/** The note naming every profile stored as active, while more than one is. */
+function markedActiveNotes(
+  profiles: BudgetProfileListEntry[],
+  canTake: CanTake,
+): string[] {
+  const read = profiles.find((p) => p.isActive);
+  const others = profiles.filter((p) => p.alsoMarkedActive);
+  if (!read || others.length === 0) return [];
+  const otherNames = others.map((p) => p.name);
+  return [budgetProfilesMarkedActiveNote(read.name, otherNames, canTake)];
+}
+
 /** A profile row's badge naming the budget API mode it syncs with. With a
  *  stale link it says the profile syncs only because the link's is deleted. */
 function renderApiLinkBadge(
   link: NonNullable<Props["apiLink"]>,
   apiService: string,
   p: BudgetProfileListEntry,
+  canTake: CanTake,
 ) {
   const column = link.linkedColumnIndex;
   const mode = p.columnLabels[column] ?? `Mode ${column}`;
@@ -150,7 +171,7 @@ function renderApiLinkBadge(
       className="shrink-0"
       title={
         stale
-          ? STALE_SYNC_LINK_NOTE
+          ? staleSyncLinkNote(canTake)
           : `This profile's "${mode}" mode two-way syncs with ${budgetApiServiceLabel(apiService)}`
       }
     >

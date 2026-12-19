@@ -115,7 +115,7 @@ describe("sync mappings — basic operations", () => {
         service: "ynab",
         mappings: [],
       });
-      expect(result).toEqual({ ok: true });
+      expect(result).toEqual({ ok: true, notes: [] });
     });
 
     it("refuses a mapping that names no Ledgr account by id (a name alone)", async () => {
@@ -227,7 +227,7 @@ describe("sync mappings — basic operations", () => {
             },
           ],
         }),
-      ).resolves.toEqual({ ok: true });
+      ).resolves.toEqual({ ok: true, notes: [] });
     });
 
     it("persists mappings to the connection row", async () => {
@@ -256,7 +256,7 @@ describe("sync mappings — basic operations", () => {
         service: "ynab",
         mappings,
       });
-      expect(result).toEqual({ ok: true });
+      expect(result).toEqual({ ok: true, notes: [] });
 
       // Verify DB
       const rows = db.select().from(schema.apiConnections).all();
@@ -283,6 +283,151 @@ describe("sync mappings — basic operations", () => {
       const ynab = rows.find((r) => r.service === "ynab");
       expect(ynab?.accountMappings).toHaveLength(1);
       expect(ynab?.accountMappings![0]!.localName).toBe("Only One");
+    });
+
+    describe("a stored mapping this version can't read (a newer version's backup)", () => {
+      // The browser sends the whole list back on every edit. Refusal happens
+      // only at entry: an entry sent back as stored is kept and named; only
+      // an entry being changed is refused.
+      const car = {
+        localId: "asset:40",
+        localName: "Car",
+        remoteAccountId: "r-car",
+        syncDirection: "pull" as const,
+        assetId: 40,
+      };
+      const boat = {
+        localId: "asset:41",
+        localName: "Boat",
+        remoteAccountId: "r-boat",
+        syncDirection: "mirror",
+        assetId: 41,
+      };
+      const equity = {
+        localId: "mortgage:7:equity",
+        localName: "Home equity",
+        remoteAccountId: "r-equity",
+        syncDirection: "pull",
+        loanId: 7,
+        loanMapType: "equity",
+      };
+      const stored = [car, boat, equity];
+      const storedRow = () =>
+        db
+          .select()
+          .from(schema.apiConnections)
+          .all()
+          .find((r) => r.service === "ynab")?.accountMappings;
+      const send = (mappings: unknown[]) =>
+        caller.sync.updateAccountMappings({
+          service: "ynab",
+          mappings: mappings as never,
+        });
+
+      beforeEach(() => {
+        db.update(schema.apiConnections)
+          .set({ accountMappings: stored as never })
+          .where(eq(schema.apiConnections.service, "ynab"))
+          .run();
+        mockGetApiConnection.mockResolvedValue({ accountMappings: stored });
+      });
+
+      it("an edit to another mapping keeps each one as stored and names it", async () => {
+        // Sent back with its keys in another order, as the browser may.
+        const { localName, ...rest } = boat;
+        const result = await send([
+          { ...car, syncDirection: "both" },
+          { ...rest, localName },
+          equity,
+        ]);
+        expect(storedRow()).toEqual([
+          { ...car, syncDirection: "both" },
+          boat,
+          equity,
+        ]);
+        expect(result.notes).toEqual([
+          "Boat is kept as stored: this version of Ledgr can't read its sync setting",
+          "Home equity is kept as stored: this version of Ledgr can't read its sync setting",
+        ]);
+      });
+
+      it("refuses a change to one, and leaves the stored list as it was", async () => {
+        await expect(
+          send([car, { ...boat, remoteAccountId: "r-other" }, equity]),
+        ).rejects.toThrow(
+          "Boat has a sync setting this version of Ledgr can't read — update Ledgr to change it",
+        );
+        expect(storedRow()).toEqual(stored);
+      });
+
+      it("refuses a broken entry with its issue, never as a newer version's", async () => {
+        const nameless = { localId: car.localId, remoteAccountId: "r-car" };
+        await expect(send([nameless, boat, equity])).rejects.toThrow(
+          /expected string, received undefined/,
+        );
+        expect(storedRow()).toEqual(stored);
+      });
+
+      it("removing one is the user's edit: the rest are saved", async () => {
+        const result = await send([car, equity]);
+        expect(storedRow()).toEqual([car, equity]);
+        expect(result.notes).toHaveLength(1);
+      });
+    });
+
+    describe("a key a newer version added to a mapping this version reads", () => {
+      const car = {
+        localId: "asset:40",
+        localName: "Car",
+        remoteAccountId: "r-car",
+        syncDirection: "pull" as const,
+        assetId: 40,
+      };
+      const truck = {
+        localId: "asset:42",
+        localName: "Truck",
+        remoteAccountId: "r-truck",
+        syncDirection: "pull" as const,
+        assetId: 42,
+        roundTo: { cents: 100 },
+      };
+      const storedRow = () =>
+        db
+          .select()
+          .from(schema.apiConnections)
+          .all()
+          .find((r) => r.service === "ynab")?.accountMappings;
+      const send = (mappings: unknown[]) =>
+        caller.sync.updateAccountMappings({ service: "ynab", mappings });
+
+      beforeEach(() => {
+        db.update(schema.apiConnections)
+          .set({ accountMappings: [car, truck] as never })
+          .where(eq(schema.apiConnections.service, "ynab"))
+          .run();
+        mockGetApiConnection.mockResolvedValue({
+          accountMappings: [car, truck],
+        });
+      });
+
+      it("an edit to another mapping keeps it, and names nothing", async () => {
+        const result = await send([{ ...car, syncDirection: "both" }, truck]);
+        expect(storedRow()).toEqual([{ ...car, syncDirection: "both" }, truck]);
+        expect(result.notes).toEqual([]);
+      });
+
+      it("an edit to its own mapping keeps it", async () => {
+        await send([car, { ...truck, syncDirection: "both" }]);
+        expect(storedRow()).toEqual([car, { ...truck, syncDirection: "both" }]);
+      });
+
+      it("a broken entry is still refused with its issue", async () => {
+        const { localName: _, ...nameless } = truck;
+        await expect(send([car, nameless])).rejects.toThrow(
+          /expected string, received undefined/,
+        );
+        expect(storedRow()).toEqual([car, truck]);
+      });
     });
   });
 });
@@ -347,26 +492,210 @@ describe("sync mappings — createAssetAndMap", () => {
     expect(mapping!.assetId).toBe(vehicle!.id);
   });
 
+  /** This year's asset rows with one name. */
+  const assetsNamed = (name: string) =>
+    db
+      .select()
+      .from(schema.otherAssetItems)
+      .all()
+      .filter((a) => a.name === name && a.year === new Date().getFullYear());
+
+  /** The stored mappings on one remote account. */
+  const mappedTo = (remoteAccountId: string) =>
+    db
+      .select()
+      .from(schema.apiConnections)
+      .all()
+      .find((r) => r.service === "ynab")
+      ?.accountMappings?.filter((m) => m.remoteAccountId === remoteAccountId);
+
   it("upserts asset if name+year already exists", async () => {
+    db.insert(schema.otherAssetItems)
+      .values({
+        name: "Unmapped Shed",
+        year: new Date().getFullYear(),
+        value: "20000",
+      })
+      .run();
     const result = await caller.sync.createAssetAndMap({
       service: "ynab",
-      assetName: "New Vehicle",
+      assetName: "Unmapped Shed",
       balance: 23000, // Updated balance
-      remoteAccountId: "ynab-track-2",
-      syncDirection: "both",
+      remoteAccountId: "ynab-track-shed",
+      syncDirection: "pull",
     });
     expect(result).toEqual({ ok: true });
 
     // Should have same name/year but updated value
-    const assets = db
+    const assets = assetsNamed("Unmapped Shed");
+    expect(assets).toHaveLength(1);
+    expect(assets[0]!.value).toBe("23000");
+  });
+
+  it("an existing name pulled from a second account is refused: the upsert hits the same asset", async () => {
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "ynab",
+        assetName: "New Vehicle",
+        balance: 23000,
+        remoteAccountId: "ynab-track-2",
+        syncDirection: "both",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "New Vehicle is pulled from more than one budget account — keep one pull mapping for it",
+    });
+    expect(assetsNamed("New Vehicle").map((a) => a.value)).toEqual(["25000"]);
+    expect(mappedTo("ynab-track-2")).toEqual([]);
+  });
+
+  it("a second click on one account refuses the second pull, keeping one mapping and the first balance", async () => {
+    const click = (balance: number) =>
+      caller.sync.createAssetAndMap({
+        service: "ynab",
+        assetName: "Clicked Twice",
+        balance,
+        remoteAccountId: "ynab-track-twice",
+        syncDirection: "pull",
+      });
+    await click(5000);
+    await expect(click(5100)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into Clicked Twice twice — keep one pull mapping for it",
+    });
+    expect(mappedTo("ynab-track-twice")).toHaveLength(1);
+    const asset = db
       .select()
       .from(schema.otherAssetItems)
       .all()
-      .filter(
-        (a) => a.name === "New Vehicle" && a.year === new Date().getFullYear(),
-      );
-    expect(assets).toHaveLength(1);
-    expect(assets[0]!.value).toBe("23000");
+      .find((a) => a.name === "Clicked Twice");
+    expect(asset?.value).toBe("5000");
+  });
+
+  it("an account already pulled into one asset refuses a new asset, and creates none", async () => {
+    const create = (assetName: string) =>
+      caller.sync.createAssetAndMap({
+        service: "ynab",
+        assetName,
+        balance: 700,
+        remoteAccountId: "ynab-track-two-places",
+        syncDirection: "pull",
+      });
+    await create("First Trailer");
+    await expect(create("Second Trailer")).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into First Trailer and Second Trailer — keep one pull mapping for it",
+    });
+    expect(mappedTo("ynab-track-two-places")).toHaveLength(1);
+    const names = db
+      .select()
+      .from(schema.otherAssetItems)
+      .all()
+      .map((a) => a.name);
+    expect(names).not.toContain("Second Trailer");
+  });
+
+  it("refuses with no connection to map in, and creates no asset", async () => {
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Unmapped Boat",
+        balance: 1000,
+        remoteAccountId: "actual-track-1",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message:
+        "No Actual Budget connection is set up. Save its credentials in Settings → Integrations first.",
+    });
+    const assets = db.select().from(schema.otherAssetItems).all();
+    expect(assets.map((a) => a.name)).not.toContain("Unmapped Boat");
+  });
+
+  it("a refusal caused only by the saved mappings says the saved mappings are the cause", async () => {
+    db.insert(schema.apiConnections)
+      .values({
+        service: "actual",
+        config: { serverUrl: "http://actual.test" },
+        accountMappings: [
+          {
+            localId: "asset:9001",
+            localName: "Old Camper",
+            remoteAccountId: "actual-shared",
+            syncDirection: "pull",
+            assetId: 9001,
+          },
+          {
+            localId: "asset:9002",
+            localName: "Old Trailer",
+            remoteAccountId: "actual-shared",
+            syncDirection: "pull",
+            assetId: 9002,
+          },
+          {
+            localId: "asset:9003",
+            localName: "Old Boat",
+            remoteAccountId: "actual-boat",
+            syncDirection: "pull",
+            assetId: 9003,
+          },
+        ],
+      })
+      .run();
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Fresh Kayak",
+        balance: 300,
+        remoteAccountId: "actual-kayak",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "Your saved mappings already break a save rule, so no asset is created: One budget account is pulled into Old Camper and Old Trailer — keep one pull mapping for it. Fix them under Tracking Account Mappings first.",
+    });
+    // An issue the new mapping adds keeps the save's own wording.
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Fresh Canoe",
+        balance: 400,
+        remoteAccountId: "actual-boat",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into Old Camper and Old Trailer — keep one pull mapping for it; One budget account is pulled into Old Boat and Fresh Canoe — keep one pull mapping for it",
+    });
+    // Joining the account the saved mappings already pull twice is the new
+    // mapping's issue too.
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Fresh Raft",
+        balance: 500,
+        remoteAccountId: "actual-shared",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into Old Camper, Old Trailer and Fresh Raft — keep one pull mapping for it",
+    });
+    const names = db
+      .select()
+      .from(schema.otherAssetItems)
+      .all()
+      .map((a) => a.name);
+    expect(names).not.toContain("Fresh Kayak");
+    expect(names).not.toContain("Fresh Canoe");
+    expect(names).not.toContain("Fresh Raft");
   });
 });
 

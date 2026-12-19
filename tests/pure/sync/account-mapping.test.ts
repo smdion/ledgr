@@ -254,6 +254,12 @@ describe("debt mappings", () => {
         m("creditCard", "r9"),
         m("creditCard", "r10"),
       ]),
-    ).toEqual(["debt:5"]);
+    ).toEqual([{ target: "debt:5", entries: [0, 1] }]);
+  });
+
+  it("a Ledgr row pulled twice from one budget account is that account's duplicate, not this one", () => {
+    expect(
+      localTargetsPulledTwice([m("asset:4", "r11"), m("asset:4", "r11")]),
+    ).toEqual([]);
   });
 });

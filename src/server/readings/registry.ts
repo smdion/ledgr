@@ -1,0 +1,35 @@
+/**
+ * Every reading the chat reads through the registry, one file per entry in entries/. The chat's
+ * tools (tools/reading-tools.ts), check:readings and docs/FIGURES.md are built from this list.
+ * The UI never imports it (check:layers, "ui-never-imports-server").
+ */
+import type { ReadingEntry } from "./define";
+import { assetMix } from "./entries/asset-mix";
+import { budget } from "./entries/budget";
+import { coastFire } from "./entries/coast-fire";
+import { emergencyFund } from "./entries/emergency-fund";
+import { merchantSpending } from "./entries/merchant-spending";
+import { nestEgg } from "./entries/nest-egg";
+import { netWorthHistory } from "./entries/net-worth";
+import { paycheck } from "./entries/paycheck";
+import { planSettings } from "./entries/plan-settings";
+import { planVerdict } from "./entries/plan-verdict";
+import { savingsRate } from "./entries/savings-rate";
+import { withdrawal } from "./entries/withdrawal";
+import { year } from "./entries/year";
+
+export const READINGS: readonly ReadingEntry[] = [
+  planVerdict,
+  coastFire,
+  nestEgg,
+  planSettings,
+  withdrawal,
+  year,
+  savingsRate,
+  paycheck,
+  emergencyFund,
+  netWorthHistory,
+  budget,
+  merchantSpending,
+  assetMix,
+];

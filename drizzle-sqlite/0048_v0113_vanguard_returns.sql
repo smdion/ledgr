@@ -1,0 +1,4 @@
+-- v0.11.3 Vanguard returns (the Vanguard returns tag). No schema change: the entry keeps both
+-- journals in step. The converter in src/lib/db/migrate/v0113-vanguard-returns.ts runs after this
+-- SQL and on restore of an older backup. Each asset class that still holds a return and volatility
+-- Ledgr wrote takes Vanguard's 30-year forecast. A figure someone typed stays, with no source.

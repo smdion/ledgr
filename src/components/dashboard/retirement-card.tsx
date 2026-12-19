@@ -2,9 +2,7 @@
 
 import { useHighIncomeHousehold } from "@/lib/hooks/use-high-income-household";
 import { memo } from "react";
-import Link from "next/link";
-import { settingsHref } from "@/lib/config/settings-sections";
-import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
+import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 
 import { trpc } from "@/lib/trpc";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
@@ -42,39 +40,26 @@ function RetirementCardImpl() {
   // The match switch shared with every savings rate and contribution total.
   const household = useHighIncomeHousehold();
   const { excludeMatch } = useSavingsRateOptions(household.highIncome === true);
-  const { data: coastFireData } = trpc.projection.computeCoastFire.useQuery(
+  const { data: coastFire } = trpc.projection.readings.getCoastFire.useQuery(
     engineInput,
-    { staleTime: 60_000, enabled: ready },
+    { staleTime: 0, enabled: ready },
   );
-  // Peek-only reads of the projection cache: never start a simulation run (slow,
-  // rate-limited); show the last run if inputs still match. Null = nothing cached.
-  const { data: simulationSummary } =
-    trpc.projection.getSimulationSummary.useQuery(
-      engineInput,
-      // Always re-read: a run made on the Retirement page should show here
-      // as soon as the dashboard is opened again.
-      { staleTime: 0, enabled: ready },
-    );
-  const { data: coastFireSimulationSummary } =
-    trpc.projection.computeCoastFireSimulation.useQuery(
-      { ...engineInput, peekOnly: true },
-      { staleTime: 0, enabled: ready },
-    );
-  const queries = [projection, gate, ...household.queries];
+  // Peek-only reads of the Simulation's cache, never a run; always re-read, so a run made on the
+  // Retirement page shows here. The plan verdict words Duration and Simulated success.
+  const peekOptions = { staleTime: 0, enabled: ready };
+  const nestEgg = trpc.projection.readings.getNestEgg.useQuery(
+    engineInput,
+    peekOptions,
+  );
+  const { data: planVerdict } =
+    trpc.projection.readings.getPlanVerdict.useQuery(engineInput, peekOptions);
+  const queries = [projection, gate, nestEgg, ...household.queries];
   if (queryPending(queries) || household.highIncome === undefined)
     return <CardQueryBoundary title="Retirement" query={queries} />;
   if (data && "notConfigured" in data)
     return (
       <Card title="Retirement" href="/retirement">
-        <p className="text-faint text-sm">
-          {NO_RETURN_RATE_MESSAGE}
-          <Link
-            href={settingsHref("taxdata", "returns")}
-            className="ml-1 underline"
-          >
-            Set return rates
-          </Link>
-        </p>
+        <NotConfiguredNotice reason={data.notConfigured} />
       </Card>
     );
   if (!data?.result)
@@ -94,11 +79,9 @@ function RetirementCardImpl() {
     endAge,
     currentAge,
     yearOf,
-    ageLabel,
     portfolioTotal,
     annualContributions,
     employerContributions,
-    outcome,
     yearsToRet,
     sustainableWithdrawal,
     nestEggAge,
@@ -106,7 +89,7 @@ function RetirementCardImpl() {
     totalWithMatch,
     retirementBudget,
     taxAdvSpace,
-  } = retirementCardFigures(data, simulationSummary);
+  } = retirementCardFigures(data, nestEgg.data);
 
   return (
     <Card title="Retirement" href="/retirement">
@@ -138,18 +121,15 @@ function RetirementCardImpl() {
             <TaxRoomRow taxAdvSpace={taxAdvSpace} />
             <div className="border-subtle my-1 border-t" />
             <RetirementBudgetRow retirementBudget={retirementBudget} />
-            {sustainableWithdrawal > 0 &&
+            {!!sustainableWithdrawal &&
               renderWithdrawalRow(settings, sustainableWithdrawal)}
-            {coastFireData?.result &&
-              renderCoastFireRow(
-                coastFireSimulationSummary,
-                ageLabel,
-                coastFireData,
-              )}
-            <SimulatedSuccessRow simulationSummary={simulationSummary} />
-            {renderLastRunRow(simulationSummary, coastFireSimulationSummary)}
-            <DurationRow endAge={endAge} outcome={outcome} />
-            <EngineWarnings warnings={coastFireData?.notes ?? []} />
+            {coastFire &&
+              coastFire.leads !== "none" &&
+              renderCoastFireRow(coastFire)}
+            <SimulatedSuccessRow reading={planVerdict} />
+            {renderLastRunRow(nestEgg.data, coastFire)}
+            <DurationRow endAge={endAge} reading={planVerdict} />
+            <EngineWarnings warnings={coastFire?.notes ?? []} />
           </div>
         </div>
         <div className="md:border-subtle md:border-l md:pl-8">

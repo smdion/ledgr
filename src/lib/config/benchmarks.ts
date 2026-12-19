@@ -123,19 +123,6 @@ export function resolveBenchmark(
   };
 }
 
-/** Vanguard Target Retirement's published glide path: stock share by years until retirement
- *  (negative = after), linear between points. Shown beside the household's own glide path,
- *  shifted to its retirement age. */
-export const VANGUARD_TDF_STOCK_SHARE: readonly {
-  yearsToRetirement: number;
-  stockShare: number;
-}[] = [
-  { yearsToRetirement: 45, stockShare: 0.9 },
-  { yearsToRetirement: 25, stockShare: 0.9 },
-  { yearsToRetirement: 0, stockShare: 0.5 },
-  { yearsToRetirement: -7, stockShare: 0.3 },
-];
-
 /** A plain index fund per composition bucket: prices the matched-mix line and is the
  *  "same class, index fund" a cheaper-fund suggestion points to. `other` has no proxy
  *  and is shown as left out. */

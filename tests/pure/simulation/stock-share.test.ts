@@ -58,7 +58,7 @@ describe("stock share by age", () => {
     // 63 is 30% of the way from 60 (80%) to 70 (40%): 80 − 12 = 68.
     expect(
       computeCurrentStockAllocationPercent(
-        { defaultPreset: { glidePath: glide }, classBucketRows: bucketRows },
+        { mix: glide, classBucketRows: bucketRows },
         63.9,
       ),
     ).toBeCloseTo(68, 10);
@@ -70,22 +70,19 @@ describe("stock share by age", () => {
     ]);
     expect(
       computeCurrentStockAllocationPercent(
-        {
-          defaultPreset: { glidePath: withUnmapped },
-          classBucketRows: bucketRows,
-        },
+        { mix: withUnmapped, classBucketRows: bucketRows },
         60,
       ),
     ).toBe(66.7);
     expect(
       computeCurrentStockAllocationPercent(
-        { defaultPreset: { glidePath: [] }, classBucketRows: bucketRows },
+        { mix: [], classBucketRows: bucketRows },
         60,
       ),
     ).toBeNull();
     expect(
       computeCurrentStockAllocationPercent(
-        { defaultPreset: { glidePath: glide }, classBucketRows: [] },
+        { mix: glide, classBucketRows: [] },
         60,
       ),
     ).toBeNull();

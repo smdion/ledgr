@@ -1,16 +1,21 @@
 "use client";
 
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { STABILITY_FLOOR } from "@/lib/config/strategy-guide-text";
+import {
+  STABILITY_FLOOR_POINTS,
+  STABILITY_VIEW_SUBTITLE,
+} from "@/lib/config/display-labels/simulation-results";
+import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import {
   stabilityReading,
-  strategyBaselines,
   yearRatio,
 } from "@/lib/pure/simulation/stability-reading";
 import { useEffect, useRef } from "react";
 
-/** Yearly Income Stability bar chart: withdrawal as % of baseline per year
- *  ("strategy" view vs the year's guardrail target, "budget" view vs the
- *  retirement budget), with MC fan bands + median overlay when available. */
+/** Yearly Stability bar chart, per year: the "strategy" view's portfolio withdrawal as % of
+ *  the strategy's own target, the "budget" view's delivered spending as % of the Retirement
+ *  budget; with MC fan bands + median overlay when available. */
 import {
   formatCurrency,
   formatPercent,
@@ -54,10 +59,10 @@ export function SpendingStabilityChart({
     deflate,
     showStabilityBars,
     setShowStabilityBars,
-    agesInYear,
+    yearText,
   } = state;
   // Smart default: bars hidden for strategies that don't react to volatility,
-  // applied ONCE via the shared showStabilityBars toggle (the BASELINE pill)
+  // applied ONCE via the shared showStabilityBars toggle (fixed-return bars)
   // and never after the user's first interaction, so it can't fight them.
   const reactsToVolatility = runningStrategyConfig(
     engineSettings?.withdrawalStrategy ?? "",
@@ -80,7 +85,7 @@ export function SpendingStabilityChart({
     return (
       <div className="bg-surface-sunken rounded-lg p-3">
         <h5 className="text-muted mb-2 text-xs font-medium uppercase">
-          Yearly Income Stability
+          Yearly Stability
         </h5>
         <div className="text-muted flex h-[320px] items-center justify-center text-sm">
           No decumulation years to display — retirement hasn&apos;t started yet
@@ -90,20 +95,12 @@ export function SpendingStabilityChart({
     );
   }
 
-  const inflationRate = parseFloat(engineSettings.annualInflation);
-
   const isStrategy = view === "strategy";
   const baselineLabel = isStrategy ? "Strategy" : "Budget";
 
-  // A raise strategy's baseline is its raise-adjusted need, never capped at the balance.
-  // Any other strategy's is the first drawing year's draw, grown by the plan's inflation.
   const strategyCfg = runningStrategyConfig(engineSettings.withdrawalStrategy);
-  const usesPostRetirementRaise = strategyCfg.usesPostRetirementRaise;
-  const strategyBaseline = strategyBaselines(
-    readings,
-    usesPostRetirementRaise,
-    (from, to) => Math.pow(1 + inflationRate, to - from),
-  );
+  // Every strategy's baseline is its own target for the year, never capped at the balance.
+  const strategyBaseline = readings.map((r) => r.target);
 
   const hasSimulationData = !!simulationStabilityBands;
   const simulationBandMap = isStrategy
@@ -111,7 +108,7 @@ export function SpendingStabilityChart({
     : simulationStabilityBands?.budgetRatio;
   const showSimulation =
     hasSimulationData && !!simulationBandMap && fanBandRange !== "off";
-  // Bars read the shared showStabilityBars toggle directly, so the BASELINE
+  // Bars read the shared showStabilityBars toggle directly, so the fixed-return
   // pill is the one real control (see use-projection-form-state.ts).
   const showBars = showStabilityBars;
 
@@ -132,8 +129,7 @@ export function SpendingStabilityChart({
       // Budget view: spending vs budget; strategy view: withdrawal vs its baseline, each
       // read as the Simulation reads it (yearRatio). Only display dollars need `deflate`.
       const measured = isStrategy ? entry.draw : entry.spending;
-      const unmet = isStrategy && yearRow.unmetNeedMaterial === true;
-      const ratio = yearRatio(measured, baseline, unmet);
+      const ratio = yearRatio(measured, baseline, isStrategy && entry.unfunded);
 
       const band = simulationBandMap?.get(yearRow.age);
 
@@ -149,9 +145,7 @@ export function SpendingStabilityChart({
 
       if (band) {
         datum.mc_p50 = pct(band.p50);
-        // % of sims that breached the 75% floor THIS year, visible even when
-        // percentiles stay flat at 100%; answers the KPI warning's "see which
-        // years".
+        // % of sims under the floor THIS year, even where the percentiles stay flat at 100%.
         datum.mc_breach = pct(band.breachRate ?? 0);
 
         // Always include all band keys (0 for unused) so Recharts
@@ -203,15 +197,11 @@ export function SpendingStabilityChart({
           <span className="text-micro mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-600 normal-case">
             %
           </span>
-          Yearly Income Stability · vs {baselineLabel}
+          Yearly Stability · vs {baselineLabel}
           <span className="text-micro text-faint ml-2 font-normal normal-case">
-            Withdrawal as % of{" "}
             {isStrategy
-              ? usesPostRetirementRaise
-                ? "the strategy's own year-by-year target"
-                : "the first drawing year's amount"
-              : "Retirement budget"}{" "}
-            (inflation-adjusted)
+              ? STABILITY_VIEW_SUBTITLE.strategy
+              : STABILITY_VIEW_SUBTITLE.budget}
           </span>
         </h5>
       </div>
@@ -219,8 +209,8 @@ export function SpendingStabilityChart({
           between the two views reads as a bug at a glance. */}
       <div className="text-micro text-faint mb-2">
         {isStrategy
-          ? "Strategy bars stay near 100% by design — they compare spending to the strategy's own year-by-year target. They only dip when something (an RMD, a shortfall) forces spending away from that target."
-          : "Budget bars can drift — they compare spending to your fixed, inflation-only starting budget, which doesn't know about guardrail raises or cuts. Drift here is a real signal, not an error."}
+          ? "Strategy bars stay near 100% by design — they compare the withdrawal to the strategy's own target for that year. They dip only when the money falls short, so this view tracks Portfolio Survival."
+          : `Budget bars can drift — they compare the spending each year delivered to your Retirement budget, which grows by your ${RAISE_WORDS.spending}, else inflation, and doesn't know about guardrail raises or cuts. Drift here is a real signal, not an error.`}
         {reactsToVolatility && !showBars && (
           <>
             {" "}
@@ -235,10 +225,10 @@ export function SpendingStabilityChart({
           <>
             {" "}
             The orange <strong>Breached floor</strong> line is the % of
-            simulated futures whose spending fell below the 75% Floor THAT year
-            — it can spike even in years where the Confidence Band above looks
-            flat, since a deviation affecting only a small slice of simulations
-            doesn&apos;t move the middle percentiles.
+            simulated futures whose spending fell below the {STABILITY_FLOOR}{" "}
+            Floor THAT year — it can spike even in years where the Confidence
+            Band above looks flat, since a deviation affecting only a small
+            slice of simulations doesn&apos;t move the middle percentiles.
           </>
         )}
       </div>
@@ -290,21 +280,13 @@ export function SpendingStabilityChart({
               return (
                 <div className="bg-surface-primary rounded-lg border p-2 text-xs shadow-lg">
                   <div className="mb-1 font-medium">
-                    {d.year}
-                    {agesInYear(Number(d.year)).map((p) => (
-                      <span
-                        key={p.name}
-                        className="text-muted ml-2 font-normal"
-                      >
-                        {p.name}: {p.age}
-                      </span>
-                    ))}
+                    {yearText(Number(d.year))}
                   </div>
                   <div className="flex justify-between gap-4">
                     <span className="text-muted">vs {baselineLabel}:</span>
                     <span
                       className={
-                        ratio >= 75
+                        ratio >= STABILITY_FLOOR_POINTS
                           ? "font-medium text-blue-400"
                           : "font-medium text-red-500"
                       }
@@ -357,21 +339,19 @@ export function SpendingStabilityChart({
             wrapperStyle={{ fontSize: CHART_FONT.legend, paddingTop: 8 }}
           />
 
-          {/* 75% stability threshold */}
           <ReferenceLine
             yAxisId="left"
-            y={75}
+            y={STABILITY_FLOOR_POINTS}
             stroke={CHART_COLORS.stabilityFloorLine}
             strokeDasharray="6 3"
             strokeWidth={1.5}
             label={{
-              value: "75% Floor",
+              value: `${STABILITY_FLOOR} Floor`,
               position: "right",
               fill: CHART_COLORS.stabilityFloorLine,
               fontSize: CHART_FONT.tiny,
             }}
           />
-          {/* 100% baseline reference */}
           <ReferenceLine
             yAxisId="left"
             y={100}

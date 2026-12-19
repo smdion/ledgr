@@ -23,7 +23,10 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -41,6 +44,13 @@ import { retirementRouter } from "@/server/routers/retirement";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
 import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { createRequestScope } from "@/server/data/request-scope";
+import type { Db } from "@/lib/db";
+
+const requestCtx = (db: Db) => ({
+  db,
+  scope: createRequestScope(db, new Date(), undefined),
+});
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -90,6 +100,8 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
       personId: ids.personId,
       retirementAge: 65,
       endAge: 90,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
       salaryAnnualIncrease: "0.02",
     })
     .run();
@@ -97,13 +109,9 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
     .values({
       profileId,
       personId: ids.personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       filingStatus: "MFJ",
     })
     .run();
@@ -427,7 +435,9 @@ describe("a job's net pay with an account of a type this version doesn't know", 
         jobId,
         performanceAccountId: seedUnknownAccount(ctx.db, personId),
       });
-      const pay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
+      const pay = requireJobNetPay(
+        await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
+      );
       expect(pay.unstorableNotes).toEqual([REFUSAL]);
       await expect(
         ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules }),
@@ -517,7 +527,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    const input = await prepareEngineInput(ctx.rawDb, payload!, {
+    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {
       decumulationDefaults: { withdrawalTaxPreference: {} },
     });
     expect(input.decumulationDefaults.withdrawalOrder).toEqual([
@@ -679,7 +689,7 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    const input = await prepareEngineInput(ctx.rawDb, payload!, {
+    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {
       decumulationDefaults: { withdrawalTaxPreference: {} },
     });
     expect(input.accumulationOverrides).toEqual([

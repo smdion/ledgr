@@ -28,11 +28,13 @@ import {
   createTestCallerFor,
   adminSession,
   seedStandardDataset,
+  seedFirstProfileWithRaise,
   seedPerson,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { sweepClaimingAges } from "@/lib/pure/retirement/social-security";
@@ -61,18 +63,14 @@ function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      postRetirementInflation: "0.025",
+      spendingRaise: "0.025",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -80,6 +78,13 @@ function seedFullProjectionData(
       filingStatus: "Single",
     })
     .run();
+  // No raise rate stored: the person's per-person row carries only their own values.
+  seedFirstProfileWithRaise(db, null, {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
 
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })
@@ -126,18 +131,14 @@ async function seedMfjPiaHousehold(
   db.insert(schema.retirementSettings)
     .values({
       personId: workerId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      postRetirementInflation: "0.025",
+      spendingRaise: "0.025",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "0",
-      ssStartAge: 62,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -148,18 +149,14 @@ async function seedMfjPiaHousehold(
   db.insert(schema.retirementSettings)
     .values({
       personId: spouseId,
-      retirementAge: 62,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      postRetirementInflation: "0.025",
+      spendingRaise: "0.025",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "500", // $6000/yr flat, low -> spousal will dominate
-      ssStartAge: 62,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -191,7 +188,7 @@ async function seedMfjPiaHousehold(
         personId: spouseId,
         retirementAge: 62,
         endAge: 90,
-        socialSecurityMonthly: "500",
+        socialSecurityMonthly: "500", // $6000/yr flat, low -> spousal will dominate
         ssStartAge: 62, // claims early, fixed (not swept)
       },
     ])
@@ -228,7 +225,7 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const { workerId } = await seedMfjPiaHousehold(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(
         await caller.projection.computeSocialSecurityClaimingSweep({
           personId: workerId,
@@ -270,7 +267,7 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          settings,
+          { ...settings, fiRate: payload.fiRate },
           decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),
@@ -405,7 +402,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          settings,
+          { ...settings, fiRate: payload.fiRate },
           decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),

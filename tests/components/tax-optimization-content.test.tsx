@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 
 // The page's queries go through the shared tRPC mock; its tools and the
-// assumptions band are stubbed (their own tests cover them).
+// Profile settings band are stubbed (their own tests cover them).
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
@@ -17,8 +17,8 @@ vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
 vi.mock("@/lib/hooks/use-effective-profile-id", () => ({
   useEffectiveProfileId: () => ({ profileId: null }),
 }));
-vi.mock("@/components/retirement/assumptions-band", () => ({
-  AssumptionsBand: () => null,
+vi.mock("@/components/retirement/profile-settings-band", () => ({
+  ProfileSettingsBand: () => null,
 }));
 vi.mock("@/components/tax-optimization/roth-explorer", () => ({
   RothExplorer: () => null,

@@ -3,24 +3,27 @@
  * per-year sticky-forward overrides. Year logic lives in projection-year-handlers/.
  */
 import type {
-  EngineDecumulationYear,
   EngineYearProjection,
   ProjectionInput,
   ProjectionResult,
 } from "./types/projection-result";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
+import { firstSpendingYear } from "@/lib/pure/retirement/spending-years";
 import { roundToCents } from "../../utils/math";
-import { yearlyRate } from "./yearly-rate";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { validateEngineInputs } from "./input-validation";
 import { coverNegativeParts, type UncoveredPart } from "./opening-cover";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { buildProjectionContext } from "./projection-year-handlers/context";
 import { resolveLumpSums } from "./lump-sum-targets";
+import { unchargedOneTimeExpenses } from "./one-time-expenses";
 import { buildProjectionState } from "./projection-year-handlers/state";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
 import { yearShares } from "./projection-year-handlers/stated-need";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
+import { noteEngineRun } from "../../utils/engine-runs";
 
 // ---------------------------------------------------------------------------
 // Main engine
@@ -44,23 +47,10 @@ function undrawnWithdrawals(
   return (withdrawals ?? []).filter((w) => !working.has(w.year));
 }
 
-/** The plan's retirement years that spend (UD-01): a retired year 0 past mid-December has no
- *  share of its year left, so it isn't one. Yearly statistics over retirement read these. */
-export function spendingYears(years: readonly EngineYearProjection[]) {
-  return years.filter(
-    (y): y is EngineDecumulationYear =>
-      y.phase === "decumulation" && (y.proRateFraction ?? 1) > 0,
-  );
-}
-
-/** The first of them: the sustainable withdrawal, the stated need, Coast FIRE's first-year
- *  check and the strategies' year-1 figures all read this year. */
-export const firstSpendingYear = (years: readonly EngineYearProjection[]) =>
-  spendingYears(years)[0];
-
 export function calculateProjection(
   givenInput: ProjectionInput,
 ): ProjectionResult {
+  noteEngineRun();
   const warnings: string[] = [];
   const validated = validateEngineInputs(givenInput, warnings);
   // Every reader of the opening money reads it covered (no part below $0).
@@ -74,7 +64,7 @@ export function calculateProjection(
     !input.decumulationDefaults.withdrawalSplits
   ) {
     warnings.push(
-      "Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. Configure splits in Retirement settings.",
+      `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. Configure splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`,
     );
   }
 
@@ -126,6 +116,7 @@ export function calculateProjection(
     input.brokerageWithdrawals,
     state.projectionByYear,
   );
+  const uncharged = unchargedOneTimeExpenses(input, state.projectionByYear);
 
   // Sustainable withdrawal at retirement, a rate a year: the first year that spends, its
   // `targetWithdrawal` (tax-grossed need before RMDs force more) over its share of the year.
@@ -153,8 +144,10 @@ export function calculateProjection(
     retirementDepletionAge: state.retirementDepletionAge,
     sustainableWithdrawal,
     firstDecumulationYearStatedNeed: state.firstDecumulationYearStatedNeed,
+    strategyAnchorRate: state.spendingState.capturedAnchorRate,
     accountDepletions: state.accountDepletions,
     ...(undrawn.length > 0 ? { undrawnBrokerageWithdrawals: undrawn } : {}),
+    ...(uncharged.length > 0 ? { unchargedOneTimeExpenses: uncharged } : {}),
     warnings,
     holdsRealAccount: ctx.holdsRealAccount,
     unresolvedLumpSums: lumpSums.unresolved,

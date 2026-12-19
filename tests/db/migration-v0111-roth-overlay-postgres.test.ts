@@ -77,16 +77,13 @@ describe.skipIf(skipWithoutPostgres)(
       if (r.status !== 0) throw childFailure("db-migrate.ts", r);
     }
 
-    /** A settings row; before tag 0028 the table also needs its raise rate. */
-    const insertRow = (
-      id: number,
-      target: string | null,
-      withRaiseRate = true,
-    ) =>
+    /** A settings row; before tag 0028 the table also needs its raise rate
+     *  and ages, at the journal head neither (tag 0037 moved the ages). */
+    const insertRow = (id: number, target: string | null, beforeTag = true) =>
       client.query(
-        withRaiseRate
+        beforeTag
           ? "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES ($1, $2, 60, 95, '0.05', '0.03', '0.03', $3)"
-          : "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, roth_bracket_target) VALUES ($1, $2, 60, 95, '0.05', '0.03', $3)",
+          : "INSERT INTO retirement_settings (id, person_id, return_after_retirement, annual_inflation, roth_bracket_target) VALUES ($1, $2, '0.05', '0.03', $3)",
         [id, PERSON.id, target],
       );
 

@@ -1,6 +1,6 @@
 /**
  * Taxes in Retirement panel, a presentational leaf (props in, JSX out): the parent owns every
- * query, including the bracket `optimizer`. `selectedScenario` supplies the brokerage LTCG rate.
+ * query, including the bracket `optimizer`.
  */
 "use client";
 
@@ -9,14 +9,18 @@ import {
   parseReturnFilingStatus,
   PROJECTION_FILING_STATUSES,
 } from "@/lib/config/filing-status";
-import { filingStatusLabel } from "@/lib/config/display-labels";
+import {
+  BROKERAGE_GAINS_RATE_LABEL,
+  BROKERAGE_GAINS_RATE_TIP,
+  filingStatusLabel,
+} from "@/lib/config/display-labels";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
 import { taxTypeTextColor } from "@/lib/utils/colors";
@@ -25,12 +29,7 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
 import type { RouterOutputs } from "@/lib/trpc";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
-import type {
-  Settings,
-  SelectedScenario,
-  UpsertSettingsMutation,
-  IsEditable,
-} from "./types";
+import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
 import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
@@ -41,7 +40,6 @@ import { RothControls } from "./roth-controls";
 
 type Props = {
   settings: Settings;
-  selectedScenario: SelectedScenario;
   upsertSettings: UpsertSettingsMutation;
   isEditable: IsEditable;
   /** Multi-year withdrawal-policy optimizer's response (its setup notes shown),
@@ -52,7 +50,6 @@ type Props = {
 
 export function TaxesSection({
   settings,
-  selectedScenario,
   upsertSettings,
   isEditable,
   optimizer,
@@ -128,7 +125,7 @@ export function TaxesSection({
         </select>
         <span className="text-caption text-faint">brackets</span>
         <HelpTip text="Tax filing status used for retirement tax estimates — affects federal brackets, LTCG rates, IRMAA thresholds, and Social Security taxation. Change it here if your filing status will change in retirement. This year's return has its own filing status on the Taxes page; a qualifying surviving spouse's lasts two years, so retirement years file as Single. Ledgr doesn't model married filing separately." />
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       {/* Tax rates by account type — compact row */}
@@ -151,14 +148,9 @@ export function TaxesSection({
         <div className="flex items-baseline gap-1.5">
           <span className="text-muted">Brokerage</span>
           <span className="text-muted font-medium">
-            {selectedScenario
-              ? formatPercent(
-                  parseFloat(selectedScenario.distributionTaxRateBrokerage),
-                )
-              : "15%"}
-            {""}
-            LTCG
+            {BROKERAGE_GAINS_RATE_LABEL}
           </span>
+          <HelpTip text={BROKERAGE_GAINS_RATE_TIP} />
         </div>
       </div>
       {/* Tax controls */}
@@ -185,7 +177,6 @@ export function TaxesSection({
               formatDisplay={() =>
                 asRead.value === null ? "—" : `${asRead.value.toFixed(1)}×`
               }
-              parseInput={(v) => v.replace(/[^0-9.]/g, "")}
               type="number"
               className="text-sm"
               isEditable={isEditable}
@@ -226,7 +217,8 @@ export function TaxesSection({
           </div>
           {withdrawalSized(settings) && (
             <span className="text-caption text-faint">
-              {runningStrategyConfig(settings.withdrawalStrategy).fromRmdAge
+              {runningStrategyConfig(settings.withdrawalStrategy).spendingRule
+                .budgetUntil
                 ? "From the RMD age, no effect: "
                 : "No effect with this strategy: "}
               it sets the withdrawal itself, tax comes out of it, and Social
@@ -347,8 +339,7 @@ export function TaxesSection({
         </div>
       </div>
 
-      {/* Persisted withdrawal order / splits — the saved household default
-          the Retirement page's Configure toggle overrides per-session. */}
+      {/* Saved withdrawal order / splits: the household default the Retirement page's Configure overrides per session. */}
       <div className="mt-3 border-t pt-3">
         <div className="mb-2 flex items-center gap-2">
           <span className="text-muted text-xs font-medium tracking-wide uppercase">

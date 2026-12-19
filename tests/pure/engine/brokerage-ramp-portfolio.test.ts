@@ -20,7 +20,7 @@ import {
   isOverflowTarget,
   isRetirementMoney,
 } from "@/lib/config/account-types";
-import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-labels";
+import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-labels/retirement-projection";
 import { acct } from "../fixtures/two-person-household";
 import { annRoth, couple } from "../fixtures/gap-year-couple";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";

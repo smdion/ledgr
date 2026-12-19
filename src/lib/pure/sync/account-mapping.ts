@@ -145,21 +145,25 @@ function pulledTarget(m: MappingFields): string | null {
 }
 
 /**
- * Ledgr rows two pulled mappings write into — each sync, the last one
- * written wins, silently. Each such target (its `localId` form), once.
+ * Ledgr rows pulled from two budget accounts (the last sync wins, silently):
+ * each target (its `localId` form) once, with the mappings that pull into it.
+ * One budget account pulled twice into a row is `remotesPulledTwice`'s.
  */
 export function localTargetsPulledTwice<M extends MappingFields>(
   mappings: M[],
-): string[] {
-  const seen = new Set<string>();
-  const twice = new Set<string>();
-  for (const m of mappings.filter(isPullMapping)) {
-    const target = pulledTarget(m);
-    if (target === null) continue;
-    if (seen.has(target)) twice.add(target);
-    seen.add(target);
-  }
-  return [...twice];
+): { target: string; entries: number[] }[] {
+  const pulls = new Map<string, { remotes: Set<string>; entries: number[] }>();
+  mappings.forEach((m, index) => {
+    const target = isPullMapping(m) ? pulledTarget(m) : null;
+    if (target === null) return;
+    const pull = pulls.get(target) ?? { remotes: new Set(), entries: [] };
+    pull.remotes.add(m.remoteAccountId);
+    pull.entries.push(index);
+    pulls.set(target, pull);
+  });
+  return [...pulls].flatMap(([target, { remotes, entries }]) =>
+    remotes.size > 1 ? [{ target, entries }] : [],
+  );
 }
 
 /** Apply `mappingWithTypedIds` to every entry in an array. */

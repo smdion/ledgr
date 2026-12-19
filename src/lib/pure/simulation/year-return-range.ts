@@ -9,6 +9,7 @@ import {
   sampleBlendedReturn,
   type GlidePathEntry,
 } from "./random";
+import { centredReturn, centredReturnScales } from "./return-centre";
 import type { SimulationNotConfigured } from "./not-configured";
 import { COMPARISON_SEED } from "../../constants";
 
@@ -30,20 +31,33 @@ export function yearReturnRanges(args: {
   glidePath: GlidePathEntry[];
   clampMin: number;
   clampMax: number;
+  /** The pick's own line of yearly rates: given, each year's draws are centred on it. */
+  returnRates?: readonly { label: string; rate: number }[];
 }): YearReturnRange[] {
   const { assetClasses, correlations, glidePath, clampMin, clampMax } = args;
   if (assetClasses.length === 0 || glidePath.length === 0) return [];
-  const choleskyL = choleskyDecomposition(
-    buildCorrelationMatrix(assetClasses, correlations),
-  );
-  return args.ages.map((age) => {
+  const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
+  const choleskyL = choleskyDecomposition(correlationMatrix);
+  const scales = args.returnRates
+    ? centredReturnScales({
+        ages: args.ages,
+        assetClasses,
+        correlationMatrix,
+        glidePath,
+        returnRates: args.returnRates,
+      })
+    : undefined;
+  return args.ages.map((age, index) => {
     const rng = createPRNG(COMPARISON_SEED + age);
     const draws = Array.from({ length: DRAWS }, () =>
       Math.min(
         clampMax,
         Math.max(
           clampMin,
-          sampleBlendedReturn(rng, assetClasses, choleskyL, glidePath, age),
+          centredReturn(
+            sampleBlendedReturn(rng, assetClasses, choleskyL, glidePath, age),
+            scales?.[index] ?? 1,
+          ),
         ),
       ),
     ).sort((a, b) => a - b);

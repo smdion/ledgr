@@ -2,16 +2,12 @@
 // Base URL: {serverUrl}/v1/budgets/{budgetSyncId}; auth: x-api-key header.
 // Amounts: integer cents (÷100 for dollars).
 
-import type {
-  BudgetAPIClient,
-  GoalShape,
-  PreparedGoalWrite,
-} from "./interface";
+import type { GoalShape } from "@/lib/config/budget-apps";
+import type { BudgetAPIClient, PreparedGoalWrite } from "./interface";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
   BudgetCategory,
-  BudgetMonth,
   BudgetMonthDetail,
   BudgetTransaction,
   NewBudgetTransaction,
@@ -19,11 +15,18 @@ import type {
 import { fromCents, toCents } from "./conversions";
 import {
   BudgetApiError,
-  isResendable,
   isTransientError,
+  otherTargetError,
   retold,
   serviceError,
 } from "./errors";
+import {
+  isBudgetLoadFailure,
+  isUnclearWriteFailure,
+  isWrite,
+  safeToResend,
+  wrapperAnswers,
+} from "./actual-cold";
 import { externalRequest, pathOf } from "@/lib/http/external-request";
 import type { z } from "zod/v4";
 import { actualSchemas } from "./actual-schemas";
@@ -41,6 +44,7 @@ import {
   parseGoalFromNote,
   type ActualTemplateShape,
 } from "./actual-goal-notes";
+import { LinkedCategories } from "./linked-categories";
 import { transactionIdempotencyKey } from "./idempotency";
 import { log } from "@/lib/logger";
 
@@ -81,8 +85,7 @@ async function inBatches<T>(
 }
 
 /** Actual's month id. The wrapper's `/months/:id` wants `YYYY-MM`; callers pass
- *  YNAB's `YYYY-MM-01`, and getMonths passes Actual's own bare ids: the slice
- *  takes both. */
+ *  YNAB's `YYYY-MM-01`. */
 function toActualMonthId(month: string): string {
   return month.slice(0, 7);
 }
@@ -107,46 +110,13 @@ export function resetActualWrapperGates(): void {
   wrapperGates.clear();
 }
 
-/** The wrapper had no budget open, so the request never ran. */
-function isBudgetNotOpen(err: unknown): boolean {
-  return (
-    err instanceof BudgetApiError &&
-    err.status === 404 &&
-    /no budget file is open/i.test(err.responseText ?? "")
-  );
-}
-
-/** True if the wrapper failed to load the budget, not the request itself. */
-function isBudgetLoadFailure(err: unknown): boolean {
-  if (!(err instanceof BudgetApiError)) return false;
-  if (
-    err.code === "server" ||
-    err.code === "network" ||
-    err.code === "timeout"
-  ) {
-    return true;
-  }
-  return isBudgetNotOpen(err);
-}
-
-/** Safe to send again after a failure: harmless to repeat (isResendable)
- *  or the wrapper says it never ran. A POST that timed out or hit a server
- *  error may have been applied, so resending could add it twice. */
-function safeToResend(err: unknown, init?: RequestInit): boolean {
-  return (
-    isBudgetNotOpen(err) ||
-    (err instanceof BudgetApiError && isResendable(err, init))
-  );
-}
-
 export class ActualClient implements BudgetAPIClient {
-  getExcludedCategoryNames(): Set<string> {
-    return new Set();
-  }
-
   private readonly headers: Record<string, string>;
   private readonly budgetPath: string;
   private readonly gate: WrapperGate;
+  private readonly linked = new LinkedCategories("Actual", () =>
+    this.request(pathOf`/categories`, actualSchemas.categories),
+  );
 
   constructor(
     private readonly serverUrl: string,
@@ -159,7 +129,6 @@ export class ActualClient implements BudgetAPIClient {
       "x-api-key": apiKey,
       "Content-Type": "application/json",
     };
-    // Strip trailing slash
     const base = serverUrl.replace(/\/$/, "");
     this.budgetPath = base + pathOf`/v1/budgets/${budgetSyncId}`;
     // Keyed by wrapper, not budget: the wrapper holds one loaded budget.
@@ -171,6 +140,7 @@ export class ActualClient implements BudgetAPIClient {
     path: ReturnType<typeof pathOf>,
     schema: S,
     init?: RequestInit,
+    maxAttempts?: number,
   ): Promise<z.infer<S>> {
     return externalRequest({
       service: "actual",
@@ -179,6 +149,9 @@ export class ActualClient implements BudgetAPIClient {
       headers: this.headers,
       init,
       schema,
+      maxAttempts,
+      // A write's 5xx goes to request(), which reads the wrapper to decide.
+      resendServerError: !isWrite(init),
     });
   }
 
@@ -196,6 +169,14 @@ export class ActualClient implements BudgetAPIClient {
         return await this.send(path, schema, init);
       } catch (err) {
         if (retried || !isBudgetLoadFailure(err)) throw err;
+        // If the wrapper answers one read, the write's 500 was a rejection.
+        if (
+          isUnclearWriteFailure(err, init) &&
+          (await wrapperAnswers(() =>
+            this.send(pathOf`/accounts`, actualSchemas.accounts, undefined, 1),
+          ))
+        )
+          throw err;
         log("warn", "actual_client.wrapper_went_cold", {
           error: err instanceof Error ? err.message : String(err),
         });
@@ -241,8 +222,7 @@ export class ActualClient implements BudgetAPIClient {
   }
 
   async getBudgetName(): Promise<string> {
-    // Actual HTTP API doesn't have a budget name endpoint;
-    // return the sync ID as the display name
+    // Actual's API has no budget name: the sync ID stands in.
     return `Actual (${this.budgetSyncId.slice(0, 8)}...)`;
   }
 
@@ -250,7 +230,6 @@ export class ActualClient implements BudgetAPIClient {
 
   async getAccounts(): Promise<BudgetAccount[]> {
     const res = await this.request(pathOf`/accounts`, actualSchemas.accounts);
-    // Fetch balances for each account
     const accounts = res.data.map(mapAccount);
     // Balances in parallel; a transient failure gets one more try alone (the
     // wrapper struggles under concurrency). Still failing, the sync stops: a
@@ -350,23 +329,6 @@ export class ActualClient implements BudgetAPIClient {
     });
   }
 
-  /** `GET /months` returns bare month-id strings (`"2020-01"`), not
-   *  `ActualMonth` objects; only `GET /months/:id` carries
-   *  income/budgeted/spent, so each month in range is fetched on its own. */
-  async getMonths(start: string, end: string): Promise<BudgetMonth[]> {
-    const res = await this.request(pathOf`/months`, actualSchemas.monthIds);
-    const inRange = res.data.filter((id) => id >= start && id <= end);
-    // Batched, not one unbounded Promise.all fan-out — a wide date range could otherwise fire dozens of
-    // concurrent requests at the actual-http-api wrapper at once. No
-    // live caller today, but this is the shape any future one inherits.
-    const details: BudgetMonthDetail[] = [];
-    await inBatches(inRange, WRAPPER_BATCH_SIZE, async (id) => {
-      details.push(await this.getMonthDetail(id));
-    });
-    details.sort((a, b) => a.month.localeCompare(b.month));
-    return details.map(({ categories: _categories, ...month }) => month);
-  }
-
   async getMonthDetail(month: string): Promise<BudgetMonthDetail> {
     const res = await this.request(
       pathOf`/months/${toActualMonthId(month)}`,
@@ -415,23 +377,6 @@ export class ActualClient implements BudgetAPIClient {
     }
   }
 
-  /** The wrapper's `PATCH /months/:month/categories/:id` requires the body
-   *  nested under a non-empty `category` object, not a flat body. */
-  async updateCategoryBudgeted(
-    month: string,
-    categoryId: string,
-    amount: number,
-  ): Promise<void> {
-    await this.request(
-      pathOf`/months/${toActualMonthId(month)}/categories/${categoryId}`,
-      actualSchemas.written,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ category: { budgeted: toCents(amount) } }),
-      },
-    );
-  }
-
   /** Actual's API can't write a structured goal, so a goal is a `#template`
    *  line in the category's note (what "Apply Budget Template" reads),
    *  merged by actual-goal-notes.ts without touching the rest of the note. */
@@ -442,14 +387,16 @@ export class ActualClient implements BudgetAPIClient {
   ): Promise<PreparedGoalWrite> {
     const templateShape: ActualTemplateShape =
       shape === "monthly" ? "fixed" : "target-balance";
+    await this.linked.get(categoryId);
     const noteRes = await this.request(
       pathOf`/notes/category/${categoryId}`,
       actualSchemas.note,
     );
     const merged = mergeGoalIntoNote(noteRes.data, templateShape, targetAmount);
-    if (!merged.ok) {
-      throw serviceError("Actual", merged.reason, "conflict");
-    }
+    if (!merged.ok)
+      throw merged.code === "conflict"
+        ? otherTargetError("Actual", "actual", shape)
+        : serviceError("Actual", merged.reason, merged.code);
     return {
       apply: async () => {
         await this.request(
@@ -469,6 +416,7 @@ export class ActualClient implements BudgetAPIClient {
   async getTransactions(sinceDate: string): Promise<BudgetTransaction[]> {
     // Actual lists transactions per account, with ids only: names come from
     // one read of each list, and a bad list fails the sync before any write.
+    // A closed account's list is read too: its spending is still spending.
     const [accounts, categories, payees] = await Promise.all([
       this.request(pathOf`/accounts`, actualSchemas.accounts),
       this.request(pathOf`/categories`, actualSchemas.categories),
@@ -479,7 +427,6 @@ export class ActualClient implements BudgetAPIClient {
     const allTx: BudgetTransaction[] = [];
 
     for (const account of accounts.data) {
-      if (account.closed) continue;
       try {
         const res = await this.request(
           pathOf`/accounts/${account.id}/transactions?since_date=${sinceDate}&until_date=${ACTUAL_LIST_UNTIL}`,
@@ -536,7 +483,6 @@ export class ActualClient implements BudgetAPIClient {
             date: tx.date,
             amount: toCents(tx.amount),
             payee_name: tx.payeeName,
-            category: tx.categoryId,
             notes: tx.memo,
             // reconciled implies cleared — never send reconciled: true with
             // cleared: false, an inconsistent state Actual's own UI can't
@@ -587,31 +533,5 @@ export class ActualClient implements BudgetAPIClient {
     );
     // Its one reader matches on the memo, so no names are looked up.
     return res.data.map((t) => mapTransaction(t, NO_NAMES));
-  }
-
-  /** The wrapper's `PATCH /transactions/:id` requires the body nested under
-   *  a non-empty `transaction` object, as `createTransaction` does. */
-  async updateTransaction(
-    txId: string,
-    tx: Partial<NewBudgetTransaction>,
-  ): Promise<void> {
-    const transaction: Record<string, unknown> = {};
-    if (tx.date !== undefined) transaction.date = tx.date;
-    if (tx.amount !== undefined) transaction.amount = toCents(tx.amount);
-    if (tx.payeeName !== undefined) transaction.payee_name = tx.payeeName;
-    if (tx.categoryId !== undefined) transaction.category = tx.categoryId;
-    if (tx.memo !== undefined) transaction.notes = tx.memo;
-    if (tx.cleared !== undefined) transaction.cleared = tx.cleared;
-    if (tx.reconciled !== undefined) {
-      transaction.reconciled = tx.reconciled;
-      // Same defensive coupling as createTransaction: reconciled implies
-      // cleared, and wins over an explicit cleared:false in the same call.
-      if (tx.reconciled) transaction.cleared = true;
-    }
-
-    await this.request(pathOf`/transactions/${txId}`, actualSchemas.written, {
-      method: "PATCH",
-      body: JSON.stringify({ transaction }),
-    });
   }
 }

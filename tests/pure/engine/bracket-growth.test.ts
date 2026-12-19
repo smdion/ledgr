@@ -431,13 +431,9 @@ describe("end-to-end: bracketRoom.traditionalCap actually grows through the real
   });
 });
 
-// Phase 2 end-to-end wiring guard (2026-08-31) — same reasoning as the
-// bracketRoom.traditionalCap guard above, for LTCG brackets specifically.
-// Verified live against real production data first (a small-Traditional,
-// large-brokerage household): growing the LTCG threshold moved
-// discretionary brokerage draws that used to spill into the 15% bracket
-// every year into the free 0% tier instead, dropping real tax cost to $0
-// in later years — this fixture reproduces that same shape in miniature.
+// End-to-end wiring guard, same reasoning as the bracketRoom.traditionalCap
+// guard above, for LTCG brackets: in a small-Traditional, large-brokerage
+// household, a grown LTCG threshold moves brokerage draws from 15% into 0%.
 function makeLtcgHeavyInput(
   taxDataYear?: number,
   rothConversionOverrides: {

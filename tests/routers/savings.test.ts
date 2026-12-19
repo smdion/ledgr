@@ -26,6 +26,7 @@ import {
   cacheGet,
   BudgetApiError,
 } from "@/lib/budget-api";
+import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
 import type { BudgetMonthDetail } from "@/lib/budget-api/types";
 import type { BudgetAPIClient } from "@/lib/budget-api";
 import { goalClient } from "../helpers/goal-client";
@@ -578,6 +579,37 @@ describe("savings.linkGoalToApi / unlinkGoalFromApi", () => {
       expect(ynabLinks.get(dualGoalId)?.categoryId).toBe("ynab-only-cat");
       expect(actualLinks.get(dualGoalId)?.categoryId).toBe("actual-only-cat");
     });
+
+    it.each(["ynab", "actual"] as const)(
+      "relinks a linked goal to another category in one step (%s)",
+      async (service) => {
+        const relinkGoalId = seedSavingsGoal(db, {
+          name: `Relinked Goal (${service})`,
+          targetAmount: "900",
+        });
+        const link = (id: string) =>
+          caller.savings.linkGoalToApi({
+            goalId: relinkGoalId,
+            service,
+            apiCategoryId: id,
+            apiCategoryName: `Fund: ${id}`,
+          });
+        await link("first-cat");
+        await link("second-cat");
+        const { loadSavingsGoalLinks } =
+          await import("@/server/data/category-links");
+        const links = await loadSavingsGoalLinks(
+          rawDb,
+          [relinkGoalId],
+          service,
+          "primary",
+        );
+        expect(links.get(relinkGoalId)).toMatchObject({
+          categoryId: "second-cat",
+          categoryName: "Fund: second-cat",
+        });
+      },
+    );
   });
 
   describe("unlinkGoalFromApi", () => {
@@ -1177,6 +1209,33 @@ describe("savings.transfers", () => {
       expect(legs()).toHaveLength(0);
     });
 
+    it("an edit of one leg that leaves out its recurrence keeps it on both legs", async () => {
+      const { pairId, withdrawal } = await caller.savings.transfers.create({
+        fromGoalId,
+        toGoalId,
+        transactionDate: "2026-11-01",
+        amount: 200,
+        description: "Monthly move",
+        isRecurring: true,
+        recurrenceMonths: 1,
+      });
+      await caller.savings.plannedTransactions.update({
+        id: withdrawal!.id,
+        goalId: fromGoalId,
+        transactionDate: "2026-11-05",
+        amount: "-200",
+        description: "Monthly move, renamed",
+      });
+      const legs = db
+        .select()
+        .from(sqliteTables.savingsPlannedTransactions)
+        .all()
+        .filter((t) => t.transferPairId === pairId);
+      expect(legs).toHaveLength(2);
+      for (const leg of legs)
+        expect(leg).toMatchObject({ isRecurring: true, recurrenceMonths: 1 });
+    });
+
     it("rejects a zero amount (must be positive)", async () => {
       await expect(
         caller.savings.transfers.create({
@@ -1691,6 +1750,170 @@ describe("savings.pushContributionsToApi", () => {
     }
   });
 
+  // Its current target is unknown, never read as none: the write is tried, and the
+  // budget app's live read decides.
+  it.each(["ynab", "actual"] as const)(
+    "%s: a fund taken to zero whose category the cached list lacks is still written",
+    async (service) => {
+      const ctx = await createTestCaller();
+      try {
+        const { profileId } = seedStandardDataset(ctx.db);
+        const goalId = seedSavingsGoal(ctx.db, { name: "Unlisted" });
+        seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+          monthlyContribution: "0",
+        });
+        await ctx.caller.savings.linkGoalToApi({
+          goalId,
+          service,
+          apiCategoryId: "cat-unlisted",
+          apiCategoryName: "Unlisted",
+        });
+        const write = vi.fn().mockResolvedValue(undefined);
+        vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+        vi.mocked(getClientForService).mockResolvedValueOnce(
+          goalClient(write) as unknown as BudgetAPIClient,
+        );
+        vi.mocked(cacheGet).mockResolvedValueOnce({
+          data: [{ categories: [{ id: "cat-other", goalTarget: 50 }] }],
+        } as never);
+        const result = await ctx.caller.savings.pushContributionsToApi();
+        expect(result.pushed).toBe(1);
+        expect(write).toHaveBeenCalledExactlyOnceWith("cat-unlisted", 0);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
+
+  it.each(["ynab", "actual"] as const)(
+    "%s: the emergency fund's target is the Savings page's; with $0 essentials nothing is written",
+    async (service) => {
+      for (const essentials of [2_000, 0]) {
+        const ctx = await createTestCaller();
+        try {
+          const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
+          seedBudgetItem(ctx.db, budgetId, {
+            isEssential: true,
+            amounts: [essentials],
+          });
+          const goalId = seedSavingsGoal(ctx.db, {
+            name: "Emergency Fund",
+            isEmergencyFund: true,
+            targetMonths: 3,
+          });
+          await ctx.caller.savings.linkGoalToApi({
+            goalId,
+            service,
+            apiCategoryId: "cat-efund",
+            apiCategoryName: "Emergency Fund",
+          });
+          const shown = (await ctx.caller.savings.computeSummary()).efund;
+          const write = vi.fn().mockResolvedValue(undefined);
+          vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+          vi.mocked(getClientForService).mockResolvedValueOnce(
+            goalClient(write) as unknown as BudgetAPIClient,
+          );
+          await ctx.caller.savings.pushContributionsToApi();
+          if (essentials > 0) {
+            expect(shown?.targetAmount).toBe(6_000);
+            expect(write).toHaveBeenCalledExactlyOnceWith("cat-efund", 6_000);
+          } else {
+            expect(shown?.neededAfterRepay).toBeNull();
+            expect(write).not.toHaveBeenCalled();
+          }
+        } finally {
+          ctx.cleanup();
+        }
+      }
+    },
+  );
+
+  it.each(["ynab", "actual"] as const)(
+    "%s: names each fund whose category keeps another kind of target, with the kind the push writes",
+    async (service) => {
+      const ctx = await createTestCaller();
+      try {
+        const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
+        seedBudgetItem(ctx.db, budgetId, {
+          isEssential: true,
+          amounts: [2_000],
+        });
+        const efundId = seedSavingsGoal(ctx.db, {
+          name: "Emergency Fund",
+          isEmergencyFund: true,
+          targetMonths: 3,
+        });
+        const tripId = seedSavingsGoal(ctx.db, { name: "Trip" });
+        seedSavingsGoalAllocation(ctx.db, tripId, budgetId, {
+          monthlyContribution: "100",
+        });
+        for (const goalId of [efundId, tripId])
+          await ctx.caller.savings.linkGoalToApi({
+            goalId,
+            service,
+            apiCategoryId: `cat-${goalId}`,
+            apiCategoryName: "Linked",
+          });
+        vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+        vi.mocked(getClientForService).mockResolvedValueOnce(
+          goalClient(
+            undefined,
+            new BudgetApiError("another kind of target", "conflict", null),
+          ) as unknown as BudgetAPIClient,
+        );
+        const result = await ctx.caller.savings.pushContributionsToApi();
+        expect(result).toMatchObject({ pushed: 0, skippedUnsupported: 2 });
+        expect(result.keptTargets).toEqual([
+          { name: "Emergency Fund", shape: "target-balance" },
+          { name: "Trip", shape: "monthly" },
+        ]);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
+
+  it("with two funds marked, the second is pushed its own monthly amount, not the emergency fund's target", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
+      seedBudgetItem(ctx.db, budgetId, { isEssential: true, amounts: [2_000] });
+      const mark = { isEmergencyFund: true, targetMonths: 3 };
+      const second = seedSavingsGoal(ctx.db, {
+        name: "Second",
+        ...mark,
+        priority: 2,
+      });
+      const first = seedSavingsGoal(ctx.db, {
+        name: "First",
+        ...mark,
+        priority: 1,
+      });
+      seedSavingsGoalAllocation(ctx.db, second, budgetId, {
+        monthlyContribution: "100",
+      });
+      for (const goalId of [first, second])
+        await ctx.caller.savings.linkGoalToApi({
+          goalId,
+          service: "ynab",
+          apiCategoryId: `cat-${goalId}`,
+          apiCategoryName: "Linked",
+        });
+      const write = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("ynab");
+      vi.mocked(getClientForService).mockResolvedValueOnce(
+        goalClient(write) as unknown as BudgetAPIClient,
+      );
+      await ctx.caller.savings.pushContributionsToApi();
+      expect(write.mock.calls).toEqual([
+        [`cat-${first}`, 6_000],
+        [`cat-${second}`, 100],
+      ]);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
   it("leaves a deactivated fund's category alone", async () => {
     const ctx = await createTestCaller();
     try {
@@ -1757,6 +1980,7 @@ describe("savings.pushContributionsToApi", () => {
       expect(result).toEqual({
         pushed: 0,
         skippedUnsupported: 1,
+        keptTargets: [],
         failed: 0,
         failureMessage: undefined,
         service: "actual",
@@ -1809,6 +2033,45 @@ describe("savings.pushContributionsToApi", () => {
     }
   });
 
+  it("a goal linked to a category Actual no longer has stops the push before any write, naming the goal", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, { name: "Roof Fund" });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "100",
+      });
+      await ctx.caller.savings.linkGoalToApi({
+        goalId,
+        service: "actual",
+        apiCategoryId: "cat-gone",
+        apiCategoryName: "Roof",
+      });
+      const write = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
+      vi.mocked(getClientForService).mockResolvedValueOnce(
+        goalClient(
+          write,
+          serviceError(
+            "Actual",
+            "An item is linked to a category that no longer exists in Actual.",
+            "orphaned-link",
+          ),
+        ) as unknown as BudgetAPIClient,
+      );
+
+      const err = await ctx.caller.savings
+        .pushContributionsToApi()
+        .catch((e: unknown) => e);
+      expect(userMessageFor(err)).toBe(
+        '"Roof Fund" is linked to a category that no longer exists in Actual. Relink it on the Savings page. Nothing was changed.',
+      );
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
   it("a transient error is counted as `failed` and reported, never read as 'nothing to push'", async () => {
     const ctx = await createTestCaller();
     try {
@@ -1844,6 +2107,7 @@ describe("savings.pushContributionsToApi", () => {
       expect(result).toEqual({
         pushed: 0,
         skippedUnsupported: 0,
+        keptTargets: [],
         failed: 1,
         failureMessage: "Ledgr couldn't reach YNAB — try again.",
         service: "ynab",

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency } from "@/lib/utils/format";
+import { payCalendarDay, payCalendarDayOf } from "@/lib/utils/date";
 import {
   checkPaystub,
   ledgrCheckFor,
@@ -65,12 +66,12 @@ export function PaystubCheck({
   const kind = hasBonus ? chosenKind : "regular";
 
   const taxYear = new Date().getFullYear();
-  const date = payDate ? new Date(`${payDate}T12:00:00Z`) : null;
+  const date = payDate ? payCalendarDayOf(payDate) : null;
   // Ledgr figures this year's checks — its rates and wage base are this
   // year's.
   const otherYear = date !== null && date.getUTCFullYear() !== taxYear;
   const n = paystubCheckNumber(
-    date ?? new Date(),
+    date ?? payCalendarDay(new Date()),
     payPeriod,
     anchor,
     paycheck.periodsPerYear,

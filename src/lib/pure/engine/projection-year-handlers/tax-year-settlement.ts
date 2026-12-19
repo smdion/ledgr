@@ -9,7 +9,7 @@ import { performRothConversion } from "../roth-conversion";
 import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
-import { yearlyRate } from "../yearly-rate";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { isRetirementTraditional, perOwnerRmds } from "./helpers";
@@ -91,16 +91,14 @@ export function settleYearDraws(
   flow: Omit<DecumulationFlow, "conversion">,
 ) {
   const { indAccounts, indKey } = ctx;
-  const { accountBalance, indBalance, brokBasis } = state;
-  const { depletionTracked, accountDepletions } = state;
+  const { indBalance, brokBasis } = state;
   const { config, year, age } = thisYear;
   const { afterTaxNeed, irmaa, ssSurplus } = flow.need;
   // Each account's draw (distributeYearDraws, on copies) lands.
   for (const [k, v] of flow.drawn.ledger.indBalance) state.indBalance.set(k, v);
   for (const [k, v] of flow.drawn.ledger.brokBasis) state.brokBasis.set(k, v);
   for (const [k, v] of flow.drawn.ledger.indBasis) state.indBasis.set(k, v);
-  // Lump sums (one-time, outside limits) are cash in: new basis in the
-  // brokerage account they land in.
+  // Lump sums (one-time, outside limits): new basis where they land.
   followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
     applyLumpSums(config.lumpSums, ctx, state),
   );
@@ -126,14 +124,7 @@ export function settleYearDraws(
   // The categories from the parts before the depletions read them.
   refreshViews(ctx, state);
 
-  // Track per-account depletions
-  trackDepletions(
-    accountBalance,
-    depletionTracked,
-    accountDepletions,
-    year,
-    age,
-  );
+  trackDepletions(state, year, age);
 
   return excess;
 }
@@ -193,12 +184,13 @@ export function yearRothConversion(
         year,
       ),
       householdTraditionalBalance: balances.preTax,
+      householdAge: thisYear.age,
       returnRateMap: ctx.returnRateMap,
-      // Retirement money's Traditional share, never this year's draw mix.
       traditionalShare: thisYear.estTraditionalPortion,
       // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
       currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
-      postRetirementInflationRate: ctx.validatedPostRetirementInflation,
+      inflationRate: ctx.planInflationRate,
+      postRetirementRaise: ctx.validatedPostRetirementRaise,
     });
     if (smoothingResult.householdSmoothingTarget > 0)
       rmdSmoothingTarget = smoothingResult.householdSmoothingTarget;

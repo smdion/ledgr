@@ -1,7 +1,11 @@
 {
  "projection.computeCoastFire": {
+  "notes": [
+   "Morgan IRA (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
+  ],
   "result": {
    "retired": true,
+   "spendingYear": true,
    "status": "already_coast"
   }
  },
@@ -9,32 +13,12 @@
   "result": {
    "mcResult": {
     "deterministicProjection": {
-     "accountDepletions": [
-      {
-       "category": "401k",
-       "subType": "traditional"
-      },
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "hsa"
-      }
-     ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -214,188 +198,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "individualAccountBalances": [
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Morgan IRA (Fidelity)",
-         "ownerName": "Morgan",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Morgan IRA (Fidelity)",
-         "ownerName": "Morgan",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Casey IRA (Schwab)",
-         "ownerName": "Casey",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Joint Brokerage (Vanguard)",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdByPerson": [
-        {
-         "personName": "Morgan"
-        },
-        {
-         "personName": "Casey"
-        }
-       ],
-       "rmdOverrodeRouting": true,
-       "sliceTotals": [
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget",
-       "ssIncomeByPerson": [
-        {
-         "personName": "Morgan"
-        },
-        {
-         "personName": "Casey"
-        }
-       ],
-       "unmetNeedMaterial": false,
-       "withdrawalSized": false
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -578,6 +381,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -760,6 +564,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -942,6 +747,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1124,6 +930,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1306,6 +1113,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1488,6 +1296,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1670,6 +1479,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1852,6 +1662,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2034,6 +1845,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2216,6 +2028,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2398,6 +2211,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2580,6 +2394,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2762,6 +2577,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2944,6 +2760,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3126,6 +2943,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3308,6 +3126,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3490,6 +3309,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3672,6 +3492,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3854,6 +3675,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -4036,6 +3858,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -4218,6 +4041,190 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "brokerage",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "bracket_filling"
+       },
+       "individualAccountBalances": [
+        {
+         "category": "ira",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "age_59_half",
+           "kind": "age_reached"
+          }
+         },
+         "name": "Morgan IRA (Fidelity)",
+         "ownerName": "Morgan",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "age_59_half",
+           "kind": "age_reached"
+          }
+         },
+         "name": "Morgan IRA (Fidelity)",
+         "ownerName": "Morgan",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "age_59_half",
+           "kind": "age_reached"
+          }
+         },
+         "name": "Casey IRA (Schwab)",
+         "ownerName": "Casey",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Joint Brokerage (Vanguard)",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdByPerson": [
+        {
+         "personName": "Morgan"
+        },
+        {
+         "personName": "Casey"
+        }
+       ],
+       "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget",
+       "ssIncomeByPerson": [
+        {
+         "personName": "Morgan"
+        },
+        {
+         "personName": "Casey"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -4399,6 +4406,7 @@
       }
      ],
      "warnings": [
+      "Morgan IRA (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
       "Retirement year (2019) is this year or earlier — entire projection will be in decumulation."
      ]
     }
@@ -4410,32 +4418,12 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
-    "accountDepletions": [
-     {
-      "category": "401k",
-      "subType": "traditional"
-     },
-     {
-      "category": "401k",
-      "subType": "roth"
-     },
-     {
-      "category": "403b",
-      "subType": "traditional"
-     },
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "hsa"
-     }
-    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4615,188 +4603,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "individualAccountBalances": [
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Morgan IRA (Fidelity)",
-        "ownerName": "Morgan",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Morgan IRA (Fidelity)",
-        "ownerName": "Morgan",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Casey IRA (Schwab)",
-        "ownerName": "Casey",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Vanguard)",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Morgan"
-       },
-       {
-        "personName": "Casey"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "spendingSource": "budget",
-      "ssIncomeByPerson": [
-       {
-        "personName": "Morgan"
-       },
-       {
-        "personName": "Casey"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4979,6 +4786,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5161,6 +4969,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5343,6 +5152,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5525,6 +5335,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5707,6 +5518,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5889,6 +5701,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -6071,6 +5884,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -6253,6 +6067,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -6435,6 +6250,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -6617,6 +6433,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -6799,6 +6616,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -6981,6 +6799,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -7163,6 +6982,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -7345,6 +7165,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -7527,6 +7348,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -7709,6 +7531,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -7891,6 +7714,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8073,6 +7897,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8255,6 +8080,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8437,6 +8263,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8619,6 +8446,190 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Morgan IRA (Fidelity)",
+        "ownerName": "Morgan",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Morgan IRA (Fidelity)",
+        "ownerName": "Morgan",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Casey IRA (Schwab)",
+        "ownerName": "Casey",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Vanguard)",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Morgan"
+       },
+       {
+        "personName": "Casey"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Morgan"
+       },
+       {
+        "personName": "Casey"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8800,6 +8811,7 @@
      }
     ],
     "warnings": [
+     "Morgan IRA (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
      "Retirement year (2019) is this year or earlier — entire projection will be in decumulation."
     ]
    }
@@ -8825,31 +8837,24 @@
      "name": "Cash"
     }
    ],
-   "dbAssetClasses": [
-    {
-     "name": "US Equities"
-    },
-    {
-     "name": "International Equities"
-    },
-    {
-     "name": "US Bonds"
-    },
-    {
-     "name": "International Bonds"
-    },
-    {
-     "name": "TIPS"
-    },
-    {
-     "name": "Cash"
+   "centred": false,
+   "classFigures": {
+    "published": {
+     "date": "October 31, 2026",
+     "document": "Vanguard's forecasts of asset class performance",
+     "note": "They assume 2.0% inflation; your plan keeps its own rate. How the classes move together is Ledgr's own estimate.",
+     "product": "30-year forecasts (Vanguard Capital Markets Model)",
+     "publisher": "Vanguard",
+     "url": "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html"
     }
-   ],
+   },
    "hasAssetClassOverrides": false,
    "preset": "default",
-   "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
-   "presetLabel": "Default",
+   "presetDescription": "Balanced glide path: a mix of asset classes by age.",
+   "presetLabel": "Balanced",
+   "spendingRaiseSet": false,
    "taxMode": "advanced",
+   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 5.5%, from Vanguard's forecasts.",
    "withdrawalStrategy": "fixed"
   }
  }

@@ -10,6 +10,7 @@ import {
   type GlidePathEntry,
 } from "./random";
 import { correlationWarnings } from "./correlation-pairs";
+import { planReturnScales } from "./return-centre";
 import {
   SIMULATION_NOT_CONFIGURED_MESSAGE,
   type SimulationNotConfigured,
@@ -26,7 +27,9 @@ import {
   stabilityBands,
   trialOutcomes,
 } from "./trial-summary";
-import { runTrials } from "./trial-run";
+import { runTrials, type TrialRecords } from "./trial-run";
+import { simulationSuccessRate } from "./success-rate";
+import { worstRunsDeepestCut } from "./spending-cuts";
 import { sumBy, safeDivide } from "../../utils/math";
 import {
   SIMULATION_RETURN_CLAMP_MIN,
@@ -36,10 +39,7 @@ import {
   STRATEGY_IF_UNKNOWN,
   runningStrategyConfig,
 } from "../../config/stored-withdrawal-strategy";
-
-// ---------------------------------------------------------------------------
-// Not configured
-// ---------------------------------------------------------------------------
+import { spendingGrowsByRaise } from "../retirement/strategy-spending";
 
 /** How far a glide-path age's active-class weights may sum from 100%. */
 export const GLIDE_PATH_WEIGHT_TOLERANCE = 0.001;
@@ -73,8 +73,7 @@ export function simulationNotConfigured(
   return null;
 }
 
-/** Thrown by calculateMonteCarlo when it can't run; callers check
- *  simulationNotConfigured first and show the state instead. */
+/** Thrown when the Simulation can't run; callers check simulationNotConfigured first. */
 export class SimulationNotConfiguredError extends Error {
   constructor(readonly reason: SimulationNotConfigured) {
     super(SIMULATION_NOT_CONFIGURED_MESSAGE[reason]);
@@ -82,24 +81,29 @@ export class SimulationNotConfiguredError extends Error {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Core simulation
-// ---------------------------------------------------------------------------
-
 /**
  * Runs the Simulation: per trial, correlated log-normal returns (and optionally inflation around
  * the household's rates) through calculateProjection(), then percentile bands. `onProgress` runs
- * every ~2% of trials, in-process; a worker wraps it in its own postMessage callback.
+ * every ~2% of trials, in-process.
  */
 export function calculateMonteCarlo(
   input: MonteCarloInput,
   onProgress?: (done: number, total: number) => void,
 ): MonteCarloResult {
   const startTime = performance.now();
+  const records = runTrials(trialSetup(input, []), onProgress);
+  return summarizeMonteCarlo(input, records, startTime);
+}
+
+/** The Simulation's figures from all its trials' records, in trial order (trial-chunks.ts). */
+export function summarizeMonteCarlo(
+  input: MonteCarloInput,
+  records: TrialRecords,
+  startTime: number,
+): MonteCarloResult {
   const warnings: string[] = [];
   const setup = trialSetup(input, warnings);
   const { numTrials } = setup;
-  const records = runTrials(setup, onProgress);
   const {
     deterministicProjection,
     terminalBalances,
@@ -114,13 +118,10 @@ export function calculateMonteCarlo(
     records,
   );
   const { spendingStabilityBands } = stabilityBands(records);
-  // Success rate: % of trials the plan judge passes (assessPlan).
   const successCount = trialSucceeded.filter(Boolean).length;
-  const successRate = safeDivide(successCount, numTrials, 0);
+  const successRate = simulationSuccessRate(successCount, numTrials);
 
-  // Diagnostic split: what fraction of trials failed on a penalty gap --
-  // lets a caller distinguish "can't legally reach the money before 59½"
-  // from "genuinely ran out," which successRate alone conflates.
+  // Trials that failed on a penalty gap (money out of reach before 59½), not "ran out".
   const penaltyAvoidedShortfallCount =
     hadPenaltyAvoidedShortfall.filter(Boolean).length;
   const penaltyAvoidedShortfallRate = safeDivide(
@@ -165,6 +166,7 @@ export function calculateMonteCarlo(
     worstCase: {
       p5FailureAge,
       p5EndBalance,
+      deepestCut: worstRunsDeepestCut(records.deepestCuts),
     },
     today: {
       percentileBands: percentileBandsToday,
@@ -178,7 +180,10 @@ export function calculateMonteCarlo(
   };
 }
 
-function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
+export function trialSetup(
+  input: MonteCarloInput,
+  warnings: string[],
+): TrialSetup {
   const {
     engineInput,
     numTrials,
@@ -187,18 +192,14 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     glidePath,
     inflationRisk,
   } = input;
-  const seed = input.seed;
   const clampMin = input.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN;
   const clampMax = input.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX;
 
-  // Strategy config — determines whether stability baseline uses post-retirement
-  // raise (from engine's projectedExpenses) or MC inflation (computed baseline).
-  const strategyUsesRaise = runningStrategyConfig(
+  const { spendingRule } = runningStrategyConfig(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
-  ).usesPostRetirementRaise;
+  );
 
-  // Nothing to draw returns from, or correlations no returns can have. (A mix
-  // off 100% is refused by the routers, which check the household's own glide path.)
+  // Nothing to draw returns from, or correlations no returns can have (the routers refuse a mix off 100%).
   const notConfigured = simulationNotConfigured(
     null,
     assetClasses,
@@ -209,8 +210,6 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     throw new SimulationNotConfiguredError(notConfigured);
 
   warnings.push(...correlationWarnings(assetClasses, correlations));
-
-  // Pre-compute Cholesky decomposition for correlated sampling
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
   const choleskyL = choleskyDecomposition(correlationMatrix);
 
@@ -220,10 +219,11 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     assetClasses,
     glidePath,
     inflationRisk,
-    seed,
+    seed: input.seed,
     clampMin,
     clampMax,
-    strategyUsesRaise,
+    returnScales: planReturnScales(input, correlationMatrix),
+    strategyUsesRaise: spendingGrowsByRaise(spendingRule),
     correlationMatrix,
     choleskyL,
   };

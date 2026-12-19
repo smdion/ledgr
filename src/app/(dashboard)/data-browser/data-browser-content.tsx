@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
 
 function CellValue({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
@@ -71,10 +72,10 @@ function TypeBadge({ type }: { type: string }) {
 export function DataBrowserContent() {
   const user = useUser();
   const admin = isAdmin(user);
-  const [selectedTable, setSelectedTable] = usePersistedSetting<string>(
-    "data_browser_table",
-    "",
-  );
+  // A browser-cached table can be one this version doesn't list: ask for it once the list loads.
+  const [selectedTable, setSelectedTable, settingsLoaded] =
+    usePersistedSetting<string>(SK_DATA_BROWSER_TABLE, "");
+  const tableReady = admin && settingsLoaded && !!selectedTable;
   const [tableFilter, setTableFilter] = useState("");
   const [page, setPage] = useState(0);
   const pageSize = 50;
@@ -84,11 +85,11 @@ export function DataBrowserContent() {
   });
   const columnsQuery = trpc.dataBrowser.getColumns.useQuery(
     { tableName: selectedTable },
-    { enabled: admin && !!selectedTable },
+    { enabled: tableReady },
   );
   const rowsQuery = trpc.dataBrowser.getRows.useQuery(
     { tableName: selectedTable, limit: pageSize, offset: page * pageSize },
-    { enabled: admin && !!selectedTable },
+    { enabled: tableReady },
   );
 
   if (!admin) {

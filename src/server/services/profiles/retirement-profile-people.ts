@@ -5,8 +5,9 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
-import { zDecimal, zId } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
+import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
 
 export const retirementProfilePersonInput = z.object({
@@ -14,84 +15,62 @@ export const retirementProfilePersonInput = z.object({
   personId: zId,
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
-  socialSecurityMonthly: zDecimal.nullable().optional(),
+  socialSecurityMonthly: zNonNegativeDecimal.optional(),
   // PIA (monthly benefit at Full Retirement Age), per person and
   // opt-in; independent of socialSecurityMonthly. null means "not
   // opted in", never a household-wide default.
   socialSecurityPia: zDecimal.nullable().optional(),
-  ssStartAge: z.number().int().min(62).max(70).nullable().optional(),
+  ssStartAge: z.number().int().min(62).max(70).optional(),
   ruleOf55Override: z.boolean().nullable().optional(),
 });
 
-type SettingsRow = typeof schema.retirementSettings.$inferSelect;
+/** A new per-person row's refusal: its ages are required. */
+export const missingAgesError = () =>
+  new TRPCError({
+    code: "BAD_REQUEST",
+    message:
+      "Retirement age and end age are required to add a person to a new profile.",
+  });
 
-/** The values a settings row gives its person's `retirement_profile_people` row. */
-export function profilePersonValues(row: SettingsRow) {
-  return {
-    retirementAge: row.retirementAge,
-    endAge: row.endAge,
-    socialSecurityMonthly: row.socialSecurityMonthly,
-    ssStartAge: row.ssStartAge,
-  };
-}
-
-/** After a settings save in a profile: a missing per-person row is made from the saved row; one
- *  that exists takes the sent Social Security and raise rate, a changed retirement age (the UI
- *  sends the stored ages back), and a changed end age, household-wide. */
+/** After a settings save in a profile: the sent raise rate goes to the saver's per-person row.
+ *  A saver with no row gets one from the sent ages and amount, refused without the ages. */
 export async function syncProfilePerson(
   tx: DbOrTx,
-  profileId: number | null,
-  saved: SettingsRow,
-  before: SettingsRow | undefined,
+  target: { profileId: number | null; personId: number },
   sent: {
+    retirementAge?: number;
+    endAge?: number;
     socialSecurityMonthly?: string;
-    ssStartAge?: number;
     salaryAnnualIncrease?: string | null;
   },
 ) {
+  const { profileId, personId } = target;
   if (profileId == null) return;
   const [own] = await tx
-    .select()
+    .select({ id: schema.retirementProfilePeople.id })
     .from(schema.retirementProfilePeople)
     .where(
       and(
         eq(schema.retirementProfilePeople.profileId, profileId),
-        eq(schema.retirementProfilePeople.personId, saved.personId),
+        eq(schema.retirementProfilePeople.personId, personId),
       ),
     );
-  const values = {
-    ...profilePersonValues(saved),
-    ...(sent.salaryAnnualIncrease != null && {
-      salaryAnnualIncrease: sent.salaryAnnualIncrease,
-    }),
-  };
-  const takes = (key: "socialSecurityMonthly" | "ssStartAge") =>
-    sent[key] !== undefined || (before !== undefined && own?.[key] == null);
-  const changed = own
-    ? {
-        ...(before?.retirementAge !== saved.retirementAge && {
-          retirementAge: values.retirementAge,
-        }),
-        ...(takes("socialSecurityMonthly") && {
-          socialSecurityMonthly: values.socialSecurityMonthly,
-        }),
-        ...(takes("ssStartAge") && { ssStartAge: values.ssStartAge }),
-        ...(sent.salaryAnnualIncrease != null && {
-          salaryAnnualIncrease: sent.salaryAnnualIncrease,
-        }),
-      }
-    : values;
-  const personId = saved.personId;
-  if (Object.keys(changed).length > 0)
-    await upsertRetirementProfilePerson({
-      ctx: { db: tx },
-      input: { profileId, personId, ...changed },
-    });
-  if (before?.endAge !== saved.endAge)
-    await upsertRetirementProfileHouseholdFields({
-      ctx: { db: tx },
-      input: { profileId, endAge: saved.endAge },
-    });
+  if (own && sent.salaryAnnualIncrease == null) return;
+  await upsertRetirementProfilePerson({
+    ctx: { db: tx },
+    input: {
+      profileId,
+      personId,
+      ...(!own && {
+        retirementAge: sent.retirementAge,
+        endAge: sent.endAge,
+        socialSecurityMonthly: sent.socialSecurityMonthly,
+      }),
+      ...(sent.salaryAnnualIncrease != null && {
+        salaryAnnualIncrease: sent.salaryAnnualIncrease,
+      }),
+    },
+  });
 }
 
 /** A user's save of one (profile, person) row: refused for a person not
@@ -136,13 +115,8 @@ async function upsertRetirementProfilePerson({
     );
   // retirementAge/endAge are NOT NULL: the completeness invariant guarantees
   // `existing` in real flows, but a cold insert still needs concrete values.
-  if (!existing && (input.retirementAge == null || input.endAge == null)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message:
-        "Retirement age and end age are required to add a person to a new profile.",
-    });
-  }
+  if (!existing && (input.retirementAge == null || input.endAge == null))
+    throw missingAgesError();
   const { profileId, personId, ...patch } = input;
   const values = {
     profileId,
@@ -180,7 +154,7 @@ async function upsertRetirementProfilePerson({
 export const retirementProfileHouseholdInput = z.object({
   profileId: zId,
   endAge: z.number().int().min(30).max(120).optional(),
-  ssStartAge: z.number().int().min(62).max(70).nullable().optional(),
+  ssStartAge: z.number().int().min(62).max(70).optional(),
 });
 
 /** Write a household-wide field stored per person (end age, SS start age) to every person's
@@ -193,9 +167,7 @@ export async function upsertRetirementProfileHouseholdFields({
   input: z.output<typeof retirementProfileHouseholdInput>;
 }) {
   const { profileId, ...fields } = input;
-  const patch = Object.fromEntries(
-    Object.entries(fields).filter(([, v]) => v !== undefined), // superjson keeps a key sent as undefined
-  );
+  const patch = definedFields(fields);
   if (Object.keys(patch).length === 0) return [];
   return ctx.db
     .update(schema.retirementProfilePeople)

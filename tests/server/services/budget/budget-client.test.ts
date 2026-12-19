@@ -5,11 +5,15 @@ const m = vi.hoisted(() => ({
   active: "none" as string,
   client: null as object | null,
   profile: undefined as object | undefined,
+  credentials: "none" as string,
 }));
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: async () => m.active,
   getClientForService: async () => m.client,
+}));
+vi.mock("@/lib/db/stored-credentials", () => ({
+  readStoredCredentials: async () => ({ status: m.credentials }),
 }));
 vi.mock("@/server/data/budget-profiles", () => ({
   resolveTargetBudgetProfile: async () => m.profile,
@@ -24,46 +28,60 @@ import {
   requireBudgetProfile,
 } from "@/server/services/budget/budget-client";
 import {
-  NO_BUDGET_APP_REFUSAL,
+  noBudgetAppRefusal,
   noConnectionRefusal,
+  unreadableCredentialsNote,
+  type CanTake,
 } from "@/lib/config/display-labels";
 
 const db = {} as Db;
+const admin: CanTake = () => true;
+const asAdmin = { db, scope: { can: admin } };
 
 beforeEach(() => {
   m.active = "none";
   m.client = null;
   m.profile = undefined;
+  m.credentials = "none";
 });
 
 describe("requireActiveBudgetApi", () => {
   it("refuses when no budget API is active", async () => {
-    await expect(requireActiveBudgetApi(db)).rejects.toMatchObject({
+    await expect(requireActiveBudgetApi(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: NO_BUDGET_APP_REFUSAL,
+      message: noBudgetAppRefusal(admin),
     });
   });
 
   it("returns the active service", async () => {
     m.active = "ynab";
-    expect(await requireActiveBudgetApi(db)).toBe("ynab");
+    expect(await requireActiveBudgetApi(asAdmin)).toBe("ynab");
   });
 });
 
 describe("requireBudgetClient", () => {
   it("refuses when no budget API is active", async () => {
     m.client = {};
-    await expect(requireBudgetClient(db)).rejects.toMatchObject({
+    await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: NO_BUDGET_APP_REFUSAL,
+      message: noBudgetAppRefusal(admin),
     });
   });
 
   it("refuses a missing client with one message for every caller", async () => {
     m.active = "actual";
-    await expect(requireBudgetClient(db)).rejects.toMatchObject({
+    await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal("actual"),
+      message: noConnectionRefusal("actual", admin),
+    });
+  });
+
+  it("names saved credentials it can't read", async () => {
+    m.active = "ynab";
+    m.credentials = "unreadable";
+    await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message: unreadableCredentialsNote("ynab", admin),
     });
   });
 
@@ -71,7 +89,7 @@ describe("requireBudgetClient", () => {
     const client = { name: "c" };
     m.active = "actual";
     m.client = client;
-    expect(await requireBudgetClient(db)).toEqual({
+    expect(await requireBudgetClient(asAdmin)).toEqual({
       service: "actual",
       client,
     });

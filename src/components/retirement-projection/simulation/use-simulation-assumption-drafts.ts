@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { appliedOverrides } from "./asset-class-drafts";
 import type {
   AssetClassOverride,
   SimulationInputs,
 } from "./mc-simulation-types";
-import type { GlidePathDraft } from "./glide-path-draft";
 
 export function useSimulationAssumptionDrafts(
   inputs: SimulationInputs,
@@ -19,28 +19,18 @@ export function useSimulationAssumptionDrafts(
   const [draftReturns, setDraftReturns] = useState<Record<number, string>>({});
   const [draftVols, setDraftVols] = useState<Record<number, string>>({});
 
-  // Glide path edit state (allocations keyed by asset class id)
-  const [editingGlidePath, setEditingGlidePath] = useState(false);
-  const [draftGlidePath, setDraftGlidePath] = useState<GlidePathDraft>([]);
-
   // Inflation risk edit state
   const [editingInflation, setEditingInflation] = useState(false);
   const [draftInflationStdDev, setDraftInflationStdDev] = useState("");
 
-  // Clamp bounds edit state
   const [editingClamps, setEditingClamps] = useState(false);
   const [draftClampMin, setDraftClampMin] = useState("");
   const [draftClampMax, setDraftClampMax] = useState("");
 
+  // The drafts hold only what is typed; a box with no draft shows the figure in effect.
   const startEditing = () => {
-    const returns: Record<number, string> = {};
-    const vols: Record<number, string> = {};
-    for (const ac of inputs.assetClasses) {
-      returns[ac.id] = (ac.meanReturn * 100).toFixed(1);
-      vols[ac.id] = (ac.stdDev * 100).toFixed(1);
-    }
-    setDraftReturns(returns);
-    setDraftVols(vols);
+    setDraftReturns({});
+    setDraftVols({});
     setEditing(true);
   };
 
@@ -50,30 +40,19 @@ export function useSimulationAssumptionDrafts(
 
   const applyEdits = () => {
     if (!onAssetClassOverridesChange) return;
-    const overrides: AssetClassOverride[] = [];
-    for (const ac of inputs.assetClasses) {
-      const newReturn = parseFloat(draftReturns[ac.id] ?? "");
-      const newVol = parseFloat(draftVols[ac.id] ?? "");
-      const hasReturnChange =
-        !isNaN(newReturn) && Math.abs(newReturn / 100 - ac.meanReturn) > 0.0001;
-      const hasVolChange =
-        !isNaN(newVol) && Math.abs(newVol / 100 - ac.stdDev) > 0.0001;
-      if (hasReturnChange || hasVolChange) {
-        overrides.push({
-          id: ac.id,
-          meanReturn: hasReturnChange ? newReturn / 100 : undefined,
-          stdDev: hasVolChange ? newVol / 100 : undefined,
-        });
-      }
-    }
-    onAssetClassOverridesChange(overrides);
+    onAssetClassOverridesChange(
+      appliedOverrides(
+        inputs.assetClasses,
+        assetClassOverrides ?? [],
+        draftReturns,
+        draftVols,
+      ),
+    );
     setEditing(false);
   };
 
   const resetOverrides = () => {
-    if (onAssetClassOverridesChange) {
-      onAssetClassOverridesChange([]);
-    }
+    onAssetClassOverridesChange?.([]);
     setEditing(false);
   };
 
@@ -92,10 +71,11 @@ export function useSimulationAssumptionDrafts(
       `Retirement budget set to ${formatCurrency(inputs.decumulationExpenseOverride)}/yr`,
     );
 
-  const presetColors: Record<string, string> = {
+  const presetColors: Record<SimulationInputs["preset"], string> = {
     aggressive: "text-red-600 bg-red-50 border-red-200",
     default: "text-blue-600 bg-blue-50 border-blue-200",
     conservative: "text-green-700 bg-green-50 border-green-200",
+    moneyGuy: "text-amber-700 bg-amber-50 border-amber-200",
     custom: "text-purple-600 bg-purple-50 border-purple-200",
   };
 
@@ -107,10 +87,6 @@ export function useSimulationAssumptionDrafts(
     setDraftReturns,
     draftVols,
     setDraftVols,
-    editingGlidePath,
-    setEditingGlidePath,
-    draftGlidePath,
-    setDraftGlidePath,
     editingInflation,
     setEditingInflation,
     draftInflationStdDev,

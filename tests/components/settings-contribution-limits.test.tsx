@@ -149,6 +149,15 @@ describe("ContributionLimitsSettings smoke", () => {
     );
   });
 
+  it("refuses a typed -5 for a percent limit", () => {
+    render(<ContributionLimitsSettings year={2025} />);
+    fireEvent.click(screen.getByText("6.20%"));
+    const input = screen.getByDisplayValue("6.2");
+    fireEvent.change(input, { target: { value: "-5" } });
+    fireEvent.blur(input);
+    expect(mutationCalls("settings.contributionLimits.update")).toEqual([]);
+  });
+
   it("copies a year's limits Ledgr knows, leaving a key it doesn't know behind", async () => {
     setQuery("settings.contributionLimits.list", [
       ...mockLimits2025,

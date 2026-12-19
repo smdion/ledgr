@@ -1,7 +1,8 @@
 /**
  * milestones.recordReached's input (activeMilestoneInput): holdings and
- * buying months are read only for a viewer with the portfolio permission
- * (admins hold all), brokerage goals for every viewer; a failed optional
+ * buying months are read only for a viewer with the portfolio permission,
+ * brokerage goals only with the brokerage permission (admins hold all), as
+ * the Milestones page gates them (use-milestones.ts); a failed optional
  * read becomes null with a warning (RULES § Permission & Security Gates).
  */
 import "./setup-mocks";
@@ -12,10 +13,12 @@ import {
   createViewerSessionWithPermissions,
   seedJob,
   seedPerson,
+  seedSnapshot,
   viewerSession,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
+import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { milestonesRouter } from "@/server/routers/milestones";
 
 const createTestCaller = createTestCallerFor({
@@ -78,25 +81,70 @@ async function record(session: Parameters<typeof createTestCaller>[0]) {
 }
 
 describe("milestones.recordReached — what the input reads, by viewer", () => {
-  it("a viewer without portfolio: no holdings or buying months, goals read", async () => {
+  it("a viewer with neither permission: no holdings, buying months or goals", async () => {
     await record(viewerSession);
     expect(reads.holdings).not.toHaveBeenCalled();
     expect(reads.buyingMonths).not.toHaveBeenCalled();
-    expect(reads.goals).toHaveBeenCalledTimes(1);
+    expect(reads.goals).not.toHaveBeenCalled();
   });
 
-  it("a viewer with portfolio, and an admin: all three read", async () => {
-    for (const session of [
-      createViewerSessionWithPermissions(["portfolio"]),
-      adminSession,
-    ]) {
+  it("each permission reads only its own rows; an admin reads all three", async () => {
+    const cases = [
+      [createViewerSessionWithPermissions(["portfolio"]), 1, 0],
+      [createViewerSessionWithPermissions(["brokerage"]), 0, 1],
+      [adminSession, 1, 1],
+    ] as const;
+    for (const [session, portfolioReads, goalReads] of cases) {
       for (const f of [reads.holdings, reads.buyingMonths, reads.goals])
         f.mockClear();
       await record(session);
-      expect(reads.holdings).toHaveBeenCalledTimes(1);
-      expect(reads.buyingMonths).toHaveBeenCalledTimes(1);
-      expect(reads.goals).toHaveBeenCalledTimes(1);
+      expect(reads.holdings).toHaveBeenCalledTimes(portfolioReads);
+      expect(reads.buyingMonths).toHaveBeenCalledTimes(portfolioReads);
+      expect(reads.goals).toHaveBeenCalledTimes(goalReads);
     }
+  });
+
+  it("each optional read follows MILESTONE_INPUT_PERMISSION", async () => {
+    const readOf = [
+      ["holdings", reads.holdings],
+      ["buyingMonths", reads.buyingMonths],
+      ["brokerageGoals", reads.goals],
+    ] as const;
+    for (const [input] of readOf) {
+      const permission = MILESTONE_INPUT_PERMISSION[input];
+      for (const [, read] of readOf) read.mockClear();
+      await record(createViewerSessionWithPermissions([permission]));
+      for (const [other, read] of readOf)
+        expect(read, `${input} → ${other}`).toHaveBeenCalledTimes(
+          MILESTONE_INPUT_PERMISSION[other] === permission ? 1 : 0,
+        );
+    }
+  });
+
+  it("goals far out record goalHorizon only for a viewer who may see them", async () => {
+    // Every goal past the conservative horizon judges goalHorizon reached
+    // (goal-horizon.ts goalHorizon); the Milestones page shows goals only with
+    // the brokerage permission (use-milestones.ts), so recording must too.
+    reads.goals.mockResolvedValue([{ name: "Far goal", targetYear: 2200 }]);
+    const recorded = async (
+      session: Parameters<typeof createTestCaller>[0],
+    ) => {
+      const { caller, db, cleanup } = await createTestCaller(session);
+      try {
+        const personId = await seedPerson(db, "Test Person", "1990-01-01");
+        seedJob(db, personId);
+        // A snapshot gives the household today's row, the year judged.
+        seedSnapshot(db, "2026-02-01");
+        await caller.milestones.recordReached();
+        return (await caller.milestones.getFirstReached())?.reached ?? {};
+      } finally {
+        cleanup();
+      }
+    };
+    expect(await recorded(viewerSession)).not.toHaveProperty("goalHorizon");
+    expect(
+      await recorded(createViewerSessionWithPermissions(["brokerage"])),
+    ).toHaveProperty("goalHorizon");
   });
 
   it("a failed optional read is null with a warning, not a failed record", async () => {

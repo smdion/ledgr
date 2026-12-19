@@ -5,15 +5,20 @@
 import { geometricMean } from "@/lib/pure/simulation/random";
 import "./setup-mocks";
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { CompositionBucket } from "@/lib/config/enum-values";
 
 vi.mock("@/server/services/investments/market-prices", () => ({
-  getLatestMarketClose: vi.fn(async (_db: unknown, ticker: string) =>
-    ticker === "EXSTX" ? { date: "2026-10-09", close: 50 } : null,
+  readLatestMarketCloses: vi.fn(
+    async (_db: unknown, tickers: string[]) =>
+      new Map(
+        tickers
+          .filter((t) => t === "EXSTX")
+          .map((t) => [t, { date: "2026-10-09", close: 50 }]),
+      ),
   ),
-  getBenchmarkMonthlyPrices: vi.fn(async () => null),
+  readBenchmarkMonthlyPrices: vi.fn(() => null),
 }));
 const syncCalls = vi.hoisted(() => ({ ids: [] as number[][] }));
 vi.mock("@/server/services/investments/sec-facts", () => ({
@@ -82,13 +87,26 @@ describe("fund facts", () => {
       .returning()
       .get().id;
     void person;
-    db.insert(sqliteSchema.glidePathAllocations)
-      .values([
-        { age: 30, assetClassId: id.stocks, allocation: "0.9" },
-        { age: 30, assetClassId: id.bonds, allocation: "0.1" },
-        { age: 50, assetClassId: id.stocks, allocation: "0.7" },
-        { age: 50, assetClassId: id.bonds, allocation: "0.3" },
-      ])
+    // The target: the active Retirement Profile's own Custom glide path.
+    id.profile = db
+      .insert(sqliteSchema.retirementProfiles)
+      .values({ name: "Example Plan", glidePath: "custom" })
+      .returning()
+      .get().id;
+    db.insert(sqliteSchema.retirementProfileGlidePaths)
+      .values(
+        [
+          [30, id.stocks, "0.9"],
+          [30, id.bonds, "0.1"],
+          [50, id.stocks, "0.7"],
+          [50, id.bonds, "0.3"],
+        ].map(([age, assetClassId, allocation]) => ({
+          profileId: id.profile!,
+          age: Number(age),
+          assetClassId: Number(assetClassId),
+          allocation: String(allocation),
+        })),
+      )
       .run();
     // Allocation counts only SimpleFIN accounts linked to a Ledgr account.
     linkedPerf = db
@@ -190,67 +208,39 @@ describe("fund facts", () => {
       .run();
   });
 
-  it("compares with the household's current glide path when one is set", async () => {
-    const before = await ctx.caller.investments.getHoldingsOverview();
-    expect(before.targetSource).toBe("retirement");
-    // A deliberately conservative mix, flat across ages.
-    ctx.db
-      .insert(sqliteSchema.appSettings)
-      .values({
-        key: "current_glide_path",
-        value: [
-          {
-            age: 30,
-            allocations: { [String(id.stocks)]: 0.6, [String(id.bonds)]: 0.4 },
-          },
-        ],
-      })
-      .run();
-    const after = await ctx.caller.investments.getHoldingsOverview();
-    expect(after.targetSource).toBe("current");
+  it("compares with the active Retirement Profile's glide path at the primary person's age", async () => {
+    const o = await ctx.caller.investments.getHoldingsOverview();
+    expect(o.targetGlidePath).toEqual({
+      key: "custom",
+      label: "Custom",
+      mixIssue: "none",
+      source: null,
+      profile: { id: id.profile, name: "Example Plan" },
+      pickNote: null,
+    });
     const target = (assetClassId: number) =>
-      after.allocation.rows.find((r) => r.assetClassId === assetClassId)!
-        .targetPct;
-    expect(target(id.stocks!)).toBeCloseTo(0.6);
-    expect(target(id.bonds!)).toBeCloseTo(0.4);
-    ctx.db
-      .delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, "current_glide_path"))
-      .run();
+      o.allocation.rows.find((r) => r.assetClassId === assetClassId)!.targetPct;
+    // Age 40, halfway from 90/10 at 30 to 70/30 at 50.
+    expect(o.age).toBe(40);
+    expect(target(id.stocks!)).toBeCloseTo(0.8);
+    expect(target(id.bonds!)).toBeCloseTo(0.2);
   });
 
-  it("falls back to the retirement glide path when the current one names a removed asset class", async () => {
-    ctx.db
-      .insert(sqliteSchema.appSettings)
-      .values({
-        key: "current_glide_path",
-        value: [
-          {
-            age: 30,
-            allocations: { [String(id.stocks)]: 0.6, "999999": 0.4 },
-          },
-        ],
-      })
-      .run();
+  it("gives no target when the profile's glide path can't be used, and names why", async () => {
+    const r = sqliteSchema.retirementProfileGlidePaths;
+    const stocksAt30 = and(
+      eq(r.profileId, id.profile!),
+      eq(r.age, 30),
+      eq(r.assetClassId, id.stocks!),
+    );
+    // Age 30 now adds up to 60%.
+    ctx.db.update(r).set({ allocation: "0.5" }).where(stocksAt30).run();
     const o = await ctx.caller.investments.getHoldingsOverview();
-    expect(o.currentGlidePathStale).toBe(true);
-    expect(o.targetSource).toBe("retirement");
-    // Saving one like it is refused outright.
-    await expect(
-      ctx.caller.settings.appSettings.upsert({
-        key: "current_glide_path",
-        value: [
-          {
-            age: 30,
-            allocations: { [String(id.stocks)]: 0.6, "999999": 0.4 },
-          },
-        ],
-      }),
-    ).rejects.toThrow(/asset class that doesn't exist/);
-    ctx.db
-      .delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, "current_glide_path"))
-      .run();
+    expect(o.targetGlidePath.mixIssue).toBe("off_100");
+    expect(o.glidePath).toEqual([]);
+    expect(o.allocation.rows.every((row) => row.targetPct === null)).toBe(true);
+    expect(o.mix.leads).toBe("none");
+    ctx.db.update(r).set({ allocation: "0.9" }).where(stocksAt30).run();
   });
 
   it("values holdings at today's close when priced, else as reported", async () => {
@@ -565,5 +555,56 @@ describe("fund facts", () => {
     setBalance("2600", "2026-10-12");
     const other = await ctx.caller.investments.getHoldingsOverview();
     expect(other.accounts[0]!.uninvestedCash).toBeNull();
+  });
+
+  it("a holding with no price and no reported value is absent, never $0", async () => {
+    const before = await ctx.caller.investments.getHoldingsOverview();
+    const account = ctx.db.select().from(sqliteSchema.simplefinAccounts).get()!;
+    const lost = ctx.db
+      .insert(sqliteSchema.securities)
+      .values({
+        name: "Example Unpriced Fund",
+        kind: "mutual_fund",
+        institution: "Example Bank",
+        sourceDescription: "Example Unpriced Fund",
+        sourceSymbol: "ZZUP",
+      })
+      .returning()
+      .get().id;
+    ctx.db
+      .insert(sqliteSchema.holdingObservations)
+      .values({
+        simplefinAccountId: account.id,
+        securityId: lost,
+        asOf: "2026-10-09",
+        shares: "40",
+        reportedMarketValue: null,
+        source: "simplefin",
+      })
+      .run();
+    ctx.db
+      .update(sqliteSchema.simplefinAccounts)
+      .set({
+        lastBalance: "2600",
+        lastBalanceDate: new Date("2026-10-09T12:00:00Z"),
+      })
+      .run();
+    const o = await ctx.caller.investments.getHoldingsOverview();
+    const a = o.accounts[0]!;
+    expect(a.holdings.map((h) => h.securityId)).not.toContain(lost);
+    expect(o.unvalued).toEqual([
+      {
+        simplefinAccountId: account.id,
+        securityId: lost,
+        symbol: "ZZUP",
+        name: "Example Unpriced Fund",
+        shares: 40,
+        label: a.label,
+      },
+    ]);
+    expect(a.total).toBe(before.accounts[0]!.total);
+    expect(o.allocation.total).toBe(before.allocation.total);
+    // Its money is unknown, so the feed balance less the positions isn't cash.
+    expect(a.uninvestedCash).toBeNull();
   });
 });

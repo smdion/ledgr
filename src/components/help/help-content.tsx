@@ -59,7 +59,7 @@ export function HelpContent() {
           Ledgr is a self-hosted personal finance dashboard. It brings together
           your income, budgets, investments, savings, and retirement planning
           into one place so you can see your full financial picture and run
-          what-if scenarios without sharing data with third parties.
+          what-if scenarios on your own server.
         </p>
         <p>Click any section below to learn how that part of the app works.</p>
       </div>
@@ -646,7 +646,7 @@ export function HelpContent() {
           </li>
           <li>
             <strong>Financial Independence card</strong> &mdash; Tracks progress
-            toward your FI number.
+            toward your FI target.
           </li>
         </ul>
         <p>
@@ -732,8 +732,8 @@ export function HelpContent() {
           <li>
             <strong>Accumulation phase</strong> &mdash; The years where
             you&rsquo;re saving and investing. The projection models portfolio
-            growth across thousands of simulated return sequences calibrated to
-            historical data.{" "}
+            growth across thousands of simulated return sequences (from
+            Vanguard&rsquo;s 30-year forecasts).{" "}
             <NavLink href="/retirement/accumulation-methodology">
               Read the methodology
             </NavLink>
@@ -757,8 +757,8 @@ export function HelpContent() {
             possible portfolio trajectories (best case, median, worst case).
           </li>
           <li>
-            <strong>Withdrawal comparison</strong> &mdash; Compare different
-            withdrawal rates side-by-side to find the right balance.
+            <strong>Withdrawal comparison</strong> &mdash; Compare the
+            withdrawal strategies side-by-side to find the right balance.
           </li>
           <li>
             <strong>Expense changes by year</strong> &mdash; Adjust expected
@@ -851,7 +851,7 @@ export function HelpContent() {
             dates. Each job&apos;s W-4 filing status (on the Paycheck page)
             drives paycheck withholding only. This year&apos;s tax return has
             its own filing status, set on the Taxes page; retirement years use
-            the one in the Taxes in Retirement section.
+            the one on Profiles → Retirement.
           </li>
           <li>
             <strong>IRS Limits</strong> &mdash; Review and adjust annual
@@ -863,8 +863,8 @@ export function HelpContent() {
             tax brackets by filing status.
           </li>
           <li>
-            <strong>Return Rates</strong> &mdash; Set expected market return
-            assumptions used in projections.
+            <strong>Growth and glide paths</strong> &mdash; Growth rates (Money
+            Guy&apos;s rule, or a typed table) and the three glide paths.
           </li>
           <li>
             <strong>Integrations</strong> &mdash; Connect YNAB or Actual Budget.

@@ -19,11 +19,13 @@ import { describe, it, expect } from "vitest";
 import {
   createTestCallerFor,
   adminSession,
+  seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { noGrowthRateToday } from "../helpers/db-harness";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
@@ -51,18 +53,14 @@ function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      postRetirementInflation: "0.025",
+      spendingRaise: "0.025",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
       enableAcaAwareness: false,
@@ -70,6 +68,12 @@ function seedFullProjectionData(
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, null, {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
 
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })
@@ -96,7 +100,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
-      db.delete(schema.returnRateTable).run();
+      noGrowthRateToday(db);
       expect(
         await caller.projection.computeWithdrawalBracketOptimizer({}),
       ).toEqual({ result: null, notConfigured: "no_return_rate", notes: [] });
@@ -160,7 +164,7 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          settings,
+          { ...settings, fiRate: payload.fiRate },
           decumulationDefaultsInputSchema.parse(undefined),
           distributionTaxRates,
         ),

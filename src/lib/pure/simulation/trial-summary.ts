@@ -1,6 +1,7 @@
 /** What the Simulation's trials add up to: percentiles, bands and rates. */
-import { blendedReturnStats } from "./random";
+import { trialYearStats } from "./return-centre";
 import type {
+  MiddleHalf,
   MonteCarloPercentileBand,
   TrialSetup,
   DistributionSummary,
@@ -8,6 +9,7 @@ import type {
 import type { TrialRecords } from "./trial-run";
 import { sumBy, safeDivide } from "../../utils/math";
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "../../constants";
+import { exampleRunBalances, exampleRunTrials } from "./example-runs";
 
 /** Extract the percentile value from a sorted array. */
 export function percentile(sorted: number[], p: number): number {
@@ -19,29 +21,18 @@ export function percentile(sorted: number[], p: number): number {
   return sorted[lo]! + (index - lo) * (sorted[hi]! - sorted[lo]!);
 }
 
-/** Compute summary statistics for a distribution. */
+/** Summary statistics for a distribution; with no values, every field is 0. */
 export function computeDistribution(values: number[]): DistributionSummary {
-  if (values.length === 0) {
-    return {
-      min: 0,
-      p5: 0,
-      p10: 0,
-      p25: 0,
-      median: 0,
-      p75: 0,
-      p90: 0,
-      p95: 0,
-      max: 0,
-      mean: 0,
-      stdDev: 0,
-    };
-  }
   const sorted = [...values].sort((a, b) => a - b);
-  const mean = sumBy(values, (v) => v) / values.length;
-  const variance = sumBy(values, (v) => (v - mean) ** 2) / values.length;
+  const sum = sumBy(values, (v) => v);
+  const mean = safeDivide(sum, values.length);
+  const variance = safeDivide(
+    sumBy(values, (v) => (v - mean) ** 2),
+    values.length,
+  );
 
   return {
-    min: sorted[0]!,
+    min: percentile(sorted, 0),
     p5: percentile(sorted, 5),
     p10: percentile(sorted, 10),
     p25: percentile(sorted, 25),
@@ -49,101 +40,90 @@ export function computeDistribution(values: number[]): DistributionSummary {
     p75: percentile(sorted, 75),
     p90: percentile(sorted, 90),
     p95: percentile(sorted, 95),
-    max: sorted[sorted.length - 1]!,
+    max: percentile(sorted, 100),
     mean,
     stdDev: Math.sqrt(variance),
   };
 }
 
+/** The median and middle half of a year's values across the trials; null with none. */
+function middleHalf(values: readonly number[] = []): MiddleHalf | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (p: number) => percentile(sorted, p);
+  return { p25: at(25), p50: at(50), p75: at(75) };
+}
+
 export function balanceBands(setup: TrialSetup, records: TrialRecords) {
   const { inflationRisk, engineInput } = setup;
-  const { startAge, numYears, gkAnchorRates } = records;
-  const sortedAnchors = [...gkAnchorRates].sort((a, b) => a - b);
-  const gkAnchorRange =
-    sortedAnchors.length > 0
-      ? {
-          p25: percentile(sortedAnchors, 25),
-          p75: percentile(sortedAnchors, 75),
-        }
-      : null;
+  const { startAge, numYears } = records;
+  const anchors = middleHalf(records.gkAnchorRates);
+  const gkAnchorRange = anchors && { p25: anchors.p25, p75: anchors.p75 };
 
   const assumptionsFor = (yearIndex: number) => {
-    const stats = blendedReturnStats(
-      setup.assetClasses,
-      setup.correlationMatrix,
-      setup.glidePath,
-      startAge + yearIndex,
-    );
-    if (!stats) return {};
-    const levels = [...(records.priceLevelsByYear[yearIndex] ?? [])].sort(
-      (a, b) => a - b,
-    );
+    const stats = trialYearStats(setup, yearIndex, startAge + yearIndex);
+    const returns = records.returnsByYear[yearIndex] ?? [];
+    const drawnReturn = middleHalf(returns);
+    if (!stats || !drawnReturn) return {};
+    const priceLevel = middleHalf(records.priceLevelsByYear[yearIndex]);
+    const rate = middleHalf(records.inflationRatesByYear[yearIndex]);
+    const raise = middleHalf(records.raisesByYear[yearIndex]);
     const inflation =
-      inflationRisk && inflationRisk.stdDev > 0 && levels.length > 0
+      inflationRisk && inflationRisk.stdDev > 0 && priceLevel && rate
         ? {
             stdDev: inflationRisk.stdDev,
-            priceLevel: {
-              p25: percentile(levels, 25),
-              p50: percentile(levels, 50),
-              p75: percentile(levels, 75),
-            },
+            priceLevel,
+            rate,
+            ...(raise && { raise }),
           }
         : undefined;
     const retired = yearIndex >= records.firstRetiredIndex;
     return {
       assumptions: {
         ...stats,
-        ...(inflation ? { inflation } : {}),
-        ...(gkAnchorRange && retired ? { gkAnchorRange } : {}),
+        drawnReturn,
+        lostMoneyShare: returns.filter((r) => r < 0).length / returns.length,
+        ...(inflation && { inflation }),
+        ...(gkAnchorRange && retired && { gkAnchorRange }),
       },
     };
   };
+  // Built once per year: the nominal and today's bands share them, and the example runs.
+  const assumptionsByYear = Array.from({ length: numYears }, (_, yearIndex) =>
+    assumptionsFor(yearIndex),
+  );
+  const examples = exampleRunTrials(records.terminalBalancesToday);
 
-  // Aggregate into percentile bands
-  const percentileBands: MonteCarloPercentileBand[] = [];
-  for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-    const balances = records.balancesByYear[yearIndex]!;
-    if (balances.length === 0) continue;
-    const sorted = [...balances].sort((a, b) => a - b);
-    const mean = sumBy(balances, (v) => v) / balances.length;
-
-    percentileBands.push({
-      year: engineInput.asOfDate.getFullYear() + yearIndex,
-      age: startAge + yearIndex,
-      p5: percentile(sorted, 5),
-      p10: percentile(sorted, 10),
-      p25: percentile(sorted, 25),
-      p50: percentile(sorted, 50),
-      p75: percentile(sorted, 75),
-      p90: percentile(sorted, 90),
-      p95: percentile(sorted, 95),
-      mean,
-      ...assumptionsFor(yearIndex),
+  // Each year's percentile band of balances (today's: each trial deflated before sorting).
+  const bandsOf = (byYear: number[][]) =>
+    byYear.flatMap((balances, yearIndex): MonteCarloPercentileBand[] => {
+      if (balances.length === 0) return [];
+      const sorted = [...balances].sort((a, b) => a - b);
+      const at = (p: number) => percentile(sorted, p);
+      return [
+        {
+          year: engineInput.asOfDate.getFullYear() + yearIndex,
+          age: startAge + yearIndex,
+          p5: at(5),
+          p10: at(10),
+          p25: at(25),
+          p50: at(50),
+          p75: at(75),
+          p90: at(90),
+          p95: at(95),
+          mean: sumBy(balances, (v) => v) / balances.length,
+          ...assumptionsByYear[yearIndex],
+          ...(examples && {
+            exampleRuns: exampleRunBalances(examples, balances),
+          }),
+        },
+      ];
     });
-  }
 
-  // The same bands in today's dollars — each trial deflated before sorting.
-  const percentileBandsToday: MonteCarloPercentileBand[] = [];
-  for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-    const balances = records.balancesTodayByYear[yearIndex]!;
-    if (balances.length === 0) continue;
-    const sorted = [...balances].sort((a, b) => a - b);
-    percentileBandsToday.push({
-      year: engineInput.asOfDate.getFullYear() + yearIndex,
-      age: startAge + yearIndex,
-      p5: percentile(sorted, 5),
-      p10: percentile(sorted, 10),
-      p25: percentile(sorted, 25),
-      p50: percentile(sorted, 50),
-      p75: percentile(sorted, 75),
-      p90: percentile(sorted, 90),
-      p95: percentile(sorted, 95),
-      mean: sumBy(balances, (v) => v) / balances.length,
-      ...assumptionsFor(yearIndex),
-    });
-  }
-
-  return { percentileBands, percentileBandsToday };
+  return {
+    percentileBands: bandsOf(records.balancesByYear),
+    percentileBandsToday: bandsOf(records.balancesTodayByYear),
+  };
 }
 
 /** Spending stability ratio bands, one per retirement year that spends, labelled by its year and
@@ -197,6 +177,8 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
     failureAges,
     failureReasonCounts,
     terminalBalancesToday,
+    spendingStableCount,
+    budgetStableCount,
   } = records;
   // Median total shortfall (today's dollars) among only the trials that hit one: how much
   // more penalty-free money would close the gap.
@@ -208,19 +190,10 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
       ? percentile(shortfallAmountsAmongAffected, 50)
       : 0;
 
-  // Spending stability: % of trials where withdrawals met ≥75% of initial (inflation-adjusted)
-  const spendingStabilityRate = safeDivide(
-    records.spendingStableCount,
-    numTrials,
-    0,
-  );
-
-  // Budget stability: same metric but against user's retirement budget
-  const budgetStabilityRate = safeDivide(
-    records.budgetStableCount,
-    numTrials,
-    0,
-  );
+  // "vs strategy": the share of trials whose every year drew ≥75% of the strategy's own target
+  const spendingStabilityRate = safeDivide(spendingStableCount, numTrials, 0);
+  // "vs budget": the share whose every year delivered ≥75% of the Retirement budget
+  const budgetStabilityRate = safeDivide(budgetStableCount, numTrials, 0);
 
   // Terminal balance stats
   const sortedTerminal = [...terminalBalances].sort((a, b) => a - b);

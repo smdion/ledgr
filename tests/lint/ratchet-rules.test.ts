@@ -486,6 +486,41 @@ describe("ratchet/no-retired-ui-word", () => {
     ).toEqual([1, 2, 3]);
   });
 
+  it("counts the growth model's retired labels in their own case", () => {
+    expect(
+      reported(
+        "no-retired-ui-word",
+        [
+          "const a = <p>Cautious markets</p>;",
+          "const b = <Tab label='Return Rates' />;",
+          "const c = <p>{'Your table · Preset\\'s'}</p>;",
+          "const d = <p>Preset&apos;s centre</p>;",
+          "const e = <Card title={`Target mix for ${age}`} />;",
+          "const f = <p>Typical markets</p>;",
+          "const g = <p>Moderate glide path</p>;",
+          "const h = <Card title={`Aggressive mix at ${age}`} />;",
+          "const i = <p>{'Small (Conservative mix)'}</p>;",
+        ].join("\n"),
+      ),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it("passes the growth model's own words and other cases", () => {
+    expect(
+      reported(
+        "no-retired-ui-word",
+        [
+          "const a = <p>Weak markets and Strong markets</p>;",
+          "const b = <p>Fixed rates (your table)</p>;",
+          "const c = <p>Growth rates and the target mix of each class</p>;",
+          "const d = <p>Each preset's key</p>;",
+          "const e = <p>Moderate. Workable, Aggressive Savings</p>;",
+          "const f = <p>Balanced glide path · More stocks mix</p>;",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
   it("covers components and app, not lib", async () => {
     const eslint = new ESLint({ cwd: path.resolve(__dirname, "../..") });
     const code = "export const P = () => <p>MC results</p>;\n";

@@ -26,7 +26,7 @@ import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balance
 import { taxTypeOnSide } from "@/lib/config/tax-treatment-buckets";
 import {
   CORRELATIONS,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   make5050GlidePath,
   makeMCInput,
   makeStandardInput,
@@ -205,7 +205,7 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
         makeMCInput(input, {
           numTrials: 60,
           seed: 7,
-          assetClasses: IBBOTSON_CLASSES,
+          assetClasses: HISTORICAL_CLASSES,
           correlations: CORRELATIONS,
           glidePath: make5050GlidePath(),
         }),

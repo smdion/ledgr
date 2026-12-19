@@ -9,6 +9,7 @@ import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import type { RouterInputs } from "@/lib/trpc";
 import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
@@ -50,7 +51,14 @@ function ordersMatch(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((c, i) => c === b[i]);
 }
 
-export function WithdrawalComparison({ selection }: { selection: Selection }) {
+export function WithdrawalComparison({
+  selection,
+  people,
+}: {
+  selection: Selection;
+  /** Whose ages a failure year names. */
+  people: readonly PlanPerson[];
+}) {
   const strategies = presetStrategies();
   const comparison =
     trpc.projection.computeWithdrawalStrategyComparison.useQuery(
@@ -165,7 +173,12 @@ export function WithdrawalComparison({ selection }: { selection: Selection }) {
                 </td>
                 <td className="px-2 py-1.5">
                   {s.failureYear ? (
-                    <span className="text-red-700">yes — {s.failureYear}</span>
+                    <span
+                      className="text-red-700"
+                      title={planYear(s.failureYear, people).label}
+                    >
+                      yes — {s.failureYear}
+                    </span>
                   ) : (
                     <span className="text-faint">no</span>
                   )}

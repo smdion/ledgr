@@ -1,4 +1,4 @@
-import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 
 /** A lever is recommended only when it moves a rate by more than 2 points. */
 export const MEANINGFUL_CHANGE = 0.02;

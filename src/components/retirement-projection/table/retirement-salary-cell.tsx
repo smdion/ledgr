@@ -1,7 +1,7 @@
 /** A retirement year's salary cell in the projection table. */
 import React from "react";
 import { Tooltip } from "@/components/ui/tooltip";
-import { RETIREMENT_SALARY_TOOLTIP } from "@/lib/config/display-labels";
+import { RETIREMENT_SALARY_TOOLTIP } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";

@@ -4,24 +4,26 @@ import {
   getAccountTypeConfig,
   getDefaultAccumulationOrder,
   isPortfolioParent,
-  isRetirementParent,
+  isRetirementMoney,
 } from "@/lib/config/account-types";
+import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import {
-  capMessage,
   combinedCoverage,
-} from "@/lib/pure/contributions/contribution-caps";
+  othersPriorYear,
+  personLimitCoverage,
+  type PriorYearHousehold,
+} from "@/lib/pure/contributions/limit-coverage";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
   groupViews,
+  othersOnLimit,
   typeSums,
   withTypeRoom,
   type ContributionGroupEntry as GroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
-import type {
-  AccountTypeSnapshot,
-  PerContributionData,
-} from "@/lib/pure/contributions/summary.types";
+import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
+import { addMoney, type AccountMoney } from "./account-money-shares";
 
 export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
@@ -35,61 +37,52 @@ export function accountTypeSnapshots(
   resolveContributionPriorYearLimit: (
     accountType: string,
     hsaCoverageType: string | null,
-  ) => number,
+  ) => number | null,
+  household: PriorYearHousehold,
 ) {
-  const coverageFor = (rawCat: string) =>
-    combinedCoverage(
-      rawContribs
-        .filter((c) => c.accountType === rawCat)
-        .map((c) => c.hsaCoverageType ?? null),
-    );
-  const getLimitForCategory = (rawCat: string): number =>
-    resolveContributionLimit(rawCat, coverageFor(rawCat));
-
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
-    const limit = getLimitForCategory(data.categoryKey);
-    const employeeContrib = roundToCents(data.employee);
+    const limitCoverage = personLimitCoverage(data.categoryKey, household);
+    const limit = resolveContributionLimit(data.categoryKey, limitCoverage);
     const employerMatch = roundToCents(data.match);
     const bonusAdd = roundToCents(data.bonus);
-    const totalEmployee = employeeContrib + bonusAdd;
+    const totalEmployee = roundToCents(data.employee) + bonusAdd;
     const cfg = categoriesWithIrsLimit().includes(
       data.categoryKey as AccountCategory,
     )
       ? getAccountTypeConfig(data.categoryKey as AccountCategory)
       : null;
-    // The payroll election as set up ("15% of pay"), not dollars ÷
-    // salary — that ratio mixed in bonus-check money and differed
-    // from what the household actually elects.
-    const currentPctOfSalary = data.electedPercent;
     const ofType = typeSums(categoryMap, data.categoryKey);
     const matchCounts = cfg?.matchCountsTowardLimit ?? false;
+    const typeRows = rawContribs.filter(
+      (c) => c.accountType === data.categoryKey,
+    );
+    const others = othersOnLimit(typeRows);
     const views = withTypeRoom(
       groupViews(data, limit, salary, matchCounts),
-      groupViews(ofType, limit, salary, matchCounts),
+      groupViews(ofType, limit, salary, matchCounts, others),
     );
 
-    // Prior-year contribution data (only during IRS window for eligible types)
+    // Prior-year money, in the IRS window for eligible types
     let priorYearSnapshot: AccountTypeSnapshot["priorYear"];
     if (inPriorYearWindow && cfg?.supportsPriorYearContrib) {
       const pyLimit = resolveContributionPriorYearLimit(
         data.categoryKey,
-        coverageFor(data.categoryKey),
+        limitCoverage,
       );
-      if (pyLimit > 0) {
+      // A shared family limit also holds the other spouse's prior-year money.
+      const othersPrior = othersPriorYear(data.categoryKey, household);
+      if (pyLimit !== null && pyLimit > 0 && othersPrior !== null) {
         const amount = roundToCents(ofType.priorYearAmount);
         priorYearSnapshot = {
           amount,
           limit: pyLimit,
-          remaining: Math.max(0, pyLimit - amount),
+          remaining: Math.max(0, pyLimit - amount - othersPrior),
           contribs: ofType.priorYearContributions,
         };
       }
     }
 
-    const typeRows = rawContribs.filter(
-      (c) => c.accountType === data.categoryKey,
-    );
     accountTypes.push({
       accountType: data.label,
       groupKey,
@@ -97,14 +90,12 @@ export function accountTypeSnapshots(
       performanceAccountIds: [...data.performanceAccountIds],
       parentCategory: data.parentCategory,
       limit,
+      limitCoverage,
       hsaCoverageType: combinedCoverage(
         typeRows.map((c) => c.hsaCoverageType ?? null),
       ),
       overBy: roundToCents(sumBy(typeRows, (c) => c.cap?.overBy ?? 0)),
-      capMessages: typeRows.flatMap((c) => {
-        const m = capMessage(c);
-        return m ? [m] : [];
-      }),
+      capMessages: typeRows.map(capMessage).filter((m) => m !== null),
       employeeContrib: totalEmployee,
       employerMatch,
       employerMatchAvailable: Math.max(
@@ -114,7 +105,9 @@ export function accountTypeSnapshots(
       totalContrib: totalEmployee + employerMatch,
       views,
       ytdDataStale: data.ytdDataStale,
-      currentPctOfSalary,
+      // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
+      // bonus-check money and differs from what the household elects.
+      currentPctOfSalary: data.electedPercent,
       fullMatchPctOfSalary:
         data.fullMatchShareOfPay === null
           ? null
@@ -135,7 +128,6 @@ export function accountTypeSnapshots(
     });
   }
 
-  // Sort: config-defined accumulation order (using categoryKey for lookup), then others
   const order = getDefaultAccumulationOrder() as string[];
   accountTypes.sort((a, b) => {
     const ai = order.indexOf(a.categoryKey);
@@ -148,12 +140,10 @@ export function accountTypeSnapshots(
 
 export function contributionTotals(
   accountTypes: AccountTypeSnapshot[],
-  perContribData: PerContributionData[],
-  rawContribs: ContributionAccountRow[],
   categoryMap: Map<string, GroupEntry>,
 ) {
   const retirement = accountTypes.filter((a) =>
-    isRetirementParent(a.parentCategory),
+    isRetirementMoney(a.parentCategory),
   );
   const portfolio = accountTypes.filter((a) =>
     isPortfolioParent(a.parentCategory),
@@ -171,44 +161,28 @@ export function contributionTotals(
     portfolio.reduce((s, a) => s + a.totalContrib, 0),
   );
 
-  // YTD actuals from performance data — sum by parent category
-  const ytdActualRetirement = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isRetirementParent(rawContribs[index]?.parentCategory ?? ""),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.contributions ?? 0), 0),
-  );
-  const ytdActualPortfolio = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isPortfolioParent(rawContribs[index]?.parentCategory ?? ""),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.contributions ?? 0), 0),
-  );
-  const ytdActualRetirementMatch = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isRetirementParent(rawContribs[index]?.parentCategory ?? ""),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.employerMatch ?? 0), 0),
-  );
-  const ytdActualPortfolioMatch = roundToCents(
-    perContribData
-      .filter((_pcd, index) =>
-        isPortfolioParent(rawContribs[index]?.parentCategory ?? ""),
-      )
-      .reduce((s, pcd) => s + (pcd.ytdActual?.employerMatch ?? 0), 0),
-  );
-
-  // Blended totals: sum per-category blended amounts (method-aware remaining fractions)
+  // Year to date and blended totals: the groups' own, by parent category.
   const catEntries = Array.from(categoryMap.entries());
   const retCats = catEntries.filter(([, d]) =>
-    isRetirementParent(d.parentCategory),
+    isRetirementMoney(d.parentCategory),
   );
   const portCats = catEntries.filter(([, d]) =>
     isPortfolioParent(d.parentCategory),
   );
+  const soFar = (groups: typeof catEntries) => {
+    const money = groups.reduce<AccountMoney | null>(
+      (sum, [, d]) => addMoney(sum, d.ytd),
+      null,
+    );
+    return {
+      employee: roundToCents(money?.contributions ?? 0),
+      match: roundToCents(money?.employerMatch ?? 0),
+    };
+  };
+  const { employee: ytdActualRetirement, match: ytdActualRetirementMatch } =
+    soFar(retCats);
+  const { employee: ytdActualPortfolio, match: ytdActualPortfolioMatch } =
+    soFar(portCats);
   const blendedRetWithoutMatch = roundToCents(
     retCats.reduce((s, [, d]) => s + d.blendedEmployee, 0),
   );
@@ -227,6 +201,8 @@ export function contributionTotals(
     retirementWithMatch,
     portfolioWithoutMatch,
     portfolioWithMatch,
+    /** Whether any row has actuals: with none, the year to date reads the planned year. */
+    hasActuals: catEntries.some(([, d]) => d.ytd !== null),
     ytdActualRetirement,
     ytdActualPortfolio,
     ytdActualRetirementMatch,

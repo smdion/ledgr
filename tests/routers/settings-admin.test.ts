@@ -74,13 +74,17 @@ describe("settings.appSettings", () => {
   describe("list", () => {
     it("returns only the migration-seeded settings on a fresh DB", async () => {
       // 0008_kill_live_sentinel backfills the two active-profile keys so they
-      // always name a real row, so a fresh DB is no longer setting-free.
+      // always name a real row; the filing-status tag leaves its marker.
       const rows = await caller.settings.appSettings.list();
       expect(Array.isArray(rows)).toBe(true);
       expect(rows.map((r: { key: string }) => r.key).sort()).toEqual([
         "active_contrib_profile_id",
         "active_salary_profile_id",
+        "tax_filing_status_upgrade",
       ]);
+      expect(
+        rows.find((r) => r.key === "tax_filing_status_upgrade")?.value,
+      ).toBe("settled");
     });
 
     it("returns seeded settings ordered by key", async () => {
@@ -149,6 +153,17 @@ describe("settings.appSettings", () => {
       }
     });
 
+    it("refuses the return filer, which people.setReturnFiler writes", async () => {
+      const key = "tax_return_filer_person_id";
+      for (const value of ["Ann", 7, null])
+        await expect(
+          caller.settings.appSettings.upsert({ key, value }),
+        ).rejects.toThrow(/Settings → People/);
+      await expect(caller.settings.appSettings.delete({ key })).rejects.toThrow(
+        /Settings → People/,
+      );
+    });
+
     it("validates milestone goals and checklist on write", async () => {
       await expect(
         caller.settings.appSettings.upsert({
@@ -194,14 +209,35 @@ describe("settings.appSettings", () => {
       expect(saved?.value).toEqual(value);
     });
 
-    it("validates the current glide path on write", async () => {
-      await expect(
-        caller.settings.appSettings.upsert({
-          key: "current_glide_path",
-          value: [{ age: 40, allocations: { "1": 0.5 } }],
-        }),
-      ).rejects.toThrow(/Invalid current_glide_path/);
-    });
+    it.each([
+      "retirement_dec_budget_profile_id",
+      "retirement_decumulation_budget_column",
+      "retirement_dec_expense_override",
+      "retirement_budget_changes_copied",
+      "bonus_destinations",
+      "simulation_preset",
+      "simulation_return_centre",
+      "current_glide_path",
+      "tax_filing_status_upgrade",
+    ])(
+      "refuses %s, a key the restore's data steps read and remove",
+      async (key) => {
+        const rows = () =>
+          db
+            .select()
+            .from(sqliteSchema.appSettings)
+            .where(eq(sqliteSchema.appSettings.key, key))
+            .all();
+        const before = rows();
+        await expect(
+          caller.settings.appSettings.upsert({ key, value: 1 }),
+        ).rejects.toThrow(/reload the page/);
+        await expect(
+          caller.settings.appSettings.delete({ key }),
+        ).rejects.toThrow(/reload the page/);
+        expect(rows()).toEqual(before);
+      },
+    );
 
     it("inserts a new setting", async () => {
       const result = await caller.settings.appSettings.upsert({

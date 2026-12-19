@@ -1,26 +1,30 @@
 import { describe, it, expect } from "vitest";
 import {
-  baselineRateNote,
   coastFireRunPending,
-  showsSimulationLine,
+  simulationLineRun,
   viewSimulation,
   type ProjectionView,
 } from "@/components/retirement-projection/simulation-line-view";
 
 const run = { deterministicProjection: { projectionByYear: [] } };
 
-describe("showsSimulationLine", () => {
+describe("simulationLineRun", () => {
+  const mainRun = { deterministicProjection: { projectionByYear: [] } };
+  const main = {
+    run: mainRun,
+    chartRun: mainRun,
+    chartRunIsPreview: false,
+    inputs: undefined,
+  };
+
   it.each<[ProjectionView, boolean]>([
     ["baseline", false],
     ["coastFire", true],
     ["coastFireToday", true],
     ["coastFireCustom", true],
-    ["rateSeeded", true],
   ])("the %s view with its run: %s", (view, expected) => {
-    expect(showsSimulationLine(view, run)).toBe(expected);
-    expect(baselineRateNote(view, run)).toBe(
-      expected ? "median rate" : "fixed returns",
-    );
+    const shown = viewSimulation(view, run, main);
+    expect(simulationLineRun(shown)).toBe(expected ? run : null);
   });
 
   it.each<ProjectionView>([
@@ -28,11 +32,10 @@ describe("showsSimulationLine", () => {
     "coastFire",
     "coastFireToday",
     "coastFireCustom",
-    "rateSeeded",
   ])("the %s view without its run reads the main projection", (view) => {
     for (const absent of [null, undefined]) {
-      expect(showsSimulationLine(view, absent)).toBe(false);
-      expect(baselineRateNote(view, absent)).toBe("fixed returns");
+      const shown = viewSimulation(view, absent, main);
+      expect(simulationLineRun(shown)).toBeNull();
     }
   });
 });
@@ -46,35 +49,29 @@ describe("viewSimulation", () => {
   };
 
   it("the baseline view shows the main run, the chart's with the prefetch, labelled a preview", () => {
-    expect(
-      viewSimulation("baseline", { run: "own", inputs: "own preset" }, main),
-    ).toEqual(main);
+    expect(viewSimulation("baseline", "own", main)).toEqual({
+      ...main,
+      readsOwn: false,
+    });
   });
 
-  it.each<ProjectionView>([
-    "coastFire",
-    "coastFireToday",
-    "coastFireCustom",
-    "rateSeeded",
-  ])(
-    "the %s view shows only its own run, never a preview, and none until it is here",
+  it.each<ProjectionView>(["coastFire", "coastFireToday", "coastFireCustom"])(
+    "the %s view shows only its own run, never a preview, no inputs, and none until it is here",
     (view) => {
-      expect(
-        viewSimulation(view, { run: "own", inputs: "own preset" }, main),
-      ).toEqual({
+      expect(viewSimulation(view, "own", main)).toEqual({
         run: "own",
         chartRun: "own",
         chartRunIsPreview: false,
-        inputs: "own preset",
+        inputs: undefined,
+        readsOwn: true,
       });
       for (const absent of [null, undefined])
-        expect(
-          viewSimulation(view, { run: absent, inputs: undefined }, main),
-        ).toEqual({
+        expect(viewSimulation(view, absent, main)).toEqual({
           run: null,
           chartRun: null,
           chartRunIsPreview: false,
           inputs: undefined,
+          readsOwn: true,
         });
     },
   );
@@ -83,31 +80,47 @@ describe("viewSimulation", () => {
 describe("coastFireRunPending", () => {
   const idle = { data: undefined, isFetching: false, isError: false };
   const done = { data: { result: null }, isFetching: false, isError: false };
+  const engineRan = { isError: false, isFetching: false };
 
   it.each<ProjectionView>(["coastFire", "coastFireToday"])(
     "the %s view waits for the run: before it starts, while it runs, never once it is here",
     (view) => {
-      expect(coastFireRunPending(view, idle)).toBe(true);
-      expect(coastFireRunPending(view, { ...idle, isFetching: true })).toBe(
-        true,
-      );
+      expect(coastFireRunPending(view, idle, engineRan)).toBe(true);
+      expect(
+        coastFireRunPending(view, { ...idle, isFetching: true }, engineRan),
+      ).toBe(true);
       // A new input's run, with the last result as placeholder data.
-      expect(coastFireRunPending(view, { ...done, isFetching: true })).toBe(
-        true,
-      );
-      expect(coastFireRunPending(view, done)).toBe(false);
+      expect(
+        coastFireRunPending(view, { ...done, isFetching: true }, engineRan),
+      ).toBe(true);
+      expect(coastFireRunPending(view, done, engineRan)).toBe(false);
       // A failed run doesn't leave the chart waiting.
-      expect(coastFireRunPending(view, { ...idle, isError: true })).toBe(false);
+      expect(
+        coastFireRunPending(view, { ...idle, isError: true }, engineRan),
+      ).toBe(false);
     },
   );
 
-  it.each<ProjectionView>(["baseline", "coastFireCustom", "rateSeeded"])(
+  it.each<ProjectionView>(["coastFire", "coastFireToday"])(
+    "the %s view doesn't wait once the engine run ended in failure, since the run then never starts",
+    (view) => {
+      expect(
+        coastFireRunPending(view, idle, { isError: true, isFetching: false }),
+      ).toBe(false);
+      // The engine is trying again, so the run can still start.
+      expect(
+        coastFireRunPending(view, idle, { isError: true, isFetching: true }),
+      ).toBe(true);
+    },
+  );
+
+  it.each<ProjectionView>(["baseline", "coastFireCustom"])(
     "the %s view never waits on the Coast FIRE run",
     (view) => {
-      expect(coastFireRunPending(view, idle)).toBe(false);
-      expect(coastFireRunPending(view, { ...idle, isFetching: true })).toBe(
-        false,
-      );
+      expect(coastFireRunPending(view, idle, engineRan)).toBe(false);
+      expect(
+        coastFireRunPending(view, { ...idle, isFetching: true }, engineRan),
+      ).toBe(false);
     },
   );
 });

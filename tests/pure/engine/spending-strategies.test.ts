@@ -28,6 +28,8 @@ function makeInput(
     effectiveInflation: 0.03,
     cpiInflation: 0.025,
     hasBudgetOverride: false,
+    expenseEndingFactor: 1,
+    rmdOwners: () => [],
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     age: 66,
@@ -113,11 +115,8 @@ describe("spending_decline", () => {
     expect(result.updatedState.decumulationYearCount).toBeUndefined();
   });
 
-  // Bug pin (strategies verdict N2): this asserts the closed form from the
-  // first amount, which ignores typed budgets and expense endings. The
-  // answer key's strategies/N2 (61,133.30, answer-key-strategies.test.ts)
-  // replaces it in v0.11 Strategies "RMD Spending starts at a hard-coded
-  // 72" (Spending Decline: carry last year's amount). Values unchanged.
+  // With nothing typed or ended, carrying last year's amount is the closed
+  // form from year 1 (strategies/N2 and SD-TYPED cover the other cases).
   it("5-year real decline matches formula (CPI-adjusted)", () => {
     const initial = 50000;
     const rate = 0.02;
@@ -137,11 +136,6 @@ describe("spending_decline", () => {
     expect(result.action).toBe("decline");
   });
 
-  // Bug pin (strategies verdict N2): this asserts the closed form from the
-  // first amount, which ignores typed budgets and expense endings. The
-  // answer key's strategies/N2 (61,133.30, answer-key-strategies.test.ts)
-  // replaces it in v0.11 Strategies "RMD Spending starts at a hard-coded
-  // 72" (Spending Decline: carry last year's amount). Values unchanged.
   it("does not manage year count (orchestrator-managed)", () => {
     const input = makeInput({
       crossYearState: stateWith({
@@ -157,6 +151,52 @@ describe("spending_decline", () => {
     const realDeclineFactor = (1 + cpi) * (1 - 0.02);
     const expected = 50000 * Math.pow(realDeclineFactor, 3);
     expect(result.projectedExpenses).toBeCloseTo(expected, 2);
+  });
+
+  it("a typed year spends as typed and the decline restarts from it", () => {
+    const typed = applySpendingDecline(
+      { annualDeclineRate: 0.02 },
+      makeInput({
+        projectedExpenses: 60_000,
+        hasBudgetOverride: true,
+        crossYearState: stateWith({
+          initialWithdrawalAmount: 50_000,
+          decumulationYearCount: 3,
+        }),
+      }),
+    );
+    expect(typed.projectedExpenses).toBe(60_000);
+    // Next year: 60,000 × 1.025 × 0.98 = 60,270.
+    const next = applySpendingDecline(
+      { annualDeclineRate: 0.02 },
+      makeInput({
+        projectedExpenses: 60_000,
+        crossYearState: stateWith({
+          ...typed.updatedState,
+          decumulationYearCount: 4,
+        }),
+      }),
+    );
+    expect(next.projectedExpenses).toBe(60_270);
+  });
+
+  it("an ending scales the carried amount; a trial compounds its own CPI", () => {
+    // Last year 50,000 × 1.1 × 0.98 = 53,900 (a trial: CPI 10% since year 1);
+    // a quarter ended, so 40,425 carried. This year CPI 20%: 40,425 × 1.2 ×
+    // 0.98 = 47,539.80 (growth since year 1: 1.1 × 1.2 = 1.32).
+    const result = applySpendingDecline(
+      { annualDeclineRate: 0.02 },
+      makeInput({
+        projectedExpenses: 40_425,
+        expenseEndingFactor: 0.75,
+        cpiGrowthSinceStart: 1.32,
+        crossYearState: stateWith({
+          initialWithdrawalAmount: 50_000,
+          decumulationYearCount: 2,
+        }),
+      }),
+    );
+    expect(result.projectedExpenses).toBe(47_539.8);
   });
 });
 
@@ -316,10 +356,17 @@ describe("vanguard_dynamic", () => {
 // ---------------------------------------------------------------------------
 
 describe("rmd_spending", () => {
+  /** One owner aged `age` (RMD age 73) holding the whole balance. */
+  const owner = (age: number, balance = 1000000) => ({
+    age,
+    portfolioBalance: balance,
+    rmdOwners: () => [{ balance, age, startAge: 73 }],
+  });
+
   it("pre-RMD age falls back to fixed spending", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
-      makeInput({ age: 65 }),
+      makeInput(owner(65)),
     );
     expect(result.projectedExpenses).toBe(50000);
     expect(result.action).toBeNull();
@@ -328,7 +375,7 @@ describe("rmd_spending", () => {
   it("age 73 uses IRS factor (26.5)", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
-      makeInput({ age: 73 }),
+      makeInput(owner(73)),
     );
     // 1M / 26.5 = ~37735.85
     expect(result.projectedExpenses).toBeCloseTo(1000000 / 26.5, 0);
@@ -338,7 +385,7 @@ describe("rmd_spending", () => {
   it("multiplier scales the RMD amount", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.5 },
-      makeInput({ age: 73 }),
+      makeInput(owner(73)),
     );
     expect(result.projectedExpenses).toBeCloseTo((1000000 / 26.5) * 1.5, 0);
   });
@@ -346,9 +393,45 @@ describe("rmd_spending", () => {
   it("age 90 uses factor 12.2", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
-      makeInput({ age: 90, portfolioBalance: 500000 }),
+      makeInput(owner(90, 500000)),
     );
     expect(result.projectedExpenses).toBeCloseTo(500000 / 12.2, 0);
+  });
+
+  it("keeps the budget path through a formula year, with a loan's ending", () => {
+    // Last year's budget 40,000; a line ending leaves 90%; CPI 2.5%:
+    // 40,000 × 0.9 × 1.025 = 36,900, carried on, whatever the formula drew.
+    const result = applyRmdSpending(
+      { rmdMultiplier: 1.0 },
+      makeInput({
+        ...owner(74),
+        projectedExpenses: 60000,
+        expenseEndingFactor: 0.9,
+        crossYearState: stateWith({
+          decumulationYearCount: 2,
+          rmdBudget: 40000,
+        }),
+      }),
+    );
+    expect(result.updatedState.rmdBudget).toBe(36900);
+    expect(result.projectedExpenses).toBeCloseTo(1000000 / 25.5, 2);
+  });
+
+  it("a typed year sets the budget path", () => {
+    const result = applyRmdSpending(
+      { rmdMultiplier: 1.0 },
+      makeInput({
+        ...owner(65),
+        hasBudgetOverride: true,
+        projectedExpenses: 45000,
+        crossYearState: stateWith({
+          decumulationYearCount: 2,
+          rmdBudget: 40000,
+        }),
+      }),
+    );
+    expect(result.projectedExpenses).toBe(45000);
+    expect(result.updatedState.rmdBudget).toBe(45000);
   });
 });
 

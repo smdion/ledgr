@@ -6,8 +6,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionState } from "../projection-table-types";
 
-// The methodology write-ups (~1,900 lines of prose) load only when one of
-// their slide panels is opened (closed panels render nothing).
+// The methodology write-ups load only when their slide panel opens.
 const MethodologyContent = dynamic(() =>
   import("@/components/methodology/methodology-content").then((m) => ({
     default: m.MethodologyContent,
@@ -47,7 +46,6 @@ export function ProjectionSlidePanels({
     updateAssetClassOverrides,
     simulationAssetClassOverrides,
     fanBandRange,
-    updateGlidePath,
     updateInflationOverrides,
     updateClampBounds,
   } = state;
@@ -88,15 +86,16 @@ export function ProjectionSlidePanels({
       >
         {mcQuery.data?.result && "simulationInputs" in mcQuery.data && (
           <SimulationAssumptions
+            firstBand={mcQuery.data.result.percentileBands[0]}
             inputs={mcQuery.data.simulationInputs}
             numTrials={mcQuery.data.result.numTrials}
+            people={state.planPeople}
             onAssetClassOverridesChange={(overrides) => {
               setSimulationAssetClassOverrides(overrides);
               updateAssetClassOverrides.mutate(overrides);
             }}
             assetClassOverrides={simulationAssetClassOverrides}
             fanBandRange={fanBandRange}
-            onGlidePathChange={(entries) => updateGlidePath.mutate({ entries })}
             onInflationRiskChange={(stdDev) =>
               updateInflationOverrides.mutate({ stdDev })
             }
@@ -108,12 +107,10 @@ export function ProjectionSlidePanels({
               })
             }
             outcomeDistribution={{
-              successRate: mcQuery.data.result.successRate,
+              dollarMode,
               ...simulationDollars(mcQuery.data.result, dollarMode),
               sustainableWithdrawalPV:
                 mcQuery.data.result.distributions.sustainableWithdrawalPV,
-              failureAge:
-                mcQuery.data.result.distributions.failureAge ?? undefined,
               computeTimeMs: mcQuery.data.result.computeTimeMs,
             }}
           />

@@ -2,6 +2,7 @@
 
 import { trpc } from "@/lib/trpc";
 import { useProfileIdSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import {
   resolveRetirementProfileIdFrom,
   retirementProfileIsFallback,
@@ -17,6 +18,7 @@ export function useActiveRetirementProfile(): [
   boolean,
 ] {
   const utils = trpc.useUtils();
+  const refreshPlan = useRefreshRetirementPlan();
   // Retirement Profile CRUD is admin-only, so the admin-gated generic upsert is
   // the right endpoint; this wrapper adds the invalidation that switching the
   // active profile needs (retirement/projection queries hold stale data).
@@ -26,8 +28,7 @@ export function useActiveRetirementProfile(): [
     onSuccess: () =>
       Promise.all([
         utils.settings.appSettings.list.invalidate(),
-        utils.retirement.invalidate(),
-        utils.projection.invalidate(),
+        refreshPlan(),
         utils.brokerage.invalidate(),
         utils.budget.invalidate(),
         utils.savings.invalidate(),

@@ -1,281 +1,169 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { FormError } from "@/components/ui/form-error";
 import { confirm } from "@/components/ui/confirm-dialog";
-import { HelpTip } from "@/components/ui/help-tip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 import {
   ProfileListRow,
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
+import { ProfileTabLayout } from "../profile-tab-layout";
+import { RetirementProfileCreatePanel } from "./retirement-profile-create-panel";
+import { TaxLawYear, taxLawYearLabel } from "./tax-law-year";
+import { useInvalidateRetirement } from "./use-invalidate-retirement";
 
 /**
- * Retirement Profiles list (left column of the Budget page's Retirement tab). No bare create:
- * Duplicate is the only creation path. Clicking a row VIEWS a profile without activating it;
- * rename/duplicate/delete/activate live here, assumption edits in RetirementProfileTab.
+ * Profiles → Retirement: the bar and the profile list around the viewed profile's assumptions
+ * (`children`). A row click views a profile without activating it. A new profile is always a full
+ * copy of one the household picks.
  */
 export function RetirementProfileManager({
   viewingProfileId,
   onViewingProfileChange,
+  children,
 }: {
   /** Local "view without activating" selection, owned by the parent so it
-   *  can be threaded into RetirementProfileTab's `profileId` prop too —
-   *  same lifting pattern retirement-content.tsx's assumptions band uses. */
+   *  can be threaded into RetirementProfileTab's `profileId` prop too. */
   viewingProfileId: number | null;
   onViewingProfileChange: (id: number) => void;
+  children: ReactNode;
 }) {
-  const user = useUser();
-  const admin = isAdmin(user);
-  const utils = trpc.useUtils();
+  const admin = isAdmin(useUser());
+  const invalidate = useInvalidateRetirement();
   const [activeRetirementId, setActiveRetirementId] =
     useActiveRetirementProfile();
   const { data: profiles, isLoading } =
     trpc.retirement.retirementProfiles.list.useQuery();
-  // Tax-law years for the "Tax law year" select, read from tax_brackets (the broadest-coverage
-  // reference table) rather than a separate endpoint.
-  const { data: taxBracketRows } = trpc.settings.taxBrackets.list.useQuery();
-  const availableTaxYears = Array.from(
-    new Set((taxBracketRows ?? []).map((r) => r.taxYear)),
-  ).sort((a, b) => b - a);
 
   const validIds = (profiles ?? []).map((p) => p.id);
-  // "Active" — drives the ACTIVE badge + "Make
-  // active" affordance, same computation the projection page's
-  // assumptions band uses for its own activeProfileId/effectiveSource.
-  const { profileId: activeEffectiveId } = useEffectiveProfileId("retirement", {
+  const { profileId: activeId } = useEffectiveProfileId("retirement", {
     validIds,
     localSelection: null,
     activeProfileId: activeRetirementId,
   });
-  // "Viewing" — which row is selected/highlighted, independent of
-  // activation. Falls back to the active profile when nothing's been
-  // clicked yet, exactly like Contribution/Salary's sidebars.
-  const { profileId: viewingEffectiveId } = useEffectiveProfileId(
-    "retirement",
-    {
-      validIds,
-      localSelection: viewingProfileId,
-      activeProfileId: activeRetirementId,
-    },
-  );
+  const { profileId: viewingId } = useEffectiveProfileId("retirement", {
+    validIds,
+    localSelection: viewingProfileId,
+    activeProfileId: activeRetirementId,
+  });
 
-  const [duplicating, setDuplicating] = useState(false);
-  const [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(
-    null,
-  );
-  const [duplicateName, setDuplicateName] = useState("");
-  const id = useId();
+  const [creatingNew, setCreatingNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const invalidate = () => {
-    utils.retirement.retirementProfiles.invalidate();
-    utils.retirement.retirementSettings.invalidate();
-    utils.retirement.retirementProfilePeople.invalidate();
-    utils.projection.invalidate();
+  const settled = {
+    onSuccess: () => {
+      invalidate();
+      setError(null);
+    },
+    onError: (e: { message: string }) => setError(e.message),
   };
-
-  const duplicateMut = trpc.retirement.retirementProfiles.duplicate.useMutation(
-    {
+  const renameMutation =
+    trpc.retirement.retirementProfiles.update.useMutation(settled);
+  const deleteMutation =
+    trpc.retirement.retirementProfiles.delete.useMutation(settled);
+  // The copy opens for viewing; the active profile stays until the
+  // household activates the copy with one click.
+  const duplicateMutation =
+    trpc.retirement.retirementProfiles.duplicate.useMutation({
       onSuccess: (created) => {
         invalidate();
-        setDuplicating(false);
-        setDuplicateName("");
-        setError(null);
-        // A brand-new profile is useless until it's reachable — make it
-        // active AND the one being viewed immediately, rather than
-        // leaving the household to hunt for it.
-        setActiveRetirementId(created.id);
         onViewingProfileChange(created.id);
       },
-      onError: (e) => setError(e.message),
-    },
-  );
-  const renameMut = trpc.retirement.retirementProfiles.update.useMutation({
-    onSuccess: () => {
-      invalidate();
-      setError(null);
-    },
-    onError: (e) => setError(e.message),
-  });
-  // taxParamsYear is profile identity (which tax law prices the plan), like name, so it is
-  // written with retirementProfiles.update here, not in TaxesSection (a presentational leaf).
-  const updateTaxYearMut =
-    trpc.retirement.retirementProfiles.update.useMutation({
-      onSuccess: () => {
-        invalidate();
-        setError(null);
-      },
-      onError: (e) => setError(e.message),
     });
-  const deleteMut = trpc.retirement.retirementProfiles.delete.useMutation({
-    onSuccess: () => {
-      invalidate();
-      setError(null);
-    },
-    onError: (e) => setError(e.message),
-  });
+  const { duplicate } = useDuplicateProfile(duplicateMutation);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-1.5">
-        <div className="bg-surface-elevated h-16 animate-pulse rounded-lg" />
-      </div>
-    );
-  }
   // No profiles until the first retirement settings are saved;
-  // RetirementProfileTab shows its own EmptyState until then.
-  if (!profiles || profiles.length === 0) return null;
+  // RetirementProfileTab offers that first save until then.
+  if (!isLoading && (!profiles || profiles.length === 0)) return children;
 
-  const canDeleteAny = profiles.length > 1;
-
-  const handleActivate = (id: number) => {
-    setActiveRetirementId(id);
-  };
-
-  const handleStartDuplicate = (sourceId: number) => {
-    setError(null);
-    setDuplicateSourceId(sourceId);
-    setDuplicateName("");
-    setDuplicating(true);
-  };
-
-  const handleConfirmDuplicate = () => {
-    if (duplicateSourceId == null || !duplicateName.trim()) return;
-    duplicateMut.mutate({
-      sourceProfileId: duplicateSourceId,
-      name: duplicateName.trim(),
-    });
-  };
+  const canDeleteAny = validIds.length > 1;
+  const viewed = creatingNew
+    ? undefined
+    : profiles?.find((p) => p.id === viewingId);
 
   const handleDelete = async (id: number, name: string) => {
     const ok = await confirm(
       `Delete "${name}"? This removes its retirement assumptions for every household member. This cannot be undone.`,
     );
-    if (ok) deleteMut.mutate({ id });
+    if (ok) deleteMutation.mutate({ id });
   };
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
-        <ProfileSidebarHeader />
-        <HelpTip
-          maxWidth={340}
-          text="Each Retirement Profile is a complete, self-contained set of retirement assumptions — its own retirement age, inflation, withdrawal strategy, everything. There's no shared baseline: changing one profile never affects another. Duplicate a profile to explore a variant (retire two years earlier, a different strategy) without touching the original."
-        />
-      </div>
-
-      {error && <FormError message={error} className="mb-1" />}
-
-      {profiles.map((profile) => {
-        const isActive = profile.id === activeEffectiveId;
-        return (
-          <ProfileListRow
-            key={profile.id}
-            name={profile.name}
-            isSelected={profile.id === viewingEffectiveId}
-            isActive={isActive}
-            onSelect={() => onViewingProfileChange(profile.id)}
-            onRename={
-              admin
-                ? (name) => {
-                    setError(null);
-                    renameMut.mutate({ id: profile.id, name });
-                  }
-                : undefined
-            }
-            onActivate={
-              admin && !isActive ? () => handleActivate(profile.id) : undefined
-            }
-            onClone={admin ? () => handleStartDuplicate(profile.id) : undefined}
-            onDelete={
-              admin && canDeleteAny
-                ? () => handleDelete(profile.id, profile.name)
-                : undefined
-            }
-            meta={
-              <span
-                role="presentation"
-                className="flex items-center gap-1"
-                // A control in the row's meta slot: its click mustn't also
-                // select the row (as with the row actions).
-                onClick={(e) => e.stopPropagation()}
-              >
-                Tax law:{" "}
-                <HelpTip
-                  maxWidth={280}
-                  text="Which tax year's figures (brackets, limits, LTCG, IRMAA, FPL) this profile's projections are priced under. Latest (auto) tracks the newest data as it's added each year. Choosing a year keeps this profile's numbers reproducible even after a newer year is seeded."
-                />{" "}
-                {admin ? (
-                  <select
-                    aria-label={`Tax law year for ${profile.name}`}
-                    value={profile.taxParamsYear ?? ""}
-                    onChange={(e) =>
-                      updateTaxYearMut.mutate({
-                        id: profile.id,
-                        taxParamsYear: e.target.value
-                          ? Number(e.target.value)
-                          : null,
-                      })
-                    }
-                    className="text-caption hover:border-border focus:border-accent cursor-pointer rounded border border-transparent bg-transparent px-0.5 focus:outline-none"
-                  >
-                    <option value="">Latest (auto)</option>
-                    {availableTaxYears.map((yearRow) => (
-                      <option key={yearRow} value={yearRow}>
-                        {yearRow}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span>{profile.taxParamsYear ?? "Latest (auto)"}</span>
-                )}
-              </span>
+    <ProfileTabLayout
+      profileName={viewed?.name}
+      activeProfileName={profiles?.find((p) => p.id === activeId)?.name}
+      isViewingNonActive={viewingId !== activeId}
+      onActivate={
+        admin && viewed ? () => setActiveRetirementId(viewed.id) : undefined
+      }
+      figures={
+        viewed && (
+          <TaxLawYear profile={viewed} canEdit={admin} onError={setError} />
+        )
+      }
+      help="Tax law is the tax year whose figures (brackets, limits, LTCG, IRMAA, FPL) price this profile's projections. Latest (auto) follows the newest data as it's added each year. Choose a year to keep this profile's numbers the same after a newer year is added."
+      list={
+        <div className="space-y-1.5">
+          <ProfileSidebarHeader
+            help="A Retirement Profile is a complete set of retirement assumptions: its own retirement age, inflation, withdrawal strategy and the rest. Changing one profile never changes another. A new profile starts as a full copy of the one you pick, to explore a variant (retire two years earlier, a different strategy)."
+            onCreate={
+              admin && profiles ? () => setCreatingNew(true) : undefined
             }
           />
-        );
-      })}
+          {!admin && (
+            <p className="text-caption text-muted">
+              Only an admin can add Retirement Profiles.
+            </p>
+          )}
+          {isLoading && <Skeleton className="h-16" />}
 
-      {admin && duplicating && (
-        <div className="border-subtle mt-1.5 flex items-center gap-2 rounded-md border border-dashed px-3 py-2">
-          <label
-            htmlFor={`${id}-duplicate-name`}
-            className="text-caption text-muted whitespace-nowrap"
-          >
-            New profile name
-          </label>
-          <input
-            id={`${id}-duplicate-name`}
-            autoFocus
-            value={duplicateName}
-            onChange={(e) => setDuplicateName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleConfirmDuplicate();
-              if (e.key === "Escape") setDuplicating(false);
-            }}
-            placeholder="e.g. Retire at 60"
-            className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
-          />
-          <button
-            type="button"
-            onClick={handleConfirmDuplicate}
-            disabled={!duplicateName.trim() || duplicateMut.isPending}
-            className="text-caption shrink-0 text-blue-600 hover:underline disabled:opacity-50"
-          >
-            {duplicateMut.isPending ? "Creating…" : "Create"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDuplicating(false)}
-            className="text-caption text-muted shrink-0 hover:underline"
-          >
-            Cancel
-          </button>
+          {profiles?.map((p) => (
+            <ProfileListRow
+              key={p.id}
+              name={p.name}
+              isSelected={!creatingNew && p.id === viewingId}
+              isActive={p.id === activeId}
+              onSelect={() => {
+                setCreatingNew(false);
+                onViewingProfileChange(p.id);
+              }}
+              onRename={
+                admin
+                  ? (name) => renameMutation.mutate({ id: p.id, name })
+                  : undefined
+              }
+              onActivate={admin ? () => setActiveRetirementId(p.id) : undefined}
+              onDuplicate={admin ? () => duplicate(p.id, p.name) : undefined}
+              onDelete={
+                admin && canDeleteAny
+                  ? () => handleDelete(p.id, p.name)
+                  : undefined
+              }
+              meta={`Tax law: ${taxLawYearLabel(p.taxParamsYear)}`}
+            />
+          ))}
+          {error && <FormError message={error} className="mt-2 px-2" />}
         </div>
+      }
+    >
+      {creatingNew && profiles ? (
+        <RetirementProfileCreatePanel
+          profiles={profiles}
+          defaultSourceId={viewingId ?? profiles[0]!.id}
+          onCancel={() => setCreatingNew(false)}
+          onSaved={(newId) => {
+            setCreatingNew(false);
+            onViewingProfileChange(newId);
+          }}
+        />
+      ) : (
+        children
       )}
-    </div>
+    </ProfileTabLayout>
   );
 }

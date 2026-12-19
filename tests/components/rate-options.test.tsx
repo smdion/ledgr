@@ -1,4 +1,4 @@
-/** The shared rate-select entries: a saved rate always shows as itself (the Assumptions band's
+/** The shared rate-select entries: a saved rate always shows as itself (the Profile settings band's
  *  Bracket Ceiling picker renders `CeilingOptions` without incomes). */
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";

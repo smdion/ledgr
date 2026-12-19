@@ -9,8 +9,11 @@
  * (refill-to-a-balance-cap) respectively. */
 export type ActualTemplateShape = "fixed" | "target-balance";
 
+/** "conflict": the note keeps another kind of template. */
 type MergeGoalResult =
-  { ok: true; note: string } | { ok: false; reason: string };
+  | { ok: true; note: string }
+  | { ok: false; code: "conflict" }
+  | { ok: false; code: "unsupported"; reason: string };
 
 // Matches ONLY the bare shapes Ledgr writes. Any other template (priority
 // suffix, combined form, `by <date>`, `% of`, …) counts as "a different shape
@@ -40,6 +43,7 @@ export function mergeGoalIntoNote(
   if (!Number.isFinite(amount) || amount < 0) {
     return {
       ok: false,
+      code: "unsupported",
       reason: `Goal amount must be zero or positive (got ${amount}).`,
     };
   }
@@ -53,16 +57,7 @@ export function mergeGoalIntoNote(
   if (shapeRe.test(note)) {
     return { ok: true, note: note.replace(shapeRe, targetLine) };
   }
-  if (ANY_TEMPLATE_RE.test(note)) {
-    return {
-      ok: false,
-      reason:
-        "This category's note already has a #template that isn't a plain " +
-        `${shape === "fixed" ? "fixed monthly amount" : '"up to" target balance'} ` +
-        "— left untouched to avoid overwriting a goal shape configured " +
-        "directly in Actual.",
-    };
-  }
+  if (ANY_TEMPLATE_RE.test(note)) return { ok: false, code: "conflict" };
   const trimmed = note.trim();
   return {
     ok: true,

@@ -6,7 +6,6 @@ import {
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { accountColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
 import {
   formatCurrency,
   formatPercent,
@@ -18,6 +17,7 @@ import {
   ACCOUNT_TYPE_CONFIG,
 } from "@/lib/config/account-types";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
+import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import { specsShown } from "./parts-shown.model";
 
@@ -36,14 +36,8 @@ export function ContributionMethodologySection({
     setShowDecumMethodology,
     withdrawalRoutingMode,
     withdrawalOrder,
-    personFilter,
-    isPersonFiltered,
-    personFilterName,
-    realDefaults,
-    contribSpecs,
     budgetProfileSummaries: _budgetProfileSummaries,
     result,
-    deflate,
   } = state;
 
   if (!result) return null;
@@ -74,93 +68,7 @@ export function ContributionMethodologySection({
         </button>
         {showModels && (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {/* How Contributions Are Projected */}
-            {contribSpecs && contribSpecs.length > 0 && (
-              <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs">
-                <h5 className="text-secondary mb-2 font-medium uppercase">
-                  How {isPersonFiltered ? `${personFilterName}'s` : ""}{" "}
-                  Contributions Are Projected
-                  <HelpTip
-                    text={
-                      isPersonFiltered
-                        ? `The paycheck/contributions settings that pay ${personFilterName}'s own accounts, whoever set them up; joint accounts show with no person chosen. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded.`
-                        : "Based on your paycheck/contributions settings. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded."
-                    }
-                  />
-                </h5>
-                <table className="text-muted w-full">
-                  <thead>
-                    <tr className="text-caption text-faint uppercase">
-                      <th className="pb-1 text-left font-medium">Account</th>
-                      <th className="pb-1 text-left font-medium">Tax Type</th>
-                      <th className="pb-1 text-right font-medium">Amount</th>
-                      <th className="pb-1 text-right font-medium">Match</th>
-                      <th className="pb-1 pl-2 text-left font-medium">
-                        Scaling
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {specsShown(contribSpecs!, personFilter).map((spec) => {
-                      const bucket =
-                        portfolioTaxTypeOf(spec.taxTreatment) ??
-                        spec.taxTreatment;
-                      return (
-                        <tr
-                          key={`${spec.category}-${spec.taxTreatment}-${spec.personId ?? spec.ownerName}`}
-                          className="border-t border-blue-100/60"
-                        >
-                          <td className="py-1 pr-2">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`inline-block h-1.5 w-1.5 rounded-full ${accountColor(spec.category)}`}
-                              />
-                              <span className="font-medium">
-                                {spec.accountDisplayName ?? spec.name}
-                              </span>
-                            </div>
-                          </td>
-                          <td
-                            className={`text-caption py-1 whitespace-nowrap ${taxTypeTextColor(bucket)}`}
-                          >
-                            {taxTypeLabel(bucket)}
-                          </td>
-                          <td className="py-1 text-right whitespace-nowrap">
-                            {spec.method === "percent_of_salary"
-                              ? `${formatPercent(spec.value, 1)} of salary`
-                              : `${formatCurrency(spec.baseAnnual)}/yr`}
-                          </td>
-                          <td className="py-1 text-right whitespace-nowrap text-emerald-600">
-                            {(spec.matchAnnual ?? 0) > 0 ? (
-                              `+${formatCurrency(spec.matchAnnual!)}`
-                            ) : (
-                              <span className="text-faint">—</span>
-                            )}
-                          </td>
-                          <td className="text-faint py-1 pl-2 whitespace-nowrap">
-                            {specScalingLabel(spec)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {realDefaults && renderMatchNote(realDefaults)}
-                {result.firstOverflowYear && (
-                  <div className="mt-1.5 border-t border-blue-100 pt-1.5 font-medium text-amber-600">
-                    Contributions exceed IRS limits starting{" "}
-                    {result.firstOverflowYear} —{" "}
-                    {formatCurrency(
-                      deflate(
-                        result.firstOverflowAmount ?? 0,
-                        result.firstOverflowYear,
-                      ),
-                    )}
-                    /yr overflows to brokerage
-                  </div>
-                )}
-              </div>
-            )}
+            <ContributionsCard state={state} result={result} />
 
             {/* Methodology Links */}
             <div className="space-y-3">
@@ -207,7 +115,7 @@ export function ContributionMethodologySection({
                 >
                   Full methodology &rarr;
                 </button>
-                {renderPlanFailure(result)}
+                {renderPlanFailure(result, state.yearText)}
               </div>
               <div className="rounded-lg border border-green-100 bg-green-50/50 p-3 text-xs">
                 <h5 className="text-secondary mb-1.5 font-medium uppercase">
@@ -250,6 +158,134 @@ export function ContributionMethodologySection({
   );
 }
 
+/** "How contributions are projected": each contribution spec, then each
+ *  active account no contribution pays, both under the person filter. */
+function ContributionsCard({
+  state,
+  result,
+}: {
+  state: ProjectionState;
+  result: NonNullable<ProjectionState["result"]>;
+}) {
+  const {
+    personFilter,
+    isPersonFiltered,
+    personFilterName,
+    realDefaults,
+    contribSpecs: specs,
+    accountsWithoutContributions: accounts,
+    deflate,
+  } = state;
+  if (!specs?.length && !accounts?.length) return null;
+  return (
+    <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs">
+      <h5 className="text-secondary mb-2 font-medium uppercase">
+        How {isPersonFiltered ? `${personFilterName}'s` : ""} Contributions Are
+        Projected
+        <HelpTip
+          text={
+            isPersonFiltered
+              ? `The paycheck/contributions settings that pay ${personFilterName}'s own accounts, whoever set them up; joint accounts show with no person chosen. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded.`
+              : "Based on your paycheck/contributions settings; active accounts with no contributions are listed too. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded."
+          }
+        />
+      </h5>
+      <table className="text-muted w-full">
+        <thead>
+          <tr className="text-caption text-faint uppercase">
+            <th className="pb-1 text-left font-medium">Account</th>
+            <th className="pb-1 text-left font-medium">Tax Type</th>
+            <th className="pb-1 text-right font-medium">Amount</th>
+            <th className="pb-1 text-right font-medium">Match</th>
+            <th className="pb-1 pl-2 text-left font-medium">Scaling</th>
+          </tr>
+        </thead>
+        <tbody>
+          {specsShown(specs ?? [], personFilter).map((spec) => {
+            const bucket =
+              portfolioTaxTypeOf(spec.taxTreatment) ?? spec.taxTreatment;
+            return (
+              <tr
+                key={`${spec.category}-${spec.taxTreatment}-${spec.personId ?? spec.ownerName}`}
+                className="border-t border-blue-100/60"
+              >
+                <AccountCell
+                  color={accountColor(spec.category)}
+                  name={spec.accountDisplayName ?? spec.name}
+                />
+                <td
+                  className={`text-caption py-1 whitespace-nowrap ${taxTypeTextColor(bucket)}`}
+                >
+                  {spec.taxTypeText}
+                </td>
+                <td className="py-1 text-right whitespace-nowrap">
+                  {spec.method === "percent_of_salary"
+                    ? `${formatPercent(spec.value, 1)} of salary`
+                    : `${formatCurrency(spec.baseAnnual)}/yr`}
+                </td>
+                <td className="py-1 text-right whitespace-nowrap text-emerald-600">
+                  {(spec.matchAnnual ?? 0) > 0 ? (
+                    `+${formatCurrency(spec.matchAnnual!)}`
+                  ) : (
+                    <span className="text-faint">—</span>
+                  )}
+                </td>
+                <td className="text-faint py-1 pl-2 whitespace-nowrap">
+                  {specScalingLabel(spec)}
+                </td>
+              </tr>
+            );
+          })}
+          {specsShown(accounts ?? [], personFilter).map((account) => (
+            <tr
+              key={`account-${account.performanceAccountId}`}
+              className="border-t border-blue-100/60"
+            >
+              <AccountCell
+                color={accountColor(account.category)}
+                name={account.accountDisplayName}
+              />
+              <td
+                className={`text-caption py-1 whitespace-nowrap ${account.taxType ? taxTypeTextColor(account.taxType) : ""}`}
+              >
+                {account.taxType ? taxTypeLabel(account.taxType) : ""}
+              </td>
+              <td className="text-faint py-1 text-right whitespace-nowrap">
+                No contributions
+              </td>
+              <td />
+              <td />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {realDefaults && renderMatchNote(realDefaults)}
+      {result.firstOverflowYear && (
+        <div className="mt-1.5 border-t border-blue-100 pt-1.5 font-medium text-amber-600">
+          Contributions exceed IRS limits starting {result.firstOverflowYear} —{" "}
+          {formatCurrency(
+            deflate(result.firstOverflowAmount ?? 0, result.firstOverflowYear),
+          )}
+          /yr overflows to brokerage
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A contributions-table row's account cell: its type's dot (`accountColor`)
+ *  and its name. */
+function AccountCell({ color, name }: { color: string; name: string }) {
+  return (
+    <td className="py-1 pr-2">
+      <div className="flex items-center gap-1.5">
+        <span className={`inline-block h-1.5 w-1.5 rounded-full ${color}`} />
+        <span className="font-medium">{name}</span>
+      </div>
+    </td>
+  );
+}
+
 /** How a contribution spec grows, as the engine grows it (`growth`): with salary (under an IRS
  *  cap where its type has one), with IRS limits, or fixed. */
 function specScalingLabel(
@@ -283,11 +319,14 @@ function renderMatchNote(
 }
 
 /** The plan's failure line, when the plan runs out. */
-function renderPlanFailure(result: NonNullable<ProjectionState["result"]>) {
+function renderPlanFailure(
+  result: NonNullable<ProjectionState["result"]>,
+  yearText: ProjectionState["yearText"],
+) {
   const outcome = assessPlan(result);
   return outcome.succeeded ? null : (
     <div className="mt-2 border-t border-amber-100 pt-1.5 font-medium text-red-600">
-      The projection {describePlanFailure(outcome)} ({outcome.failureYear})
+      The projection {describePlanFailure(outcome, yearText)}
     </div>
   );
 }

@@ -133,9 +133,9 @@ export function FplByHouseholdSettings({ year }: { year: number }) {
                 type="button"
                 onClick={() => resetMutation.mutate({ id: row.id })}
                 className="text-caption ml-2 font-normal text-blue-600 hover:underline"
-                title="You changed this table — put back the one Ledgr ships"
+                title="You changed this table — put back Ledgr's default"
               >
-                Reset to shipped
+                Reset to default
               </button>
             )}
           </h3>

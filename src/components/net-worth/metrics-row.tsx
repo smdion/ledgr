@@ -3,7 +3,12 @@
 import { Card, Metric, ProgressBar } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { wealthScoreTier } from "@/lib/config/display-labels";
+import {
+  FI_TARGET_LABELS,
+  FI_TARGET_RULE,
+  wealthScoreTier,
+} from "@/lib/config/display-labels";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
 export function MetricsRow({
   wealthScore,
@@ -15,8 +20,8 @@ export function MetricsRow({
 }: {
   wealthScore: number;
   aawScore: number;
-  fiProgress: number;
-  fiTarget: number;
+  fiProgress: number | null;
+  fiTarget: number | null;
   netWorthMarket: number;
   netWorthCostBasis: number;
 }) {
@@ -63,21 +68,29 @@ export function MetricsRow({
         title={
           <>
             FI Progress{" "}
-            <HelpTip text="How close you are to financial independence. FI target = annual expenses / withdrawal rate (set in Retirement settings)." />
+            <HelpTip
+              text={`How close you are to financial independence. ${FI_TARGET_RULE} Both are the active Retirement Profile's, set on ${RETIREMENT_PROFILE_PLACE}.`}
+            />
           </>
         }
       >
-        <Metric
-          value={formatPercent(fiProgress)}
-          label={`Target: ${formatCurrency(fiTarget)}`}
-        />
-        <div className="mt-2">
-          <ProgressBar
-            value={fiProgress}
-            variant={fiProgress >= 1 ? "success" : "info"}
-            ariaLabel="Financial independence progress"
-          />
-        </div>
+        {fiProgress === null || fiTarget === null ? (
+          <Metric value="—" label={FI_TARGET_LABELS.covered} />
+        ) : (
+          <>
+            <Metric
+              value={formatPercent(fiProgress)}
+              label={`Target: ${formatCurrency(fiTarget)}`}
+            />
+            <div className="mt-2">
+              <ProgressBar
+                value={fiProgress}
+                variant={fiProgress >= 1 ? "success" : "info"}
+                ariaLabel="Financial independence progress"
+              />
+            </div>
+          </>
+        )}
       </Card>
 
       <Card

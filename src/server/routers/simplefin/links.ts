@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { adminProcedure, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { recomputeTodaySnapshotFromLocal } from "@/server/services/sync/simplefin/sync";
@@ -12,7 +12,7 @@ import {
   loansFedBySimplefin,
 } from "@/server/services/sync/loan-feed";
 import { accountDisplayName } from "@/lib/utils/format";
-import { resolveOwnerName } from "@/lib/utils/resolve-owner";
+import { listTrackedAccounts } from "@/server/data/account-names";
 import { TRPCError } from "@trpc/server";
 import { loadLinkContext } from "@/server/services/sync/simplefin";
 import {
@@ -76,30 +76,20 @@ export const linksProcedures = {
 
   /** Active performance_accounts, for the match-to-existing-account picker. */
   listMatchableAccounts: protectedProcedure.query(async ({ ctx }) => {
-    const [accounts, people, subs] = await Promise.all([
-      ctx.db
-        .select()
-        .from(schema.performanceAccounts)
-        .where(eq(schema.performanceAccounts.isActive, true))
-        .orderBy(
-          asc(schema.performanceAccounts.displayOrder),
-          asc(schema.performanceAccounts.id),
-        ),
-      ctx.db.select().from(schema.people),
+    const [accounts, subs] = await Promise.all([
+      listTrackedAccounts(ctx.scope),
       loadLatestSubAccounts(ctx.db),
     ]);
-    const peopleMap = new Map(people.map((p) => [p.id, p.name]));
-    return accounts.map((a) => ({
-      id: a.id,
-      label: accountDisplayName(
-        a,
-        resolveOwnerName(a.ownerPersonId, peopleMap) ?? undefined,
-      ),
-      // Only worth choosing between when the account has more than one.
-      subAccounts: subs
-        .filter((sub) => sub.performanceAccountId === a.id)
-        .map((sub) => ({ key: sub.key, label: sub.label })),
-    }));
+    return accounts
+      .filter((a) => a.isActive)
+      .map((a) => ({
+        id: a.id,
+        label: accountDisplayName(a),
+        // Only worth choosing between when the account has more than one.
+        subAccounts: subs
+          .filter((sub) => sub.performanceAccountId === a.id)
+          .map((sub) => ({ key: sub.key, label: sub.label })),
+      }));
   }),
 
   /**
@@ -110,7 +100,7 @@ export const linksProcedures = {
     .input(z.object({ ids: z.array(zId).optional() }))
     .mutation(async ({ ctx, input }) => {
       const rows = await ctx.db.select().from(schema.simplefinAccounts);
-      const { suggestions } = await loadLinkContext(ctx.db, rows);
+      const { suggestions } = await loadLinkContext(ctx, rows);
       let linked = 0;
       for (const [id, s] of suggestions) {
         if (input.ids && !input.ids.includes(id)) continue;

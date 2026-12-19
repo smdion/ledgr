@@ -1,6 +1,6 @@
 /**
  * Answer key: contribution limits through the real routers
- * (`.scratch/docs/drafts/answer-key.md` § Limits, expected failures;
+ * (the private answer key, § Limits, expected failures;
  * rulings in `reviews/2026-11-01/rebuild/limits-verdicts.md`). Invented
  * households on the seeded test database; every expected figure is worked
  * by hand from IRC 415(c), 414(v), 219 and Notice 2025-67, never read from
@@ -40,15 +40,11 @@ function seedSingleFiler(t: TestCaller, personId: number) {
     .insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 95,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
-      socialSecurityMonthly: "0",
-      ssStartAge: 67,
       enableRothConversions: false,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,

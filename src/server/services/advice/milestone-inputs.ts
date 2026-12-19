@@ -4,22 +4,20 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { log } from "@/lib/logger";
-import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
-import { householdHighIncomeLine } from "@/server/services/paycheck/high-income-line";
+import { highIncomeLineInEffect } from "@/server/services/paycheck/high-income-line";
 import {
   resolveProfileSelection,
   summaryProfileIdsInput,
 } from "@/server/services/profile-selection";
-import { computeContributionSummary } from "@/server/services/contributions/summary";
+import { sharedContributionSummary } from "@/server/services/contributions/shared-summary";
 import { computeSavingsSummary } from "@/server/services/savings/summary";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
 import { loadHoldingsOverview } from "@/server/services/investments/holdings-overview";
 import { loadBuyingMonths } from "@/server/services/investments/buying-months";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
 import {
-  SK_HIGH_INCOME_THRESHOLD,
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CHECKPOINT_SOURCE,
   SK_MILESTONE_CUSTOM_GOALS,
@@ -37,8 +35,9 @@ import { raiseHistory } from "@/lib/pure/household/raise-history";
 import { downYears } from "@/lib/pure/investments/always-buying";
 import { firstFullSalary } from "@/lib/pure/debts/debt-rules";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
+import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
-import { ageOnDate } from "@/lib/pure/household/age";
+import { ageOnDate, householdAverageAge } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
@@ -166,7 +165,10 @@ export async function loadMilestoneInputs(
 ) {
   const asOfDate = scope.asOf;
   const [
-    history,
+    {
+      rows: history,
+      fi: { fiTarget },
+    }, // today's target, from the rows' own build
     settingRows,
     debtRows,
     people,
@@ -175,7 +177,7 @@ export async function loadMilestoneInputs(
     perfRows,
     jobRows,
   ] = await Promise.all([
-    buildYearEndHistory(db, asOfDate, {
+    buildYearEnd(db, asOfDate, {
       budgetProfileId: input?.budgetProfileId,
       budgetColumn: input?.budgetColumn,
     }),
@@ -218,13 +220,11 @@ export async function loadMilestoneInputs(
     settingRows.find((r) => r.key === key)?.value ?? null;
   const asOfYear = asOfDate.getFullYear();
   const ownYears = finalizedYears(perfRows, asOfYear);
-  const current =
-    history.find((h) => h.isCurrent) ?? history[history.length - 1];
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).
   const today = calendarDateOf(asOfDate);
-  const householdAge = current?.averageAge ?? 0;
+  const householdAge = householdAverageAge(people, asOfYear);
   const ageOf = (personId: number | null) => {
     const p = people.find((x) => x.id === personId);
     return p ? ageOnDate(p.dateOfBirth, asOfDate) : householdAge;
@@ -269,7 +269,7 @@ export async function loadMilestoneInputs(
         grossIncome: wealthFormulaIncome(row),
       }),
     ),
-    fiTarget: current?.fiTarget ?? 0,
+    fiTarget,
     debts,
     otherDebt: {
       manual: otherDebt.manual,
@@ -295,20 +295,14 @@ function orNull<T>(read: string, p: Promise<T>): Promise<T | null> {
   });
 }
 
-/** The milestone input on the active profiles, as the server sees it — no
- *  projection (reached never depends on it). Holdings and buying months
- *  need the portfolio permission; brokerage goals are read for every viewer. */
+/** The active profiles' milestone input, no projection (reached never needs it). Each optional
+ *  read needs its MILESTONE_INPUT_PERMISSION, as on the Milestones page. */
 export async function activeMilestoneInput(ctx: {
   db: Db;
   scope: RequestScope;
 }) {
-  const settingRows = await ctx.db
-    .select()
-    .from(schema.appSettings)
-    .where(inArray(schema.appSettings.key, [SK_HIGH_INCOME_THRESHOLD]));
-  const setting = (key: string) =>
-    settingRows.find((r) => r.key === key)?.value ?? null;
-  const portfolio = ctx.scope.can("portfolio");
+  const may = (read: keyof typeof MILESTONE_INPUT_PERMISSION) =>
+    ctx.scope.can(MILESTONE_INPUT_PERMISSION[read]);
   // The page's profile ids, else the active ones.
   const profileIds = summaryProfileIdsInput(await resolveProfileSelection(ctx));
   const [
@@ -319,36 +313,31 @@ export async function activeMilestoneInput(ctx: {
     holdings,
     buyingMonths,
     goals,
-    line,
+    highIncomeThreshold,
   ] = await Promise.all([
     loadMilestoneInputs(ctx, undefined),
-    computeContributionSummary(ctx, profileIds),
+    sharedContributionSummary(ctx, profileIds),
     // The e-fund's own column, as the Savings page reads it
     // (resolveEfundTierIndex).
     computeSavingsSummary(ctx, undefined),
     computeMortgageActiveSummary(ctx),
-    portfolio
-      ? orNull("holdings", loadHoldingsOverview(ctx.db, ctx.scope.asOf))
+    may("holdings")
+      ? orNull(
+          "holdings",
+          loadHoldingsOverview(ctx.db, ctx.scope.asOf, ctx.scope),
+        )
       : null,
-    portfolio ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
-    orNull("brokerageGoals", listBrokerageGoals(ctx)),
-    householdHighIncomeLine(ctx.db, ctx.scope.asOf),
+    may("buyingMonths") ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
+    may("brokerageGoals")
+      ? orNull("brokerageGoals", listBrokerageGoals(ctx))
+      : null,
+    highIncomeLineInEffect(ctx),
   ]);
-  const efund = savings.efund;
   return buildMilestoneInput({
     inputs,
     contributions,
-    highIncomeThreshold: effectiveHighIncomeLine(
-      setting(SK_HIGH_INCOME_THRESHOLD),
-      line.threshold,
-    ),
-    efundMonths: efund
-      ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered)
-      : null,
-    efundEssentialMonthly:
-      efund && efund.targetMonths > 0
-        ? efund.targetAmount / efund.targetMonths
-        : null,
+    highIncomeThreshold,
+    efund: savings.efund,
     mortgage,
     projection: null,
     holdings,

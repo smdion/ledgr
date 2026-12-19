@@ -11,9 +11,13 @@ import {
   type ContributionRow,
 } from "@/lib/pure/contributions/contribution-rows";
 import {
+  isJointPayrollRow,
   isJointPercentRow,
+  noPayThisYear,
+  payrollElection,
   rowPaySchedule,
 } from "@/lib/pure/contributions/row-pay";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { contributionRowAmounts } from "@/lib/pure/contributions/row-amounts";
 
 const hsa = (method: ContributionMethod, value: number): ContributionRow => ({
@@ -78,6 +82,7 @@ describe("fixed-monthly / fixed-annual accounts taken from the bonus check", () 
         contributionMethod: "fixed_monthly" as const,
         contributionValue: 100,
         jobId: 1,
+        ownership: "individual" as const,
         fromBonus: true,
       },
       { salary: 100_000, bonusGross: 10_000 },
@@ -100,6 +105,7 @@ describe("annualContributionWithBonus", () => {
     contributionMethod: "percent_of_salary" as const,
     contributionValue: value,
     jobId,
+    ownership: "individual" as const,
     fromBonus,
   });
 
@@ -127,6 +133,7 @@ describe("annualContributionWithBonus", () => {
           contributionMethod: "fixed_per_period" as const,
           contributionValue: 200,
           jobId: 1,
+          ownership: "individual" as const,
           fromBonus: true,
         },
         { salary: 100_000, bonusGross: 12_000 },
@@ -191,6 +198,7 @@ describe("rowPaySchedule: the one schedule a row's per-check amount runs on", ()
     expect(rowPaySchedule(joint, twoJobs)).toEqual({
       periodsPerYear: 0,
       incomplete: true,
+      noPay: false,
       job: undefined,
     });
     expect(rowPaySchedule(joint, [twoJobs[0]!])).toMatchObject({
@@ -219,11 +227,79 @@ describe("rowPaySchedule: the one schedule a row's per-check amount runs on", ()
     ).toBe(false);
   });
 
-  it("an individual row is incomplete only as a per-check amount", () => {
+  it("an individual monthly or yearly dollar row needs no pay schedule", () => {
     expect(
       rowPaySchedule(perCheck({ contributionMethod: "fixed_monthly" }), [])
         .incomplete,
     ).toBe(false);
+  });
+
+  it("a person's percent row with no job's pay has no pay this year, never $0 as if set", () => {
+    const percent = perCheck({ contributionMethod: "percent_of_salary" });
+    // No current job for the person: no pay this year, still computable.
+    expect(rowPaySchedule({ ...percent, personId: 2 }, [twoJobs[0]!])).toEqual({
+      periodsPerYear: 0,
+      incomplete: false,
+      noPay: true,
+      job: undefined,
+    });
+    expect(noPayThisYear(rowPaySchedule(percent, []))).toBe(true);
+    // A job with no Salary Profile entry has no pay schedule, and no salary.
+    const noEntry = [{ id: 1, personId: 1, payPeriod: undefined }];
+    expect(rowPaySchedule(percent, noEntry).noPay).toBe(true);
+    // A profile entry that omits the method reads as a percent.
+    expect(
+      rowPaySchedule(perCheck({ contributionMethod: null }), []).noPay,
+    ).toBe(true);
+    // Its job's pay, a dollar row, or a joint percent (incomplete): not noPay.
+    expect(noPayThisYear(rowPaySchedule(percent, twoJobs))).toBe(false);
+    expect(
+      rowPaySchedule(perCheck({ contributionMethod: "fixed_monthly" }), [])
+        .noPay,
+    ).toBe(false);
+    const jointPercent = {
+      ...percent,
+      ownership: "joint" as const,
+      personId: null,
+    };
+    expect(rowPaySchedule(jointPercent, []).noPay).toBe(false);
+  });
+});
+
+describe("isJointPayrollRow: a joint account with no job has no paycheck", () => {
+  it("set to Payroll Deduction; never unset, with a job or for a person", () => {
+    const joint = { ownership: "joint" as const, jobId: null };
+    expect(isJointPayrollRow({ ...joint, isPayrollDeducted: true })).toBe(true);
+    expect(isJointPayrollRow({ ...joint, isPayrollDeducted: null })).toBe(
+      false,
+    );
+    expect(isJointPayrollRow({ ...joint, isPayrollDeducted: false })).toBe(
+      false,
+    );
+    expect(
+      isJointPayrollRow({ ...joint, jobId: 1, isPayrollDeducted: true }),
+    ).toBe(false);
+    expect(
+      isJointPayrollRow({
+        ...joint,
+        ownership: "individual",
+        isPayrollDeducted: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("a stored one keeps its election, and its money reads as outside payroll", () => {
+    const stored = {
+      ownership: "joint" as const,
+      jobId: null,
+      isPayrollDeducted: true,
+    };
+    expect(payrollElection(stored)).toBe(true);
+    expect(isPaidThroughPayroll(stored)).toBe(false);
+    expect(isPaidThroughPayroll({ ...stored, jobId: 1 })).toBe(true);
+    expect(isPaidThroughPayroll({ ...stored, ownership: "individual" })).toBe(
+      true,
+    );
   });
 });
 

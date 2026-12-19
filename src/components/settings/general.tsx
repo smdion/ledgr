@@ -1,7 +1,7 @@
 "use client";
 
 /** General settings tab containing the living-cost category mapping editor, which assigns budget categories to Dave Ramsey spending ranges. */
-import { DEFAULT_SIMULATION } from "@/lib/constants";
+import { RETIREMENT_AUTO_RUN_LABELS } from "@/lib/config/display-labels/retirement-auto-run";
 import { DataSourcesSettings } from "./data-sources";
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
@@ -127,7 +127,7 @@ function HouseholdSettings() {
   );
 }
 
-function RetirementSettings() {
+export function RetirementSettings() {
   const [engineAutoload, setEngineAutoload] = usePersistedToggle(
     SK_RETIREMENT_SIMULATION_AUTOLOAD,
     true,
@@ -137,69 +137,41 @@ function RetirementSettings() {
     true,
   );
   // Default false: the Coast FIRE simulation runs on demand; this opts into
-  // prefetching. Must match the default in use-projection-queries.ts.
+  // running it on every open. Must match the default in use-projection-queries.ts.
   const [coastFireSimulationAutoload, setCoastFireSimulationAutoload] =
     usePersistedToggle(SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD, false);
+  const labels = RETIREMENT_AUTO_RUN_LABELS;
+  const rows = [
+    [labels.projection, engineAutoload, setEngineAutoload],
+    [labels.simulation, simulationAutoload, setSimulationAutoload],
+    [
+      labels.coastFireSimulation,
+      coastFireSimulationAutoload,
+      setCoastFireSimulationAutoload,
+    ],
+  ] as const;
 
   return (
     <div>
       <h3 className="text-primary mb-1 text-sm font-semibold">Retirement</h3>
-      <p className="text-muted mb-3 text-xs">
-        Controls for the retirement projection page.
-      </p>
+      <p className="text-muted mb-3 text-xs">{labels.heading}</p>
       <div className="divide-subtle divide-y rounded-lg border">
-        <div className="flex items-center justify-between px-3 py-3">
-          <div>
-            <div className="text-primary text-sm font-medium">
-              Auto-load simulation
+        {rows.map(([{ name, help }, isChecked, onChange]) => (
+          <div
+            key={name}
+            className="flex items-center justify-between px-3 py-3"
+          >
+            <div>
+              <div className="text-primary text-sm font-medium">{name}</div>
+              <div className="text-muted mt-0.5 text-xs">{help}</div>
             </div>
-            <div className="text-muted mt-0.5 text-xs">
-              Runs the projection engine automatically on page load and whenever
-              inputs change. Disable to trigger manually.
-            </div>
+            <Toggle
+              isChecked={isChecked}
+              onChange={onChange}
+              ariaLabel={name}
+            />
           </div>
-          <Toggle
-            isChecked={engineAutoload}
-            onChange={setEngineAutoload}
-            ariaLabel="Auto-load simulation"
-          />
-        </div>
-        <div className="flex items-center justify-between px-3 py-3">
-          <div>
-            <div className="text-primary text-sm font-medium">
-              Auto-load simulations
-            </div>
-            <div className="text-muted mt-0.5 text-xs">
-              Prefetches {DEFAULT_SIMULATION.numTrials.toLocaleString()}{" "}
-              simulation trials in the background after the engine completes.
-              Disable on slow connections or to run manually.
-            </div>
-          </div>
-          <Toggle
-            isChecked={simulationAutoload}
-            onChange={setSimulationAutoload}
-            ariaLabel="Auto-load simulations"
-          />
-        </div>
-        <div className="flex items-center justify-between px-3 py-3">
-          <div>
-            <div className="text-primary text-sm font-medium">
-              Always prefetch Coast FIRE simulations
-            </div>
-            <div className="text-muted mt-0.5 text-xs">
-              Runs the Coast FIRE simulation after the engine completes, even
-              before you select that scenario. Takes 4–6s. Off by default — it
-              already runs automatically the moment you pick a Coast FIRE
-              scenario; enable this only if you want that switch to feel instant
-              at the cost of a slower page load every time.
-            </div>
-          </div>
-          <Toggle
-            isChecked={coastFireSimulationAutoload}
-            onChange={setCoastFireSimulationAutoload}
-            ariaLabel="Auto-load Coast FIRE simulations"
-          />
-        </div>
+        ))}
       </div>
     </div>
   );

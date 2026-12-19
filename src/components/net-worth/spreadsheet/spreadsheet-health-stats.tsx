@@ -8,8 +8,10 @@ import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { PERFORMANCE_STALE_DAYS } from "@/lib/constants";
 import {
+  FI_TARGET_LABELS,
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_BROKERAGE,
+  FI_TARGET_NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
 import type { DetailedHistoryRow } from "./types";
 
@@ -226,23 +228,36 @@ export function SpreadsheetHealthStats({
                 )}
               </td>
               <td className="px-2 py-1.5 text-right">
-                <div>{formatPercent(yearA.fiProgress, 1)}</div>
-                <div className="text-caption text-faint">
-                  {formatCurrency(yearA.portfolioTotal + yearA.cash)} /{" "}
-                  {formatCurrency(yearA.fiTarget)}
-                </div>
+                <FiProgressCell row={yearA} />
               </td>
               <td className="py-1.5 pl-2 text-right">
-                <div>{formatPercent(yearB.fiProgress, 1)}</div>
-                <div className="text-caption text-faint">
-                  {formatCurrency(yearB.portfolioTotal + yearB.cash)} /{" "}
-                  {formatCurrency(yearB.fiTarget)}
-                </div>
+                <FiProgressCell row={yearB} />
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </Card>
+  );
+}
+
+function FiProgressCell({ row }: { row: DetailedHistoryRow }) {
+  if (row.fiProgress === null || row.fiTarget === null)
+    return (
+      <div className="text-caption text-faint">{FI_TARGET_LABELS.covered}</div>
+    );
+  return (
+    <>
+      <div>{formatPercent(row.fiProgress, 1)}</div>
+      <div className="text-caption text-faint">
+        {formatCurrency(row.portfolioTotal + row.cash)} /{" "}
+        {formatCurrency(row.fiTarget)}
+      </div>
+      {row.fiTargetNotRecorded && (
+        <div className="text-caption text-faint">
+          {FI_TARGET_NOT_RECORDED_LABEL}
+        </div>
+      )}
+    </>
   );
 }

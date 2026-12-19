@@ -273,6 +273,9 @@ export function applyGuytonKlingerStrategy(
     action: gkResult.guardrailTriggered,
     updatedState: {
       initialWithdrawalRate: gkResult.initialWithdrawalRate,
+      capturedAnchorRate:
+        input.crossYearState.capturedAnchorRate ??
+        gkResult.initialWithdrawalRate,
       priorYearSpending: gkResult.baseSpending,
       priorYearSsIncome: gkResult.ssIncomeJudged,
     },

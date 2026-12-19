@@ -7,8 +7,10 @@
  * Strategy: mock useProjectionState return value and render each component with
  * representative state shapes. Verify correct text/elements appear.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { setQuery } from "../trpc-mock";
+import { HELD_HEIGHT_PX } from "@/components/ui/held-heights";
 import {
   viewSimulation,
   type ProjectionView,
@@ -126,6 +128,7 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       chartRun: null,
       chartRunIsPreview: false,
       inputs: undefined,
+      readsOwn: false,
     },
     simulationLoading: false,
     simulationBandsByYear: null,
@@ -148,11 +151,12 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       balanceAccounts: new Set(["401k_trad"]),
     },
     columnLabel: { "401k_trad": "401k Trad" },
-    baseYear: 2026,
     deflate: (v: number) => v,
     ageLabel: (age: number) => `Age ${age}`,
     yearOfAge: (age: number) => 1960 + age,
-    agesInYear: () => [],
+    planPeople: [],
+    planYearOf: (year: number) => ({ year, ages: [], label: String(year) }),
+    yearText: (year: number) => String(year),
     primaryName: undefined,
 
     // View state
@@ -160,12 +164,9 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     setProjectionMode: vi.fn(),
     simulationTrials: 1000,
     setSimulationTrials: vi.fn(),
-    simulationPreset: "default",
-    setSimulationPreset: vi.fn(),
     simulationTaxMode: "simple",
     setSimulationTaxMode: vi.fn(),
     dollarMode: "real",
-    setDollarMode: vi.fn(),
     balanceView: "taxType",
     setBalanceView: vi.fn(),
     contributionView: "account",
@@ -197,7 +198,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     setWithdrawalSplits: vi.fn(),
     withdrawalTaxPref: {},
     setWithdrawalTaxPref: vi.fn(),
-    updateGlidePath: { mutate: vi.fn() },
     updateInflationRisk: { mutate: vi.fn() },
     updateClampBounds: { mutate: vi.fn() },
     updateAssetClassOverrides: { mutate: vi.fn() },
@@ -251,15 +251,106 @@ describe("ProjectionHeroKpis", () => {
     firstOverflowAge: null,
   };
 
+  /** The nest egg reading the main view words: $1,000,000 at 65 at fixed returns, and once a run
+   *  is cached, its median $1,800,000 in today's dollars ($2,400,000 nominal). */
+  const nestEgg = (ran = false) => {
+    const range = (median: number) => ({ median, low: 1, high: 2 });
+    const point = {
+      age: 65,
+      year: 2055,
+      baseline: { today: 1_000_000, nominal: 1_300_000 },
+      simulated: ran
+        ? { today: range(1_800_000), nominal: range(2_400_000) }
+        : null,
+    };
+    setQuery("projection.readings.getNestEgg", {
+      simulated: ran ? { ranAt: RAN_AT } : { absent: "notRun" },
+      atRetirement: point,
+      atEnd: point,
+    });
+  };
+  const RAN_AT = "2026-12-13T11:48:00.000Z";
+  beforeEach(() => nestEgg());
+
+  it("words the main view's nest egg from the reading, in the page's dollars", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    const s = baseMockState({ result: minResult });
+    const { unmount } = render(<ProjectionHeroKpis state={s} />);
+    expect(screen.getByText("$1,000,000.00")).toBeInTheDocument();
+    unmount();
+    nestEgg(true);
+    const run = {
+      successRate: 0.9,
+      spendingStabilityRate: 0.9,
+      budgetStabilityRate: 0.9,
+      percentileBands: [],
+      distributions: { failureAge: null, terminalBalance: { median: 0 } },
+      medianEndBalance: 0,
+      worstCase: { p5EndBalance: 0 },
+      numTrials: 1000,
+      today: { percentileBands: [], terminalBalance: { median: 0 } },
+    };
+    const ranOn = (computedAt: string) => ({
+      ...s,
+      mcQuery: { data: { result: run }, error: null },
+      viewSimulation: {
+        ...shown(run),
+        inputs: { computedAt, preset: "default" },
+      },
+      simulationLoading: false,
+    });
+    const ran = ranOn(RAN_AT);
+    // A reading of another run than the page shows leaves the page's own figures.
+    const { unmount: other } = render(
+      <ProjectionHeroKpis state={ranOn("2026-12-13T12:00:00.000Z")} />,
+    );
+    expect(screen.queryByText("$1,800,000.00")).toBeNull();
+    other();
+    const { unmount: gone } = render(<ProjectionHeroKpis state={ran} />);
+    expect(screen.getAllByText("$1,800,000.00")).toHaveLength(2);
+    gone();
+    render(<ProjectionHeroKpis state={{ ...ran, dollarMode: "nominal" }} />);
+    expect(screen.getAllByText("$2,400,000.00")).toHaveLength(2);
+    expect(screen.getAllByText(/: \$1,300,000\.00/)).toHaveLength(2);
+  });
+
+  /** The plan verdict reading with the Simulation half given (not run when none). */
+  const verdict = (
+    simulated?: { successRate: number; tone: "green" | "red" },
+    failure: { year: number; age: number; reason: "depleted" } | null = null,
+  ) =>
+    setQuery("projection.readings.getPlanVerdict", {
+      baseline: { holds: failure === null, failure, endYear: 2055 },
+      simulated: simulated
+        ? { ...simulated, failure: null }
+        : { absent: "notRun" },
+    });
+
   it("renders deterministic hero when no MC data", async () => {
     const { ProjectionHeroKpis } =
       await import("@/components/retirement-projection/projection-hero-kpis");
+    verdict();
     const s = baseMockState({ result: minResult });
     render(<ProjectionHeroKpis state={s} />);
     expect(screen.getByText("Nest Egg at Retirement")).toBeInTheDocument();
     expect(screen.getByText("Peak Balance")).toBeInTheDocument();
     expect(screen.getByText("Funding Duration")).toBeInTheDocument();
     expect(screen.getByText(/Lasts/)).toBeInTheDocument();
+  });
+
+  it("words Funding Duration from the reading's Projection half", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    verdict(undefined, { year: 2061, age: 71, reason: "depleted" });
+    const yearText = (year: number) => `${year} (Alex ${year - 1990})`;
+    render(
+      <ProjectionHeroKpis
+        state={baseMockState({ result: minResult, yearText })}
+      />,
+    );
+    expect(screen.getByText("2061")).toHaveAttribute("title", "2061 (Alex 71)");
+    expect(screen.getByText("Runs out then")).toBeInTheDocument();
   });
 
   it("returns null when result is null", async () => {
@@ -321,6 +412,12 @@ describe("ProjectionHeroKpis", () => {
       viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
+    // The main view's ring waits for the reading to hold the run, then words it.
+    verdict();
+    const { unmount } = render(<ProjectionHeroKpis state={s} />);
+    expect(screen.queryByText("92%")).not.toBeInTheDocument();
+    unmount();
+    verdict({ successRate: 0.92, tone: "green" });
     render(<ProjectionHeroKpis state={s} />);
     expect(screen.getByText("92%")).toBeInTheDocument();
     // Labels post v0.5.1 rename — was "Success Rate" / "End Balance" before.
@@ -351,6 +448,7 @@ describe("ProjectionHeroKpis", () => {
       viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
+    verdict({ successRate: 0.6, tone: "red" });
     render(<ProjectionHeroKpis state={s} />);
     // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
     expect(screen.getByText("60%")).toHaveClass("text-red-500");
@@ -358,8 +456,8 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText("95%")).toHaveClass("text-green-500");
   });
 
-  // The default view's baseline is the main projection at the stored rates; the
-  // Coast FIRE and Rate-Seeded views show their own Simulation's line.
+  // The default view's baseline is the main projection; the Coast FIRE views show their own
+  // Simulation's line. Both grow at the growth rate table.
   const band = { age: 65, year: 2055, p5: 1, p10: 2, p25: 3, p50: 4 };
   const altRun = {
     successRate: 0.9,
@@ -374,30 +472,25 @@ describe("ProjectionHeroKpis", () => {
     deterministicProjection: minResult,
   };
   it.each([
-    ["baseline", "no run", null, "fixed returns"],
-    ["coastFireCustom", "its run", altRun, "median rate"],
-    ["coastFire", "its run", altRun, "median rate"],
-    ["coastFireToday", "its run", altRun, "median rate"],
-    ["rateSeeded", "its run", altRun, "median rate"],
+    ["baseline", "no run", null],
+    ["coastFireCustom", "its run", altRun],
+    ["coastFire", "its run", altRun],
+    ["coastFireToday", "its run", altRun],
   ])(
-    "the %s view with %s names its baseline's rate",
-    async (view, _run, alt, note) => {
+    "the %s view with %s names its fixed-return figure the Fixed-return plan's",
+    async (view, _run, alt) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
       const s = baseMockState({
         result: minResult,
         mcQuery: { data: { result: altRun }, error: null },
-        viewSimulation: shown(altRun),
+        viewSimulation: { ...shown(altRun), readsOwn: alt !== null },
         projectionView: view,
-        activeAltMcResult: alt,
       });
       render(<ProjectionHeroKpis state={s} />);
-      // Both cards, Nest Egg and End Balance, name the same rate.
+      // Both cards, Nest Egg and End Balance.
       expect(
-        screen.getAllByText(new RegExp(`^Baseline.*\\(${note}\\)`)),
-      ).toHaveLength(2);
-      expect(
-        screen.queryAllByText(/\((fixed returns|median rate)\)/),
+        screen.getAllByText(/^Fixed-return plan(: \$| in |$)/),
       ).toHaveLength(2);
     },
   );
@@ -405,26 +498,22 @@ describe("ProjectionHeroKpis", () => {
   // Every view with its own Simulation run reads only that run: until it is
   // here, the hero never shows the main run's rate, median or range.
   const mainRun = { ...altRun, successRate: 0.42 };
-  it.each<ProjectionView>([
+  const ownRunViews: ProjectionView[] = [
     "coastFire",
     "coastFireToday",
     "coastFireCustom",
-    "rateSeeded",
-  ])("the %s view reads its own run, never the main run", async (view) => {
+  ];
+  it.each(ownRunViews)("the %s view never reads the main run", async (view) => {
     const { ProjectionHeroKpis } =
       await import("@/components/retirement-projection/projection-hero-kpis");
     const main = { result: mainRun };
     const picked = (own: typeof altRun | undefined) =>
-      viewSimulation(
-        view,
-        { run: own, inputs: undefined },
-        {
-          run: mainRun,
-          chartRun: mainRun,
-          chartRunIsPreview: false,
-          inputs: undefined,
-        },
-      );
+      viewSimulation(view, own, {
+        run: mainRun,
+        chartRun: mainRun,
+        chartRunIsPreview: false,
+        inputs: undefined,
+      });
     const { unmount } = render(
       <ProjectionHeroKpis
         state={baseMockState({
@@ -432,7 +521,6 @@ describe("ProjectionHeroKpis", () => {
           mcQuery: { data: main, error: null },
           viewSimulation: picked(undefined),
           projectionView: view,
-          activeAltMcResult: undefined,
         })}
       />,
     );
@@ -446,7 +534,6 @@ describe("ProjectionHeroKpis", () => {
           mcQuery: { data: main, error: null },
           viewSimulation: picked(altRun),
           projectionView: view,
-          activeAltMcResult: altRun,
         })}
       />,
     );
@@ -454,19 +541,18 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.queryByText("42%")).not.toBeInTheDocument();
   });
 
-  // The range names the preset of the run it comes from, never the main run's:
-  // the own runs are on the default preset (Coast FIRE's carry no inputs).
-  const mainPreset = { preset: "aggressive", presetLabel: "Aggressive" };
-  const ownPreset = { preset: "default", presetLabel: "Default" };
+  // The range names the glide path of the run it comes from, never the main run's:
+  // Coast FIRE's own runs carry no inputs.
+  const mainPreset = { preset: "aggressive" };
   it.each([
-    ["baseline", mainPreset, /Aggressive preset/],
-    ["rateSeeded", ownPreset, null],
+    ["baseline", mainPreset, /More stocks glide path/],
     ["coastFire", undefined, null],
   ])(
-    "the %s view's range names only its own run's preset",
+    "the %s view's range names only its own run's glide path",
     async (view, inputs, shown) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
+      verdict({ successRate: 0.9, tone: "green" });
       render(
         <ProjectionHeroKpis
           state={baseMockState({
@@ -476,14 +562,18 @@ describe("ProjectionHeroKpis", () => {
               error: null,
             },
             projectionView: view,
-            activeAltMcResult: altRun,
-            viewSimulation: { run: altRun, chartRun: altRun, inputs },
+            viewSimulation: {
+              run: altRun,
+              chartRun: altRun,
+              inputs,
+              readsOwn: view !== "baseline",
+            },
           })}
         />,
       );
       expect(screen.getByText("90%")).toBeInTheDocument();
       if (shown) expect(screen.getByText(shown)).toBeInTheDocument();
-      else expect(screen.queryByText(/ preset$/)).not.toBeInTheDocument();
+      else expect(screen.queryByText(/ glide path$/)).not.toBeInTheDocument();
     },
   );
 });
@@ -553,6 +643,56 @@ describe("ProjectionChart", () => {
     render(<ProjectionChart state={s} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
   });
+
+  describe("Example runs", () => {
+    const bands = new Map(
+      chartResult.projectionByYear.map(({ year }, i) => {
+        const p = (base: number) => base + i * 10_000;
+        return [
+          year,
+          {
+            year,
+            age: 36 + i,
+            ...{ p5: p(1), p10: p(2), p25: p(3), p50: p(4) },
+            ...{ p75: p(5), p90: p(6), p95: p(7), mean: p(4) },
+            exampleRuns: { low: p(2), middle: p(4), high: p(6) },
+          },
+        ];
+      }),
+    );
+    const runLabels = [
+      "Example run: near the bottom tenth",
+      "Example run: ends in the middle",
+      "Example run: near the top tenth",
+    ];
+    const renderChart = async (showExampleRuns: boolean) => {
+      const { ProjectionChart } =
+        await import("@/components/retirement-projection/projection-chart");
+      render(
+        <ProjectionChart
+          state={baseMockState({
+            result: chartResult,
+            simulationBandsByYear: bands,
+            showExampleRuns,
+          })}
+        />,
+      );
+    };
+
+    it("on: the legend names the three runs in place of the Simulation median", async () => {
+      await renderChart(true);
+      for (const label of runLabels)
+        expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+      expect(screen.queryByText("Sim. median")).not.toBeInTheDocument();
+    });
+
+    it("off: the median leads and no run is drawn", async () => {
+      await renderChart(false);
+      for (const label of runLabels)
+        expect(screen.queryByText(label)).not.toBeInTheDocument();
+      expect(screen.getByText("Sim. median")).toBeInTheDocument();
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -571,17 +711,26 @@ describe("McResultsSection", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("renders empty while MC is loading (spinner is in ProjectionLoader)", async () => {
-    const { McResultsSection } =
-      await import("@/components/retirement-projection/simulation/projection-mc-results");
-    const s = baseMockState({
-      projectionMode: "monteCarlo",
-      simulationLoading: true,
-    });
-    const { container } = render(<McResultsSection state={s} />);
-    expect(container.querySelector(".space-y-3")).toBeInTheDocument();
-    expect(screen.queryByText(/simulations/i)).not.toBeInTheDocument();
-  });
+  const engineResult = { projectionByYear: [] };
+
+  it.each([
+    ["the Simulation", { result: engineResult, simulationLoading: true }],
+    ["the engine", { result: null, simulationLoading: false }],
+  ])(
+    "holds the bar's loaded height while %s loads (spinner is in ProjectionLoader)",
+    async (_, loading) => {
+      const { McResultsSection } =
+        await import("@/components/retirement-projection/simulation/projection-mc-results");
+      const s = baseMockState({ projectionMode: "monteCarlo", ...loading });
+      const { container } = render(<McResultsSection state={s} />);
+      const blank = container.querySelector<HTMLElement>(".space-y-3 > div");
+      expect(blank?.style.height).toBe(
+        `${HELD_HEIGHT_PX.retirementSimulationBar}px`,
+      );
+      expect(screen.queryByText(/simulations/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/No simulation data/)).not.toBeInTheDocument();
+    },
+  );
 
   it("shows error message on MC failure", async () => {
     const { McResultsSection } =
@@ -599,9 +748,48 @@ describe("McResultsSection", () => {
       await import("@/components/retirement-projection/simulation/projection-mc-results");
     const s = baseMockState({
       projectionMode: "monteCarlo",
+      result: engineResult,
       mcQuery: { data: null, error: null },
     });
     render(<McResultsSection state={s} />);
     expect(screen.getByText(/No simulation data/)).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ReportControls
+// ---------------------------------------------------------------------------
+
+describe("ReportControls", () => {
+  const report = {
+    reportMode: "basic",
+    gateFailure: null,
+    setGateFailure: vi.fn(),
+    handlePrint: vi.fn(),
+    handlePrintAdvisor: vi.fn(),
+  };
+  async function renderControls(state: ReturnType<typeof baseMockState>) {
+    const { ReportControls } =
+      await import("@/components/retirement-projection/projection-card/report-controls");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    render(<ReportControls state={state} report={report as any} />);
+  }
+
+  it("holds the print row, disabled, while the engine loads", async () => {
+    await renderControls(
+      baseMockState({ engineQuery: { isLoading: true, error: null } }),
+    );
+    expect(screen.getByText("Print Chart & Table")).toBeDisabled();
+    expect(screen.getByText("Print Full Report")).toBeDisabled();
+  });
+
+  it("enables the print row once there is a result", async () => {
+    await renderControls(baseMockState({ result: { projectionByYear: [] } }));
+    expect(screen.getByText("Print Chart & Table")).toBeEnabled();
+  });
+
+  it("shows no print row with no result and no engine load", async () => {
+    await renderControls(baseMockState());
+    expect(screen.queryByText("Print Full Report")).not.toBeInTheDocument();
   });
 });

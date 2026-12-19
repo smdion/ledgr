@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
-import { zId } from "@/lib/utils/zod-fields";
-import { eq, asc, max } from "drizzle-orm";
+import { updateInputOf, zId } from "@/lib/utils/zod-fields";
+import { eq, asc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
@@ -16,185 +16,24 @@ import {
   taxBracketsWriteSchema,
 } from "@/lib/db/shapes/tax-bracket-write";
 import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
-import {
-  sameReferenceValue,
-  shippedReferenceRows,
-} from "@/lib/db/migrate/reference-reconcile-core";
-import {
-  approvedCommunityFile,
-  readTaxDataFile,
-  reconcileReferenceData,
-} from "@/lib/db/migrate/reference-data";
+import { reconcileReferenceData } from "@/lib/db/migrate/reference-data";
 import { isTaxLimitKey, taxLimitKey } from "@/lib/config/tax-limit-keys";
 import * as filing from "@/lib/config/filing-status.schema";
-import { citationsOf } from "@/lib/tax-data/validate";
 import { taxDataStatus, type CarriedFigure } from "@/lib/pure/tax/data-status";
 import { pendingUpdate } from "./tax-data-sync";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
-
-// --- Where a figure came from (lib/db/migrate/reference-reconcile-core.ts) ---
-
-type RefTable = (typeof SHIPPED_KEY)[keyof typeof SHIPPED_KEY];
-/** Each table's natural key and value column, as the reconcile sees them. */
-const SHIPPED_KEY = {
-  contribution_limits: {
-    cols: ["taxYear", "limitType"],
-    value: "value",
-    json: false,
-  },
-  tax_brackets: {
-    cols: ["taxYear", "filingStatus", "w4Checkbox"],
-    value: "brackets",
-    json: true,
-  },
-  ltcg_brackets: {
-    cols: ["taxYear", "filingStatus"],
-    value: "brackets",
-    json: true,
-  },
-  irmaa_brackets: {
-    cols: ["taxYear", "filingStatus"],
-    value: "brackets",
-    json: true,
-  },
-  fpl_by_household: { cols: ["taxYear"], value: "amounts", json: true },
-} as const;
-
-const keyText = (vals: unknown[]) =>
-  vals
-    .map((v) => (typeof v === "boolean" ? (v ? "1" : "0") : String(v)))
-    .join("|");
-
-/** What Ledgr ships: the rows of the shipped file and any newer approved community update
- *  (neither deletable), and each IRS limit by `"year|type"` with its cited sources.
- *  Rebuilt only when the approved version changes. */
-type Citation = { name: string; url: string | null };
-type Shipped = {
-  keys: Set<string>;
-  limitValues: Map<string, number>;
-  limitCitations: Map<string, Citation[]>;
-  /** By year: each table section's citations (withholding, ltcg, …). */
-  sectionCitations: Record<string, Partial<Record<TaxDataSection, Citation[]>>>;
-};
-type TaxDataSection = "withholding" | "ltcg" | "irmaa" | "fpl";
-const linked = (
-  source: string,
-  links: Record<string, string> | undefined,
-): Citation[] =>
-  citationsOf(source).map((name) => ({ name, url: links?.[name] ?? null }));
-let shippedCache: { version: number; shipped: Shipped } | undefined;
-async function shippedData(db: Db): Promise<Shipped> {
-  const [row] = (await db
-    .select({ v: max(schema.taxDataUpdates.dataVersion) })
-    .from(schema.taxDataUpdates)
-    .where(eq(schema.taxDataUpdates.status, "applied"))) as {
-    v: number | null;
-  }[];
-  const version = row?.v ?? 0;
-  if (shippedCache?.version !== version) {
-    const shippedFile = readTaxDataFile();
-    const community = await approvedCommunityFile(db, shippedFile.dataVersion);
-    const rows = [
-      ...shippedReferenceRows(shippedFile),
-      ...(community ? shippedReferenceRows(community) : []),
-    ];
-    shippedCache = {
-      version,
-      shipped: {
-        keys: new Set(rows.map((r) => `${r.table}|${keyText(r.keyVals)}`)),
-        // Later rows (the community file's) win.
-        limitValues: new Map(
-          rows
-            .filter((r) => r.table === "contribution_limits")
-            .map((r) => [keyText(r.keyVals), Number(r.value)]),
-        ),
-        limitCitations: new Map(
-          [shippedFile, ...(community ? [community] : [])].flatMap((f) =>
-            Object.entries(f.years).flatMap(([y, d]) =>
-              Object.entries(d.limits).map(
-                ([k, l]) =>
-                  [
-                    keyText([Number(y), k]),
-                    linked(l.source, d.sources),
-                  ] as const,
-              ),
-            ),
-          ),
-        ),
-        // Later files (the community one) win, year by year.
-        sectionCitations: Object.assign(
-          {},
-          ...[shippedFile, ...(community ? [community] : [])].map((f) =>
-            Object.fromEntries(
-              Object.entries(f.years).map(([y, d]) => [
-                y,
-                Object.fromEntries(
-                  (["withholding", "ltcg", "irmaa", "fpl"] as const).flatMap(
-                    (s) => (d[s] ? [[s, linked(d[s]!.source, d.sources)]] : []),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      },
-    };
-  }
-  return shippedCache.shipped;
-}
-
-/** Does the tax data ship this row (same table and key)? */
-function isShipped(
-  table: keyof typeof SHIPPED_KEY,
-  row: Record<string, unknown>,
-  shipped: Shipped,
-): boolean {
-  return shipped.keys.has(
-    `${table}|${keyText(SHIPPED_KEY[table].cols.map((c) => row[c]))}`,
-  );
-}
-
-/** Fields an edit sets: always the confirmation; `origin='user'` only when
- *  the figure actually changed (an unchanged save must not freeze a
- *  shipped figure against future corrections). */
-function editProvenance(
-  spec: RefTable,
-  before: Record<string, unknown> | undefined,
-  next: unknown,
-) {
-  const changed =
-    !before || !sameReferenceValue(before[spec.value], next, spec.json);
-  return {
-    confirmedAt: writeStamp(),
-    ...(changed && { origin: "user" as const }),
-  };
-}
-
-/** A shipped figure can't be deleted (the next start would add it back);
- *  reset it to the shipped value instead. */
-async function refuseShippedDelete(
-  db: Db,
-  table: keyof typeof SHIPPED_KEY,
-  row: Record<string, unknown> | undefined,
-) {
-  if (row && isShipped(table, row, await shippedData(db)))
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message:
-        "Ledgr ships this figure — use Reset to shipped instead of deleting it.",
-    });
-}
-
-/** `carried`: a "+Year" copy or empty placeholder held until the real figure ships.
- *  Confirming keeps it carried; only changing its value makes it the household's. */
-const carriedInput = { carried: z.boolean().optional() };
-const createProvenance = (carried: boolean | undefined) =>
-  carried
-    ? { origin: "carried" as const }
-    : { origin: "user" as const, confirmedAt: writeStamp() };
+import {
+  SHIPPED_KEY,
+  carriedInput,
+  createProvenance,
+  editProvenance,
+  isShipped,
+  keyText,
+  refuseShippedDelete,
+  shippedData,
+} from "@/server/services/tax/figure-provenance";
 
 const contributionLimitInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
@@ -270,14 +109,16 @@ export const taxLimitsProcedures = {
         taxYear: number;
         name: string;
       }[] = [];
-      for (const [name, table] of Object.entries(YEARLY_TABLES) as [
+      const tables = Object.entries(YEARLY_TABLES) as [
         YearlyTable,
         (typeof YEARLY_TABLES)[YearlyTable],
-      ][]) {
-        const rows = (await ctx.db.select().from(table)) as Record<
-          string,
-          unknown
-        >[];
+      ][];
+      const [tableRows, pending] = await Promise.all([
+        Promise.all(tables.map(([, table]) => ctx.db.select().from(table))),
+        pendingUpdate(ctx.db),
+      ]);
+      for (const [i, [name]] of tables.entries()) {
+        const rows = tableRows[i] as Record<string, unknown>[];
         yearsByTable[name] = [...new Set(rows.map((r) => Number(r.taxYear)))];
         for (const r of rows)
           if (r.origin === "carried" && r.confirmedAt == null) {
@@ -296,8 +137,6 @@ export const taxLimitsProcedures = {
           }
       }
       const base = taxDataStatus({ yearsByTable, carried }, ctx.scope.asOf);
-      // A community update waiting for review needs attention too.
-      const pending = await pendingUpdate(ctx.db);
       const status = pending
         ? {
             ...base,
@@ -377,7 +216,7 @@ export const taxLimitsProcedures = {
   }),
 
   contributionLimits: createTRPCRouter({
-    /** Each row says whether Ledgr ships it (Reset to shipped vs delete). */
+    /** Each row says whether Ledgr ships it (Reset to default vs delete). */
     list: protectedProcedure.query(async ({ ctx }) => {
       const rows = await ctx.db
         .select()
@@ -410,7 +249,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(contributionLimitInput.shape))
+      .input(updateInputOf(contributionLimitInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -430,7 +269,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -477,6 +316,7 @@ export const taxLimitsProcedures = {
         .orderBy(
           asc(schema.taxBrackets.taxYear),
           asc(schema.taxBrackets.filingStatus),
+          asc(schema.taxBrackets.w4Checkbox),
         );
       const shipped = await shippedData(ctx.db);
       return rows.map((r) => ({
@@ -496,7 +336,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(taxBracketInput.shape))
+      .input(updateInputOf(taxBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -512,7 +352,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(withContinuityWarning(data));
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -575,7 +415,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(ltcgBracketInput.shape))
+      .input(updateInputOf(ltcgBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -591,7 +431,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -654,7 +494,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(irmaaBracketInput.shape))
+      .input(updateInputOf(irmaaBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -674,7 +514,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
@@ -737,7 +577,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(fplByHouseholdInput.shape))
+      .input(updateInputOf(fplByHouseholdInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -757,7 +597,7 @@ export const taxLimitsProcedures = {
           .returning()
           .then(firstRow);
       }),
-    /** Refused for a figure Ledgr ships (Reset to shipped instead). */
+    /** Refused for a figure Ledgr ships (Reset to default instead). */
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {

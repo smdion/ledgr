@@ -1,29 +1,34 @@
 /**
- * Investment Returns Glide Path panel: Now/At-Retirement/Post-Retirement/Avg rates plus a
+ * Growth rate panel: the profile's Now/At-Retirement/Post-Retirement/Avg rates plus a
  * darker-is-higher gradient bar. Renders nothing when `returnRateSummary` is null.
  */
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { formatPercent } from "@/lib/utils/format";
 import { glidePathHsl } from "@/lib/utils/colors";
 import type { ReturnRateSummary } from "./types";
 
 type Props = {
   returnRateSummary: ReturnRateSummary;
+  /** The household centres the Simulation on these rates too. */
+  simulationCentred: boolean;
 };
 
-export function GlidePathSection({ returnRateSummary }: Props) {
+export function GlidePathSection({
+  returnRateSummary,
+  simulationCentred,
+}: Props) {
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Returns
+          Growth rate
         </h4>
-        <span className="text-caption text-faint">age-based glide path</span>
-        <HelpTip text="Your portfolio return rate shifts with age based on the glide path configured in Settings. Deterministic mode uses these rates directly as fixed annual returns. Simulation (Simple + Advanced) uses them as the mean of a probability distribution — each trial samples random returns around these rates, capturing real-world volatility and sequence-of-returns risk. Darker segments in the bar below indicate higher return rates (younger, more aggressive allocation)." />
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <span className="text-caption text-faint">by age</span>
+        <HelpTip text="The yearly growth rate the fixed-return plan assumes at each age: the growth rate table in Settings. The Simulation draws from the mix instead, unless Settings centres it on this table. On the Money Guy mix it grows at Money Guy's rates. Darker segments in the bar below mean a higher rate." />
+        <RunBadge both={simulationCentred} />
         <div className="flex-1 border-t" />
       </div>
       <div className="mb-2 grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
@@ -54,7 +59,9 @@ export function GlidePathSection({ returnRateSummary }: Props) {
         <div>
           <span className="text-muted">Avg (Accumulation)</span>
           <div className="font-medium text-blue-600">
-            {formatPercent(returnRateSummary.avgAccumulation, 1)}
+            {returnRateSummary.avgAccumulation != null
+              ? formatPercent(returnRateSummary.avgAccumulation, 1)
+              : "—"}
           </div>
         </div>
       </div>
@@ -75,7 +82,7 @@ export function GlidePathSection({ returnRateSummary }: Props) {
             ? formatPercent(returnRateSummary.currentRate, 1)
             : "—"}
         </span>
-        <span>darker = higher return</span>
+        <span>darker = higher growth rate</span>
         <span>{finalRateLabel(returnRateSummary)}</span>
       </div>
     </div>

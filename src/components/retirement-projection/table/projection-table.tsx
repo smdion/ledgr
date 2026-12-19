@@ -22,8 +22,8 @@ import {
   taxTypeLabel,
 } from "@/lib/config/display-labels";
 import { catDisplayLabel } from "../projection-display";
-import { isAccumYear } from "../parent-category-filter";
-import { noRowsNote } from "../no-rows-note";
+import { isAccumYear } from "@/lib/pure/retirement/parent-category-filter";
+import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 import { _singleBucketCategories } from "./bucket-slots";
 import type { ProjectionTableProps } from "../projection-table-types";
 import { type RenderSimulationCellOptions } from "./projection-table-mc-cell";
@@ -98,9 +98,7 @@ export function ProjectionTable({
         </div>
       )}
       {result && !hasIndividualAccountData && (
-        <div className="text-caption text-faint mb-1">
-          {noRowsNote(state, "table")}
-        </div>
+        <div className="text-caption text-faint mb-1">{NO_ACCOUNTS_NOTE}</div>
       )}
       {result && (
         <>
@@ -320,7 +318,7 @@ export function ProjectionTable({
                   {simulationBandsByYear && (
                     <th className="text-muted border-subtle border-l px-2 py-1.5 text-right font-medium whitespace-nowrap">
                       Sim. Median
-                      <HelpTip text="Simulation median (50th percentile) — half of simulated outcomes are above, half below. Hover for p5–p95 range." />
+                      <HelpTip text="Simulation median (50th percentile) — half of simulated outcomes are above, half below. Hover for the spread of runs." />
                     </th>
                   )}
                   <th className="text-faint border-subtle border-l py-1.5 pl-2 text-left font-medium whitespace-nowrap">
@@ -393,7 +391,6 @@ export function ProjectionTable({
                       decumOverrideNotes={decumOverrideNotes}
                       salaryOverrideNotes={salaryOverrideNotes}
                       budgetOverrideNotes={budgetOverrideNotes}
-                      people={people}
                       simulationCellOpts={simulationCellOpts}
                     />
                   );

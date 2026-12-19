@@ -31,7 +31,7 @@ export function contributionAccountName(
     "";
   // A row with its own personId is person-specific (limits are per person) even
   // under a jointly tracked account, so it gets its owner's label; joint rows
-  // (personId null) use the account's ownershipType (portfolio-labels.ts).
+  // (personId null) take the account's owner from its parts (portfolio-labels.ts).
   return portfolioAccountLabel(
     {
       accountType: row.accountType,
@@ -39,13 +39,7 @@ export function contributionAccountName(
       label: row.label,
       institution,
     },
-    linked
-      ? {
-          displayName: linked.displayName,
-          accountLabel: linked.accountLabel,
-          ownershipType: linked.ownershipType,
-        }
-      : undefined,
+    linked,
     row.personId,
     nameMap,
   );

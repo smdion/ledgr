@@ -60,6 +60,12 @@ export function excluded(column: Column) {
   return sql`excluded.${sql.identifier(column.name)}`;
 }
 
+/** The sum of a money column (whole cents), exact on both dialects: summed in
+ *  cents, as SQLite's sum() reads decimal text as floats. Null with no rows. */
+export function moneySum(column: Column) {
+  return sql<string | number | null>`sum(round(${column} * 100)) / 100.0`;
+}
+
 // ---------------------------------------------------------------------------
 // Table introspection
 // ---------------------------------------------------------------------------
@@ -89,6 +95,17 @@ export function listTablesSQL() {
 // ---------------------------------------------------------------------------
 // TRUNCATE
 // ---------------------------------------------------------------------------
+
+/** PG: takes now the lock `truncateTables` takes, so rows read before the truncate stay
+ *  current: no writer runs in between. SQLite: the open transaction already holds them. */
+export async function lockTablesForTruncate(
+  db: PgLike | SqliteLike,
+  tableNames: string[],
+) {
+  if (!isPostgres()) return;
+  const quoted = tableNames.map((t) => `"${t}"`).join(", ");
+  await execRaw(db, sql.raw(`LOCK TABLE ${quoted} IN ACCESS EXCLUSIVE MODE`));
+}
 
 /** Truncate multiple tables. PG: TRUNCATE CASCADE. SQLite: DELETE FROM each in reverse tier order. */
 export async function truncateTables(

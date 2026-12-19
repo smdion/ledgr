@@ -67,17 +67,13 @@ function makeFakeClient(
     getAccounts: vi.fn(),
     getAccountBalance: vi.fn().mockResolvedValue(0),
     getCategories: vi.fn(),
-    getMonths: vi.fn(),
     getMonthDetail: vi.fn(),
-    updateCategoryBudgeted: vi.fn(),
     prepareGoalWrite: vi.fn(),
     getTransactions: vi.fn(),
     createTransaction: vi.fn().mockResolvedValue("new-tx-id"),
     findCreatedTransaction: vi.fn().mockResolvedValue(null),
-    updateTransaction: vi.fn(),
     deleteTransaction: vi.fn().mockResolvedValue(undefined),
     getAccountTransactions: vi.fn().mockResolvedValue([]),
-    getExcludedCategoryNames: vi.fn().mockReturnValue(new Set()),
     ...overrides,
     // Stub implements only the methods pushSnapshotToBudgetApi actually
     // calls; the full interface has many more.

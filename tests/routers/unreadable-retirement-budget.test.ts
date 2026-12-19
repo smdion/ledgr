@@ -38,17 +38,18 @@ describe("a Retirement budget saved in a form the run can't read", () => {
       .insert(schema.retirementSettings)
       .values({
         personId: ids.personId,
-        retirementAge: 65,
-        endAge: 90,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         withdrawalRate: "0.04",
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         filingStatus: "MFJ",
       })
       .run();
-    seedFirstProfileWithRaise(ctx.db, "0.02");
+    seedFirstProfileWithRaise(ctx.db, "0.02", {
+      retirementAge: 65,
+      endAge: 90,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
+    });
     ctx.db
       .insert(schema.returnRateTable)
       .values({ age: 35, rateOfReturn: "0.07" })

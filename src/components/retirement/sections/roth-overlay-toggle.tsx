@@ -9,7 +9,7 @@ import { Toggle } from "@/components/ui/toggle";
 import {
   ROTH_BRACKET_OVERLAY_HELP,
   ROTH_BRACKET_OVERLAY_LABEL,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/retirement-projection";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 

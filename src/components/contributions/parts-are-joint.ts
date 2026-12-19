@@ -2,17 +2,19 @@ import { confirm } from "@/components/ui/confirm-dialog";
 import { nonMedicalPenaltyRate } from "@/lib/config/account-types";
 import { EARLY_WITHDRAWAL_PENALTY_RATE } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/format";
+import { partOwnerIds } from "@/lib/utils/part-owners";
 import type { PortfolioSub } from "./contribution-accounts-types";
 
-/** Whether an account is joint, read from its parts: every part is joint (no person owns it).
- *  With no parts, the account's stored ownership type. */
+/** Whether an account is joint, read from its parts' owners (partOwnerIds): a joint account
+ *  none of whose parts belongs to a person. A part with no owner under a person's account is theirs. */
 export function partsAreJoint(
   parts: Pick<PortfolioSub, "ownerPersonId">[],
-  storedOwnershipType: string,
+  account: { ownershipType: string; ownerPersonId: number | null },
 ): boolean {
-  return parts.length > 0
-    ? parts.every((part) => part.ownerPersonId == null)
-    : storedOwnershipType === "joint";
+  return (
+    account.ownershipType === "joint" &&
+    partOwnerIds(parts, account).every((id) => id === null)
+  );
 }
 
 /** Whether the allow-early-withdrawal-penalty change goes ahead: switching it off always does,

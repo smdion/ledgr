@@ -8,12 +8,17 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, createTRPCRouter, protectedProcedure } from "../trpc";
 import {
-  getTiingoConnection,
-  getTiingoApiKey,
   saveTiingoConnection,
   removeTiingoConnection,
 } from "@/lib/tiingo/connection";
+import {
+  credentialsStatus,
+  readStoredCredentials,
+} from "@/lib/db/stored-credentials";
+import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { testApiKey } from "@/lib/tiingo/client";
+import { dataWrite } from "@/server/data/data-write";
+import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import type { ProbeResult } from "@/lib/http/probe-result";
 import {
   BudgetApiError,
@@ -33,9 +38,6 @@ function describeTiingoError(e: unknown): string {
   return `Couldn't reach Tiingo to verify the key: ${msg}`;
 }
 
-const KEY_UNREADABLE =
-  "The saved Tiingo key can't be decrypted (it was saved with a different ENCRYPTION_KEY) — enter the key again.";
-
 export const tiingoRouter = createTRPCRouter({
   /** Validate a key against Tiingo, then store it encrypted. An invalid key is never saved. */
   saveKey: adminProcedure
@@ -53,6 +55,8 @@ export const tiingoRouter = createTRPCRouter({
         });
       }
       await saveTiingoConnection(ctx.db, input.apiKey);
+      // Prices the held funds now, not at the next refresh; never throws.
+      void dataWrite(() => refreshMarketCloses(ctx.db, ctx.scope.asOf));
       return { ok: true as const };
     }),
 
@@ -63,19 +67,16 @@ export const tiingoRouter = createTRPCRouter({
     }): Promise<
       ProbeResult<{ ticker: string; historyStart: string | null }>
     > => {
-      let apiKey: string | null;
-      try {
-        apiKey = await getTiingoApiKey(ctx.db);
-      } catch {
-        // A key saved under another ENCRYPTION_KEY (e.g. a restored backup).
-        return { ok: false as const, error: KEY_UNREADABLE };
-      }
-      if (!apiKey) {
+      const saved = await readStoredCredentials(ctx.db, "tiingo");
+      if (saved.status !== "ok")
         return {
           ok: false as const,
-          error: "No Tiingo connection configured",
+          error:
+            saved.status === "none"
+              ? "No Tiingo connection configured"
+              : unreadableCredentialsNote("tiingo", ctx.scope.can),
         };
-      }
+      const { apiKey } = saved.config;
       try {
         const meta = await testApiKey(apiKey);
         return {
@@ -96,11 +97,7 @@ export const tiingoRouter = createTRPCRouter({
   }),
 
   /** Connection status for the Settings integrations card. Never returns the key. */
-  getStatus: protectedProcedure.query(async ({ ctx }) => {
-    const conn = await getTiingoConnection(ctx.db);
-    return {
-      connected: conn !== null,
-      lastSyncedAt: conn?.lastSyncedAt ?? null,
-    };
-  }),
+  getStatus: protectedProcedure.query(async ({ ctx }) =>
+    credentialsStatus(await readStoredCredentials(ctx.db, "tiingo")),
+  ),
 });

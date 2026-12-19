@@ -4,13 +4,12 @@ import { roundToCents } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { fractionFromPercent } from "./contribution-amount";
-import { toNumber } from "@/lib/utils/numbers";
 import {
   matchPayGroupsWithBonus,
   matchGroupKey,
   computeGroupedEmployerMatch,
-  storedMatchRate,
 } from "./employer-match";
+import { matchDollarsRow } from "./groupable-match-row";
 import {
   jobPayFor,
   annualContributionWithBonus,
@@ -18,7 +17,7 @@ import {
   type JobRef,
   type JobSalaryRef,
 } from "./contribution-rows";
-import { rowPaySchedule } from "./row-pay";
+import { noPayThisYear, rowPaySchedule } from "./row-pay";
 
 type PersonRef = { id: number; name: string };
 
@@ -36,8 +35,8 @@ type ContributionDisplaySpec = {
   ownerName: string | null;
   personId: number | null;
   matchAnnual: number;
-  /** True for a `fixed_per_period` account with no resolvable job/pay
-   *  period — baseAnnual is 0 (excluded), not a guessed pay period. */
+  /** True when the row has no pay to run on this year (noPayThisYear):
+   *  baseAnnual is 0 (excluded), not a guessed pay period or salary. */
   incomplete: boolean;
 };
 
@@ -63,10 +62,9 @@ export function buildContributionDisplaySpecs(
   for (const c of filtered) {
     const js = jobPayFor(c, jobSalaries);
     const salary = js?.salary ?? 0;
-    const { periodsPerYear: periods, incomplete } = rowPaySchedule(
-      c,
-      activeJobs,
-    );
+    const schedule = rowPaySchedule(c, activeJobs);
+    const { periodsPerYear: periods } = schedule;
+    const incomplete = noPayThisYear(schedule);
     const cv = computeValue(c);
     salaryById.set(
       c.id,
@@ -94,26 +92,11 @@ export function buildContributionDisplaySpecs(
     );
   }
 
-  // computeGroupedEmployerMatch already does the correct proportional
-  // redistribution within each account's group (see its docblock) — no
-  // separate redistribution pass needed here any more.
+  // computeGroupedEmployerMatch shares each account group's match back by contribution.
   const matchByRow = computeGroupedEmployerMatch(
-    filtered.map((c) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual: annualById.get(c.id)!,
-      contributionMethod: c.contributionMethod,
-      salary: salaryById.get(c.id)!,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: "pre_tax", // not used by ContributionDisplaySpec
-    })),
+    filtered.map((c) =>
+      matchDollarsRow(c, annualById.get(c.id)!, salaryById.get(c.id)!, null),
+    ),
     limits,
   );
 

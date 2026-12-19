@@ -1,0 +1,10 @@
+{
+  "formatVersion": 2,
+  "sourceName": "Money Guy Wealth Multiplier",
+  "sourceUrl": "https://moneyguy.com/tool/wealth-multiplier/",
+  "readOn": "December 18, 2026",
+  "source": "Money Guy Wealth Multiplier (moneyguy.com/tool/wealth-multiplier): 10% a year at age 20, sliding evenly to 5.5% at the plan's retirement age and flat after. Ages below 20 use 10%.",
+  "startAge": 20,
+  "startRate": 0.1,
+  "endRate": 0.055
+}

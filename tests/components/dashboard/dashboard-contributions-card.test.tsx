@@ -8,6 +8,7 @@ import {
   setQueryState,
   type MockOutput,
 } from "../trpc-mock";
+import { savingsRateFrom } from "../savings-rate-mock";
 
 // Direct smoke test for src/components/dashboard/contributions-card.tsx.
 // tests/components/dashboard/dashboard.test.tsx mocks out all dashboard cards at the
@@ -49,6 +50,8 @@ function contribQueryIs({
 }) {
   setQuery(CONTRIB, data);
   setQueryState(CONTRIB, { isLoading, error });
+  // The footer's totals: the savings rate reading the server builds from it.
+  savingsRateFrom(data);
 }
 /** What investments.computeSavingsThisYear answers. */
 function paceQueryIs({ data }: { data: MockOutput<typeof PACE> | undefined }) {
@@ -166,7 +169,7 @@ const mockData = {
   people: [
     {
       person: { id: 1, name: "Alice" },
-      periodsPerYear: 26,
+      checksThisYear: 26,
       accountTypes: [acct401k, acctEspp],
       totals: { views: totalsViews },
     },

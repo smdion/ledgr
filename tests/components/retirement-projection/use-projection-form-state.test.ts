@@ -15,10 +15,6 @@ type Overrides = MockOutput<"retirement.projectionOverrides.get">;
 let accumQueryData: Overrides | undefined;
 let decumQueryData: Overrides | undefined;
 
-vi.mock("@/lib/hooks/use-simulation-preset", () => ({
-  useSimulationPreset: () => ["default", vi.fn()],
-}));
-
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
@@ -97,10 +93,9 @@ describe("useProjectionFormState", () => {
     }
   });
 
-  it("defaults dollarMode to 'real' and projectionMode to 'monteCarlo'", async () => {
+  it("defaults projectionMode to 'monteCarlo'", async () => {
     const useProjectionFormState = await importHook();
     const { result } = renderHook(() => useProjectionFormState());
-    expect(result.current.dollarMode).toBe("real");
     expect(result.current.projectionMode).toBe("monteCarlo");
   });
 

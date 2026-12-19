@@ -39,16 +39,7 @@ export function ProfileDetail({
   );
 
   return (
-    <div className="bg-surface-sunken rounded-lg p-4">
-      <div className="mb-4 flex items-center gap-2">
-        <h3 className="text-primary text-sm font-semibold">{profile.name}</h3>
-        {profile.description && (
-          <span className="text-caption text-faint">
-            — {profile.description}
-          </span>
-        )}
-      </div>
-
+    <div>
       <StoredDataNotes notes={profile.notes} />
       <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
         Salary &amp; Bonus

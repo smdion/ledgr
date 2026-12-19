@@ -11,12 +11,13 @@ export const zDecimal = z
     message: "Must be a valid number",
   });
 
-/** A decimal string between 0 and 1: a share stored as a fraction (0.06 is
- *  6%), never a whole-number percent. */
-export const zFraction = zDecimal.refine(
-  (v) => Number(v) >= 0 && Number(v) <= 1,
-  { message: "Must be a fraction between 0 and 1 (0.06 for 6%)" },
-);
+/** A share stored as a fraction (0.06 is 6%) lies between 0 and 1. */
+export const isFraction = (n: number) => n >= 0 && n <= 1;
+
+/** A decimal string holding a fraction, never a whole-number percent. */
+export const zFraction = zDecimal.refine((v) => isFraction(Number(v)), {
+  message: "Must be a fraction between 0 and 1 (0.06 for 6%)",
+});
 
 /** The largest dollar figure a money column holds (decimal(14,2)). */
 const MONEY_LIMIT = 999_999_999_999.99;
@@ -64,3 +65,24 @@ export const zMonthKey = z
   .refine((v) => /^\d{4}-\d{2}$/.test(v) && isCalendarDate(`${v}-01`), {
     message: "Must be a real month, YYYY-MM, between 1900 and 2100",
   });
+
+/** Create's shape with each defaulted field made optional, its default unwrapped. */
+type UpdateShape<S extends z.ZodRawShape> = {
+  [P in keyof S]: S[P] extends z.ZodDefault<infer T> ? z.ZodOptional<T> : S[P];
+};
+
+/**
+ * An update's input: `id` and create's fields, create's defaults unwrapped, so a field an update
+ * leaves out keeps the stored value. A default survives `.optional()`. No update's input field
+ * has a default (tests/routers/update-input-defaults.test.ts).
+ */
+export function updateInputOf<S extends z.ZodRawShape>(
+  create: z.ZodObject<S>,
+): z.ZodObject<{ id: typeof zId } & UpdateShape<S>>;
+export function updateInputOf(create: z.ZodObject): object {
+  const fields = Object.entries(create.shape).map(([key, field]) => [
+    key,
+    field instanceof z.ZodDefault ? z.optional(field.unwrap()) : field,
+  ]);
+  return z.object({ id: zId }).extend(Object.fromEntries(fields));
+}

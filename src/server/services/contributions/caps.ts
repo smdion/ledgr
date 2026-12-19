@@ -2,7 +2,7 @@ import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { TRPCError } from "@trpc/server";
 import { getAllPeople } from "@/server/data/people";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
-import type { FilingStatusSource } from "@/lib/pure/tax/filing-status";
+import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { getLimitGroup } from "@/lib/config/account-types";
@@ -16,44 +16,35 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
-import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
-import {
-  type SalaryProfileActiveMap,
-  mergeSalaryProfileJobFields,
-} from "@/lib/pure/household/compensation";
+import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
+import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { Db } from "@/lib/db";
 import { capForSaveCheck } from "@/lib/pure/contributions/cap-request";
 import {
   capEffectiveContribs,
   type CapPassHousehold,
-  type CapRequestHousehold,
   type CapPassRow,
   type CappedRowFields,
 } from "@/lib/pure/contributions/cap-pass";
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/**
- * The household's cap context for a request: birth years, the year's limits, `asOf`'s
- * filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps.
- */
+/** The household's cap context for a request: birth years, spouses, the year's limits, this
+ *  year's filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
     id: number;
     dateOfBirth: string;
     isPrimaryUser: boolean;
+    spousePersonId: number | null;
   }[],
   /** The year's limits; null = the tax year's (`loadYearIrsLimits`). */
   limits: Record<string, number> | null,
   asOf: Date,
   taxYear = asOf.getFullYear(),
-  /** The request's Salary Profile (What-If included) for a W-4 stand-in. */
-  salaryProfileActiveMap?: SalaryProfileActiveMap,
-): Promise<
-  CapRequestHousehold & { filingStatusSource: FilingStatusSource | null }
-> {
+) {
   const [appSettings, yearLimits] = await Promise.all([
     db.select().from(schema.appSettings),
     limits ?? loadYearIrsLimits(db, taxYear),
@@ -64,28 +55,25 @@ export async function loadCapHousehold(
     getPrimaryPerson([...people])?.id ?? null,
   );
   // This year's return; unknown: married rules off, never assumed.
-  const thisYear = await thisYearFilingStatus(db, {
-    appSettings,
-    profileStatus: settings?.filingStatus,
-    people,
-    asOf,
-    salaryProfileActiveMap,
-  });
+  const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {
     people: people.map((p) => ({
       id: p.id,
+      spouseId: p.spousePersonId,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
     })),
     limits: yearLimits,
     filingStatus: thisYear.status ?? "",
     filingStatusSource: thisYear.source,
+    retirementProfileFilingStatus: settings?.filingStatus ?? null,
+    /** Who files a one-person return (returnFilerSetting); null: the primary person. */
+    returnFilerId: returnFilerSetting(appSettings),
     taxYear,
     asOf,
   };
 }
 
-/** A resolved profile's rows capped on that profile's own jobs and pay
- *  (resolveProfile's output). */
+/** A resolved profile's rows (resolveProfile's output) capped on its own jobs and pay. */
 export function capResolvedProfile<
   R extends CapPassRow,
   J extends JobRef,
@@ -250,7 +238,7 @@ export async function switchProfileLimitWarning(
     db
       .select({ id: schema.contributionProfiles.id })
       .from(schema.contributionProfiles),
-    householdRetirementYear(db, asOf),
+    householdWithdrawalsStart(db, asOf),
   ]);
   const lastWorkingYear =
     retirementYear !== null ? retirementYear - 1 : thisYear;

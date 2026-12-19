@@ -118,7 +118,6 @@ export function SnapshotDetailRow({
                               hideEditIcon
                               className="text-secondary text-xs"
                               formatDisplay={(v) => formatCurrency(Number(v))}
-                              parseInput={(raw) => raw.replace(/[^0-9.]/g, "")}
                               onSave={(v) =>
                                 handleBalanceEdit(
                                   a.id,

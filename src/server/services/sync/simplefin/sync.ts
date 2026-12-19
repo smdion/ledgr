@@ -7,8 +7,9 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
 import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
-import { encryptJson } from "@/lib/crypto";
-import { readSimplefinConfig, type SimplefinConfig } from "./config";
+import { encryptedConnection } from "@/lib/db/encrypted-connection";
+import { readAccessUrl } from "./credentials";
+import { NO_READER } from "@/lib/config/display-labels";
 import { getAccounts, isSimplefinReplayMode } from "@/lib/simplefin/client";
 import {
   BudgetApiError,
@@ -30,7 +31,6 @@ import {
   transactionWindowStart,
   windowGapWarnings,
 } from "@/lib/pure/sync/simplefin-window";
-import { utcDayOf } from "@/lib/utils/date";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -206,25 +206,13 @@ async function clearPartialSyncAttempts(db: DbOrTx): Promise<void> {
     .where(eq(schema.appSettings.key, PARTIAL_SYNC_STATE_KEY));
 }
 
-/** Store (upsert) the SimpleFIN access URL, encrypted at rest. */
-export async function saveSimplefinConnection(db: Db, accessUrl: string) {
-  const config = encryptJson({ accessUrl } satisfies SimplefinConfig);
-  // eslint-disable-next-line no-restricted-syntax -- encrypted envelope stored in the generic ApiConfig jsonb column, same pattern as saveConnection() in sync/connections.ts
-  const storedConfig = config as unknown as schema.ApiConfig;
-  await db
-    .insert(schema.apiConnections)
-    .values({ service: "simplefin", config: storedConfig })
-    .onConflictDoUpdate({
-      target: schema.apiConnections.service,
-      set: { config: storedConfig },
-    });
-}
+const simplefinConnection = encryptedConnection("simplefin");
 
-export async function removeSimplefinConnection(db: Db) {
-  await db
-    .delete(schema.apiConnections)
-    .where(eq(schema.apiConnections.service, "simplefin"));
-}
+/** Store (upsert) the SimpleFIN access URL, encrypted at rest. */
+export const saveSimplefinConnection = (db: Db, accessUrl: string) =>
+  simplefinConnection.save(db, { accessUrl });
+
+export const removeSimplefinConnection = simplefinConnection.remove;
 
 /** Upsert today's simplefin_balance_snapshots row — the single write path shared by every sync/recompute flow. */
 async function writeSnapshot(
@@ -252,19 +240,17 @@ async function writeSnapshot(
 /**
  * Fetch balances, upsert the account registry and today's snapshot (safe to rerun
  * the same day). An included account missing from the response is a partial sync:
- * lastSyncedAt isn't advanced, so the cron retries (capped per day). Throws if unconfigured.
+ * lastSyncedAt isn't advanced, so the cron retries (capped per day). Throws without a readable access URL.
  */
 export async function runSimplefinSync(
   db: Db,
   asOfDate: Date,
 ): Promise<SimplefinSyncResult> {
-  const conn = await getSimplefinConnection(db);
-  if (!conn) {
-    throw new Error("No SimpleFIN connection configured");
-  }
+  const saved = await readAccessUrl(db, NO_READER);
+  if (!saved.ok) throw new Error(saved.error);
 
   try {
-    const { accessUrl } = readSimplefinConfig(conn.config);
+    const { accessUrl } = saved;
 
     // The included accounts expected, read BEFORE fetching: one missing
     // from the answer with no error (the provider needn't signal a degraded
@@ -406,7 +392,7 @@ export async function runSimplefinSync(
             },
           ]),
         ),
-        windowStart: utcDayOf(windowStart),
+        windowStart,
         accountIdsWithErrors: new Set(accountIdsWithErrors),
         accountIdsWithUntrustedBalance: new Set(accountIdsWithUntrustedBalance),
         now: asOfDate,

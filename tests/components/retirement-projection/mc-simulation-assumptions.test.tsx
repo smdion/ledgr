@@ -1,15 +1,28 @@
 /**
  * Tests for SimulationAssumptions' withdrawal-rate tooltip branching.
- * Focused on the exact bug class: text must be keyed off
- * `usesWithdrawalRate` (the real
- * budget-seeded-vs-balance-derived split), not `incomeSource` (a UI-framing
- * label that misclassifies Guyton-Klinger as balance-derived even though
- * its spending is budget-seeded and guardrail-adjusted every year).
+ * Focused on the exact bug class: text must be keyed off the strategy's
+ * `spendingRule` year 1 (the real budget-seeded-vs-balance-derived split), so
+ * Guyton-Klinger reads as budget-seeded: its spending starts from the
+ * Retirement budget and is guardrail-adjusted every year.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import { SimulationAssumptions } from "@/components/retirement-projection/simulation/mc-simulation-assumptions";
-import type { SimulationInputs } from "@/components/retirement-projection/simulation/mc-simulation-types";
+import { InflationRiskRow } from "@/components/retirement-projection/simulation/mc-scenario-inputs";
+import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
+import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
+import { ANCHOR_RATE_TIP } from "@/lib/config/display-labels/withdrawal";
+import type {
+  AssetClassOverride,
+  SimulationInputs,
+} from "@/components/retirement-projection/simulation/mc-simulation-types";
 
 // HelpTip needs a Radix TooltipProvider ancestor this component doesn't
 // supply on its own — stub it to render `text` as a queryable title, same
@@ -19,6 +32,13 @@ vi.mock("@/components/ui/help-tip", () => ({
     <span data-testid="help-tip" title={text} />
   ),
 }));
+
+// A run whose first year is 2020, at age 45 (baseInputs' current age).
+const FIRST_BAND = { year: 2020, age: 45 };
+const PEOPLE = [
+  { name: "Alex", birthYear: 1975 },
+  { name: "Sam", birthYear: 1979 },
+];
 
 function baseInputs(
   overrides: Partial<SimulationInputs> = {},
@@ -35,96 +55,325 @@ function baseInputs(
     annualExpenses: 60000,
     inflationRate: 0.025,
     salary: 150000,
-    assetClasses: [{ id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 }],
-    dbAssetClasses: [
-      { id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 },
+    assetClasses: [
+      {
+        id: 1,
+        name: "US Stock",
+        meanReturn: 0.08,
+        compoundedReturn: 0.0697,
+        stdDev: 0.15,
+      },
     ],
     currentAllocation: { 1: 1 },
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],
     preset: "default",
+    centred: false,
     presetLabel: "Default",
     presetDescription: "Baseline assumptions",
     blendedReturn: 0.08,
+    blendedMedianRate: 0.075,
     blendedVol: 0.15,
     inflationRisk: { stdDev: 0.01 },
-    postRetirementInflationRate: 0.03,
+    spendingRaiseRate: 0.03,
+    spendingRaiseSet: true,
     withdrawalRate: 0.04,
     taxMode: "simple",
     hasAssetClassOverrides: false,
+    classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
+    whyResultsDiffer: null,
     correlations: [],
     returnClampMin: -1,
     returnClampMax: 1,
-    returnMultiplier: 1,
-    volMultiplier: 1,
     ...overrides,
   };
 }
 
 describe("SimulationAssumptions — withdrawal rate tooltip", () => {
-  it("labels Guyton-Klinger as budget-seeded, not balance-derived", () => {
-    render(
-      <SimulationAssumptions
-        inputs={baseInputs({ withdrawalStrategy: "guyton_klinger" })}
-        numTrials={200}
-      />,
-    );
-    const trigger = screen.getByTitle(
-      /Retirement budget, adjusted by guardrails/,
-    );
-    expect(trigger).toBeInTheDocument();
-    // Must NOT get the balance-derived claim — GK has no "actual rate" in
-    // Strategy Params, and it doesn't compute balance × rate.
-    expect(
-      screen.queryByTitle(
-        /computes withdrawals as a percentage of your portfolio balance directly/,
-      ),
-    ).not.toBeInTheDocument();
-  });
-
-  it("labels Constant Percentage as balance-derived", () => {
-    render(
-      <SimulationAssumptions
-        inputs={baseInputs({ withdrawalStrategy: "constant_percentage" })}
-        numTrials={200}
-      />,
-    );
-    expect(
-      screen.getByTitle(
-        /computes withdrawals as a percentage of your portfolio balance directly/,
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("labels RMD-Based Spending with the IRS-formula tip", () => {
-    render(
-      <SimulationAssumptions
-        inputs={baseInputs({ withdrawalStrategy: "rmd_spending" })}
-        numTrials={200}
-      />,
-    );
-    expect(
-      screen.getByTitle(/computes withdrawals from the IRS RMD factor/),
-    ).toBeInTheDocument();
-  });
-
-  it("Fixed strategy shows the budget-driven reference-rate tip", () => {
-    render(<SimulationAssumptions inputs={baseInputs()} numTrials={200} />);
-    expect(
-      screen.getByTitle(
-        /Your actual spending is driven by the Retirement budget/,
-      ),
-    ).toBeInTheDocument();
-  });
+  it.each(["guyton_klinger", "constant_percentage", "rmd_spending", "fixed"])(
+    "%s: the rate's one reason, read by no strategy",
+    (withdrawalStrategy) => {
+      render(
+        <SimulationAssumptions
+          firstBand={FIRST_BAND}
+          inputs={baseInputs({ withdrawalStrategy })}
+          numTrials={200}
+          people={PEOPLE}
+        />,
+      );
+      expect(
+        screen.getByTitle(
+          /No withdrawal strategy or figure reads this rate\. The FI target and Relocation's targets read your Retirement Profile's FI rate\./,
+        ),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
     render(
       <SimulationAssumptions
+        firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "retired_strategy" })}
         numTrials={200}
+        people={PEOPLE}
       />,
     );
-    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
+  });
+});
+
+describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
+  it("shows the runs' anchor range as the Anchor rate, in place of the setting", () => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({
+          withdrawalStrategy: "guyton_klinger",
+          gkAnchorRange: { p25: 0.035, p75: 0.045 },
+        })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(screen.getByText("Anchor rate")).toBeInTheDocument();
+    expect(screen.getByText("3.5% – 4.5%")).toBeInTheDocument();
+    expect(
+      screen.getByTitle((title) => title.startsWith(ANCHOR_RATE_TIP)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Initial Withdrawal Rate")).toBeNull();
+  });
+});
+
+describe("SimulationAssumptions — the Spending raise in the Stochastic Inflation tip", () => {
+  it.each([
+    [true, /moves with it: 3\.0% a year \(in dollars\)\./],
+    [false, /moves with it: Follow inflation\./],
+  ])("raise set %s", (spendingRaiseSet, text) => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({ spendingRaiseSet })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(screen.getByTitle(text)).toBeInTheDocument();
+  });
+});
+
+describe("SimulationAssumptions — Scenario Inputs years", () => {
+  it("Withdrawals Start and Projection Through count from the run's first year, not the clock's", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs()}
+        numTrials={200}
+        people={PEOPLE}
+        firstBand={FIRST_BAND}
+      />,
+    );
+    expect(screen.getByText("2040")).toBeInTheDocument();
+    expect(screen.getByText("2070")).toBeInTheDocument();
+  });
+
+  it("each year names every person's age on hover", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs()}
+        numTrials={200}
+        people={PEOPLE}
+        firstBand={FIRST_BAND}
+      />,
+    );
+    expect(screen.getByTitle("2040 (Alex 65, Sam 61)")).toBeInTheDocument();
+    expect(screen.getByTitle("2070 (Alex 95, Sam 91)")).toBeInTheDocument();
+  });
+
+  it("a run with no years shows both as missing", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs()}
+        numTrials={200}
+        people={PEOPLE}
+        firstBand={undefined}
+      />,
+    );
+    for (const label of ["Withdrawals Start", "Projection Through"])
+      expect(screen.getByText(label).parentElement).toHaveTextContent(
+        `${label}—`,
+      );
+  });
+});
+
+// 1.1 / 100 is 0.011000000000000001 and 39.3 / 100 is 0.39299999999999996.
+describe("Simulation settings save a typed percent from its digits", () => {
+  it("the inflation spread: 1.1% saves 0.011", () => {
+    const onInflationRiskChange = vi.fn();
+    render(
+      <InflationRiskRow
+        draftInflationStdDev="1.1"
+        editingInflation
+        inputs={baseInputs()}
+        onInflationRiskChange={onInflationRiskChange}
+        setDraftInflationStdDev={vi.fn()}
+        setEditingInflation={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("OK"));
+    expect(onInflationRiskChange).toHaveBeenCalledWith(0.011);
+  });
+
+  it("the return clamp bounds: -39.3% and 60.7% save -0.393 and 0.607", () => {
+    const onClampBoundsChange = vi.fn();
+    render(
+      <ReturnClampSection
+        draftClampMin="-39.3"
+        draftClampMax="60.7"
+        editingClamps
+        inputs={baseInputs({ preset: "custom" })}
+        onClampBoundsChange={onClampBoundsChange}
+        setDraftClampMax={vi.fn()}
+        setDraftClampMin={vi.fn()}
+        setEditingClamps={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Apply"));
+    expect(onClampBoundsChange).toHaveBeenCalledWith(-0.393, 0.607);
+  });
+
+  it("an asset class's return and volatility: 1.1% and 39.3% save 0.011 and 0.393", () => {
+    const onChange = vi.fn();
+    const { result } = renderHook(() =>
+      useSimulationAssumptionDrafts(baseInputs(), onChange, undefined),
+    );
+    act(() => result.current.setDraftReturns({ 1: "1.1" }));
+    act(() => result.current.setDraftVols({ 1: "39.3" }));
+    act(() => result.current.applyEdits());
+    expect(onChange).toHaveBeenCalledWith([
+      { id: 1, compoundedReturn: 0.011, stdDev: 0.393 },
+    ]);
+  });
+});
+
+describe("where the asset class table's figures come from", () => {
+  const shown = (classFigures: SimulationInputs["classFigures"]) =>
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({ classFigures })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    ).container;
+
+  it("names and links Vanguard's forecast, with its date", () => {
+    const page = shown({ published: CLASS_FORECAST_SOURCE, own: [] });
+    expect(
+      screen.getByRole("link", {
+        name: "Vanguard's forecasts of asset class performance",
+      }),
+    ).toHaveAttribute("href", CLASS_FORECAST_SOURCE.url);
+    expect(page).toHaveTextContent("October 31, 2026.");
+    expect(page).not.toHaveTextContent("Your own numbers");
+  });
+
+  it("names the household's own classes, and no source when all are", () => {
+    expect(
+      shown({ published: null, own: ["US Stock", "Cash"] }),
+    ).toHaveTextContent("Your own numbers: US Stock, Cash.");
+    expect(screen.queryByText(/Source:/)).toBeNull();
+  });
+});
+
+describe("what Apply keeps of the saved asset class changes", () => {
+  const twoClasses = () =>
+    baseInputs({
+      assetClasses: [
+        {
+          id: 1,
+          name: "US Stock",
+          meanReturn: 0.1,
+          compoundedReturn: 0.0847,
+          stdDev: 0.18,
+        },
+        {
+          id: 2,
+          name: "Cash",
+          meanReturn: 0.0331,
+          compoundedReturn: 0.033,
+          stdDev: 0.015,
+        },
+      ],
+    });
+  // The average return an older version saved on stocks.
+  const SAVED = [{ id: 1, meanReturn: 0.1 }];
+
+  /** Opens the editor, types, applies; returns what was saved. */
+  const applied = (
+    type: (d: ReturnType<typeof useSimulationAssumptionDrafts>) => void,
+  ) => {
+    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const { result } = renderHook(() =>
+      useSimulationAssumptionDrafts(twoClasses(), onChange, SAVED),
+    );
+    act(() => result.current.startEditing());
+    act(() => type(result.current));
+    act(() => result.current.applyEdits());
+    return onChange.mock.calls[0]![0];
+  };
+
+  it("an untouched Apply keeps the saved average, not its rounded compounded text", () => {
+    expect(applied(() => undefined)).toEqual(SAVED);
+  });
+
+  it("the same number typed another way, or cleared text, saves nothing new", () => {
+    expect(
+      applied((d) => d.setDraftReturns((r) => ({ ...r, 2: "3.30", 1: "" }))),
+    ).toEqual(SAVED);
+  });
+
+  it("figures that arrive between Edit and Apply are not saved as typed", () => {
+    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const { result, rerender } = renderHook(
+      ({ inputs }) => useSimulationAssumptionDrafts(inputs, onChange, []),
+      { initialProps: { inputs: twoClasses() } },
+    );
+    act(() => result.current.startEditing());
+    const { assetClasses } = twoClasses();
+    rerender({
+      inputs: baseInputs({
+        assetClasses: assetClasses.map((c) => ({
+          ...c,
+          compoundedReturn: 0.05,
+          stdDev: 0.1,
+        })),
+      }),
+    });
+    act(() => result.current.applyEdits());
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it("a change to one class keeps the other's", () => {
+    expect(applied((d) => d.setDraftVols((v) => ({ ...v, 2: "2.0" })))).toEqual(
+      [...SAVED, { id: 2, stdDev: 0.02 }],
+    );
+  });
+
+  it("a return typed as shown is saved when the volatility changes with it", () => {
+    expect(
+      applied((d) => {
+        d.setDraftReturns({ 1: "8.5" });
+        d.setDraftVols({ 1: "20" });
+      }),
+    ).toEqual([{ id: 1, compoundedReturn: 0.085, stdDev: 0.2 }]);
+  });
+
+  it("a typed return replaces the saved average; a typed volatility keeps it", () => {
+    expect(
+      applied((d) => d.setDraftReturns((r) => ({ ...r, 1: "6.0" }))),
+    ).toEqual([{ id: 1, compoundedReturn: 0.06 }]);
+    expect(
+      applied((d) => d.setDraftVols((v) => ({ ...v, 1: "17.0" }))),
+    ).toEqual([{ id: 1, meanReturn: 0.1, stdDev: 0.17 }]);
   });
 });

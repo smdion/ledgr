@@ -1,28 +1,8 @@
 {
  "accountDepletions": [
   {
-   "category": "401k",
-   "subType": "roth"
-  },
-  {
-   "category": "403b",
-   "subType": "traditional"
-  },
-  {
-   "category": "403b",
-   "subType": "roth"
-  },
-  {
-   "category": "ira",
-   "subType": "traditional"
-  },
-  {
    "category": "ira",
    "subType": "roth"
-  },
-  {
-   "category": "401k",
-   "subType": "traditional"
   }
  ],
  "holdsRealAccount": true,
@@ -53,6 +33,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -163,6 +144,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -273,6 +255,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -383,6 +366,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -493,6 +477,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -603,6 +588,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -713,6 +699,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -823,6 +810,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -933,6 +921,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1043,6 +1032,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1153,6 +1143,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1263,6 +1254,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1373,6 +1365,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1483,6 +1476,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1593,6 +1587,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1703,6 +1698,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1813,6 +1809,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1923,6 +1920,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2033,6 +2031,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "gapDraw": {
@@ -2202,6 +2201,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "gapDraw": {
@@ -2348,6 +2348,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2539,6 +2540,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2731,6 +2733,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2923,6 +2926,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3115,6 +3119,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3307,6 +3312,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3499,6 +3505,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3691,6 +3698,200 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3726,7 +3927,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -3888,6 +4090,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3923,7 +4126,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -4085,6 +4289,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4120,7 +4325,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -4282,6 +4488,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4317,7 +4524,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -4479,6 +4687,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4514,7 +4723,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -4676,6 +4886,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4711,204 +4922,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -5075,6 +5090,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -5110,7 +5126,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -5277,6 +5294,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -5312,212 +5330,8 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
     }
    ],
    "individualAccountBalances": [
@@ -5687,6 +5501,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -5722,7 +5537,629 @@
    },
    "discretionaryTierBreakdown": [
     {
-     "source": "roth"
+     "source": "roth",
+     "untaxed": true
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "roth",
+     "untaxed": true
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "roth",
+     "untaxed": true
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "roth",
+     "untaxed": true
     },
     {
      "source": "hsa"
@@ -5895,624 +6332,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    },
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -6721,1236 +6541,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    }
-   ],
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": true,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -8159,6 +6750,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -8358,13 +6950,1252 @@
      "personName": "Riley"
     }
    ],
-   "strategyAction": "vpw_cap",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
   },
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    },
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -8571,6 +8402,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -8777,408 +8609,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "strategyAction": "vpw_cap",
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "rothBracketOverlay": true,
-    "withdrawalOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "bracket_filling"
-   },
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Jordan 401k (Contoso 401(k) plan)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Riley 401k (Fabrikam 401(k) plan)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "hsa_age_65",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Jordan HSA (HealthEquity)",
-     "ownerName": "Jordan",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "gate": "age_59_half",
-       "kind": "age_reached"
-      }
-     },
-     "name": "Riley IRA (Vanguard)",
-     "ownerName": "Riley",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ],
-   "spendingSource": "budget",
-   "ssIncomeByPerson": [
-    {
-     "personName": "Jordan"
-    },
-    {
-     "personName": "Riley"
-    }
-   ],
-   "strategyAction": "vpw_cap",
-   "unmetNeedMaterial": false,
-   "withdrawalSized": true
-  },
-  {
-   "acaStatus": "not_checked",
-   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -9345,7 +8776,7 @@
    "slots": [
     {
      "cappedByAccount": false,
-     "cappedByTaxType": false,
+     "cappedByTaxType": true,
      "category": "401k"
     },
     {
@@ -9385,6 +8816,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -9419,15 +8851,6 @@
     "withdrawalRoutingMode": "bracket_filling"
    },
    "discretionaryTierBreakdown": [
-    {
-     "source": "hsa"
-    },
-    {
-     "source": "hsa"
-    },
-    {
-     "source": "hsa"
-    },
     {
      "source": "hsa"
     }
@@ -9526,6 +8949,423 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "strategyAction": "vpw_cap",
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "discretionaryTierBreakdown": [
+    {
+     "source": "hsa"
+    }
+   ],
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": true,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "strategyAction": "vpw_cap",
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -9553,8 +9393,205 @@
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
      "category": "hsa"
     },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "ssIncomeByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "strategyAction": "vpw_cap",
+   "unmetNeedMaterial": false,
+   "withdrawalSized": true
+  },
+  {
+   "acaStatus": "not_checked",
+   "acaSubsidyPreserved": false,
+   "amountFromBalance": true,
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "avoidPenalizedWithdrawals": true,
+    "discretionaryWithdrawalOrder": "roth_first",
+    "qcdMaximize": false,
+    "rmdExcessHandling": "reinvest",
+    "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
+    "withdrawalOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "brokerage",
+     "hsa"
+    ],
+    "withdrawalRoutingMode": "bracket_filling"
+   },
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Jordan 401k (Contoso 401(k) plan)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Riley 401k (Fabrikam 401(k) plan)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "hsa_age_65",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Jordan HSA (HealthEquity)",
+     "ownerName": "Jordan",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
+     "name": "Riley IRA (Vanguard)",
+     "ownerName": "Riley",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "decumulation",
+   "preWithdrawalAcctBal": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "rmdByPerson": [
+    {
+     "personName": "Jordan"
+    },
+    {
+     "personName": "Riley"
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
@@ -9569,6 +9606,11 @@
      "cappedByAccount": false,
      "cappedByTaxType": false,
      "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
     },
     {
      "cappedByAccount": false,
@@ -9589,5 +9631,8 @@
    "unmetNeedMaterial": false,
    "withdrawalSized": true
   }
+ ],
+ "warnings": [
+  "Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
  ]
 }

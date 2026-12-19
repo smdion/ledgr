@@ -23,7 +23,14 @@ import {
   queryPending,
   type BoundaryQuery,
 } from "@/components/ui/query-boundary";
-import { CardQueryBoundary, LoadingCard } from "@/components/dashboard/utils";
+import type { ReactNode } from "react";
+import {
+  CardBoundary,
+  CardQueryBoundary,
+  LoadingCard,
+} from "@/components/dashboard/utils";
+import { Card } from "@/components/ui/card";
+import { HELD_HEIGHT_PX } from "@/components/ui/held-heights";
 
 afterEach(() => {
   cleanup();
@@ -271,5 +278,39 @@ describe("QueryBoundary", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Couldn't load Net Worth. Try again.",
     );
+  });
+
+  it("a card holds its CardBoundary's height while it loads or fails, and not once loaded", () => {
+    const card = (child: ReactNode) =>
+      render(
+        <CardBoundary title="Net Worth" held="dashboardTopRow">
+          {child}
+        </CardBoundary>,
+      ).container;
+    const px = `${HELD_HEIGHT_PX.dashboardTopRow}px`;
+    const held = (el: HTMLElement) => [
+      (el.firstChild as HTMLElement).style.getPropertyValue("--card-h"),
+      el.querySelectorAll(".min-h-\\(--card-h\\)").length,
+    ];
+    expect(held(card(<LoadingCard title="Net Worth" />))).toEqual([px, 1]);
+    cleanup();
+    const failed = loading({ error: new Error("x"), isLoading: false });
+    expect(
+      held(card(<CardQueryBoundary title="Net Worth" query={failed} />)),
+    ).toEqual([px, 1]);
+    cleanup();
+    const loaded = card(<Card title="Net Worth">$1</Card>);
+    expect(held(loaded)).toEqual([px, 0]);
+    // The marker page-vitals reads the loaded height through.
+    const marker = loaded.firstChild as HTMLElement;
+    expect(marker.getAttribute("data-held")).toBe("dashboardTopRow");
+    cleanup();
+    // Without `held`, nothing is wrapped or held.
+    const { container } = render(
+      <CardBoundary title="Net Worth">
+        <LoadingCard title="Net Worth" />
+      </CardBoundary>,
+    );
+    expect(container.querySelector(".contents")).toBeNull();
   });
 });

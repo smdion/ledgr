@@ -1,9 +1,11 @@
 /** A contribution group's identity (its label, its own stored parent and its
- *  type key), and the name a card shows beside an overflow account's type. */
+ *  type key), the name a card shows beside an overflow account's type, and a
+ *  spouse's money on a shared limit. */
 import { describe, it, expect } from "vitest";
 import {
   contributionGroup,
   contributionSubTypeLabel,
+  othersOnLimit,
 } from "@/lib/pure/contributions/contribution-group";
 
 const row = (o: Partial<Parameters<typeof contributionGroup>[0]>) => ({
@@ -11,6 +13,7 @@ const row = (o: Partial<Parameters<typeof contributionGroup>[0]>) => ({
   subType: null,
   label: null,
   parentCategory: "Portfolio",
+  performanceAccountId: null,
   ...o,
 });
 
@@ -45,6 +48,19 @@ describe("contributionGroup", () => {
     expect(contributionGroup(row({}), "Taxable").groupKey).toBe(
       contributionGroup(row({ label: "Other" }), "Taxable").groupKey,
     );
+  });
+
+  it("rows linked to two accounts of one name are two groups; rows linked to one account share its group", () => {
+    const name = "Alex Brokerage (Acme Invest)";
+    const first = contributionGroup(row({ performanceAccountId: 1 }), name);
+    const second = contributionGroup(row({ performanceAccountId: 2 }), name);
+    const firstAgain = contributionGroup(
+      row({ performanceAccountId: 1, label: "Kids" }),
+      name,
+    );
+    expect([first.label, second.label]).toEqual([name, name]);
+    expect(first.groupKey).not.toBe(second.groupKey);
+    expect(firstAgain.groupKey).toBe(first.groupKey);
   });
 
   it("a linked account's name, then the row's label, come first", () => {
@@ -98,5 +114,34 @@ describe("contributionSubTypeLabel", () => {
     expect(
       contributionSubTypeLabel(row({ accountType: "529", label: "Kids" })),
     ).toBeNull();
+  });
+});
+
+describe("othersOnLimit", () => {
+  // Made-up figures: the other spouse holds $3,000 of a shared $8,000 family limit.
+  const cap = {
+    group: "hsa",
+    annual: 2000,
+    regularAnnual: 2000,
+    bonusAnnual: 0,
+    cappedAnnual: 2000,
+    overBy: 0,
+    limit: 8000,
+    maxEmployee: 5000,
+    othersShare: 3000,
+    reason: null,
+  };
+  const own = { ownership: "individual" as const, cap };
+  const joint = { ownership: "joint" as const, cap };
+
+  it("is the cap's share of others, read off the person's own rows", () => {
+    expect(othersOnLimit([joint, own])).toBe(3000);
+  });
+
+  it("is 0 with only a joint row, or no capped row", () => {
+    expect(othersOnLimit([joint])).toBe(0);
+    const uncapped = { ownership: "individual" as const, cap: undefined };
+    expect(othersOnLimit([uncapped])).toBe(0);
+    expect(othersOnLimit([])).toBe(0);
   });
 });

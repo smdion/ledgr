@@ -4,7 +4,11 @@ import { ProfileListRow } from "@/components/profiles/profile-sidebar";
 import { pressKey } from "./keyboard";
 
 function mount(meta?: React.ReactNode) {
-  const handlers = { onSelect: vi.fn(), onActivate: vi.fn(), onClone: vi.fn() };
+  const handlers = {
+    onSelect: vi.fn(),
+    onActivate: vi.fn(),
+    onDuplicate: vi.fn(),
+  };
   render(
     <ProfileListRow
       name="Early retirement"
@@ -31,11 +35,11 @@ describe("ProfileListRow keys", () => {
   it.each([["Enter" as const], [" " as const]])(
     "%j on a row action acts on that button, not the row",
     (key) => {
-      const { onSelect, onActivate, onClone } = mount();
+      const { onSelect, onActivate, onDuplicate } = mount();
       pressKey(screen.getByRole("button", { name: "activate" }), key);
-      pressKey(screen.getByRole("button", { name: "clone" }), key);
+      pressKey(screen.getByRole("button", { name: "duplicate" }), key);
       expect(onActivate).toHaveBeenCalledTimes(1);
-      expect(onClone).toHaveBeenCalledTimes(1);
+      expect(onDuplicate).toHaveBeenCalledTimes(1);
       expect(onSelect).not.toHaveBeenCalled();
     },
   );

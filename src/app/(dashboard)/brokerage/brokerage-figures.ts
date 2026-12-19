@@ -1,5 +1,5 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
 import { sumBy } from "@/lib/utils/math";
@@ -20,13 +20,11 @@ export function brokerageFigures(
     RouterOutputs["contributionProfile"]["list"] | undefined,
 ) {
   const brokerageGoalsInput = {
-    asOfDate: new Date(),
     goals: data.brokerageGoals,
     engineYears: data.result.projectionByYear,
   };
   const brokerageResult = calculateBrokerageGoals(brokerageGoalsInput);
 
-  // Portfolio-category accounts from contribution summary
   const portfolioAccounts = contributionData
     ? [
         ...contributionData.people.flatMap((p) =>
@@ -44,18 +42,17 @@ export function brokerageFigures(
   );
   const budgetLinks = brokerageData?.budgetLinks ?? [];
 
-  // Deflation (Today's $ / Future $) — same pattern as retirement
-  const inflationRate = Number(data.settings.annualInflation);
-  const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
+  // Today's $ deflates from the as-of year, the engine's year 0.
+  const firstYear = brokerageResult.projectionByYear[0];
+  const rate = Number(data.settings.annualInflation);
+  const deflator = runDeflator(firstYear?.year, rate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
-  // Funding sources
   const totalDirectContribution = sumBy(
     portfolioAccounts,
     (at) => at.totalContrib,
   );
-  const firstYear = brokerageResult.projectionByYear[0];
   const totalOverflow = firstYear?.overflow ?? 0;
   // The annual increase as set (year 0 saves none of it).
   const brokerageRamp = data.settings.brokerageContributionIncrease;

@@ -1,5 +1,5 @@
 /**
- * Answer key: contribution limits (`.scratch/docs/drafts/answer-key.md`
+ * Answer key: contribution limits (the private answer key,
  * § Limits; rulings in `reviews/2026-11-01/rebuild/limits-verdicts.md`,
  * working in `reviews/2026-11-01/specs/limits.md` § Worked cases).
  *
@@ -84,8 +84,7 @@ function row(
   return {
     id: nextId++,
     hsaCoverageType: null,
-    regularAnnual: 0,
-    bonusAnnual: 0,
+    employeeAnnual: 0,
     employerAnnual: 0,
     reducesCompensation: false,
     ...over,
@@ -118,7 +117,7 @@ function cap(
 /** One 401(k) row far over any limit, capped: the person's 402(g) limit
  *  plus the catch-up their Dec 31 age allows. */
 function deferralLimit(year: number, birthYear: number, wages = 200_000) {
-  const r = row({ personId: 1, accountType: "401k", regularAnnual: 100_000 });
+  const r = row({ personId: 1, accountType: "401k", employeeAnnual: 100_000 });
   return cap(year, [{ id: 1, birthYear, wages }], [r]).get(r.id)!.cappedAnnual;
 }
 
@@ -222,7 +221,7 @@ describe("limits: deferrals and age", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 24_500,
+      employeeAnnual: 24_500,
       employer: { key: 1, pay: 10_000 },
     });
     cents(
@@ -242,8 +241,8 @@ describe("limits: deferrals and age", () => {
  * there with nothing in it yet.
  */
 function roomAtB(age: number, atA: number): number {
-  const a = row({ personId: 1, accountType: "401k", regularAnnual: atA });
-  const b = row({ personId: 1, accountType: "401k", regularAnnual: 0 });
+  const a = row({ personId: 1, accountType: "401k", employeeAnnual: atA });
+  const b = row({ personId: 1, accountType: "401k", employeeAnnual: 0 });
   const capped = cap(2026, [person(1, 2026, age, 300_000)], [a, b]);
   expect(capped.get(a.id)!.cappedAnnual, "A's money isn't cut").toBe(atA);
   return capped.get(b.id)!.maxEmployee! - capped.get(a.id)!.cappedAnnual;
@@ -278,14 +277,14 @@ describe("limits: several employers", () => {
     const earlier = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10_000,
+      employeeAnnual: 10_000,
       employer: { key: 1, pay: 40_000 },
       alreadyIn: true,
     });
     const now = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20_000,
+      employeeAnnual: 20_000,
       employer: { key: 2, pay: 100_000 },
     });
     const capped = cap(2026, [person(1, 2026, 45, 140_000)], [now, earlier]);
@@ -305,13 +304,13 @@ describe("limits: several employers", () => {
     const a = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 32_500,
+      employeeAnnual: 32_500,
       employer: { key: 1, pay: 10_000 },
     });
     const b = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 32_500,
+      employeeAnnual: 32_500,
       employer: { key: 2, pay: 10_000 },
     });
     const capped = cap(2026, [person(1, 2026, 52, 20_000)], [a, b]);
@@ -328,13 +327,13 @@ describe("limits: several employers", () => {
     const a = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 24_500,
+      employeeAnnual: 24_500,
       employer: { key: 1, pay: 10_000 },
     });
     const b = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10_000,
+      employeeAnnual: 10_000,
       employer: { key: 2, pay: 100_000 },
     });
     const capped = cap(2026, [person(1, 2026, 45, 110_000)], [a, b]);
@@ -376,7 +375,8 @@ function megaRoom(
     ],
     limitsFor(year),
   );
-  return r!;
+  if (r?.room == null) throw new Error("mega room not known");
+  return r;
 }
 
 /** Whole-plan maximum: the capped deferrals (402(g) + catch-up) plus the
@@ -420,7 +420,7 @@ describe("limits: total additions and mega backdoor room", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20_000,
+      employeeAnnual: 20_000,
       employerAnnual: 5_000,
       employer: { key: 1, pay: 20_000 },
     });
@@ -439,7 +439,7 @@ describe("limits: total additions and mega backdoor room", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20_000,
+      employeeAnnual: 20_000,
       employerAnnual: 5_000,
       employer: { key: 1, pay: 20_000 },
     });
@@ -488,6 +488,7 @@ describe("limits: total additions and mega backdoor room", () => {
           employerMatchRate: null,
           employerMaxMatchPct: pct / 100,
           employerMatchTaxTreatment: "pre_tax",
+          deferralRoomShare: null,
         },
       ],
       limitsFor(year),
@@ -531,7 +532,7 @@ describe("limits: total additions and mega backdoor room", () => {
 /** One person's IRA row far over any limit, capped (single filer): the
  *  IRA limit with catch-up, bounded by taxable pay. */
 function iraLimit(year: number, age: number, pay: number): number {
-  const r = row({ personId: 1, accountType: "ira", regularAnnual: 20_000 });
+  const r = row({ personId: 1, accountType: "ira", employeeAnnual: 20_000 });
   return cap(year, [person(1, year, age, pay)], [r]).get(r.id)!.cappedAnnual;
 }
 
@@ -547,8 +548,8 @@ function spousalRoom(
   pays: [number, number],
   higherIra: number,
 ): number {
-  const a = row({ personId: 1, accountType: "ira", regularAnnual: higherIra });
-  const b = row({ personId: 2, accountType: "ira", regularAnnual: 0 });
+  const a = row({ personId: 1, accountType: "ira", employeeAnnual: higherIra });
+  const b = row({ personId: 2, accountType: "ira", employeeAnnual: 0 });
   const capped = cap(
     year,
     [person(1, year, ages[0], pays[0]), person(2, year, ages[1], pays[1])],
@@ -567,8 +568,8 @@ function coupleIra(
   iras: [number, number],
   ages: [number, number] = [45, 45],
 ) {
-  const a = row({ personId: 1, accountType: "ira", regularAnnual: iras[0] });
-  const b = row({ personId: 2, accountType: "ira", regularAnnual: iras[1] });
+  const a = row({ personId: 1, accountType: "ira", employeeAnnual: iras[0] });
+  const b = row({ personId: 2, accountType: "ira", employeeAnnual: iras[1] });
   const capped = cap(
     2026,
     [person(1, 2026, ages[0], pays[0]), person(2, 2026, ages[1], pays[1])],
@@ -592,7 +593,7 @@ const allowedDirect = (
   const r = row({
     personId: 1,
     accountType: "ira",
-    regularAnnual: traditional,
+    employeeAnnual: traditional,
   });
   const capped = cap(2026, [person(1, 2026, age, 300_000)], [r], status).get(
     r.id,
@@ -601,7 +602,7 @@ const allowedDirect = (
     magi,
     phaseOut: rothRange(2026, status === "MFJ" ? "mfj" : "single"),
     marginOverride: null,
-    combinedCompensation: status === "MFJ",
+    spouses: [],
     people: [
       {
         personId: 1,
@@ -696,7 +697,68 @@ describe("limits: IRA", () => {
     cents(both.higher, 5_000);
     cents(both.lower, 1_000);
   });
+
+  // 219(c) joins the pay of the two spouses on the joint return only. An
+  // adult parent in the household files their own return: 219(b)(1).
+  it("limits/LMd-a [LIM-11] a parent's pay doesn't fund the spouse's IRA (2026 MFJ, spouses pay 10,000 / none, IRA 7,500; parent pay 50,000): 2,500", () => {
+    // B: min(7,500, 0 + 10,000 − 7,500) = 2,500. The parent's 50,000 isn't
+    // a spouse's pay.
+    cents(householdOfThree(50_000).spouse, 2_500);
+  });
+  it("limits/LMd-b [LIM-11] a parent's unknown pay leaves the spouses' bound (2026 MFJ, as LMd-a, parent pay unknown): 2,500", () => {
+    // The couple's pay is known, so B is held as in LMd-a.
+    cents(householdOfThree(null).spouse, 2_500);
+  });
+  it("limits/LMd-c [LIM-11] the parent is held to their own pay (2026, parent 75, pay 3,000, IRA 7,500): 3,000", () => {
+    // 219(b)(1): min(8,600, 3,000) = 3,000. No spouse's pay joins theirs.
+    cents(householdOfThree(3_000, 7_500).parent, 3_000);
+  });
+  it("limits/LMd-d [LIM-13] the Roth room of a spouse with no pay leaves out a parent's pay (2026 MFJ, spouses pay 10,000 / none; parent pay 50,000; MAGI 60,000): 2,500", () => {
+    // No IRA rows, so the judge sizes each room from pay. Under the range:
+    // A min(7,500, 10,000) = 7,500. B (Worksheet 2-2 line 2, 219(c)):
+    // min(7,500, 0 + 10,000 − 7,500) = 2,500. The parent: own pay, 8,600.
+    const judged = judgeRothIra({
+      magi: 60_000,
+      phaseOut: rothRange(2026, "mfj"),
+      marginOverride: null,
+      spouses: [1, 2],
+      people: [
+        { personId: 1, compensation: 10_000, iraLimit: 7_500 },
+        { personId: 2, compensation: 0, iraLimit: 7_500 },
+        { personId: 3, compensation: 50_000, iraLimit: 8_600 },
+      ].map((p) => ({ ...p, name: "P", otherIraContributions: 0 })),
+    })!;
+    expect(judged.people.map((p) => p.maxDirect)).toEqual([
+      7_500, 2_500, 8_600,
+    ]);
+  });
 });
+
+/**
+ * A couple on a joint return, linked as spouses: A (pay 10,000) puts 7,500
+ * in an IRA, B has no pay. With them lives a parent (75) who files their
+ * own return. B's most, and the parent's IRA money as capped.
+ */
+function householdOfThree(parentPay: number | null, parentIra = 0) {
+  const a = row({ personId: 1, accountType: "ira", employeeAnnual: 7_500 });
+  const b = row({ personId: 2, accountType: "ira", employeeAnnual: 0 });
+  const c = row({ personId: 3, accountType: "ira", employeeAnnual: parentIra });
+  const capped = cap(
+    2026,
+    [
+      { ...person(1, 2026, 45, 10_000), spouseId: 2 },
+      { ...person(2, 2026, 45, 0), spouseId: 1 },
+      person(3, 2026, 75, parentPay),
+    ],
+    [a, b, c],
+    "MFJ",
+  );
+  expect(capped.get(a.id)!.cappedAnnual, "A is held to own pay").toBe(7_500);
+  return {
+    spouse: capped.get(b.id)!.maxEmployee!,
+    parent: capped.get(c.id)!.cappedAnnual,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // F. Roth IRA phase-out (IRC 408A(c)(3); Pub 590-A (2025) Worksheet 2-2)
@@ -718,7 +780,7 @@ const MFS_LIVED_TOGETHER = { start: 0, end: 10_000 };
 /** The IRA base the worksheet reduces (line 4 against compensation): the
  *  cap pass's most for one person, nothing in yet. */
 function iraBase(year: number, age: number, pay = 300_000): number {
-  const r = row({ personId: 1, accountType: "ira", regularAnnual: 0 });
+  const r = row({ personId: 1, accountType: "ira", employeeAnnual: 0 });
   return cap(year, [person(1, year, age, pay)], [r]).get(r.id)!.maxEmployee!;
 }
 
@@ -928,7 +990,7 @@ function hsaLimit(
     personId: 1,
     accountType: "hsa",
     hsaCoverageType: coverage,
-    regularAnnual: 20_000,
+    employeeAnnual: 20_000,
     employerAnnual: employer,
   });
   return cap(year, [person(1, year, age, 150_000)], [r]).get(r.id)!
@@ -950,7 +1012,7 @@ function coupleHsa(
           personId: k + 1,
           accountType: "hsa",
           hsaCoverageType: r.coverage,
-          regularAnnual: r.amount,
+          employeeAnnual: r.amount,
         })
       : null,
   );
@@ -964,6 +1026,33 @@ function coupleHsa(
 }
 const total = (xs: (number | null)[]) =>
   xs.reduce<number>((s, x) => s + (x ?? 0), 0);
+
+/**
+ * 2026 MFJ: spouses A and B (40, linked) and a parent (60) who files their own return, an HSA
+ * row each ([A, B, parent]); `months` = the spouses' covered months. Capped, as [A, B, parent].
+ */
+function householdHsa(
+  coverages: [string, string, string],
+  amounts: [number, number, number],
+  months?: number,
+): number[] {
+  const made = coverages.map((c, k) =>
+    row({
+      personId: k + 1,
+      accountType: "hsa",
+      hsaCoverageType: c,
+      employeeAnnual: amounts[k]!,
+    }),
+  );
+  const spouse = (id: number, spouseId: number) => ({
+    ...person(id, 2026, 40, 150_000),
+    spouseId,
+    coveredMonths: months,
+  });
+  const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
+  const capped = cap(2026, people, made, "MFJ");
+  return made.map((r) => capped.get(r.id)!.cappedAnnual);
+}
 
 describe("limits: HSA", () => {
   it("limits/C118 [LIM-08] self-only (2026, 54): 4,400", () => {
@@ -1092,6 +1181,63 @@ describe("limits: HSA", () => {
       [{ coverage: FAMILY, amount: 20_000 }, null],
     );
     cents(a!, 8_750);
+  });
+
+  it("limits/HSp-a [LIM-08] a parent's HSA stays out of the spouses' family limit (2026 MFJ, spouses 40 family 8,000 each; parent 60 self-only 4,000): 8,750 + 4,000", () => {
+    // Only spouses share a family limit (223(b)(5)): A and B share 8,750;
+    // the parent keeps their own self-only 4,400 + 1,000 catch-up = 5,400.
+    const [a, b, parent] = householdHsa(
+      [FAMILY, FAMILY, SELF],
+      [8_000, 8_000, 4_000],
+    );
+    cents(
+      { spouses: a! + b!, parent: parent! },
+      { spouses: 8_750, parent: 4_000 },
+    );
+  });
+
+  it("limits/HSp-b [LIM-08] a parent's family coverage doesn't make the spouses share (2026 MFJ, spouses self-only 4,400 each; parent family 5,000): 4,400 / 4,400 / 5,000", () => {
+    // Neither spouse has family coverage: 4,400 each (223(b)(2)(A)). The
+    // parent's own family limit is 8,750 + 1,000 = 9,750.
+    const [a, b, parent] = householdHsa(
+      [SELF, SELF, FAMILY],
+      [4_400, 4_400, 5_000],
+    );
+    cents(
+      { a: a!, b: b!, parent: parent! },
+      { a: 4_400, b: 4_400, parent: 5_000 },
+    );
+  });
+
+  it("limits/HSp-c [LIM-08] the shared limit's months are the spouses' (2026 MFJ, spouses family Jan–Jun 8,000 each; parent self-only all year 1,000): 4,375 + 1,000", () => {
+    // 223(b)(2): 8,750 × 6/12 = 4,375 for the couple, whatever months the
+    // parent is covered.
+    const [a, b, parent] = householdHsa(
+      [FAMILY, FAMILY, SELF],
+      [8_000, 8_000, 1_000],
+      0x3f,
+    );
+    cents(
+      { spouses: a! + b!, parent: parent! },
+      { spouses: 4_375, parent: 1_000 },
+    );
+  });
+
+  it("limits/HSp-d [LIM-08] a joint family HSA row is the spouses' (2026 MFJ, spouses 40 with no own HSA; parent 60 with no HSA; joint 20,000): 8,750", () => {
+    // The joint row holds the spouses' shared family limit, 8,750
+    // (223(b)(5)); a parent with no HSA adds no room to it.
+    const joint = row({
+      personId: null,
+      accountType: "hsa",
+      hsaCoverageType: FAMILY,
+      employeeAnnual: 20_000,
+    });
+    const spouse = (id: number, spouseId: number) => ({
+      ...person(id, 2026, 40, 150_000),
+      spouseId,
+    });
+    const people = [spouse(1, 2), spouse(2, 1), person(3, 2026, 60, 150_000)];
+    cents(cap(2026, people, [joint], "MFJ").get(joint.id)!.cappedAnnual, 8_750);
   });
 
   it("limits/C134 [LIM-08] last-month rule, December coverage fed in (Pub 969 Ex. 1; 2025, family from Dec 1, 53): 8,550", () => {

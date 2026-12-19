@@ -63,10 +63,11 @@ Market Value$881,603.86
 Cost Basis$801,603.86
 Difference$80,000.00
 Financial Independence ?
-Annual Expenses$62,400.00
-Withdrawal Rate ?4%
-FI Target (expenses / withdrawal rate)$1,560,000.00
+FI target spending$62,400.00
+FI rate ?4%
+FI target (spending ÷ FI rate)$1,560,000.00
 Investments + cash ?$658,000.00
 Progress42%
 Projected FI Year ?2035
 From your projection
+Covers Today's Budget: your active Budget's yearly expenses, in today's dollars.

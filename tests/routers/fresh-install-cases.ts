@@ -51,11 +51,9 @@ const TAX_TABLES = [
   "tax_params",
 ];
 
-/** Simulation presets and the asset classes they draw from. */
+/** Simulation presets and the asset classes they draw from (a built-in's mix is in no table). */
 const PRESET_TABLES = [
   "mc_presets",
-  "mc_preset_glide_paths",
-  "mc_preset_return_overrides",
   "asset_class_params",
   "asset_class_correlations",
   "asset_class_buckets",
@@ -150,41 +148,29 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
-      // The return-rate table starts empty (see the next case).
-      await admin.retirement.returnRates.upsert({
-        age: 18,
-        rateOfReturn: "0.06",
-      });
       const { result } = await admin.projection.computeCoastFireSimulation({});
       expect(result).not.toBeNull();
-      expect(result!.probesRun, result!.warning ?? "").toBeGreaterThan(0);
+      expect(result!.probesRun).toBeGreaterThan(0);
     },
     timeout,
   );
 
   it(
-    "projections say to set a return rate first when none is set",
+    "grows at the shipped rule with no rows, so no projection asks to set a growth rate first",
     async () => {
       const install = await fresh();
       await firstRun(install);
       const admin = install.caller(firstAdminSession);
-      // No rows ship: a typed state, never "No return rate configured".
-      expect(await admin.projection.computeProjection({})).toEqual({
-        result: null,
+      expect(await install.count("return_rate_table")).toBe(0);
+      expect(await admin.growthRates.get()).toMatchObject({
+        source: "rule",
+        rule: { startRate: "0.100000", endRate: "0.055000" },
+      });
+      expect(await admin.projection.computeProjection({})).not.toMatchObject({
         notConfigured: "no_return_rate",
       });
-      expect(await admin.projection.computeCoastFire({})).toEqual({
-        result: null,
+      expect(await admin.projection.computeCoastFire({})).not.toMatchObject({
         notConfigured: "no_return_rate",
-        notes: [],
-      });
-      expect(
-        await admin.projection.computeCoastFireSimulation({}),
-      ).toMatchObject({
-        result: null,
-      });
-      expect(await admin.projection.computeSimulation({})).toMatchObject({
-        result: null,
       });
     },
     timeout,

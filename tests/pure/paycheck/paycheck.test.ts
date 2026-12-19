@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
@@ -15,7 +16,7 @@ import {
   jobChecksLeft,
   jobChecksThisYear,
   lastCheckThisYear,
-  rowChecksLeft,
+  rowYearLeft,
 } from "@/lib/pure/paycheck/job-last-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { getExtraPaycheckMonthKeys } from "@/lib/pure/paycheck/extra-paycheck-months";
@@ -63,21 +64,28 @@ describe("calculatePaycheck", () => {
 
     // Federal withholding is held to the cent by Pub 15-T Worksheet 1A in
     // answer-key-paycheck.test.ts (C16–C30, every period and status).
+    it("computes correct federal withholding", () => {
+      // Pub 15-T 1A, 2(c) table: $4,575.38 × 26 = $118,959.88; 0% to 16,100,
+      // 10% to 28,500 (1,240), 12% to 66,500 (4,560), 22% of 52,459.88
+      // (11,541.17) = $17,341.17 a year, $666.97 a check.
+      expect(result.federalWithholding).toBeCloseTo(666.97, 2);
+    });
 
     it("computes correct FICA Social Security", () => {
-      // FICA base = gross - FICA-exempt (STD $30 + LTD $22) = $4,563.38
-      // SS = $4,563.38 × 0.062 ≈ $282.93
-      expect(result.ficaSS).toBeCloseTo(282.93, 0);
+      // FICA base = gross - FICA-exempt (STD $25 + LTD $15) = $4,575.38
+      // SS = $4,575.38 × 0.062 = $283.67
+      expect(result.ficaSS).toBeCloseTo(283.67, 2);
     });
 
     it("computes correct FICA Medicare", () => {
-      // $4,563.38 × 0.0145 ≈ $66.17
-      expect(result.ficaMedicare).toBeCloseTo(66.17, 0);
+      // $4,575.38 × 0.0145 = $66.34
+      expect(result.ficaMedicare).toBeCloseTo(66.34, 2);
     });
 
     it("computes correct net pay", () => {
-      expect(result.netPay).toBeGreaterThan(2800);
-      expect(result.netPay).toBeLessThan(3100);
+      // 4,615.38 - 40 (STD, LTD) - 461.54 (Roth 401k) - 666.97 (federal)
+      // - 283.67 - 66.34 = $3,096.86
+      expect(result.netPay).toBeCloseTo(3096.86, 1);
     });
 
     it("separates pre-tax and post-tax deductions correctly", () => {
@@ -123,24 +131,28 @@ describe("calculatePaycheck", () => {
     });
 
     it("computes correct federal withholding", () => {
-      expect(result.federalWithholding).toBeGreaterThan(300);
-      expect(result.federalWithholding).toBeLessThan(400);
+      // 4,230.77 - 198 - 507.69 (trad 401k) - 200 (HSA) = 3,325.08; × 26 =
+      // $86,452.08. Pub 15-T 1A, 2(c) table: 1,240 + 4,560 + 22% of
+      // 19,952.08 over 66,500 = $10,189.46 a year, $391.90 a check.
+      expect(result.federalWithholding).toBeCloseTo(391.9, 2);
     });
 
     it("computes correct FICA Social Security", () => {
-      // FICA base = gross - FICA-exempt (dental $8 + medical $140 + vision $5) = $4,077.77
-      // SS = $4,077.77 × 0.062 ≈ $252.82
-      expect(result.ficaSS).toBeCloseTo(252.82, 0);
+      // FICA base = gross - FICA-exempt (dental $12 + medical $180 + vision $6) = $4,032.77
+      // (the HSA has no FICA-exempt cap, so it stays in FICA wages)
+      // SS = $4,032.77 × 0.062 = $250.03
+      expect(result.ficaSS).toBeCloseTo(250.03, 2);
     });
 
     it("computes correct FICA Medicare", () => {
-      // $4,077.77 × 0.0145 ≈ $59.13
-      expect(result.ficaMedicare).toBeCloseTo(59.13, 0);
+      // $4,032.77 × 0.0145 = $58.48
+      expect(result.ficaMedicare).toBeCloseTo(58.48, 2);
     });
 
     it("computes correct net pay", () => {
-      expect(result.netPay).toBeGreaterThan(1700);
-      expect(result.netPay).toBeLessThan(2000);
+      // 4,230.77 - 198 - 507.69 - 200 - 253.85 (Roth 401k) - 338.46 (ESPP)
+      // - 391.90 - 250.03 - 58.48 = $2,032.36
+      expect(result.netPay).toBeCloseTo(2032.36, 1);
     });
 
     it("separates pre-tax and post-tax deductions correctly", () => {
@@ -510,14 +522,14 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("countPeriodsElapsed — biweekly, mid-year and year-end", () => {
     expect(
       countPeriodsElapsed(
-        new Date("2025-03-07"),
+        payCalendarDayOf("2025-03-07"),
         "biweekly",
         new Date("2025-01-03"),
       ),
     ).toBe(5);
     expect(
       countPeriodsElapsed(
-        new Date("2025-12-31"),
+        payCalendarDayOf("2025-12-31"),
         "biweekly",
         new Date("2025-01-03"),
       ),
@@ -527,14 +539,14 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("countPeriodsElapsed — weekly, mid-year and year-end", () => {
     expect(
       countPeriodsElapsed(
-        new Date("2025-03-07"),
+        payCalendarDayOf("2025-03-07"),
         "weekly",
         new Date("2025-01-03"),
       ),
     ).toBe(10);
     expect(
       countPeriodsElapsed(
-        new Date("2025-12-31"),
+        payCalendarDayOf("2025-12-31"),
         "weekly",
         new Date("2025-01-03"),
       ),
@@ -544,7 +556,7 @@ describe("anchor-payday date-walk (pinned)", () => {
   it("countPeriodsElapsed — semimonthly", () => {
     expect(
       countPeriodsElapsed(
-        new Date("2025-03-07"),
+        payCalendarDayOf("2025-03-07"),
         "semimonthly",
         new Date("2025-01-03"),
       ),
@@ -611,7 +623,7 @@ describe("anchor-payday date-walk (pinned)", () => {
 
 describe("contribution schedule helpers", () => {
   it("walks paychecks from the anchor payday, else estimates from the month", () => {
-    const asOf = new Date(Date.UTC(2026, 9, 12));
+    const asOf = payCalendarDayOf("2026-10-12");
     expect(periodsElapsedYtd(asOf, "biweekly", "2026-01-02", 26)).toBe(
       countPeriodsElapsed(asOf, "biweekly", new Date("2026-01-02")),
     );
@@ -621,16 +633,24 @@ describe("contribution schedule helpers", () => {
   });
 
   it("counts a month from the 15th", () => {
-    expect(monthsElapsedYtd(new Date(2026, 9, 14))).toBe(9);
-    expect(monthsElapsedYtd(new Date(2026, 9, 15))).toBe(10);
+    expect(monthsElapsedYtd(payCalendarDayOf("2026-10-14"))).toBe(9);
+    expect(monthsElapsedYtd(payCalendarDayOf("2026-10-15"))).toBe(10);
   });
 
   it("gives what's still to come and one contribution's share, by method", () => {
-    const p = { checksLeft: 6 / 26, monthsElapsed: 9 };
+    const p = { checksLeft: 6 / 26, monthsElapsed: 9, lastMonth: 12 };
     expect(contribRemainingFraction("percent_of_salary", p)).toBeCloseTo(
       6 / 26,
     );
     expect(contribRemainingFraction("fixed_monthly", p)).toBeCloseTo(3 / 12);
+    // A monthly row on a job ending in November stops then; one ended in June has none left.
+    const endsNov = { ...p, lastMonth: 11 };
+    expect(contribRemainingFraction("fixed_monthly", endsNov)).toBeCloseTo(
+      2 / 12,
+    );
+    expect(
+      contribRemainingFraction("fixed_monthly", { ...p, lastMonth: 6 }),
+    ).toBe(0);
     expect(contribRemainingFraction("fixed_annual", p)).toBe(0);
     expect(contribStepFraction("fixed_per_period", 24)).toBeCloseTo(1 / 24);
     expect(contribStepFraction("fixed_monthly", 26)).toBeCloseTo(1 / 12);
@@ -644,22 +664,26 @@ describe("contribution schedule helpers", () => {
       startDate: "2015-01-01",
       endDate: "2026-06-30",
     };
-    const asOf = new Date(Date.UTC(2026, 3, 8));
+    const asOf = payCalendarDayOf("2026-04-08");
     const checks = jobChecksLeft(job, "biweekly", asOf);
     expect([checks.total, checks.paid]).toEqual([13, 7]);
     expect(checks.left).toBeCloseTo(6 / 26);
+    // Its 13 of 26 checks: its monthly rows stop at 6 months.
+    expect(checks.lastMonth).toBe(6);
     const held = { ...job, endDate: null, payPeriod: "biweekly" as const };
-    expect(rowChecksLeft(held, asOf, 26)).toBeCloseTo(19 / 26);
+    expect(rowYearLeft(held, asOf, 26).checksLeft).toBeCloseTo(19 / 26);
+    expect(rowYearLeft(held, asOf, 26).lastMonth).toBe(12);
     // No job's schedule: the year's paydays left, estimated from the month.
-    expect(rowChecksLeft(undefined, asOf, 26)).toBeCloseTo(
-      (26 - Math.round((3 / 12) * 26)) / 26,
-    );
+    expect(rowYearLeft(undefined, asOf, 26)).toEqual({
+      checksLeft: (26 - Math.round((3 / 12) * 26)) / 26,
+      lastMonth: 12,
+    });
   });
 });
 
 describe("monthsDoneYtd", () => {
   it("counts a month as done once its contribution has arrived, even before the 15th", () => {
-    const oct12 = new Date(2026, 9, 12);
+    const oct12 = payCalendarDayOf("2026-10-12");
     expect(monthsDoneYtd(oct12, null)).toBe(9);
     expect(monthsDoneYtd(oct12, "2026-10-02")).toBe(10);
     expect(monthsDoneYtd(oct12, "2026-09-02")).toBe(9);
@@ -673,7 +697,7 @@ describe("a job started this year", () => {
   const input: PaycheckInput = {
     ...PERSON_A_PAYCHECK_INPUT,
     annualSalary: 300_000,
-    asOfDate: new Date("2025-08-01"),
+    asOfDate: payCalendarDayOf("2025-08-01"),
     startDate: new Date("2025-06-02"),
   };
 
@@ -764,18 +788,21 @@ describe("a job ending this year", () => {
   // paydays after it aren't its checks.
   const input: PaycheckInput = {
     ...PERSON_A_PAYCHECK_INPUT,
-    asOfDate: new Date("2025-03-01"),
-    endDate: new Date("2025-06-10T12:00:00Z"),
+    asOfDate: payCalendarDayOf("2025-03-01"),
+    endDate: payCalendarDayOf("2025-06-10"),
   };
 
   it("its last check is the last payday on or before its last day", () => {
-    const at = (endDate: Date | null) =>
-      lastCheckThisYear({ ...input, endDate });
-    expect(at(input.endDate!)).toBe(12);
+    const at = (endDate: string | null) =>
+      lastCheckThisYear({
+        ...input,
+        endDate: endDate === null ? null : payCalendarDayOf(endDate),
+      });
+    expect(at("2025-06-10")).toBe(12);
     // Ending on a payday: that check is its last.
-    expect(at(new Date("2025-06-06T12:00:00Z"))).toBe(12);
+    expect(at("2025-06-06")).toBe(12);
     // Ending next year, or no end: paid to the year's end.
-    expect(at(new Date("2026-02-01T12:00:00Z"))).toBe(26);
+    expect(at("2026-02-01")).toBe(26);
     expect(at(null)).toBe(26);
   });
 
@@ -790,7 +817,7 @@ describe("a job ending this year", () => {
     expect(
       jobChecksThisYear({
         ...input,
-        asOfDate: new Date("2025-08-01"),
+        asOfDate: payCalendarDayOf("2025-08-01"),
         startDate: started,
         endDate: null,
       }),
@@ -803,7 +830,7 @@ describe("a job ending this year", () => {
       startDate: new Date("2025-06-02"),
       endDate: null,
     };
-    const asOf = { ...started, asOfDate: new Date("2025-08-01") };
+    const asOf = { ...started, asOfDate: payCalendarDayOf("2025-08-01") };
     expect(jobChecksThisYear(asOf, 20)).toEqual({
       beforeStart: 11,
       lastCheck: 20,

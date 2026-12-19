@@ -1,25 +1,31 @@
 /**
- * Timeline section: per-person (or single) retirement ages plus the shared Plan-Through end age.
+ * Timeline section: each person's retirement age and the age their projection runs through.
  * Renders only the inner block; the call site owns the wrapper it shares with Income.
  */
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Toggle } from "@/components/ui/toggle";
+import { planYear } from "@/lib/utils/plan-year";
+import { PersonAgeInputs } from "./person-age-inputs";
 import type { Settings, PerPersonSettings, IsEditable } from "./types";
 
 type Props = {
   settings: Settings;
   currentYear: number;
   perPersonSettings: PerPersonSettings;
-  handlePerPersonRetirementAge: (personId: number, newAge: number) => void;
+  /** Saves one person's retirement or end age; an age that is not a number is ignored. */
+  handlePerPersonAge: (
+    personId: number,
+    field: "retirementAge" | "endAge",
+    age: number,
+  ) => void;
   handlePerPersonRuleOf55Override: (
     personId: number,
     ruleOf55Override: boolean,
   ) => void;
-  handleRetirementSettingUpdate: (field: string, value: string) => void;
   handleGapYearSetting: (patch: Partial<Settings>) => void;
   isEditable: IsEditable;
 };
@@ -28,19 +34,21 @@ export function TimelineSection({
   settings,
   currentYear,
   perPersonSettings,
-  handlePerPersonRetirementAge,
+  handlePerPersonAge,
   handlePerPersonRuleOf55Override,
-  handleRetirementSettingUpdate,
   handleGapYearSetting,
   isEditable,
 }: Props) {
+  const withdrawalsTitle = perPersonSettings
+    ? planYear(settings.retirementYear, perPersonSettings).label
+    : undefined;
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           Timeline
         </h4>
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
@@ -55,7 +63,11 @@ export function TimelineSection({
                   <InlineEdit
                     value={String(ps.retirementAge)}
                     onSave={(v) =>
-                      handlePerPersonRetirementAge(ps.personId, parseInt(v, 10))
+                      handlePerPersonAge(
+                        ps.personId,
+                        "retirementAge",
+                        parseInt(v, 10),
+                      )
                     }
                     type="number"
                     className="text-sm"
@@ -82,7 +94,7 @@ export function TimelineSection({
             <div>
               <span className="text-muted">Withdrawals start</span>
               <div className="font-medium text-blue-600">
-                {settings.retirementYear}
+                <span title={withdrawalsTitle}>{settings.retirementYear}</span>
                 <span className="text-caption text-faint ml-1 font-normal">
                   when the last person with a job retires
                 </span>
@@ -99,7 +111,11 @@ export function TimelineSection({
               <InlineEdit
                 value={String(settings.retirementAge)}
                 onSave={(v) =>
-                  handleRetirementSettingUpdate("retirementAge", v)
+                  handlePerPersonAge(
+                    settings.personId,
+                    "retirementAge",
+                    parseInt(v, 10),
+                  )
                 }
                 type="number"
                 className="text-sm"
@@ -114,10 +130,17 @@ export function TimelineSection({
             <HelpTip text="How long your money needs to last. Higher = more safety margin." />
           </span>
           <div className="flex items-baseline gap-1 font-medium">
-            <InlineEdit
-              value={String(settings.ownEndAge)}
-              onSave={(v) => handleRetirementSettingUpdate("endAge", v)}
-              type="number"
+            <PersonAgeInputs
+              people={
+                perPersonSettings?.length
+                  ? perPersonSettings
+                  : [{ ...settings, name: "", endAge: settings.ownEndAge }]
+              }
+              field="endAge"
+              onSave={(personId, endAge) =>
+                handlePerPersonAge(personId, "endAge", endAge)
+              }
+              labelCls="text-muted font-normal"
               className="text-sm"
               isEditable={isEditable}
             />

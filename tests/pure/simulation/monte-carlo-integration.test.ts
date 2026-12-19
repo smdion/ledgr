@@ -8,9 +8,15 @@
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { calculateProjection } from "@/lib/pure/engine";
-import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
+import {
+  WITHDRAWAL_STRATEGY_VALUES,
+  type WithdrawalStrategyType,
+} from "@/lib/config/withdrawal-strategies";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
+import type {
+  MiddleHalf,
+  MonteCarloInput,
+} from "@/lib/pure/simulation/monte-carlo.types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
@@ -200,7 +206,7 @@ describe("monte carlo integration", () => {
     // uses for financial content that otherwise relies on
     // toMatchSnapshot() alone).
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(29467479.765, 1);
+    expect(result.medianEndBalance).toBeCloseTo(29467479.71, 1);
 
     expect(extractSummary(result)).toMatchSnapshot();
   });
@@ -263,7 +269,7 @@ describe("monte carlo integration", () => {
 
     expect(result.numTrials).toBe(50);
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(11600080.54, 2);
+    expect(result.medianEndBalance).toBeCloseTo(11600080.62, 2);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -325,7 +331,7 @@ describe("monte carlo integration", () => {
     // Near-retirement with large balances should have high success rate
     expect(result.successRate).toBeGreaterThan(0);
     expect(result.successRate).toBe(0.94);
-    expect(result.medianEndBalance).toBeCloseTo(3451489.37, 2);
+    expect(result.medianEndBalance).toBeCloseTo(3451489.385, 2);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -506,12 +512,7 @@ describe("monte carlo integration", () => {
     });
 
     const mcInput: MonteCarloInput = {
-      // Rate-Seeded's own flag: the combination the live bug report was
-      // under.
-      engineInput: {
-        ...engineInput,
-        rateSeededDecumulationYear1: true,
-      },
+      engineInput,
       numTrials: 5,
       seed: 42,
       assetClasses: [
@@ -624,6 +625,9 @@ describe("monte carlo integration", () => {
     expect(result.successRate).toBeCloseTo(0.05, 5);
     expect(result.budgetStabilityRate).toBeLessThan(0.1);
     expect(result.budgetStabilityRate).toBeLessThan(result.successRate);
+    // 95% of trials run out, and a year left unmet is the whole budget cut: the tenth that cut
+    // deepest all ran out.
+    expect(result.worstCase.deepestCut).toBe(1);
   });
 });
 
@@ -644,17 +648,48 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     inflationRisk,
   });
 
-  it("with no spread, a trial runs at the plan's rates — the post-retirement gap kept", () => {
-    // A post-retirement raise apart from inflation: replaced by one trial
+  it("with no spread, a trial runs at the plan's rates — the Spending raise's gap kept", () => {
+    // A Spending raise apart from inflation: replaced by one trial
     // rate (the old behaviour), the results would differ from the plain run.
     const input = makeInput({
       inflationRate: 0.025,
-      postRetirementInflationRate: 0.035,
+      postRetirementRaise: 0.035,
     });
     const risk = calculateMonteCarlo(mc(input, { stdDev: 0 }));
     const plain = calculateMonteCarlo(mc(input));
     expect(risk.medianEndBalance).toBe(plain.medianEndBalance);
     expect(risk.successRate).toBe(plain.successRate);
+  });
+
+  it("a strategy that spends the budget every year cuts nothing while the money lasts", () => {
+    const base = makeInput({ inflationRate: 0.03, postRetirementRaise: 0.02 });
+    const fixed = calculateMonteCarlo(
+      mc(
+        {
+          ...base,
+          decumulationDefaults: {
+            ...base.decumulationDefaults,
+            withdrawalStrategy: "fixed",
+          },
+        },
+        { stdDev: 0.012 },
+      ),
+    );
+    expect(fixed.successRate).toBe(1);
+    expect(fixed.worstCase.deepestCut).toBe(0);
+  });
+
+  it("a stored rate past the engine's bounds runs held: 30% with a 25% raise equals 20% with 20%", () => {
+    const run = (inflationRate: number, postRetirementRaise: number) => {
+      const r = calculateMonteCarlo(
+        mc(makeInput({ inflationRate, postRetirementRaise }), {
+          stdDev: 0.01,
+        }),
+      );
+      const years = r.deterministicProjection.projectionByYear;
+      return { ...r, computeTimeMs: 0, deterministicProjection: years };
+    };
+    expect(run(0.3, 0.25)).toStrictEqual(run(0.2, 0.2));
   });
 
   // A 200-trial Simulation: its own timeout, so a loaded machine's slow run
@@ -673,6 +708,92 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(width(last)).toBeGreaterThan(width(2));
     expect(at(last).priceLevel.p25).toBeLessThan(at(last).priceLevel.p75);
   }, 60_000);
+
+  it("bands carry each year's drawn return, inflation and spending raise: median and middle half", () => {
+    const withStrategy = (withdrawalStrategy: WithdrawalStrategyType) => {
+      const base = makeInput({
+        inflationRate: 0.03,
+        postRetirementRaise: 0.02,
+      });
+      const input = {
+        ...base,
+        decumulationDefaults: {
+          ...base.decumulationDefaults,
+          withdrawalStrategy,
+        },
+      };
+      const bands = calculateMonteCarlo({
+        ...mc(input, { stdDev: 0.012 }),
+        numTrials: 200,
+      }).percentileBands;
+      const retired = bands.find((b) => b.age === 70)!.assumptions!;
+      return { working: bands[5]!.assumptions!, retired };
+    };
+    const { working, retired } = withStrategy("fixed");
+    const ordered = (r: MiddleHalf) => r.p25 < r.p50 && r.p50 < r.p75;
+    expect(ordered(working.drawnReturn)).toBe(true);
+    expect(ordered(working.inflation!.rate)).toBe(true);
+    expect(working.inflation!.rate.p50).toBeCloseTo(0.03, 2);
+    // Working years grow spending with inflation: no spending raise drawn.
+    expect(working.inflation!.raise).toBeUndefined();
+    // In retirement the raise moves with the year's inflation draw, the gap held.
+    const { rate, raise } = retired.inflation!;
+    expect(raise!.p50 - rate.p50).toBeCloseTo(-0.01, 6);
+    expect(raise!.p75 - raise!.p25).toBeCloseTo(rate.p75 - rate.p25, 6);
+    expect(
+      withStrategy("constant_percentage").retired.inflation!.raise,
+    ).toBeUndefined();
+  }, 60_000);
+
+  it("no inflation risk: the drawn return still has its range, inflation none", () => {
+    const r = calculateMonteCarlo(mc(makeInput({}), { stdDev: 0 }));
+    const assumptions = r.percentileBands[1]!.assumptions!;
+    expect(assumptions.drawnReturn.p75).toBeGreaterThan(
+      assumptions.drawnReturn.p25,
+    );
+    expect(assumptions.inflation).toBeUndefined();
+  });
+
+  it("each year's share of runs that lost money agrees with its drawn returns", () => {
+    const r = calculateMonteCarlo(mc(makeInput({}), { stdDev: 0 }));
+    const drawn = r.percentileBands.flatMap((b) => b.assumptions ?? []);
+    expect(drawn.length).toBeGreaterThan(1);
+    for (const { drawnReturn, lostMoneyShare } of drawn) {
+      expect(lostMoneyShare).toBeGreaterThanOrEqual(0);
+      expect(lostMoneyShare).toBeLessThanOrEqual(1);
+      // A median below zero means at least half lost money; above zero, at most half.
+      if (drawnReturn.p50 < 0)
+        expect(lostMoneyShare).toBeGreaterThanOrEqual(0.5);
+      else expect(lostMoneyShare).toBeLessThanOrEqual(0.5);
+      if (drawnReturn.p25 < 0) expect(lostMoneyShare).toBeGreaterThan(0.2);
+    }
+  });
+
+  it("the example runs are the same three runs in both dollars, ordered by today's end balance", () => {
+    const r = calculateMonteCarlo(mc(makeInput({})));
+    const runs = (bands: typeof r.percentileBands) =>
+      bands.map((b) => b.exampleRuns!);
+    const nominal = runs(r.percentileBands);
+    const today = runs(r.today.percentileBands);
+    expect(nominal).toHaveLength(r.percentileBands.length);
+    // No inflation risk: every trial shares a year's deflator, so each run's nominal balance is
+    // its today's balance times the ratio of the two medians.
+    r.percentileBands.forEach((band, year) => {
+      const ratio = band.p50 / r.today.percentileBands[year]!.p50;
+      if (!Number.isFinite(ratio)) return;
+      for (const run of ["low", "middle", "high"] as const)
+        expect(nominal[year]![run]).toBeCloseTo(today[year]![run] * ratio, -1);
+    });
+    const end = today.at(-1)!;
+    expect(end.low).toBeLessThanOrEqual(end.middle);
+    expect(end.middle).toBeLessThanOrEqual(end.high);
+    const endBand = r.today.percentileBands.at(-1)!;
+    expect(end.middle).toBeGreaterThanOrEqual(endBand.p25);
+    expect(end.middle).toBeLessThanOrEqual(endBand.p75);
+    expect(
+      r.spendingStabilityBands?.stratRatio[0]?.exampleRuns,
+    ).toBeUndefined();
+  });
 
   it("Guyton-Klinger: retirement bands carry the range of anchors the trials set", () => {
     const base = makeInput({});

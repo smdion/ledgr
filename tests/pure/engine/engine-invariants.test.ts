@@ -1280,11 +1280,11 @@ describe("engine invariants", () => {
   // ---------------------------------------------------------------------------
 
   // -------------------------------------------------------------------------
-  // 30. Dimmed settings produce identical output
+  // 30. The raise leaves a non-raise strategy's spending alone
   // -------------------------------------------------------------------------
 
-  describe("dimmed settings invariance", () => {
-    it("Post-retirement raise has zero effect on strategies with usesPostRetirementRaise=false", () => {
+  describe("spending raise invariance", () => {
+    it("Spending raise leaves spending and balances alone for strategies whose later years don't grow by the raise (it moves only their budget line)", () => {
       // Strategies that compute spending independently (from portfolio balance or
       // initial amount with real decline), not from orchestrator-inflated expenses
       const noRaiseStrategies = [
@@ -1297,14 +1297,14 @@ describe("engine invariants", () => {
 
       for (const strategy of noRaiseStrategies) {
         const base = makeInput({
-          postRetirementInflationRate: 0.0,
+          postRetirementRaise: 0.0,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
           },
         });
         const withRaise = makeInput({
-          postRetirementInflationRate: 0.05,
+          postRetirementRaise: 0.05,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
@@ -1325,30 +1325,30 @@ describe("engine invariants", () => {
         for (let i = 0; i < decA.length; i++) {
           expect(
             decA[i]!.projectedExpenses,
-            `${strategy} year ${decA[i]!.year}: projectedExpenses should be identical regardless of post-retirement raise`,
+            `${strategy} year ${decA[i]!.year}: projectedExpenses should be identical regardless of the Spending raise`,
           ).toBeCloseTo(decB[i]!.projectedExpenses, 2);
           expect(
             decA[i]!.allAccountsBalance,
-            `${strategy} year ${decA[i]!.year}: allAccountsBalance should be identical regardless of post-retirement raise`,
+            `${strategy} year ${decA[i]!.year}: allAccountsBalance should be identical regardless of the Spending raise`,
           ).toBeCloseTo(decB[i]!.allAccountsBalance, 0);
         }
       }
     });
 
-    it("Post-retirement raise DOES affect strategies with usesPostRetirementRaise=true", () => {
+    it("Spending raise DOES affect strategies whose later years grow by the raise", () => {
       // Sanity check: strategies that use raise should produce different output
       const raiseStrategies = ["fixed", "forgo_inflation_after_loss"] as const;
 
       for (const strategy of raiseStrategies) {
         const base = makeInput({
-          postRetirementInflationRate: 0.0,
+          postRetirementRaise: 0.0,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
           },
         });
         const withRaise = makeInput({
-          postRetirementInflationRate: 0.05,
+          postRetirementRaise: 0.05,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
@@ -1372,9 +1372,26 @@ describe("engine invariants", () => {
         );
         expect(
           anyDifferent,
-          `${strategy}: post-retirement raise should affect projectedExpenses`,
+          `${strategy}: the Spending raise should affect projectedExpenses`,
         ).toBe(true);
       }
+    });
+  });
+
+  describe("the result's strategy anchor rate", () => {
+    const run = (withdrawalStrategy: "guyton_klinger" | "fixed") =>
+      calculateProjection(
+        makeInput({
+          decumulationDefaults: {
+            ...makeInput().decumulationDefaults,
+            withdrawalStrategy,
+          },
+        }),
+      );
+
+    it("is the anchor Guardrails captured, and null for a strategy with none", () => {
+      expect(run("guyton_klinger").strategyAnchorRate).toBeGreaterThan(0);
+      expect(run("fixed").strategyAnchorRate).toBeNull();
     });
   });
 
@@ -1613,15 +1630,6 @@ describe("engine invariants", () => {
         without.targetWithdrawal!,
         0,
       );
-    });
-
-    it("the Rate-Seeded first year seeds from retirement money only", () => {
-      const seeded = (portfolio: number) =>
-        spending({
-          ...retired(portfolio),
-          rateSeededDecumulationYear1: true,
-        })[0];
-      expect(seeded(1_000_000)).toBeCloseTo(seeded(0)!, 0);
     });
   });
 
@@ -1869,14 +1877,13 @@ describe("engine invariants", () => {
 
     it("the contribution-rate ceiling caps retirement contributions only", () => {
       const base = overflowInput();
-      // A 10% retirement rate on $200k = $20k a year; the 401(k) spec wants
+      // An override's 10% retirement rate on $200k = $20k a year; the 401(k) spec wants
       // $40k and the Retirement brokerage $5k, the Portfolio brokerage $5k.
       const capped = (portfolioSpec: number): ProjectionInput => ({
         ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.1,
-        },
+        accumulationOverrides: [
+          { year: base.asOfDate.getFullYear(), contributionRate: 0.1 },
+        ],
         contributionSpecs: base.contributionSpecs!.map((sp) =>
           sp.parentCategory === "Portfolio"
             ? { ...sp, value: portfolioSpec / 12, baseAnnual: portfolioSpec }
@@ -1921,10 +1928,9 @@ describe("engine invariants", () => {
       const base = overflowInput();
       const input: ProjectionInput = {
         ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.05,
-        },
+        accumulationOverrides: [
+          { year: base.asOfDate.getFullYear(), contributionRate: 0.05 },
+        ],
       };
       const y0 = asAccumulation(
         calculateProjection(input).projectionByYear[0]!,
@@ -1943,10 +1949,9 @@ describe("engine invariants", () => {
       const base = overflowInput();
       brokerageAddsUp({
         ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.15,
-        },
+        accumulationOverrides: [
+          { year: base.asOfDate.getFullYear(), contributionRate: 0.15 },
+        ],
         contributionSpecs: base.contributionSpecs!.filter(
           (sp) => sp.name !== "Retirement brokerage",
         ),

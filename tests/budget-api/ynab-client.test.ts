@@ -22,6 +22,30 @@ function jsonResponse(data: unknown, status = 200) {
   });
 }
 
+/** YNAB's category list, holding `category` in one group. */
+function categoryList(category: unknown, groupName = "Bills") {
+  return jsonResponse({
+    data: {
+      category_groups: [
+        {
+          id: "g1",
+          name: groupName,
+          hidden: false,
+          deleted: false,
+          categories: [category],
+        },
+      ],
+    },
+  });
+}
+
+/** A category whose target is a balance to reach. */
+const balanceCategory = ynabCategory({
+  goal_type: "TB",
+  goal_target: 900_000,
+  goal_cadence: 0,
+});
+
 /** Prepare a goal write, then apply it: what a push does per item. */
 async function pushGoal(
   client: BudgetAPIClient,
@@ -166,7 +190,7 @@ describe("YnabClient", () => {
   });
 
   describe("getCategories", () => {
-    it("filters out internal YNAB groups", async () => {
+    it("keeps YNAB's internal group as its hidden income group, drops Hidden Categories", async () => {
       mockFetch.mockReturnValueOnce(
         jsonResponse({
           data: {
@@ -175,6 +199,7 @@ describe("YnabClient", () => {
                 id: "g1",
                 name: "Bills",
                 hidden: false,
+                deleted: false,
                 categories: [
                   {
                     id: "c1",
@@ -187,13 +212,28 @@ describe("YnabClient", () => {
                     goal_target: null,
                     goal_type: null,
                     note: null,
+                    deleted: false,
                   },
                 ],
               },
               {
                 id: "g-internal",
                 name: "Internal Master Category",
+                hidden: false,
+                deleted: false,
+                categories: [
+                  ynabCategory({
+                    id: "c-inflow",
+                    category_group_id: "g-internal",
+                    name: "Inflow: To be Budgeted",
+                  }),
+                ],
+              },
+              {
+                id: "g-legacy",
+                name: "Hidden Categories",
                 hidden: true,
+                deleted: false,
                 categories: [],
               },
             ],
@@ -201,8 +241,11 @@ describe("YnabClient", () => {
         }),
       );
       const groups = await client.getCategories();
-      expect(groups).toHaveLength(1);
-      expect(groups[0]!.name).toBe("Bills");
+      expect(groups.map((g) => [g.name, g.isIncome, g.hidden])).toEqual([
+        ["Bills", false, false],
+        ["Internal Master Category", true, true],
+      ]);
+      expect(groups[1]!.categories.map((c) => c.id)).toEqual(["c-inflow"]);
     });
   });
 
@@ -338,7 +381,6 @@ describe("YnabClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       });
@@ -364,7 +406,6 @@ describe("YnabClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       } as const;
@@ -502,44 +543,6 @@ describe("YnabClient", () => {
     });
   });
 
-  describe("getMonths", () => {
-    it("filters returned months by date range", async () => {
-      mockFetch.mockReturnValueOnce(
-        jsonResponse({
-          data: {
-            months: [
-              {
-                month: "2025-12-01",
-                income: 500000,
-                budgeted: 400000,
-                activity: -350000,
-                to_be_budgeted: 100000,
-              },
-              {
-                month: "2026-01-01",
-                income: 600000,
-                budgeted: 500000,
-                activity: -450000,
-                to_be_budgeted: 50000,
-              },
-              {
-                month: "2026-02-01",
-                income: 600000,
-                budgeted: 500000,
-                activity: -450000,
-                to_be_budgeted: 50000,
-              },
-            ],
-          },
-        }),
-      );
-      const months = await client.getMonths("2026-01-01", "2026-02-01");
-      expect(months).toHaveLength(2);
-      expect(months[0]!.month).toBe("2026-01-01");
-      expect(months[0]!.income).toBe(600); // milliunits → dollars
-    });
-  });
-
   describe("getMonthDetail", () => {
     it("maps the month with its categories and filters internal groups", async () => {
       mockFetch.mockReturnValueOnce(
@@ -564,6 +567,7 @@ describe("YnabClient", () => {
                   goal_target: null,
                   goal_type: null,
                   note: null,
+                  deleted: false,
                 },
                 {
                   id: "c-internal",
@@ -577,6 +581,7 @@ describe("YnabClient", () => {
                   goal_target: null,
                   goal_type: null,
                   note: null,
+                  deleted: false,
                 },
               ],
             },
@@ -592,21 +597,9 @@ describe("YnabClient", () => {
     });
   });
 
-  describe("updateCategoryBudgeted", () => {
-    it("PATCHes the month/category endpoint with milliunits conversion", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateCategoryBudgeted("2026-01-01", "cat-1", 150);
-      const [url, init] = mockFetch.mock.calls[0]!;
-      expect(url).toContain("/months/2026-01-01/categories/cat-1");
-      expect(init.method).toBe("PATCH");
-      const body = JSON.parse(init.body);
-      expect(body.category.budgeted).toBe(150_000);
-    });
-  });
-
   describe("prepareGoalWrite: monthly", () => {
     const existing = (category: Record<string, unknown>) =>
-      jsonResponse({ data: { category: ynabCategory(category) } });
+      categoryList(ynabCategory(category));
 
     it("PATCHes the plan-level category endpoint with goal_frequency monthly and milliunits conversion", async () => {
       mockFetch.mockReturnValueOnce(existing({ goal_target: null }));
@@ -667,39 +660,113 @@ describe("YnabClient", () => {
   });
 
   describe("prepareGoalWrite: reads only", () => {
-    it("reads the category when prepared and PATCHes only on apply", async () => {
+    it.each(["monthly", "target-balance"] as const)(
+      "a %s write reads the category list when prepared and PATCHes only on apply",
+      async (shape) => {
+        mockFetch.mockReturnValueOnce(
+          categoryList(shape === "monthly" ? ynabCategory() : balanceCategory),
+        );
+        const write = await client.prepareGoalWrite("cat-1", shape, 500);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(mockFetch.mock.calls[0]![0]).toMatch(/\/categories$/);
+        mockFetch.mockReturnValueOnce(jsonResponse({}));
+        await write.apply();
+        expect(mockFetch.mock.calls[1]![1].method).toBe("PATCH");
+      },
+    );
+
+    it.each(["monthly", "target-balance"] as const)(
+      "a %s write to a category missing from the list is refused as an orphaned link",
+      async (shape) => {
+        mockFetch.mockReturnValueOnce(categoryList(ynabCategory()));
+        await expect(
+          client.prepareGoalWrite("cat-gone", shape, 100),
+        ).rejects.toMatchObject({ code: "orphaned-link", service: "YNAB" });
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("a category in a group the category list leaves out counts as missing, as getCategories reads it", async () => {
       mockFetch.mockReturnValueOnce(
-        jsonResponse({ data: { category: ynabCategory() } }),
+        categoryList(ynabCategory(), "Hidden Categories"),
       );
-      const write = await client.prepareGoalWrite("cat-1", "monthly", 500);
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch.mock.calls[0]![1]?.method ?? "GET").toBe("GET");
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await write.apply();
-      expect(mockFetch.mock.calls[1]![1].method).toBe("PATCH");
+      await expect(
+        client.prepareGoalWrite("cat-1", "monthly", 100),
+      ).rejects.toMatchObject({ code: "orphaned-link" });
     });
 
-    it("a target-balance write sends nothing until applied", async () => {
-      const write = await client.prepareGoalWrite(
-        "cat-1",
-        "target-balance",
-        1200,
-      );
-      expect(mockFetch).not.toHaveBeenCalled();
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await write.apply();
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+    it("a failed list read is passed on as it was, and not kept", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ error: {} }, 401));
+      await expect(
+        client.prepareGoalWrite("cat-1", "target-balance", 100),
+      ).rejects.toMatchObject({ code: "auth", status: 401 });
+      mockFetch.mockReturnValueOnce(categoryList(balanceCategory));
+      await expect(
+        client.prepareGoalWrite("cat-1", "target-balance", 100),
+      ).resolves.toBeDefined();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
   });
 
   describe("prepareGoalWrite: target-balance", () => {
+    const NEED = { goal_type: "NEED", goal_cadence_frequency: 1 };
+    const refill = { ...NEED, goal_cadence: 1, goal_needs_whole_amount: false };
+
+    it.each([
+      ["target balance", { goal_type: "TB", goal_cadence: 0 }],
+      ["target balance by date", { goal_type: "TBD", goal_cadence: 0 }],
+      ["monthly refill up to", refill],
+      [
+        "monthly refill up to with no frequency",
+        { ...refill, goal_cadence_frequency: null },
+      ],
+    ])("updates a %s target", async (_n, goal) => {
+      mockFetch.mockReturnValueOnce(
+        categoryList(ynabCategory({ goal_target: 900_000, ...goal })),
+      );
+      mockFetch.mockReturnValueOnce(jsonResponse({}));
+      await pushGoal(client, "cat-1", "target-balance", 1200);
+      expect(JSON.parse(mockFetch.mock.calls[1]![1].body).category).toEqual({
+        goal_target: 1_200_000,
+      });
+    });
+
+    it.each([
+      ["no", { goal_target: null }],
+      ["a monthly funding", { goal_type: "MF", goal_cadence: 1 }],
+      [
+        "a monthly set aside",
+        { ...NEED, goal_cadence: 1, goal_needs_whole_amount: true },
+      ],
+      ["a monthly, rollover unsaid,", { ...NEED, goal_cadence: 1 }],
+      ["a weekly refill", { ...refill, goal_cadence: 2 }],
+      ["an every-other-month refill", { ...refill, goal_cadence_frequency: 2 }],
+      ["an every-3-months refill", { ...refill, goal_cadence: 4 }],
+      ["a yearly refill", { ...refill, goal_cadence: 13 }],
+      ["a one-time spending", { ...refill, goal_cadence: 0 }],
+      ["a debt payment", { goal_type: "DEBT", goal_cadence: 1 }],
+      ["an unknown", { goal_type: "NEW_KIND", goal_cadence: 0 }],
+    ])(
+      "leaves a category with %s target alone and reports a conflict",
+      async (_n, goal) => {
+        mockFetch.mockReturnValueOnce(
+          categoryList(ynabCategory({ goal_target: 900_000, ...goal })),
+        );
+        await expect(
+          pushGoal(client, "cat-1", "target-balance", 1200),
+        ).rejects.toMatchObject({ code: "conflict", service: "YNAB" });
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+      },
+    );
+
     it("PATCHes only goal_target, in a single request, touching nothing else", async () => {
+      mockFetch.mockReturnValueOnce(categoryList(balanceCategory));
       mockFetch.mockReturnValueOnce(jsonResponse({}));
       await pushGoal(client, "cat-1", "target-balance", 1200);
 
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
 
-      const [url, init] = mockFetch.mock.calls[0]!;
+      const [url, init] = mockFetch.mock.calls[1]!;
       expect(url).toContain("/categories/cat-1");
       expect(url).not.toMatch(/\/months\//);
       expect(init.method).toBe("PATCH");
@@ -762,41 +829,6 @@ describe("YnabClient", () => {
       const txs = await client.getAccountTransactions("acct-1", "2026-01-01");
       expect(txs).toHaveLength(1);
       expect(txs[0]!.id).toBe("tx-1");
-    });
-  });
-
-  describe("updateTransaction", () => {
-    it("only sends the fields that were specified", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-1", {
-        memo: "updated note",
-      });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction).toEqual({ memo: "updated note" });
-      // Did NOT include amount, date, payee, etc.
-      expect(body.transaction.amount).toBeUndefined();
-      expect(body.transaction.payee_name).toBeUndefined();
-    });
-
-    it("converts amount to milliunits and cleared to YNAB enum", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-2", {
-        amount: -100,
-        cleared: true,
-      });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction.amount).toBe(-100_000);
-      expect(body.transaction.cleared).toBe("cleared");
-    });
-  });
-
-  describe("updateTransaction", () => {
-    it("sends partial update", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-1", { amount: -75, cleared: false });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction.amount).toBe(-75000);
-      expect(body.transaction.cleared).toBe("uncleared");
     });
   });
 

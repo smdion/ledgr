@@ -4,6 +4,7 @@ import {
   holdMutation,
   resetTrpcMock,
   setQuery,
+  setQueryState,
   type MockOutput,
 } from "./trpc-mock";
 
@@ -36,11 +37,10 @@ vi.mock("@/lib/context/user-context", () => ({
   isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 
-// Phase 4 assumptions band — stubbed like the other cards above, this
-// smoke test is about tab structure, not the band's own content (covered
-// separately if/when it gets its own smoke test).
-vi.mock("@/components/retirement/assumptions-band", () => ({
-  AssumptionsBand: () => <div data-testid="assumptions-band" />,
+// The Profile settings band is stubbed like the other cards above: this
+// smoke test is about tab structure, not the band's own content.
+vi.mock("@/components/retirement/profile-settings-band", () => ({
+  ProfileSettingsBand: () => <div data-testid="profile-settings-band" />,
 }));
 
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
@@ -129,7 +129,7 @@ const mockSettings = {
   withdrawalStrategy: "fixed",
   withdrawalRate: "0.04",
   filingStatus: "single",
-  postRetirementInflation: "0.03",
+  spendingRaise: "0.03",
 };
 
 const mockProjectionData = {
@@ -144,8 +144,7 @@ const mockProjectionData = {
       endAge: 95,
     },
   ],
-  returnRateSummary: null,
-  selectedScenario: null,
+  returnRateSummary: { schedule: [{ age: 40, rate: 0.07 }] },
   combinedSalary: 100000,
   accumulationBudgetProfileId: null,
   accumulationBudgetColumn: 0,
@@ -196,7 +195,6 @@ describe("RetirementContent smoke", () => {
     for (const path of [
       "retirement.retirementSettings.upsert",
       "retirement.retirementProfilePeople.upsertPerson",
-      "retirement.retirementProfilePeople.upsertHouseholdFields",
     ] as const)
       holdMutation(path);
   });
@@ -213,9 +211,9 @@ describe("RetirementContent smoke", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Strategy Comparison" }),
     );
-    expect(screen.getByText(/Set a return rate first/)).toBeInTheDocument();
+    expect(screen.getByText(/Set a growth rate first/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Set return rates" }),
+      screen.getByRole("link", { name: "Set growth rates" }),
     ).toHaveAttribute("href", expect.stringContaining("section=returns"));
     expect(screen.queryByText(/Loading strategy comparison/)).toBeNull();
   });
@@ -230,6 +228,18 @@ describe("RetirementContent smoke", () => {
         expect.stringContaining("saved Portfolio Snapshot can't be read"),
       ]),
     );
+  });
+
+  it("waits for the band's growth model on the Projection tab, but not past a failure", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    setQueryState("growthModel.get", { isLoading: true });
+    const { unmount } = render(<RetirementContent />);
+    expect(screen.queryByTestId("projection-card")).toBeNull();
+    unmount();
+    setQueryState("growthModel.get", { isError: true, error: new Error("x") });
+    render(<RetirementContent />);
+    expect(screen.getByTestId("projection-card")).toBeInTheDocument();
   });
 
   it("renders the 3 main tabs", async () => {

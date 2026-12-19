@@ -1,0 +1,200 @@
+{
+  "otherQueries": [],
+  "gaps": [
+    {
+      "topic": "lifetimeIncomeStability",
+      "page": "Retirement",
+      "headline": "Lifetime Stability"
+    },
+    {
+      "topic": "budgetStability",
+      "page": "Retirement",
+      "headline": "Budget stability"
+    },
+    {
+      "topic": "peakBalance",
+      "page": "Retirement",
+      "headline": "Peak Balance"
+    },
+    {
+      "topic": "coastFireSimulatedTarget",
+      "page": "Retirement",
+      "headline": "Coast FIRE's Simulation target line"
+    },
+    {
+      "topic": "coastFireScenario",
+      "page": "Retirement",
+      "headline": "The Coast FIRE Stop saving button"
+    },
+    {
+      "topic": "projectionHealth",
+      "page": "Retirement",
+      "headline": "Strategy recommendation, assumption flags, glide path, stress test and contribution order"
+    },
+    {
+      "topic": "strategyComparison",
+      "page": "Retirement",
+      "headline": "Strategy comparison"
+    },
+    {
+      "topic": "taxBucketsAtRetirement",
+      "page": "Retirement",
+      "headline": "Tax buckets at retirement"
+    },
+    {
+      "topic": "retirementBenchmarks",
+      "page": "Dashboard",
+      "headline": "Retirement benchmarks"
+    },
+    {
+      "topic": "retirementBridge",
+      "page": "Dashboard",
+      "headline": "Retirement bridge"
+    },
+    { "topic": "planPace", "page": "Dashboard", "headline": "Plan pace" },
+    {
+      "topic": "retirementAccounts",
+      "page": "Dashboard",
+      "headline": "Retirement accounts breakdown"
+    },
+    {
+      "topic": "contributionRoom",
+      "page": "Dashboard",
+      "headline": "Contributions row and Tax room"
+    },
+    {
+      "topic": "netWorthBasis",
+      "page": "Dashboard",
+      "headline": "Net Worth's market or cost basis and change since the snapshot"
+    },
+    {
+      "topic": "currentBalances",
+      "page": "Dashboard",
+      "headline": "Current Balances"
+    },
+    {
+      "topic": "householdIncomeYear",
+      "page": "Dashboard",
+      "headline": "Household Income year totals"
+    },
+    {
+      "topic": "financialCheckup",
+      "page": "Dashboard",
+      "headline": "Financial Checkup"
+    },
+    { "topic": "livingCosts", "page": "Dashboard", "headline": "Living Costs" },
+    {
+      "topic": "milestones",
+      "page": "Milestones",
+      "headline": "Where you stand"
+    },
+    {
+      "topic": "recommendations",
+      "page": "Recommendations",
+      "headline": "Recommendations"
+    },
+    {
+      "topic": "debtPayoff",
+      "page": "Liabilities",
+      "alsoOn": ["House"],
+      "headline": "Payoff figures"
+    },
+    {
+      "topic": "taxes",
+      "page": "Taxes this year",
+      "alsoOn": ["Tax buckets & basis", "Roth & conversions"],
+      "headline": "Tax figures"
+    },
+    {
+      "topic": "performance",
+      "page": "Performance",
+      "headline": "Annual Performance and Lifetime Contributions"
+    },
+    {
+      "topic": "portfolio",
+      "page": "Portfolio",
+      "headline": "Portfolio snapshots, account balances, account types and tax buckets"
+    },
+    {
+      "topic": "brokerage",
+      "page": "Brokerage",
+      "headline": "The Brokerage projection, goal funding, long-term goals, planned events and cost basis"
+    },
+    {
+      "topic": "assets",
+      "page": "Assets",
+      "headline": "Other assets and their values"
+    },
+    {
+      "topic": "utilities",
+      "page": "Utilities",
+      "headline": "Utility bills and usage"
+    },
+    {
+      "topic": "expensesComparison",
+      "page": "Expenses",
+      "headline": "The Year-over-Year Comparison"
+    },
+    {
+      "topic": "relocation",
+      "page": "Relocation",
+      "headline": "The Relocation tool"
+    },
+    {
+      "topic": "spendingActuals",
+      "page": "Expenses",
+      "alsoOn": ["Dashboard"],
+      "headline": "Expense Summary, Budget vs Actual and Category Detail, and the Dashboard's Budget & Spending"
+    },
+    {
+      "topic": "savingsAllocations",
+      "page": "Savings",
+      "headline": "Savings allocations and transactions"
+    },
+    {
+      "topic": "netWorthMetrics",
+      "page": "Trends",
+      "headline": "Key Metrics and Financial Independence"
+    },
+    {
+      "topic": "yearEndHistory",
+      "page": "Historical",
+      "headline": "Year-End History"
+    },
+    {
+      "topic": "propertyTaxesAndImprovements",
+      "page": "House",
+      "headline": "Property Taxes and Home Improvements"
+    },
+    {
+      "topic": "whatIf",
+      "page": "What-If",
+      "headline": "What-If"
+    },
+    {
+      "topic": "reportRiskAnalysis",
+      "page": "printed report",
+      "headline": "Risk analysis and narrative"
+    },
+    {
+      "topic": "reportActionItems",
+      "page": "printed report",
+      "headline": "Action items"
+    },
+    {
+      "topic": "reportStrategyNarrative",
+      "page": "printed report",
+      "headline": "Strategy narrative"
+    },
+    {
+      "topic": "reportYearTable",
+      "page": "printed report",
+      "headline": "Year table"
+    },
+    {
+      "topic": "reportLifetimeTax",
+      "page": "printed report",
+      "headline": "Lifetime tax summary"
+    }
+  ]
+}

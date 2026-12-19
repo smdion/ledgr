@@ -57,7 +57,8 @@ export type AccountRow = {
   accountLabel: string;
   ownerName: string | null;
   ownerPersonId: number | null;
-  ownershipType: string;
+  /** The account's owner from its parts (ownerFromParts). */
+  partsOwner: string | null;
   beginningBalance: number;
   totalContributions: number;
   yearlyGainLoss: number;
@@ -105,9 +106,8 @@ export type MasterAccount = {
   id: number;
   institution: string;
   accountLabel: string;
-  ownerName: string | null;
   ownerPersonId: number | null;
-  ownershipType: string;
+  partsOwner: string | null;
   parentCategory: string;
   accountType: string;
   isActive: boolean;

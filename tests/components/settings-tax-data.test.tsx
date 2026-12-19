@@ -94,7 +94,6 @@ describe("TaxDataSettings smoke", () => {
     currentRole = "admin";
     // No test here writes: nothing to hold.
     resetTrpcMock();
-    setQuery("retirement.returnRates.list", []);
     setQuery("settings.appSettings.list", []);
     setQuery("settings.contributionLimits.list", limits2025);
     setQuery("settings.taxBrackets.list", [
@@ -158,10 +157,12 @@ describe("TaxDataSettings smoke", () => {
     expect(screen.getByText(/No limits configured for 2024 yet/)).toBeVisible();
   });
 
-  it("hides the year toggle on the Return Rates section (no year axis)", () => {
+  it("hides the year toggle on the growth section (no year axis)", () => {
     render(<TaxDataSettings />);
     expect(screen.getByRole("tab", { name: /2025/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Return Rates" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Growth and glide paths" }),
+    );
     expect(screen.queryByRole("tab", { name: /2025/ })).toBeNull();
   });
 });

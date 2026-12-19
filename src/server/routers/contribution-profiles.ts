@@ -73,7 +73,7 @@ export const contributionProfileRouter = createTRPCRouter({
       jobSalaries,
       rawContribRows,
       salaryProfileActiveMap,
-    } = await loadLiveContribData(ctx.db, ctx.scope.asOf);
+    } = await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
     const capHousehold = await loadCapHousehold(
       ctx.db,
       await getAllPeople(ctx.db),
@@ -146,7 +146,7 @@ export const contributionProfileRouter = createTRPCRouter({
       .orderBy(schema.contributionProfiles.createdAt);
 
     const { rawContribRows, peopleMap, jobs, perfAccountMap } =
-      await loadLiveContribData(ctx.db, ctx.scope.asOf);
+      await loadLiveContribData(ctx.db, ctx.scope.asOf, ctx.scope);
     // contributionAccountName wants id → name; peopleMap is id → person row.
     const nameMap = new Map(
       Array.from(peopleMap.values(), (p) => [p.id, p.name] as const),

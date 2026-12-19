@@ -6,14 +6,13 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   getLatestSnapshot,
-  getLatestSnapshotId,
+  getLatestSnapshotHead,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
@@ -108,7 +107,7 @@ export const snapshotAccountProcedures = {
         });
       }
 
-      if ((await getLatestSnapshotId(ctx.db)) !== snap.id) {
+      if ((await getLatestSnapshotHead(ctx.db))?.id !== snap.id) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message:
@@ -130,7 +129,6 @@ export const snapshotAccountProcedures = {
 
         return refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
       });
-      invalidateYearEndCache();
 
       // No budget-API resync here (slow, rate-limited, non-atomic per edit): the
       // client marks the snapshot dirty and fires one `sync.resyncPortfolioPush`
@@ -155,7 +153,7 @@ export const snapshotAccountProcedures = {
           message: "That snapshot no longer exists.",
         });
       // Same rule as updateAccount: an older snapshot is history.
-      if ((await getLatestSnapshotId(ctx.db)) !== snap.id)
+      if ((await getLatestSnapshotHead(ctx.db))?.id !== snap.id)
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: "Accounts can only be added to the most recent snapshot.",
@@ -222,7 +220,6 @@ export const snapshotAccountProcedures = {
         await refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
         return inserted!;
       });
-      invalidateYearEndCache();
       return row;
     }),
 };

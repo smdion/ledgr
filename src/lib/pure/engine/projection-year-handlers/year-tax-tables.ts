@@ -35,7 +35,7 @@ export function growYearTaxTables(
     ? growWithholdingBrackets(taxRates.taxBrackets, bracketGrowth)
     : undefined;
   const { grownStandardDeduction } = yearStandardDeduction(
-    ctx.input.perPersonBirthYears,
+    ctx.input,
     year,
     age,
     taxRates,

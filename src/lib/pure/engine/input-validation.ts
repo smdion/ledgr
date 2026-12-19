@@ -5,11 +5,11 @@
 import type { ProjectionInput } from "./types/projection-result";
 import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import { formatPercent } from "../../utils/percent";
+import { MONTHS_PER_YEAR } from "../../constants";
 import {
-  MAX_INFLATION_RATE,
-  MIN_INFLATION_RATE,
-  MONTHS_PER_YEAR,
-} from "../../constants";
+  clampInflationRate,
+  clampPostRetirementRaise,
+} from "@/lib/pure/simulation/inflation-rate";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import { startingSalaryOf } from "./projection-year-handlers/other-wages";
@@ -24,7 +24,7 @@ export function validateEngineInputs(
 ): {
   salaryGrowthRate: number;
   inflationRate: number;
-  postRetirementInflationRate: number;
+  postRetirementRaise: number | undefined;
 } {
   // Setup notes the caller resolved while building the input (e.g. a
   // chosen account that doesn't qualify) — shown with the result's.
@@ -50,39 +50,41 @@ export function validateEngineInputs(
   validateWorkMonths(input);
   validateJobStarts(input);
   validateWagesBefore(input);
-  let { salaryGrowthRate, inflationRate } = input;
-  let postRetirementInflationRate =
-    input.postRetirementInflationRate ?? inflationRate;
+  // A blank raise stays absent; the inflation path and RMD smoothing read it.
+  let { salaryGrowthRate, inflationRate, postRetirementRaise } = input;
 
+  // Each earner's raise is their own, else the household's (year-salary.ts, where pay floors at
+  // $0, so a rate below -100% reads as -100%). Each rate the year reads warns once.
+  const earners = Object.keys(input.salaryByPerson ?? {});
+  const own = earners.map((pid) => input.salaryGrowthRateByPerson?.[+pid]);
   if (salaryGrowthRate < -1) {
-    warnings.push(
-      `Salary growth rate clamped from ${formatPercent(salaryGrowthRate, 1)} to -100%`,
-    );
+    if (earners.length === 0 || own.includes(undefined))
+      warnings.push(
+        `Salary growth rate clamped from ${formatPercent(salaryGrowthRate, 1)} to -100%`,
+      );
     salaryGrowthRate = -1;
   }
+  for (const rate of own)
+    if (rate !== undefined && rate < -1)
+      warnings.push(
+        `A person's salary growth rate clamped from ${formatPercent(rate, 1)} to -100%`,
+      );
 
-  if (inflationRate > MAX_INFLATION_RATE) {
+  const clampedInflation = clampInflationRate(inflationRate);
+  if (!Object.is(clampedInflation, inflationRate)) {
     warnings.push(
-      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(MAX_INFLATION_RATE)}`,
+      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(clampedInflation)}`,
     );
-    inflationRate = MAX_INFLATION_RATE;
-  } else if (inflationRate < MIN_INFLATION_RATE) {
-    warnings.push(
-      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(MIN_INFLATION_RATE)}`,
-    );
-    inflationRate = MIN_INFLATION_RATE;
+    inflationRate = clampedInflation;
   }
 
-  if (postRetirementInflationRate > MAX_INFLATION_RATE) {
-    warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(MAX_INFLATION_RATE)}`,
-    );
-    postRetirementInflationRate = MAX_INFLATION_RATE;
-  } else if (postRetirementInflationRate < MIN_INFLATION_RATE) {
-    warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(MIN_INFLATION_RATE)}`,
-    );
-    postRetirementInflationRate = MIN_INFLATION_RATE;
+  const clampedRaise = clampPostRetirementRaise(postRetirementRaise);
+  if (
+    clampedRaise !== undefined &&
+    !Object.is(clampedRaise, postRetirementRaise)
+  ) {
+    warnings.push(`Spending raise clamped to ${formatPercent(clampedRaise)}`);
+    postRetirementRaise = clampedRaise;
   }
 
   if (input.returnRates.length === 0) {
@@ -97,7 +99,7 @@ export function validateEngineInputs(
     warnings.push("All contribution accounts have $0 contributions configured");
   }
 
-  return { salaryGrowthRate, inflationRate, postRetirementInflationRate };
+  return { salaryGrowthRate, inflationRate, postRetirementRaise };
 }
 
 /** The primary person: `primaryPersonId`'s, else the first in `people`. */

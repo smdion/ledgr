@@ -1,6 +1,6 @@
-/** The retirement card's estimate rows: the baseline withdrawal, Coast FIRE
- *  and when the simulation last ran. */
-import { coastFireLabel } from "./coast-fire-label";
+/** The retirement card's rows: fixed-return withdrawal, Coast FIRE, the last simulation run. */
+import { coastFireLabel, coastFireSimulatedNote } from "./coast-fire-label";
+import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { focusHref } from "@/lib/config/focus-topics";
 import { FocusLink } from "@/components/ui/focus-link";
@@ -9,7 +9,9 @@ import { formatCurrency, formatRelativeTime } from "@/lib/utils/format";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 
-/** The baseline withdrawal row, with the active strategy's name. */
+type Readings = RouterOutputs["projection"]["readings"];
+
+/** The fixed-return withdrawal row, with the active strategy's name. */
 export function renderWithdrawalRow(
   settings: Extract<
     NonNullable<ReturnType<typeof useDashboardProjection>["data"]>,
@@ -22,15 +24,11 @@ export function renderWithdrawalRow(
   const strategyLabel = strategyCfg.label;
   const isDynamic = !strategyCfg.noSpendingRule;
   return (
-    <div className="flex justify-between">
+    <div className="flex justify-between" data-reading="withdrawal">
       <span className="text-muted">
-        Est. Withdrawal (baseline)
+        {RETIREMENT_CARD_TEXT.withdrawal}
         <HelpTip
-          text={
-            isDynamic
-              ? `${strategyLabel} strategy — withdrawal varies year to year. This is your first retirement year's withdrawal in today's dollars: spending less Social Security, plus the tax on the withdrawal.`
-              : "Your first retirement year's withdrawal in today's dollars: spending less Social Security, plus the tax on the withdrawal. Does not account for volatility — see Simulation on the Retirement page for a realistic range."
-          }
+          text={RETIREMENT_CARD_TEXT.withdrawalHelp(strategyLabel, isDynamic)}
           learnMoreHref="/retirement/decumulation-methodology"
         />
       </span>
@@ -45,24 +43,14 @@ export function renderWithdrawalRow(
   );
 }
 
-/** The Coast FIRE row: the baseline age, and the simulated one when run. */
-export function renderCoastFireRow(
-  coastFireSimulationPeek:
-    RouterOutputs["projection"]["computeCoastFireSimulation"] | undefined,
-  ageLabel: (age: number) => string,
-  coastFireData: Extract<
-    RouterOutputs["projection"]["computeCoastFire"],
-    { result: object }
-  >,
-) {
-  const simResult = coastFireSimulationPeek?.result;
-  const simLabel = simResult ? coastFireLabel(simResult, ageLabel) : null;
+/** The Coast FIRE row: the Retirement card's headline, and the Simulation's own answer. */
+export function renderCoastFireRow(reading: Readings["getCoastFire"]) {
   return (
     <div className="flex justify-between">
       <span className="text-muted">
         Coast FIRE
         <HelpTip
-          text="The earliest age at which you can stop contributing and still fund every retirement year of the projection. The first retirement year's spending must also cover your Retirement budget. 'Already Coast' means you could stop today. This is the deterministic baseline — it doesn't account for market variance. The Retirement page's Projection Health tab runs a Simulation and can show a materially later age once you're asking 'stop today, and still succeed in ~90% of simulated outcomes.'"
+          text={RETIREMENT_CARD_TEXT.coastFireHelp}
           learnMoreHref={focusHref({ topic: "planHealth" })}
         />
       </span>
@@ -70,11 +58,9 @@ export function renderCoastFireRow(
         focus={{ topic: "planHealth" }}
         className="text-primary hover:underline"
       >
-        {coastFireLabel(coastFireData.result, ageLabel)}
+        {coastFireLabel(reading)}
         <span className="text-caption text-faint ml-1">
-          {simLabel
-            ? `(simulated: ${simLabel})`
-            : "(baseline; see Projection Health for simulated)"}
+          {coastFireSimulatedNote(reading)}
         </span>
       </FocusLink>
     </div>
@@ -83,22 +69,18 @@ export function renderCoastFireRow(
 
 /** When the last simulation ran, when one has. */
 export function renderLastRunRow(
-  simulationPeek:
-    RouterOutputs["projection"]["getSimulationSummary"] | undefined,
-  coastFireSimulationPeek:
-    RouterOutputs["projection"]["computeCoastFireSimulation"] | undefined,
+  nestEgg: Readings["getNestEgg"] | undefined,
+  coastFire: Readings["getCoastFire"] | undefined,
 ) {
-  const lastRunAt = [
-    simulationPeek?.computedAt,
-    coastFireSimulationPeek?.computedAt,
-  ]
+  const lastRunAt = [nestEgg?.simulated, coastFire?.simulated]
+    .map((run) => run && "ranAt" in run && run.ranAt)
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);
   if (!lastRunAt) return null;
   return (
     <div className="flex justify-between">
-      <span className="text-muted">Last simulation run</span>
+      <span className="text-muted">{RETIREMENT_CARD_TEXT.lastRun}</span>
       <span className="text-faint">{formatRelativeTime(lastRunAt)}</span>
     </div>
   );

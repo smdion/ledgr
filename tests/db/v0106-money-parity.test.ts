@@ -36,11 +36,16 @@ const retirementRows = (): Fixture => ({
     date_of_birth: "1980-01-01",
   })),
   retirement_profiles: PROFILES.map((p) => ({ ...p })),
-  // The journal head's settings table holds no Rule of 55 or raise-rate copy.
+  // The journal head's settings table holds no Rule of 55, raise-rate, age or
+  // Social Security copy.
   retirement_settings: SETTINGS.map(
     ({
       rule_of_55_override: _dropped,
       salary_annual_increase: _droppedRate,
+      retirement_age: _droppedAge,
+      end_age: _droppedEndAge,
+      social_security_monthly: _droppedBenefit,
+      ss_start_age: _droppedStartAge,
       ...s
     }) => ({
       ...s,

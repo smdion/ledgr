@@ -1,50 +1,42 @@
 import type { SimulationInputs } from "./mc-simulation-types";
+import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import {
+  INITIAL_RATE_ROW,
+  strategyBudgetUse,
+} from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { AssumptionRow } from "./assumption-row";
+import { simulationRaiseText } from "./simulation-raise";
 import type { Dispatch, SetStateAction } from "react";
 
 export function withdrawalRateRows(inputs: SimulationInputs) {
   const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
-  const isDynamic = !cfg.noSpendingRule;
-  // No strategy reads this rate to compute spending. `usesWithdrawalRate` (not
-  // `incomeSource`) splits budget-seeded strategies (Fixed, Forgo, Spending-
-  // Decline, Guyton-Klinger) from the 4 balance-derived ones.
-  const isBudgetSeeded = cfg.usesWithdrawalRate === true;
-  const rateTip =
-    cfg.incomeSource === "formula"
-      ? `Reference rate only — ${cfg.label} computes withdrawals from the IRS RMD factor, not this rate.`
-      : !isBudgetSeeded
-        ? `Reference rate only — ${cfg.label} computes withdrawals as a percentage of your portfolio balance directly (see Strategy Params for its actual rate), not this field.`
-        : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement budget${cfg.referenceRateNote ?? ""}, not this rate.`;
   return (
     <>
       <AssumptionRow
-        label={isDynamic ? "Initial Withdrawal Rate" : "Withdrawal Rate"}
-        value={formatPercent(inputs.withdrawalRate, 1)}
-        tip={rateTip}
+        {...(inputs.gkAnchorRange
+          ? anchorRateRow(inputs.gkAnchorRange)
+          : {
+              ...INITIAL_RATE_ROW,
+              value: formatPercent(inputs.withdrawalRate, 1),
+            })}
       />
-      {isDynamic && (
+      {!cfg.noSpendingRule && (
         <AssumptionRow
           label="Spending Strategy"
           value={cfg.label}
-          tip={`${cfg.label}: ${cfg.description}. See Strategy Params for this strategy's own parameters — not the rate above.`}
+          tip={`${cfg.label}: ${cfg.description}. The rate above isn't one of this strategy's settings. Those are on Profiles → Retirement.`}
           highlight
         />
       )}
       {inputs.decumulationExpenseOverride != null && (
         <AssumptionRow
-          label={
-            isDynamic ? "Year-1 Retirement Expenses" : "Retirement Expenses"
-          }
+          label="Set amount"
           value={`${formatCurrency(inputs.decumulationExpenseOverride)}/yr`}
-          tip={
-            isDynamic
-              ? isBudgetSeeded
-                ? `Starting Retirement budget — your ${cfg.label} strategy starts from this figure and adjusts it each year.`
-                : `Starting Retirement budget — ${cfg.label} sizes spending from your balance (RMD-Based only from the RMD age); this is the need its spending is checked against.`
-              : undefined
-          }
+          tip={`Your Retirement budget, set as an amount. ${strategyBudgetUse(cfg.label, retirementBudgetUse(cfg.spendingRule))}.`}
           highlight
         />
       )}
@@ -69,6 +61,7 @@ export function InflationRiskRow({
   setDraftInflationStdDev,
   setEditingInflation,
 }: InflationRiskRowProps) {
+  const spread = inputs.inflationRisk.stdDev;
   return (
     <>
       {editingInflation ? (
@@ -90,9 +83,9 @@ export function InflationRiskRow({
           <button
             type="button"
             onClick={() => {
-              if (onInflationRiskChange) {
-                onInflationRiskChange(parseFloat(draftInflationStdDev) / 100);
-              }
+              onInflationRiskChange?.(
+                rateNumberToStore(parseFloat(draftInflationStdDev)),
+              );
               setEditingInflation(false);
             }}
             className="text-micro ml-0.5 text-blue-600 underline"
@@ -111,16 +104,14 @@ export function InflationRiskRow({
         <div className="flex items-center gap-1">
           <AssumptionRow
             label="Stochastic Inflation"
-            value={`${formatPercent(inputs.inflationRate, 1)} \u00B1 ${formatPercent(inputs.inflationRisk.stdDev, 1)}`}
-            tip={`Your inflation rate, varied in each trial by this standard deviation a year; your post-retirement raise (${formatPercent(inputs.postRetirementInflationRate, 1)}) moves with it. Set the rates themselves in your retirement settings — here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
+            value={`${formatPercent(inputs.inflationRate, 1)} \u00B1 ${formatPercent(spread, 1)}`}
+            tip={`Your inflation rate, varied in each trial by this standard deviation a year. Your Spending raise moves with it: ${simulationRaiseText(inputs)}. Set the rates themselves on Profiles → Retirement. Here you set only the spread. Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
           />
           {onInflationRiskChange && (
             <button
               type="button"
               onClick={() => {
-                setDraftInflationStdDev(
-                  (inputs.inflationRisk.stdDev * 100).toFixed(1),
-                );
+                setDraftInflationStdDev((spread * 100).toFixed(1));
                 setEditingInflation(true);
               }}
               className="text-micro text-blue-500 underline hover:text-blue-700"

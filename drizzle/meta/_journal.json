@@ -232,6 +232,118 @@
       "when": 1796617009298,
       "tag": "0032_v0112_part_d",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796672592704,
+      "tag": "0033_v0113_year_adjustment_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796700931261,
+      "tag": "0034_v0113_sqlite_json_quote",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797311402471,
+      "tag": "0035_v0113_growth_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797457421138,
+      "tag": "0036_v0113_first_admin_latch",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797461302112,
+      "tag": "0037_v0113_retirement_person_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797472672660,
+      "tag": "0038_v0113_drop_retirement_budget_overrides",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797475089121,
+      "tag": "0039_v0113_one_active_budget_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797476130085,
+      "tag": "0040_v0113_filing_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797495195925,
+      "tag": "0041_v0113_more_stocks_mix",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797516673126,
+      "tag": "0042_v0113_asset_class_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797532286035,
+      "tag": "0043_v0113_drop_preset_tweaks",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797543505026,
+      "tag": "0044_v0113_drop_whatif_refinance",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797556800289,
+      "tag": "0045_v0113_fi_rate",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797583822511,
+      "tag": "0046_v0113_fi_spending",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797646384895,
+      "tag": "0047_v0113_published_mixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797656991101,
+      "tag": "0048_v0113_vanguard_returns",
+      "breakpoints": true
     }
   ]
 }

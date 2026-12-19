@@ -12,24 +12,24 @@ export interface SpendingStrategyInput {
   projectedExpenses: number;
   /** Total portfolio balance at start of year (pre-withdrawal). */
   portfolioBalance: number;
-  /** Effective inflation rate applied this year (post-retirement raise rate). */
+  /** The year's raise-strategy spending growth: the inflation path's `postRate`. */
   effectiveInflation: number;
   /** CPI inflation rate — used for inflation-adjusted floors to maintain real
-   *  purchasing power independently of the post-retirement raise setting. */
+   *  purchasing power independently of the Spending raise setting. */
   cpiInflation: number;
   /** A trial's realized CPI since retirement began; null/absent = the plan's
    *  flat `cpiInflation` every year. */
   cpiGrowthSinceStart?: number | null;
   /** Whether a budget override is active this year. */
   hasBudgetOverride: boolean;
+  /** What this year's expense endings (a loan paid off) left of the budget: 1 with none. */
+  expenseEndingFactor: number;
   /** Year index (0-based from projection start). */
   yearIndex: number;
   /** Years from this year to the Projection's final year (0 in the final year). */
   yearsToProjectionEnd: number;
   /** The plan's age this year (the primary person's). */
   age: number;
-  /** Primary person's age (for RMD factor lookup). Falls back to `age` if not provided. */
-  primaryPersonAge?: number;
   /** The youngest person's age (VPW: a couple uses the younger spouse's). */
   youngestAge?: number;
   /** Social Security paid this year (what it covers of spending). */
@@ -42,14 +42,27 @@ export interface SpendingStrategyInput {
   /** This year's stock share of the portfolio (0–1), from the allocation
    *  glide path; absent when the household has no asset classes. */
   stockShare?: number;
+  /** RMD Spending's owners this year, built on demand (`rmdOwnersOf`). */
+  rmdOwners: () => readonly RmdOwnerShare[];
   /** Cross-year state from the orchestrator. */
   crossYearState: SpendingCrossYearState;
+}
+
+/** One owner's part of the retirement balance, their age this year and their RMD start age. */
+export interface RmdOwnerShare {
+  balance: number;
+  age: number;
+  startAge: number;
 }
 
 export interface SpendingCrossYearState {
   /** Initial withdrawal rate (set on first decumulation year). */
   initialWithdrawalRate: number | null;
-  /** Initial withdrawal dollar amount (set on first decumulation year). */
+  /** Guyton-Klinger's anchor as first captured, never rescaled; the run's result reports it
+   *  (strategyAnchorRate) and no strategy reads it. Null until captured. */
+  capturedAnchorRate: number | null;
+  /** Initial withdrawal dollar amount (set on first decumulation year); Spending Decline's
+   *  base, which a typed year or an expense ending re-sets. */
   initialWithdrawalAmount: number | null;
   /** Prior year's portfolio return rate. Null for first year. */
   priorYearReturn: number | null;
@@ -62,6 +75,9 @@ export interface SpendingCrossYearState {
   /** Social Security in today's dollars that Guyton-Klinger's anchor reflects (rescaled when a
    *  benefit starts or stops). Null before the first decumulation year. */
   priorYearSsIncome: number | null;
+  /** RMD Spending's budget path (the Retirement budget grown by CPI), written every year, so
+   *  a year the formula sized never becomes the budget. Null before the first decumulation year. */
+  rmdBudget: number | null;
 }
 
 export interface SpendingStrategyResult {
@@ -88,6 +104,8 @@ export type ForgoInflationParams = Record<string, never>;
 /** RMD-Based Spending params. */
 export interface RmdSpendingParams {
   rmdMultiplier: number;
+  /** Social Security comes out of the amount (absent: it comes on top). */
+  ssInAmount?: boolean | null;
 }
 
 /** Guyton-Klinger guardrail params. */

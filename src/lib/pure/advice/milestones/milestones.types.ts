@@ -14,14 +14,16 @@ import {
   DEFAULT_CHECKPOINT_SOURCE,
   DEFAULT_SAVINGS_TARGET_SOURCE,
   MAX_CUSTOM_GOALS,
-  MILESTONE_CHECKLIST_ITEMS,
   SAVINGS_TARGET_SOURCES,
   type CheckpointSource,
   type CustomGoalMetric,
-  type MilestoneChecklistItem,
   type MilestoneDefinition,
   type SavingsTargetSource,
 } from "@/lib/config/milestones";
+import {
+  MILESTONE_CHECKLIST_ITEMS,
+  type MilestoneChecklistItem,
+} from "@/lib/config/milestone-checklist";
 import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { RaiseYear } from "@/lib/pure/household/raise-history";
 import type {
@@ -29,10 +31,6 @@ import type {
   DownYear,
 } from "@/lib/pure/investments/always-buying";
 import type { CompositionBucket, DebtKind } from "@/lib/config/enum-values";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 /** One year of household history, as the milestones read it. */
 export type MilestoneYear = {
@@ -51,15 +49,14 @@ export type MilestoneYear = {
   brokerage: number | null;
   /** Gross pretax income — see wealthFormulaIncome. */
   grossIncome: number;
-  /** A full year's contributions incl. employer money (finalized years
-   *  only — the current year's are still accruing). */
+  /** A finalized year's contributions incl. employer money; null while accruing or with either unknown. */
   contributions: number | null;
   /** The year's recorded investment gain (Performance, all accounts) —
    *  finalized years only, like contributions. */
   gain: number | null;
   /** Wealth-formula score (net worth ÷ expected net worth). */
   wealthScore: number;
-  fiProgress: number;
+  fiProgress: number | null;
   mortgageBalance: number;
   otherLiabilities: number;
 };
@@ -101,8 +98,10 @@ export type MilestoneLimit = {
    *  funded directly: this year's room stays open until the filing
    *  deadline), or unknown (null — nothing contributed yet). */
   payroll?: boolean | null;
-  /** The owner's paychecks left this year (payroll rows). */
+  /** The owner's paychecks left this year, and each one's room: its gross pay less
+   *  today's payroll contributions (payroll rows; null when unknown). */
   checksLeft?: number | null;
+  checkRoom?: number | null;
 };
 
 /** An account getting less than its full employer match. */
@@ -113,8 +112,7 @@ export type MatchShortfall = {
   missed: number;
   /** Percent of pay elected now (whole number); null for a fixed amount. */
   currentPct: number | null;
-  /** Percent of pay that gets the full match; null when it doesn't
-   *  depend on the rate. */
+  /** Percent of pay that gets the full match; null when it doesn't depend on the rate. */
   fullPct: number | null;
 };
 
@@ -196,6 +194,11 @@ export function parseMilestoneSettings(raw: {
   };
 }
 
+/** Room left under 415(c) (capped at pay); room and limit null when pay or a limit row isn't known. */
+export type MegaBackdoorRow =
+  | { owner: string; room: number; limit: number }
+  | { owner: string; room: null; limit: null };
+
 /** A debt from the Liabilities list, as milestones judge it. */
 export type MilestoneDebt = {
   name: string;
@@ -211,8 +214,7 @@ export type MilestoneDebt = {
    *  already passed (`stale`). */
   payoffYear: number | null;
   never: boolean;
-  /** Still open but its estimated payoff has passed — the balance is out
-   *  of date. */
+  /** Still open but its estimated payoff has passed — the balance is out of date. */
   stale: boolean;
   paidOffYear: number | null;
 };
@@ -225,8 +227,8 @@ export type MilestoneInput = {
     years: MilestoneProjectionYear[];
     inflationRate: number;
   } | null;
-  /** FI number in today's dollars (yearly expenses ÷ withdrawal rate). */
-  fiTarget: number;
+  /** FI number in today's dollars (computeFiTarget's); null with no target. */
+  fiTarget: number | null;
   /** Money Guy savings rates (match counted below the high-income
    *  threshold) and this year's totals. */
   savings: {
@@ -255,9 +257,8 @@ export type MilestoneInput = {
    *  IRS limit (shown next to step 6, never part of its limit test). */
   retirementUnlimited: number | null;
   efundMonths: number | null;
-  /** Essential expenses a month (the emergency-fund goal's basis); null
-   *  when unknown. */
-  efundEssentialMonthly?: number | null;
+  /** Essential expenses a month (the emergency-fund goal's basis); null when unknown. */
+  efundEssentialMonthly: number | null;
   mortgage: {
     active: boolean;
     monthlyHousingCost: number;
@@ -340,9 +341,8 @@ export type MilestoneInput = {
   checkpointSource: CheckpointSource;
   /** Which savings-rate rule the household follows. */
   savingsTargetSource: SavingsTargetSource;
-  /** After-tax ("mega backdoor") room per person: the IRS total-additions
-   *  limit less employee deferrals (catch-up excluded) and employer money. */
-  megaBackdoor: { owner: string; room: number; limit: number }[] | null;
+  /** After-tax ("mega backdoor") room per person with a total-additions plan. */
+  megaBackdoor: MegaBackdoorRow[] | null;
   /** Active brokerage goals (money held in the brokerage account). */
   brokerageGoals: { name: string; targetYear: number }[] | null;
 };
@@ -354,7 +354,9 @@ export type MilestoneImpact = {
   amount: number;
 };
 
-export type MilestoneStatus = "reached" | "onTrack" | "behind" | "unknown";
+/** "covered": Social Security covers the Retirement budget, so FI has no target. */
+export type MilestoneStatus =
+  "reached" | "onTrack" | "behind" | "unknown" | "covered";
 
 export type MilestoneValue = {
   kind: "currency" | "percent" | "multiple" | "months" | "count";

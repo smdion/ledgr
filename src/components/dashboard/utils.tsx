@@ -7,6 +7,11 @@ import {
   QueryBoundary,
   type QueryBoundaryProps,
 } from "@/components/ui/query-boundary";
+import {
+  HELD_HEIGHT_PX,
+  heldMarker,
+  type HeldPart,
+} from "@/components/ui/held-heights";
 
 export { queryPending } from "@/components/ui/query-boundary";
 
@@ -19,9 +24,19 @@ function CardPulse() {
   );
 }
 
+declare module "react" {
+  interface CSSProperties {
+    "--card-h"?: string;
+  }
+}
+
+/** A loading or failed card keeps the height its CardBoundary reserves
+ *  (`--card-h`; none when unset), so the cards below it don't move. */
+const HOLD = "min-h-(--card-h)";
+
 export function LoadingCard({ title }: { title: string }) {
   return (
-    <Card title={title}>
+    <Card title={title} className={HOLD}>
       <CardPulse />
     </Card>
   );
@@ -41,7 +56,11 @@ export function CardQueryBoundary({
       query={query}
       what={title}
       fallback={<CardPulse />}
-      frame={(body) => <Card title={title}>{body}</Card>}
+      frame={(body) => (
+        <Card title={title} className={HOLD}>
+          {body}
+        </Card>
+      )}
     />
   );
 }
@@ -54,12 +73,15 @@ function ErrorCard({ title, message }: { title: string; message: string }) {
   );
 }
 
-/** Wrap a card/section in an error boundary with a fallback error card. */
+/** Wrap a card/section in an error boundary with a fallback error card.
+ *  `held`: the part whose loaded height the card holds while it loads or fails. */
 export function CardBoundary({
   title,
+  held,
   children,
 }: {
   title: string;
+  held?: HeldPart;
   children: ReactNode;
 }) {
   return (
@@ -68,7 +90,17 @@ export function CardBoundary({
         <ErrorCard title={title} message="This card encountered an error" />
       }
     >
-      {children}
+      {held ? (
+        <div
+          className="contents"
+          style={{ "--card-h": `${HELD_HEIGHT_PX[held]}px` }}
+          {...heldMarker(held)}
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </ErrorBoundary>
   );
 }

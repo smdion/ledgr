@@ -24,11 +24,17 @@ import { simplefinRouter } from "./simplefin";
 import { tiingoRouter } from "./tiingo";
 import { investmentsRouter } from "./investments";
 import { secRouter } from "./sec";
+import { chatRouter } from "./chat";
 import { demoRouter } from "./demo";
 import { dataBrowserRouter } from "./data-browser";
 import { taxBucketsRouter } from "./tax-buckets";
 import { jobsProcedures } from "./jobs";
 import { peopleProcedures } from "./people";
+import {
+  growthModelRouter,
+  growthRatesRouter,
+  systemGlidePathsRouter,
+} from "./growth-model";
 
 export const appRouter = createTRPCRouter({
   settings: settingsRouter,
@@ -57,9 +63,13 @@ export const appRouter = createTRPCRouter({
   tiingo: tiingoRouter,
   investments: investmentsRouter,
   sec: secRouter,
+  chat: chatRouter,
   demo: demoRouter,
   dataBrowser: dataBrowserRouter,
   taxBuckets: taxBucketsRouter,
+  growthModel: growthModelRouter,
+  systemGlidePaths: systemGlidePathsRouter,
+  growthRates: growthRatesRouter,
 });
 
 export type AppRouter = typeof appRouter;

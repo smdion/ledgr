@@ -1,5 +1,5 @@
-/** The contribution summary (contribution.computeSummary). Its input: the
- *  profile pair and the What-If tab's contribution and salary edits. */
+/** The contribution summary's build; callers read it through shared-summary.ts. Its
+ *  input: the profile pair and the What-If tab's contribution and salary edits. */
 import { z } from "zod/v4";
 import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
 import {
@@ -18,15 +18,11 @@ import {
 import {
   contribRemainingFraction,
   monthsDoneYtd,
-  monthsElapsedYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
-import {
-  bonusCheckContribution,
-  isPaidThroughPayroll,
-} from "@/lib/pure/paycheck/bonus";
-import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
+import { jobChecksLeft, rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { accountDisplayName, shortAccountLabels } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
 import { loadAndApplyProfileNoted } from "@/server/services/contributions/active-field-notes";
@@ -35,7 +31,8 @@ import { buildSandboxContribRow } from "@/server/services/contributions/profile"
 import { toNumber } from "@/lib/utils/numbers";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { getAllPeople } from "@/server/data/people";
-import { roundToCents, safeDivide } from "@/lib/utils/math";
+import { listTrackedAccounts } from "@/server/data/account-names";
+import { roundToCents } from "@/lib/utils/math";
 import type {
   AccountTypeSnapshot,
   PersonSnapshot,
@@ -51,26 +48,41 @@ import {
   contributionTotals,
 } from "@/lib/pure/contributions/account-type-snapshots";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
-import { isPriorYearContributionWindow } from "@/lib/utils/date";
-import { limitAge } from "@/lib/pure/household/age";
+import {
+  isPriorYearContributionWindow,
+  payCalendarDay,
+} from "@/lib/utils/date";
+import { ageInYearOf } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
-import { findActiveJob } from "@/lib/pure/household/profiles";
+import { endedPayByCard, payByView } from "@/lib/pure/contributions/view-pay";
+import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { returnSpouses } from "@/lib/config/filing-status";
 import { loadYearIrsLimits } from "@/server/services/contributions/year-irs-limits";
-import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
-import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import {
+  incompleteRowNotes,
+  loadPageContributionAccounts,
+} from "@/server/services/contributions/unknown-type-notes";
+import {
+  capForRequestWithYearMoney,
+  partYearJob,
+} from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   contributionGroup,
   newCategoryMap,
+  newGroupEntry,
 } from "@/lib/pure/contributions/contribution-group";
 import {
-  getDisplayConfig,
   isTaxFree,
   isAfterTaxTreatment,
   isHsaTreatment,
 } from "@/lib/config/account-types";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
+import {
+  addMoney,
+  hasMoney,
+} from "@/lib/pure/contributions/account-money-shares";
 
 export const zContributionSummaryInput = z
   .object({
@@ -112,14 +124,7 @@ export async function computeContributionSummary(
     inPriorYearWindow
       ? loadYearIrsLimits(ctx.db, priorYear)
       : Promise.resolve({}),
-    ctx.db
-      .select({
-        id: schema.performanceAccounts.id,
-        parentCategory: schema.performanceAccounts.parentCategory,
-        accountLabel: schema.performanceAccounts.accountLabel,
-        displayName: schema.performanceAccounts.displayName,
-      })
-      .from(schema.performanceAccounts),
+    listTrackedAccounts(ctx.scope),
     ctx.db
       .select({
         performanceAccountId: schema.accountPerformance.performanceAccountId,
@@ -132,22 +137,18 @@ export async function computeContributionSummary(
   ]);
   const allContributions = contributionAccounts.known;
 
-  const perfLastUpdated = perfStamp ? new Date(perfStamp) : null;
+  const dataDay = perfStamp ? payCalendarDay(new Date(perfStamp)) : null;
 
-  // Build YTD actuals lookup: performanceAccountId → { contributions, employerMatch }
   const perfActualMap = new Map<
     number,
     { contributions: number; employerMatch: number }
   >();
-  // With the portfolio permission, actuals are live (Performance + what
-  // SimpleFIN has seen since + what's on its way, through today) — see
-  // investments/live-contributions. Those accounts need no stale-gap fill.
+  // Portfolio permission: actuals are live through today (investments/live-contributions), no gap fill.
   const live = ctx.scope.can("portfolio")
-    ? await loadLiveContributions(ctx.db, ctx.scope.asOf)
+    ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
     : null;
   const liveThroughToday = new Set<number>();
-  // The day each live account's latest contribution actually arrived —
-  // a month already paid into counts as done (monthsDoneYtd).
+  // The day each live account's latest contribution arrived: a month paid into is done (monthsDoneYtd).
   const contributedThrough = new Map(
     (live ?? [])
       .filter((c) => c.latestContributionDay !== null)
@@ -172,24 +173,18 @@ export async function computeContributionSummary(
 
   for (const c of live ?? []) {
     const ytd = liveYearToDate(c);
-    if (ytd.contributions === 0 && ytd.employerMatch === 0) continue;
+    if (!hasMoney(ytd)) continue;
     perfActualMap.set(c.performanceAccountId, ytd);
     liveThroughToday.add(c.performanceAccountId);
   }
 
-  // Build label map for performance accounts — strip institution suffix for category grouping
-  // e.g. "Long Term Brokerage (Vanguard)" → "Long Term Brokerage"
-  const perfLabelMap = new Map(
-    perfAccounts.map((p) => {
-      const full = accountDisplayName(p);
-      const stripped = stripInstitutionSuffix(full);
-      return [p.id, stripped || full];
-    }),
+  // Card names: the institution shows only where two names would collide.
+  const perfLabelMap = shortAccountLabels(
+    new Map(perfAccounts.map((p) => [p.id, accountDisplayName(p)])),
   );
 
-  // Salaries come from the What-If sandbox first; the Salary Profile (no
-  // salaryProfileId = the active one) fills the gaps. The Contribution Profile
-  // sets account/job fields only.
+  // Salaries come from the What-If sandbox first; the Salary Profile (no salaryProfileId = the
+  // active one) fills the gaps. The Contribution Profile sets account/job fields only.
   const effectiveSalaryMap = applySandboxSalaryEntries(
     input?.sandboxSalaryEntries,
     new Map(),
@@ -208,8 +203,7 @@ export async function computeContributionSummary(
     salaryProfileActiveMap,
   );
   const pageNotes = [...profileResult.notes, ...salaryNotes];
-  // Sandbox edits are the highest-precedence tier, applied AFTER the
-  // picked profile's own overrides via the SAME merge function.
+  // What-If edits apply last, through the profile's own merge function.
   const sandboxed = applyContribActiveFields(
     profileResult.contribs,
     input?.sandboxContribActiveFields ?? {},
@@ -222,7 +216,10 @@ export async function computeContributionSummary(
   }
   const effectiveJobs = profileResult.jobs;
 
-  const asOfDate = ctx.scope.asOf;
+  const asOfDate = payCalendarDay(ctx.scope.asOf);
+  pageNotes.push(
+    ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
+  );
   // The IRS-limit cap pass: every figure below reads the capped value.
   const capHousehold = await loadCapHousehold(
     ctx.db,
@@ -230,68 +227,55 @@ export async function computeContributionSummary(
     limitsRecord,
     asOfDate,
   );
-  const effectiveContributions = capForRequest(
+  const pass = capForRequestWithYearMoney(
     sandboxed,
     capHousehold,
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
   );
+  // This tax year's money and pay, as the cap pass counts them.
+  const { rows: effectiveContributions, jobPay } = pass;
+  const yearMoney = pass.yearMoney();
 
-  const { contributionActualMap } = splitYtdActuals(
+  const { contributionActualMap, jobsOnCards } = splitYtdActuals(
     effectiveContributions,
     effectiveJobs,
-    salaryProfileActiveMap,
-    effectiveSalaryMap,
+    jobPay,
     asOfDate,
     perfActualMap,
   );
 
+  const endedPay = endedPayByCard(jobPay, jobsOnCards);
+  const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
-      // No active job, or no entry for it in the active Salary Profile
-      // — same safe "nothing resolves" state either way.
+      // No active job, or none for it in the active Salary Profile: nothing resolves either way.
       if (!activeJob || activeJob.payPeriod == null) {
+        const noMoney = {
+          retirementWithoutMatch: 0,
+          retirementWithMatch: 0,
+          portfolioWithoutMatch: 0,
+          portfolioWithMatch: 0,
+        };
         return {
           person,
           salary: 0,
           totalCompensation: 0,
           bonusGross: 0,
           periodsPerYear: DEFAULT_PAY_PERIODS_PER_YEAR,
+          checksThisYear: 0,
           checksLeft: 0,
           accountTypes: [],
           perContribData: [],
           totals: {
-            views: {
-              projected: {
-                retirementWithoutMatch: 0,
-                retirementWithMatch: 0,
-                portfolioWithoutMatch: 0,
-                portfolioWithMatch: 0,
-                totalWithoutMatch: 0,
-                totalWithMatch: 0,
-                compensation: 0,
-              },
-              blended: {
-                retirementWithoutMatch: 0,
-                retirementWithMatch: 0,
-                portfolioWithoutMatch: 0,
-                portfolioWithMatch: 0,
-                totalWithoutMatch: 0,
-                totalWithMatch: 0,
-                compensation: 0,
-              },
-              ytd: {
-                retirementWithoutMatch: 0,
-                retirementWithMatch: 0,
-                portfolioWithoutMatch: 0,
-                portfolioWithMatch: 0,
-                totalWithoutMatch: 0,
-                totalWithMatch: 0,
-                compensation: 0,
-              },
-            },
+            views: computeViewAwareTotals({
+              projected: noMoney,
+              blended: noMoney,
+              ytdActuals: null,
+              pay: { projected: 0, blended: 0, ytd: 0 },
+            }),
             ytdActualRetirement: 0,
             ytdActualPortfolio: 0,
             ytdActualRetirementMatch: 0,
@@ -310,7 +294,9 @@ export async function computeContributionSummary(
       );
       const periodsPerYear = getPeriodsPerYear(activeJob.payPeriod);
       const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);
-      const age = limitAge(person.dateOfBirth, currentYear);
+      const yearPay = jobPay.find((js) => js.job.id === activeJob.id)!;
+      const yearCompensation = roundToCents(yearPay.totalComp);
+      const age = ageInYearOf(person.dateOfBirth, currentYear);
 
       const {
         bonusDate,
@@ -333,7 +319,12 @@ export async function computeContributionSummary(
         priorYearLimitsRecord,
       });
 
-      // Build per-raw-contrib computed data for consumers (Paycheck page)
+      const household = {
+        ...capHousehold,
+        rows: effectiveContributions,
+        personId: person.id,
+        priorYear: { year: priorYear, limits: priorYearLimitsRecord, people },
+      };
       const { perContribData } = perContributionRows(
         rawContribs,
         accounts,
@@ -341,18 +332,11 @@ export async function computeContributionSummary(
         inPriorYearWindow,
         priorYear,
         resolveContributionPriorYearLimit,
-        contributionActualMap,
+        household,
       );
 
-      // Build per-account-type snapshots
-      // Group accounts by display category derived from DB columns
       const { categoryMap } = newCategoryMap();
 
-      // The year still to come, by each method's cadence.
-      const elapsed = {
-        checksLeft: checks.left,
-        monthsElapsed: monthsElapsedYtd(asOfDate),
-      };
       for (let i = 0; i < accounts.length; i++) {
         const account = accounts[i]!;
         const rawContribution = rawContribs[i]!;
@@ -360,53 +344,17 @@ export async function computeContributionSummary(
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
 
-        // Resolve display config — checks subTypeDisplay overrides (e.g. ESPP),
-        // then falls back to the base accountType config
-        const display = getDisplayConfig(
-          rawContribution.accountType,
-          rawContribution.subType,
-        );
-
-        const { groupKey, label, parentCategory, categoryKey } =
-          contributionGroup(rawContribution, linkedPerfLabel);
-
-        const entry = categoryMap.get(groupKey) ?? {
-          label,
-          employee: 0,
-          match: 0,
-          matchAvailable: 0,
-          trad: 0,
-          taxFree: 0,
-          afterTax: 0,
-          hsa: 0,
-          nonPayroll: 0,
-          payrollDeducted: 0,
-          isJoint: false,
-          parentCategory,
-          hasDiscountBar: display.hasDiscountBar,
-          employerMatchLabel: display.employerMatchLabel,
-          categoryKey,
-          targetAnnual: rawContribution.targetAnnual
-            ? Number(rawContribution.targetAnnual)
-            : null,
-          allocationPriority: rawContribution.allocationPriority,
-          priorYearAmount: 0,
-          priorYearContributions: [],
-          ytdContributions: 0,
-          ytdEmployerMatch: 0,
-          blendedEmployee: 0,
-          blendedMatch: 0,
-          ytdDataStale: false,
-          performanceAccountIds: new Set<number>(),
-          electedPercent: 0,
-          bonus: 0,
-          fullMatchShareOfPay: null,
-        };
-        // What the bonus check takes, and the match on it. The Year-End
-        // estimate adds them only when the year's actuals don't already
-        // hold that check (paid after the date they run through).
-        const bonusEmp = bonusCheckContribution(account, pay.bonusGross);
-        const bonusMatch = account.employerMatchOnBonus;
+        const group = contributionGroup(rawContribution, linkedPerfLabel);
+        const { groupKey } = group;
+        const entry =
+          categoryMap.get(groupKey) ?? newGroupEntry(group, rawContribution);
+        // This tax year's money (none from a bonus check the job doesn't pay). Year-End adds the
+        // bonus check's only when the year's actuals don't hold it (paid after their date).
+        const money = yearMoney.get(rawContribution.id)!;
+        const bonusEmp = roundToCents(money.bonus);
+        const bonusMatch = roundToCents(money.matchOnBonus);
+        const yearEmp = roundToCents(money.employee - money.bonus);
+        const yearMatch = roundToCents(money.match);
         entry.bonus += bonusEmp;
         entry.fullMatchShareOfPay =
           account.fullMatchShareOfPay ?? entry.fullMatchShareOfPay;
@@ -422,16 +370,16 @@ export async function computeContributionSummary(
         const contributionActual = contributionActualMap.get(
           rawContribution.id,
         );
-        if (contributionActual) {
-          entry.ytdContributions += contributionActual.contributions;
-          entry.ytdEmployerMatch += contributionActual.employerMatch;
-        }
-        // Blended = actual YTD + stale-gap fill (periods since the last performance
-        // update, at the current projected rate) + projected remaining.
+        entry.ytd = addMoney(entry.ytd, contributionActual);
+        // Blended = actual YTD + stale-gap fill + the rest on the row's job, as the engine picks it.
         const remaining = contribRemainingFraction(
           rawContribution.contributionMethod,
           {
-            ...elapsed,
+            ...rowYearLeft(
+              partYearJob(rawContribution, activeJobs, currentYear),
+              asOfDate,
+              periodsPerYear,
+            ),
             monthsElapsed: monthsDoneYtd(
               asOfDate,
               rawContribution.performanceAccountId != null
@@ -440,28 +388,24 @@ export async function computeContributionSummary(
             ),
           },
         );
-        const ytdEmp = contributionActual?.contributions ?? 0;
-        const ytdMatch = contributionActual?.employerMatch ?? 0;
-        if (ytdEmp > 0 || ytdMatch > 0) {
-          // Stale gap from the performance freshness date: payroll-cadence methods
-          // only; monthly/annual contributions follow their own schedule.
+        if (contributionActual) {
+          // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
           let stalePeriods = 0;
           const isPayrollCadence =
             rawContribution.contributionMethod === "percent_of_salary" ||
             rawContribution.contributionMethod === "fixed_per_period";
           if (
             isPayrollCadence &&
-            perfLastUpdated &&
+            dataDay &&
             activeJob.anchorPayDate &&
             !(
               rawContribution.performanceAccountId != null &&
               liveThroughToday.has(rawContribution.performanceAccountId)
             )
           ) {
-            // Checks this job paid since the data's date — a payday
-            // before a start this year isn't a missed contribution.
+            // Checks paid since the data's day: none before a start this year.
             const { payPeriod } = activeJob;
-            const paid = (at: Date) =>
+            const paid = (at: typeof asOfDate) =>
               checksPaidYtd(
                 at,
                 payPeriod,
@@ -469,34 +413,35 @@ export async function computeContributionSummary(
                 periodsPerYear,
                 activeJob.startDate,
               );
-            stalePeriods = Math.max(0, paid(asOfDate) - paid(perfLastUpdated));
+            stalePeriods = Math.max(0, paid(asOfDate) - paid(dataDay));
           }
           if (stalePeriods > 0) entry.ytdDataStale = true;
-          const regularMatch = account.employerMatch - bonusMatch;
+          const regularMatch =
+            account.employerMatch - account.employerMatchOnBonus;
           const perPeriodEmp = account.annualContribution / periodsPerYear;
           const perPeriodMatch = regularMatch / periodsPerYear;
           const actualsThrough =
             rawContribution.performanceAccountId != null &&
             liveThroughToday.has(rawContribution.performanceAccountId)
               ? asOfDate
-              : perfLastUpdated;
+              : dataDay;
           const bonusInActuals =
             bonusDate !== null &&
             actualsThrough != null &&
             bonusDate <= actualsThrough;
           entry.blendedEmployee +=
-            ytdEmp +
+            contributionActual.contributions +
             perPeriodEmp * stalePeriods +
             account.annualContribution * remaining +
             (bonusInActuals ? 0 : bonusEmp);
           entry.blendedMatch +=
-            ytdMatch +
+            contributionActual.employerMatch +
             perPeriodMatch * stalePeriods +
             regularMatch * remaining +
             (bonusInActuals ? 0 : bonusMatch);
         } else {
-          entry.blendedEmployee += account.annualContribution + bonusEmp;
-          entry.blendedMatch += account.employerMatch;
+          entry.blendedEmployee += yearEmp + bonusEmp;
+          entry.blendedMatch += yearMatch;
         }
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
@@ -507,48 +452,46 @@ export async function computeContributionSummary(
           id: rawContribution.id,
           amount: pyAmount,
         });
-        entry.employee += account.annualContribution;
-        entry.match += account.employerMatch;
-        entry.matchAvailable +=
-          account.employerMatchAvailable ?? account.employerMatch;
+        entry.employee += yearEmp;
+        entry.match += yearMatch;
+        entry.matchAvailable += roundToCents(money.matchAvailable);
         // Four-way tax-treatment split: after_tax and hsa are never folded into
         // "trad". Bonus-check money lands in the same bucket as the account's.
-        const withBonus = account.annualContribution + bonusEmp;
+        const withBonus = yearEmp + bonusEmp;
         if (isTaxFree(account.taxTreatment)) entry.taxFree += withBonus;
         else if (isAfterTaxTreatment(account.taxTreatment))
           entry.afterTax += withBonus;
         else if (isHsaTreatment(account.taxTreatment)) entry.hsa += withBonus;
         else entry.trad += withBonus;
-        // Same isPayrollDeducted resolution the paycheck summary's
-        // calculator input uses (buildContribAccounts) — independent of the
-        // tax treatment split above.
+        // The paycheck input's isPayrollDeducted resolution (buildContribAccounts),
+        // independent of the tax treatment split above.
         if (isPaidThroughPayroll(rawContribution)) {
           entry.payrollDeducted += withBonus;
         } else {
-          entry.nonPayroll += account.annualContribution;
+          entry.nonPayroll += yearEmp;
         }
         if (rawContribution.ownership === "joint") entry.isJoint = true;
         categoryMap.set(groupKey, entry);
       }
 
-      // Limits per raw DB category key (not the display label). HSA coverage is
-      // family if any row of the type is family, as the label and cap use.
+      // Limits per raw DB category key (not the display label), at the cap's HSA coverage.
       const { accountTypes } = accountTypeSnapshots(
         rawContribs,
         resolveContributionLimit,
         categoryMap,
-        salary,
+        yearPay.salary * (yearPay.share ?? 1), // the salary on this year's checks
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
+        household,
       );
 
-      // Compute totals — use DB parentCategory (not config lookup) so sub-types
-      // like ESPP (categoryKey "espp") are correctly grouped by their stored category
+      // Totals group by the stored parentCategory, not config, so a sub-type (ESPP) keeps its own.
       const {
         retirementWithoutMatch,
         retirementWithMatch,
         portfolioWithoutMatch,
         portfolioWithMatch,
+        hasActuals,
         ytdActualRetirement,
         ytdActualPortfolio,
         ytdActualRetirementMatch,
@@ -557,31 +500,7 @@ export async function computeContributionSummary(
         blendedRetWithMatch,
         blendedPortWithoutMatch,
         blendedPortWithMatch,
-      } = contributionTotals(
-        accountTypes,
-        perContribData,
-        rawContribs,
-        categoryMap,
-      );
-
-      // Year-to-date share of a FULL year (checks paid ÷ checks a year): this
-      // page's yearly figures are full-year rates. Not the snapshot's ytdRatio,
-      // which divides by the checks this job pays this year.
-      const ytdRatioForTotals = safeDivide(
-        checksPaidYtd(
-          asOfDate,
-          activeJob.payPeriod,
-          activeJob.anchorPayDate,
-          periodsPerYear,
-          activeJob.startDate,
-        ),
-        periodsPerYear,
-        0,
-      );
-
-      // Salary is a flat number under the active Salary Profile, so blended and
-      // projected total compensation are the same figure.
-      const blendedTotalCompensation = totalCompensation;
+      } = contributionTotals(accountTypes, categoryMap);
 
       const totalsViews = computeViewAwareTotals({
         projected: {
@@ -596,23 +515,32 @@ export async function computeContributionSummary(
           portfolioWithoutMatch: blendedPortWithoutMatch,
           portfolioWithMatch: blendedPortWithMatch,
         },
-        ytdActuals: {
-          retirement: ytdActualRetirement,
-          portfolio: ytdActualPortfolio,
-          retirementMatch: ytdActualRetirementMatch,
-          portfolioMatch: ytdActualPortfolioMatch,
-        },
-        ytdRatio: ytdRatioForTotals,
-        totalCompensation,
-        blendedTotalCompensation,
+        ytdActuals: hasActuals
+          ? {
+              retirement: ytdActualRetirement,
+              portfolio: ytdActualPortfolio,
+              retirementMatch: ytdActualRetirementMatch,
+              portfolioMatch: ytdActualPortfolioMatch,
+            }
+          : null,
+        pay: payByView(
+          {
+            yearPay: yearCompensation,
+            checksPaid: checks.paid,
+            checks: checks.total,
+          },
+          endedPay.ofPerson(person.id),
+          hasActuals,
+        ),
       });
 
       return {
         person,
         salary,
-        totalCompensation,
+        totalCompensation: yearCompensation,
         bonusGross: roundToCents(totalCompensation - dbSalary),
         periodsPerYear,
+        checksThisYear: checks.total,
         checksLeft: checks.total - checks.paid,
         accountTypes,
         perContribData,
@@ -630,23 +558,23 @@ export async function computeContributionSummary(
 
   // Joint accounts — computed at household level, not attributed to any person
   const jointAccountTypes: AccountTypeSnapshot[] = [];
-  // A joint account's IRS limit (a family HSA) through the same resolver
-  // as each person's, at the oldest member's Dec 31 age for any catch-up.
+  // A joint row's IRS limit reads the oldest member's Dec 31 age for any catch-up.
   const householdAge = Math.max(
     0,
-    ...people.map((p) => limitAge(p.dateOfBirth, currentYear)),
+    ...people.map((p) => ageInYearOf(p.dateOfBirth, currentYear)),
   );
   jointAccountRows(
     effectiveContributions,
     effectiveJobs,
     perfLabelMap,
     asOfDate,
-    liveThroughToday,
-    perfActualMap,
+    live ? liveThroughToday : new Set(perfActualMap.keys()),
+    contributionActualMap,
     contributedThrough,
     householdAge,
     limitsRecord,
     jointAccountTypes,
+    capHousehold,
   );
 
   const jointTotals = {
@@ -661,10 +589,13 @@ export async function computeContributionSummary(
   return {
     people: results,
     limits: limitsRecord,
-    /** The cap pass's filing status — whether an HSA limit is shared. */
+    /** The cap pass's filing status and return spouses: whether an HSA limit is shared. */
     filingStatus: capHousehold.filingStatus,
+    spouses: returnSpouses(capHousehold.filingStatus, capHousehold.people),
     jointAccountTypes,
     jointTotals,
+    // The household rate counts it; no person's does, as none counts the joint cards' money.
+    ...(endedPay.ofJointCards > 0 && { jointEndedPay: endedPay.ofJointCards }),
     unknownTypeNotes: [...contributionAccounts.notes, ...pageNotes],
     priorYearWindow: inPriorYearWindow
       ? { priorYear, deadline: `April 15, ${currentYear}` }

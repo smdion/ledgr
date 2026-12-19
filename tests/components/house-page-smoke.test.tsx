@@ -13,6 +13,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 import { formatCurrency } from "@/lib/utils/format";
+import { eq } from "drizzle-orm";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -50,7 +51,7 @@ describe("House page", () => {
     ]);
   });
 
-  it("saves an edited property tax row under its own loan, and names the loan", async () => {
+  it("saves an edited property tax row under its own loan, and shows the year alone", async () => {
     const { caller } = page.household();
     const paidOff = await caller.mortgage.mortgageLoans.create({
       name: "Paid-Off Loan",
@@ -85,7 +86,8 @@ describe("House page", () => {
         note: null,
       },
     ]);
-    expect(screen.getByText("2018 · Paid-Off Loan")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "2018" })).toBeTruthy();
+    expect(screen.queryByText(/Paid-Off Loan/)).toBeNull();
   });
 
   it("shows Net Worth's mortgage balance and equity when two loans are owed", async () => {
@@ -110,5 +112,30 @@ describe("House page", () => {
       formatCurrency(current.mortgageBalance),
     );
     expect(card("Equity")).toContain(formatCurrency(current.houseEquity));
+  });
+
+  it("leaves the active loan's calculated balance to the Mortgage Summary, off the total's card", async () => {
+    const { caller, db } = page.household();
+    const schema = await import("@/lib/db/schema-sqlite");
+    const { activeLoanId } = await caller.mortgage.computeActiveSummary();
+    const loan = db
+      .select()
+      .from(schema.mortgageLoans)
+      .all()
+      .find((l) => l.id === activeLoanId)!;
+    db.update(schema.mortgageLoans)
+      .set({ apiBalance: "123456.78", apiBalanceDate: "2026-01-01" })
+      .where(eq(schema.mortgageLoans.id, loan.id))
+      .run();
+    const { activeLoanResult } = await caller.mortgage.computeActiveSummary();
+    page.fresh();
+    await page.mount();
+    const card = (title: string | RegExp) =>
+      screen.getByRole("heading", { name: title }).closest(".rounded-lg")!
+        .textContent;
+    expect(card("Mortgage Balance")).not.toContain("Calculated");
+    expect(card(/^Mortgage Summary/)).toContain(
+      `Calculated: ${formatCurrency(activeLoanResult!.calculatedBalance!)}`,
+    );
   });
 });

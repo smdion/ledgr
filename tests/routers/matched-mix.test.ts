@@ -8,8 +8,8 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
 vi.mock("@/server/services/investments/market-prices", () => ({
-  getLatestMarketClose: vi.fn(async () => null),
-  getBenchmarkMonthlyPrices: vi.fn(async (_db: unknown, ticker: string) => {
+  readLatestMarketCloses: vi.fn(async () => new Map()),
+  readBenchmarkMonthlyPrices: vi.fn((ticker: string) => {
     // Stocks +1%/month, bonds flat.
     if (ticker !== "VTI" && ticker !== "BND") return null;
     const growth = ticker === "VTI" ? 0.01 : 0;

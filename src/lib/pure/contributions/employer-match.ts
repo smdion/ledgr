@@ -4,6 +4,7 @@
  * and which match groups count the bonus check (matchPayGroupsWithBonus).
  */
 import type {
+  AccountOwnership,
   ContributionMethod,
   EmployerMatchType,
   MatchTaxTreatment,
@@ -15,6 +16,8 @@ import {
 import { rowTakesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
 import { applyCeiling, storedCeiling } from "@/lib/utils/ceiling";
 import { percentFromRate } from "@/lib/utils/match-rate";
+import { sumBy } from "@/lib/utils/math";
+import type { CapPassed } from "./contribution-caps";
 import {
   fractionFromPercent,
   parseEmployerMatch,
@@ -146,7 +149,40 @@ export type GroupableMatchRow = {
    *  computeEmployerMatch already reads it. */
   employerMaxMatchPct: number;
   employerMatchTaxTreatment: MatchTaxTreatment;
+  /** The most the row's match group can defer under its IRS limit, as a share of `salary`
+   *  (matchDeferralRoom): it bounds the match available. null: no bound (a caller that reads
+   *  only matchAnnual, a type with no limit, or a year with no limit data). */
+  deferralRoomShare: number | null;
 };
+
+/** Each row's match-group room (GroupableMatchRow.deferralRoomShare): the person's most in the limit
+ *  group (cap.maxEmployee) less their rows there outside this match group, over this year's pay. All
+ *  of a match group's rows count toward its one limit: limited types take no after-tax money. */
+export function matchDeferralRoom(
+  rows: readonly (Parameters<typeof matchGroupKey>[0] &
+    Pick<CapPassed, "cap" | "othersInGroup" | "payThisYear">)[],
+): (row: Parameters<typeof matchGroupKey>[0]) => number | null {
+  const share = new Map<string, number>();
+  for (const r of rows) {
+    const key = matchGroupKey(r);
+    const { cap, othersInGroup: others, payThisYear: pay } = r;
+    // No pay this year (a job not started): this year's room says nothing of its rate.
+    if (
+      share.has(key) ||
+      cap?.maxEmployee == null ||
+      others === undefined ||
+      !pay
+    )
+      continue;
+    // others: the person's money in the limit group less this row's own. A sibling has this
+    // row's account type (matchGroupKey), so the cap pass gave it a cap too.
+    const siblings = rows.filter((m) => m !== r && matchGroupKey(m) === key);
+    const room =
+      cap.maxEmployee - others + sumBy(siblings, (m) => m.cap!.annual);
+    share.set(key, Math.max(0, room) / pay);
+  }
+  return (row) => share.get(matchGroupKey(row)) ?? null;
+}
 
 type GroupedMatchResult = {
   matchAnnual: number;
@@ -191,6 +227,7 @@ export function matchPayGroupsWithBonus(
     accountType: string;
     parentCategory: string | null;
     isPayrollDeducted?: boolean | null;
+    ownership: AccountOwnership;
     fromBonus?: boolean | null;
   }[],
 ): Set<string> {
@@ -301,29 +338,44 @@ export function computeGroupedEmployerMatch(
       winner.employerMatchRate,
     );
 
-    // The full match: the same formula with the group contributing at
-    // least the capped percent of pay. Uncapped or flat matches can't go
-    // higher than what's already captured.
+    // The full match: the same formula with the group contributing at least the capped percent
+    // of pay, as far as its IRS room reaches. Uncapped or flat matches can't go higher than
+    // what's already captured.
     const cap = storedCeiling(winner.employerMaxMatchPct);
     const capAnnual = cap.kind === "at" ? cap.amount * pay : counted;
+    const roomShare = winner.deferralRoomShare;
+    const reachable =
+      roomShare === null
+        ? capAnnual
+        : Math.min(
+            capAnnual,
+            countedDeferral(
+              { ...winner, annual: roomShare * winner.salary },
+              pay,
+            ),
+          );
     const availableMatch = computeEmployerMatch(
       winner.employerMatchType,
       winner.employerMatchValue,
       winner.employerMaxMatchPct,
-      Math.max(counted, capAnnual),
+      Math.max(counted, reachable),
       "combined",
       0,
       pay,
       winner.employerMatchRate,
     );
     // The full match's share of salary: a percent elector's is the cap; dollars
-    // reach it at the cap's share of the pay the plan counts.
-    const fullMatchShare =
+    // reach it at the cap's share of the pay the plan counts. No more than the IRS room allows.
+    const capShare =
       cap.kind !== "at"
         ? null
         : isPercentOfPay(winner) || pay === winner.salary
           ? cap.amount
           : (cap.amount * pay) / winner.salary;
+    const fullMatchShare =
+      capShare === null || roomShare === null
+        ? capShare
+        : Math.min(capShare, roomShare);
 
     for (const m of members) {
       const share =

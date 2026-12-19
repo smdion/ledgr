@@ -1,14 +1,26 @@
 /**
  * Net worth with the home at market value (NW+) or cost + improvements (NW-), plus
  * Wealth Score (NW ÷ lifetime earnings), AAW (Money Guy's expected NW; ≥2 PAW,
- * ≤0.5 UAW) and FI Progress (NW ÷ expenses/withdrawal rate).
+ * ≤0.5 UAW) and FI Progress (NW ÷ expenses/FI rate).
  */
 import type { NetWorthInput, NetWorthResult } from "./net-worth.types";
 import { safeDivide } from "../../utils/math";
+import { toNumber } from "../../utils/numbers";
+import { computeFiTarget, fiProgressAgainst } from "./fi-target";
 import {
+  DEFAULT_WITHDRAWAL_RATE,
   WEALTH_FORMULA_AGE_CUTOFF,
   WEALTH_FORMULA_BASE_DENOMINATOR,
 } from "../../constants";
+
+/** A Retirement Profile's FI rate: its stored rate, else the default 4%, marked so (no
+ *  profile, or one that had no settings rows at the upgrade). */
+export function profileFiRate(profile: { fiRate: string | null } | undefined) {
+  const stored = profile?.fiRate;
+  return stored == null
+    ? { rate: DEFAULT_WITHDRAWAL_RATE, isDefault: true }
+    : { rate: toNumber(stored), isDefault: false };
+}
 
 /**
  * A year's income for the wealth formula and lifetime earnings: gross pretax, as
@@ -20,17 +32,6 @@ export function wealthFormulaIncome(row: {
   combinedAgi: number;
 }): number {
   return row.grossIncome > 0 ? row.grossIncome : Math.max(0, row.combinedAgi);
-}
-
-/**
- * FI Target = Annual Expenses ÷ Withdrawal Rate — the accumulation-phase
- * "how big does my portfolio need to be" figure.
- */
-function computeFiTarget(
-  annualExpenses: number,
-  withdrawalRate: number,
-): number {
-  return Number(safeDivide(annualExpenses, withdrawalRate));
 }
 
 export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
@@ -47,7 +48,8 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     effectiveIncome,
     lifetimeEarnings,
     annualExpenses,
-    withdrawalRate,
+    fiRate,
+    fiSpending,
   } = input;
 
   // Warn if mortgage exists but no home value — net worth appears artificially negative
@@ -98,9 +100,8 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
     safeDivide(netWorthCostBasis, expectedNetWorth),
   );
 
-  // FI Progress uses portfolio (investable assets, not home equity)
-  const fiTarget = computeFiTarget(annualExpenses, withdrawalRate);
-  const fiProgress = Number(safeDivide(portfolioTotal + cash, fiTarget));
+  const fiTarget = computeFiTarget(annualExpenses, fiSpending, fiRate);
+  const fiProgress = fiProgressAgainst(fiTarget, portfolioTotal + cash);
 
   return {
     netWorthMarket,

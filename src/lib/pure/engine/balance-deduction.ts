@@ -12,8 +12,8 @@ import type { ProjectionResult } from "./types/projection-result";
 import { roundToCents } from "../../utils/math";
 import {
   getAllCategories,
-  isOverflowTarget,
   isRetirementMoney,
+  overflowTargetCategory,
 } from "../../config/account-types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { inflowShares } from "./individual-accounts/part-weights";
@@ -128,7 +128,7 @@ function creditExcess(
  *  Retirement brokerage by balance; the opening state always holds one.
  *  Never a Portfolio account. */
 function excessTargets(partAccounts: IndividualAccountInput[]) {
-  const category = getAllCategories().find(isOverflowTarget);
+  const category = overflowTargetCategory();
   const retirementAccounts = partAccounts.filter(
     (ia) => ia.category === category && isRetirementMoney(ia.parentCategory),
   );
@@ -170,54 +170,100 @@ export function takeBackExcess(
 // Depletion Tracking
 // ---------------------------------------------------------------------------
 
+type CategoryPart = {
+  key: string;
+  category: AccountCategory;
+  subType?: "traditional" | "roth";
+  balance: number;
+};
+
+/** Each category's part keys: the whole category's, and its two sides'. */
+type PartKeys = {
+  category: AccountCategory;
+  traditional: string;
+  roth: string;
+};
+
+let partKeysCache: readonly PartKeys[] | undefined;
+
+/** The part keys, built once from the fixed category config: every settled point reads them. */
+function partKeys(): readonly PartKeys[] {
+  return (partKeysCache ??= getAllCategories().map((category) => ({
+    category,
+    traditional: `${category}_trad`,
+    roth: `${category}_roth`,
+  })));
+}
+
+/** Visits each category's parts as depletion reads them: a Roth/Traditional
+ *  category's two sides, any other category whole. Builds nothing per call. */
+function forEachPart(
+  accountBalance: AccountBalances,
+  visit: (
+    key: string,
+    category: AccountCategory,
+    subType: CategoryPart["subType"],
+    balance: number,
+  ) => void,
+): void {
+  for (const { category, traditional, roth } of partKeys()) {
+    const balance = accountBalance[category];
+    if (balance.structure !== "roth_traditional") {
+      visit(category, category, undefined, balance.balance);
+      continue;
+    }
+    visit(traditional, category, "traditional", balance.traditional);
+    visit(roth, category, "roth", balance.roth);
+  }
+}
+
+function categoryParts(accountBalance: AccountBalances): CategoryPart[] {
+  const parts: CategoryPart[] = [];
+  forEachPart(accountBalance, (key, category, subType, balance) =>
+    parts.push({ key, category, ...(subType && { subType }), balance }),
+  );
+  return parts;
+}
+
+/** Adds to `partsHeld` each category part holding money now. */
+export function noteHeldParts(
+  accountBalance: AccountBalances,
+  partsHeld: Set<string>,
+): void {
+  forEachPart(accountBalance, (key, _category, _subType, balance) => {
+    if (balance > 0) partsHeld.add(key);
+  });
+}
+
+/** The run's depletion record: the parts that have held money, the parts
+ *  already recorded as emptied, and the record. */
+type DepletionRun = {
+  accountBalance: AccountBalances;
+  partsHeld: Set<string>;
+  depletionTracked: Set<string>;
+  accountDepletions: ProjectionResult["accountDepletions"];
+};
+
 /**
- * Track per-account depletions (first year each sub-bucket hits zero).
- * Mutates `depletionTracked` and `accountDepletions` in place.
+ * Records the first year each part that has held money is at or below $0;
+ * a part that never held money is never emptied. Mutates `run` in place.
  */
 export function trackDepletions(
-  accountBalance: AccountBalances,
-  depletionTracked: Set<string>,
-  accountDepletions: ProjectionResult["accountDepletions"],
+  run: DepletionRun,
   year: number,
   age: number,
 ): void {
-  for (const cat of getAllCategories()) {
-    const balance = accountBalance[cat];
-    const checks: {
-      key: string;
-      category: AccountCategory;
-      subType?: "traditional" | "roth";
-      balance: number;
-    }[] = [];
-    if (balance.structure === "roth_traditional") {
-      checks.push({
-        key: `${cat}_trad`,
-        category: cat,
-        subType: "traditional",
-        balance: balance.traditional,
-      });
-      checks.push({
-        key: `${cat}_roth`,
-        category: cat,
-        subType: "roth",
-        balance: balance.roth,
-      });
-    } else if (balance.structure === "single_bucket") {
-      checks.push({ key: cat, category: cat, balance: balance.balance });
-    } else {
-      checks.push({ key: cat, category: cat, balance: balance.balance });
-    }
-    for (const check of checks) {
-      if (check.balance <= 0 && !depletionTracked.has(check.key)) {
-        depletionTracked.add(check.key);
-        accountDepletions.push({
-          category: check.category,
-          subType: check.subType,
-          depletionYear: year,
-          depletionAge: age,
-        });
-      }
-    }
+  noteHeldParts(run.accountBalance, run.partsHeld);
+  for (const part of categoryParts(run.accountBalance)) {
+    if (part.balance > 0 || !run.partsHeld.has(part.key)) continue;
+    if (run.depletionTracked.has(part.key)) continue;
+    run.depletionTracked.add(part.key);
+    run.accountDepletions.push({
+      category: part.category,
+      subType: part.subType,
+      depletionYear: year,
+      depletionAge: age,
+    });
   }
 }
 

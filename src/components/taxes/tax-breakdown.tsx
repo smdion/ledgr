@@ -50,7 +50,11 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
   // Current jobs' checks so far plus jobs that ended this year.
   const withheld = householdWithheldSoFar(data.people);
   return (
-    <Card title={`${data.taxYear} tax (projected)`}>
+    <Card
+      title="Projected tax"
+      subtitle={`Tax year ${data.taxYear}`}
+      reading="paycheck"
+    >
       <div className="space-y-1 text-sm">
         <Row
           label={
@@ -121,13 +125,18 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
                 >
                   {d.person.name}&apos;s job started{" "}
                   {formatDate(d.yearPayNote.startDate, "medium")}; pay before
-                  then isn&apos;t counted
-                  {d.yearPayNote.missingEndedJob
-                    ? " — the earlier job has no complete Salary Profile entry."
-                    : " — add the earlier job, with its end date, under Historical → Jobs."}
+                  then isn&apos;t counted — add the earlier job, with its end
+                  date, under Historical → Jobs.
                 </p>,
               ]
             : [],
+        )}
+        {data.people.flatMap((d) =>
+          d.unpricedNotes.map((note) => (
+            <p key={note} className="text-faint pt-1 text-xs">
+              {note}
+            </p>
+          )),
         )}
         <OtherJobsNotes
           people={data.people}

@@ -71,7 +71,7 @@ describe("abbreviation carve-outs", () => {
       const diff =
         `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n` +
         [
-          ...row("growth")
+          ...row("uplift")
             .split("\n")
             .map((l) => `-${l}`),
           ...row("returnPct")
@@ -82,7 +82,7 @@ describe("abbreviation carve-outs", () => {
         notARename(
           parseNumstat(`1\t1\t${file}`),
           diff,
-          "refactor: x\n\nWhy.\n\nMechanical: rename\nRename: growth → returnPct\n",
+          "refactor: x\n\nWhy.\n\nMechanical: rename\nRename: uplift → returnPct\n",
           {
             keys: storedKeys(ROOT),
             responseKeys: routerOutputKeys(ROOT),
@@ -90,7 +90,7 @@ describe("abbreviation carve-outs", () => {
           },
         ),
       ).toBe(
-        `${file}:2: growth as a key: returnPct is a key of a router's answer: the rename reaches a response (or meets one of its keys)`,
+        `${file}:2: uplift as a key: returnPct is a key of a router's answer: the rename reaches a response (or meets one of its keys)`,
       );
     },
     SLOW,

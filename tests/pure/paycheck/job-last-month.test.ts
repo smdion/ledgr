@@ -1,0 +1,60 @@
+/** Where a job's monthly rows stop (jobChecksLeft's `lastMonth`), in the cap pass's unit: 12 × the
+ *  job's last check over the schedule's year of checks. Invented dates only. */
+import { describe, expect, it } from "vitest";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
+import { payCalendarDayOf } from "@/lib/utils/date";
+
+const AS_OF = payCalendarDayOf("2026-03-07");
+
+const lastMonth = (
+  payPeriod: PaycheckInput["payPeriod"],
+  endDate: string | null,
+  anchorPayDate: string | null = null,
+) =>
+  jobChecksLeft(
+    { anchorPayDate, startDate: "2020-01-02", endDate },
+    payPeriod,
+    AS_OF,
+  ).lastMonth;
+
+describe("a job's last month", () => {
+  it("a job that doesn't end this year runs through December", () => {
+    expect(lastMonth("semimonthly", null)).toBe(12);
+    expect(lastMonth("semimonthly", "2027-02-10")).toBe(12);
+  });
+
+  it("semimonthly, last day Jun 10: 11 of 24 checks (the 1st's is paid, the 15th's isn't)", () => {
+    expect(lastMonth("semimonthly", "2026-06-10")).toBe(5.5);
+    expect(lastMonth("semimonthly", "2026-06-15")).toBe(6);
+    expect(lastMonth("semimonthly", "2026-01-10")).toBe(0.5);
+  });
+
+  it("monthly pay: June's check comes on the 1st, so 6 of 12", () => {
+    expect(lastMonth("monthly", "2026-06-10")).toBe(6);
+  });
+
+  it("biweekly from Friday January 2: the checks through the last day, of 26", () => {
+    expect(lastMonth("biweekly", "2026-06-10", "2026-01-02")).toBeCloseTo(
+      (12 * 12) / 26,
+      10,
+    );
+    // January's three paydays (2nd, 16th, 30th).
+    expect(lastMonth("biweekly", "2026-01-31", "2026-01-02")).toBeCloseTo(
+      (12 * 3) / 26,
+      10,
+    );
+  });
+
+  it("a 27-payday year counts 26, as the cap pass does", () => {
+    // From Thursday January 1, 2026 the 27th payday is December 31.
+    expect(lastMonth("biweekly", "2026-12-31", "2026-01-01")).toBe(12);
+  });
+
+  it("weekly from Friday January 2: 23 Fridays by Jun 10, of 52", () => {
+    expect(lastMonth("weekly", "2026-06-10", "2026-01-02")).toBeCloseTo(
+      (12 * 23) / 52,
+      10,
+    );
+  });
+});

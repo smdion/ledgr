@@ -18,8 +18,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "asset_class_correlations",
   "asset_class_buckets",
   "mc_presets",
-  "mc_preset_glide_paths",
-  "mc_preset_return_overrides",
   // The household (seedProfile)
   "people",
   "jobs",
@@ -52,12 +50,11 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "retirement_profiles",
   "retirement_profile_people",
   "retirement_salary_overrides",
-  "retirement_budget_overrides",
   "retirement_budget_changes",
   "retirement_scenarios",
   "projection_overrides",
   "return_rate_table",
-  "glide_path_allocations",
+  "retirement_profile_glide_paths",
   "mc_user_presets",
   "scenarios",
   "relocation_scenarios",
@@ -97,6 +94,10 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   state_versions: "saved versions; a demo is rebuilt, never versioned",
   state_version_tables: "saved versions; a demo is rebuilt, never versioned",
   local_admins: "sign-in accounts, not household data",
+  mc_preset_glide_paths:
+    "a household's own version of a built-in mix; a demo runs the published ones",
+  glide_path_allocations:
+    "retired: the upgrade moves its rows to the profiles' glide paths, and nothing reads or writes it",
 };
 
 export const ALL = Object.keys(DEMO_PROFILES);
@@ -165,7 +166,7 @@ export const GAPS: Record<string, string[]> = {
   budget_income_adjustments: ALL,
   debts: NEEDS_DEBTS,
   "liabilities: debts.list": NEEDS_DEBTS,
-  glide_path_allocations: ALL,
+  retirement_profile_glide_paths: ALL,
   historical_notes: ALL,
   historical_salaries: ALL,
   securities: ALL,
@@ -179,7 +180,6 @@ export const GAPS: Record<string, string[]> = {
   projection_overrides: ALL,
   relocation_scenarios: ALL,
   "tools: projection.relocationScenarios.list": ALL,
-  retirement_budget_overrides: ALL,
   retirement_budget_changes: ALL,
   retirement_salary_overrides: ALL,
   retirement_scenarios: ALL,

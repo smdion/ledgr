@@ -1,22 +1,26 @@
 /**
- * The four `X-Cron-Secret` routes run `cronRoute`, after their own
+ * The five `X-Cron-Secret` routes run `cronRoute`, after their own
  * DEMO_ONLY check. Each answers, in this order:
  *   - DEMO_ONLY set → 403, whatever the secret
  *   - CRON_SECRET missing or under 32 characters → 500 "Server
  *     misconfiguration" (+ the `cron_secret_misconfigured` error log)
  *   - wrong or absent header → 401 "Unauthorized"
  *   - right header → the route's work runs (mocked here) and answers 200.
+ * A run also drops the shared builds, whether it finishes or fails.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { sharedBuilds } from "@/server/services/shared-builds";
 
 const SECRET = "s".repeat(32);
 
 const m = vi.hoisted(() => ({
   log: vi.fn(),
   runSimplefinSync: vi.fn(),
+  readAccessUrl: vi.fn(),
   checkForTaxDataUpdate: vi.fn(),
   createVersion: vi.fn(),
   syncSecurityFacts: vi.fn(),
+  refreshMarketCloses: vi.fn(),
 }));
 
 // versions/daily reads app settings, then looks for today's auto version.
@@ -33,8 +37,10 @@ vi.mock("@/lib/db/schema", () => ({
   stateVersions: { id: {}, versionType: {}, name: {} },
 }));
 vi.mock("@/lib/logger", () => ({ log: m.log, logWarnOnce: vi.fn() }));
+vi.mock("@/server/services/sync/simplefin/credentials", () => ({
+  readAccessUrl: m.readAccessUrl,
+}));
 vi.mock("@/server/services/sync/simplefin/sync", () => ({
-  getSimplefinConnection: vi.fn().mockResolvedValue({ id: 1 }),
   hasSyncedToday: vi.fn().mockResolvedValue(false),
   runSimplefinSync: m.runSimplefinSync,
 }));
@@ -47,11 +53,14 @@ vi.mock("@/lib/db/backup/version-logic", () => ({
   createVersion: m.createVersion,
 }));
 vi.mock("@/lib/sec/connection", () => ({
-  getSecConnection: vi.fn().mockResolvedValue({ id: 1 }),
+  getSecContact: vi.fn().mockResolvedValue("person@example.com"),
 }));
 vi.mock("@/server/services/investments/sec-facts", () => ({
   secFactsRefreshDue: vi.fn().mockResolvedValue(true),
   syncSecurityFacts: m.syncSecurityFacts,
+}));
+vi.mock("@/server/services/investments/market-close-refresh", () => ({
+  refreshMarketCloses: m.refreshMarketCloses,
 }));
 
 type Route = {
@@ -86,6 +95,12 @@ const ROUTES: Route[] = [
     load: () => import("@/app/api/sec/weekly/route"),
     work: m.syncSecurityFacts,
   },
+  {
+    name: "market-closes/refresh",
+    path: "/api/market-closes/refresh",
+    load: () => import("@/app/api/market-closes/refresh/route"),
+    work: m.refreshMarketCloses,
+  },
 ];
 
 const ORIGINAL_ENV = { ...process.env };
@@ -107,6 +122,7 @@ beforeEach(() => {
   delete process.env.DEMO_ONLY;
   vi.clearAllMocks();
   m.runSimplefinSync.mockResolvedValue({});
+  m.readAccessUrl.mockResolvedValue({ ok: true, accessUrl: "https://x" });
   m.checkForTaxDataUpdate.mockResolvedValue({});
   m.createVersion.mockResolvedValue({ id: 1 });
   m.syncSecurityFacts.mockResolvedValue({});
@@ -168,5 +184,60 @@ describe.each(ROUTES)("/api/$name cron secret", (route) => {
 
     expect(res.status).toBe(200);
     expect(route.work).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.each(ROUTES)("/api/$name and the shared builds", (route) => {
+  it.each([
+    ["finishes", () => route.work.mockResolvedValueOnce({ id: 1 })],
+    [
+      "fails part-way",
+      () => route.work.mockRejectedValueOnce(new Error("part-way")),
+    ],
+  ])(
+    "a run that %s drops what was built before and during it",
+    async (_label, arrange) => {
+      process.env.CRON_SECRET = SECRET;
+      const { GET } = await route.load();
+      const builds = sharedBuilds<string>(5_000);
+      const handle = {} as never;
+      const build = vi.fn(async () => "built");
+      await builds.share(handle, "finished", build);
+      let finish = () => {};
+      const running = builds.share(
+        handle,
+        "running",
+        () =>
+          new Promise<string>((resolve) => {
+            finish = () => resolve("from before the write");
+          }),
+      );
+      arrange();
+
+      await GET(request(route.path, SECRET)).catch(() => undefined);
+      finish();
+      await running;
+
+      expect(route.work).toHaveBeenCalledTimes(1);
+      await builds.share(handle, "finished", build);
+      expect(build).toHaveBeenCalledTimes(2);
+      expect(await builds.share(handle, "running", build)).toBe("built");
+    },
+  );
+});
+
+describe("/api/simplefin/daily with no readable access URL", () => {
+  it("skips, saying why, and asks SimpleFIN nothing", async () => {
+    process.env.CRON_SECRET = SECRET;
+    m.readAccessUrl.mockResolvedValue({ ok: false, error: "a made-up note" });
+    const { GET } = await import("@/app/api/simplefin/daily/route");
+
+    const res = await GET(request("/api/simplefin/daily", SECRET));
+
+    expect(await res.json()).toEqual({
+      skipped: true,
+      reason: "a made-up note",
+    });
+    expect(m.runSimplefinSync).not.toHaveBeenCalled();
   });
 });

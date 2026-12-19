@@ -6,7 +6,7 @@ import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
 import { catDisplayLabel } from "../projection-display";
-import { ownSaving } from "../own-saving";
+import { ownSaving } from "@/lib/pure/retirement/own-saving";
 import { itemTaxType, proRateMonths } from "./projection-columns";
 import { ownerAccountLabel } from "./account-notes";
 import { filterSpecsForBucket } from "./bucket-slots";

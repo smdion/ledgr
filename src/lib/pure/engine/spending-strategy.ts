@@ -21,12 +21,14 @@ import type {
 export function initialCrossYearState(): SpendingCrossYearState {
   return {
     initialWithdrawalRate: null,
+    capturedAnchorRate: null,
     initialWithdrawalAmount: null,
     priorYearReturn: null,
     priorYearSpending: null,
     balanceHistory: [],
     decumulationYearCount: 0,
     priorYearSsIncome: null,
+    rmdBudget: null,
   };
 }
 

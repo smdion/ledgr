@@ -7,7 +7,8 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { FI_TARGET_RULE } from "@/lib/config/display-labels";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type {
   EngineProjectionRow,
@@ -48,8 +49,7 @@ export function RelocationProjectionTable({
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
   const inflationRate = engineResult?.inflationRate ?? 0;
-  const baseYear = engineResult?.baseYear ?? new Date().getFullYear();
-  const deflator = flatDeflator(baseYear, inflationRate);
+  const deflator = runDeflator(engineResult?.baseYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
@@ -144,7 +144,7 @@ function ComparisonTable({
   // When moveYear is set, replace the "Move Path" column with blended data so
   // the gap is $0 until the move year (both paths are identical before then).
   const blendedByYear = new Map(
-    (engineResult?.blendedRows ?? []).map((r) => [r.year, r]),
+    (engineResult?.blended?.rows ?? []).map((r) => [r.year, r]),
   );
   if (rows.length === 0) {
     return (
@@ -243,8 +243,7 @@ function ComparisonTable({
             engineResult?.earliestRelocateYear != null &&
             row.year === engineResult.earliestRelocateYear;
 
-          // When a move year is set, use blended data for the move-path column
-          // so the gap is $0 before the move and only opens up after.
+          // With a move year, the move-path column reads the blended rows.
           const blended = moveYear != null ? blendedByYear.get(row.year) : null;
           const moveContribution = blended
             ? blended.contribution
@@ -347,7 +346,7 @@ function Legend({ isBlended }: { isBlended: boolean }) {
             <span>Portfolio meets current expense target</span>
             <HelpTip
               lines={[
-                "First year the portfolio balance meets or exceeds annual expenses ÷ withdrawal rate (inflated each year).",
+                `First year the portfolio balance meets or exceeds the FI target, inflated each year. ${FI_TARGET_RULE}`,
                 "This is a simple threshold — it does not simulate full retirement sustainability. Use the banner recommendation for the engine-backed answer.",
               ]}
             />
@@ -367,9 +366,7 @@ function Legend({ isBlended }: { isBlended: boolean }) {
       )}
       <span className="flex items-center gap-1">
         <span className="inline-block h-2 w-2 shrink-0 rounded bg-cyan-200 dark:bg-cyan-800/60" />
-        <span className="font-medium text-cyan-600">
-          {isBlended ? "MOVE" : "MOVE"}
-        </span>
+        <span className="font-medium text-cyan-600">MOVE</span>
         <span>
           {isBlended
             ? "Year the path switches to the relocation budget"

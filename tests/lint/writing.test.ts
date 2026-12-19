@@ -16,8 +16,8 @@ import {
 const ROOT = path.resolve(__dirname, "../..");
 /** "May 1" is a date, not a modal. */
 const MODAL = /\b(?:[Ss]hould|[Mm]ay)\b(?!\s+\d)/g;
-/** Changelogs record history; SCHEMA.md and API_ROUTERS.md are generated. */
-const SKIPPED = /^(CHANGELOG|SCHEMA|API_ROUTERS)/;
+/** Changelogs record history; SCHEMA.md, API_ROUTERS.md and FIGURES.md are generated. */
+const SKIPPED = /^(CHANGELOG|SCHEMA|API_ROUTERS|FIGURES)/;
 
 /**
  * Prose sentences: code, quotes, RULES' guards, fenced blocks, tables,

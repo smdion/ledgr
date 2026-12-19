@@ -19,6 +19,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   createTestCallerFor,
   seedStandardDataset,
+  seedFirstProfileWithRaise,
   seedContributionProfile,
   seedBudgetItem,
 } from "./setup";
@@ -98,21 +99,23 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       .insert(schema.retirementSettings)
       .values({
         personId,
-        retirementAge: 65,
-        endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         filingStatus: "MFJ",
       })
       .run();
+    seedFirstProfileWithRaise(t.db, null, {
+      retirementAge: 65,
+      endAge: 95,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
+    });
   });
 
   afterAll(() => {
@@ -220,7 +223,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     const summary = await t.caller.budget.computeActiveSummary();
     const item = summary.rawItems!.find((i) => i.id === itemId)!;
     expect(item.contribAmounts![0]).toBeCloseTo(LIMIT / 12, 2);
-    const listed = (await t.caller.budget.listProfiles()).find(
+    const listed = (await t.caller.budget.computeProfileTotals()).find(
       (p) => p.id === budgetProfileId,
     )!;
     expect(JSON.stringify(listed)).not.toContain(String(CONFIGURED / 12));
@@ -335,6 +338,31 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         { accountType: "403b", isActive: false, jobId },
         { contributionValue: "5", contributionMethod: "percent_of_salary" },
       );
+    });
+
+    it("an edit's field sent as undefined is checked as stored, as the write keeps it", async () => {
+      // 7,000 fits a family HSA's limit, not a self-only one's.
+      const hsaId = addAccount(
+        {
+          accountType: "hsa",
+          taxTreatment: "hsa",
+          hsaCoverageType: "family",
+          jobId,
+        },
+        { contributionValue: "7000", contributionMethod: "fixed_annual" },
+      );
+      await expect(
+        t.caller.contribution.accounts.update({
+          id: hsaId,
+          personId,
+          jobId,
+          accountType: "hsa",
+          taxTreatment: "hsa",
+          employerMatchType: "none",
+          hsaCoverageType: undefined,
+          label: "Renamed",
+        }),
+      ).resolves.toMatchObject({ hsaCoverageType: "family" });
     });
 
     it("a second row in a full group: lower the other one first", async () => {

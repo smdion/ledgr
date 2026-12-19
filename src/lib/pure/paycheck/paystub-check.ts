@@ -329,7 +329,7 @@ export function checkPaystub(
 /** Which check of `year` a pay date is (1-based), counted from the anchor the year schedule
  *  uses (anchor payday, else start date). Today's date gives the latest check so far. */
 export function paystubCheckNumber(
-  payDate: Date,
+  payDate: Parameters<typeof countPeriodsElapsed>[0],
   payPeriod: string,
   anchor: string | Date,
   periodsPerYear: number,

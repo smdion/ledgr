@@ -13,25 +13,17 @@ import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import { budgetApiServiceSchema } from "@/lib/config/enum-values.schema";
 import { notLinkedRefusal } from "@/lib/config/display-labels";
-import {
-  getActiveBudgetApi,
-  cacheGet,
-  YNAB_INTERNAL_GROUPS,
-} from "@/lib/budget-api";
+import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { syncedBudgetProfile } from "@/lib/pure/budget/sync-target";
 
 /** The budget app's sync target as the budget page reads it. */
 type SyncLink = {
-  linkedProfileId: number | null;
   linkedColumnIndex: number;
-  staleLink: boolean;
   syncedProfile: ReturnType<typeof syncedBudgetProfile>;
 };
 const NO_SYNC_LINK: SyncLink = {
-  linkedProfileId: null,
   linkedColumnIndex: 0,
-  staleLink: false,
   syncedProfile: null,
 };
 
@@ -46,10 +38,10 @@ export const apiLinkProcedures = {
     const cached = await cacheGet(ctx.db, service, "categories");
     if (!cached) return { groups: [] };
 
-    // Flatten to group > category hierarchy, excluding hidden and YNAB internal groups
+    // Flatten to group > category hierarchy, excluding hidden groups (income too)
     return {
       groups: cached.data
-        .filter((g) => !g.hidden && !YNAB_INTERNAL_GROUPS.has(g.name))
+        .filter((g) => !g.hidden)
         .map((g) => ({
           id: g.id,
           name: g.name,
@@ -155,9 +147,7 @@ export const apiLinkProcedures = {
       // with or without a cached month.
       const target = await getSyncBudgetTarget(ctx.db, active);
       const link: SyncLink = {
-        linkedProfileId: target.linkedProfileId,
         linkedColumnIndex: target.column,
-        staleLink: target.staleLink,
         syncedProfile: syncedBudgetProfile(target),
       };
 
@@ -210,19 +200,22 @@ export const apiLinkProcedures = {
         };
       });
 
-      const actuals = items
-        .filter((i) => i.apiCategoryId)
-        .map((i) => {
-          const cat = apiCategories.get(i.apiCategoryId!);
-          return {
+      // An item linked to a category the cached month lacks gets no
+      // actual (its cell shows none), never $0.
+      const actuals = items.flatMap((i) => {
+        const cat = i.apiCategoryId && apiCategories.get(i.apiCategoryId);
+        if (!cat) return [];
+        return [
+          {
             budgetItemId: i.id,
             apiCategoryName: i.apiCategoryName,
-            budgeted: cat?.budgeted ?? 0,
-            activity: cat?.activity ?? 0,
-            balance: cat?.balance ?? 0,
-            goalTarget: cat?.goalTarget ?? 0,
-          };
-        });
+            budgeted: cat.budgeted,
+            activity: cat.activity,
+            balance: cat.balance,
+            goalTarget: cat.goalTarget ?? 0,
+          },
+        ];
+      });
 
       return { actuals, month: currentMonth, service: active, ...link };
     }),

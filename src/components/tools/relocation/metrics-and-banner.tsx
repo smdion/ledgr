@@ -10,6 +10,10 @@ import {
   formatPercent,
   maskAmountsInText,
 } from "@/lib/utils/format";
+import { relocationReasonKey } from "@/lib/config/relocation-reasons";
+import { relocationReasonText } from "@/lib/config/display-labels/relocation";
+import { fiTargetNeed } from "@/lib/pure/net-worth/fi-target";
+import { RELOCATION_COVERED_ARM } from "@/lib/config/display-labels";
 import type { RelocationEngineResult, RelocationResult } from "./types";
 
 type Props = {
@@ -20,6 +24,27 @@ type Props = {
   moveYear: number | null;
 };
 
+/** The banner's notes: the card's and the projection's reasons worded, each fact once, then the
+ *  other notes, each once. */
+function bannerNotes(
+  r: RelocationResult,
+  engineResult: RelocationEngineResult | null | undefined,
+): { key: string; text: string }[] {
+  const reasons = new Map(
+    r.reasons
+      .concat(engineResult?.reasons ?? [])
+      .map((reason) => [relocationReasonKey(reason), reason] as const),
+  );
+  const notes = new Set(r.warnings.concat(engineResult?.notes ?? []));
+  return [
+    ...[...reasons].map(([key, reason]) => ({
+      key,
+      text: relocationReasonText(reason),
+    })),
+    ...[...notes].map((note) => ({ key: note, text: note })),
+  ];
+}
+
 export function RelocationMetricsAndBanner({
   result: r,
   engineResult,
@@ -27,14 +52,14 @@ export function RelocationMetricsAndBanner({
 }: Props) {
   // Use both FI targets from the engine or both from the calculator, never
   // one of each (that would subtract two different formulas).
-  const relocFiTarget =
-    engineResult?.relocationFiTarget ?? r.relocationFiTarget;
-  const currentFiTargetForDelta =
-    engineResult?.currentFiTarget ?? r.currentFiTarget;
-  const additionalNestEggNeeded = relocFiTarget - currentFiTargetForDelta;
+  const targets = engineResult ?? r;
+  const relocFiTarget = targets.relocationFiTarget;
+  const currentFiTargetForDelta = targets.currentFiTarget;
+  const additionalNestEggNeeded =
+    fiTargetNeed(relocFiTarget) - fiTargetNeed(currentFiTargetForDelta);
 
-  const hasBlended = moveYear !== null && engineResult?.blendedRows != null;
-  const warnings = [...new Set(r.warnings.concat(engineResult?.notes ?? []))];
+  const blended = moveYear === null ? null : engineResult?.blended;
+  const warnings = bannerNotes(r, engineResult);
 
   return (
     <>
@@ -85,8 +110,7 @@ export function RelocationMetricsAndBanner({
           </div>
         </div>
 
-        {/* Fourth card: blended balance impact when moveYear is set, otherwise portfolio at retirement */}
-        {hasBlended ? (
+        {blended && engineResult ? (
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="text-muted text-xs uppercase">
               Balance at Retirement (Move {moveYear})
@@ -94,24 +118,24 @@ export function RelocationMetricsAndBanner({
             </div>
             <div
               className={`text-lg font-bold ${
-                (engineResult.blendedBalanceAtRetirement ?? 0) <
+                blended.balanceAtRetirement <
                 engineResult.currentBalanceAtRetirement
                   ? "text-red-600"
                   : "text-green-600"
               }`}
             >
-              {(engineResult.blendedBalanceAtRetirement ?? 0) >=
+              {blended.balanceAtRetirement >=
               engineResult.currentBalanceAtRetirement
                 ? "+"
                 : ""}
               {formatCurrency(
-                (engineResult.blendedBalanceAtRetirement ?? 0) -
+                blended.balanceAtRetirement -
                   engineResult.currentBalanceAtRetirement,
               )}
             </div>
             <div className="text-faint text-xs">
               {formatCurrency(engineResult.currentBalanceAtRetirement)} →{" "}
-              {formatCurrency(engineResult.blendedBalanceAtRetirement ?? 0)}
+              {formatCurrency(blended.balanceAtRetirement)}
             </div>
           </div>
         ) : (
@@ -148,28 +172,29 @@ export function RelocationMetricsAndBanner({
         )}
       </div>
 
-      {/* Primary banner — shows blended path result when moveYear is set */}
-      {hasBlended ? (
+      {blended && engineResult ? (
         <BlendedBanner
           result={r}
-          engineResult={engineResult!}
+          engineResult={engineResult}
+          blended={blended}
           moveYear={moveYear!}
         />
       ) : (
         <RecommendationBanner result={r} engineResult={engineResult} />
       )}
 
-      {/* Secondary hint — earliest viable year when moveYear is set */}
-      {hasBlended && <EarliestViableHint engineResult={engineResult} />}
+      {blended && engineResult && (
+        <EarliestViableHint engineResult={engineResult} />
+      )}
 
       {warnings.length > 0 && (
         <div className="space-y-1">
-          {warnings.map((w) => (
+          {warnings.map(({ key, text }) => (
             <div
-              key={w}
+              key={key}
               className="rounded bg-amber-50 p-2 text-xs text-amber-600"
             >
-              {maskAmountsInText(w)}
+              {maskAmountsInText(text)}
             </div>
           ))}
         </div>
@@ -185,16 +210,17 @@ export function RelocationMetricsAndBanner({
 function BlendedBanner({
   result: r,
   engineResult,
+  blended,
   moveYear,
 }: {
   result: RelocationResult;
   engineResult: RelocationEngineResult;
+  blended: NonNullable<RelocationEngineResult["blended"]>;
   moveYear: number;
 }) {
-  const blendedBalance = engineResult.blendedBalanceAtRetirement ?? 0;
-  const isViable = blendedBalance > 0;
+  const blendedBalance = blended.balanceAtRetirement;
 
-  if (isViable) {
+  if (blended.succeeds) {
     return (
       <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
         <span className="font-semibold text-green-800">
@@ -323,9 +349,11 @@ function EarliestViableHint({
 
 type NestEggCardProps = {
   additionalNestEggNeeded: number;
-  currentFiTargetForDelta: number;
-  relocFiTarget: number;
+  currentFiTargetForDelta: number | null;
+  relocFiTarget: number | null;
 };
+const targetText = (t: number | null) =>
+  t === null ? RELOCATION_COVERED_ARM.target : formatCurrency(t);
 function NestEggCard({
   additionalNestEggNeeded,
   currentFiTargetForDelta,
@@ -344,9 +372,14 @@ function NestEggCard({
         {formatCurrency(additionalNestEggNeeded)}
       </div>
       <div className="text-faint text-xs">
-        Target: {formatCurrency(currentFiTargetForDelta)} →{" "}
-        {formatCurrency(relocFiTarget)}
+        Target: {targetText(currentFiTargetForDelta)} →{" "}
+        {targetText(relocFiTarget)}
       </div>
+      {(currentFiTargetForDelta === null || relocFiTarget === null) && (
+        <div className="text-faint mt-1 text-xs">
+          {RELOCATION_COVERED_ARM.note}
+        </div>
+      )}
     </div>
   );
 }

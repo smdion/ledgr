@@ -5,7 +5,7 @@
  * account's move across it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/lib/context/user-context", () => ({
@@ -15,7 +15,12 @@ vi.mock("@/lib/context/user-context", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
-import { resetTrpcMock, setQuery } from "../trpc-mock";
+import {
+  queryRefetch,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "../trpc-mock";
 import { LinkedBalanceCard } from "@/components/dashboard/linked-balance-card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -40,12 +45,34 @@ const close = (day: string, missing: string[]) => ({
 
 beforeEach(() => {
   resetTrpcMock();
-  setQuery("simplefin.getStatus", { connected: true });
+  setQuery("simplefin.getStatus", { credentials: "ok" });
   setQuery("simplefin.listBalanceHistory", [
     { totalBalance: 1000, accountCount: 2 },
   ]);
   setQuery("simplefin.listAccounts", []);
   setQuery("simplefin.listMatchableAccounts", []);
+});
+
+describe("LinkedBalanceCard load", () => {
+  it("a failed status or history query says so with Retry, never a wrong state", () => {
+    for (const path of [
+      "simplefin.getStatus",
+      "simplefin.listBalanceHistory",
+    ] as const) {
+      resetTrpcMock();
+      setQuery("simplefin.getStatus", { credentials: "ok" });
+      setQuery(path, undefined);
+      setQueryState(path, { error: new Error("x") });
+      const { unmount } = render(<LinkedBalanceCard />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't load Current Balances. Try again.",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(queryRefetch(path)).toHaveBeenCalled();
+      expect(screen.queryByText(/first daily balance/)).toBeNull();
+      unmount();
+    }
+  });
 });
 
 describe("LinkedBalanceCard daily change notes", () => {
@@ -80,7 +107,7 @@ describe("LinkedBalanceCard daily change notes", () => {
               before: "2026-10-30",
               after: "2026-11-05",
               missing: GONE,
-              move: -5821.75,
+              move: -5800,
             },
           ],
         },
@@ -99,7 +126,7 @@ describe("LinkedBalanceCard daily change notes", () => {
     expect(screen.queryByText(/excludes/)).toBeNull();
     expect(
       screen.getByText(
-        "Voya: −$5,821.75 Oct 30 → Nov 5 (no daily reports Nov 2–4)",
+        "Voya: −$5,800.00 Oct 30 → Nov 5 (no daily reports Nov 2–4)",
       ),
     ).toBeInTheDocument();
     expect(
@@ -147,7 +174,7 @@ describe("LinkedBalanceCard daily change notes", () => {
           feedIds: [13],
           performanceAccountId: 4,
           current: 1048.92,
-          noHoldings: { institution: "Voya Financial", balance: -151.08 },
+          noHoldings: { institution: "Voya Financial", balance: -150 },
         },
         // Cash whose balance didn't move keeps its zero.
         {
@@ -168,7 +195,7 @@ describe("LinkedBalanceCard daily change notes", () => {
           label: "Voya HSA",
           account: "Voya HSA",
           institution: "Voya Financial",
-          changed: [{ day: "2026-11-05", balance: -151.08 }],
+          closes: [{ day: "2026-11-05", balance: -150 }],
         },
       ],
     });
@@ -181,7 +208,7 @@ describe("LinkedBalanceCard daily change notes", () => {
     expect(screen.queryByText(/market and deposits not split/)).toBeNull();
     expect(
       screen.getByTitle(
-        "Balance −$151.08; Voya sends no holdings, so market and deposits can't be split",
+        "Balance −$150.00; Voya sends no holdings, so market moves can't be shown",
       ),
     ).toHaveTextContent("—");
     expect(screen.getByText("+$0.00")).toBeInTheDocument();
@@ -218,8 +245,9 @@ describe("LinkedBalanceCard daily change notes", () => {
           label: "Sam HSA (Voya)",
           account: "Sam HSA (Voya)",
           institution: "Voya Financial",
-          changed: [
-            { day: "2026-11-11", balance: -137.25 },
+          closes: [
+            { day: "2026-11-11", balance: -140 },
+            { day: "2026-11-09", balance: null },
             { day: "2026-11-06", balance: 25 },
             { day: "2026-11-05", balance: 700 },
           ],
@@ -230,7 +258,10 @@ describe("LinkedBalanceCard daily change notes", () => {
           label: "Joint IRA (Vanguard) — Sam — Traditional",
           account: "Joint IRA (Vanguard)",
           institution: "Vanguard",
-          changed: [{ day: "2026-11-06", balance: 1500 }],
+          closes: [
+            { day: "2026-11-11", balance: null },
+            { day: "2026-11-06", balance: 1500 },
+          ],
         },
         {
           key: "part:7:roth",
@@ -238,7 +269,10 @@ describe("LinkedBalanceCard daily change notes", () => {
           label: "Joint IRA (Vanguard) — Sam — Roth",
           account: "Joint IRA (Vanguard)",
           institution: "Vanguard",
-          changed: [{ day: "2026-11-06", balance: 20 }],
+          closes: [
+            { day: "2026-11-11", balance: null },
+            { day: "2026-11-06", balance: 20 },
+          ],
         },
       ],
     });
@@ -251,7 +285,7 @@ describe("LinkedBalanceCard daily change notes", () => {
       "Not in daily changes (no holdings): Sam HSA (Voya) and Joint IRA (Vanguard)",
     );
     expect(line.getAttribute("title")).toBe(
-      "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Sam HSA (Voya) Nov 11 −$137.25, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 6 +$1,520.00.",
+      "These send balances but no holdings, so market moves can't be shown. Balance changes: Sam HSA (Voya) Nov 11 −$140.00, Nov 9 not known, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 11 not known, Nov 6 +$1,520.00.",
     );
     // Only that line names one, by name or by "holdings".
     expect(screen.getAllByText(/holdings/)).toHaveLength(1);
@@ -263,7 +297,7 @@ describe("LinkedBalanceCard daily change notes", () => {
 
   it("names a feed SimpleFIN still lists whose balance stopped", () => {
     setQuery("simplefin.getStatus", {
-      connected: true,
+      credentials: "ok",
       staleFeeds: [
         { id: 2, institution: "Voya Financial", balanceDay: "2026-11-01" },
       ],

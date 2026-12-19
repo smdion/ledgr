@@ -38,6 +38,11 @@ describe("paycheck earnings", () => {
       startDate: "2020-01-01",
       w4FilingStatus: "MFJ",
     });
+    // The household's return status (a W-4 never stands in for it).
+    ctx.db
+      .insert(sqliteSchema.appSettings)
+      .values({ key: "tax_filing_status", value: "MFJ" })
+      .run();
   });
   afterAll(() => ctx.cleanup());
 

@@ -2,9 +2,15 @@
 import {
   PUSH_SKIP_REASONS,
   PUSH_SKIP_WHY,
+  otherTargetWhy,
   type PushSkipReason,
 } from "@/lib/config/push-skip-labels";
-import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
+import {
+  GOAL_SHAPES,
+  type BudgetApiService,
+  type GoalShape,
+} from "@/lib/config/budget-apps";
+import { staleSyncLinkNote, type CanTake } from "@/lib/config/display-labels";
 
 /** Success-toast wording for a push/pull to an external budget API, shared so
  *  every sync toast reads the same. */
@@ -50,28 +56,59 @@ export function formatSyncResultToast(
     : withNotes;
 }
 
+/** A push toast naming the items it left out, per reason with any. */
+function withNotPushed(
+  message: string,
+  reasons: readonly { why: string; named: readonly string[] }[],
+): string {
+  return reasons
+    .filter(({ named }) => named.length > 0)
+    .reduce(
+      (text, { why, named }) =>
+        `${text.replace(/\.$/, "")} — not pushed, ${why}: ${named.join(", ")}`,
+      message,
+    );
+}
+
 /** A push toast naming the items it left out, per PushSkipReason (never sent
  *  as $0), each reason in its PUSH_SKIP_WHY wording. */
 export function withUnreadableItems(
   message: string,
   skipped: Partial<Record<PushSkipReason, readonly string[]>>,
 ): string {
-  return PUSH_SKIP_REASONS.map((reason) => ({
-    why: PUSH_SKIP_WHY[reason],
-    named: skipped[reason] ?? [],
-  }))
-    .filter(({ named }) => named.length > 0)
-    .reduce(
-      (text, { why, named }) =>
-        `${text} — not pushed, ${why}: ${named.join(", ")}`,
-      message,
-    );
+  return withNotPushed(
+    message,
+    PUSH_SKIP_REASONS.map((reason) => ({
+      why: PUSH_SKIP_WHY[reason],
+      named: skipped[reason] ?? [],
+    })),
+  );
+}
+
+/** A push toast naming the funds whose category keeps another kind of target
+ *  than the one (`shape`) the push writes. */
+export function withKeptTargets(
+  message: string,
+  kept: readonly { name: string; shape: GoalShape }[],
+  service: BudgetApiService,
+): string {
+  return withNotPushed(
+    message,
+    GOAL_SHAPES.map((shape) => ({
+      why: otherTargetWhy(service, shape),
+      named: kept.filter((k) => k.shape === shape).map((k) => k.name),
+    })),
+  );
 }
 
 /** A push or pull toast that says the sync wrote the active profile because
  *  its link names a deleted one (`staleLink`). */
-export function withStaleLink(message: string, staleLink: boolean): string {
-  return staleLink ? `${message} — ${STALE_SYNC_LINK_NOTE}` : message;
+export function withStaleLink(
+  message: string,
+  staleLink: boolean,
+  canTake: CanTake,
+): string {
+  return staleLink ? `${message} — ${staleSyncLinkNote(canTake)}` : message;
 }
 
 /** A pull toast with the items it left out because their saved amounts have

@@ -3,8 +3,20 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
-import { yearlyRate } from "@/lib/pure/engine";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { ProjectionState } from "../projection-table-types";
+import { inflationRangeText } from "@/lib/config/display-labels/retirement-projection";
+import { BLENDED_RETURN_TILE } from "@/lib/config/display-labels/simulation";
+import { inflationTileTip } from "@/lib/config/display-labels/simulation-results";
+import { SIMULATION_RUN_LABELS } from "@/lib/config/display-labels/simulation-runs";
+import {
+  ANCHOR_RATE_LABEL,
+  ANCHOR_RATE_TIP,
+  FIRST_YEAR_RATE_LABEL,
+  FIRST_YEAR_RATE_TIP,
+  FIRST_YEAR_SPENDING_LABEL,
+} from "@/lib/config/display-labels/withdrawal";
+import { simulationSpendingRaise, simulationSpread } from "./simulation-raise";
 import {
   formatCurrency,
   formatPercent,
@@ -19,32 +31,37 @@ export type SimulationRateTilesProps = {
     >["simulationInputs"]
   >;
   mixLines: string[];
-  gkImpliedRate: number | null;
+  /** The engine's Guardrails anchor (`anchors`), else the first-year rate (yearOneRate). */
+  rate: number | null;
+  anchors: boolean;
 };
 
 export function SimulationRateTiles({
   si,
   mixLines,
-  gkImpliedRate,
+  rate,
+  anchors,
 }: SimulationRateTilesProps) {
   return (
     <>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
-          {formatPercent(si.blendedReturn, 2)}
+          {formatPercent(si.blendedMedianRate, 2)}
           <HelpTip
             maxWidth={280}
             lines={[
-              "Blended expected annual return across your current glide-path allocation:",
+              ...BLENDED_RETURN_TILE.tipHead(si.blendedReturn),
               ...(mixLines.length > 0
                 ? mixLines
                 : ["(no asset-class weights available)"]),
-              "Same for every trial and every withdrawal strategy — strategies decide how much gets spent, not how the portfolio itself performs. This shifts over time as your glide path shifts allocation with age.",
+              BLENDED_RETURN_TILE.tipTail,
             ]}
           />
         </div>
-        <div className="text-micro text-faint">return</div>
-        <div className="text-micro text-faint">5–10%</div>
+        <div className="text-micro text-faint">
+          {BLENDED_RETURN_TILE.caption}
+        </div>
+        <div className="text-micro text-faint">{BLENDED_RETURN_TILE.unit}</div>
       </div>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
@@ -61,35 +78,23 @@ export function SimulationRateTiles({
           />
         </div>
         <div className="text-micro text-faint">volatility</div>
-        <div className="text-micro text-faint">8–16%</div>
+        <div className="text-micro text-faint">8–19%</div>
       </div>
-      <div className="text-center">
-        <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
-          {gkImpliedRate != null
-            ? formatPercent(gkImpliedRate, 2)
-            : formatPercent(si.withdrawalRate, 2)}
-          {gkImpliedRate != null ? (
+      {rate != null && (
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
+            {formatPercent(rate, 2)}
             <HelpTip
               maxWidth={260}
-              text={`Your Retirement budget doesn't set a rate directly — Guyton-Klinger captures ${formatPercent(gkImpliedRate, 2)} on your first retirement year (that year's spending less Social Security, with tax left out, ÷ your projected portfolio balance at the end of the year before) and defends THIS rate with guardrails for the rest of retirement. It's not the "Initial Withdrawal Rate" setting (${formatPercent(si.withdrawalRate, 2)}) — that field is never read by any strategy, including this one.`}
+              text={anchors ? ANCHOR_RATE_TIP : FIRST_YEAR_RATE_TIP}
             />
-          ) : (
-            <HelpTip
-              maxWidth={260}
-              text={`Your household's "Initial Withdrawal Rate" setting (${formatPercent(si.withdrawalRate, 2)}), shown here only as a reference figure — your active strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) computes spending its own way and does NOT read this number.`}
-            />
-          )}
+          </div>
+          <div className="text-micro text-faint">
+            {anchors ? ANCHOR_RATE_LABEL : FIRST_YEAR_RATE_LABEL}
+          </div>
+          <div className="text-micro text-faint">of your balance</div>
         </div>
-        {/* Non-GK strategies: the flat "Initial Withdrawal Rate" setting, an
-          input echo no spending math reads. Guyton-Klinger: the rate GK
-          captured and defends, a real number. */}
-        <div className="text-micro text-faint">
-          {gkImpliedRate != null ? "GK anchor rate" : "ref. rate"}
-        </div>
-        <div className="text-micro text-faint">
-          {gkImpliedRate != null ? "captured, not chosen" : "3–5%"}
-        </div>
-      </div>
+      )}
     </>
   );
 }
@@ -133,7 +138,9 @@ export function SimulationRunTiles({
               text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           </div>
-          <div className="text-micro text-faint">starting income</div>
+          <div className="text-micro text-faint">
+            {FIRST_YEAR_SPENDING_LABEL}
+          </div>
           {/* A unit label, not an amount. */}
           <div className="text-micro text-faint" data-privacy-visible>
             {dollarMode === "nominal" ? "future $" : "today's $"}
@@ -145,11 +152,24 @@ export function SimulationRunTiles({
           {formatPercent(si.inflationRate, 2)}
           <HelpTip
             maxWidth={280}
-            text={`Your inflation rate, varied in each trial (±${formatPercent(si.inflationRisk.stdDev, 2)} standard deviation a year) — and your post-retirement raise (${formatPercent(si.postRetirementInflationRate, 2)}) moves with it, keeping your gap between the two. Each year of a trial draws its own inflation, carried through spending, Social Security and tax brackets. Today's dollars use each trial's own inflation. Strategies react differently: a fixed-dollar strategy raises spending with inflation every year regardless, while a guardrail strategy like "Forgo Inflation After Loss" can skip that year's raise after a bad market year.`}
+            lines={[
+              inflationTileTip(
+                si.inflationRisk.stdDev,
+                simulationSpendingRaise(si),
+              ),
+              ...(simulationSpread(si) === undefined
+                ? []
+                : [
+                    inflationRangeText(
+                      si.inflationRate,
+                      si.inflationRisk.stdDev,
+                    ),
+                  ]),
+            ]}
           />
         </div>
         <div className="text-micro text-faint">inflation</div>
-        <div className="text-micro text-faint">2–3%</div>
+        <div className="text-micro text-faint">typical 2–3%</div>
       </div>
       <div className="text-center">
         <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
@@ -200,7 +220,9 @@ export function SimulationRunControls({
             <div className="text-xs font-semibold whitespace-nowrap tabular-nums">
               {formatRelativeTime(si.computedAt)}
             </div>
-            <div className="text-micro text-faint">last run</div>
+            <div className="text-micro text-faint">
+              {SIMULATION_RUN_LABELS.short}
+            </div>
           </div>
         )}
         <button

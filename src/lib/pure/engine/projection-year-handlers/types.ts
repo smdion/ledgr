@@ -27,6 +27,7 @@ import type {
   ResolvedDecumulationConfig,
 } from "../types/decumulation";
 import type { SpendingCrossYearState } from "../types/spending-strategy";
+import type { SpendingSourceFacts } from "../types/year-account-view";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import type { makeIndKey } from "../individual-accounts/ledger";
 import type { SpecParts } from "../individual-accounts/spec-accounts";
@@ -72,7 +73,7 @@ export type ProjectionLoopState = {
   // Salary/expense tracking
   projectedSalary: number;
   projectedExpenses: number;
-  /** The strategy-blind budget line (inflation growth + per-year overrides only); reactive
+  /** The strategy-blind budget line (the raise's or inflation's growth, overrides, endings); reactive
    *  strategies overwrite `projectedExpenses` with their target, so "vs budget" needs this. */
   budgetOnlyExpenses: number;
   /** This year's amount as the gross portfolio withdrawal (Social Security
@@ -127,8 +128,9 @@ export type ProjectionLoopState = {
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
 
-  // Depletion tracking
+  // Depletion tracking: a part counts as emptied only once it has held money.
   accountDepletions: ProjectionResult["accountDepletions"];
+  partsHeld: Set<string>;
   depletionTracked: Set<string>;
 
   // Output accumulator
@@ -148,7 +150,7 @@ export type ProjectionContext = {
   /** The plan's rate, for what must not follow a trial's realized path:
    *  forecasts. Everything else reads `inflation`. */
   planInflationRate: number;
-  validatedPostRetirementInflation: number;
+  validatedPostRetirementRaise: number | undefined;
   inflation: InflationPath;
 
   // Pre-built maps
@@ -213,8 +215,10 @@ export type PreYearSetup = YearPhase & {
   year: number;
   returnRate: number;
   strategyAction: string | null;
+  /** The strategy sized the year's amount from the balance, Social Security on top or not. */
+  amountFromBalance: boolean;
   /** Where the year's spending comes from (`spendingSourceOf`). */
-  spendingSource: EngineYearProjection["spendingSource"];
+  source: SpendingSourceFacts;
   /** The year's share the plan spends, its retired months in the plan (`yearSpendingShare`). */
   spendingShare: number;
   /** The year's share in the plan, what it grows for (`yearPlanShare`): a retired year 0 its
@@ -224,9 +228,9 @@ export type PreYearSetup = YearPhase & {
   workShare: number;
   /** Each earner's work months (personId → months) in a split retirement year; else absent. */
   workMonths?: Readonly<Record<number, number>>;
-  /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); strategies and
-   *  the Rate-Seeded seed size from it before a split year's work-month credits re-scope it
-   *  (`creditWorkMonths`). Equals `totalBalance` in accumulation. */
+  /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); strategies
+   *  size from it before a split year's work-month credits re-scope it (`creditWorkMonths`).
+   *  Equals `totalBalance` in accumulation. */
   retirementBalance: number;
   /** Start-of-year balance of every account, Portfolio included: the tax gross-up's cap. Routing
    *  then excludes Portfolio money and records the unmet part (`nonRetirementShortfall`). */

@@ -7,10 +7,12 @@ import { render, screen } from "@testing-library/react";
 // No direct coverage before this (tests/components/dashboard/dashboard.test.tsx mocks
 // the whole card out at the page level).
 
+const persisted = vi.hoisted(() => ({ loaded: true }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: (_key: string, defaultValue: unknown) => [
     defaultValue,
     vi.fn(),
+    persisted.loaded,
   ],
 }));
 
@@ -102,6 +104,7 @@ function mkData(overrides: Partial<Record<string, unknown>> = {}) {
 describe("SavingsGoalsCard smoke", () => {
   beforeEach(() => {
     resetTrpcMock();
+    persisted.loaded = true;
   });
 
   it("renders a loading card while the query is pending", () => {
@@ -144,6 +147,99 @@ describe("SavingsGoalsCard smoke", () => {
       screen.getByText("Vacation Fund").closest("a")?.getAttribute("href"),
     ).toBe("/savings?focus=savingsGoal&focusId=1");
     expect(screen.getAllByText("Funded").length).toBeGreaterThan(0);
+  });
+
+  it("counts each later occurrence of a recurring withdrawal whose first date has passed", () => {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth() - 11, 10);
+    const firstDate = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, "0")}-10`;
+    summary(
+      mkData({
+        plannedTransactions: [
+          {
+            id: 7,
+            goalId: 1,
+            transactionDate: firstDate,
+            description: "Yearly fee",
+            amount: -100,
+            isRecurring: true,
+            recurrenceMonths: 12,
+            settledOccurrences: [],
+          },
+        ],
+      }),
+    );
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    // Next month, and 12 and 24 months on, inside the default 3 years.
+    expect(
+      screen.getByText("$300.00 planned in the next 3 yr"),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves a transfer to another fund out of planned spending", () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 2, 10);
+    const date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-10`;
+    summary(
+      mkData({
+        plannedTransactions: [
+          {
+            id: 8,
+            goalId: 1,
+            transactionDate: date,
+            description: "Move to Travel",
+            amount: -400,
+            isRecurring: false,
+            recurrenceMonths: null,
+            transferPairId: "pair-8",
+            settledOccurrences: [],
+          },
+        ],
+      }),
+    );
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    // No planned spending, so the fixed goal is judged on its target.
+    expect(screen.queryByText(/planned in the next/)).toBeNull();
+    expect(screen.getAllByText("Funded").length).toBeGreaterThan(0);
+  });
+
+  it("still shows a shortfall when a transfer out overdraws the fund", () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 2, 10);
+    const date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-10`;
+    summary(
+      mkData({
+        plannedTransactions: [
+          {
+            id: 9,
+            goalId: 1,
+            transactionDate: date,
+            description: "Move to Travel",
+            amount: -7000,
+            isRecurring: false,
+            recurrenceMonths: null,
+            transferPairId: "pair-9",
+            settledOccurrences: [],
+          },
+        ],
+      }),
+    );
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    // 6,000 held, nothing added, 7,000 moved out: 1,000 short that month.
+    expect(screen.getByText(/-\$1,000\.00 in/)).toBeInTheDocument();
+    expect(screen.getByText("(Move to Travel)")).toBeInTheDocument();
+  });
+
+  it("shows a loading card until the chosen projection years load", () => {
+    persisted.loaded = false;
+    summary(mkData());
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    expect(screen.queryByText("Vacation Fund")).toBeNull();
+    expect(screen.getByText("Savings Goals")).toBeInTheDocument();
   });
 
   it("shows a shortfall amount for a past-due underfunded fixed goal", () => {

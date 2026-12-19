@@ -11,6 +11,7 @@ import {
 import { decimal } from "../pg-decimal";
 import { jsonb } from "../pg-jsonb";
 import { people } from "./people";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 8. Net worth (annual)
@@ -65,6 +66,10 @@ export const netWorthAnnual = pgTable("net_worth_annual", {
     .notNull()
     .default("0"),
   propertyTaxes: decimal("property_taxes", { precision: 14, scale: 2 }),
+  // The FI target recorded at finalize, and the FI target spending it covered.
+  // Null in a year finalized before they were recorded.
+  fiTarget: decimal("fi_target", { precision: 14, scale: 2 }),
+  fiSpending: text("fi_spending").$type<FiSpendingMode>(),
   // Point-in-time tax location breakdown captured at finalization.
   // Shape: { retirement: { taxFree: N, preTax: N, hsa: N, afterTax: N }, portfolio: { afterTax: N } }
   portfolioByTaxLocation: jsonb("portfolio_by_tax_location")

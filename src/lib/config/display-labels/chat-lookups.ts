@@ -1,0 +1,84 @@
+// What each chat lookup sends to Anthropic, as Help's "Is the chat secure?" lists it. Each line
+// states what the lookup's reading (server/readings/entries/) sends: change it with the reading.
+
+/** One line per kind of data, with the chat tools that send it. A test holds the tools to the
+ *  chat's registry both ways, so no lookup can be missing from the page. */
+export const CHAT_LOOKUPS_SEND = [
+  {
+    lookup: "Retirement verdict and Coast FIRE",
+    tools: ["retirement_verdict", "coast_fire"],
+    sends:
+      "whether the plan holds, the year it fails and why, and success rates. Also the year contributions could stop, with the withdrawal, spending, end balance and shortfall behind it.",
+  },
+  {
+    lookup: "Retirement balances and withdrawals",
+    tools: ["nest_egg", "retirement_withdrawal"],
+    sends:
+      "the nest egg, the end balance and the first year's withdrawal, with the Simulation's median for each and its range for the balances.",
+  },
+  {
+    lookup: "A year of the plan",
+    tools: ["year_detail"],
+    sends:
+      "that year's balance, the Simulation's range and example runs, and the return, inflation and raise rates. Also the year's pay, saving, withdrawals, Social Security, required withdrawals, giving to charity and spending not covered.",
+  },
+  {
+    lookup: "Plan settings",
+    tools: ["plan_settings"],
+    sends:
+      "retirement years, salary raises, inflation, the spending raise, growth rates, the withdrawal strategy, filing status, the first year's Retirement budget and the years retirement money and each account type run out. Also the Simulation's glide path, asset classes by name and share, return, spread, inflation and spending cuts, and what the budget buys in the plan's last year.",
+  },
+  {
+    lookup: "Net worth",
+    tools: ["net_worth_history"],
+    sends:
+      "every year's net worth, its change and taxes paid, and the day of the latest snapshot. For the year asked about: total assets and liabilities, all accounts together, cash, home, mortgage, other assets and debts, and gross income.",
+  },
+  {
+    lookup: "Pay and tax",
+    tools: ["paycheck"],
+    sends:
+      "each person's name, salary, pay schedule, next payday, job start dates and employer names. A check's pay, taxes, take-home and each deduction by name. The year's pay and bonus, and the household's filing status, wages, taxable income, taxes and tax rates.",
+  },
+  {
+    lookup: "Contributions",
+    tools: ["paycheck"],
+    sends:
+      "for each person and the joint accounts, each account's name and the money going in: through payroll, outside it, from a bonus and from the employer.",
+  },
+  {
+    lookup: "Savings rate",
+    tools: ["savings_rate"],
+    sends:
+      "the household's gross pay, the amount saved and the rate, with and without the employer match, and the shares going to Retirement and Portfolio accounts. Also the savings rate settings and the Financial Checkup's light.",
+  },
+  {
+    lookup: "Emergency fund",
+    tools: ["emergency_fund"],
+    sends:
+      "the fund's balance, money lent from it, months covered, its target and essential spending. Every savings goal's name, balance, target and monthly amount. Cash, the budget app it comes from, and Retirement and Portfolio money by tax type, with how much is locked and the days these were read.",
+  },
+  {
+    lookup: "Budget",
+    tools: ["budget"],
+    sends:
+      "the Budget profile's name, every column's name, total and months of the year, the year's total and monthly take-home pay. For the active column, every category and item by name, with its amount and whether it is essential.",
+  },
+  {
+    lookup: "Spending at a merchant",
+    tools: ["merchant_spending"],
+    sends:
+      "for each calendar year searched, the total spent there and the number of transactions. If a year has a single transaction, the total is that transaction's amount. Also the budget app's name, the days searched and, when a year has no data, the day the app's history starts.",
+  },
+  {
+    lookup: "Asset mix",
+    tools: ["asset_mix"],
+    sends:
+      "the dollars and share in each fund category and asset class, its target and gap, and what to sell and buy, with how much of it is in tax-advantaged accounts. Also the names of the asset classes, glide path and Retirement Profile, and the days the holdings were valued. It names no fund or account.",
+  },
+  {
+    lookup: "How Ledgr works",
+    tools: ["explain_ledgr"],
+    sends: "Ledgr's own documentation only.",
+  },
+] as const;

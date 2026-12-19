@@ -12,8 +12,8 @@ import {
   type CompositionBucket,
 } from "@/lib/config/enum-values";
 
-/** glide_path_allocations rows → the glide path, by age (the shape the
- *  Simulation's buildSimulationInputs builds from the same table). */
+/** Glide path rows (a system glide path's or a profile's Custom rows) → the glide path, by
+ *  age, as every reader of a profile's mix takes it. */
 export function glidePathFromRows(
   rows: readonly {
     age: number;
@@ -75,11 +75,11 @@ export function stockShareByAge(
 }
 
 /** Projection Health's stock allocation: the percent (one decimal) of stocks in
- *  the Default preset's glide path at `currentAge`, by the share VPW uses.
+ *  the profile's glide path at `currentAge`, by the share VPW uses.
  *  Null without a glide path or a mapped class (no glide-path warning). */
 export function computeCurrentStockAllocationPercent(
   data: {
-    defaultPreset: { glidePath: GlidePathEntry[] };
+    mix: GlidePathEntry[];
     classBucketRows: readonly {
       assetClassId: number;
       bucket: CompositionBucket;
@@ -88,7 +88,7 @@ export function computeCurrentStockAllocationPercent(
   currentAge: number,
 ): number | null {
   const share = stockShareByAge(
-    data.defaultPreset.glidePath,
+    data.mix,
     classifyAssetClasses(data.classBucketRows),
     currentAge,
     currentAge,

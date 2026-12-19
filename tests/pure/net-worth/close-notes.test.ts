@@ -46,7 +46,7 @@ const voyaGap = report(
       before: "2026-10-30",
       after: "2026-11-05",
       missing: ["2026-11-02", "2026-11-03", "2026-11-04"],
-      move: -5821.75,
+      move: -5800,
     },
   ],
 );
@@ -135,7 +135,7 @@ describe("missingReason", () => {
 describe("gapLines", () => {
   it("one line per run: the move from the close before to the close after", () => {
     expect(gapLines([voyaGap])).toEqual([
-      "Voya: −$5,821.75 Oct 30 → Nov 5 (no daily reports Nov 2–4)",
+      "Voya: −$5,800.00 Oct 30 → Nov 5 (no daily reports Nov 2–4)",
     ]);
   });
 

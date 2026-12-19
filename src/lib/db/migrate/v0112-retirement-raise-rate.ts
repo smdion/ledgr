@@ -4,9 +4,9 @@
 // No import from migration-converters.ts, which registers this one.
 import { asBool, isEmpty, type Row, type Update } from "./converter-rows";
 import {
-  householdRows,
-  primaryPersonId,
+  pairKey,
   RETIREMENT_ONE_SOURCE_CONVERTERS,
+  retirementTagRows,
   rowsOf,
 } from "./v0112-retirement-one-source";
 
@@ -17,9 +17,6 @@ const SETTINGS = "retirement_settings";
 const PERSON_ROWS = "retirement_profile_people";
 const RAISE_RATE = "salary_annual_increase";
 const RULE_OF_55 = "rule_of_55_override";
-
-const pairKey = (profileId: unknown, personId: unknown) =>
-  `${String(profileId)}:${String(personId)}`;
 
 /** A per-person row for a person with none: the household row's ages and
  *  Rule of 55 setting (the engine read them for the person), the rate given,
@@ -45,31 +42,13 @@ export const RETIREMENT_RAISE_RATE_CONVERTER = {
   convert: (
     tables: Readonly<Record<string, readonly unknown[] | undefined>>,
   ) => {
-    const people = [...rowsOf(tables, "people")].sort(
-      (a, b) => Number(a["id"]) - Number(b["id"]),
-    );
-    const profiles = new Set(
-      rowsOf(tables, "retirement_profiles").map((p) => p["id"]),
-    );
-    const settings = rowsOf(tables, SETTINGS).filter(
-      (s) => !isEmpty(s["profile_id"]) && RAISE_RATE in s,
-    );
-    const own = new Map(
-      settings.map((s) => [pairKey(s["profile_id"], s["person_id"]), s]),
-    );
-    const personRows = new Map(
-      rowsOf(tables, PERSON_ROWS).map((r) => [
-        pairKey(r["profile_id"], r["person_id"]),
-        r,
-      ]),
-    );
+    const { people, households, own, personRows, noProfile } =
+      retirementTagRows(tables, RAISE_RATE);
     const updates: Update[] = [];
     const inserts: { table: string; row: Row }[] = [];
     let ownRowAdded = 0;
     let filled = 0;
-    const households = householdRows(settings, primaryPersonId(people));
     for (const [profileId, household] of households) {
-      if (!profiles.has(profileId)) continue;
       for (const person of people) {
         const key = pairKey(profileId, person["id"]);
         const ownRow = own.get(key);
@@ -98,9 +77,6 @@ export const RETIREMENT_RAISE_RATE_CONVERTER = {
         }
       }
     }
-    const noProfile = rowsOf(tables, SETTINGS).filter(
-      (s) => isEmpty(s["profile_id"]) && RAISE_RATE in s,
-    ).length;
     return {
       updates,
       ...(inserts.length > 0 && { inserts }),

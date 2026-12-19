@@ -6,9 +6,9 @@
 import { expenseEndingFactor } from "../expense-endings";
 import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
-import { roundToCents } from "../../../utils/math";
 import { recordStatedNeed, yearShares } from "./stated-need";
 import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
+import { spendingGrowsByRaise } from "@/lib/pure/retirement/strategy-spending";
 import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { resolveReturnRateForAge } from "../growth-application";
@@ -17,6 +17,7 @@ import { yearPhase } from "./year-phase";
 import { payAtWork, type YearPay } from "./at-work";
 import { projectSalary } from "./year-salary";
 import { spendingSourceOf } from "./spending-source";
+import { rmdOwnersOf } from "./rmd-owners";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -35,6 +36,7 @@ const NO_MONEY_THIS_YEAR = {
   salaryFraction: 0,
   configured: undefined,
   partYear: undefined,
+  maximize: undefined,
 } satisfies Partial<ContributionSpec>;
 
 /**
@@ -177,60 +179,57 @@ export function runPreYearSetup(
       employerShare: 0,
     }));
 
-  // Retirement money only, before the expenses block (the Rate-Seeded seed needs it):
-  // Portfolio-parented accounts never size retirement spending.
+  // Retirement money only: Portfolio-parented accounts never size retirement spending.
   const { allAccountsBalance: totalBalance, retirementBalance } =
     scopedBalances(state.balances, phase.nonRetirement);
 
   // Fires once, on the first year that isn't a working year (a mid-year
   // retirement included); the budget is grown to then by CPI, not by the
-  // post-retirement raise.
+  // Spending raise.
   const seedYear = seedRetirementSpending(
     isAccumulation,
     state,
     input,
-    retirementBalance,
     inflation,
     { year, yearIndex },
   );
 
-  // Apply a budget override (sticky-forward) or inflate expenses, using the
-  // post-retirement rate after retirement; balance-sized strategies skip it.
-  const strategyUsesRaise =
-    getStrategyMeta(activeStrategy).usesPostRetirementRaise;
+  // Apply a budget override (sticky-forward) or grow expenses, after retirement
+  // by `postRate` (the raise, else inflation); a non-raise strategy's spending skips it.
+  const { spendingRule: rule } = getStrategyMeta(activeStrategy);
   const effectiveInflation = isAccumulation
     ? inflation.rate(yearIndex)
     : inflation.postRate(yearIndex);
   const expenseInflation =
-    !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
-  const spendingSource = spendingSourceOf(ctx, seedYear, year);
-  if (spendingSource === "typed") {
+    !isAccumulation && !spendingGrowsByRaise(rule) ? 0 : effectiveInflation;
+  const source = spendingSourceOf(ctx, seedYear, year);
+  if (source.spendingSource === "typed") {
     state.projectedExpenses = budgetOverrideMap.get(year)!;
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && seedYear !== year) {
     state.projectedExpenses = state.projectedExpenses * (1 + expenseInflation);
-    // budgetOnlyExpenses grows on its own prior value, never projectedExpenses,
-    // which may carry last year's guardrail adjustment.
+    // Every strategy's budget line grows by the raise (else inflation), on its own value.
     state.budgetOnlyExpenses =
-      state.budgetOnlyExpenses * (1 + expenseInflation);
+      state.budgetOnlyExpenses * (1 + effectiveInflation);
   }
 
   // A loan paid off: its line leaves the budget. Only a year spending the
   // budget has it: not a typed or carried figure, nor the rate.
-  if (spendingSource === "budget") {
-    const factor = expenseEndingFactor({
+  let endingFactor = 1;
+  if (source.spendingSource === "budget") {
+    endingFactor = expenseEndingFactor({
       endings: input.expenseEndings,
       phase: isAccumulation ? "accumulation" : "decumulation",
       year,
       seeded: yearIndex === 0 || seedYear === year,
     });
-    state.projectedExpenses *= factor;
-    state.budgetOnlyExpenses *= factor;
+    state.projectedExpenses *= endingFactor;
+    state.budgetOnlyExpenses *= endingFactor;
   }
   if (!isAccumulation) recordStatedNeed(state, ctx, yearIndex);
 
-  // --- Spending Strategy Dispatch ---
   let strategyAction: string | null = null;
+  let amountFromBalance = false;
   state.portfolioWithdrawal = null;
 
   if (seedYear !== null && !getStrategyMeta(activeStrategy).noSpendingRule) {
@@ -242,9 +241,6 @@ export function runPreYearSetup(
       { spendingShare: 1, planShare: 1 },
     );
     const ssForStrategy = { ssIncome, ssIncomeToday, ssGrowthFactor };
-    // Use primary person's actual age for RMD factor lookup (not household average)
-    const primaryAge =
-      input.birthYear != null ? ageInYear(input.birthYear, year) : undefined;
     const result = applySpendingStrategy(activeStrategy, activeStrategyParams, {
       projectedExpenses: state.projectedExpenses,
       portfolioBalance: retirementBalance,
@@ -255,27 +251,26 @@ export function runPreYearSetup(
         yearIndex - (year - seedYear),
         yearIndex,
       ),
-      hasBudgetOverride: spendingSource === "typed",
+      hasBudgetOverride: source.spendingSource === "typed",
+      expenseEndingFactor: endingFactor,
       yearIndex,
       yearsToProjectionEnd: input.projectionEndYear - year,
       age,
-      primaryPersonAge: primaryAge,
       // A couple's VPW uses the younger spouse's age.
       youngestAge:
         input.perPersonBirthYears && input.perPersonBirthYears.length > 0
           ? ageInYear(Math.max(...input.perPersonBirthYears), year)
           : undefined,
       stockShare: input.stockShareByAge?.[Math.round(age)],
+      rmdOwners: rmdOwnersOf(ctx, state.indBalance, year, retirementBalance),
       ...ssForStrategy,
       crossYearState: state.spendingState,
     });
     state.projectedExpenses = result.projectedExpenses;
+    amountFromBalance = result.amountKind === "portfolio_withdrawal";
     // A portfolio-sized amount is the gross withdrawal (Social Security on
     // top) unless the household says Social Security comes out of it.
-    if (
-      result.amountKind === "portfolio_withdrawal" &&
-      activeStrategyParams.ssInAmount !== true
-    )
+    if (amountFromBalance && activeStrategyParams.ssInAmount !== true)
       state.portfolioWithdrawal = result.projectedExpenses;
     strategyAction = result.action;
     Object.assign(state.spendingState, result.updatedState);
@@ -292,7 +287,8 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
-    spendingSource,
+    amountFromBalance,
+    source,
     ...shares,
     retirementBalance,
     totalBalance,
@@ -311,21 +307,14 @@ function seedRetirementSpending(
   isAccumulation: boolean,
   state: ProjectionLoopState,
   input: ProjectionContext["input"],
-  retirementBalance: number,
   inflation: ProjectionContext["inflation"],
   { year, yearIndex }: { year: number; yearIndex: number },
 ): number | null {
   if (!isAccumulation && state.retirementSpendingSeedYear === null) {
-    // Rate-Seeded: year 1 is the Initial Withdrawal Rate × starting balance,
-    // not the budget. Strategies evolve it as they would a budget-seeded
-    // year 1; only the starting number differs.
-    state.projectedExpenses = input.rateSeededDecumulationYear1
-      ? roundToCents(
-          input.decumulationDefaults.withdrawalRate * retirementBalance,
-        )
-      : input.decumulationAnnualExpenses * inflation.growth(yearIndex);
-    // budgetOnlyExpenses seeds identically (a rate-seeded run has no budget
-    // to track), before anything downstream changes projectedExpenses.
+    state.projectedExpenses =
+      input.decumulationAnnualExpenses * inflation.growth(yearIndex);
+    // budgetOnlyExpenses seeds identically, before anything downstream
+    // changes projectedExpenses.
     state.budgetOnlyExpenses = state.projectedExpenses;
     state.retirementSpendingSeedYear = year;
   }

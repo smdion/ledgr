@@ -12,7 +12,7 @@ export const RETURN_FILING_STATUS_VALUES = [
 export type ReturnFilingStatusSpelling =
   (typeof RETURN_FILING_STATUS_VALUES)[number];
 /** The marker is optional, so a literal is either status, but a value
- *  typed W-4 is not a return status: w4StandInForReturn converts one. */
+ *  typed W-4 is not a return status. */
 export type ReturnFilingStatus = ReturnFilingStatusSpelling & {
   readonly __filing?: "return";
 };
@@ -138,6 +138,10 @@ export const FILING_STATUS_ORDER: readonly ReturnFilingStatus[] = [
     filingTable(FILING_STATUS_RULES, b).order,
 );
 
+/** The filing-status upgrade marker's values: the status was filled from a W-4
+ *  and isn't confirmed yet, or there is nothing to confirm. */
+export const FILING_STATUS_UPGRADE_VALUES = ["fromW4", "settled"] as const;
+
 /** A stored or sent value as a return status; null when it isn't one. */
 export function parseReturnFilingStatus(
   value: unknown,
@@ -171,6 +175,17 @@ export function spousePair<P>(
   return people.length === 2 && a !== undefined && b !== undefined
     ? [a, b]
     : null;
+}
+
+/** The ids of the joint return's two spouses (spousePair); none on another status or with no pair
+ *  known. Only they join pay for a spousal IRA (IRC 219(c)) or share a family HSA limit (223(b)(5)). */
+export function returnSpouses(
+  filingStatus: string | null,
+  people: readonly SpouseLink[],
+): number[] {
+  const status = parseReturnFilingStatus(filingStatus);
+  const pair = spousePair(status, people, (p) => p);
+  return pair ? pair.map((p) => p.id) : [];
 }
 
 /** A table keyed by return status (rules, labels): a status's entry, either kind. */

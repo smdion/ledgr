@@ -1,7 +1,7 @@
 import type { Db, DbOrTx } from "@/lib/db";
 import { HOUSEHOLD_SIZE_MAX } from "@/lib/config/aca-tables";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
-import { eq, ne, and, isNull } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import {
@@ -16,9 +16,17 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
-import { zDecimal, zId } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
-import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
+import {
+  MAX_INFLATION_RATE,
+  MAX_POST_RETIREMENT_RAISE,
+  MAX_TAX_MULTIPLIER,
+  MIN_INFLATION_RATE,
+  MIN_POST_RETIREMENT_RAISE,
+} from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/percent";
+import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   adoptFirstRetirementProfile,
@@ -39,16 +47,35 @@ import {
 
 // --- CRUD Zod schemas ---
 
+/** A yearly rate saved only from `min` to `max`, both included. */
+const rateWithin = (min: number, max: number) =>
+  zDecimal.refine((v) => Number(v) >= min && Number(v) <= max, {
+    message: `Must be from ${formatPercent(min)} to ${formatPercent(max)}`,
+  });
+
 export const retirementSettingsInput = z.object({
   personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
-   *  Omitted only by API callers without profiles; UI call sites always send it. */
+   *  Omitted by the UI's first save (no profile yet) and by API callers without profiles. */
   profileId: zId.nullable().optional(),
-  retirementAge: z.number().int().min(18).max(100),
-  endAge: z.number().int().min(30).max(120),
-  returnAfterRetirement: zDecimal,
-  annualInflation: zDecimal,
-  postRetirementInflation: zDecimal.nullable().optional(),
+  /** The saver's ages and optional Social Security amount, read only when this save
+   *  makes their per-person row (the usual case is a first save), which refuses without the ages. */
+  retirementAge: z.number().int().min(18).max(100).optional(),
+  endAge: z.number().int().min(30).max(120).optional(),
+  socialSecurityMonthly: zNonNegativeDecimal.optional(),
+  /** These two are sent only when edited, so a stored value outside its range
+   *  can't refuse another field's save. A new row must send them. */
+  returnAfterRetirement: zDecimal.optional(),
+  annualInflation: rateWithin(
+    MIN_INFLATION_RATE,
+    MAX_INFLATION_RATE,
+  ).optional(),
+  spendingRaise: rateWithin(
+    MIN_POST_RETIREMENT_RAISE,
+    MAX_POST_RETIREMENT_RAISE,
+  )
+    .nullable()
+    .optional(),
   /** This person's raise rate: written to their per-person row. Null (none
    *  stored yet) writes nothing. */
   salaryAnnualIncrease: zDecimalFor(
@@ -98,8 +125,6 @@ export const retirementSettingsInput = z.object({
   gapYearDraws: z.boolean().optional(),
   enableAcaAwareness: z.boolean().optional(),
   householdSize: z.number().int().min(1).max(HOUSEHOLD_SIZE_MAX).optional(),
-  socialSecurityMonthly: zDecimal.optional(),
-  ssStartAge: z.number().int().min(62).max(70).optional(),
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
 
@@ -152,6 +177,26 @@ const refuseUnknownPerson = (
     "this retirement settings row",
   );
 
+/** A save that starts a row sends every field its row needs; an edit can
+ *  leave any of them out. */
+function newRowFields(sent: z.output<typeof retirementSettingsInput>) {
+  const { returnAfterRetirement, annualInflation } = sent;
+  if (returnAfterRetirement !== undefined && annualInflation !== undefined)
+    return { returnAfterRetirement, annualInflation };
+  const missing = (
+    [
+      [returnAfterRetirement, "return after retirement"],
+      [annualInflation, "inflation rate"],
+    ] as const
+  )
+    .filter(([value]) => value === undefined)
+    .map(([, label]) => label);
+  throw new TRPCError({
+    code: "BAD_REQUEST",
+    message: `A new retirement settings row needs its ${formatList(missing)}`,
+  });
+}
+
 /** Unspent RMD money is retirement money: only an active Retirement
  *  brokerage may receive it. */
 async function assertRmdExcessTarget(db: Db, accountId: number) {
@@ -169,6 +214,19 @@ async function assertRmdExcessTarget(db: Db, accountId: number) {
       message:
         "Unspent required withdrawals can only go to an active Retirement brokerage",
     });
+}
+
+/** A profile's first settings row fills its empty FI rate, as the upgrade does. */
+async function fillEmptyFiRate(tx: DbOrTx, profileId: number, rate: string) {
+  await tx
+    .update(schema.retirementProfiles)
+    .set({ fiRate: rate })
+    .where(
+      and(
+        eq(schema.retirementProfiles.id, profileId),
+        isNull(schema.retirementProfiles.fiRate),
+      ),
+    );
 }
 
 export async function upsertRetirementSettings(
@@ -218,7 +276,10 @@ export async function upsertRetirementSettings(
     const {
       profileId: _profileIdKey,
       rothBracketTarget,
-      salaryAnnualIncrease: _perPersonRaiseRate,
+      retirementAge,
+      endAge,
+      socialSecurityMonthly,
+      salaryAnnualIncrease,
       ...inputFields
     } = input;
     const resolvedInput = {
@@ -236,16 +297,12 @@ export async function upsertRetirementSettings(
     const newRowHouseholdSize =
       existing.length > 0 || resolvedInput.householdSize !== undefined
         ? resolvedInput.householdSize
-        : await newRowAcaHouseholdSize(tx, {
+        : newRowAcaHouseholdSize({
             rowStatus: resolvedInput.filingStatus,
             people: await tx
-              .select({
-                id: schema.people.id,
-                isPrimaryUser: schema.people.isPrimaryUser,
-              })
+              .select({ id: schema.people.id })
               .from(schema.people),
             appSettings: await tx.select().from(schema.appSettings),
-            asOf: ctx.scope.asOf,
           });
     const saved =
       existing.length > 0
@@ -264,6 +321,7 @@ export async function upsertRetirementSettings(
             .insert(schema.retirementSettings)
             .values({
               ...resolvedInput,
+              ...newRowFields(input),
               householdSize: newRowHouseholdSize,
               rothBracketOverlay:
                 resolvedInput.rothBracketOverlay ??
@@ -274,38 +332,25 @@ export async function upsertRetirementSettings(
             } satisfies RetirementSettingsInsert)
             .returning()
             .then(firstRow);
+    if (existing.length === 0 && resolvedProfileId != null)
+      await fillEmptyFiRate(tx, resolvedProfileId, saved!.withdrawalRate);
 
-    // Fan household-grain fields to every person's row in the SAME profile, for
-    // readers that fall back to `retirement_settings.end_age`. Add a field only if its
-    // UI control is household-wide AND its read aggregates across people.
-    const HOUSEHOLD_FANOUT_FIELDS = ["endAge"] as const;
-    const fanout = Object.fromEntries(
-      HOUSEHOLD_FANOUT_FIELDS.map((f) => [f, resolvedInput[f]]),
-    );
-    if (Object.keys(fanout).length > 0) {
-      // Existing rows only: a person with no row already inherits the primary's
-      // value via the `?? settings.endAge` fallback in build-engine-payload.ts.
-      await tx
-        .update(schema.retirementSettings)
-        .set(fanout)
-        .where(
-          and(
-            ne(schema.retirementSettings.personId, input.personId),
-            profileScope,
-          ),
-        );
-    }
-
-    // A first save makes the first profile, then writes this person's row in it.
+    // A first save makes the first profile, the saver's per-person row from what they sent.
+    const sent = {
+      retirementAge,
+      endAge,
+      socialSecurityMonthly,
+      salaryAnnualIncrease,
+    };
     const adopted =
       firstSave && resolvedProfileId == null
         ? await adoptFirstRetirementProfile(
             tx,
-            new Map([[input.personId, input.salaryAnnualIncrease]]),
+            new Map([[input.personId, sent]]),
           )
         : null;
     const profileId = adopted ?? resolvedProfileId;
-    await syncProfilePerson(tx, profileId, saved!, existing[0], input);
+    await syncProfilePerson(tx, { profileId, personId: input.personId }, sent);
     return adopted == null ? saved : { ...saved!, profileId: adopted };
   });
 }

@@ -17,8 +17,6 @@ export type WhatIfScenarioRow = {
   label: string;
   extraMonthlyPrincipal: string;
   extraOneTimePayment: string;
-  refinanceRate: string | null;
-  refinanceTerm: number | null;
   sortOrder: number;
 };
 

@@ -4,29 +4,42 @@ import {
   filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
+import type { loadCapHousehold } from "@/server/services/contributions/caps";
 import { reachesAgeRule } from "@/lib/pure/household/age";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { calendarYear } from "@/lib/utils/date";
 import { medicareLiabilityKey } from "@/lib/config/tax-params";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
+import { returnPersonIds } from "@/lib/pure/tax/return-people";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import { liabilityBracketInput } from "@/server/services/paycheck/liability-bracket-input";
 
 type Earnings = Parameters<typeof calculateHouseholdTax>[0]["people"][number];
 
-/** Federal tax on the earners' combined wages under the return's filing
- *  status, with the 65+ deductions of the people on it, FICA per person;
- *  null without that status's standard table. */
+/** Federal tax on the earners' combined wages under the return's filing status, with the 65+
+ *  deductions of the people on it (ages and the senior deduction's window in the year being
+ *  priced, not the tables'), FICA per person; null without that status's standard table. */
 export function householdReturnTax(
-  results: { person: { dateOfBirth: string }; earnings: Earnings | null }[],
-  filingStatus: string,
+  results: {
+    person: Pick<
+      typeof schema.people.$inferSelect,
+      "id" | "dateOfBirth" | "spousePersonId" | "isPrimaryUser"
+    >;
+    earnings: Earnings | null;
+  }[],
+  /** The return's status, and who files it when it's a one-person return (null: the primary person). */
+  household: Pick<
+    Awaited<ReturnType<typeof loadCapHousehold>>,
+    "filingStatus" | "returnFilerId"
+  >,
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
-  taxYear: number,
+  pricedYear: number,
   /** Collects the withholding table it prices the return on. */
   priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
-  const status = parseReturnFilingStatus(filingStatus);
+  const status = parseReturnFilingStatus(household.filingStatus);
   if (!status) return null;
   const row = filingRules(status).survivorRow;
   const bracketRow = allBrackets.find(
@@ -34,13 +47,18 @@ export function householdReturnTax(
   );
   if (!bracketRow) return null;
   priced.add(bracketRow);
-  // People 65+ in the tax year, at most as many as the return has.
-  const over65 = Math.min(
-    results.filter((r) =>
-      reachesAgeRule(calendarYear(r.person.dateOfBirth), "taxAge65", taxYear),
-    ).length,
-    filingRules(status).peopleOnReturn,
+  // The return's people 65+ in the year being priced (a one-person return: its filer).
+  const people = results.map((r) => r.person);
+  const onReturn = returnPersonIds(
+    status,
+    people.map((p) => ({ id: p.id, spouseId: p.spousePersonId })),
+    [household.returnFilerId, getPrimaryPerson(people)?.id],
   );
+  const over65 = people.filter(
+    (p) =>
+      onReturn.includes(p.id) &&
+      reachesAgeRule(calendarYear(p.dateOfBirth), "taxAge65", pricedYear),
+  ).length;
   return calculateHouseholdTax({
     people: results.flatMap((r) => (r.earnings ? [r.earnings] : [])),
     taxBrackets: liabilityBracketInput(bracketRow, limitsMap),
@@ -49,7 +67,7 @@ export function householdReturnTax(
     ageDeductions: {
       terms: returnDeductionTerms(limitsRecord, status),
       over65,
-      year: taxYear,
+      year: pricedYear,
     },
   });
 }

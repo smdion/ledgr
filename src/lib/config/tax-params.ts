@@ -59,12 +59,6 @@ export const HDHP_MIN_DEDUCTIBLE_KEY: Record<HsaCoverageType, string> = {
   family: "hdhp_min_deductible_family",
 };
 
-/** Filing statuses where a spouse's IRA can be funded from the couple's
- *  combined compensation (spousal IRA, IRC 219(c)). */
-export const SPOUSAL_IRA_FILING_STATUSES: readonly ReturnFilingStatus[] = [
-  "MFJ",
-];
-
 /** Filing statuses of a married couple: if either spouse has family HSA
  *  coverage, both are treated as having it and share one family limit, each
  *  spouse's catch-up on top (IRS Pub 969). The app has no MFS status. */

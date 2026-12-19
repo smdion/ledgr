@@ -1,5 +1,5 @@
 /** The assumptions the projection chart's tooltip shows: what a year's
- *  return is really drawn from, and the Guyton-Klinger anchor. */
+ *  return is really drawn from. */
 import { describe, expect, it } from "vitest";
 import {
   blendedReturnStats,
@@ -8,7 +8,6 @@ import {
   createPRNG,
   sampleBlendedReturn,
 } from "@/lib/pure/simulation/random";
-import { gkAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 
 const classes = [
   { id: 1, name: "Stocks", meanReturn: 0.1, stdDev: 0.18 },
@@ -43,25 +42,5 @@ describe("blendedReturnStats", () => {
 
   it("is null with nothing to blend", () => {
     expect(blendedReturnStats([], [], glidePath, 50)).toBeNull();
-  });
-});
-
-describe("gkAnchorRate", () => {
-  const accum = {
-    phase: "accumulation" as const,
-    retirementBalance: 1_000_000,
-  };
-  const first = {
-    phase: "decumulation" as const,
-    retirementBalance: 950_000,
-    projectedExpenses: 60_000,
-    ssIncome: 20_000,
-  };
-  it("is the first draw over the balance carried in", () => {
-    expect(gkAnchorRate([accum, first])).toBeCloseTo(0.04, 10);
-  });
-  it("is null while Social Security covers it, or already retired", () => {
-    expect(gkAnchorRate([accum, { ...first, ssIncome: 60_000 }])).toBeNull();
-    expect(gkAnchorRate([first])).toBeNull();
   });
 });

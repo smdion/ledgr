@@ -47,6 +47,7 @@ import { resolveProfile } from "@/server/services/contributions/profile";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { readsOf } from "@/server/data/request-scope";
 
 const createTestCaller = createTestCallerFor({
   salaryProfile: salaryProfileRouter,
@@ -92,7 +93,7 @@ describe("combinedIncome agrees with resolveProfile's totalComp", () => {
   async function resolvedTotalComp(
     db: Parameters<typeof loadLiveContribData>[0],
   ) {
-    const live = await loadLiveContribData(db, new Date());
+    const live = await loadLiveContribData(db, new Date(), readsOf(db));
     const resolved = resolveProfile(
       { contributionActiveFields: { contributionAccounts: {} } },
       live.contribs,

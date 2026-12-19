@@ -1,93 +1,67 @@
 /**
- * Stress test parameter sets: canonical "conservative" and "optimistic" assumptions any UI can run
- * the projection with, side by side. The conservative values are tail risk (roughly the bottom
- * decile of 30-year US returns after taxes and fees, high inflation, no real salary growth).
+ * Projection Health's stress rows: the plan's own growth rates moved down or up by the same
+ * number of points at every age, with everything else (inflation, pay, withdrawals) the plan's.
  */
 
 import { formatPercent } from "@/lib/utils/format";
 import {
-  DEFAULT_RETURN_RATE,
-  DEFAULT_INFLATION_RATE,
-  DEFAULT_WITHDRAWAL_RATE,
-} from "@/lib/constants";
+  ROSY_REAL_SALARY_GROWTH_ABOVE,
+  STRESS_GROWTH_SHIFT,
+} from "@/lib/config/rosy-assumptions";
+import { budgetBuyingPower } from "@/lib/pure/retirement/budget-buying-power";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import type { GrowingPay } from "@/lib/pure/retirement/growing-pay";
+import {
+  STRESS_SCENARIO_DESCRIPTIONS,
+  STRESS_SCENARIO_LABELS,
+} from "@/lib/config/display-labels/retirement-projection";
+import type {
+  GrowthAboveShipped,
+  ReturnBand,
+} from "@/lib/pure/simulation/return-rate-breakpoints";
 
-interface StressTestParams {
-  /** Nominal annual return rate (e.g. 0.05 = 5%). */
-  returnRate: number;
-  /** Annual inflation rate (e.g. 0.04 = 4%). */
-  inflationRate: number;
-  /** Annual real salary growth rate (e.g. 0.0 = 0% real growth). */
-  salaryGrowthRate: number;
-  /** Withdrawal-rate cushion (e.g. 0.035 = 3.5% safe withdrawal). */
-  withdrawalRate: number;
+type StressScenarioKey = keyof typeof STRESS_SCENARIO_LABELS;
+
+interface StressScenario {
+  key: StressScenarioKey;
   /** Human-readable label for the UI. */
   label: string;
-  /** One-line description of the scenario for the UI tooltip. */
+  /** One-line description of the scenario for the UI. */
   description: string;
+  /** Added to every growth rate of the plan (0.02 = 2 points). */
+  growthShift: number;
 }
 
-/**
- * Conservative tail-risk scenario: roughly the bottom decile of historical US 30-year equity
- * outcomes plus elevated inflation.
- */
-export const STRESS_TEST_CONSERVATIVE: StressTestParams = {
-  returnRate: 0.05, // 5% nominal — matches Trinity Study tail
-  inflationRate: 0.04, // 4% — early-1980s elevated inflation
-  salaryGrowthRate: 0.0, // 0% real — no career upside
-  withdrawalRate: 0.035, // 3.5% — safer than the 4% rule
-  label: "Conservative stress test",
-  description:
-    "Bottom-decile 30-year returns, elevated inflation, no real salary growth, " +
-    "3.5% withdrawal. Asks: what if I get unlucky?",
-};
-
-/**
- * Optimistic scenario for the upper bound of the stress test. Matches
- * roughly the top quartile of historical US 30-year equity returns with
- * benign inflation and steady salary growth.
- */
-export const STRESS_TEST_OPTIMISTIC: StressTestParams = {
-  returnRate: 0.09, // 9% nominal — top quartile
-  inflationRate: 0.02, // 2% — Fed target
-  salaryGrowthRate: 0.02, // 2% real — career growth
-  withdrawalRate: 0.04, // 4% rule
-  label: "Optimistic baseline",
-  description:
-    "Top-quartile 30-year returns, benign 2% inflation, 2% real salary growth, " +
-    "4% withdrawal. Asks: what if the next 30 years look like the best stretches?",
-};
-
-/**
- * The default-good scenario most users start from. Uses long-run averages.
- */
-export const STRESS_TEST_BASELINE: StressTestParams = {
-  returnRate: DEFAULT_RETURN_RATE, // 7% nominal — a stock-and-bond mix (US stocks alone ~10%)
-  inflationRate: DEFAULT_INFLATION_RATE, // 3% — long-run US average
-  salaryGrowthRate: 0.01, // 1% real
-  withdrawalRate: DEFAULT_WITHDRAWAL_RATE,
-  label: "Long-run baseline",
-  description:
-    "Long-run averages for a stock-and-bond mix: 7% nominal return, 3% " +
-    "inflation, 1% real salary growth, 4% withdrawal. The default unless you " +
-    "change it.",
-};
-
-/**
- * Convenience: get all three scenarios in display order
- * (conservative → baseline → optimistic). UI can map over this for the
- * side-by-side stress test view.
- */
-export function getStressTestScenarios(): StressTestParams[] {
+/** The stress rows in display order: weak markets, then strong markets. */
+export function getStressTestScenarios(): StressScenario[] {
   return [
-    STRESS_TEST_CONSERVATIVE,
-    STRESS_TEST_BASELINE,
-    STRESS_TEST_OPTIMISTIC,
+    {
+      key: "weak",
+      label: STRESS_SCENARIO_LABELS.weak,
+      description: STRESS_SCENARIO_DESCRIPTIONS.weak,
+      growthShift: -STRESS_GROWTH_SHIFT,
+    },
+    {
+      key: "strong",
+      label: STRESS_SCENARIO_LABELS.strong,
+      description: STRESS_SCENARIO_DESCRIPTIONS.strong,
+      growthShift: STRESS_GROWTH_SHIFT,
+    },
   ];
 }
 
+/** The plan's growth rates (the rows the plan runs on) moved by `shift` at every age. */
+export function shiftGrowthRates<Band extends { rate: number }>(
+  bands: readonly Band[],
+  shift: number,
+): Band[] {
+  return bands.map((band) => ({ ...band, rate: band.rate + shift }));
+}
+
 /**
- * Flags "rosy" assumptions against historical norms so the UI can nudge toward the conservative
- * stress test: returnRate > 8%, inflationRate < 2.5%, salaryGrowthRate > 4%.
+ * Flags "rosy" assumptions so the UI can nudge toward the Weak markets row. The growth rate is
+ * judged against the shipped rate at the same age, and inflation against a fixed 2.5%: nominal
+ * yearly rates. Salary growth's `userValue` and `threshold` are yearly rates after inflation.
  */
 export interface RosyAssumptionFlag {
   field: "returnRate" | "inflationRate" | "salaryGrowthRate";
@@ -96,29 +70,77 @@ export interface RosyAssumptionFlag {
   message: string;
 }
 
-export function detectRosyAssumptions(
-  returnRate: number,
+/** The lowest and highest nominal returns of the return table; null when it has no band. */
+export function returnTableRange(
+  returnRates: readonly ReturnBand[],
+): { low: number; high: number } | null {
+  if (returnRates.length === 0) return null;
+  const rates = returnRates.map((band) => band.rate);
+  return { low: Math.min(...rates), high: Math.max(...rates) };
+}
+
+/** The growth rate flag: the plan's fixed rate above the shipped rate at an age. */
+function rosyGrowth(above: GrowthAboveShipped): RosyAssumptionFlag {
+  return {
+    field: "returnRate",
+    userValue: above.rate,
+    threshold: above.shipped,
+    message:
+      `The plan's fixed growth rate at age ${above.age} is ` +
+      `${formatPercent(above.rate, 1)} a year. That is above the ` +
+      `${formatPercent(above.shipped, 1)} that ${above.sourceName}, ` +
+      `Ledgr's default growth rates, uses at that age. See the ` +
+      `${STRESS_SCENARIO_LABELS.weak} row to see how the projection holds ` +
+      `up if growth is lower.`,
+  };
+}
+
+/** The salary growth flag: each raise above the line after the inflation the projection runs,
+ *  compared at the stored rates' 6 decimals. Its `userValue` is the highest. */
+function rosySalaryGrowth(
+  raises: readonly GrowingPay[],
   inflationRate: number,
-  salaryGrowthRate: number,
+): RosyAssumptionFlag | null {
+  const inflation = clampInflationRate(inflationRate);
+  const fast = raises
+    .map((raise) => ({
+      ...raise,
+      real: budgetBuyingPower(raise.rate, inflation, 1) - 1,
+    }))
+    .filter(
+      ({ real }) => Number(real.toFixed(6)) > ROSY_REAL_SALARY_GROWTH_ABOVE,
+    );
+  if (fast.length === 0) return null;
+  const compared = fast.map(
+    ({ name, rate, real }) =>
+      `${name === null ? "Your" : `${name}'s`} salary growth of ` +
+      `${formatPercent(rate, 2)} a year is ${formatPercent(real, 2)} a year ` +
+      `after the plan's ${formatPercent(inflation, 2)} inflation.`,
+  );
+  return {
+    field: "salaryGrowthRate",
+    userValue: Math.max(...fast.map(({ real }) => real)),
+    threshold: ROSY_REAL_SALARY_GROWTH_ABOVE,
+    message:
+      `${compared.join(" ")} Ledgr flags salary growth above ` +
+      `${formatPercent(ROSY_REAL_SALARY_GROWTH_ABOVE)} a year after ` +
+      `inflation. Career growth slows after early career and can stall ` +
+      `during recessions. Consider a lower salary growth assumption.`,
+  };
+}
+
+/** Each assumption is judged on its own: a missing one (null, or no raise) raises no flag of its
+ *  own. Salary growth needs the plan's inflation to be judged. */
+export function detectRosyAssumptions(
+  growthAboveShipped: GrowthAboveShipped | null,
+  inflationRate: number | null,
+  raises: readonly GrowingPay[],
 ): RosyAssumptionFlag[] {
   const flags: RosyAssumptionFlag[] = [];
 
-  if (returnRate > 0.08) {
-    flags.push({
-      field: "returnRate",
-      userValue: returnRate,
-      threshold: 0.08,
-      message:
-        `Your assumed return rate (${formatPercent(returnRate, 1)}) is above ` +
-        `8%. US stocks have returned about 10% a year before inflation (about ` +
-        `7% after) since 1928, and a mix with bonds returns less, so more ` +
-        `than 8% for 30 years assumes a portfolio that is mostly stocks. ` +
-        `Run the Conservative Stress Test to see how the projection holds up if ` +
-        `returns are lower.`,
-    });
-  }
+  if (growthAboveShipped) flags.push(rosyGrowth(growthAboveShipped));
 
-  if (inflationRate < 0.025) {
+  if (inflationRate !== null && inflationRate < 0.025) {
     flags.push({
       field: "inflationRate",
       userValue: inflationRate,
@@ -126,23 +148,14 @@ export function detectRosyAssumptions(
       message:
         `Your inflation assumption (${formatPercent(inflationRate, 1)}) is ` +
         `below the long-run US historical average (~3%). The 1970s saw ` +
-        `9–14%; 2021–2023 saw 6–9%. Consider running the stress test at ` +
-        `4% inflation to see the downside.`,
+        `9–14%; 2021–2023 saw 6–9%. Consider a higher inflation ` +
+        `assumption to see the downside.`,
     });
   }
 
-  if (salaryGrowthRate > 0.04) {
-    flags.push({
-      field: "salaryGrowthRate",
-      userValue: salaryGrowthRate,
-      threshold: 0.04,
-      message:
-        `Your assumed salary growth rate (${formatPercent(salaryGrowthRate, 1)}) ` +
-        `is above 4% per year. Career growth slows after early career and ` +
-        `can stall during recessions. Consider running the stress test at ` +
-        `0% real growth.`,
-    });
-  }
+  const salaryFlag =
+    inflationRate === null ? null : rosySalaryGrowth(raises, inflationRate);
+  if (salaryFlag) flags.push(salaryFlag);
 
   return flags;
 }

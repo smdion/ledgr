@@ -1,10 +1,18 @@
 /** The Strategy Guide's text and the param tooltips as the panels show them: each `{key}` in a
- *  string names one of the strategy's param fields and reads as its default. */
+ *  string names one of the strategy's param fields and reads as its default; a guide's
+ *  `{stabilityFloor}` reads as `STABILITY_FLOOR`. */
 import {
   WITHDRAWAL_STRATEGY_CONFIG,
   type WithdrawalStrategyType,
 } from "./withdrawal-strategies";
 import { formatParamValue } from "./param-value-format";
+import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/percent";
+
+/** The stability floor, worded from its threshold. */
+export const STABILITY_FLOOR = formatPercent(
+  SIMULATION_SPENDING_STABILITY_THRESHOLD,
+);
 
 /** A strategy's `text` with each `{key}` read as that param field's default. A key the strategy
  *  has no field for is a config error and throws (every strategy is tested). */
@@ -27,10 +35,11 @@ export function paramText(
   });
 }
 
-/** A strategy's guide, its defaults filled in. */
+/** A strategy's guide, its defaults and the stability floor filled in. */
 export function strategyGuideText(key: WithdrawalStrategyType) {
   const config = WITHDRAWAL_STRATEGY_CONFIG[key];
-  const fill = (text: string) => paramText(text, config);
+  const fill = (text: string) =>
+    paramText(text.replaceAll("{stabilityFloor}", STABILITY_FLOOR), config);
   const { guide } = config;
   return {
     how: fill(guide.how),

@@ -10,6 +10,7 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import {
   ConnectionStatusLine,
   ConnectionResultMessage,
+  UnreadableNote,
 } from "./integrations/connection-card";
 
 export function SecCard() {
@@ -18,7 +19,7 @@ export function SecCard() {
   const [showUpdate, setShowUpdate] = useState(false);
 
   const { data: status } = trpc.sec.getStatus.useQuery();
-  const isConnected = status?.connected ?? false;
+  const isConnected = status?.credentials === "ok";
   const invalidate = () => {
     utils.sec.getStatus.invalidate();
     utils.investments.invalidate();
@@ -36,6 +37,10 @@ export function SecCard() {
   const removeMut = trpc.sec.removeConnection.useMutation({
     onSuccess: invalidate,
   });
+  const handleRemove = () => {
+    if (confirm("Remove the SEC connection? Stored fund facts are kept."))
+      removeMut.mutate();
+  };
 
   return (
     <Card title="SEC fund facts">
@@ -55,11 +60,12 @@ export function SecCard() {
           itself with a contact email — it&apos;s sent only to sec.gov.
         </p>
 
+        <UnreadableNote service="sec" status={status} />
         {isConnected && (
           <ConnectionStatusLine
             connected
             extra={
-              status?.lastRun && (
+              status.lastRun && (
                 <span className="text-caption text-faint">
                   Last checked {formatRelativeTime(status.lastRun)}
                 </span>
@@ -68,7 +74,7 @@ export function SecCard() {
           />
         )}
 
-        {isConnected && status && (
+        {isConnected && (
           <p className="text-caption text-muted">
             Facts for {status.fundsWithFacts}{" "}
             {status.fundsWithFacts === 1 ? "fund" : "funds"}
@@ -158,14 +164,7 @@ export function SecCard() {
             <Button
               variant="danger"
               size="sm"
-              onClick={() => {
-                if (
-                  confirm(
-                    "Remove the SEC connection? Stored fund facts are kept.",
-                  )
-                )
-                  removeMut.mutate();
-              }}
+              onClick={handleRemove}
               disabled={removeMut.isPending}
             >
               Remove

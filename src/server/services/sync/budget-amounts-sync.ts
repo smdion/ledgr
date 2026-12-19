@@ -17,7 +17,11 @@ import type {
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import { writeStamp } from "@/lib/utils/clock";
 import { log } from "@/lib/logger";
-import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
+import {
+  WriteStopped,
+  namingLinkedItem,
+  nothingChanged,
+} from "@/lib/budget-api/errors";
 import type { PullPlanEntry, PushPlanEntry } from "@/lib/pure/budget/sync-plan";
 import {
   budgetPullPlan,
@@ -35,7 +39,7 @@ type LinkedRow = {
 };
 
 export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
-  const active = await requireActiveBudgetApi(ctx.db);
+  const active = await requireActiveBudgetApi(ctx);
   const month = await readSyncMonth(ctx, active, "pull");
 
   return ctx.db.transaction(async (tx) => {
@@ -77,10 +81,12 @@ async function writePull(
 }
 
 /** The push's reads, every one before the first write (a read that fails
- *  stops the push with nothing written), for each entry with an amount. */
+ *  stops the push with nothing written), for each entry with an amount.
+ *  A refusal is worded for the reader (`canTake`). */
 async function prepareGoalWrites<T extends { subcategory: string }>(
   client: Pick<BudgetAPIClient, "prepareGoalWrite">,
   entries: readonly PushPlanEntry<T>[],
+  canTake: RequestScope["can"],
 ) {
   // Items the provider can't write ("unsupported") or whose target has
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
@@ -121,19 +127,24 @@ async function prepareGoalWrites<T extends { subcategory: string }>(
         skippedUnsupported++;
         continue;
       }
-      throw nothingChanged(err);
+      const item = {
+        name: entry.item.subcategory,
+        kind: "budget item",
+      } as const;
+      throw nothingChanged(namingLinkedItem(err, item, canTake));
     }
   }
   return { prepared, skippedUnsupported, skippedAs };
 }
 
 export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
-  const { service: active, client } = await requireBudgetClient(ctx.db);
+  const { service: active, client } = await requireBudgetClient(ctx);
   const plan = await budgetPushPlan(ctx, active);
 
   const { prepared, skippedUnsupported, skippedAs } = await prepareGoalWrites(
     client,
     plan.entries,
+    ctx.scope.can,
   );
 
   let pushed = 0;

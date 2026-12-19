@@ -6,48 +6,47 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { planVerdictReadingOf } from "@/lib/pure/retirement/plan-verdict-reading";
+import { simulatedSpendingOf } from "@/lib/pure/retirement/withdrawal-reading";
+import { SIMULATED_SPENDING_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
-/** Below the one Simulation bar the plan "needs attention" even when the deterministic run
- *  never depletes. */
+/** The Coast FIRE reading's sentence, as the Retirement card words it; empty with no answer. */
+export type ReportCoastFire = { sentence: string };
+
+/** The plan verdict reading of the runs the report prints; its gate requires a current
+ *  Simulation, so the verdict never waits for one. */
 export function buildVerdict(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
+  people: readonly PlanPerson[],
 ): ReportVerdict {
-  const deterministicOnTrack = assessPlan(projectionResult).succeeded;
-  const simulationOnTrack =
-    mcResult.successRate >= SIMULATION_CONFIDENCE_THRESHOLD;
-  const onTrack = deterministicOnTrack && simulationOnTrack;
-  return {
-    onTrack,
-    headline: onTrack
-      ? "Your projection is on track"
-      : "Your projection needs attention",
-  };
+  const { verdict, sentence } = planVerdictReadingOf(
+    { result: projectionResult, perPersonSettings: people },
+    { result: mcResult, computedAt: null },
+  );
+  return { onTrack: verdict.kind === "onTrack", headline: sentence };
 }
 
 export function buildExecutiveSummary(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
-  opts: {
-    coastFireAge?: number | null;
-  },
+  opts: { coastFire?: ReportCoastFire; planPeople: readonly PlanPerson[] },
 ): ReportExecutiveSummary {
-  const verdict = buildVerdict(projectionResult, mcResult);
+  const verdict = buildVerdict(projectionResult, mcResult, opts.planPeople);
   const outcome = assessPlan(projectionResult);
+  const yearText = (year: number) => planYear(year, opts.planPeople).label;
 
   const successPercent = formatSuccessPercent(mcResult.successRate);
-  const sustainablePV = formatCurrency(
-    mcResult.distributions.sustainableWithdrawalPV.median,
-  );
+  const sustainablePV = formatCurrency(simulatedSpendingOf(mcResult));
 
   const keyNumbers: { label: string; value: string }[] = [
     { label: "Simulation success rate", value: successPercent },
     {
-      label: "Sustainable annual spending (today's dollars)",
-      value: sustainablePV,
+      label: SIMULATED_SPENDING_LABEL,
+      value: `${sustainablePV} (today's dollars)`,
     },
   ];
 
@@ -57,7 +56,7 @@ export function buildExecutiveSummary(
         outcome.failureReason === "depleted"
           ? "Year retirement money runs out"
           : "Year the projection first falls short",
-      value: String(outcome.failureYear),
+      value: yearText(outcome.failureYear),
     });
   }
 
@@ -65,13 +64,13 @@ export function buildExecutiveSummary(
   if (verdict.onTrack) {
     narrative =
       `Based on your current savings and Retirement budget, your simulation succeeds ${successPercent} of the time — ` +
-      `your retirement money is not projected to run out in the deterministic projection, and a sustainable annual ` +
-      `spending level of about ${sustainablePV} (in today's dollars) holds up across most of the market ` +
-      `conditions this report tested.`;
+      `your retirement money is not projected to run out in the deterministic projection, and across the ` +
+      `simulations this report ran, the median first-year withdrawal before tax is about ${sustainablePV} ` +
+      `(in today's dollars).`;
   } else if (!outcome.succeeded) {
     narrative =
       `Your simulation succeeds ${successPercent} of the time. In the deterministic projection — a single, ` +
-      `middle-of-the-road path — your projection ${describePlanFailure(outcome)}. ` +
+      `middle-of-the-road path — your projection ${describePlanFailure(outcome, yearText)}. ` +
       `This is worth addressing before you rely on this projection.`;
   } else {
     narrative =
@@ -80,10 +79,9 @@ export function buildExecutiveSummary(
       `end less favorably than the single deterministic path shown elsewhere in this report. Worth a closer look.`;
   }
 
-  const coastFireLine =
-    opts.coastFireAge != null
-      ? `Coast FIRE age: ${opts.coastFireAge} — you could stop contributing at this age and still reach your goal.`
-      : undefined;
+  const coastFireLine = opts.coastFire?.sentence
+    ? `${opts.coastFire.sentence}.`
+    : undefined;
 
   return {
     verdict,

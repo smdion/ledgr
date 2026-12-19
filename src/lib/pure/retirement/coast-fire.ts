@@ -6,7 +6,9 @@
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
-import { calculateProjection, firstSpendingYear, yearlyRate } from "../engine";
+import { calculateProjection, firstSpendingYear } from "../engine";
+import { yearOneWithdrawal } from "./withdrawal-reading";
+import { yearlyRate } from "./yearly-rate";
 import type { AccountCategory } from "../../config/account-types";
 import type {
   ProfileSwitch,
@@ -14,16 +16,17 @@ import type {
   ProjectionResult,
 } from "../engine/types";
 import { getAllCategories } from "../../config/account-types";
+import { simulationSuccessRate } from "../simulation/success-rate";
 
-type CoastFireStatus = "already_coast" | "found" | "unreachable";
+/** The earliest age at which contributions can stop; none when unreachable. */
+export type CoastFireAnswer =
+  | { coastFireAge: number; status: "already_coast" | "found" }
+  | { coastFireAge: null; status: "unreachable" };
 
-type CoastFireResult = {
-  /** The earliest age at which contributions can stop. Null if unreachable. */
-  coastFireAge: number | null;
-  status: CoastFireStatus;
+export type CoastFireResult = CoastFireAnswer & {
   /** Retirement money at the end of the plan under the coast scenario. */
   endRetirementBalance: number;
-  /** Sustainable annual withdrawal at retirement under the coast scenario. */
+  /** Year 1's portfolio withdrawal before tax, a year's rate, under the coast scenario. */
   sustainableWithdrawal: number;
   /** Projected expenses at the first decumulation year (nominal, inflated). */
   projectedExpensesAtRetirement: number;
@@ -35,6 +38,9 @@ type CoastFireResult = {
   /** At or past retirement age: nothing is left to stop, so "unreachable"
    *  means the plan itself fails. */
   retired: boolean;
+  /** The plan has a year of withdrawals. Without one (a retired plan that fails, or an
+   *  unreachable answer) the withdrawal and expenses figures read $0 and are not figures. */
+  spendingYear: boolean;
 };
 
 /** Dollars of rounding slack when the first year's spending meets the stated need. */
@@ -50,12 +56,12 @@ const UNREACHABLE: CoastFireResult = {
   sustainableWithdrawalToday: 0,
   projectedExpensesAtRetirementToday: 0,
   retired: false,
+  spendingYear: false,
 };
 
 function resultFrom(
   input: ProjectionInput,
-  coastFireAge: number,
-  status: CoastFireStatus,
+  answer: CoastFireAnswer,
   projection: ProjectionResult,
   retired: boolean,
 ): CoastFireResult {
@@ -71,27 +77,23 @@ function resultFrom(
       )
     : 0;
   const endBalance = finalYear?.retirementBalance ?? 0;
-  // The row the sustainable withdrawal comes from (projection.ts): the first
-  // spending year, else the retirement year's; none when it's past the run.
-  const withdrawalYear =
-    retirementYear ??
-    projection.projectionByYear.find((y) => y.year === input.retirementYear);
+  // With no spending year it is $0 and `spendingYear` is false: every reader leaves it out.
+  const yearOne = yearOneWithdrawal(projection);
+  const withdrawalToday = yearOne ? yearOne.today : 0;
   return {
-    coastFireAge,
-    status,
+    ...answer,
     endRetirementBalance: endBalance,
     sustainableWithdrawal: projection.sustainableWithdrawal,
     projectedExpensesAtRetirement: expenses,
     endRetirementBalanceToday: finalYear
       ? endBalance / finalYear.priceLevel
       : 0,
-    sustainableWithdrawalToday: withdrawalYear
-      ? projection.sustainableWithdrawal / withdrawalYear.priceLevel
-      : 0,
+    sustainableWithdrawalToday: withdrawalToday,
     projectedExpensesAtRetirementToday: retirementYear
       ? expenses / retirementYear.priceLevel
       : 0,
     retired,
+    spendingYear: retirementYear !== undefined,
   };
 }
 
@@ -127,9 +129,39 @@ export function simulatedCoastFirePasses(
   threshold: number,
 ): boolean {
   return (
-    run.successRate >= threshold &&
+    reachesBar(run.successRate, threshold) &&
     meetsFirstYearNeed(run.deterministicProjection)
   );
+}
+
+const reachesBar = (successRate: number, threshold: number) =>
+  successRate >= threshold;
+
+/** The most trials a probe of `numTrials` can fail with its success rate still reaching
+ *  `threshold`, judged on the run's own rate; -1 when no run can pass. */
+export function simulatedCoastFireMaxFailures(
+  numTrials: number,
+  threshold: number,
+): number {
+  const passes = (failures: number) =>
+    reachesBar(
+      simulationSuccessRate(numTrials - failures, numTrials),
+      threshold,
+    );
+  let failures = Math.max(-1, Math.floor(numTrials * (1 - threshold)));
+  while (failures < numTrials && passes(failures + 1)) failures += 1;
+  while (failures >= 0 && !passes(failures)) failures -= 1;
+  return failures;
+}
+
+/** A retiree's answer: nothing is left to stop, so "already" when the plan passes. */
+export function retiredCoastFireAnswer(
+  planPasses: boolean,
+  currentAge: number,
+): CoastFireAnswer {
+  return planPasses
+    ? { coastFireAge: currentAge, status: "already_coast" }
+    : { coastFireAge: null, status: "unreachable" };
 }
 
 /**
@@ -144,12 +176,12 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
   // itself passes; otherwise it isn't reachable.
   if (currentAge >= retirementAge) {
     const projection = calculateProjection(input);
-    return passes(projection)
-      ? resultFrom(input, currentAge, "already_coast", projection, true)
-      : {
-          ...resultFrom(input, currentAge, "unreachable", projection, true),
-          coastFireAge: null,
-        };
+    return resultFrom(
+      input,
+      retiredCoastFireAnswer(passes(projection), currentAge),
+      projection,
+      true,
+    );
   }
 
   // Helper: run the projection with contributions and employer match
@@ -163,7 +195,12 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
   // If stopping today passes, user is already Coast FIRE.
   const stopNow = probeAt(currentAge);
   if (passes(stopNow)) {
-    return resultFrom(input, currentAge, "already_coast", stopNow, false);
+    return resultFrom(
+      input,
+      { coastFireAge: currentAge, status: "already_coast" },
+      stopNow,
+      false,
+    );
   }
 
   // If stopping the year before retirement doesn't pass, unreachable.
@@ -185,7 +222,12 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
     }
   }
 
-  return resultFrom(input, lo, "found", probeAt(lo), false);
+  return resultFrom(
+    input,
+    { coastFireAge: lo, status: "found" },
+    probeAt(lo),
+    false,
+  );
 }
 
 /**

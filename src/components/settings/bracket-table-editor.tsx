@@ -22,7 +22,7 @@ export type BracketRow<TEntry> = {
   taxYear: number;
   filingStatus: string;
   brackets: TEntry[];
-  /** Ledgr ships this table (Reset to shipped, never deleted). */
+  /** Ledgr ships this table (Reset to default, never deleted). */
   shipped?: boolean;
   /** Where it came from — "user" once the household changed it. */
   origin?: string;
@@ -204,9 +204,9 @@ export function BracketTableEditor<TEntry>({
                       type="button"
                       onClick={() => onResetRow(row.id)}
                       className="text-caption ml-2 font-normal text-blue-600 hover:underline"
-                      title="You changed this table — put back the one Ledgr ships"
+                      title="You changed this table — put back Ledgr's default"
                     >
-                      Reset to shipped
+                      Reset to default
                     </button>
                   )}
                 </h3>

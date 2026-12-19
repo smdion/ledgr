@@ -4,6 +4,7 @@
  * every install and every writer keeps it).
  */
 import { sumBy } from "@/lib/utils/math";
+import { storedInteger } from "@/lib/utils/stored-integer";
 import {
   contributionAmountUnknown,
   type ContributionResolutionStatus,
@@ -15,6 +16,14 @@ export type BudgetColumns = {
   columnLabels: readonly string[];
   columnMonths: number[] | null;
 };
+
+/** A profile's month weights when it blends its columns; null when it names
+ *  none ([] included), so it is one column all year. */
+export function monthWeights(
+  columnMonths: number[] | null | undefined,
+): number[] | null {
+  return columnMonths?.length ? columnMonths : null;
+}
 
 /** A plain decimal ("500", "-20.25", ".5"): not hex, binary or an exponent. */
 const DECIMAL_TEXT = /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/;
@@ -111,6 +120,15 @@ export function clampBudgetColumn(
 ): number {
   const last = Math.max(0, profile?.columnLabels.length ?? 1) - 1;
   return Math.min(Math.max(0, column), last);
+}
+
+/** A stored column setting as a column of `profile`: read by `storedInteger`
+ *  (unset or unreadable reads 0), then `clampBudgetColumn`. */
+export function resolveBudgetColumn(
+  profile: { columnLabels: readonly string[] } | undefined,
+  setting: unknown,
+): number {
+  return clampBudgetColumn(profile, storedInteger(setting, 0));
 }
 
 /** The items' monthly total in column `col` of `columns` (see budgetItemAmount). */

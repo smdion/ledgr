@@ -6,6 +6,7 @@
 import { roundToCents, safeDivide } from "../../utils/math";
 import { getRmdFactor } from "../../config/rmd-tables";
 import { resolveReturnRateForAge } from "./growth-application";
+import { retirementSpendingGrowth } from "./inflation-path";
 
 export interface RmdSmoothingPersonInput {
   personId: number;
@@ -26,8 +27,10 @@ export interface RmdSmoothingInput {
   /** Household Traditional balance (`balances.preTax`): the denominator for this person's share
    *  of future Traditional withdrawals (not tracked per person outside RMDs). */
   householdTraditionalBalance: number;
-  /** This year's age → return-rate map, read through `resolveReturnRateForAge` so the forward
-   *  loop matches real growth. */
+  /** This year's household age: `returnRateMap`'s key for this year. */
+  householdAge: number;
+  /** Household age → return-rate map, read through `resolveReturnRateForAge` so the forward
+   *  loop matches real growth. A person's year N years on reads key `householdAge + N`. */
   returnRateMap: Map<number, number>;
   /** The household's structural Traditional share of its Retirement money (Traditional ÷ the
    *  Retirement balance at the year's start): future spending's Traditional share. Not this
@@ -36,10 +39,10 @@ export interface RmdSmoothingInput {
   /** This year's portfolio withdrawal (`targetWithdrawal`), projected forward by simple
    *  compounding inflation. */
   currentProjectedAnnualSpendingNeed: number;
-  /** Inflation rate used to project spending need forward — the same
-   *  rate (`validatedPostRetirementInflation`) real decumulation-year
-   *  expense projection already uses. */
-  postRetirementInflationRate: number;
+  /** The plan's inflation and raise: spending need grows each year as a
+   *  raise strategy's retirement spending does (the inflation path's `postRate`). */
+  inflationRate: number;
+  postRetirementRaise: number | undefined;
 }
 
 interface RmdSmoothingPersonResult {
@@ -94,14 +97,16 @@ export function computeRmdSmoothingTargets(
     // computed off the prior year-end balance (getRmdFactor's contract).
     let balance = person.personTraditionalBalance;
     let futureSpendingNeed = input.currentProjectedAnnualSpendingNeed;
-    for (let age = person.currentAge + 1; age < person.rmdStartAge; age++) {
-      const rate = resolveReturnRateForAge(input.returnRateMap, age);
+    for (let yearsOn = 1; yearsOn < yearsRemaining; yearsOn++) {
+      const rate = resolveReturnRateForAge(
+        input.returnRateMap,
+        input.householdAge + yearsOn,
+      );
       balance = Math.max(
         0,
         balance * (1 + rate) - personAvgAnnualTraditionalWithdrawal,
       );
-      futureSpendingNeed =
-        futureSpendingNeed * (1 + input.postRetirementInflationRate);
+      futureSpendingNeed *= 1 + retirementSpendingGrowth(input);
     }
     const projectedBalanceAtRmdAge = balance;
     if (projectedBalanceAtRmdAge <= 0) continue; // nothing left to force an RMD at all

@@ -1,16 +1,58 @@
-// Retirement projection labels: the projected brokerage, the table's notes (unmet need,
-// household draw, pay left out, no raise rate, a budget typed too early) and salary cell, the
-// bridge's sources, a lump sum's note when it picks no account, and the Simulation's figures.
+// Retirement projection labels: the projected brokerage, the table's notes (household
+// draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
+// contribution line, the bridge's sources, an unmatched lump sum and the Simulation's figures.
 import {
   DEFAULT_SIMULATION_INFLATION_RISK,
   SHORTFALL_MATERIALITY,
   SIMULATION_DEFAULT_TRIALS,
+  type SimulationPresetKey,
 } from "@/lib/constants";
+import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
+import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
+import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
+import { SIMULATION_PRESET_LABELS } from "./glide-path-names";
+import { RAISE_WORDS } from "./spending-raise";
+import { NO_RAISE_WORDS } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
+import { formatPercent } from "@/lib/utils/percent";
+
+export { SIMULATION_PRESET_LABELS, glidePathName } from "./glide-path-names";
+export { RAISE_WORDS, spendingRaiseText } from "./spending-raise";
+
+/** A mix's stock share at the household's age, 0–100 from the mix's data. */
+export const stocksNowText = (stockPercent: number) =>
+  `${Math.round(stockPercent)}% stocks now`;
+
+/** A glide path's name with its stock share, e.g. "Balanced · 63% stocks now". A null share (no
+ *  class mapped) gives the name alone. */
+export const glidePathStocksText = (
+  key: SimulationPresetKey,
+  stockPercent: number | null,
+) =>
+  stockPercent === null
+    ? SIMULATION_PRESET_LABELS[key]
+    : `${SIMULATION_PRESET_LABELS[key]} · ${stocksNowText(stockPercent)}`;
+
+const STRESS_SHIFT_POINTS = Math.round(STRESS_GROWTH_SHIFT * 100);
+
+/** Projection Health's two stress rows, by key: each moves the profile's growth rate by
+ *  `STRESS_GROWTH_SHIFT`. */
+export const STRESS_SCENARIO_LABELS = {
+  weak: "Weak markets",
+  strong: "Strong markets",
+} as const;
+
+/** What a stress row asks, as its tooltip line under the label. */
+export const STRESS_SCENARIO_DESCRIPTIONS = {
+  weak: `Your growth rate ${STRESS_SHIFT_POINTS} points lower at every age. Asks: what if markets disappoint?`,
+  strong: `Your growth rate ${STRESS_SHIFT_POINTS} points higher at every age. Asks: what if markets do better?`,
+} as const;
 
 /** The Simulation's figures the methodology pages state, read from the constants that set
  *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
 export const SIMULATION_METHOD_FIGURES = {
+  presets: SIMULATION_PRESET_LABELS,
   trials: String(SIMULATION_DEFAULT_TRIALS),
   inflationSpread: `${Math.round(DEFAULT_SIMULATION_INFLATION_RISK.stdDev * 1000) / 10}%`,
   shortfallFloor: `$${SHORTFALL_MATERIALITY.minimum} or ${Math.round(SHORTFALL_MATERIALITY.shareOfNeed * 100)}% of the year's need`,
@@ -20,16 +62,6 @@ export const SIMULATION_METHOD_FIGURES = {
  *  household has no Retirement brokerage (engine/opening-state.ts). */
 export const PROJECTED_RETIREMENT_BROKERAGE_LABEL =
   "Retirement brokerage (projected)";
-
-/** Each unmet-need part's noun and tooltip line: they overlap, never added. */
-export const UNMET_PART_LABEL = {
-  penaltyAvoided: "penalty-locked money",
-  nonRetirement: "Portfolio money",
-} as const;
-export const UNMET_PART_LINE = {
-  penaltyAvoided: `· ${UNMET_PART_LABEL.penaltyAvoided} could cover`,
-  nonRetirement: `· ${UNMET_PART_LABEL.nonRetirement} could cover`,
-} as const;
 
 /** The household facts a retirement year's withdrawal total names beside
  *  one person's draws under a person filter. */
@@ -48,6 +80,11 @@ export const RETIREMENT_SALARY_TOOLTIP = {
   workPay: "Pay for the work months, not drawn for spending",
   notByPerson: "This year's work pay isn't split by person",
 } as const;
+
+/** A contribution tooltip's line naming no owner, by its account type: "Employee" only where
+ *  the type has an employer side, a payroll plan's. */
+export const ownContributionLabel = (type: { isPayrollDeductible: boolean }) =>
+  type.isPayrollDeductible ? "Employee" : "Contributions";
 
 /** Why a lump sum picks no single account, by the engine's reason. */
 const UNRESOLVED_LUMP_SUM_REASON = {
@@ -89,16 +126,122 @@ export function unresolvedLumpSumNote(
 export const PAY_LEFT_OUT_NOTE =
   "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
 
+/** Why a Retirement budget read isn't the one its Retirement Profile chose: its picked Budget
+ *  Profile is gone, or its saved column or amount can't be read. */
+export type RetirementBudgetIssue =
+  "profile_gone" | "column_unreadable" | "amount_unreadable";
+
 /** The projection's note when the Retirement budget names a deleted Budget Profile. */
 export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
   "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. Pick a Budget Profile or type an amount for the Retirement budget.";
 
+/** The projection's note for a Retirement budget issue, naming the Retirement Profile. */
+export function retirementBudgetIssueNote(
+  issue: RetirementBudgetIssue,
+  profileName: string | undefined,
+) {
+  if (issue === "profile_gone") return GONE_RETIREMENT_BUDGET_PROFILE_NOTE;
+  const [part, reads] =
+    issue === "column_unreadable"
+      ? ["column", "this uses the active column"]
+      : ["amount", "this spends the budget's lines"];
+  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. Set it again on ${RETIREMENT_PROFILE_PLACE}.`;
+}
+
 /** A raise rate with none stored, where a screen shows the rate. */
 export const RAISE_RATE_NOT_SET = "Not set";
 
+/** A Social Security amount with none stored, where a screen shows the amount. */
+export const SOCIAL_SECURITY_NOT_SET = "Not set";
+
+/** What the spending raise grows under every strategy. */
+const RAISE_GROWS_BUDGET = `Under every strategy it grows the Retirement budget that "vs budget" measures against.`;
+
+/** The spending raise's help for the running strategy: how its spending meets inflation by the
+ *  raise, with the plan's rate, or how it grows spending instead; then the budget it grows. */
+export const spendingRaiseHelp = (
+  inflation: number,
+  strategyLabel: string,
+  use: BudgetUse,
+) =>
+  `${
+    use === "year_one_and_later"
+      ? `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation.`
+      : `${strategyLabel}'s spending ${NO_RAISE_WORDS[use]}, not by this raise. Roth conversion sizing still grows your need by it.`
+  } ${RAISE_GROWS_BUDGET}`;
+
+/** Inflation's middle range of yearly draws in a Simulation run: the rate ± one spread. */
+export const inflationRangeText = (inflation: number, spread: number) =>
+  `2 years in 3: ${formatPercent(inflation - spread, 1)}–${formatPercent(inflation + spread, 1)}`;
+
+/** The strip above the Retirement Projection and Roth & conversions that lists the active
+ *  Retirement Profile's own settings, under its name. */
+export const PROFILE_SETTINGS_TITLE = "Profile settings";
+
+/** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat
+ *  meaning names it with these. Inside a sentence it is `THE_FIXED_RETURN_PLAN`. */
+export const FIXED_RETURN_PLAN = "Fixed-return plan";
+export const THE_FIXED_RETURN_PLAN = "the fixed-return plan";
+
+/** The answers a reading weighs, by basis, as the chat's fixed answer names them beside a
+ *  label the two share ("End Balance (Simulation)"). */
+export const ANSWER_NAMES: Readonly<Partial<Record<string, string>>> = {
+  fixedReturns: FIXED_RETURN_PLAN,
+  simulation: "Simulation",
+};
+
+/** Where each example run ends among the Simulation's runs: the year box's names and the
+ *  Example runs help both read these. */
+const RUN_ENDS = {
+  low: "near the bottom tenth",
+  middle: "in the middle",
+  high: "near the top tenth",
+} as const;
+
+/** A Projection year's figures and rate table, as the chart's year box names them.
+ *  "Your rate" is the plan's rate; "Sim. median" is the Simulation's median draw that year. */
+export const YEAR_READING_LABELS = {
+  simMedian: "Sim. median",
+  withdrawal: YEAR_WITHDRAWAL_LABEL,
+  fixedReturnPlan: FIXED_RETURN_PLAN,
+  yourRate: "Your rate",
+  rates: {
+    return: "Return",
+    inflation: "Inflation",
+    salaryRaise: RAISE_WORDS.salary,
+    spendingRaise: `${RAISE_WORDS.spending} ${RAISE_WORDS.inDollars}`,
+  },
+  exampleRuns: {
+    low: `Example run: ${RUN_ENDS.low}`,
+    middle: `Example run: ends ${RUN_ENDS.middle}`,
+    high: `Example run: ${RUN_ENDS.high}`,
+  },
+} as const;
+
+/** A year reading before any Simulation run for today's saved settings. */
+export const YEAR_READING_NOT_RUN =
+  "The Simulation hasn't run for today's saved settings, so this year has only the fixed-return plan; the Retirement page's Run button runs it";
+
+/** The chart toolbar's lenses: the fixed-return bars' switch, and what the Balance chart's
+ *  Example runs switch draws. */
+export const CHART_LENSES = {
+  fixedReturn: FIXED_RETURN_PLAN,
+  runsHelp: `Draws three real Simulation runs: one ending ${RUN_ENDS.low} of runs, the one ending ${RUN_ENDS.middle} and one ${RUN_ENDS.high}. Each is one possible path, not a forecast. Point at a legend entry to pick one out.`,
+} as const;
+
+/** Names the share of Simulation runs whose return in a year was below zero. */
+export const LOST_MONEY_LABEL = "Runs with a negative return";
+/** That share in one year, as the year hover says it. */
+export const lostMoneyText = (year: number, share: number) =>
+  `${LOST_MONEY_LABEL} in ${year}: ${formatPercent(share, 0)}`;
+
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
-  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on the Retirement page.`;
+  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on ${RETIREMENT_PROFILE_PLACE}.`;
+
+/** The note for a person with no Social Security amount or PIA stored: they get no benefit of their own. */
+export const missingSocialSecurityNote = (name: string) =>
+  `${name} has no Social Security benefit set in this retirement profile, so the projection counts no benefit of their own. Set it on the Retirement page.`;
 
 /** The note for budget figures typed for years before the projection's first year: it never
  *  spends them. */
@@ -123,22 +266,39 @@ export const BRIDGE_SOURCE_LABELS: Record<
   other: "Other",
 };
 
-/** What the hero's baseline is: the main projection at the stored return rates,
- *  or, in the Coast FIRE and Rate-Seeded views, the Simulation's own line at the
- *  mix's median rate. */
-export const BASELINE_RATE_NOTE = {
-  storedRates: "fixed returns",
-  simulationLine: "median rate",
-} as const;
-
-/** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
-export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";
+/** A year's budget line when it spends a figure typed for an earlier year of its phase. */
+export const carriedSpendingSourceLabel = (year: number) =>
+  `Carried from ${year}`;
 
 /** The Taxes in Retirement switch for Waterfall's Traditional cap at the Bracket Ceiling. */
 export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
 export const ROTH_BRACKET_OVERLAY_HELP =
   "ON: Waterfall stops drawing Traditional money at the Bracket Ceiling's bracket, then draws the rest in your Withdrawal Order. OFF: Waterfall draws in your Withdrawal Order alone. It has no effect in Bracket Filling or Percentage routing.";
 
-/** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
- *  contributions falling short. One caption for the card, tile and note. */
+/** A saved snapshot pick that isn't an id: the run reads the latest. The Retirement page's
+ *  note, and the Coast FIRE reading's. */
+export const UNREADABLE_SNAPSHOT_NOTE =
+  "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
+
+/** A retiree's Coast FIRE verdict: whether the plan passes, since nothing is left to stop.
+ *  The tile, simulated note and sentence read these; the card's headline is shorter. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
+export const RETIRED_PLAN_HOLDS = "Already retired: the plan passes";
+
+/** Baseline's retired answer, before the Simulation runs: the card, the dashboard and the
+ *  sentence (which adds its caveat) read this one wording. */
+export const RETIRED_BASELINE_HOLDS = `${FIXED_RETURN_PLAN}: already retired, and the plan passes`;
+
+/** The Coast FIRE answers in a word: contributions could stop today, or at no age. */
+export const COAST_FIRE_ALREADY = "Already Coast";
+export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
+
+/** The fixed-return plan's Coast FIRE answer before the Simulation runs, marked as its own;
+ *  `when` is the Coast FIRE reading's. */
+export const coastFireBaselineOnly = (
+  when: { label: string } | "today" | null,
+  answer?: number | "already" | "retiredPlanHolds",
+) =>
+  answer === "retiredPlanHolds"
+    ? RETIRED_BASELINE_HOLDS
+    : `${FIXED_RETURN_PLAN}: ${when === "today" ? "already there" : (when?.label ?? "—")}`;

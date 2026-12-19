@@ -6,7 +6,11 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
-import { createTestCallerFor, seedStandardDataset } from "./setup";
+import {
+  createTestCallerFor,
+  seedFirstProfileWithRaise,
+  seedStandardDataset,
+} from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -47,16 +51,18 @@ async function householdWith(stored: Settings) {
   db.insert(schema.retirementSettings)
     .values({
       personId: ids.personId,
-      retirementAge: 65,
-      endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, null, {
+    retirementAge: 65,
+    endAge: 90,
+    socialSecurityMonthly: "2500",
+    ssStartAge: 67,
+  });
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })
     .run();
@@ -127,13 +133,11 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
   it("the stored status is kept, also by a save of another field", async () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId,
-      retirementAge: 66,
-      endAge: 90,
-      returnAfterRetirement: "0.05",
+      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
     });
     expect(storedRow(ctx, personId)).toMatchObject({
-      retirementAge: 66,
+      returnAfterRetirement: "0.06",
       filingStatus: "MFS",
     });
   });

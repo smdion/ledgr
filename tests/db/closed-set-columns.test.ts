@@ -62,6 +62,7 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "contributionAccounts.ownership": "checked",
   "contributionLimits.origin": "checked",
   "assetClassBuckets.bucket": "checked",
+  "assetClassParams.kind": "checked",
   "debts.kind": "checked",
   "utilityService.kind": "checked",
   "utilityService.usageUnit": "checked",
@@ -70,7 +71,11 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "performanceAccounts.retirementBehavior": "checked",
   "performanceAccounts.contributionScaling": "checked",
   "portfolioAccounts.taxType": "checked",
+  "retirementProfiles.glidePath": "checked",
+  "retirementProfiles.growth": "checked",
   "retirementSettings.filingStatus": "checked",
+  "retirementProfiles.fiSpending": "checked",
+  "netWorthAnnual.fiSpending": "checked",
   "savingsGoalCategoryLinks.service": "checked",
   "taxBrackets.filingStatus": "checked",
   "taxBrackets.origin": "checked",
@@ -134,6 +139,8 @@ describe("the closed-set table", () => {
     ).toEqual([
       "retirement_settings.withdrawal_strategy=fixed",
       "retirement_settings.withdrawal_routing_mode=bracket_filling",
+      "retirement_profiles.glide_path=default",
+      "retirement_profiles.growth=table",
       "savings_goals.target_mode=fixed",
       "contribution_accounts.parent_category=Retirement",
       "portfolio_accounts.parent_category=Retirement",
@@ -229,6 +236,13 @@ describe("checkImportedValues and checkRestoredValues", () => {
     const rows = [{ id: 1, person_id: 1 }];
     const out = checkImportedValues({ retirement_settings: rows });
     expect(out.tables.retirement_settings).toBe(rows);
+    expect(out.valueNotes).toEqual([]);
+  });
+
+  it("keeps a profile on the Money Guy mix", () => {
+    const rows = [{ id: 1, glide_path: "moneyGuy", growth: "table" }];
+    const out = checkImportedValues({ retirement_profiles: rows });
+    expect(out.tables.retirement_profiles).toBe(rows);
     expect(out.valueNotes).toEqual([]);
   });
 

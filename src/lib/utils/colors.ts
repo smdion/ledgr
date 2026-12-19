@@ -127,8 +127,7 @@ export function overUnderTextColor(delta: number): string {
 }
 
 // ── Badge background colors ──
-// Derived from text color → matching light bg. Used by AccountBadge.
-// Explicitly listed so Tailwind JIT can detect the class names.
+// Text color → matching light bg (AccountBadge), listed so Tailwind JIT finds the names.
 const BADGE_BG: Record<string, string> = {
   "text-blue-700": "bg-blue-100",
   "text-indigo-700": "bg-indigo-100",
@@ -164,8 +163,7 @@ export const CHART_COLORS = {
   avgWealth: "#9ca3af", // gray-400
   prodigiousWealth: "#facc15", // yellow-400
   aawScore: "#059669", // emerald-600
-  // Simulation bands. mcGrid/mcAxis are the general chart grid/axis defaults;
-  // the simulationBand*/simulationMedian violets are the shared fan-band palette.
+  // Simulation bands: mcGrid/mcAxis are the chart grid/axis defaults, the violets the fan's.
   mcGrid: "#e5e7eb", // gray-200
   mcAxis: "#6b7280", // gray-500
   simulationBandOuter: "#ede9fe", // violet-100 — 5-10 / 90-95 percentile fan
@@ -250,6 +248,8 @@ export function chartLinePalette(dark: boolean) {
     perfBalance: dark ? "#818cf8" : "#4f46e5",
     withdrawalFlow: dark ? "#94a3b8" : "#475569", // slate-400 / slate-600
     simulationMedian: dark ? "#a78bfa" : "#7c3aed", // violet-400 / violet-600
+    runLow: dark ? "#f87171" : "#dc2626", // red-400 / red-600
+    runHigh: dark ? "#34d399" : "#059669", // emerald-400 / emerald-600
   };
 }
 

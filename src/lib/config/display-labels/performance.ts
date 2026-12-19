@@ -19,12 +19,12 @@ export const PERF_CATEGORY_BROKERAGE = "Brokerage";
 /** Performance category for HSA accounts. */
 export const PERF_CATEGORY_HSA = "HSA";
 
-/** Performance category for the combined Portfolio view. */
-export const PERF_CATEGORY_PORTFOLIO = "Portfolio";
+/** Performance category for every account combined; stored as "Portfolio". */
+export const PERF_CATEGORY_ALL = "Portfolio";
 
 /** A performance category's tab name, where it isn't the category itself. */
 export const PERFORMANCE_TAB_LABEL: Partial<Record<string, string>> = {
-  [PERF_CATEGORY_PORTFOLIO]: "All accounts",
+  [PERF_CATEGORY_ALL]: "All accounts",
 };
 
 /** Performance category for the combined Retirement rollup. */
@@ -32,7 +32,7 @@ export const PERF_CATEGORY_RETIREMENT = "Retirement";
 
 /** Canonical display order for performance categories (tabs, finalize modal, etc.). */
 export const PERF_CATEGORY_DISPLAY_ORDER = [
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_BROKERAGE,

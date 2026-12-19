@@ -2,7 +2,14 @@
 
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
-import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels";
+import { GlidePathSourcesText } from "./glide-path-sources-text";
+import { ReturnSamplingText } from "./return-sampling-text";
+import {
+  CLASS_FORECAST_SOURCE,
+  CLASS_FORECASTS,
+} from "@/lib/config/class-forecasts";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels/retirement-projection";
+import { formatPercent } from "@/lib/utils/percent";
 
 export function MethodologyContent() {
   return (
@@ -15,12 +22,12 @@ export function MethodologyContent() {
       <ProseSection title="How It Works" defaultOpen>
         <p>
           The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
-          futures for your portfolio by default. Instead of assuming one fixed
+          futures for the portfolio by default. Instead of assuming one fixed
           return every year, each trial draws random annual returns from a
-          statistical model calibrated to historical market data. The result is
-          a <strong>fan chart</strong> showing the range of outcomes and a{" "}
-          <strong>success rate</strong> — the percentage of trials where your
-          portfolio lasted through retirement.
+          statistical model built on Vanguard&apos;s 30-year forecasts. The
+          result is a <strong>fan chart</strong> showing the range of outcomes
+          and a <strong>success rate</strong> — the percentage of trials where
+          your portfolio lasted through retirement.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -42,10 +49,10 @@ export function MethodologyContent() {
           funded through your projection end age. A year counts as unfunded only
           when its shortfall is over the greater of{" "}
           {SIMULATION_METHOD_FIGURES.shortfallFloor}: smaller gaps are rounding.
-          A 90% success rate means 9 out of 10 simulated futures sustained your
-          spending. It does <em>not</em> guarantee a 90% chance of success in
-          real life — it reflects the model&apos;s assumptions about returns,
-          volatility, and inflation.
+          For example, a 90% success rate means 9 out of 10 simulated futures
+          sustained the planned spending. It does <em>not</em> guarantee a 90%
+          chance of success in real life — it reflects the model&apos;s
+          assumptions about returns, volatility, and inflation.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -65,32 +72,13 @@ export function MethodologyContent() {
           structure (401k, IRA, HSA, brokerage) with realistic tax treatment on
           each withdrawal. Traditional accounts are taxed as income, brokerage
           withdrawals are taxed on gains only (basis-adjusted), and Roth/HSA
-          withdrawals are tax-free. The engine grosses up your expense needs to
+          withdrawals are tax-free. The engine grosses up the expense needs to
           cover the tax cost, which reduces the effective withdrawal rate and
           typically lowers the success rate by 3-8 percentage points compared to
           Simple mode.
         </p>
 
-        <h4 className="text-secondary mt-4 font-semibold">The three presets</h4>
-        <ul className="list-disc space-y-1.5 pl-5">
-          <li>
-            <strong>Aggressive</strong> — Full historical returns (Ibbotson
-            SBBI), slightly reduced volatility (0.9x), high equity allocation
-            (95% at 25 down to 35% at 85). Optimistic scenario.
-          </li>
-          <li>
-            <strong>Default</strong> — Historical returns with standard
-            volatility. Hybrid FIRE glide path: Vanguard TDF pacing during
-            accumulation, then a 50% equity floor in retirement (per Big ERN and
-            Kitces rising equity research for early retirees).
-          </li>
-          <li>
-            <strong>Conservative</strong> — Forward-looking return estimates
-            (~5% nominal equity from Vanguard VCMM / JP Morgan LTCMA), +15%
-            volatility for regime uncertainty, a wider inflation spread (1.5%
-            std dev), heavy bonds. Stress-test scenario.
-          </li>
-        </ul>
+        <GlidePathSourcesText />
 
         <h4 className="text-secondary mt-4 font-semibold">
           Sequence of returns risk
@@ -110,7 +98,7 @@ export function MethodologyContent() {
           mode) tells you nothing about sequence risk. By running hundreds of
           randomized return sequences, simulation reveals how sensitive your
           projection is to unlucky timing. Success rates below 90% often
-          indicate that sequence risk could derail your retirement if early
+          indicate that sequence risk could derail a retirement if early
           retirement years coincide with a downturn.
         </p>
         <p>
@@ -132,7 +120,7 @@ export function MethodologyContent() {
           Data) use <strong>historical sequence returns</strong> — each trial
           replays an actual 30+ year historical period. We use{" "}
           <strong>parametric log-normal returns</strong> — each trial draws from
-          a statistical distribution calibrated to historical data. This means
+          a distribution built on Vanguard&apos;s 30-year forecasts. This means
           our engine can generate return sequences that never actually occurred,
           which may slightly differ in tail risk behavior.
         </p>
@@ -146,24 +134,16 @@ export function MethodologyContent() {
 
       <ProseSection title="Technical Details">
         <h4 className="text-secondary font-semibold">Return sampling</h4>
-        <p>
-          Annual returns are sampled from a multivariate log-normal
-          distribution. Each asset class has a calibrated mean return and
-          standard deviation. Returns are correlated using Cholesky
-          decomposition of the asset class correlation matrix — this ensures
-          that when US equities drop, international equities tend to drop too,
-          while bonds may rise, matching real-world behavior.
-        </p>
+        <ReturnSamplingText />
 
         <h4 className="text-secondary mt-4 font-semibold">
           Glide path interpolation
         </h4>
         <p>
-          The glide path defines target allocations at key ages (e.g., 90%
-          equity at 25, 50% at 85). Between waypoints, allocations are linearly
-          interpolated. Each year of the simulation, the portfolio is rebalanced
-          to the target allocation for that age. All asset classes must sum to
-          100% at every age.
+          The glide path defines target allocations at key ages. Between them,
+          allocations are linearly interpolated. Each year of the simulation,
+          the portfolio is rebalanced to the target allocation for that age. All
+          asset classes must sum to 100% at every age.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -171,11 +151,10 @@ export function MethodologyContent() {
         </h4>
         <p>
           Inflation is not fixed — each year draws from a normal distribution
-          centred on your plan&apos;s inflation rates, with a{" "}
-          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default. The
-          Conservative preset widens the spread to 1.5%. Returns are nominal:
-          they don&apos;t rise with your inflation rates, so a higher rate
-          raises spending but not returns.
+          centred on the plan&apos;s inflation rates, with a{" "}
+          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default, the
+          same for every glide path. Returns are nominal, so a higher inflation
+          rate raises spending but not returns.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -184,46 +163,33 @@ export function MethodologyContent() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <MethodologyTableHead
-              headers={["Asset Class", "Mean Return", "Std Dev", "Source"]}
+              headers={[
+                "Asset Class",
+                "Return a year, compounded",
+                "Volatility",
+                "Vanguard's name for it",
+              ]}
             />
             <tbody className="divide-y">
-              <tr>
-                <td className="py-1.5 pr-3">US Equities</td>
-                <td className="pr-3">~10%</td>
-                <td className="pr-3">~16%</td>
-                <td>Ibbotson SBBI 1926-present</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Int&apos;l Equities</td>
-                <td className="pr-3">~8%</td>
-                <td className="pr-3">~17%</td>
-                <td>MSCI EAFE / ACWI ex-US</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">US Bonds</td>
-                <td className="pr-3">~5%</td>
-                <td className="pr-3">~5%</td>
-                <td>Bloomberg US Agg</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">TIPS</td>
-                <td className="pr-3">~3.5%</td>
-                <td className="pr-3">~4%</td>
-                <td>Barclays TIPS Index</td>
-              </tr>
-              <tr>
-                <td className="py-1.5 pr-3">Cash</td>
-                <td className="pr-3">~3%</td>
-                <td className="pr-3">~1%</td>
-                <td>3-month T-bill</td>
-              </tr>
+              {Object.entries(CLASS_FORECASTS).map(([name, c]) => (
+                <tr key={name}>
+                  <td className="py-1.5 pr-3">{name}</td>
+                  <td className="pr-3">{formatPercent(c.compounded, 1)}</td>
+                  <td className="pr-3">{formatPercent(c.volatility, 1)}</td>
+                  <td>{c.publishedAs}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
         <p className="text-faint mt-1 text-xs">
-          Your values are in Simulation Assumptions on the Retirement page.
-          Presets apply multipliers to these base values. The Conservative
-          preset uses forward-looking estimates instead.
+          These are Vanguard&apos;s 30-year forecasts,{" "}
+          {CLASS_FORECAST_SOURCE.date}. Half of Vanguard&apos;s simulated
+          futures did better, half worse. They assume 2.0% inflation. Your plan
+          keeps its own inflation rate, so a higher one lowers what these
+          returns buy. How the classes move together is Ledgr&apos;s own
+          estimate. Your values are in Simulation Assumptions on the Retirement
+          page. Every glide path reads these same figures.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -250,7 +216,7 @@ export function MethodologyContent() {
           (draw from accounts in a fixed priority order), and{" "}
           <strong>percentage</strong> (draw from each account type in fixed
           proportions). On top of any routing mode, nine spending strategies are
-          available — from <strong>Fixed Real</strong> (your Retirement budget,
+          available — from <strong>Fixed Real</strong> (the Retirement budget,
           raised each year) to dynamic methods like{" "}
           <strong>Guyton-Klinger guardrails</strong>,{" "}
           <strong>Constant Percentage</strong>, <strong>Endowment</strong>, and{" "}
@@ -494,7 +460,7 @@ export function MethodologyContent() {
           </li>
           <li>
             <strong>Social Security is modeled but simplified.</strong> The
-            engine applies a flat monthly benefit starting at your configured SS
+            engine applies a flat monthly benefit starting at the configured SS
             start age (default 67). It reduces withdrawal needs accordingly and
             uses the IRS provisional income formula (3-tier: 0%/50%/85% taxable)
             for accurate SS taxation. However, it does not model spousal

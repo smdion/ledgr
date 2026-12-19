@@ -46,7 +46,7 @@ Total
 $0.00
 Retirement
 $2,290,416.67
-Nest egg in 2026 (today's $, baseline — fixed returns)
+Nest egg in 2026 (today's $, fixed-return plan)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement0 yrs (2026 → 2024)
 Retirement accounts$2,390,000.00
@@ -56,14 +56,16 @@ HSA$40,000.00
 After-tax$1,500,000.00
 Contributions$0.00/yr
 Retirement budget$90,000.00/yr
-Est. Withdrawal (baseline)?$119,500.00/yr(Endowment, varies)
-Coast FIRE?Already retired: the plan doesn't pass(baseline; see Projection Health for simulated)
+Sustainable withdrawal (before tax)?$119,500.00/yr(Endowment, varies)
+Coast FIRE?Already retired: the plan doesn't pass(simulated: not run yet)
 DurationRuns out 2048
+Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
+Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Readiness?
 [Now — 2026]
 0.0xof $0.00 pay · Money Guy
-Target 6.4x at age 50 · ahead by $2,440,000.00
-30: 1x40: 3x50: 6.4x60: 13.7x65: 20x
+Target 6.5x at age 50 · ahead by $2,440,000.00
+30: 1x40: 3x50: 6.5x60: 13.7x65: 20x
 Growth?
 $1.00per $1 in 2026 · 0 yrs at 0.0%
 $ []

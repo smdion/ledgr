@@ -9,7 +9,7 @@ import {
   PERF_CATEGORY_HSA,
   PERF_CATEGORY_BROKERAGE,
   PERF_CATEGORY_RETIREMENT,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERFORMANCE_TAB_LABEL,
 } from "@/lib/config/display-labels";
 
@@ -19,7 +19,7 @@ const CATEGORY_HELP: Record<string, string> = {
   [PERF_CATEGORY_BROKERAGE]: "Taxable brokerage and ESPP accounts",
   [PERF_CATEGORY_RETIREMENT]:
     "All accounts with a retirement goal, each by its own category, whatever its type",
-  [PERF_CATEGORY_PORTFOLIO]: "Grand total across all investment accounts",
+  [PERF_CATEGORY_ALL]: "Grand total across all investment accounts",
 };
 
 type TabGroupProps = {

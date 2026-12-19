@@ -89,11 +89,6 @@
       "count": 3
     }
   },
-  "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/components/retirement/sections/taxes.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -131,17 +126,12 @@
   },
   "src/lib/db/backup/version-logic.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/hooks/use-paycheck-person-views.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "src/lib/hooks/use-savings-rate-options.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "src/lib/hooks/use-theme.ts": {
@@ -214,11 +204,6 @@
       "count": 1
     }
   },
-  "src/lib/sec/connection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/lib/tax-data/signature.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -227,11 +212,6 @@
   "src/lib/tax-data/validate.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 22
-    }
-  },
-  "src/lib/tiingo/connection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "src/server/auth.ts": {
@@ -249,24 +229,9 @@
       "count": 1
     }
   },
-  "src/server/routers/debts.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/server/routers/historical.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "src/server/routers/performance/year-records.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/server/routers/projection/scenarios.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "src/server/routers/version.ts": {
@@ -284,9 +249,9 @@
       "count": 2
     }
   },
-  "src/server/services/profiles/retirement-profile-people.ts": {
+  "src/server/services/projection/compute-projection.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
+      "count": 2
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {

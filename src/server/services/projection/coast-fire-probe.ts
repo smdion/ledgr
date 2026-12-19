@@ -9,11 +9,8 @@ import type {
 import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
 import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
 import { simulationStockShareByAge } from "@/server/services/simulation/simulation-stock-share";
-import {
-  COMPARISON_SEED,
-  DEFAULT_SIMULATION,
-  SIMULATION_CONFIDENCE_THRESHOLD,
-} from "@/lib/constants";
+import { COMPARISON_SEED, DEFAULT_SIMULATION } from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { TRPCError } from "@trpc/server";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
@@ -25,7 +22,7 @@ import {
   buildCoastFireProfileSwitches,
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -49,7 +46,7 @@ type CoastFireProbeResult = {
 };
 
 export async function computeCoastFireProbe(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
     decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
@@ -60,18 +57,16 @@ export async function computeCoastFireProbe(
     runId?: string;
   },
 ) {
-  // Coast FIRE's Simulation runs on the default preset.
-  const [{ payload }, simulation] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input.selection,
-      snapshotId: input.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, DEFAULT_SIMULATION.preset),
-  ]);
+  const { payload } = await prepareProjectionRun(ctx, {
+    selection: input.selection,
+    snapshotId: input.snapshotId,
+  });
   if (!payload || payload.notConfigured)
     return { result: null, computedAt: null };
+  // Coast FIRE's Simulation runs on the profile's glide path and its household-wide figures.
+  const simulation = simulationInputsOf(payload.growthModel);
 
-  const engineInput = await prepareEngineInput(ctx.db, payload, input);
+  const engineInput = await prepareEngineInput(ctx, payload, input);
 
   // Server-side range check against the RESOLVED engine input, not
   // just the client's own bounds — same domain findCoastFireAge's
@@ -86,11 +81,11 @@ export async function computeCoastFireProbe(
     });
   }
 
-  if (simulation.notConfigured || !simulation.preset)
+  if (simulation.notConfigured)
     return {
       result: null,
       computedAt: null,
-      notConfigured: simulation.notConfigured ?? ("no_presets" as const),
+      notConfigured: simulation.notConfigured,
     };
 
   const { mcAssetClasses, mcCorrelations, mcGlidePath } = simulation;
@@ -102,6 +97,8 @@ export async function computeCoastFireProbe(
     mcGlidePath,
   );
   const inflationRisk = simulation.effectiveInflationRisk;
+  // As the Coast FIRE search runs: centred on these rates, or on the mix's own returns.
+  const centreRates = simulation.centreRatesFor(engineInput);
 
   const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
 
@@ -116,6 +113,7 @@ export async function computeCoastFireProbe(
     returnClampMin,
     returnClampMax,
     inflationRisk,
+    centreRates,
     probeAge: input.probeAge,
   });
   const cached = await readProjectionCache<CoastFireProbeResult>(
@@ -147,8 +145,9 @@ export async function computeCoastFireProbe(
       correlations: mcCorrelations,
       glidePath: mcGlidePath,
       inflationRisk,
+      centreRates,
     },
-    input.runId,
+    { priority: "coastFire", runId: input.runId, signal: ctx.signal },
   );
 
   const result: CoastFireProbeResult = {

@@ -9,14 +9,16 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { sumBy } from "@/lib/utils/math";
-import { parseLocalDateOnly } from "@/lib/utils/date";
+import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
 import {
   projectGoalBalances,
   buildSettledOccurrencesSet,
+  upcomingOccurrences,
+  plannedWithdrawals,
 } from "@/lib/pure/savings/savings-projection";
-import { CardQueryBoundary, queryPending } from "./utils";
+import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
-import { renderEfundNeeded } from "./savings-goals-card-efund";
+import { efundGoalStatus, renderEfundNeeded } from "./savings-goals-card-efund";
 
 function SavingsGoalsCardImpl() {
   const [efundBudgetColumn, setEfundBudgetColumn] = useIntegerSetting(
@@ -31,9 +33,12 @@ function SavingsGoalsCardImpl() {
   const { data } = summary;
   const { data: reimbursementsData } =
     trpc.savings.listEfundReimbursements.useQuery();
+  const [projectionYears, , yearsLoaded] = useSavingsProjectionYears();
   if (queryPending(summary))
     return <CardQueryBoundary title="Savings Goals" query={summary} />;
   if (!data) return null;
+  // The verdicts below read the chosen years: wait for the stored value.
+  if (!yearsLoaded) return <LoadingCard title="Savings Goals" />;
 
   const {
     savings,
@@ -54,7 +59,7 @@ function SavingsGoalsCardImpl() {
   };
   const goalStatusMap = new Map<number, GoalStatus>();
   const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const monthsToSimulate = projectionYears * 12;
   const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
   const shortMonthNames = [
     "Jan",
@@ -86,14 +91,9 @@ function SavingsGoalsCardImpl() {
     const calculatedGoal = savings.goals.find((g) => g.goalId === rg.id);
     if (!calculatedGoal) continue;
 
-    // E-fund status uses effectiveNeeded (after repay minus pending reimb) to
-    // stay consistent with the e-fund section above and the savings page detail.
+    // The emergency fund's status reads the shared need, as the savings page does.
     if (rg.isEmergencyFund && efund) {
-      const needed = efund.neededAfterRepay;
-      goalStatusMap.set(rg.id, {
-        kind: needed <= 0.005 ? "funded" : "shortfall",
-        needed: needed > 0.005 ? needed : undefined,
-      });
+      goalStatusMap.set(rg.id, efundGoalStatus(efund.neededAfterRepay));
       continue;
     }
 
@@ -101,36 +101,17 @@ function SavingsGoalsCardImpl() {
     // Data-driven: fixed goals use their target, ongoing goals have no fixed target to reach
     const target = rg.targetMode === "fixed" ? calculatedGoal.target : 0;
 
-    // All future transactions for this fund (deposits + withdrawals).
-    // Date-truncated "today" cutoff (not time-of-day-sensitive), matching
-    // the shared isFuturePlannedTx predicate's boundary semantics.
-    const goalTxs = plannedTransactions
-      .filter(
-        (t: { goalId: number; transactionDate: string }) =>
-          t.goalId === rg.id && t.transactionDate >= todayKey,
-      )
-      .sort((a: { transactionDate: string }, b: { transactionDate: string }) =>
-        a.transactionDate.localeCompare(b.transactionDate),
-      );
+    const goalRows = plannedTransactions.filter((t) => t.goalId === rg.id);
+    const upcoming = upcomingOccurrences(goalRows, now, monthsToSimulate);
+    const totalPlannedExpenses = sumBy(
+      plannedWithdrawals(upcoming),
+      (o) => -o.tx.amount,
+    );
 
-    const totalPlannedExpenses = goalTxs
-      .filter((t: { amount: number }) => t.amount < 0)
-      .reduce((s: number, t: { amount: number }) => s + Math.abs(t.amount), 0);
-
-    // With planned expenses, project month-by-month via the shared walk: it expands
-    // recurring planned transactions and applies the Savings page's guard against
-    // double-counting this month's contribution for API-linked goals.
-    if (totalPlannedExpenses > 0) {
-      const lastTx = goalTxs[goalTxs.length - 1] as
-        { transactionDate: string; amount: number } | undefined;
-      if (!lastTx) continue;
-      const lastTxDate = parseLocalDateOnly(lastTx.transactionDate);
-      const monthsToSimulate = Math.max(
-        1,
-        (lastTxDate.getFullYear() - now.getFullYear()) * 12 +
-          (lastTxDate.getMonth() - now.getMonth()) +
-          1,
-      );
+    // With any outflow planned (a transfer out can overdraw a fund too), walk the
+    // months via the shared walk: it expands recurring rows and applies the
+    // Savings page's guard against double-counting this month's contribution.
+    if (upcoming.some((o) => o.tx.amount < 0)) {
       const { balances, monthEvents } = projectGoalBalances(
         {
           id: rg.id,
@@ -147,7 +128,6 @@ function SavingsGoalsCardImpl() {
         },
       );
 
-      let onTrack = true;
       const shortfalls: {
         month: string;
         amount: number;
@@ -155,9 +135,8 @@ function SavingsGoalsCardImpl() {
       }[] = [];
       for (let m = 0; m < monthsToSimulate; m++) {
         const events = monthEvents[m] ?? [];
-        const hasWithdrawal = events.some((ev) => ev.amount < 0);
-        if (balances[m]! < 0 && hasWithdrawal) {
-          onTrack = false;
+        const hasOutflow = events.some((ev) => ev.amount < 0);
+        if (balances[m]! < 0 && hasOutflow) {
           const monthDate = new Date(now.getFullYear(), now.getMonth() + m, 1);
           shortfalls.push({
             month: `${shortMonthNames[monthDate.getMonth()]} ${monthDate.getFullYear()}`,
@@ -168,21 +147,18 @@ function SavingsGoalsCardImpl() {
           });
         }
       }
-      goalStatusMap.set(
-        rg.id,
-        onTrack
-          ? { kind: "on-track", totalPlanned: totalPlannedExpenses }
-          : {
-              kind: "shortfall",
-              totalPlanned: totalPlannedExpenses,
-              shortfalls,
-            },
-      );
-      continue;
+      // Transfers only and no overdraft: judged on the target below.
+      if (shortfalls.length > 0 || totalPlannedExpenses > 0) {
+        goalStatusMap.set(rg.id, {
+          kind: shortfalls.length > 0 ? "shortfall" : "on-track",
+          totalPlanned: totalPlannedExpenses,
+          shortfalls: shortfalls.length > 0 ? shortfalls : undefined,
+        });
+        continue;
+      }
     }
 
-    // No planned expenses — status depends on targetMode
-    // Ongoing goals without planned expenses have no fixed target to measure against
+    // No planned spending: an ongoing goal has no fixed target to measure against
     if (!target || target <= 0) {
       goalStatusMap.set(rg.id, { kind: "no-target" });
       continue;
@@ -238,7 +214,7 @@ function SavingsGoalsCardImpl() {
             value={efund.progress}
             label={`${efund.targetMonths}mo target: ${formatCurrency(efund.targetAmount)}`}
             variant={efund.progress >= 1 ? "success" : "warning"}
-            tooltip={`Emergency fund: ${formatCurrency(efund.trueBalance)} true balance toward ${formatCurrency(efund.targetAmount)} (${efund.targetMonths} months of essential expenses)`}
+            tooltip={`Emergency fund: ${formatCurrency(efund.balanceWithRepay)} with repay toward ${formatCurrency(efund.targetAmount)} (${efund.targetMonths} months of essential expenses)`}
           />
           <div className="mt-2 space-y-0.5 text-sm">
             <div className="flex justify-between">
@@ -345,7 +321,8 @@ function SavingsGoalsCardImpl() {
                 <div className="flex items-start justify-between">
                   {status?.kind === "on-track" ? (
                     <span className="text-caption text-green-600">
-                      {formatCurrency(status.totalPlanned!)} planned
+                      {formatCurrency(status.totalPlanned!)} planned in the next{" "}
+                      {projectionYears} yr
                     </span>
                   ) : status?.kind === "shortfall" && status.shortfalls ? (
                     <div className="text-caption space-y-0.5 text-red-600">

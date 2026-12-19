@@ -3,7 +3,7 @@
 /**
  * This year's filing status on the Taxes page — the household setting
  * (lib/pure/tax/filing-status.ts). Admins set it here; unset, it follows the
- * active Retirement Profile's status, else a W-4, and says which.
+ * active Retirement Profile's status and says so.
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { FocusTarget } from "@/components/ui/focus-target";
@@ -30,9 +30,10 @@ export function FilingStatusRow({
   const user = useUser();
   const { setting, save, saving } = useHouseholdFilingStatus();
   const followed =
-    status && source && source !== "household"
+    status && source && source !== "household" && source !== "upgradeW4"
       ? `${filingStatusLabel(status)} (${FILING_STATUS_SOURCE_LABELS[source]}'s)`
       : "Not set";
+  const unconfirmed = ` (from ${FILING_STATUS_SOURCE_LABELS.upgradeW4}, unconfirmed)`;
   return (
     <FocusTarget topic="filingStatus">
       <div className="flex items-center justify-between">
@@ -52,6 +53,7 @@ export function FilingStatusRow({
             {RETURN_FILING_STATUS_VALUES.map((s) => (
               <option key={s} value={s}>
                 {FILING_STATUS_LABELS[s]}
+                {source === "upgradeW4" && s === setting ? unconfirmed : ""}
               </option>
             ))}
           </select>

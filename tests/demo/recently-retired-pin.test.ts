@@ -31,7 +31,7 @@ const CLOCK_COLUMNS = new Set([
 const COUNTS = {
   account_performance: 77,
   annual_performance: 10,
-  app_settings: 4,
+  app_settings: 6,
   budget_items: 15,
   budget_profiles: 1,
   home_improvement_items: 3,
@@ -59,7 +59,7 @@ const PINNED_DAY = new Date("2026-11-05T12:00:00Z");
 
 /** sha256 of today's rows (JSON, tables by name, rows in insert order). */
 const DIGEST =
-  "49da14d8076d7c5378a164b6c918f870092dbcc724e40dd8221ff771f4700087";
+  "9912cc358de49cf32e21fb0ba3afe3b4fa528dd4daefee3354bbb0e60f7bc628";
 
 type Seeded = Awaited<ReturnType<typeof createTestCaller>>;
 

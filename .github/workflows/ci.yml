@@ -61,7 +61,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -83,6 +83,12 @@ jobs:
       - name: Layer rules (dependency-cruiser)
         if: env.RUN == 'true'
         run: pnpm check:layers --base origin/main
+
+      # A reading a page uses has a chat tool with a contract test; the list
+      # of gaps only shrinks (checked against main's copy).
+      - name: Readings reach every surface
+        if: env.RUN == 'true'
+        run: pnpm check:readings --base origin/main
 
       - name: Size baseline (no file or recorded function grows)
         if: env.RUN == 'true'
@@ -143,7 +149,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -176,7 +182,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -212,7 +218,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -251,7 +257,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -263,6 +269,41 @@ jobs:
       - name: Date-heavy unit tests in America/Chicago
         if: env.RUN == 'true'
         run: pnpm test:tz
+
+  # Work and speed gates: exact SQL statements and engine runs per page, and
+  # the engine's CPU time against the merge base, both run side by side.
+  perf:
+    runs-on: ubuntu-latest
+    needs: changes
+    env:
+      RUN: ${{ needs.changes.outputs.code }}
+    timeout-minutes: 30
+    steps:
+      # Full history: the CPU gate checks out the merge base on origin/main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.RUN == 'true'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.RUN == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+        if: env.RUN == 'true'
+
+      - name: Page work (SQL statements and engine runs only fall)
+        if: env.RUN == 'true'
+        run: pnpm check:page-work
+
+      # Runs only when an engine or Simulation file changed.
+      - name: Engine CPU against the merge base (paired, fails over +10%)
+        if: env.RUN == 'true'
+        run: pnpm check:engine-cpu --base "$(git merge-base origin/main HEAD)"
 
   coverage:
     runs-on: ubuntu-latest
@@ -276,7 +317,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -321,12 +362,12 @@ jobs:
             filter: "^(?!.*sim/K14 )"
           - group: cfiresim-default
             files: tests/benchmarks/cfiresim-comparison.test.ts
-            filter: "Default preset tracks close to Ibbotson"
+            filter: "Default preset tracks close to historical/cFIREsim"
           - group: cfiresim
             files: tests/benchmarks/cfiresim-comparison.test.ts tests/benchmarks/monte-carlo-properties.test.ts tests/benchmarks/accumulation-sanity.test.ts tests/benchmarks/glide-path.test.ts tests/benchmarks/asset-assumptions.test.ts tests/benchmarks/tax-accuracy.test.ts tests/benchmarks/withdrawal-sensitivity.test.ts
-            filter: "^(?!.*Default preset tracks close to Ibbotson)"
+            filter: "^(?!.*Default preset tracks close to historical/cFIREsim)"
           - group: scenarios
-            files: tests/benchmarks/trinity-study.test.ts
+            files: tests/benchmarks/trinity-study.test.ts tests/benchmarks/engine-cpu.test.ts
             filter: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -334,7 +375,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -367,7 +408,7 @@ jobs:
       RUN: ${{ needs.changes.outputs.code }}
     timeout-minutes: 20
     container:
-      image: ${{ needs.changes.outputs.code == 'true' && 'mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5' || '' }}
+      image: ${{ needs.changes.outputs.code == 'true' && 'mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe' || '' }}
       options: --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -375,7 +416,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -492,7 +533,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -590,7 +631,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.RUN == 'true'
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN == 'true'
         with:
           node-version-file: .nvmrc
@@ -642,7 +683,7 @@ jobs:
 
       - name: Data migrations on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')
-        run: pnpm test tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts tests/db/migration-0014-postgres.test.ts tests/db/migration-0015-postgres.test.ts tests/db/migration-0016-postgres.test.ts tests/db/migration-0017-postgres.test.ts tests/db/migration-v0106-money-postgres.test.ts tests/db/migration-v0106-credentials-postgres.test.ts tests/db/migration-v0106-joint-person-ids-postgres.test.ts tests/db/migration-v0106-cached-months-postgres.test.ts tests/db/migration-v0106-stored-json-postgres.test.ts tests/db/migration-v0110-job-entries-postgres.test.ts tests/db/migration-v0111-roth-overlay-postgres.test.ts tests/db/migration-v0111-lump-sum-targets-postgres.test.ts tests/db/migration-v0111-spouse-link-postgres.test.ts tests/db/migration-v0112-limit-value-postgres.test.ts tests/db/migration-v0112-retirement-one-source-postgres.test.ts tests/db/migration-v0112-first-retirement-profile-postgres.test.ts tests/db/migration-v0112-retirement-raise-rate-postgres.test.ts tests/db/migration-v0112-bonus-year-postgres.test.ts tests/db/migration-v0112-retirement-budget-postgres.test.ts tests/db/migration-v0112-budget-changes-postgres.test.ts tests/db/migration-v0112-part-d-postgres.test.ts tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts
+        run: pnpm test tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts tests/db/migration-0014-postgres.test.ts tests/db/migration-0015-postgres.test.ts tests/db/migration-0016-postgres.test.ts tests/db/migration-0017-postgres.test.ts tests/db/migration-v0106-money-postgres.test.ts tests/db/migration-v0106-credentials-postgres.test.ts tests/db/migration-v0106-joint-person-ids-postgres.test.ts tests/db/migration-v0106-cached-months-postgres.test.ts tests/db/migration-v0106-stored-json-postgres.test.ts tests/db/migration-v0110-job-entries-postgres.test.ts tests/db/migration-v0111-roth-overlay-postgres.test.ts tests/db/migration-v0111-lump-sum-targets-postgres.test.ts tests/db/migration-v0111-spouse-link-postgres.test.ts tests/db/migration-v0112-limit-value-postgres.test.ts tests/db/migration-v0112-retirement-one-source-postgres.test.ts tests/db/migration-v0112-first-retirement-profile-postgres.test.ts tests/db/migration-v0112-retirement-raise-rate-postgres.test.ts tests/db/migration-v0112-bonus-year-postgres.test.ts tests/db/migration-v0112-retirement-budget-postgres.test.ts tests/db/migration-v0112-budget-changes-postgres.test.ts tests/db/migration-v0112-part-d-postgres.test.ts tests/db/migration-v0113-year-adjustment-budget-postgres.test.ts tests/db/migration-v0113-sqlite-json-quote-postgres.test.ts tests/db/migration-v0113-growth-model-postgres.test.ts tests/db/migration-v0113-first-admin-latch-postgres.test.ts tests/db/migration-v0113-retirement-person-values-postgres.test.ts tests/db/migration-v0113-drop-budget-overrides-postgres.test.ts tests/db/migration-v0113-one-active-budget-profile-postgres.test.ts tests/db/migration-v0113-filing-status-postgres.test.ts tests/db/migration-v0113-more-stocks-mix-postgres.test.ts tests/db/migration-v0113-asset-class-source-postgres.test.ts tests/db/migration-v0113-drop-preset-tweaks-postgres.test.ts tests/db/migration-v0113-drop-whatif-refinance-postgres.test.ts tests/db/migration-v0113-fi-rate-postgres.test.ts tests/db/migration-v0113-vanguard-returns-postgres.test.ts tests/db/migration-v0113-fi-spending-postgres.test.ts tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts
 
       - name: Backup connections fence on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')
@@ -702,7 +743,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -738,6 +779,7 @@ jobs:
         lint,
         unit,
         unit-tz,
+        perf,
         coverage,
         benchmarks,
         e2e,

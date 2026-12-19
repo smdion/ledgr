@@ -74,8 +74,6 @@ export const mortgageWhatIfScenarios = sqliteTable(
     extraOneTimePayment: decimalText("extra_one_time_payment")
       .notNull()
       .default("0"),
-    refinanceRate: decimalText("refinance_rate"),
-    refinanceTerm: integer("refinance_term"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [index("mortgage_what_if_loan_id_idx").on(table.loanId)],

@@ -18,6 +18,7 @@ import {
 import { createTestCaller } from "../../../routers/setup-app";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
+import { readsOf } from "@/server/data/request-scope";
 import {
   loadLiveContributions,
   toPaceInput,
@@ -131,7 +132,8 @@ async function figures(seeded: Awaited<ReturnType<typeof seedDana>>) {
   const then = (await loadContributionMix(ctx.db as never, LAST_POSTED)).get(
     perfId,
   )!;
-  const live = (await loadLiveContributions(ctx.db as never, REQUEST)).find(
+  const db = ctx.db as never;
+  const live = (await loadLiveContributions(db, REQUEST, readsOf(db))).find(
     (c) => c.performanceAccountId === perfId,
   )!;
   const savings = await ctx.caller.investments.computeSavingsThisYear();
@@ -216,7 +218,7 @@ async function liveOnDec31In(
     const request = new Date(2026, 11, 31, hour);
     vi.useFakeTimers({ toFake: ["Date"], now: request });
     const db = seeded.ctx.db as never;
-    const live = (await loadLiveContributions(db, request)).find(
+    const live = (await loadLiveContributions(db, request, readsOf(db))).find(
       (c) => c.performanceAccountId === seeded.perfId,
     )!;
     const mix = (await loadContributionMix(db, request)).get(seeded.perfId)!;

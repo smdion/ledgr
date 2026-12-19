@@ -7,7 +7,7 @@ import {
   type ParentCategory,
 } from "@/lib/config/account-types";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import type { IndividualAccountInput } from "./account-balances.types";
@@ -34,7 +34,7 @@ export function isPortfolioBrokerage(
   category: string,
   parentCategory: string | undefined,
 ): boolean {
-  return isBrokerageOf(PERF_CATEGORY_PORTFOLIO, category, parentCategory);
+  return isBrokerageOf(PERF_CATEGORY_ALL, category, parentCategory);
 }
 
 /** A Retirement brokerage: where overflow and reinvested RMD money land. */

@@ -72,6 +72,8 @@ export interface QueryState {
   isError?: boolean;
   isPlaceholderData?: boolean;
   error?: unknown;
+  /** When the data last arrived (0: never), as React Query reports it. */
+  dataUpdatedAt?: number;
 }
 
 /** Fields of a mutation's hook result a test can set. */
@@ -81,6 +83,7 @@ export interface MutationState {
   isSuccess?: boolean;
   error?: unknown;
   data?: unknown;
+  reset?: () => void;
 }
 
 // ── State ────────────────────────────────────────────────────────────────
@@ -96,6 +99,8 @@ interface Call {
   vars: unknown;
   opts: MutationOptions;
   callOpts?: MutationOptions;
+  /** A held call's mutateAsync promise takes its settled result from this. */
+  settle?: (result: Promise<unknown>) => void;
 }
 
 type Answer = unknown;
@@ -219,7 +224,11 @@ export function settleMutation(
     index === undefined ? calls.splice(0) : calls.splice(index, 1);
   // A failure is the component's to handle (onError): not an unhandled
   // rejection here.
-  for (const call of settling) finish(path, call, error).catch(() => undefined);
+  for (const call of settling) {
+    const result = finish(path, call, error);
+    call.settle?.(result);
+    result.catch(() => undefined);
+  }
   return settling.length;
 }
 
@@ -321,7 +330,9 @@ function procedure(path: string) {
         const hold = held.get(path);
         if (hold) {
           hold.push(call);
-          return new Promise(() => {});
+          return new Promise((resolve, reject) => {
+            call.settle = (result) => result.then(resolve, reject);
+          });
         }
         return finish(path, call, mutationErrors.get(path));
       };

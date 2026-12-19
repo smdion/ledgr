@@ -6,6 +6,7 @@
  * seeder writes through them, and part d pins the rows sync writes.
  */
 import type { Caller, Household, SeededIds } from "./seed";
+import { defaultDecumulationConfig } from "@/lib/config/account-types";
 
 /** What a procedure's input is built from. */
 export interface ProcedureContext {
@@ -39,6 +40,27 @@ const relocation = ({ ids }: ProcedureContext) => ({
   relocationContributionProfileId: ids.contributionProfile,
 });
 
+/** The same inputs with a year adjustment of each stored kind: a typed
+ *  amount, a Budget Profile and column, a profile with no column and a
+ *  typed amount below $0 (the last two spend the relocation budget). */
+const relocationWithAdjustments = (ctx: ProcedureContext) => ({
+  ...relocation(ctx),
+  yearAdjustments: [
+    { year: 2028, monthlyExpenses: 3500 },
+    {
+      year: 2029,
+      monthlyExpenses: 0,
+      budget: { profileId: ctx.ids.budgetProfile, column: 0 },
+    },
+    {
+      year: 2030,
+      monthlyExpenses: 0,
+      budget: { profileId: ctx.ids.budgetProfile, column: null },
+    },
+    { year: 2031, monthlyExpenses: -100 },
+  ],
+});
+
 const primary = ({ household, ids }: ProcedureContext) => {
   const person = household.people.find((p) => p.isPrimaryUser)!;
   return { key: person.key, id: ids.people[person.key]! };
@@ -64,8 +86,18 @@ const activeSelection = ({ ids }: ProcedureContext) => ({
   },
 });
 
+/** usePlanEngineInput's input with no edits: the active profiles and the default tax preference. */
+const pageInput = (ctx: ProcedureContext) => ({
+  ...activeSelection(ctx),
+  decumulationDefaults: {
+    withdrawalTaxPreference:
+      defaultDecumulationConfig().withdrawalTaxPreference,
+  },
+});
+
 export const PROCEDURES: BaselineProcedure[] = [
   { path: "people.list" },
+  { path: "people.getReturnSetup" },
   { path: "jobs.list" },
   { path: "contribution.accounts.list" },
   { path: "paycheck.earnings.list" },
@@ -89,7 +121,8 @@ export const PROCEDURES: BaselineProcedure[] = [
   // As an API caller without the page's ids gets it: no Contribution
   // Profile is applied (see the v0.10.0 report).
   { path: "paycheck.computeSummary", variant: "no-ids", input: none },
-  { path: "budget.listProfiles" },
+  { path: "budget.computeProfileTotals" },
+  { path: "budget.listProfileChoices" },
   { path: "budget.computeActiveSummary", input: none },
   {
     path: "budget.listMortgageItemChoices",
@@ -132,12 +165,21 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "savings.goalProfileAllocations.listSummaries" },
   { path: "savings.listApiBalances" },
   { path: "savings.listEfundReimbursements" },
-  { path: "savings.extraPaycheckRouting.list" },
+  // As the Savings panels call it: each job with its net pay per check.
+  {
+    path: "savings.extraPaycheckRouting.list",
+    input: () => ({ withNetPay: true }),
+  },
   { path: "savings.getMonthlyHistory" },
   { path: "savings.savingsGoals.list" },
   { path: "brokerage.listGoals" },
   { path: "brokerage.computeSummary" },
   { path: "projection.computeRelocationAnalysis", input: relocation },
+  {
+    path: "projection.computeRelocationAnalysis",
+    variant: "year-adjustments",
+    input: relocationWithAdjustments,
+  },
   { path: "retirement.retirementProfilePeople.list" },
   { path: "retirement.retirementSettings.list" },
   { path: "retirement.retirementSalaryOverrides.list" },
@@ -150,10 +192,25 @@ export const PROCEDURES: BaselineProcedure[] = [
     }),
   ),
   { path: "retirement.retirementProfiles.list" },
-  { path: "retirement.returnRates.list" },
   { path: "projection.computeProjection", input: activeSelection },
   { path: "projection.computeCoastFire", input: activeSelection },
   { path: "projection.computeCoastFireSimulation", input: activeSelection },
+  // After the run above, so the reading weighs its cached answer.
+  { path: "projection.readings.getCoastFire", input: activeSelection },
+  // What the Retirement page sends with no edits (usePlanEngineInput), and no input: the
+  // saved plan built on the server. The page's run comes first, so both readings must find
+  // it; saved-plan-input.test.ts holds the two equal.
+  {
+    path: "projection.computeCoastFireSimulation",
+    variant: "page",
+    input: pageInput,
+  },
+  {
+    path: "projection.readings.getCoastFire",
+    variant: "page",
+    input: pageInput,
+  },
+  { path: "projection.readings.getCoastFire", variant: "saved" },
   {
     path: "projection.computeCoastFireProbe",
     // Five years from now, or the last working year if sooner; a
@@ -171,11 +228,46 @@ export const PROCEDURES: BaselineProcedure[] = [
     path: "projection.computeSimulation",
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
-  // After the run above, with its input: the dashboard tile's cache read.
+  // After the run above, with its input: its cache read, weighed with the Projection; and the
+  // saved plan's, built on the server.
   {
-    path: "projection.getSimulationSummary",
+    path: "projection.readings.getPlanVerdict",
     input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
   },
+  { path: "projection.readings.getPlanVerdict", variant: "saved" },
+  // The nest egg and end balance from that run; and the saved plan's.
+  {
+    path: "projection.readings.getNestEgg",
+    input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
+  },
+  { path: "projection.readings.getNestEgg", variant: "saved" },
+  // The settings that plan and its Simulation run on; and the saved plan's.
+  {
+    path: "projection.readings.getPlanSettings",
+    input: (ctx) => ({ ...activeSelection(ctx), numTrials: 100, seed: 31 }),
+  },
+  { path: "projection.readings.getPlanSettings", variant: "saved" },
+  // One year of the same plan, with that run; and the saved plan's.
+  {
+    path: "projection.readings.getYear",
+    input: (ctx) => ({
+      year: 2040,
+      plan: { ...activeSelection(ctx), numTrials: 100, seed: 31 },
+    }),
+  },
+  {
+    path: "projection.readings.getYear",
+    variant: "saved",
+    input: () => ({ year: 2040 }),
+  },
+  { path: "projection.readings.getWithdrawal" },
+  { path: "projection.readings.getAssetMix" },
+  // The saved switches over the projected year, as the chat reads it.
+  { path: "projection.readings.getSavingsRate" },
+  { path: "projection.readings.getPaycheck" },
+  { path: "projection.readings.getEmergencyFund" },
+  { path: "projection.readings.getNetWorthHistory" },
+  { path: "projection.readings.getBudget" },
   { path: "projection.computeStrategyComparison", input: activeSelection },
   { path: "projection.computeStrategyAnalysis", input: activeSelection },
   { path: "projection.computeStressTest", input: activeSelection },
@@ -183,6 +275,15 @@ export const PROCEDURES: BaselineProcedure[] = [
     path: "projection.computeRelocationFiProjection",
     input: (ctx) => ({
       ...relocation(ctx),
+      salaryProfileId: ctx.ids.salaryProfile,
+      moveYear: null,
+    }),
+  },
+  {
+    path: "projection.computeRelocationFiProjection",
+    variant: "year-adjustments",
+    input: (ctx) => ({
+      ...relocationWithAdjustments(ctx),
       salaryProfileId: ctx.ids.salaryProfile,
       moveYear: null,
     }),
@@ -288,10 +389,9 @@ export const PROCEDURES: BaselineProcedure[] = [
   },
   {
     path: "investments.computeYearReturnRanges",
-    input: () => ({ preset: "default", years: [2026, 2030, 2040] }),
+    input: () => ({ years: [2026, 2030, 2040] }),
   },
   { path: "investments.computeComparison", input: none },
-  { path: "investments.getSimulationGlidePaths" },
   { path: "investments.getHoldingsOverview" },
   { path: "investments.listSnapshotSuggestions" },
   {
@@ -310,6 +410,9 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "investments.computeBuyingMonths" },
   { path: "investments.getCurrentBalances" },
   { path: "sec.getStatus" },
+  { path: "chat.getStatus" },
+  { path: "chat.getSettings" },
+  { path: "chat.listModels" },
   { path: "demo.listProfiles" },
   { path: "taxBuckets.computeBreakdown" },
 ];
@@ -324,6 +427,8 @@ export const SKIPPED: Record<string, string> = {
     "reads a budget connection's cached feed, which no household here has; part d pins it for both services after the recorded syncs (sync-writes.test.ts)",
   "budget.computeSyncPlan":
     "needs an active budget connection, which no household here has; routers/budget-sync-plan.test.ts covers it for both services",
+  "projection.readings.getMerchantSpending":
+    "needs an active budget connection, which no household here has; routers/merchant-spending.test.ts covers it for both services",
   "projection.getProjectionMetadata":
     "computeProjection's response with result null, from the same function (projection-coverage pins the two equal)",
   "projection.getSimulationProgress":
@@ -346,6 +451,12 @@ export const SKIPPED: Record<string, string> = {
     "new after the baseline was recorded (recording it would move every baseline file); no household here saves an account type this version doesn't know, and routers/unknown-account-type.test.ts covers it",
   "projection.computeTaxBucketsAtRetirement":
     "taxBuckets.computeBreakdown and projection.computeProjection, both pinned, composed on the server; routers/tax-buckets-at-retirement.test.ts pins it equal to that composition for every household",
+  "growthModel.get":
+    "new after the baseline was recorded (recording it would move every baseline file); routers/growth-model-edit.test.ts covers it",
+  "systemGlidePaths.list":
+    "new after the baseline was recorded (recording it would move every baseline file); routers/system-growth-edit.test.ts covers it",
+  "growthRates.get":
+    "new after the baseline was recorded (recording it would move every baseline file); routers/system-growth-edit.test.ts covers it",
 };
 
 /** Queries deleted in v0.10.0 commits 28–31 (the 30/90-day balance

@@ -20,6 +20,7 @@ import {
   type MilestoneSource,
 } from "@/lib/config/milestones";
 import { MilestoneRow } from "@/components/milestones/milestone-row";
+import { hiddenAsNoData } from "@/lib/pure/advice/milestones/milestones.shared";
 import {
   BalancedColumns,
   type ColumnItem,
@@ -38,7 +39,13 @@ import {
 
 /** Wins first, then what's coming; what's behind last (Recommendations
  *  covers what to do about it). */
-const STATUS_RANK = { reached: 0, onTrack: 1, unknown: 2, behind: 3 } as const;
+const STATUS_RANK = {
+  reached: 0,
+  covered: 0,
+  onTrack: 1,
+  unknown: 2,
+  behind: 3,
+} as const;
 
 const SOURCES: MilestoneSource[] = [
   "moneyGuy",
@@ -53,7 +60,7 @@ export function MilestonesContent() {
   const canEdit = isAdmin(user);
   const milestones = useMilestones();
   const { projectionLoading, input, results } = milestones;
-  const firstReachedOf = useFirstReached();
+  const firstReachedOf = useFirstReached(results);
   const [source, setSource] = useState<MilestoneSource | null>(null);
   const [hideUnknown, setHideUnknown] = useState(false);
   const goalActions = useCustomGoalActions(input?.customGoals ?? []);
@@ -93,7 +100,7 @@ export function MilestonesContent() {
   const shown = results.filter(
     (r) =>
       (source === null || r.source === source) &&
-      !(hideUnknown && r.status === "unknown"),
+      !(hideUnknown && hiddenAsNoData(r)),
   );
   const fooResults = results.filter((r) => r.group === "foo");
 

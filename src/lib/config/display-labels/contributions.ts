@@ -1,7 +1,7 @@
 // Contribution labels: view periods, methods, employer match, HSA coverage,
 // unnamed brokerage contributions, the Roth IRA step and joint-account refusals.
 
-import type { RothIraStep } from "../enum-values";
+import { HSA_FAMILY_COVERAGE, type RothIraStep } from "../enum-values";
 
 /** A contribution view's period: its option label and an amount's suffix. */
 export const CONTRIBUTION_PERIOD_TEXT = {
@@ -62,6 +62,21 @@ export const HSA_COVERAGE_LABELS: Record<string, string> = {
   family: "Family",
 };
 
+/** A tax type's label with the row's stored HSA coverage ("HSA · Family"), plus "(Family limit)"
+ *  when its IRS limit is sized at Family though the row isn't (`limitCoverage`). */
+export function withHsaCoverage(
+  label: string,
+  coverage: string | null,
+  limitCoverage: string | null,
+): string {
+  const named = coverage ? HSA_COVERAGE_LABELS[coverage] : undefined;
+  const own = named ? `${label} · ${named}` : label;
+  return limitCoverage === HSA_FAMILY_COVERAGE &&
+    coverage !== HSA_FAMILY_COVERAGE
+    ? `${own} (${HSA_COVERAGE_LABELS[HSA_FAMILY_COVERAGE]} limit)`
+    : own;
+}
+
 /** A brokerage contribution with no name of its own, by its stored parent. */
 export const UNNAMED_BROKERAGE_LABEL = {
   retirement: "Retirement Brokerage",
@@ -81,6 +96,15 @@ export const ROTH_IRA_STEP_SHORT_LABELS: Record<RothIraStep, string> = {
  *  allowed: up to the next spring's filing deadline (IRC 6072(a)). */
 export const UNTIL_FILING_DEADLINE = "until the tax-filing deadline";
 
+/** Why an account save's owner is refused: a joint account has no person, and an IRS limit is
+ *  per person, so a type with one needs an owner. */
+export const OWNERSHIP_REFUSED = {
+  personId:
+    "personId must be set for individual accounts and null for joint accounts",
+  limitedType:
+    "IRS contribution limits are per person — choose who owns this account.",
+} as const;
+
 /** Why a joint account with no job refuses a percent: it has no pay of its own. */
 export const JOINT_PERCENT_REFUSED = {
   salary:
@@ -88,3 +112,38 @@ export const JOINT_PERCENT_REFUSED = {
   match:
     "A joint account with no job has no pay to match a percent of: use a dollar match, or tie it to a job.",
 } as const;
+
+/** Why a joint account with no job refuses Payroll Deduction: it has no paycheck. */
+export const JOINT_PAYROLL_REFUSED =
+  'A joint account with no job has no paycheck to take it from: turn off "Payroll Deduction", or tie it to a job.';
+
+/** The note on a stored joint account with no job set to Payroll Deduction:
+ *  it reads as outside payroll. */
+export function jointPayrollReadNote(account: string): string {
+  return `${account} is a joint account with no job, saved with "Payroll Deduction" on. It has no paycheck, so its yearly contribution counts as paid outside payroll. Turn off "Payroll Deduction" on the Contributions page, or tie it to a job.`;
+}
+
+/** The note on an account set per paycheck that no single pay schedule applies to: it counts as $0. */
+export function noPayScheduleNote(account: string): string {
+  return `${account} is set per paycheck, but no single pay schedule applies to it. It has no current job, or its jobs pay on different schedules, so it counts as $0. Tie it to a current job, or set a monthly or yearly amount on the Contributions page.`;
+}
+
+/** The note on a person's account set as a percent with no job's pay this year: $0 this year. */
+export function noSalaryNote(account: string): string {
+  return `${account} is set as a percent of pay, but no current job's salary in the Salary Profile applies to it, so it counts as $0 this year. Tie it to a current job, give its job a salary in the Salary Profile, or set a dollar amount on the Contributions page.`;
+}
+
+/** The note on a percent match whose cap is saved above 100% of pay: it reads as no cap, and
+ *  the stored cap is kept. */
+export function matchCapAbovePayNote(
+  account: string,
+  profile: string,
+  savedPercent: string,
+): string {
+  return `${account}'s employer match cap in the Contribution Profile "${profile}" is saved as ${savedPercent}%: it reads as no cap. Fix it on the Contributions page with that profile open.`;
+}
+
+/** The note on a stored joint account with no job set to a percent: it has no pay, so it counts as $0. */
+export function jointPercentReadNote(account: string): string {
+  return `${account} is a joint account with no job, saved as a percent of pay or with a match on a percent of its contribution. It has no pay of its own, so it counts as $0. Set a dollar amount on the Contributions page, or tie it to a job.`;
+}

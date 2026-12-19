@@ -1,6 +1,6 @@
-/** The wealth journey: net worth past zero, $100k, $1M and liquid $1M,
- *  the growth points, and financial independence. */
+/** The wealth journey: net worth amounts, growth points and FI. */
 import { FIRST_100K, ONE_MILLION } from "@/lib/config/milestones";
+import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   amountMilestone,
@@ -46,8 +46,7 @@ export function journey(
 
   out.push(
     growthMilestone("investmentsSaveHarder", input, now, {
-      // A year of saving includes employer money: Money Guy counts all
-      // money saved.
+      // Saving includes employer money: Money Guy counts all money saved.
       past: (y) => y.contributions,
       current: input.savings?.savedWithMatch ?? null,
       projected: (y) => y.contributions,
@@ -74,8 +73,7 @@ export function journey(
     }),
   );
 
-  // Finalized years use gross income (salary + bonus); projected years only have
-  // projected salary, so "on pace" can come early for a large-bonus household.
+  // Projected years count salary only: a large bonus can read "on pace" early.
   out.push(
     growthMilestone("moneyWorksHarder", input, now, {
       past: (y) => y.grossIncome,
@@ -91,22 +89,23 @@ export function journey(
 }
 
 function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
-  if (input.fiTarget <= 0) {
-    return result("fi", {
-      status: "unknown",
-      headline: "Set a budget and withdrawal rate to get an FI number",
-    });
+  const fiTarget = input.fiTarget;
+  if (fiTarget === null || now.fiProgress === null || fiTarget <= 0) {
+    const status = fiTarget === null ? "covered" : "unknown";
+    return result("fi", { status, headline: FI_TARGET_LABELS[status] });
   }
-  // FI is a state, not a one-time step: it counts as reached only while
-  // today's figure is there. The first year it was reached stays on the
-  // timeline either way.
-  const reachedYear = firstReachedYear(input.years, (y) => y.fiProgress >= 1);
+  // FI counts as reached only while today's figure is there; the first year
+  // it was reached stays on the timeline either way.
+  const reachedYear = firstReachedYear(
+    input.years,
+    (y) => y.fiProgress !== null && y.fiProgress >= 1,
+  );
   const achievements =
     reachedYear !== null
       ? [{ year: reachedYear, label: definition("fi").title }]
       : [];
   const value: MilestoneValue = { kind: "percent", amount: now.fiProgress };
-  const headline = `${formatPercent(now.fiProgress)} of ${formatCurrency(input.fiTarget)}`;
+  const headline = `${formatPercent(now.fiProgress)} of ${formatCurrency(fiTarget)}`;
   if (now.fiProgress >= 1) {
     return result("fi", {
       status: "reached",
@@ -125,7 +124,7 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
   const expected = input.projection
     ? projectedFiYear(
         input.projection.years,
-        input.fiTarget,
+        fiTarget,
         input.projection.inflationRate,
         input.asOfYear,
       )
@@ -150,7 +149,7 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
       ]
         .filter(Boolean)
         .join(" · ") || null,
-    nextStep: `${formatCurrency(Math.max(0, input.fiTarget - now.liquid))} to go in today's dollars`,
+    nextStep: `${formatCurrency(Math.max(0, fiTarget - now.liquid))} to go in today's dollars`,
     reachedYear,
     expectedYear: expected?.year ?? null,
     expectedAge: expected?.age ?? null,

@@ -1,7 +1,11 @@
 "use client";
 
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import { storedInteger, storedRowId } from "@/lib/utils/stored-integer";
+import {
+  isUnreadableRowId,
+  storedInteger,
+  storedRowId,
+} from "@/lib/utils/stored-integer";
 
 type Write<T> = { writeVia?: (value: T) => Promise<unknown> };
 
@@ -43,5 +47,5 @@ export function useProfileIdSetting(
     options,
   );
   const id = storedRowId(value, null);
-  return [id, setValue, loaded, value != null && id === null];
+  return [id, setValue, loaded, isUnreadableRowId(value)];
 }

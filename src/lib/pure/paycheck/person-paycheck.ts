@@ -28,7 +28,7 @@ export function checkPaychecks(
   salary: number,
   limitsRecord: Record<string, number>,
   person: { dateOfBirth: string },
-  taxYear: number,
+  pricedYear: number,
   bonusTerms: Parameters<typeof contributionPay>[1],
   comp: ReturnType<typeof resolveCompensation>,
 ) {
@@ -48,7 +48,7 @@ export function checkPaychecks(
           configured(personalContributions),
           salary,
           checkBasis(paycheckInput),
-          ficaCapContext(limitsRecord, person.dateOfBirth, taxYear),
+          ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
           contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
         ),
       })
@@ -133,15 +133,11 @@ export function yearEarnings<P>(
     endedYears.length > 0
       ? sumHouseholdIncome([currentJobYear, ...endedYears])
       : currentJobYear;
-  // A job started this year with no earlier job counted: its pay
-  // before the start isn't in Ledgr.
-  const start = String(activeJob.startDate).slice(0, 10);
+  // A job started this year with no job ended this year: its pay before the start isn't in
+  // Ledgr. An ended job Paycheck can't price has its own note (`unpricedNotes`).
   const yearPayNote =
-    paycheck.periodsBeforeStart > 0 && endedYears.length === 0
-      ? {
-          startDate: start,
-          missingEndedJob: endedJobs.length > 0,
-        }
+    paycheck.periodsBeforeStart > 0 && endedJobs.length === 0
+      ? { startDate: String(activeJob.startDate).slice(0, 10) }
       : null;
 
   return {

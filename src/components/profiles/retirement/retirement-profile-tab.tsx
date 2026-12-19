@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Retirement Profile tab panel (the Budget page's "Projection Assumptions" card). Runs its own
- * `getProjectionMetadata` query and writes via `retirementSettings.upsert`; the Retirement budget
- * is written to the viewed profile through `retirementProfiles.update`. Edits are admin-only.
+ * Retirement Profile tab panel ("Projection Assumptions"): writes via `retirementSettings.upsert`
+ * and, for the Retirement budget and FI rate, `retirementProfiles.update`. Edits are admin-only, but
+ * the growth card's, which follow the growth model's procedures; the profile tabs' padlock locks all.
  */
 
 import { useMemo, useCallback, useRef } from "react";
@@ -14,11 +14,10 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "@/components/retirement/run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
-import { EmptyState } from "@/components/ui/empty-state";
+import { RetirementSetup } from "@/components/retirement/retirement-setup";
 import { HelpTip } from "@/components/ui/help-tip";
 import { IRS_LIMIT_GROWTH_RATE } from "@/lib/constants";
 import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
@@ -27,14 +26,16 @@ import { TaxesSection } from "@/components/retirement/sections/taxes";
 import { HealthcareSection } from "@/components/retirement/sections/healthcare";
 import { RmdHandlingSection } from "@/components/retirement/sections/rmd-handling";
 import { GlidePathSection } from "@/components/retirement/sections/glide-path";
+import { ProfileGrowth } from "@/components/growth/profile-growth";
 import { TimelineSection } from "@/components/retirement/sections/timeline";
 import { IncomeSection } from "@/components/retirement/sections/income";
 import { StrategyParamsSection } from "@/components/retirement/sections/strategy-params";
 import { StrategyPickerSection } from "@/components/retirement/sections/strategy-picker";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
 import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
-import type { UpsertSettingsMutation } from "@/components/retirement/sections/types";
+import { FiRateSection } from "@/components/retirement/sections/fi-rate";
 import {
+  buildPercentPatch,
   decimalToWhole,
   wholeToDecimal,
 } from "@/components/retirement/sections/helpers";
@@ -42,21 +43,26 @@ import { buildSettingsPatch } from "@/components/retirement/sections/settings-pa
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
+import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import { useRetirementBudget } from "./use-retirement-budget";
+import { useSettingsSave } from "./use-settings-save";
+import { FiTargetSection } from "./fi-target-section";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 
 export function RetirementProfileTab({
   profileId,
+  locked,
 }: {
-  /** Retirement profile to view without activating it; omit to use the active profile
-   *  (resolved server-side). */
+  /** Retirement profile to view without activating it; omit for the active one. */
   profileId?: number | null;
-} = {}) {
+  /** The profile tabs' shared padlock; locked shows every section read-only. */
+  locked: boolean;
+}) {
   const currentYear = new Date().getFullYear();
   const user = useUser();
-  const admin = isAdmin(user);
+  const editable = isAdmin(user) && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const irsLimitGrowthRow = appSettings?.find(
     (s) => s.key === SK_IRS_LIMIT_GROWTH_RATE,
@@ -65,7 +71,7 @@ export function RetirementProfileTab({
     irsLimitGrowthRow && Number.isFinite(Number(irsLimitGrowthRow.value))
       ? Number(irsLimitGrowthRow.value)
       : IRS_LIMIT_GROWTH_RATE;
-  const utils = trpc.useUtils();
+  const refreshPlan = useRefreshRetirementPlan();
   const [contributionProfileId, setContributionProfileId] =
     useActiveContributionProfile();
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -91,9 +97,7 @@ export function RetirementProfileTab({
     },
   );
 
-  // No snapshot selector on this tab (that stayed with ProjectionCard on the
-  // Retirement page) — settings/perPersonSettings/budgetProfileSummaries
-  // don't depend on which portfolio snapshot is selected.
+  // No snapshot selector here: none of these reads depends on the portfolio snapshot.
   const baseInput = useMemo(
     () => ({
       selection: profileSelectionFrom({
@@ -110,15 +114,12 @@ export function RetirementProfileTab({
     { placeholderData: (prev) => prev },
   );
   const { data } = metadata;
-  // Withdrawal-policy optimizer, queried here and passed to TaxesSection as a prop. `baseInput`
-  // carries the viewed profile ids, so it resolves the same data as getProjectionMetadata.
-  // Explicit 5-minute staleTime: balances don't change meaningfully mid-session.
+  // TaxesSection's optimizer, on the same viewed profiles; balances barely move mid-session.
   const bracketOptimizerQuery =
     trpc.projection.computeWithdrawalBracketOptimizer.useQuery(baseInput, {
       staleTime: 5 * 60 * 1000,
     });
-  // Every InlineEdit here saves through upsertSettings and nothing on this page shows the
-  // recompute, so a toast confirms it is queued. Debounced: a burst of edits gives one toast.
+  // Nothing here shows the recompute, so one debounced toast confirms a burst of saves.
   const recalcToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notifyRecalcQueued = useCallback(() => {
     if (recalcToastTimer.current) clearTimeout(recalcToastTimer.current);
@@ -130,118 +131,47 @@ export function RetirementProfileTab({
     }, 1000);
   }, []);
 
-  // Retirement Age, Rule of 55, Projection Through, SS Start Age and SS Benefit
-  // live in `retirement_profile_people`, so they write through these two
-  // mutations (routers/retirement/profile-people.ts), not retirementSettings.upsert.
-  const upsertProfilePerson =
-    trpc.retirement.retirementProfilePeople.upsertPerson.useMutation({
-      onSuccess: () => {
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        notifyRecalcQueued();
-      },
-    });
-  const upsertProfileHouseholdFields =
-    trpc.retirement.retirementProfilePeople.upsertHouseholdFields.useMutation({
-      onSuccess: () => {
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        notifyRecalcQueued();
-      },
-    });
-
-  // Per-person "Pre-Retirement Raise". Writes only the per-person raise rate
-  // for one (profile, person).
-  const upsertPersonRaiseRate =
-    trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation({
-      onSuccess: () => {
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        notifyRecalcQueued();
-      },
-    });
-
-  const retirementBudget = useRetirementBudget(
-    data && "settings" in data ? data.settings.profileId : null,
-    notifyRecalcQueued,
-  );
-
-  const upsertSettings = trpc.retirement.retirementSettings.upsert.useMutation({
-    onMutate: async (newSettings) => {
-      await utils.projection.getProjectionMetadata.cancel();
-      const defined = Object.fromEntries(
-        // Callers reach this through a cast (UpsertSettingsMutation): a patch may carry an explicit undefined, which must not overwrite.
-        Object.entries(newSettings).filter(([, v]) => v !== undefined),
-      );
-      utils.projection.getProjectionMetadata.setData(
-        debouncedEngineInput,
-        (old) => {
-          if (!old || !("settings" in old)) return old;
-          return {
-            ...old,
-            settings: { ...old.settings, ...defined },
-          } as typeof old;
-        },
-      );
-    },
+  const afterPersonWrite = {
     onSuccess: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
+      void refreshPlan();
       notifyRecalcQueued();
     },
-  });
-  // tRPC infers the narrow withdrawalStrategy union and drops null from optional fields, while
-  // Settings mirrors the raw DB shape; buildSettingsPatch only sends fields Zod accepts.
-  const upsertSettingsMutation =
-    upsertSettings as unknown as UpsertSettingsMutation; // eslint-disable-line no-restricted-syntax
+  };
+  // Per-person fields (`retirement_profile_people`) and each person's raise rate.
+  const upsertProfilePerson =
+    trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(
+      afterPersonWrite,
+    );
+  const upsertPersonRaiseRate =
+    trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation(
+      afterPersonWrite,
+    );
 
-  // Only called with "retirementAge" or "endAge", both stored per person on
-  // `retirement_profile_people`, so they can't go through upsertSettings.
-  const handleRetirementSettingUpdate = useCallback(
-    (field: string, value: string) => {
-      const settings = data && "settings" in data ? data.settings : null;
-      if (!settings || settings.profileId == null) return;
-      const numVal = parseInt(value, 10);
-      if (isNaN(numVal)) return;
-      if (field === "endAge") {
-        upsertProfileHouseholdFields.mutate({
-          profileId: settings.profileId,
-          endAge: numVal,
-        });
-        return;
-      }
-      if (field === "retirementAge") {
-        upsertProfilePerson.mutate({
-          profileId: settings.profileId,
-          personId: settings.personId,
-          retirementAge: numVal,
-        });
-        return;
-      }
-    },
-    [data, upsertProfileHouseholdFields, upsertProfilePerson],
+  const retirementBudget = useRetirementBudget(data, notifyRecalcQueued);
+
+  const upsertSettingsMutation = useSettingsSave(
+    debouncedEngineInput,
+    notifyRecalcQueued,
   );
 
   const handleSettingPercentUpdate = useCallback(
     (field: string, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
-      const decimal = wholeToDecimal(wholePercent);
-      if (!settings || decimal == null) return;
-      upsertSettingsMutation.mutate(
-        buildSettingsPatch(settings, { [field]: decimal }),
-      );
+      const patch =
+        settings && buildPercentPatch(settings, field, wholePercent);
+      if (patch) upsertSettingsMutation.mutate(patch);
     },
     [data, upsertSettingsMutation],
   );
 
-  const handlePerPersonRetirementAge = useCallback(
-    (personId: number, newAge: number) => {
+  const handlePerPersonAge = useCallback(
+    (personId: number, field: "retirementAge" | "endAge", age: number) => {
       const settings = data && "settings" in data ? data.settings : null;
-      if (!settings || settings.profileId == null || isNaN(newAge)) return;
+      if (!settings || settings.profileId == null || isNaN(age)) return;
       upsertProfilePerson.mutate({
         profileId: settings.profileId,
         personId,
-        retirementAge: newAge,
+        ...(field === "endAge" ? { endAge: age } : { retirementAge: age }),
       });
     },
     [data, upsertProfilePerson],
@@ -294,40 +224,35 @@ export function RetirementProfileTab({
   }
 
   if (!data || !("settings" in data)) {
-    return (
-      <EmptyState
-        message="No retirement data available."
-        hint="Configure retirement settings (age, return rates, contribution strategy) in Settings to see projections."
-      />
-    );
+    return <RetirementSetup />;
   }
 
-  const { settings, returnRateSummary, perPersonSettings, selectedScenario } =
-    data;
+  const { settings, perPersonSettings } = data;
 
   return (
     <CardBoundary title="Projection Assumptions">
-      <Card title="Projection Assumptions" className="mb-6">
+      <section>
+        <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
+          Projection Assumptions
+        </h4>
         <div className="space-y-4">
           {/* Two-column layout: Timeline+Income (left) | Retirement budget and strategy (right) */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {/* Left column: Timeline + Income */}
             <div className="bg-surface-sunken space-y-4 rounded-lg p-3">
               <TimelineSection
                 settings={settings}
                 currentYear={currentYear}
                 perPersonSettings={perPersonSettings}
-                handlePerPersonRetirementAge={handlePerPersonRetirementAge}
+                handlePerPersonAge={handlePerPersonAge}
                 handlePerPersonRuleOf55Override={
                   handlePerPersonRuleOf55Override
                 }
-                handleRetirementSettingUpdate={handleRetirementSettingUpdate}
                 handleGapYearSetting={(patch) =>
                   upsertSettingsMutation.mutate(
                     buildSettingsPatch(settings, patch),
                   )
                 }
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <IncomeSection
@@ -345,17 +270,16 @@ export function RetirementProfileTab({
                 salaryProfiles={salaryProfiles}
                 salaryProfileId={salaryProfileId}
                 setSalaryProfileId={setSalaryProfileId}
-                isEditable={admin}
+                isEditable={editable}
               />
             </div>
 
-            {/* Right column: Retirement budget and strategy */}
             <div className="bg-surface-sunken rounded-lg p-3">
               <div className="mb-2 flex items-center gap-2">
                 <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
                   Retirement budget and strategy
                 </h4>
-                <Badge color="indigo">Baseline + Simulation</Badge>
+                <RunBadge both />
                 <div className="flex-1 border-t" />
                 <StrategyGuideButton />
               </div>
@@ -364,7 +288,7 @@ export function RetirementProfileTab({
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
                 hasBudgetLink={!!data.accumulationBudgetProfileId}
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <PerPhaseBudgetSection
@@ -376,30 +300,29 @@ export function RetirementProfileTab({
                 setDecumulationExpenseOverride={retirementBudget.setAmount}
                 setDecumulationBudgetProfileId={retirementBudget.setProfileId}
                 setDecumulationBudgetCol={retirementBudget.setColumn}
-                isEditable={admin}
+                isEditable={editable}
               />
 
               <RaiseAndRateSection
                 settings={settings}
-                handleSettingPercentUpdate={handleSettingPercentUpdate}
-                isEditable={admin}
+                upsertSettings={upsertSettingsMutation}
+                isEditable={editable}
               />
 
               <StrategyParamsSection
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
-                isEditable={admin}
+                isEditable={editable}
               />
             </div>
           </div>
 
-          {/* Plan Assumptions */}
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="mb-2 flex items-center gap-2">
               <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
                 Plan Assumptions
               </h4>
-              <Badge color="indigo">Baseline</Badge>
+              <RunBadge />
               <div className="flex-1 border-t" />
             </div>
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
@@ -415,10 +338,9 @@ export function RetirementProfileTab({
                       handleSettingPercentUpdate("annualInflation", v)
                     }
                     formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-                    parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-sm"
-                    isEditable={admin}
+                    isEditable={editable}
                   />
                 </div>
               </div>
@@ -434,46 +356,52 @@ export function RetirementProfileTab({
                   {formatPercent(irsLimitGrowthRate, 1)}/yr
                 </Link>
               </div>
+              <FiRateSection {...retirementBudget} isEditable={editable} />
             </div>
           </div>
+          <FiTargetSection
+            value={retirementBudget.fiSpending}
+            onChange={retirementBudget.setFiSpending}
+            isEditable={editable}
+          />
           {/* Advanced settings */}
-          <>
-            <SocialSecuritySection
-              settings={settings}
-              perPersonSettings={perPersonSettings}
-              upsertPerson={upsertProfilePerson}
-              upsertHouseholdFields={upsertProfileHouseholdFields}
-              isEditable={admin}
-              contributionProfileId={
-                effectiveContributionProfileId ?? undefined
-              }
-              salaryProfileId={effectiveSalaryProfileId ?? undefined}
-            />
+          <SocialSecuritySection
+            settings={settings}
+            perPersonSettings={perPersonSettings}
+            upsertPerson={upsertProfilePerson}
+            isEditable={editable}
+            contributionProfileId={effectiveContributionProfileId ?? undefined}
+            salaryProfileId={effectiveSalaryProfileId ?? undefined}
+          />
 
-            <TaxesSection
-              settings={settings}
-              selectedScenario={selectedScenario}
-              upsertSettings={upsertSettingsMutation}
-              isEditable={admin}
-              optimizer={bracketOptimizerQuery.data}
-            />
+          <TaxesSection
+            settings={settings}
+            upsertSettings={upsertSettingsMutation}
+            isEditable={editable}
+            optimizer={bracketOptimizerQuery.data}
+          />
 
-            <HealthcareSection
-              settings={settings}
-              upsertSettings={upsertSettingsMutation}
-              isEditable={admin}
-            />
+          <HealthcareSection
+            settings={settings}
+            upsertSettings={upsertSettingsMutation}
+            isEditable={editable}
+          />
 
-            <RmdHandlingSection
-              settings={settings}
-              upsertSettings={upsertSettingsMutation}
-              isEditable={admin}
-            />
+          <RmdHandlingSection
+            settings={settings}
+            upsertSettings={upsertSettingsMutation}
+            isEditable={editable}
+          />
 
-            <GlidePathSection returnRateSummary={returnRateSummary} />
-          </>
+          {settings.profileId != null && (
+            <ProfileGrowth
+              retirementProfileId={settings.profileId}
+              locked={locked}
+            />
+          )}
+          <GlidePathSection {...data} />
         </div>
-      </Card>
+      </section>
     </CardBoundary>
   );
 }

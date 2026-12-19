@@ -2,50 +2,47 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-AssumptionsCurrent Retirement
+Profile settingsCurrent Retirement
 View only — unlock to edit
-Sam48Alex46Through?95Inflation0.00%StrategyEndowmentBracket Ceiling?12%
-SS (per person) ▼
+RetireSam48Alex46Through?Sam95Alex95StrategyEndowmentSpending raiseFollow inflationBracket Ceiling?12%Inflation0.00%Sam's SS$2,400.00/moAlex's SS$1,900.00/moSS Start AgeSam67Alex67
 Print Chart & Table
 Print Full Report
 Portfolio Survival?
 100%
 through 2073
-Lifetime Income Stability?
+Lifetime Stability?
 100%
-vs strategy
+vs strategy tracks survival
 100%
 vs budget
 Current Portfolio
-$2,505,120.16
-Range $2,462,580.29 – $2,535,851.19
-Baseline: $2,290,416.67 (fixed returns)
+$2,438,294.63
+Range $2,419,967.40 – $2,477,723.60
+Fixed-return plan: $2,290,416.67
 End Balance
-$4,810,434.63
-Range $3,711,387.28 – $10,783,077.79 in 2073
-Baseline: $0.00 (fixed returns)
+$2,478,602.55
+Range $1,660,226.76 – $3,998,377.38 in 2073
+Fixed-return plan: $0.00
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
 Simulated: not run yet
 Run
+The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 5.9%, from Vanguard's forecasts.
 Simulation— what was run
-Default?Tax-aware?
-7.86%?
-return
-5–10%
-10.74%?
+Balanced?Tax-aware?
+5.87%?
+compound growth today
+a typical run
+8.01%?
 volatility
-8–16%
-4.00%?
-ref. rate
-3–5%
+8–19%
 $119,500.00?
-starting income
+First-year spending
 today's $
 0.00%?
 inflation
-2–3%
+typical 2–3%
 10?
 trials
 1K+
@@ -55,19 +52,15 @@ Re-run
 Clear Cache
 View Assumptions →
 Compute— what gets run
-Scenario?
-Baseline
-Coast FIRE
-Coast FIRE (Today)
-Coast FIRE (Custom)
-Initial Rate
+Stop saving?
+Already retired
+As early as possible (Coast FIRE)
+Today
+At an age I pick
 View
 Joint
 Sam
 Alex
-Preset?
-[Default]
-Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on Default.
 Trials
 [500]
 Tax Mode?
@@ -77,11 +70,11 @@ How does this work?
 Display— how it's shown
 Chart?
 Balance
-Yearly Income Stability
+Yearly Stability
 Dollars?
 Today's $
 Future $
-Baseline
+Fixed-return plan
 On
 Off
 Income?
@@ -89,12 +82,15 @@ On
 Off
 Confidence Band?
 Off
-50%
-80%
-90%
+Half
+Four-fifths
+Nine-tenths
+Example runs?
+On
+Off
 $Balance Projection
 ⚠ 26 years in this deterministic projection couldn't fund the actual spending need — see the marked ages below.
-Traditional Roth HSA After-tax Withdrawal SS Income Sim. median 50% bandSS StartUnmet Need
+Traditional Roth HSA After-tax Sim. median Middle half of runsSS StartUnmet Need
 Contributions
 Account
 Tax Type
@@ -135,7 +131,7 @@ $200,000.00
 $40,000.00
 $1,400,416.67
 $2,290,416.67
-$2,505,120.16
+$2,438,294.63
 2030
 DRAW
 ---
@@ -149,7 +145,7 @@ $200,000.00
 $40,000.00
 $949,155.77
 $1,839,155.77
-$2,644,087.93
+$2,340,008.21
 2035
 DRAW
 ---
@@ -163,7 +159,7 @@ $200,000.00
 $40,000.00
 $518,955.77
 $1,301,405.77
-$3,446,501.04
+$2,520,257.31
 ~$8,410.00 tax (7.8% eff.)
 2040
 DRAW
@@ -178,7 +174,7 @@ $200,000.00
 $40,000.00
 $518,955.77
 $763,655.77
-$4,226,648.13
+$2,613,396.47
 ~$8,410.00 tax (7.8% eff.)
 2045
 DRAW
@@ -193,7 +189,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$3,873,227.88
+$2,452,106.07
 2048
 DRAW
 ---
@@ -207,7 +203,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$3,926,636.08
+$2,516,635.78
 1 warning
 2050
 DRAW
@@ -222,7 +218,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,246,783.58
+$2,506,130.11
 1 warning
 2055
 DRAW
@@ -237,7 +233,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,667,502.13
+$2,519,144.46
 1 warning
 2060
 DRAW
@@ -252,7 +248,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,697,265.53
+$2,488,746.59
 1 warning
 2065
 DRAW
@@ -267,7 +263,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,883,967.08
+$2,542,210.00
 1 warning
 2070
 DRAW
@@ -282,7 +278,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,710,884.19
+$2,521,750.92
 1 warning
 2073
 DRAW
@@ -297,26 +293,42 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,810,434.63
+$2,478,602.55
 1 warning
 Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
 How contributions & distributions are projected
+How Contributions Are Projected?
+Account
+Tax Type
+Amount
+Match
+Scaling
+Sam & Alex IRA (Schwab)
+No contributions
+Joint Brokerage (Vanguard)
+After-tax
+No contributions
+Sam HSA (Fidelity)
+HSA
+No contributions
 Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
 Full methodology →
 Decumulation Engine?
 Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces RMDs, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and IRMAA/ACA cliff awareness.
 Full methodology →
-The projection runs out at age 72 (2048)
+The projection runs out in 2048 (Sam 72, Alex 70)
 Why Trust These Numbers??
 Calibrated against the Trinity Study, cFIREsim backtesting, the IRS's published tax tables, and institutional asset data. Backed by thousands of automated tests, including mathematical invariants checked against random inputs.
 Full validation evidence →
+Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
+Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Retirement year (2024) is this year or earlier — entire projection will be in decumulation.
 No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page.
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
 Configure
-Endowment adjusts HOW MUCH to withdraw each year. This section determines FROM WHICH accounts.
+Endowment sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year
 ?
 + Add a change

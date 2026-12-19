@@ -7,6 +7,6 @@ export const summaryProcedures = {
    * Includes: annual rollups, account-level detail, master account list, and current-year status.
    */
   computeSummary: protectedProcedure.query(({ ctx }) =>
-    computePerformanceSummary(ctx),
+    computePerformanceSummary(ctx.db, ctx.scope),
   ),
 };

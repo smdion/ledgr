@@ -7,68 +7,58 @@ import {
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 
+const PILL = { size: "lg", tone: "compute" } as const;
+
 export function ScenarioPills({
   coastFireAvailable,
+  retired,
   ageLabel,
   coastFireRun,
   projectionView,
   setProjectionView,
 }: {
   coastFireAvailable: boolean;
+  retired: boolean;
   ageLabel: ProjectionState["ageLabel"];
   coastFireRun: CoastFireScenarioRun;
   projectionView: ProjectionState["projectionView"];
   setProjectionView: ProjectionState["setProjectionView"];
 }) {
+  const todayOff = COAST_FIRE_RUN_LABELS.todaySameScenario(coastFireRun);
   return (
     <LabeledPillGroup
-      label="Scenario"
+      label={COAST_FIRE_RUN_LABELS.stopSavingGroup}
       size="lg"
       helpTip={
         <HelpTip maxWidth={380} lines={scenarioHelpLines(coastFireAvailable)} />
       }
     >
       <PillBtn
-        size="lg"
-        tone="compute"
+        {...PILL}
         active={projectionView === "baseline"}
         onClick={() => setProjectionView("baseline")}
-        label="Baseline"
+        label={COAST_FIRE_RUN_LABELS.stopAtRetirement(retired)}
       />
       <PillBtn
-        size="lg"
-        tone="compute"
+        {...PILL}
         active={projectionView === "coastFire"}
         onClick={() => setProjectionView("coastFire")}
         label={COAST_FIRE_RUN_LABELS.scenario(coastFireRun, ageLabel)}
         disabled={!coastFireAvailable}
       />
       <PillBtn
-        size="lg"
-        tone="compute"
+        {...PILL}
         active={projectionView === "coastFireToday"}
         onClick={() => setProjectionView("coastFireToday")}
-        label="Coast FIRE (Today)"
-        disabled={!coastFireAvailable || coastFireRun === "today"}
-        title={
-          coastFireRun === "today"
-            ? COAST_FIRE_RUN_LABELS.todaySameScenario
-            : undefined
-        }
+        label={COAST_FIRE_RUN_LABELS.stopToday}
+        disabled={!coastFireAvailable || todayOff !== undefined}
+        title={todayOff}
       />
       <PillBtn
-        size="lg"
-        tone="compute"
+        {...PILL}
         active={projectionView === "coastFireCustom"}
         onClick={() => setProjectionView("coastFireCustom")}
-        label="Coast FIRE (Custom)"
-      />
-      <PillBtn
-        size="lg"
-        tone="compute"
-        active={projectionView === "rateSeeded"}
-        onClick={() => setProjectionView("rateSeeded")}
-        label="Initial Rate"
+        label={COAST_FIRE_RUN_LABELS.stopAtPickedAge}
       />
     </LabeledPillGroup>
   );

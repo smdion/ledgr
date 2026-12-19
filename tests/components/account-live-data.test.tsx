@@ -40,11 +40,17 @@ const insight: AccountInsight = {
   unplaced: [
     { name: "Example Bank Traditional IRA", balance: 0.19, reason: "no_part" },
   ],
-  mix: { buckets: { ...zero, us_equity: 1000 }, unknown: 0, total: 1000 },
+  mix: {
+    buckets: { ...zero, us_equity: 1000 },
+    unknown: 0,
+    total: 1000,
+    unvalued: 0,
+  },
   costBasis: {
     stored: 500,
     suggested: 800,
     unknownValue: 0,
+    unvalued: 0,
     complete: true,
     asOf: "2026-10-09",
   },
@@ -108,6 +114,30 @@ describe("AccountLiveSection", () => {
       performanceAccountId: 1,
       costBasis: "800.00",
     });
+  });
+
+  it("never says an incomplete cost basis matches; it names what it leaves out", () => {
+    render(
+      <AccountLiveSection
+        insight={{
+          ...insight,
+          costBasis: {
+            ...insight.costBasis!,
+            stored: 800,
+            suggested: 800,
+            unknownValue: 200,
+            complete: false,
+          },
+        }}
+        holdings={[holding]}
+      />,
+    );
+    expect(screen.queryByText(/matches the institution/)).toBeNull();
+    expect(
+      screen.getByText(
+        /not counting \$200\.00 of holdings with no reported cost/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("summarises the live balance for the card header", () => {

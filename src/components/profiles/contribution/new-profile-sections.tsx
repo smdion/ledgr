@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { FormField, FormInput } from "@/components/forms";
+import { ProfileCreateRow } from "@/components/profiles/profile-create-row";
 import type {
   ContributionDraft,
   DeductionRow,
@@ -27,44 +28,23 @@ export function NewProfileHeader({
   isPending: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      {/* Name & Description */}
-      <div className="grid flex-1 grid-cols-2 gap-3">
-        <FormField label="Name">
-          <FormInput
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., Austin Relocation"
-          />
-        </FormField>
-        <FormField label="Description">
-          <FormInput
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional description"
-          />
-        </FormField>
-      </div>
-      <div className="flex shrink-0 items-center gap-2 pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-muted hover:text-secondary px-2 py-1.5 text-xs font-medium"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={!name.trim() || isPending}
-          className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-        >
-          {isPending ? "Saving…" : "Create"}
-        </button>
-      </div>
-    </div>
+    <ProfileCreateRow
+      name={name}
+      onNameChange={setName}
+      namePlaceholder="e.g., Austin Relocation"
+      onCancel={onCancel}
+      onCreate={handleSave}
+      isPending={isPending}
+    >
+      <FormField label="Description">
+        <FormInput
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Optional description"
+        />
+      </FormField>
+    </ProfileCreateRow>
   );
 }
 export function NewProfileAccounts({

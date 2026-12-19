@@ -8,7 +8,8 @@ import {
 import {
   GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
   pastTypedBudgetNote,
-} from "@/lib/config/display-labels";
+  retirementBudgetIssueNote,
+} from "@/lib/config/display-labels/retirement-projection";
 
 // The lines' own amounts, recording which items were resolved.
 const resolveLinked = vi.hoisted(() =>
@@ -74,12 +75,15 @@ describe("resolvePhaseExpenses with a budget profile id that no longer exists", 
     const r = await run({}, 2);
     expect(r.decProfile?.id).toBe(2);
     expect(r.decumulationExpenses).toBeGreaterThan(r.accumulationExpenses);
-    expect(r.notes).toEqual([]);
+    expect(r.retirementBudget.notes).toEqual([]);
   });
 
   it("says the Retirement budget's Budget Profile is gone", async () => {
     const r = await run({}, 999);
-    expect(r.notes).toEqual([GONE_RETIREMENT_BUDGET_PROFILE_NOTE]);
+    expect(r.retirementBudget.notes).toEqual([
+      GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
+    ]);
+    expect(r.retirementBudget.issues).toEqual(["profile_gone"]);
   });
 
   it("reads a gone pick's column as none chosen: today's Budget column", async () => {
@@ -118,7 +122,29 @@ describe("resolvePhaseExpenses with a budget profile id that no longer exists", 
       >[1]["retirementProfile"],
       opts: { asOf: new Date() },
     });
-    expect(r.notes).toEqual([]);
+    expect(r.retirementBudget.notes).toEqual([]);
+    expect(r.retirementBudget.issues).toEqual([]);
+  });
+
+  it("words an unreadable saved amount's note with the profile's name", async () => {
+    const r = await resolvePhaseExpenses({} as never, {
+      allBudgetProfiles: profiles,
+      allBudgetItems: items,
+      globalActiveCol: 0,
+      retirementProfile: {
+        name: "Base",
+        retirementBudgetProfileId: null,
+        retirementBudgetColumn: null,
+        retirementBudgetAmount: "abc",
+      } as unknown as Parameters<
+        typeof resolvePhaseExpenses
+      >[1]["retirementProfile"],
+      opts: { asOf: new Date() },
+    });
+    expect(r.retirementBudget.issues).toEqual(["amount_unreadable"]);
+    expect(r.retirementBudget.notes).toEqual([
+      retirementBudgetIssueNote("amount_unreadable", "Base"),
+    ]);
   });
 });
 

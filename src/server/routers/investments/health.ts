@@ -26,7 +26,7 @@ export const investmentHealthRouter = createTRPCRouter({
         .where(isNotNull(h.simplefinAccountId))
         .then(newestReportPerDay),
       ctx.db.select().from(schema.simplefinAccountBalances),
-      loadAccounts(ctx.db),
+      loadAccounts(ctx.db, ctx.scope),
     ]);
 
     // Each account's reports: the funds held each day, and the balance

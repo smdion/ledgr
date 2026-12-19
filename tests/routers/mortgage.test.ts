@@ -53,7 +53,7 @@ describe("mortgage router", () => {
           .values({
             name: "Old loan",
             isActive: false,
-            principalAndInterest: "1500",
+            principalAndInterest: "1896.20",
             interestRate: "0.065",
             termYears: 30,
             originalLoanAmount: "300000",
@@ -65,7 +65,7 @@ describe("mortgage router", () => {
         const netWorth = await ctx.caller.netWorth.computeSummary();
         for (const warnings of [
           liabilities.result.warnings,
-          netWorth.result.warnings,
+          netWorth.warnings,
         ]) {
           expect(warnings).toHaveLength(1);
           expect(warnings[0]).toContain("Old loan");
@@ -83,9 +83,9 @@ describe("mortgage router", () => {
         expect(
           (await ctx.caller.mortgage.computeActiveSummary()).result.warnings,
         ).toEqual([]);
-        expect(
-          (await ctx.caller.netWorth.computeSummary()).result.warnings,
-        ).toEqual([]);
+        expect((await ctx.caller.netWorth.computeSummary()).warnings).toEqual(
+          [],
+        );
         expect(
           computeMortgageBalance(saved, [], new Date("2022-12-31")),
         ).toBeGreaterThan(0);

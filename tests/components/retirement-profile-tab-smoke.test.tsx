@@ -1,19 +1,26 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
   mutationCalls,
   resetTrpcMock,
   setQuery,
+  settleMutation,
+  utilsCalls,
   type MockOutput,
 } from "./trpc-mock";
 
-// Smoke test for RetirementProfileTab — the "Projection Assumptions" card
-// relocated from the Retirement page to the Budget page's Retirement
-// Profile tab. Verifies the moved content renders with real-shaped data
-// and that the isAdmin gate survived the move: admin sees editable
-// controls, non-admin sees the same
+// Smoke test for RetirementProfileTab, the "Projection Assumptions" card on
+// Profiles → Retirement. It renders with real-shaped data, and the isAdmin
+// gate holds: admin sees editable controls, non-admin sees the same
 // values read-only. Child components stubbed so we don't pull in recharts
 // or hit the engine — same pattern as retirement-content-smoke.test.tsx.
 
@@ -22,6 +29,7 @@ let currentRole: "admin" | "viewer" = "admin";
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
   isAdmin: (u: { role: string }) => u.role === "admin",
+  hasPermission: (u: { role: string }) => u.role === "admin",
 }));
 
 vi.mock("@/components/retirement/strategy-guide-panel", () => ({
@@ -64,7 +72,7 @@ const mockSettings = {
   withdrawalStrategy: "fixed",
   withdrawalRate: "0.04",
   filingStatus: "single",
-  postRetirementInflation: "0.03",
+  spendingRaise: "0.03",
   socialSecurityMonthly: "2000",
   ssStartAge: 67,
   taxMultiplier: "1.0",
@@ -82,7 +90,6 @@ const mockProjectionData = {
     avgAccumulation: 0.07,
     schedule: [],
   },
-  selectedScenario: null,
   combinedSalary: 100000,
   salaryByPerson: { 1: 100000 },
   accumulationBudgetProfileId: null,
@@ -129,7 +136,6 @@ describe("RetirementProfileTab smoke", () => {
       "retirement.retirementSettings.upsert",
       "retirement.retirementSettings.upsertPersonRaiseRate",
       "retirement.retirementProfilePeople.upsertPerson",
-      "retirement.retirementProfilePeople.upsertHouseholdFields",
       "retirement.retirementProfiles.update",
     ] as const)
       holdMutation(path);
@@ -138,7 +144,7 @@ describe("RetirementProfileTab smoke", () => {
   it("renders the relocated Projection Assumptions content", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab />);
+    render(<RetirementProfileTab locked={false} />);
     expect(screen.getByText("Projection Assumptions")).toBeInTheDocument();
     expect(
       screen.getByText("Retirement budget and strategy"),
@@ -147,7 +153,7 @@ describe("RetirementProfileTab smoke", () => {
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
   });
 
-  it("the Retirement budget's set amount opens and saves unchanged as whole dollars", async () => {
+  it("the Retirement budget's set amount opens unchanged and saves as typed, cents included", async () => {
     setQuery("projection.getProjectionMetadata", {
       ...mockProjectionData,
       budgetProfileSummaries: [
@@ -161,24 +167,24 @@ describe("RetirementProfileTab smoke", () => {
           weightedAnnualTotal: null,
         },
       ],
+      // The server's read of the stored money column.
+      decumulationExpenseOverride: 90_000.25,
     } as MockOutput<"projection.getProjectionMetadata">);
-    // As both databases return the stored money column.
-    setQuery("retirement.retirementProfiles.list", [
-      { id: 1, name: "Current", retirementBudgetAmount: "90000.00" },
-    ]);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    const view = within(render(<RetirementProfileTab />).container);
-    fireEvent.click(view.getByText("$90,000.00/yr"));
-    fireEvent.blur(view.getByDisplayValue("90000"));
+    const view = within(
+      render(<RetirementProfileTab locked={false} />).container,
+    );
+    fireEvent.click(view.getByText("$90,000.25/yr"));
+    fireEvent.blur(view.getByDisplayValue("90000.25"));
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([]);
-    fireEvent.click(view.getByText("$90,000.00/yr"));
-    fireEvent.change(view.getByDisplayValue("90000"), {
-      target: { value: "80000" },
+    fireEvent.click(view.getByText("$90,000.25/yr"));
+    fireEvent.change(view.getByDisplayValue("90000.25"), {
+      target: { value: "5000.50" },
     });
-    fireEvent.blur(view.getByDisplayValue("80000"));
+    fireEvent.blur(view.getByDisplayValue("5000.50"));
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
-      { id: 1, retirementBudgetAmount: 80_000 },
+      { id: 1, retirementBudgetAmount: 5_000.5 },
     ]);
   });
 
@@ -196,14 +202,12 @@ describe("RetirementProfileTab smoke", () => {
         { ...summary, id: 7, name: "Budget", isActive: true },
         { ...summary, id: 8, name: "Lean" },
       ],
+      decumulationExpenseOverride: null,
     } as MockOutput<"projection.getProjectionMetadata">);
-    setQuery("retirement.retirementProfiles.list", [
-      { id: 1, name: "Current", retirementBudgetAmount: null },
-    ]);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab />);
-    fireEvent.change(screen.getByRole("combobox", { name: "Budget Source" }), {
+    render(<RetirementProfileTab locked={false} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Budget profile" }), {
       target: { value: "8" },
     });
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
@@ -211,11 +215,107 @@ describe("RetirementProfileTab smoke", () => {
     ]);
   });
 
+  it("a settings save shows at once, and a refused one shows the stored value again", async () => {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const view = render(<RetirementProfileTab locked={false} />);
+    const inflation = () =>
+      within(screen.getByText("Inflation").parentElement!);
+    fireEvent.click(inflation().getByRole("button"));
+    const input = inflation().getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "25" } });
+    fireEvent.blur(input);
+    const upsert = "retirement.retirementSettings.upsert";
+    await waitFor(() => expect(mutationCalls(upsert)).toHaveLength(1));
+    view.rerender(<RetirementProfileTab locked={false} />);
+    expect(inflation().getByText("25.00%")).toBeInTheDocument();
+    settleMutation(upsert, { error: new Error("Must be from -10% to 20%") });
+    await waitFor(() => {
+      view.rerender(<RetirementProfileTab locked={false} />);
+      expect(inflation().getByText("3.00%")).toBeInTheDocument();
+    });
+  });
+
+  it.each([
+    ["-0.01", "-1.00%"],
+    ["0", "0.00%"],
+    ["0.0225", "2.25%"],
+  ])(
+    "a saved inflation of %s opens and leaves with nothing saved, and takes a minus sign",
+    async (saved, shown) => {
+      setQuery("projection.getProjectionMetadata", {
+        ...mockProjectionData,
+        settings: { ...mockSettings, annualInflation: saved },
+      } as MockOutput<"projection.getProjectionMetadata">);
+      const { RetirementProfileTab } =
+        await import("@/components/profiles/retirement/retirement-profile-tab");
+      render(<RetirementProfileTab locked={false} />);
+      const inflation = within(screen.getByText("Inflation").parentElement!);
+      const upsert = "retirement.retirementSettings.upsert";
+      fireEvent.click(inflation.getByText(shown));
+      fireEvent.blur(inflation.getByRole("spinbutton"));
+      // A save goes out a tick after the blur.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(mutationCalls(upsert)).toEqual([]);
+      fireEvent.click(inflation.getByText(shown));
+      const input = inflation.getByRole("spinbutton");
+      fireEvent.change(input, { target: { value: "-2" } });
+      fireEvent.blur(input);
+      await waitFor(() =>
+        expect(mutationCalls(upsert)).toEqual([
+          expect.objectContaining({ annualInflation: "-0.02" }),
+        ]),
+      );
+    },
+  );
+
+  it("a late refusal of an earlier save doesn't hide a later save", async () => {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const view = render(<RetirementProfileTab locked={false} />);
+    const inflation = () =>
+      within(screen.getByText("Inflation").parentElement!);
+    const upsert = "retirement.retirementSettings.upsert";
+    for (const value of ["25", "4"]) {
+      fireEvent.click(inflation().getByRole("button"));
+      const input = inflation().getByRole("spinbutton");
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    }
+    await waitFor(() => expect(mutationCalls(upsert)).toHaveLength(2));
+    const rereads = () => utilsCalls("projection.invalidate").length;
+    settleMutation(upsert, { index: 1 });
+    expect(rereads()).toBe(1);
+    settleMutation(upsert, {
+      index: 0,
+      error: new Error("Must be from -10% to 20%"),
+    });
+    // Let the refusal reach the save before checking the shown value.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    view.rerender(<RetirementProfileTab locked={false} />);
+    expect(inflation().getByText("4.00%")).toBeInTheDocument();
+  });
+
+  it("picking the FI target spending saves it to the viewed profile", async () => {
+    setQuery("retirement.retirementProfiles.list", [
+      { id: 1, name: "Current", fiSpending: "todays_budget" },
+    ]);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab locked={false} />);
+    const select = screen.getByRole("combobox", { name: /FI target spending/ });
+    expect(select).toHaveValue("todays_budget");
+    fireEvent.change(select, { target: { value: "retirement_budget" } });
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+      { id: 1, fiSpending: "retirement_budget" },
+    ]);
+  });
+
   it("admin: strategy select and tax controls are enabled", async () => {
     currentRole = "admin";
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab />);
+    render(<RetirementProfileTab locked={false} />);
     for (const sel of screen.getAllByRole("combobox")) {
       expect(sel).not.toBeDisabled();
     }
@@ -225,7 +325,7 @@ describe("RetirementProfileTab smoke", () => {
     currentRole = "viewer";
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab />);
+    render(<RetirementProfileTab locked={false} />);
     // Withdrawal Strategy select (retirementSettings.upsert-backed).
     const strategySelect = screen.getByDisplayValue("Fixed Real");
     expect(strategySelect).toBeDisabled();
@@ -235,6 +335,86 @@ describe("RetirementProfileTab smoke", () => {
     }
     // Values remain visible — read-only, not hidden.
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+
+  it("holds the profile's growth card: its glide path pick, editable by permission", async () => {
+    setQuery("growthModel.get", {
+      retirementProfileId: 1,
+      glidePath: "custom",
+      assetClasses: [],
+      rows: [],
+      customRows: [],
+      source: null,
+      limitedAges: null,
+      stocksNowPercent: null,
+      mixIssue: "none",
+      rates: {
+        rateSource: "table",
+        points: [],
+      },
+      notes: [],
+      revision: "r",
+    });
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const { unmount } = render(<RetirementProfileTab locked={false} />);
+    const card = screen.getByRole("region", { name: "Mix" });
+    expect(within(card).getByText("Simulation")).toBeInTheDocument();
+    const pick = within(card).getByRole("radiogroup", { name: "Glide path" });
+    expect(within(pick).getByRole("radio", { name: "Custom" })).toBeEnabled();
+    expect(within(card).getByText("Custom glide path")).toBeInTheDocument();
+    unmount();
+    currentRole = "viewer";
+    render(<RetirementProfileTab locked={false} />);
+    const viewerPick = screen.getByRole("radiogroup", { name: "Glide path" });
+    const custom = within(viewerPick).getByRole("radio", { name: "Custom" });
+    expect(custom).toBeDisabled();
+  });
+
+  it("the profile tabs' padlock locks the growth card: no pick or editor until unlocked", async () => {
+    setQuery("growthModel.get", {
+      retirementProfileId: 1,
+      glidePath: "custom",
+      assetClasses: [],
+      rows: [],
+      customRows: [],
+      source: null,
+      limitedAges: null,
+      stocksNowPercent: null,
+      mixIssue: "none",
+      rates: {
+        rateSource: "table",
+        points: [],
+      },
+      notes: ["A stored pick was unreadable."],
+      revision: "r",
+    });
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const card = () => within(screen.getByRole("region", { name: "Mix" }));
+    // The glide path pick.
+    const radios = () => card().getAllByRole("radio");
+    const view = render(<RetirementProfileTab locked />);
+    for (const radio of radios()) expect(radio).toBeDisabled();
+    expect(card().queryByRole("button", { name: /^Edit / })).toBeNull();
+    // The note on a stored choice Ledgr can't read stays while locked.
+    expect(screen.getByText("A stored pick was unreadable.")).toHaveAttribute(
+      "role",
+      "note",
+    );
+
+    view.rerender(<RetirementProfileTab locked={false} />);
+    for (const radio of radios()) expect(radio).toBeEnabled();
+    expect(
+      card().getByRole("button", { name: "Edit Custom glide path" }),
+    ).toBeInTheDocument();
+  });
+
+  it("the padlock locks the tab's admin sections too", async () => {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab locked />);
+    expect(screen.getByDisplayValue("Fixed Real")).toBeDisabled();
   });
 });
 
@@ -248,7 +428,7 @@ describe("RetirementProfileTab: clearing a percent field", () => {
   async function clearRaise(label: string) {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab />);
+    render(<RetirementProfileTab locked={false} />);
     const field = within(screen.getByText(label).parentElement!);
     fireEvent.click(field.getByRole("button"));
     const input = field.getByRole("spinbutton");

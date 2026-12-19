@@ -19,7 +19,7 @@ Taxes (annual)$9,898.08
 Federal $4,610.40 · FICA $5,287.687.0% effective?· 12.0% marginal?
 Financial Checkup?
 2/6 on track
-3 recommendations →
+4 recommendations →
 Emergency Fund?
 Set up an emergency fund goal
 Employer Match?
@@ -67,7 +67,7 @@ Total
 $3,600.00
 Retirement
 $385,441.27
-Nest egg in 2053 (today's $, baseline — fixed returns)
+Nest egg in 2053 (today's $, fixed-return plan)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement27 yrs (2026 → 2053)
 Retirement accounts$85,000.00
@@ -75,14 +75,14 @@ Pre-tax$85,000.00
 Contributions$3,600.00/yr
 Tax-advantaged room$20,900.00/yr
 Retirement budget$43,800.00/yr
-Est. Withdrawal (baseline)?$45,792.15/yr(Spending Decline, varies)
-Coast FIRE?2030 (Taylor, 42)(baseline; see Projection Health for simulated)
+Sustainable withdrawal (before tax)?$45,792.15/yr(Spending Decline, varies)
+Coast FIRE?Fixed-return plan: 2030 (Taylor 42)(simulated: not run yet)
 DurationLasts to 92+
 Readiness?
 [Now — 2026]
 1.3xof $72,000.00 pay · Money Guy
 Target 2.6x at age 38 · gap $96,200.00
-30: 1x40: 3x50: 6.4x60: 13.7x65: 20x
+30: 1x40: 3x50: 6.5x60: 13.7x65: 20x
 Growth?
 $6.21per $1 in 2053 · 27 yrs at 7.0%
 Invested in 10 years: $3.16 per $1

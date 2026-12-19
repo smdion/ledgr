@@ -1,80 +1,118 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
+import {
+  FI_SPENDING_BASIS,
+  FI_SPENDING_ISSUE_NOTES,
+  FI_SPENDING_NO_PROJECTION_NOTE,
+  FI_SPENDING_TITLE,
+  FI_TARGET_RULE,
+} from "@/lib/config/display-labels";
+import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useProjectedFiYear } from "@/lib/hooks/use-dashboard-projection";
+import { NoSnapshotNote } from "@/components/net-worth/no-snapshot-note";
+import { FI_TARGET_LABELS } from "@/lib/config/display-labels";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
 export function FinancialIndependenceCard({
   fiTarget,
+  fiTargetYear,
   fiProgress,
   portfolioTotal,
   cash,
-  withdrawalRate,
-  withdrawalRateIsDefault,
+  fiRate,
+  fiRateIsDefault,
+  hasSnapshot,
+  fiSpending,
 }: {
-  fiTarget: number;
-  fiProgress: number;
+  /** Null with fiProgress: Social Security covers the Retirement budget. */
+  fiTarget: number | null;
+  /** The year whose dollars fiTarget is in. */
+  fiTargetYear: number;
+  /** False with no portfolio snapshot: the target shows, progress doesn't. */
+  hasSnapshot: boolean;
+  fiProgress: number | null;
   portfolioTotal: number;
   cash: number;
-  withdrawalRate: number;
-  withdrawalRateIsDefault?: boolean;
+  fiRate: number;
+  fiRateIsDefault?: boolean;
+  /** The spending the target covers, and why it isn't the one chosen. */
+  fiSpending: FiSpendingBasis;
 }) {
-  const projected = useProjectedFiYear(fiTarget, cash);
+  const projected = useProjectedFiYear(fiTarget, cash, fiTargetYear);
+  const reached = fiProgress !== null && fiProgress >= 1;
+  const spendingNotes = [
+    ...(fiSpending.noProjection ? [FI_SPENDING_NO_PROJECTION_NOTE] : []),
+    ...fiSpending.budgetIssues.map((issue) => FI_SPENDING_ISSUE_NOTES[issue]),
+  ];
   return (
     <Card
       title={
         <>
           Financial Independence{" "}
-          <HelpTip text="The amount you need invested so that your withdrawal rate (set in Retirement settings) covers your expenses indefinitely." />
+          <HelpTip
+            text={`The amount you need invested so that your FI rate covers your expenses indefinitely. The FI rate is the active Retirement Profile's, set on ${RETIREMENT_PROFILE_PLACE}.`}
+          />
         </>
       }
       className="mb-6"
     >
       <div className="space-y-3 text-sm">
         <div className="border-subtle flex justify-between border-b py-2">
-          <span className="text-muted">Annual Expenses</span>
+          <span className="text-muted">{FI_SPENDING_TITLE}</span>
           <span className="font-medium">
-            {formatCurrency(fiTarget * withdrawalRate)}
+            {fiTarget === null ? "—" : formatCurrency(fiTarget * fiRate)}
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">
-            Withdrawal Rate{" "}
-            <HelpTip text="Set in Retirement settings. Applied to your portfolio to determine FI target (expenses / rate)." />
+            FI rate{" "}
+            <HelpTip
+              text={`The active Retirement Profile's FI rate, set on ${RETIREMENT_PROFILE_PLACE}. ${FI_TARGET_RULE}`}
+            />
           </span>
           <span className="text-right font-medium">
-            {formatPercent(withdrawalRate)}
-            {withdrawalRateIsDefault && (
+            {formatPercent(fiRate)}
+            {fiRateIsDefault && (
               <span className="block text-xs font-normal text-amber-600 dark:text-amber-400">
-                using default {formatPercent(withdrawalRate, 1)} — configure in
-                Retirement settings
+                using default {formatPercent(fiRate, 1)} — set it on{" "}
+                {RETIREMENT_PROFILE_PLACE}
               </span>
             )}
           </span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
-          <span className="text-muted">
-            FI Target (expenses / withdrawal rate)
+          <span className="text-muted">FI target (spending ÷ FI rate)</span>
+          <span className="font-medium">
+            {fiTarget === null
+              ? FI_TARGET_LABELS.covered
+              : formatCurrency(fiTarget)}
           </span>
-          <span className="font-medium">{formatCurrency(fiTarget)}</span>
         </div>
         <div className="border-subtle flex justify-between border-b py-2">
           <span className="text-muted">
             Investments + cash{" "}
             <HelpTip text="Liquid net worth: all your investments — retirement and other (Portfolio) — plus cash. FI is about everything you could live on; the Retirement page's projections count retirement accounts only." />
           </span>
-          <span className="font-medium">
-            {formatCurrency(portfolioTotal + cash)}
-          </span>
+          {!hasSnapshot ? (
+            <NoSnapshotNote />
+          ) : (
+            <span className="font-medium">
+              {formatCurrency(portfolioTotal + cash)}
+            </span>
+          )}
         </div>
         <div className="flex justify-between py-2 font-semibold">
           <span>Progress</span>
-          <span
-            className={fiProgress >= 1 ? "text-green-700" : "text-blue-700"}
-          >
-            {formatPercent(fiProgress)}
-          </span>
+          {!hasSnapshot ? (
+            <NoSnapshotNote />
+          ) : (
+            <span className={reached ? "text-green-700" : "text-blue-700"}>
+              {fiProgress === null ? "—" : formatPercent(fiProgress)}
+            </span>
+          )}
         </div>
         <div className="border-subtle text-muted border-t py-2 text-xs">
           <div className="flex justify-between">
@@ -83,22 +121,32 @@ export function FinancialIndependenceCard({
               <HelpTip text="The year your liquid net worth — all your investments, retirement and other, plus cash — reaches the FI target in your projection. The target grows with inflation, since the projection is in future dollars." />
             </span>
             <span className="text-primary font-medium">
-              {fiProgress >= 1
+              {reached
                 ? "Reached"
-                : projected.isLoading
-                  ? "…"
-                  : !projected.hasProjection
-                    ? "Set up retirement"
-                    : projected.fi === null
-                      ? "Not reached in the projection"
-                      : String(projected.fi.year)}
+                : fiTarget === null
+                  ? "—"
+                  : projected.isLoading
+                    ? "…"
+                    : !projected.hasProjection
+                      ? "Set up retirement"
+                      : projected.fi === null
+                        ? "Not reached in the projection"
+                        : String(projected.fi.year)}
             </span>
           </div>
-          {projected.fi !== null && fiProgress < 1 && (
+          {projected.fi !== null && !reached && (
             <div className="text-caption text-faint mt-0.5 text-right">
               From your projection
             </div>
           )}
+        </div>
+        <div className="text-caption text-faint space-y-1">
+          <p>{FI_SPENDING_BASIS[fiSpending.mode]}</p>
+          {spendingNotes.map((note) => (
+            <p key={note} className="text-amber-600 dark:text-amber-400">
+              {note}
+            </p>
+          ))}
         </div>
       </div>
     </Card>

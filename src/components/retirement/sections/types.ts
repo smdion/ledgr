@@ -15,8 +15,6 @@ type ProfilePeople = RouterInputs["retirement"]["retirementProfilePeople"];
 export type Settings = ProjectionData["settings"];
 /** Per-person retirement settings; sections also take null (none loaded). */
 export type PerPersonSettings = ProjectionData["perPersonSettings"] | null;
-/** The active scenario's distribution tax rates, or null. */
-export type SelectedScenario = ProjectionData["selectedScenario"];
 /** Return-rate summary for the Glide Path section. */
 export type ReturnRateSummary = ProjectionData["returnRateSummary"];
 /** Budget profile summaries for the Per-Phase Budget section. */
@@ -34,18 +32,8 @@ type UpsertInput = RouterInputs["retirement"]["retirementSettings"]["upsert"];
 export type SettingsPatch = Partial<Omit<Settings, "filingStatus">> &
   Pick<UpsertInput, "filingStatus">;
 
-/** Payload for `retirementSettings.upsert`: its six required anchor fields,
- *  and the edit. */
-export type UpsertSettingsInput = Pick<
-  UpsertInput,
-  | "personId"
-  | "retirementAge"
-  | "endAge"
-  | "returnAfterRetirement"
-  | "annualInflation"
-  | "salaryAnnualIncrease"
-> &
-  SettingsPatch;
+/** Payload for `retirementSettings.upsert`: the row's person, and the edit. */
+export type UpsertSettingsInput = Pick<UpsertInput, "personId"> & SettingsPatch;
 
 /** The upsert mutation pass-through. Sections only need `.mutate(...)` —
  *  the parent owns the optimistic update pipeline. */
@@ -57,12 +45,6 @@ export type UpsertSettingsMutation = {
  *  that live on `retirement_profile_people`, not `retirement_settings`. */
 export type UpsertProfilePersonMutation = {
   mutate: (input: ProfilePeople["upsertPerson"]) => void;
-};
-
-/** `retirementProfilePeople.upsertHouseholdFields` pass-through — one
- *  household-wide control stored per person, fanned out server-side. */
-export type UpsertProfileHouseholdFieldsMutation = {
-  mutate: (input: ProfilePeople["upsertHouseholdFields"]) => void;
 };
 
 /** Whether the user may edit `retirement_settings` (upsert is adminProcedure). When false,

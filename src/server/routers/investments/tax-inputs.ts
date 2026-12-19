@@ -11,7 +11,8 @@ import {
   getTransactionCoverageStart,
   getWindowLimitDays,
 } from "@/server/services/sync/simplefin/sync";
-import { addDays, utcDayOf } from "@/lib/utils/date";
+import { addDays } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import {
   estimateTaxableInvestmentIncome,
   investmentIncomeGaps,
@@ -49,8 +50,8 @@ export const investmentTaxInputsRouter = createTRPCRouter({
         names,
         balanceHistory,
       ] = await Promise.all([
-        loadAccounts(ctx.db),
-        loadClassifiedTransactions(ctx.db, { since }),
+        loadAccounts(ctx.db, ctx.scope),
+        loadClassifiedTransactions(ctx.db, ctx.scope, { since }),
         getTransactionCoverageStart(ctx.db),
         getWindowLimitDays(ctx.db),
         ctx.db
@@ -58,23 +59,26 @@ export const investmentTaxInputsRouter = createTRPCRouter({
           .from(t)
           .groupBy(t.simplefinAccountId),
         loadLatestSubAccounts(ctx.db),
-        loadTrackedAccountNames(ctx.db),
+        loadTrackedAccountNames(ctx.scope),
         loadBalanceHistory(ctx.db),
       ]);
       // A feed's history starts a sync window before it was first synced
       // (never before the household's own first sync window).
-      const householdStart = coverage ? utcDayOf(coverage) : null;
+      const householdStart = coverage ? calendarDateOf(coverage) : null;
       const firstSeenById = new Map(
         firstSeen.map((f) => [f.id, f.first ? new Date(f.first) : null]),
       );
       const feeds = [...accounts.values()].map((a) => {
         const first = firstSeenById.get(a.id);
-        const feedStart = first ? addDays(utcDayOf(first), -windowDays) : null;
+        const feedStart = first
+          ? addDays(calendarDateOf(first), -windowDays)
+          : null;
         return {
           id: a.id,
           label: a.label,
           accountType: a.accountType,
           performanceAccountId: a.performanceAccountId,
+          subKey: a.subKey,
           coverageStart:
             feedStart === null || householdStart === null
               ? null

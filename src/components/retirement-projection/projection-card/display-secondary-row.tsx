@@ -1,8 +1,18 @@
-/** The toolbar's lenses: compare basis, baseline, income and confidence band. */
+/** The toolbar's lenses: compare basis, fixed-return bars, income and confidence band. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { PillBtn, LabeledPillGroup, ZoneSecondaryRow } from "../pill-btn";
+import { CHART_LENSES } from "@/lib/config/display-labels/retirement-projection";
+import {
+  SIMULATION_BANDS,
+  SIMULATION_BAND_ORDER,
+} from "@/lib/config/display-labels/simulation-runs";
+import {
+  PillBtn,
+  OnOffPills,
+  LabeledPillGroup,
+  ZoneSecondaryRow,
+} from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
-import { noRowsNote } from "../no-rows-note";
+import { NO_ACCOUNTS_NOTE } from "../no-rows-note";
 
 export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
   const {
@@ -14,30 +24,36 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
     setShowStabilityBars,
     showIncome,
     setShowIncome,
+    showExampleRuns,
+    setShowExampleRuns,
     fanBandRange,
     setFanBandRange,
     simulationBandsByYear,
     hasIndividualAccountData,
   } = state;
   const hasSimulation = simulationBandsByYear != null;
+  const balance = chartView === "balance";
+  // A cached older run carries no example runs, so the switch would draw nothing.
+  const hasRuns = [...(simulationBandsByYear?.values() ?? [])].some(
+    (band) => band.exampleRuns,
+  );
   // The Balance chart's bars come from per-account data, which a run with no
   // account rows doesn't have, so the toggle has nothing to show.
-  const baselineUnavailable =
-    chartView === "balance" && !hasIndividualAccountData;
+  const baselineUnavailable = balance && !hasIndividualAccountData;
   const baselineDisabledTitle = baselineUnavailable
-    ? noRowsNote(state, "balanceBars")
+    ? NO_ACCOUNTS_NOTE
     : undefined;
   return (
     <ZoneSecondaryRow>
-      {chartView !== "balance" && (
+      {!balance && (
         <LabeledPillGroup
           label="Compare vs"
           helpTip={
             <HelpTip
               maxWidth={380}
               lines={[
-                "Strategy: each year's spending as a % of what your withdrawal strategy actually targets that year (its real, guardrail/raise-adjusted number — not just year 1 grown by inflation). Measures self-consistency: is the strategy delivering what it promised itself?",
-                "Budget: the same spending, but as a % of your stated Retirement budget instead. Measures whether your real-world needs are met.",
+                "Strategy: each year's portfolio withdrawal as a % of what your withdrawal strategy targets that year (its real, guardrail/raise-adjusted number — not just year 1 grown by inflation). It dips only when the money falls short, so it tracks Portfolio Survival.",
+                "Budget: the spending each year delivered, as a % of your Retirement budget, which grows by your Spending raise, else inflation. Measures whether your real-world needs are met.",
                 "For budget-based strategies (Fixed, Forgo, Guyton-Klinger) these two often look similar, since year-1 spending IS the budget for those — the gap opens up for portfolio-linked strategies (Constant %, Vanguard Dynamic) or once guardrails start adjusting spending away from the original budget.",
               ]}
             />
@@ -55,50 +71,25 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
           />
         </LabeledPillGroup>
       )}
-      <LabeledPillGroup label="Baseline">
-        <PillBtn
-          active={chartView === "balance" ? showBars : showStabilityBars}
-          onClick={() =>
-            chartView === "balance"
-              ? setShowBars(true)
-              : setShowStabilityBars(true)
-          }
-          label="On"
-          disabled={baselineUnavailable}
-          title={baselineDisabledTitle}
-        />
-        <PillBtn
-          active={chartView === "balance" ? !showBars : !showStabilityBars}
-          onClick={() =>
-            chartView === "balance"
-              ? setShowBars(false)
-              : setShowStabilityBars(false)
-          }
-          label="Off"
+      <LabeledPillGroup label={CHART_LENSES.fixedReturn}>
+        <OnOffPills
+          on={balance ? showBars : showStabilityBars}
+          set={balance ? setShowBars : setShowStabilityBars}
           disabled={baselineUnavailable}
           title={baselineDisabledTitle}
         />
       </LabeledPillGroup>
-      {chartView === "balance" && (
+      {balance && (
         <LabeledPillGroup
           label="Income"
           helpTip={
             <HelpTip
               maxWidth={320}
-              text="Shows total portfolio withdrawal and Social Security income for each retirement year, on their own axis to the right — separate from the account balances the bars show. Both are your strategy's real computed numbers, not estimates."
+              text="Shows the year's withdrawal from retirement accounts, before tax, and Social Security income for each retirement year. Both are on their own axis to the right, separate from the account balances the bars show. They are your strategy's real computed numbers, not estimates."
             />
           }
         >
-          <PillBtn
-            active={showIncome}
-            onClick={() => setShowIncome(true)}
-            label="On"
-          />
-          <PillBtn
-            active={!showIncome}
-            onClick={() => setShowIncome(false)}
-            label="Off"
-          />
+          <OnOffPills on={showIncome} set={setShowIncome} />
         </LabeledPillGroup>
       )}
       {hasSimulation && (
@@ -109,18 +100,15 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
               maxWidth={360}
               lines={[
                 "Confidence bands show the range of simulation outcomes.",
-                <span key="p25">
-                  <strong className="text-purple-300">50%</strong> — Middle 50%
-                  of outcomes. Tightest view, shows the most likely range.
-                </span>,
-                <span key="p10">
-                  <strong className="text-purple-300">80%</strong> — Middle 80%
-                  of outcomes. Includes moderately good and bad scenarios.
-                </span>,
-                <span key="p5">
-                  <strong className="text-purple-300">90%</strong> — Middle 90%
-                  of outcomes. Widest view.
-                </span>,
+                ...SIMULATION_BAND_ORDER.map((range) => (
+                  <span key={range}>
+                    <strong className="text-purple-300">
+                      {SIMULATION_BANDS[range].share}
+                    </strong>{" "}
+                    — {SIMULATION_BANDS[range].name}.{" "}
+                    {SIMULATION_BANDS[range].view}
+                  </span>
+                )),
               ]}
             />
           }
@@ -130,21 +118,22 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
             onClick={() => setFanBandRange("off")}
             label="Off"
           />
-          <PillBtn
-            active={fanBandRange === "p25-p75"}
-            onClick={() => setFanBandRange("p25-p75")}
-            label="50%"
-          />
-          <PillBtn
-            active={fanBandRange === "p10-p90"}
-            onClick={() => setFanBandRange("p10-p90")}
-            label="80%"
-          />
-          <PillBtn
-            active={fanBandRange === "p5-p95"}
-            onClick={() => setFanBandRange("p5-p95")}
-            label="90%"
-          />
+          {SIMULATION_BAND_ORDER.map((range) => (
+            <PillBtn
+              key={range}
+              active={fanBandRange === range}
+              onClick={() => setFanBandRange(range)}
+              label={SIMULATION_BANDS[range].share}
+            />
+          ))}
+        </LabeledPillGroup>
+      )}
+      {balance && hasRuns && (
+        <LabeledPillGroup
+          label="Example runs"
+          helpTip={<HelpTip maxWidth={320} text={CHART_LENSES.runsHelp} />}
+        >
+          <OnOffPills on={showExampleRuns} set={setShowExampleRuns} />
         </LabeledPillGroup>
       )}
     </ZoneSecondaryRow>

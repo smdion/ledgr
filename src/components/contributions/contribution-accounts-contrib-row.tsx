@@ -2,7 +2,7 @@
 
 /** Contribution row UI: displays a single contribution's summary/edit view with tax treatment, method, employer match fields, and an add-contribution form. */
 
-import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { mergedMatchRate } from "@/lib/pure/contributions/employer-match";
 import React, { useId, useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -29,6 +29,7 @@ import {
   matchFigureForForm,
   matchValueToStore,
 } from "@/lib/pure/contributions/match-display";
+import { capForForm, capToStore } from "@/lib/utils/match-rate";
 import { EMPLOYER_MATCH_VALUE_UNIT } from "@/lib/config/display-labels";
 import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
@@ -324,19 +325,11 @@ export function ContributionRow({
                 {isPercentMatch && (
                   <InlineText
                     label="Match Cap %"
-                    value={
-                      effectiveMaxMatchPercent
-                        ? String(
-                            parseFloat(String(effectiveMaxMatchPercent)) * 100,
-                          )
-                        : ""
-                    }
+                    value={capForForm(effectiveMaxMatchPercent)}
                     placeholder="e.g. 7"
                     onSave={(val) =>
                       onUpdate?.({
-                        employerMaxMatchPct: val
-                          ? String(parseFloat(val) / 100)
-                          : null,
+                        employerMaxMatchPct: val ? capToStore(val) : null,
                       })
                     }
                     disabled={!onUpdate}
@@ -374,7 +367,7 @@ export function ContributionRow({
             <div className="flex items-center gap-2 pt-3">
               <input
                 type="checkbox"
-                checked={isPaidThroughPayroll(c)}
+                checked={payrollElection(c)}
                 onChange={(e) =>
                   onUpdate?.({ isPayrollDeducted: e.target.checked })
                 }
@@ -509,7 +502,7 @@ export function AddContributionForm({
         ? { employerMatchValue: matchValueToStore(matchType, matchValue) }
         : {}),
       ...(matchType === "percent_of_contribution" && maxMatchPercent
-        ? { employerMaxMatchPct: String(parseFloat(maxMatchPercent) / 100) }
+        ? { employerMaxMatchPct: capToStore(maxMatchPercent) }
         : {}),
       isActive: true,
     });

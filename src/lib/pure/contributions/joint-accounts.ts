@@ -1,141 +1,114 @@
 import {
-  getDisplayConfig,
   isAfterTaxTreatment,
   isHsaTreatment,
   isPreTaxTreatment,
   isTaxFree,
 } from "@/lib/config/account-types";
-import { contributionGroup } from "./contribution-group";
-import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
-import { capMessage } from "@/lib/pure/contributions/contribution-caps";
-import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
-import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
+import { contributionGroup, newGroupEntry } from "./contribution-group";
+import { jointGroupSnapshot, type JointGroup } from "./joint-group-snapshot";
+import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
+import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
+import { personLimitCoverage } from "@/lib/pure/contributions/limit-coverage";
 import {
   contribRemainingFraction,
   monthsDoneYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
+import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
-import { roundToCents } from "@/lib/utils/math";
-import { toNumber } from "@/lib/utils/numbers";
+import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
+import type { AccountMoney } from "./account-money-shares";
 
+/** Money counted so far: the year to date, and the Year-End estimate built on it. */
+function addSoFar({ entry, soFar }: JointGroup, money: AccountMoney) {
+  soFar.contributions += money.contributions;
+  soFar.employerMatch += money.employerMatch;
+  entry.blendedEmployee += money.contributions;
+  entry.blendedMatch += money.employerMatch;
+}
+
+/** The household's joint rows, one card per group (contributionGroup's
+ *  groupKey, as a person's rows are grouped into their entries). */
 export function jointAccountRows(
   contributions: ContributionAccountRow[],
   jobs: Parameters<typeof jointRowAmounts>[1],
   perfLabelMap: Map<number, string>,
-  asOfDate: Date,
-  liveThroughToday: Set<number>,
-  perfActualMap: Map<number, { contributions: number; employerMatch: number }>,
+  asOfDate: PayCalendarDay,
+  accountsWithFigures: ReadonlySet<number>,
+  contributionActualMap: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
   householdAge: number,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
+  cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
 ) {
-  for (const { row: c, annual, periodsPerYear } of jointRowAmounts(
-    contributions,
-    jobs,
-    asOfDate,
-  )) {
-    const match = parseEmployerMatch(
-      c.employerMatchType,
-      toNumber(c.employerMatchValue),
-      toNumber(c.employerMaxMatchPct),
-    );
-    const matchAnnual = match.kind === "flat" ? match.perYear : 0;
-
+  const household = { ...cap, rows: contributions };
+  const rows = jointRowAmounts(contributions, jobs, asOfDate);
+  // Grouped as the Projection groups them; no room bound: a joint row has no one person's IRS room.
+  const matchByRow = computeGroupedEmployerMatch(
+    rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
+    limitsRecord,
+  );
+  const groups = new Map<string, JointGroup>();
+  for (const { row: c, annual, periodsPerYear } of rows) {
+    // computeGroupedEmployerMatch sets every row it is given.
+    const { matchAnnual, matchAvailableAnnual } = matchByRow.get(c.id)!;
     const linkedPerfLabel = c.performanceAccountId
       ? perfLabelMap.get(c.performanceAccountId)
       : null;
-
-    const jDisplay = getDisplayConfig(c.accountType, c.subType);
-
     const group = contributionGroup(c, linkedPerfLabel);
+    const g = groups.get(group.groupKey) ?? {
+      entry: newGroupEntry(group, c, true),
+      rows: [],
+      soFar: { contributions: 0, employerMatch: 0 },
+    };
+    groups.set(group.groupKey, g);
+    g.rows.push(c);
+    const e = g.entry;
+    e.employee += annual;
+    e.match += matchAnnual;
+    e.matchAvailable += matchAvailableAnnual;
+    if (isPreTaxTreatment(c.taxTreatment)) e.trad += annual;
+    if (isTaxFree(c.taxTreatment)) e.taxFree += annual;
+    if (isAfterTaxTreatment(c.taxTreatment)) e.afterTax += annual;
+    if (isHsaTreatment(c.taxTreatment)) e.hsa += annual;
+    // Same isPayrollDeducted resolution as the per-person rows.
+    if (isPaidThroughPayroll(c)) e.payrollDeducted += annual;
+    else e.nonPayroll += annual;
 
-    const viewOf = (emp: number, match: number): AccountViewMetrics => ({
-      employeeContrib: roundToCents(emp),
-      employerMatch: roundToCents(match),
-      totalContrib: roundToCents(emp + match),
-      fundingPct: 0,
-      fundingMissing: 0,
-      pctOfSalaryToMax: null,
-    });
-    const jointViewMetrics = viewOf(annual, matchAnnual);
-    // Live actuals (portfolio permission): YTD is the money in so far;
-    // Year-End adds the rest of the year on this contribution's own
-    // schedule — the same rule as the per-person accounts.
-    const jointActual =
-      c.performanceAccountId != null &&
-      liveThroughToday.has(c.performanceAccountId)
-        ? perfActualMap.get(c.performanceAccountId)
+    // Actuals (live, or stored for a viewer without the portfolio permission): YTD is the row's
+    // share of its account's money (splitYtdActuals); Year-End adds the rest on its own schedule.
+    const accountId = c.performanceAccountId;
+    if (accountId != null) e.performanceAccountIds.add(accountId);
+    const actual =
+      accountId != null && accountsWithFigures.has(accountId)
+        ? contributionActualMap.get(c.id)
         : undefined;
-    const jointRemaining = contribRemainingFraction(c.contributionMethod, {
+    if (accountId == null || !actual) {
+      addSoFar(g, { contributions: annual, employerMatch: matchAnnual });
+      continue;
+    }
+    addSoFar(g, actual);
+    const remaining = contribRemainingFraction(c.contributionMethod, {
       // A joint contribution has no job: no anchor payday to walk.
-      checksLeft: rowChecksLeft(undefined, asOfDate, periodsPerYear),
-      monthsElapsed: monthsDoneYtd(
-        asOfDate,
-        c.performanceAccountId != null
-          ? contributedThrough.get(c.performanceAccountId)
-          : null,
-      ),
+      ...rowYearLeft(undefined, asOfDate, periodsPerYear),
+      monthsElapsed: monthsDoneYtd(asOfDate, contributedThrough.get(accountId)),
     });
-    const jointCapMessage = capMessage(c);
-    jointAccountTypes.push({
-      accountType: group.label,
-      groupKey: group.groupKey,
-      categoryKey: group.categoryKey,
-      parentCategory: group.parentCategory,
-      overBy: roundToCents(c.cap?.overBy ?? 0),
-      capMessages: jointCapMessage ? [jointCapMessage] : [],
-      hsaCoverageType: c.hsaCoverageType ?? null,
-      limit: resolveIrsLimit(
-        c.accountType,
-        householdAge,
-        c.hsaCoverageType ?? null,
-        limitsRecord,
-      ),
-      employeeContrib: roundToCents(annual),
-      employerMatch: roundToCents(matchAnnual),
-      employerMatchAvailable: roundToCents(matchAnnual),
-      totalContrib: roundToCents(annual + matchAnnual),
-      views: jointActual
-        ? {
-            projected: jointViewMetrics,
-            blended: viewOf(
-              jointActual.contributions + annual * jointRemaining,
-              jointActual.employerMatch + matchAnnual * jointRemaining,
-            ),
-            ytd: viewOf(jointActual.contributions, jointActual.employerMatch),
-          }
-        : {
-            projected: jointViewMetrics,
-            blended: jointViewMetrics,
-            ytd: jointViewMetrics,
-          },
-      ytdDataStale: false,
-      currentPctOfSalary: null,
-      fullMatchPctOfSalary: null,
-      performanceAccountIds:
-        c.performanceAccountId != null ? [c.performanceAccountId] : [],
-      tradContrib: isPreTaxTreatment(c.taxTreatment) ? roundToCents(annual) : 0,
-      taxFreeContrib: isTaxFree(c.taxTreatment) ? roundToCents(annual) : 0,
-      afterTaxContrib: isAfterTaxTreatment(c.taxTreatment)
-        ? roundToCents(annual)
-        : 0,
-      hsaContrib: isHsaTreatment(c.taxTreatment) ? roundToCents(annual) : 0,
-      // Same isPayrollDeducted resolution as the per-person rows.
-      nonPayrollContrib: isPaidThroughPayroll(c) ? 0 : roundToCents(annual),
-      payrollDeductedContrib: isPaidThroughPayroll(c)
-        ? roundToCents(annual)
-        : 0,
-      bonusContrib: 0,
-      isJoint: true,
-      hasDiscountBar: jDisplay.hasDiscountBar,
-      employerMatchLabel: jDisplay.employerMatchLabel,
-      targetAnnual: c.targetAnnual ? Number(c.targetAnnual) : null,
-      allocationPriority: c.allocationPriority,
-    });
+    e.blendedEmployee += annual * remaining;
+    e.blendedMatch += matchAnnual * remaining;
   }
+  // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
+  const coverageOf = (r: ContributionAccountRow) =>
+    personLimitCoverage(r.accountType, {
+      ...household,
+      personId: r.personId,
+    }) ??
+    r.hsaCoverageType ??
+    null;
+  for (const [groupKey, g] of groups)
+    jointAccountTypes.push(
+      jointGroupSnapshot(groupKey, g, coverageOf, householdAge, limitsRecord),
+    );
 }

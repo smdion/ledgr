@@ -73,12 +73,12 @@ describe("matchInternalTransfers", () => {
       simplefinAccountId: 5,
       performanceAccountId: 20,
       kind: "withdrawal",
-      amount: -2160.85,
+      amount: -2150,
     });
     const inn = row({
       simplefinAccountId: 6,
       performanceAccountId: 21,
-      amount: 2160.85,
+      amount: 2150,
       posted: "2026-09-07",
     });
     expect(matchInternalTransfers([out, inn]).get(out.id)).toEqual({

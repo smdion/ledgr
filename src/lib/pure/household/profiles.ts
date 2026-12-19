@@ -118,6 +118,17 @@ export type JobLike = {
   isSpeculative: boolean;
 };
 
+/** Whether a job's last day (its end date) is before `asOf`'s day. */
+export function hasJobEnded(
+  job: Pick<JobLike, "endDate">,
+  asOf: Date,
+): boolean {
+  return (
+    job.endDate !== null &&
+    parseLocalDateOnly(job.endDate) < localMidnight(asOf)
+  );
+}
+
 /**
  * A job is current from its start through its end date (both inclusive; no end =
  * still current), never when speculative. Callers pass the day they mean.
@@ -126,11 +137,10 @@ function isJobCurrent(job: Omit<JobLike, "personId">, asOf: Date): boolean {
   // Date-only strings parse in local time, so a job that starts/ends on
   // `asOf` compares as the same calendar day (UTC parsing would put it
   // ~5–8h earlier in any US timezone).
-  const day = localMidnight(asOf);
   return (
     !job.isSpeculative &&
-    parseLocalDateOnly(job.startDate) <= day &&
-    (!job.endDate || parseLocalDateOnly(job.endDate) >= day)
+    parseLocalDateOnly(job.startDate) <= localMidnight(asOf) &&
+    !hasJobEnded(job, asOf)
   );
 }
 

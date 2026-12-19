@@ -2,47 +2,63 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**85 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**84 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0032_v0112_part_d`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0048_v0113_vanguard_returns`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                           | PostgreSQL | SQLite |
-| ---- | ------------------------------ | ---------- | ------ |
-| 0000 | v9_initial_schema              | yes        | yes    |
-| 0001 | v090_tax_data_origin           | yes        | yes    |
-| 0002 | v090_tax_data_updates          | yes        | yes    |
-| 0003 | v090_utility_feed              | yes        | yes    |
-| 0004 | v090_debts                     | yes        | yes    |
-| 0005 | v092_filing_status_auto        | yes        | yes    |
-| 0006 | v095_milestones                | yes        | yes    |
-| 0007 | v095_redact_change_log         | yes        | yes    |
-| 0008 | v095_irmaa_budget              | yes        | yes    |
-| 0009 | v095_holding_reports           | yes        | yes    |
-| 0010 | v095_market_closes             | yes        | yes    |
-| 0011 | v096_budget_mortgage_link      | yes        | yes    |
-| 0012 | v096_gap_year_settings         | yes        | yes    |
-| 0013 | v097_loan_feed                 | yes        | yes    |
-| 0014 | v0102_display_name_custom      | yes        | yes    |
-| 0015 | v0102_dead_data                | yes        | yes    |
-| 0016 | v0102_match_rate               | yes        | yes    |
-| 0017 | v0102_match_value              | yes        | yes    |
-| 0018 | v0106_money                    | yes        | yes    |
-| 0019 | v0106_credentials              | yes        | yes    |
-| 0020 | v0106_stored_json              | yes        | yes    |
-| 0021 | v0110_job_entries              | yes        | yes    |
-| 0022 | v0111_roth_overlay             | yes        | yes    |
-| 0023 | v0111_lump_sum_targets         | yes        | yes    |
-| 0024 | v0111_spouse_link              | yes        | yes    |
-| 0025 | v0112_limit_value              | yes        | yes    |
-| 0026 | v0112_retirement_one_source    | yes        | yes    |
-| 0027 | v0112_first_retirement_profile | yes        | yes    |
-| 0028 | v0112_retirement_raise_rate    | yes        | yes    |
-| 0029 | v0112_bonus_year               | yes        | yes    |
-| 0030 | v0112_retirement_budget        | yes        | yes    |
-| 0031 | v0112_budget_changes           | yes        | yes    |
-| 0032 | v0112_part_d                   | yes        | yes    |
+| Tag  | Name                                   | PostgreSQL | SQLite |
+| ---- | -------------------------------------- | ---------- | ------ |
+| 0000 | v9_initial_schema                      | yes        | yes    |
+| 0001 | v090_tax_data_origin                   | yes        | yes    |
+| 0002 | v090_tax_data_updates                  | yes        | yes    |
+| 0003 | v090_utility_feed                      | yes        | yes    |
+| 0004 | v090_debts                             | yes        | yes    |
+| 0005 | v092_filing_status_auto                | yes        | yes    |
+| 0006 | v095_milestones                        | yes        | yes    |
+| 0007 | v095_redact_change_log                 | yes        | yes    |
+| 0008 | v095_irmaa_budget                      | yes        | yes    |
+| 0009 | v095_holding_reports                   | yes        | yes    |
+| 0010 | v095_market_closes                     | yes        | yes    |
+| 0011 | v096_budget_mortgage_link              | yes        | yes    |
+| 0012 | v096_gap_year_settings                 | yes        | yes    |
+| 0013 | v097_loan_feed                         | yes        | yes    |
+| 0014 | v0102_display_name_custom              | yes        | yes    |
+| 0015 | v0102_dead_data                        | yes        | yes    |
+| 0016 | v0102_match_rate                       | yes        | yes    |
+| 0017 | v0102_match_value                      | yes        | yes    |
+| 0018 | v0106_money                            | yes        | yes    |
+| 0019 | v0106_credentials                      | yes        | yes    |
+| 0020 | v0106_stored_json                      | yes        | yes    |
+| 0021 | v0110_job_entries                      | yes        | yes    |
+| 0022 | v0111_roth_overlay                     | yes        | yes    |
+| 0023 | v0111_lump_sum_targets                 | yes        | yes    |
+| 0024 | v0111_spouse_link                      | yes        | yes    |
+| 0025 | v0112_limit_value                      | yes        | yes    |
+| 0026 | v0112_retirement_one_source            | yes        | yes    |
+| 0027 | v0112_first_retirement_profile         | yes        | yes    |
+| 0028 | v0112_retirement_raise_rate            | yes        | yes    |
+| 0029 | v0112_bonus_year                       | yes        | yes    |
+| 0030 | v0112_retirement_budget                | yes        | yes    |
+| 0031 | v0112_budget_changes                   | yes        | yes    |
+| 0032 | v0112_part_d                           | yes        | yes    |
+| 0033 | v0113_year_adjustment_budget           | yes        | yes    |
+| 0034 | v0113_sqlite_json_quote                | yes        | yes    |
+| 0035 | v0113_growth_model                     | yes        | yes    |
+| 0036 | v0113_first_admin_latch                | yes        | yes    |
+| 0037 | v0113_retirement_person_values         | yes        | yes    |
+| 0038 | v0113_drop_retirement_budget_overrides | yes        | yes    |
+| 0039 | v0113_one_active_budget_profile        | yes        | yes    |
+| 0040 | v0113_filing_status                    | yes        | yes    |
+| 0041 | v0113_more_stocks_mix                  | yes        | yes    |
+| 0042 | v0113_asset_class_source               | yes        | yes    |
+| 0043 | v0113_drop_preset_tweaks               | yes        | yes    |
+| 0044 | v0113_drop_whatif_refinance            | yes        | yes    |
+| 0045 | v0113_fi_rate                          | yes        | yes    |
+| 0046 | v0113_fi_spending                      | yes        | yes    |
+| 0047 | v0113_published_mixes                  | yes        | yes    |
+| 0048 | v0113_vanguard_returns                 | yes        | yes    |
 
 ## Relations
 
@@ -139,6 +155,10 @@ erDiagram
     numeric_12_6 std_dev
     integer sort_order
     boolean is_active
+    text source
+    integer first_year
+    integer last_year
+    text kind
   }
   brokerage_goals {
     serial id PK
@@ -407,24 +427,11 @@ erDiagram
     integer asset_class_id FK
     numeric_12_6 allocation
   }
-  mc_preset_return_overrides {
-    serial id PK
-    integer preset_id FK
-    integer asset_class_id FK
-    numeric_12_6 mean_return
-  }
   mc_presets {
     serial id PK
     text key UK
     text label
-    text description
-    numeric_12_6 return_multiplier
-    numeric_12_6 vol_multiplier
-    numeric_12_6 inflation_mean
-    numeric_12_6 inflation_std_dev
     integer default_trials
-    numeric_12_6 return_clamp_min
-    numeric_12_6 return_clamp_max
     integer sort_order
     boolean is_active
   }
@@ -475,8 +482,6 @@ erDiagram
     text label
     numeric_14_2 extra_monthly_principal
     numeric_14_2 extra_one_time_payment
-    numeric_8_6 refinance_rate
-    integer refinance_term
     integer sort_order
   }
   net_worth_annual {
@@ -501,6 +506,8 @@ erDiagram
     numeric_14_2 tax_deferred_total
     numeric_14_2 portfolio_total
     numeric_14_2 property_taxes
+    numeric_14_2 fi_target
+    text fi_spending
     jsonb portfolio_by_tax_location
   }
   other_asset_items {
@@ -614,14 +621,12 @@ erDiagram
     text created_by
     text updated_by
   }
-  retirement_budget_overrides {
+  retirement_profile_glide_paths {
     serial id PK
-    integer person_id FK
-    integer projection_year
-    numeric_14_2 override_monthly_budget
-    text notes
-    text created_by
-    text updated_by
+    integer profile_id FK
+    integer age
+    integer asset_class_id FK
+    numeric_12_6 allocation
   }
   retirement_profile_people {
     serial id PK
@@ -643,6 +648,10 @@ erDiagram
     integer retirement_budget_profile_id FK
     integer retirement_budget_column
     numeric_14_2 retirement_budget_amount
+    varchar_20 glide_path
+    varchar_10 growth
+    numeric_8_6 fi_rate
+    text fi_spending
     timestamptz created_at
   }
   retirement_salary_overrides {
@@ -674,8 +683,6 @@ erDiagram
   retirement_settings {
     serial id PK
     integer person_id FK
-    integer retirement_age
-    integer end_age
     numeric_8_6 return_after_retirement
     numeric_8_6 annual_inflation
     numeric_8_6 post_retirement_inflation
@@ -685,8 +692,6 @@ erDiagram
     boolean gross_up_for_taxes
     numeric_8_6 roth_bracket_target
     boolean roth_bracket_overlay
-    numeric_14_2 social_security_monthly
-    integer ss_start_age
     boolean enable_roth_conversions
     numeric_8_6 roth_conversion_target
     varchar_30 withdrawal_strategy
@@ -1010,8 +1015,6 @@ erDiagram
   jobs }o--|| people : "person_id"
   mc_preset_glide_paths }o--|| mc_presets : "preset_id"
   mc_preset_glide_paths }o--|| asset_class_params : "asset_class_id"
-  mc_preset_return_overrides }o--|| mc_presets : "preset_id"
-  mc_preset_return_overrides }o--|| asset_class_params : "asset_class_id"
   mortgage_extra_payments }o--|| mortgage_loans : "loan_id"
   mortgage_loans }o--o| mortgage_loans : "refinanced_from_id"
   mortgage_what_if_scenarios }o--o| mortgage_loans : "loan_id"
@@ -1024,7 +1027,8 @@ erDiagram
   portfolio_accounts }o--o| performance_accounts : "performance_account_id"
   property_taxes }o--|| mortgage_loans : "loan_id"
   retirement_budget_changes }o--|| retirement_profiles : "profile_id"
-  retirement_budget_overrides }o--|| people : "person_id"
+  retirement_profile_glide_paths }o--|| retirement_profiles : "profile_id"
+  retirement_profile_glide_paths }o--|| asset_class_params : "asset_class_id"
   retirement_profile_people }o--|| retirement_profiles : "profile_id"
   retirement_profile_people }o--|| people : "person_id"
   retirement_profiles }o--o| budget_profiles : "retirement_budget_profile_id"
@@ -1145,7 +1149,7 @@ erDiagram
 | server_knowledge     | integer                  |          |         |             |
 | last_synced_at       | timestamp with time zone |          |         |             |
 
-- `config`: type `ApiConfig`; shape `apiConfigSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; read through `decryptJson` (lib/crypto.ts); an encrypted envelope, since the credentials migration
+- `config`: type `ApiConfig`; shape `apiConfigSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; read through `readStoredCredentials` (lib/db/stored-credentials.ts); an encrypted envelope, since the credentials migration
 - `account_mappings`: type `AccountMapping[]`; shape `accountMappingsSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; typed ids, since the credentials migration; a mapping without one is skipped with a warning
 - `skipped_category_ids`: type `string[]`; shape `skippedCategoryIdsSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere
 
@@ -1187,6 +1191,10 @@ erDiagram
 | std_dev     | numeric(12, 6) | yes      |         |        |
 | sort_order  | integer        | yes      | `0`     |        |
 | is_active   | boolean        | yes      | `true`  |        |
+| source      | text           |          |         |        |
+| first_year  | integer        |          |         |        |
+| last_year   | integer        |          |         |        |
+| kind        | text           |          |         |        |
 
 ### brokerage_goals
 
@@ -1286,6 +1294,7 @@ erDiagram
 | is_active     | boolean                  | yes      | `false` |             |
 | created_at    | timestamp with time zone | yes      | `now()` |             |
 
+- Unique: (is_active) where is_active = true
 - `column_labels`: type `string[]`; shape `columnLabelsSchema` (lib/db/shapes/json-schemas.ts), parsed on write
 - `column_months`: type `number[]`; shape `columnMonthsSchema` (lib/db/shapes/json-schemas.ts), parsed on write
 
@@ -1586,34 +1595,16 @@ erDiagram
 
 - Unique: (preset_id, age, asset_class_id)
 
-### mc_preset_return_overrides
-
-| Column         | Type           | Not null | Default | Notes                                          |
-| -------------- | -------------- | -------- | ------- | ---------------------------------------------- |
-| id             | serial         | yes      |         | PK                                             |
-| preset_id      | integer        | yes      |         | FK → mc_presets.id (on delete cascade)         |
-| asset_class_id | integer        | yes      |         | FK → asset_class_params.id (on delete cascade) |
-| mean_return    | numeric(12, 6) | yes      |         |                                                |
-
-- Unique: (preset_id, asset_class_id)
-
 ### mc_presets
 
-| Column            | Type           | Not null | Default       | Notes  |
-| ----------------- | -------------- | -------- | ------------- | ------ |
-| id                | serial         | yes      |               | PK     |
-| key               | text           | yes      |               | unique |
-| label             | text           | yes      |               |        |
-| description       | text           | yes      |               |        |
-| return_multiplier | numeric(12, 6) | yes      | `'1.000000'`  |        |
-| vol_multiplier    | numeric(12, 6) | yes      | `'1.000000'`  |        |
-| inflation_mean    | numeric(12, 6) | yes      | `'0.025000'`  |        |
-| inflation_std_dev | numeric(12, 6) | yes      | `'0.012000'`  |        |
-| default_trials    | integer        | yes      | `5000`        |        |
-| return_clamp_min  | numeric(12, 6) | yes      | `'-0.500000'` |        |
-| return_clamp_max  | numeric(12, 6) | yes      | `'1.000000'`  |        |
-| sort_order        | integer        | yes      | `0`           |        |
-| is_active         | boolean        | yes      | `true`        |        |
+| Column         | Type    | Not null | Default | Notes  |
+| -------------- | ------- | -------- | ------- | ------ |
+| id             | serial  | yes      |         | PK     |
+| key            | text    | yes      |         | unique |
+| label          | text    | yes      |         |        |
+| default_trials | integer | yes      | `5000`  |        |
+| sort_order     | integer | yes      | `0`     |        |
+| is_active      | boolean | yes      | `true`  |        |
 
 ### mc_user_presets
 
@@ -1674,8 +1665,6 @@ erDiagram
 | label                   | text           | yes      |         |                                            |
 | extra_monthly_principal | numeric(14, 2) | yes      |         |                                            |
 | extra_one_time_payment  | numeric(14, 2) | yes      | `'0'`   |                                            |
-| refinance_rate          | numeric(8, 6)  |          |         |                                            |
-| refinance_term          | integer        |          |         |                                            |
 | sort_order              | integer        | yes      | `0`     |                                            |
 
 ### net_worth_annual
@@ -1703,6 +1692,8 @@ erDiagram
 | tax_deferred_total        | numeric(14, 2) | yes      | `'0'`   |             |
 | portfolio_total           | numeric(14, 2) | yes      | `'0'`   |             |
 | property_taxes            | numeric(14, 2) |          |         |             |
+| fi_target                 | numeric(14, 2) |          |         |             |
+| fi_spending               | text           |          |         |             |
 | portfolio_by_tax_location | jsonb          | yes      |         | shape below |
 
 - `portfolio_by_tax_location`: type `{ retirement: Record<string, number>; portfolio: Record<string, number> }`; unchecked
@@ -1869,19 +1860,17 @@ erDiagram
 
 - Unique: (profile_id, projection_year)
 
-### retirement_budget_overrides
+### retirement_profile_glide_paths
 
-| Column                  | Type           | Not null | Default | Notes                               |
-| ----------------------- | -------------- | -------- | ------- | ----------------------------------- |
-| id                      | serial         | yes      |         | PK                                  |
-| person_id               | integer        | yes      |         | FK → people.id (on delete restrict) |
-| projection_year         | integer        | yes      |         |                                     |
-| override_monthly_budget | numeric(14, 2) | yes      |         |                                     |
-| notes                   | text           |          |         |                                     |
-| created_by              | text           |          |         |                                     |
-| updated_by              | text           |          |         |                                     |
+| Column         | Type           | Not null | Default | Notes                                           |
+| -------------- | -------------- | -------- | ------- | ----------------------------------------------- |
+| id             | serial         | yes      |         | PK                                              |
+| profile_id     | integer        | yes      |         | FK → retirement_profiles.id (on delete cascade) |
+| age            | integer        | yes      |         |                                                 |
+| asset_class_id | integer        | yes      |         | FK → asset_class_params.id (on delete cascade)  |
+| allocation     | numeric(12, 6) | yes      |         |                                                 |
 
-- Unique: (person_id, projection_year)
+- Unique: (profile_id, age, asset_class_id)
 
 ### retirement_profile_people
 
@@ -1902,16 +1891,20 @@ erDiagram
 
 ### retirement_profiles
 
-| Column                       | Type                     | Not null | Default | Notes                                        |
-| ---------------------------- | ------------------------ | -------- | ------- | -------------------------------------------- |
-| id                           | serial                   | yes      |         | PK                                           |
-| name                         | text                     | yes      |         | unique                                       |
-| description                  | text                     |          |         |                                              |
-| tax_params_year              | integer                  |          |         |                                              |
-| retirement_budget_profile_id | integer                  |          |         | FK → budget_profiles.id (on delete set null) |
-| retirement_budget_column     | integer                  |          |         |                                              |
-| retirement_budget_amount     | numeric(14, 2)           |          |         |                                              |
-| created_at                   | timestamp with time zone | yes      | `now()` |                                              |
+| Column                       | Type                     | Not null | Default           | Notes                                        |
+| ---------------------------- | ------------------------ | -------- | ----------------- | -------------------------------------------- |
+| id                           | serial                   | yes      |                   | PK                                           |
+| name                         | text                     | yes      |                   | unique                                       |
+| description                  | text                     |          |                   |                                              |
+| tax_params_year              | integer                  |          |                   |                                              |
+| retirement_budget_profile_id | integer                  |          |                   | FK → budget_profiles.id (on delete set null) |
+| retirement_budget_column     | integer                  |          |                   |                                              |
+| retirement_budget_amount     | numeric(14, 2)           |          |                   |                                              |
+| glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
+| growth                       | varchar(10)              | yes      | `'table'`         |                                              |
+| fi_rate                      | numeric(8, 6)            |          |                   |                                              |
+| fi_spending                  | text                     | yes      | `'todays_budget'` |                                              |
+| created_at                   | timestamp with time zone | yes      | `now()`           |                                              |
 
 ### retirement_salary_overrides
 
@@ -1953,8 +1946,6 @@ erDiagram
 | ---------------------------------------- | -------------- | -------- | ------------------- | ------------------------------------------------- |
 | id                                       | serial         | yes      |                     | PK                                                |
 | person_id                                | integer        | yes      |                     | FK → people.id (on delete restrict)               |
-| retirement_age                           | integer        | yes      |                     |                                                   |
-| end_age                                  | integer        | yes      |                     |                                                   |
 | return_after_retirement                  | numeric(8, 6)  | yes      |                     |                                                   |
 | annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                   |
 | post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
@@ -1964,8 +1955,6 @@ erDiagram
 | gross_up_for_taxes                       | boolean        | yes      | `true`              |                                                   |
 | roth_bracket_target                      | numeric(8, 6)  |          | `'0.12'`            |                                                   |
 | roth_bracket_overlay                     | boolean        |          |                     |                                                   |
-| social_security_monthly                  | numeric(14, 2) | yes      | `'2500'`            |                                                   |
-| ss_start_age                             | integer        | yes      | `67`                |                                                   |
 | enable_roth_conversions                  | boolean        | yes      | `false`             |                                                   |
 | roth_conversion_target                   | numeric(8, 6)  |          |                     |                                                   |
 | withdrawal_strategy                      | varchar(30)    | yes      | `'fixed'`           |                                                   |

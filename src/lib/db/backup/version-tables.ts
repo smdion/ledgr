@@ -68,12 +68,13 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   // FKs both people (tier 0) and retirement_profiles (tier 0, ordered above).
   { name: "retirement_profile_people", tier: 1, scope: "household" },
   { name: "retirement_salary_overrides", tier: 1, scope: "household" },
-  { name: "retirement_budget_overrides", tier: 1, scope: "household" },
   { name: "retirement_budget_changes", tier: 1, scope: "household" }, // FK retirement_profiles (tier 0)
   { name: "projection_overrides", tier: 1, scope: "household" },
   { name: "asset_class_correlations", tier: 1, scope: "household" },
   { name: "asset_class_buckets", tier: 1, scope: "household" }, // FK into asset_class_params
   { name: "glide_path_allocations", tier: 1, scope: "household" },
+  // FKs retirement_profiles (tier 0) and asset_class_params (tier 0).
+  { name: "retirement_profile_glide_paths", tier: 1, scope: "household" },
   { name: "brokerage_planned_transactions", tier: 1, scope: "household" },
   { name: "annual_performance", tier: 1, scope: "household" },
   { name: "property_taxes", tier: 1, scope: "household" },
@@ -86,7 +87,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "portfolio_accounts", tier: 2, scope: "household" },
   { name: "account_performance", tier: 2, scope: "household" },
   { name: "mc_preset_glide_paths", tier: 2, scope: "household" },
-  { name: "mc_preset_return_overrides", tier: 2, scope: "household" },
   { name: "savings_planned_tx_settlements", tier: 2, scope: "household" },
   { name: "budget_income_adjustments", tier: 2, scope: "household" },
   { name: "account_basis", tier: 2, scope: "household" }, // FKs into performance_accounts (tier 1) + people (tier 0)
@@ -169,3 +169,6 @@ export const EXCLUDED_TABLES = [
   "market_closes", // Tiingo daily closes; re-fetchable
   "tax_data_updates", // fetched community tax-data files + admin decisions; not household data
 ];
+
+/** Every table Ledgr knows, versioned then excluded: the Data Browser's list. */
+export const KNOWN_TABLE_NAMES = [...VERSION_TABLE_NAMES, ...EXCLUDED_TABLES];

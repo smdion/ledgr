@@ -1,28 +1,31 @@
-/** Investing: rebalancing, the mega backdoor, goal horizon and fund costs. */
+/** Investing: rebalancing, the mega backdoor and fund costs. */
 import {
   HOLDINGS_MIN_COVERAGE,
   LOW_COST_EXPENSE_RATIO,
   REBALANCE_BANDS,
-  GOAL_HORIZON_YEARS,
   PF_FUND_EXPENSE_RATIO,
 } from "@/lib/config/milestones";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import {
   compactCurrency,
   formatCurrency,
-  formatNumber,
   formatPercent,
 } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 import { sumBy } from "@/lib/utils/math";
+import {
+  REBALANCE_TEXT,
+  outsideClasses,
+  outsideRebalanceBand,
+  rebalanceHeadline,
+} from "@/lib/pure/investments/rebalance-words";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   MilestoneInput,
   MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-/** Asset classes below target and outside their rebalancing band — where
- *  new money (uninvested cash included) helps rebalance. */
+/** Asset classes below target and outside their band: where new money (uninvested cash too) helps. */
 export function classesUnderTarget(
   holdings: MilestoneInput["holdings"],
 ): string[] {
@@ -36,19 +39,9 @@ export function classesUnderTarget(
     .map((c) => c.name);
 }
 
-/** The 5/25 band (REBALANCE_BANDS): off by more than 5 points, or by more
- *  than 25% of a target of at least 5%. The one band rule — the rebalance
- *  milestone and the cash-drag recommendation both use it. */
-export function outsideRebalanceBand(share: number, target: number): boolean {
-  const gap = Math.abs(share - target);
-  return (
-    gap > REBALANCE_BANDS.absolute ||
-    (target >= REBALANCE_BANDS.relativeMinTarget &&
-      gap > REBALANCE_BANDS.relative * target)
-  );
-}
-
-export function investing(input: MilestoneInput): MilestoneResult[] {
+export function investing(
+  input: Pick<MilestoneInput, "holdings">,
+): MilestoneResult[] {
   const h = input.holdings;
   const notLinked = "Not enough linked holdings";
   if (!h) {
@@ -68,12 +61,8 @@ export function investing(input: MilestoneInput): MilestoneResult[] {
       }),
     );
   } else {
-    const off = targeted.filter((c) =>
-      outsideRebalanceBand(c.share, c.targetShare!),
-    );
-    // The bands decide when; the targets decide what: once any class is
-    // outside its band, every class moves back to its target (Bogleheads
-    // rebalance to the target mix, not just the class that tripped).
+    const off = outsideClasses(targeted);
+    // Bands decide when, targets what: one class outside its band moves every class to target.
     const dollars = (c: (typeof targeted)[number]) =>
       Math.abs(c.share - c.targetShare!) * h.knownValue;
     const moves = off.length
@@ -98,9 +87,7 @@ export function investing(input: MilestoneInput): MilestoneResult[] {
     // Where to sell: inside tax-advantaged accounts a sale costs no tax;
     // in a taxable account it realizes gains, so new money does it better.
     const sheltered = over.reduce((s, c) => s + (c.shelteredValue ?? 0), 0);
-    const known = over.some(
-      (c) => c.shelteredValue !== undefined || c.taxableValue !== undefined,
-    );
+    const known = over.every((c) => c.shelteredValue !== undefined);
     const where = !known
       ? ""
       : sheltered >= overTotal
@@ -116,19 +103,13 @@ export function investing(input: MilestoneInput): MilestoneResult[] {
           : under.length
             ? `Add about ${compactCurrency(underTotal)}: ${list(under)}`
             : null;
-    const gaps = off
-      .map((c) => {
-        const gap = c.share - c.targetShare!;
-        return `${c.name} ${formatNumber(Math.abs(gap) * 100, 1)} pts ${gap > 0 ? "over" : "under"} target`;
-      })
-      .join(" · ");
     out.push(
       result("rebalance", {
         status: off.length === 0 ? "reached" : "behind",
         headline:
           off.length === 0
             ? "Every class within its band"
-            : `${off.length} asset class${off.length === 1 ? "" : "es"} outside the rebalancing band: ${gaps}`,
+            : rebalanceHeadline(off, REBALANCE_TEXT),
         note:
           [
             h.unlinkedValue > 0
@@ -165,17 +146,19 @@ export function investing(input: MilestoneInput): MilestoneResult[] {
 }
 
 export function megaBackdoor(input: MilestoneInput): MilestoneResult {
-  const rows = input.megaBackdoor;
-  if (!rows || rows.length === 0) {
+  const rows = input.megaBackdoor ?? [];
+  const known = rows.filter((r) => r.room !== null);
+  if (known.length === 0) {
     return result("megaBackdoor", {
       status: "unknown",
-      headline: "No workplace plan set up",
+      headline: rows.length
+        ? "Pay or IRS limit not known"
+        : "No workplace plan set up",
     });
   }
-  const room = rows.reduce((sum, r) => sum + r.room, 0);
+  const room = sumBy(known, (r) => r.room);
   return result("megaBackdoor", {
-    // Ledgr can't see whether a plan takes after-tax money, so this is
-    // information, not a grade.
+    // Ledgr can't see whether a plan takes after-tax money: information, not a grade.
     status: "unknown",
     value: { kind: "currency", amount: room },
     headline: `Up to ${formatCurrency(room)} a year of after-tax room`,
@@ -184,45 +167,9 @@ export function megaBackdoor(input: MilestoneInput): MilestoneResult {
     nextStep: rows
       .map(
         (r) =>
-          `${r.owner}: ${formatCurrency(r.room)} of the ${formatCurrency(r.limit)} limit left`,
+          `${r.owner}: ${r.room === null ? "pay or IRS limit not known" : `${formatCurrency(r.room)} of the ${formatCurrency(r.limit)} limit left`}`,
       )
       .join(" · "),
-  });
-}
-
-export function goalHorizon(input: MilestoneInput): MilestoneResult {
-  const goals = input.brokerageGoals;
-  if (!goals || goals.length === 0) {
-    return result("goalHorizon", {
-      status: "unknown",
-      headline: "No brokerage goals",
-    });
-  }
-  const yearsOut = (g: { targetYear: number }) => g.targetYear - input.asOfYear;
-  const soon = goals.filter((g) => yearsOut(g) <= GOAL_HORIZON_YEARS.cash);
-  const mid = goals.filter(
-    (g) =>
-      yearsOut(g) > GOAL_HORIZON_YEARS.cash &&
-      yearsOut(g) <= GOAL_HORIZON_YEARS.conservative,
-  );
-  const list = (gs: typeof goals) =>
-    gs.map((g) => `${g.name} (${g.targetYear})`).join(", ");
-  if (soon.length > 0) {
-    return result("goalHorizon", {
-      status: "behind",
-      headline: `${soon.length} brokerage goal${soon.length === 1 ? "" : "s"} due within ${GOAL_HORIZON_YEARS.cash} years`,
-      nextStep: `Move money for ${list(soon)} out of stocks into savings, CDs or I bonds — due within ${GOAL_HORIZON_YEARS.cash} years`,
-      note: mid.length ? `Conservative mix for: ${list(mid)}` : null,
-    });
-  }
-  return result("goalHorizon", {
-    status: mid.length ? "onTrack" : "reached",
-    headline: mid.length
-      ? `${mid.length} goal${mid.length === 1 ? "" : "s"} ${GOAL_HORIZON_YEARS.cash}–${GOAL_HORIZON_YEARS.conservative} years out`
-      : `Every brokerage goal is ${GOAL_HORIZON_YEARS.conservative}+ years out`,
-    nextStep: mid.length
-      ? `Shift these goals' money to a conservative stock/bond mix as they get closer: ${list(mid)}`
-      : null,
   });
 }
 

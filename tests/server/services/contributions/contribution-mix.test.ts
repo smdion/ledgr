@@ -35,6 +35,7 @@ async function mixFor(
     bonusDayOfMonth: 15,
   },
   contribution: Record<string, string> = TEN_PERCENT,
+  row: Partial<typeof sqliteSchema.contributionAccounts.$inferInsert> = {},
 ) {
   const ctx = await createTestCaller();
   const { db } = ctx;
@@ -52,6 +53,7 @@ async function mixFor(
       employerMatchType: "none",
       isActive: true,
       performanceAccountId: perfId,
+      ...row,
     })
     .returning({ id: sqliteSchema.contributionAccounts.id })
     .get().id;
@@ -120,5 +122,29 @@ describe("loadContributionMix", () => {
     );
     expect(mix.employeePreTax).toBeCloseTo(13_000, 0);
     expect(mix.remainingThisYear).toBeCloseTo(3_000, 0);
+  });
+
+  it("a monthly row on a job ending this year stops at the job's last check", async () => {
+    // The same job: its 13 of 26 checks are 6 months' worth. $500 a month, 3 months done by
+    // Apr 8: 3 months left (1,500), not the year's 9 (4,500).
+    const mix = await mixFor(
+      false,
+      new Date(2026, 3, 8),
+      { anchorPayDate: "2026-01-09", endDate: "2026-06-30" },
+      { contributionValue: "500", contributionMethod: "fixed_monthly" },
+    );
+    expect(mix.remainingThisYear).toBeCloseTo(1_500, 0);
+  });
+
+  it("a row with no job of its own stays a yearly amount by months when its person's job ends", async () => {
+    // The engine's rule (partYearJob): 9 months left of $500, not the job's 3.
+    const mix = await mixFor(
+      false,
+      new Date(2026, 3, 8),
+      { anchorPayDate: "2026-01-09", endDate: "2026-06-30" },
+      { contributionValue: "500", contributionMethod: "fixed_monthly" },
+      { jobId: null, isPayrollDeducted: false },
+    );
+    expect(mix.remainingThisYear).toBeCloseTo(4_500, 0);
   });
 });

@@ -1,30 +1,33 @@
 /**
- * What a Simulation preset means, one definition: returns (run changes >
- * saved changes > preset return overrides > multiplier > table), the glide
- * path (the preset's, else Custom's table), and every reader of it.
+ * What a glide path means by its key, one definition: its system rows and the household's
+ * clamp. A run's asset-class changes beat the household's saved ones, which beat
+ * the stored table.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestCallerFor } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
-import {
-  loadSimulationPreset,
-  presetAssetClasses,
-} from "@/server/services/simulation/simulation-preset";
+import { presetOf } from "@/server/services/simulation/simulation-preset";
+import { applyAssetClassOverrides } from "@/server/services/simulation/household-assumptions";
+import { loadGrowthModel } from "@/server/services/simulation/growth-model";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
+import { geometricMean } from "@/lib/pure/simulation/random";
+import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 
 const createTestCaller = createTestCallerFor({});
 
-describe("simulation presets", () => {
+describe("glide paths by key", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   let stocks: number;
   let bonds: number;
-  const classes = () => [
-    { id: stocks, name: "Stocks", meanReturn: 0.1, stdDev: 0.2 },
-    { id: bonds, name: "Bonds", meanReturn: 0.04, stdDev: 0.05 },
-  ];
+  const classes = (kind: "arithmetic" | "compounded" = "arithmetic") =>
+    [
+      { id: stocks, name: "Stocks", storedReturn: 0.1, stdDev: 0.2 },
+      { id: bonds, name: "Bonds", storedReturn: 0.04, stdDev: 0.05 },
+    ].map((c) => ({ ...c, kind, ownFigures: true }));
 
   beforeAll(async () => {
     ctx = await createTestCaller();
@@ -44,33 +47,16 @@ describe("simulation presets", () => {
         { bucket: "us_bond", assetClassId: bonds },
       ])
       .run();
-    const preset = (key: string, returnMultiplier: string) =>
-      db
-        .insert(sqlite.simulationPresets)
-        .values({
-          key,
-          label: key,
-          description: key,
-          returnMultiplier,
-          volMultiplier: "1.5",
-          inflationMean: "0.03",
-          inflationStdDev: "0.01",
-          defaultTrials: 1000,
-          returnClampMin: "-0.4",
-          returnClampMax: "0.5",
-        })
-        .returning()
-        .get().id;
-    const def = preset("default", "0.5");
-    preset("conservative", "0.5");
+    const def = db
+      .insert(sqlite.simulationPresets)
+      .values({ key: "default", label: "default", defaultTrials: 1000 })
+      .returning()
+      .get().id;
     db.insert(sqlite.simulationPresetGlidePaths)
       .values([
         { presetId: def, age: 60, assetClassId: stocks, allocation: "0.6" },
         { presetId: def, age: 60, assetClassId: bonds, allocation: "0.4" },
       ])
-      .run();
-    db.insert(sqlite.simulationPresetReturnOverrides)
-      .values({ presetId: def, assetClassId: stocks, meanReturn: "0.06" })
       .run();
     db.insert(sqlite.glidePathAllocations)
       .values([
@@ -81,74 +67,100 @@ describe("simulation presets", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("a named preset: its glide path, return overrides, multiplier for the rest, volatility", async () => {
-    const p = await loadSimulationPreset(ctx.rawDb, "default");
+  it("a system glide path: its own rows, the household's clamp and the table's figures", async () => {
+    const p = presetOf(
+      await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
+    );
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.6);
-    const [s, b] = presetAssetClasses(classes(), p);
-    expect(s!.meanReturn).toBeCloseTo(0.06);
-    expect(b!.meanReturn).toBeCloseTo(0.02);
-    expect(s!.stdDev).toBeCloseTo(0.3);
+    expect([p.returnClampMin, p.returnClampMax]).toEqual([-0.5, 1]);
+    const inputs = simulationInputsOf(
+      await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
+    );
+    const s = inputs.mcAssetClasses.find((c) => c.id === stocks)!;
+    expect(s).toMatchObject({ meanReturn: 0.07, stdDev: 0.15 });
+    expect(inputs.effectiveInflationRisk.stdDev).toBe(0.012);
   });
 
-  it("Custom: the household's table, unadjusted", async () => {
-    const p = await loadSimulationPreset(ctx.rawDb, "custom");
+  it("Custom by its key has no rows without a profile, and never the retired household table", async () => {
+    const p = presetOf(
+      await loadGrowthModel(ctx.rawDb, null, 65, undefined, "custom"),
+    );
     expect(p.found).toBe(true);
-    expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.3);
-    expect(presetAssetClasses(classes(), p)[0]!.meanReturn).toBe(0.1);
+    expect(p.glidePath).toEqual([]);
   });
 
-  it("a named preset without a glide path falls back to Custom's", async () => {
-    const p = await loadSimulationPreset(ctx.rawDb, "conservative");
-    expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.3);
+  it("a glide path the database lacks isn't found, and never borrows another's mix", async () => {
+    for (const key of ["aggressive", "conservative"] as const) {
+      const p = presetOf(
+        await loadGrowthModel(ctx.rawDb, null, 65, undefined, key),
+      );
+      expect(p.found, key).toBe(false);
+      expect(p.glidePath, key).toEqual([]);
+    }
   });
 
-  it("a preset with no row isn't found", async () => {
-    const p = await loadSimulationPreset(ctx.rawDb, "aggressive");
-    expect(p.found).toBe(false);
+  it("a glide path's name is Ledgr's for its key, whatever name its row stores", async () => {
+    const name = async (
+      key: "aggressive" | "default" | "conservative" | "custom",
+    ) => (await loadGrowthModel(ctx.rawDb, null, 65, undefined, key)).label;
+    // The row above stores "default" as its name; a stored name is never shown.
+    expect(await name("default")).toBe("Balanced");
+    expect(await name("conservative")).toBe("Fewer stocks");
+    expect(await name("aggressive")).toBe("More stocks");
+    expect(await name("custom")).toBe("Custom");
   });
 
-  it("a run's change beats the saved one, which beats the preset", async () => {
-    ctx.db
-      .insert(sqlite.appSettings)
-      .values({
-        key: "mc_asset_class_overrides",
-        value: [
-          { id: stocks, meanReturn: 0.08 },
-          { id: bonds, meanReturn: 0.03 },
-        ],
-      })
-      .run();
-    const p = await loadSimulationPreset(ctx.rawDb, "default");
-    const [s, b] = presetAssetClasses(classes(), p, [
+  it("a run's change beats the saved one, which beats the table", () => {
+    const saved = [
+      { id: stocks, meanReturn: 0.08 },
+      { id: bonds, meanReturn: 0.03 },
+    ];
+    const [s, b] = applyAssetClassOverrides(classes(), saved, [
       { id: stocks, meanReturn: 0.09 },
     ]);
     expect(s!.meanReturn).toBe(0.09);
     expect(b!.meanReturn).toBe(0.03);
+    expect(applyAssetClassOverrides(classes())[0]!.meanReturn).toBe(0.1);
   });
 
-  it("a class a zero-multiplier preset doesn't override draws at half its table mean", async () => {
-    // simulation-preset.ts's documented fallback (November's S25, a 0.5 →
-    // 1.0 mutant, survived): under a preset whose multiplier is 0 with
-    // return overrides, a class without one takes 0.5 × its table mean
-    // (Conservative's International Bonds, answer key K16).
-    const p = await loadSimulationPreset(ctx.rawDb, "default");
-    const [s, b] = presetAssetClasses(classes(), {
-      ...p,
-      returnMultiplier: 0,
-      returnOverrides: new Map([[stocks, 0.03]]),
-      savedAssetOverrides: [],
-    });
-    expect(s!.meanReturn).toBe(0.03);
-    expect(b!.meanReturn).toBe(0.02);
+  it("a compounded return reaches the engine as the mean that compounds at it, at the volatility in effect", () => {
+    const compounds = (c: { meanReturn: number; stdDev: number }) =>
+      geometricMean(c.meanReturn, c.stdDev);
+    const [plain] = applyAssetClassOverrides(classes("compounded"));
+    expect(plain!.meanReturn).toBeGreaterThan(0.1);
+    expect(compounds(plain!)).toBeCloseTo(0.1, 12);
+    const [wider] = applyAssetClassOverrides(classes("compounded"), [
+      { id: stocks, stdDev: 0.3 },
+    ]);
+    expect(wider!.stdDev).toBe(0.3);
+    expect(wider!.meanReturn).toBeGreaterThan(plain!.meanReturn);
+    expect(compounds(wider!)).toBeCloseTo(0.1, 12);
   });
 
-  it("the glide-path check reads the Default preset, not Custom's table", async () => {
+  it("a saved return is the rate the class compounds at, or the average an older version saved", () => {
+    for (const kind of ["arithmetic", "compounded"] as const) {
+      const run = (own: { compoundedReturn?: number; meanReturn?: number }) =>
+        applyAssetClassOverrides(classes(kind), [{ id: stocks, ...own }])[0]!;
+      const typed = run({ compoundedReturn: 0.07 });
+      expect(geometricMean(typed.meanReturn, typed.stdDev)).toBeCloseTo(
+        0.07,
+        12,
+      );
+      expect(run({ meanReturn: 0.07 }).meanReturn).toBe(0.07);
+    }
+  });
+
+  it("a save refuses one class with both returns", () => {
+    const both = { id: 1, compoundedReturn: 0.06, meanReturn: 0.07 };
+    expect(assetClassOverrideSchema.safeParse(both).success).toBe(false);
+  });
+
+  it("the glide-path check reads the profile's mix (Moderate with no profile), not the retired table", async () => {
+    const { classBucketRows } = await fetchRetirementData(ctx.rawDb);
+    const { mix } = await loadGrowthModel(ctx.rawDb, null, 65);
     expect(
-      computeCurrentStockAllocationPercent(
-        await fetchRetirementData(ctx.rawDb),
-        60,
-      ),
+      computeCurrentStockAllocationPercent({ mix, classBucketRows }, 60),
     ).toBeCloseTo(60, 1);
   });
 });

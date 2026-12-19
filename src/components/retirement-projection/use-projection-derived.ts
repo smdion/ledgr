@@ -1,8 +1,5 @@
 /** Memoized derived data from engine query results — person filtering, visible column detection, deflation, contribution rate schedules, tooltip rendering, and milestone-based year filtering. */
-import {
-  planAgeLabel,
-  yearOfPlanAge,
-} from "@/lib/pure/household/household-timeline";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
 import { useFocusMatch } from "@/lib/hooks/use-focus";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { useMemo, useCallback, useEffect } from "react";
@@ -24,7 +21,7 @@ import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
 import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
 import type { ProjectionFormState } from "./use-projection-form-state";
 import type { ProjectionQueries } from "./use-projection-queries";
@@ -38,9 +35,11 @@ import {
   isDepleted,
   ROTH_CONVERSION_BRACKET_PRESETS,
 } from "./projection-display";
-import { filterYearByParentCategory } from "./parent-category-filter";
-import { showsSimulationLine } from "./simulation-line-view";
-import { ownSaving } from "./own-saving";
+import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
+import { inMoneyParent } from "@/lib/config/in-money-parent";
+import { simulationLineRun } from "./simulation-line-view";
+import { ownSaving } from "@/lib/pure/retirement/own-saving";
+import { planYear } from "@/lib/utils/plan-year";
 import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
 
@@ -52,38 +51,35 @@ export function useProjectionDerived(
   const {
     accumOverrides,
     decumOverrides,
-    dollarMode,
     showAllYears,
     personFilter,
     isPersonFiltered,
-    projectionView,
   } = form;
 
   const {
     engineQuery,
     contributionProfilesQuery,
     salaryProfilesQuery,
-    activeAltMcResult,
+    viewSimulation,
   } = queries;
 
-  const { parentCategoryFilter, people, onContributionRates } = props;
+  const { parentCategoryFilter, people, onContributionRates, dollarMode } =
+    props;
 
   // --- Engine data narrowing ---
   // Alt-scenario views swap the deterministic source to that MC run's
   // deterministicProjection, synchronously and atomically with the MC bands.
   const engineData = engineQuery.data;
+  const lineRun = simulationLineRun(viewSimulation);
   const rawResult = useMemo(() => {
-    // Gate on engineData.result first: the server only returns an alt MC result
-    // when it does, so a stale cached one can't outlive it, and `result`
-    // truthy always implies `engineSettings` defined below.
+    // Gate on engineData.result: the server returns an alt Simulation result
+    // only with it, and it implies `engineSettings` is defined below.
     if (!engineData?.result) return null;
-    // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
-    // from their own MonteCarloResult via the shared activeAltMcResult selector.
-    if (showsSimulationLine(projectionView, activeAltMcResult)) {
-      return activeAltMcResult.deterministicProjection;
-    }
+    // Coast FIRE (all variants) sources its deterministic line from its own
+    // run, as the hero's viewSimulation picked it.
+    if (lineRun) return lineRun.deterministicProjection;
     return engineData.result;
-  }, [projectionView, activeAltMcResult, engineData?.result]);
+  }, [lineRun, engineData?.result]);
   const result = useMemo(() => {
     if (!rawResult || !parentCategoryFilter) return rawResult;
     return {
@@ -94,9 +90,8 @@ export function useProjectionDerived(
     };
   }, [rawResult, parentCategoryFilter]);
 
-  // A run with no entered account (Simple tax mode, or none entered yet)
-  // lists no account rows. Read once for every consumer (person-filter
-  // pills, balance-by-account columns).
+  // No entered account (Simple tax mode, or none yet) means no account rows.
+  // Read once for every consumer (person-filter pills, by-account columns).
   const hasIndividualAccountData = !!result?.holdsRealAccount;
 
   const combinedSalary =
@@ -116,7 +111,6 @@ export function useProjectionDerived(
       ? (engineData.salaryByPerson as Record<number, number>)
       : undefined;
 
-  // Filter salary overrides by person filter
   const dbSalaryOverrides = useMemo(() => {
     if (!dbSalaryOverridesAll) return undefined;
     if (!isPersonFiltered || !enginePeople) return dbSalaryOverridesAll;
@@ -168,11 +162,12 @@ export function useProjectionDerived(
             matchAnnual?: number;
             parentCategory?: string;
             accountDisplayName?: string;
+            taxTypeText: string;
             growth: "pay" | "irs_limits" | "none";
           }[])
         : undefined;
     if (!raw || !parentCategoryFilter) return raw;
-    return raw.filter((s) => s.parentCategory === parentCategoryFilter);
+    return raw.filter(inMoneyParent(parentCategoryFilter));
   }, [engineData, parentCategoryFilter]);
 
   /** Roth conversion bracket presets — DB-loaded when available, static fallback otherwise. */
@@ -261,9 +256,7 @@ export function useProjectionDerived(
     if (parentCategoryFilter) {
       const out: Record<string, AccountBreakdown[]> = {};
       for (const [cat, accounts] of Object.entries(base)) {
-        const f = accounts.filter(
-          (a) => a.parentCategory === parentCategoryFilter,
-        );
+        const f = accounts.filter(inMoneyParent(parentCategoryFilter));
         if (f.length > 0) out[cat] = f;
       }
       base = out;
@@ -412,13 +405,12 @@ export function useProjectionDerived(
     return { account, taxType };
   }, [filteredBreakdown]);
 
-  // --- Deflation ---
-  const inflationRate =
-    engineSettings?.annualInflation != null
-      ? Number(engineSettings.annualInflation)
-      : DEFAULT_INFLATION_RATE;
-  const baseYear = new Date().getFullYear();
-  const deflator = flatDeflator(baseYear, inflationRate);
+  // --- Deflation: from the engine's first row, the as-of year ---
+  const inflationRate = Number(
+    engineSettings?.annualInflation ?? DEFAULT_INFLATION_RATE,
+  );
+  const firstYear = result?.projectionByYear[0]?.year;
+  const deflator = runDeflator(firstYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
@@ -443,24 +435,18 @@ export function useProjectionDerived(
     onContributionRates(rates);
   }, [result, onContributionRates]);
 
-  // Each person's age in a year: the plan runs on years, and an age means
-  // something different for each person.
-  const agesInYear = (year: number) =>
-    (people ?? enginePeople ?? []).map((p) => ({
-      name: p.name,
-      age: year - p.birthYear,
-    }));
-
+  /** A year with every person's age, as the readings write it. */
+  const planPeople = people ?? enginePeople ?? [];
+  const planYearOf = (year: number) => planYear(year, planPeople);
+  const yearText = (year: number) => planYearOf(year).label;
+  const primaryName = planPeople.find((p) => p.id === primaryPersonId)?.name;
   const planAges = result?.projectionByYear[0];
-  const primaryName = (people ?? enginePeople)?.find(
-    (p) => p.id === primaryPersonId,
-  )?.name;
-  /** A plan age as its year and whose age it is. */
-  const ageLabel = (age: number) =>
-    planAges ? planAgeLabel(planAges, primaryName, age) : `Age ${age}`;
   /** A plan age's calendar year. */
   const yearOfAge = (age: number) =>
     planAges ? yearOfPlanAge(planAges, age) : age;
+  /** A plan age as its year with every person's age. */
+  const ageLabel = (age: number) =>
+    planAges ? yearText(yearOfAge(age)) : `Age ${age}`;
 
   const focusedYear = useFocusMatch("projectionYear")?.year ?? null;
 
@@ -529,11 +515,11 @@ export function useProjectionDerived(
     columnLabel,
     contributionHeaderTooltip,
     balanceHeaderTooltip,
-    inflationRate,
-    baseYear,
     deflate,
     renderTooltip,
-    agesInYear,
+    planPeople,
+    planYearOf,
+    yearText,
     ageLabel,
     primaryName,
     yearOfAge,

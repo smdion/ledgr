@@ -1,13 +1,10 @@
 /** Investment returns, linked returns and the performance rollups. Pure. */
 import { toNumber } from "@/lib/utils/numbers";
-import { sumBy, safeDivide } from "@/lib/utils/math";
+import { safeDivide } from "@/lib/utils/math";
 import { HALF_CENT } from "@/lib/constants";
+import { returnCapital, rollupFlows } from "./return-capital";
 
-/**
- * Simple Dietz return: gainLoss / (beginBalance + netFlows/2).
- * contribs = totalContributions (employee + employer combined).
- * Returns null when denominator is zero (no capital at risk).
- */
+/** Simple Dietz return: gain ÷ returnCapital; null when that capital is zero. */
 export function computeReturn(
   beginBalance: number,
   contribs: number,
@@ -16,9 +13,14 @@ export function computeReturn(
   fees: number = 0,
   rollovers: number = 0,
 ): number | null {
-  const denominator =
-    beginBalance + (contribs + rollovers - distributions - fees) / 2;
-  return safeDivide(gainLoss, denominator, null);
+  const capital = returnCapital({
+    beginningBalance: beginBalance,
+    totalContributions: contribs,
+    distributions,
+    fees,
+    rollovers,
+  });
+  return safeDivide(gainLoss, capital, null);
 }
 
 export type ChainedReturn = {
@@ -31,9 +33,9 @@ export type ChainedReturn = {
 };
 
 /**
- * Chain-links per-year returns (∏(1+rᵢ)) into a cumulative and annualized (CAGR)
- * return. Null years (no capital at risk) are skipped, not 0%. Compounds Simple
- * Dietz's approximation, adding no new error.
+ * Chain-links per-year returns (∏(1+rᵢ)) into a cumulative and annualized
+ * (CAGR) return. Null years (capital not above zero: linkableReturn) are
+ * skipped, not 0%. Compounds Simple Dietz's approximation, no new error.
  */
 export function chainReturns(yearlyReturns: (number | null)[]): ChainedReturn {
   const usable = yearlyReturns.filter((r): r is number => r !== null);
@@ -42,9 +44,8 @@ export function chainReturns(yearlyReturns: (number | null)[]): ChainedReturn {
   }
   const growth = usable.reduce((acc, r) => acc * (1 + r), 1);
   const cumulativeReturn = growth - 1;
-  // Math.pow of a negative base with a fractional exponent is NaN — a single
-  // year worse than -100% (possible when fees/distributions dominate) can
-  // push growth negative. Cumulative is still well-defined; CAGR isn't.
+  // A year worse than −100% can make growth negative; Math.pow of a negative
+  // base with a fractional exponent is NaN, so CAGR is null (cumulative holds).
   const annualizedReturn =
     growth < 0
       ? null
@@ -311,124 +312,6 @@ export function rebaseLockedReturn(
   }
   const capital =
     prev.yearlyGainLoss / prev.annualReturnPct +
-    delta.beginBal +
-    (delta.contribs + delta.rollovers - delta.distributions - delta.fees) / 2;
+    returnCapital(rollupFlows(delta));
   return safeDivide(gain, capital, null);
-}
-
-/** Minimal account shape for next-year seeding decisions. */
-type SeedableAccount = {
-  isActive: boolean;
-  performanceAccountId: number | null;
-};
-
-/**
- * Filter finalized accounts to determine which should be seeded into the next year.
- * Only active accounts whose master record is also active qualify.
- */
-export function filterAccountsForNextYear<T extends SeedableAccount>(
-  finalizedAccounts: T[],
-  activeMasterIds: Set<number>,
-): T[] {
-  return finalizedAccounts.filter((a) => {
-    if (!a.isActive) return false;
-    if (a.performanceAccountId && !activeMasterIds.has(a.performanceAccountId))
-      return false;
-    return true;
-  });
-}
-
-/** Build a dedup key set for account_performance rows. */
-export function buildAccountKeys(
-  accounts: {
-    institution: string;
-    accountLabel: string;
-    ownerPersonId: number | null;
-  }[],
-): Set<string> {
-  return new Set(
-    accounts.map(
-      (a) => `${a.institution}:${a.accountLabel}:${a.ownerPersonId ?? ""}`,
-    ),
-  );
-}
-
-/** The net worth values structure for a finalized year. */
-type NetWorthValues = {
-  yearEndDate: string;
-  grossIncome: string;
-  portfolioTotal: string;
-  cash: string;
-  houseValue: string;
-  otherAssets: string;
-  mortgageBalance: string;
-  otherLiabilities: string;
-  propertyTaxes: string | null;
-};
-
-/**
- * Assemble the net worth row values from component data.
- * Pure aggregation — no DB access needed.
- */
-export function assembleNetWorthValues(data: {
-  yearEndDate: string;
-  grossIncome: number;
-  portfolioTotal: number;
-  cash: number;
-  houseValue: number;
-  otherAssets: number;
-  mortgageBalance: number;
-  otherLiabilities: number;
-  homeImprovements: number;
-  propertyTaxes: number;
-}): NetWorthValues {
-  return {
-    yearEndDate: data.yearEndDate,
-    grossIncome: data.grossIncome.toFixed(2),
-    portfolioTotal: data.portfolioTotal.toFixed(2),
-    cash: data.cash.toFixed(2),
-    houseValue: data.houseValue.toFixed(2),
-    otherAssets: data.otherAssets.toFixed(2),
-    mortgageBalance: data.mortgageBalance.toFixed(2),
-    otherLiabilities: data.otherLiabilities.toFixed(2),
-    propertyTaxes:
-      data.propertyTaxes > 0 ? data.propertyTaxes.toFixed(2) : null,
-  };
-}
-
-/**
- * Compute portfolio total from finalized account rows.
- */
-export function computePortfolioTotal(
-  accounts: { endingBalance: string | null }[],
-): number {
-  return sumBy(accounts, (a) => toNumber(a.endingBalance));
-}
-
-/**
- * Account fees (the Performance Fees column) for `year` and the year before,
- * summed over every account row; null for a year with no rows. Fund costs
- * (expense ratios) are not in here — they're inside the funds' prices.
- */
-export function accountFeesForYears(
-  rows: readonly { year: number; fees: string | null }[],
-  year: number,
-): { year: number; thisYear: number | null; lastYear: number | null } {
-  const sum = (y: number) => {
-    const ofYear = rows.filter((r) => r.year === y);
-    return ofYear.length === 0 ? null : sumBy(ofYear, (r) => toNumber(r.fees));
-  };
-  return { year, thisYear: sum(year), lastYear: sum(year - 1) };
-}
-
-/** A year of investment cost, both kinds: fund costs at today's rate plus
- *  the last full year's account fees (this year's so far when there's no
- *  full year yet). Null when neither is known. */
-export function allInYearlyCost(
-  fundYearlyCost: number | null,
-  fees: { thisYear: number | null; lastYear: number | null },
-): number | null {
-  const account = fees.lastYear ?? fees.thisYear;
-  if (fundYearlyCost === null && account === null) return null;
-  return (fundYearlyCost ?? 0) + (account ?? 0);
 }

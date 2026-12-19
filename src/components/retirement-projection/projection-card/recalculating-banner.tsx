@@ -9,13 +9,11 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     mcPrefetchQuery,
     mcQuery,
     coastFireSimulationQuery,
-    rateSeededMcQuery,
     coastFireProbeLoading,
     isRerunning,
     simulationProgressQuery,
     simulationPrefetchProgressQuery,
     coastFireSimulationProgressQuery,
-    rateSeededSimulationProgressQuery,
     coastFireProbeProgressQuery,
   } = state;
   // Pinned to the top of the viewport, it covers every query that can make
@@ -26,7 +24,6 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     mcPrefetchQuery.isFetching ||
     mcQuery.isFetching ||
     coastFireSimulationQuery.isFetching ||
-    rateSeededMcQuery.isFetching ||
     coastFireProbeLoading ||
     isRerunning;
   // The run the user is looking at outranks the background prefetch; each
@@ -36,17 +33,15 @@ export function RecalculatingBanner({ state }: { state: ProjectionState }) {
     ? (simulationProgressQuery.data ?? null)
     : coastFireSimulationQuery.isFetching
       ? (coastFireSimulationProgressQuery.data ?? null)
-      : rateSeededMcQuery.isFetching
-        ? (rateSeededSimulationProgressQuery.data ?? null)
-        : coastFireProbeLoading
-          ? (coastFireProbeProgressQuery.data ?? null)
-          : mcPrefetchQuery.isFetching
-            ? (simulationPrefetchProgressQuery.data ?? null)
-            : isRerunning
-              ? (simulationProgressQuery.data ??
-                coastFireSimulationProgressQuery.data ??
-                null)
-              : null;
+      : coastFireProbeLoading
+        ? (coastFireProbeProgressQuery.data ?? null)
+        : mcPrefetchQuery.isFetching
+          ? (simulationPrefetchProgressQuery.data ?? null)
+          : isRerunning
+            ? (simulationProgressQuery.data ??
+              coastFireSimulationProgressQuery.data ??
+              null)
+            : null;
   if (!isRecalculating) return null;
   return (
     <div

@@ -16,7 +16,7 @@ Ledgr reads the folder as one file (the year files assembled under `index.json`)
 ## How an install uses it
 
 - Figures Ledgr ships are kept current: a new year, or a corrected figure, reaches every install on its next start.
-- A figure the household changed in **Settings → Reference Data** is never overwritten. **Reset to shipped** hands it back.
+- A figure the household changed in **Settings → Reference Data** is never overwritten. **Reset to default** hands it back.
 - A "+Year" copy is _carried forward_ until the real figures ship, then replaced.
 
 ## Adding a year

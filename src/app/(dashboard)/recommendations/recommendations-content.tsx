@@ -9,6 +9,7 @@ import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { RECOMMENDATION_AREAS } from "@/lib/config/recommendations";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   RecommendationRow,
   URGENCY_STYLE,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/pure/advice/recommendations";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { yearSaving } from "@/lib/pure/retirement/year-saving";
+import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 
 /** How many lead the page before the full list. */
 const TOP_COUNT = 3;
@@ -134,18 +136,15 @@ export function RecommendationsContent() {
     return (
       <div>
         {header}
-        <EmptyState
-          message="Nothing to do right now."
-          hint="Every milestone Ledgr can judge is reached or on track."
-        />
+        <NoRecommendations results={results} />
         {dismissedList}
         <Disclaimer className="mt-3" />
       </div>
     );
 
-  const top = recommendations.slice(0, TOP_COUNT);
-  // The area cards hold the rest — "Start here" items aren't repeated.
-  const rest = recommendations.slice(TOP_COUNT);
+  const ranked = recommendations.filter((r) => !r.later);
+  const top = ranked.slice(0, TOP_COUNT);
+  const rest = ranked.slice(TOP_COUNT);
   const counts = (["now", "soon"] as const)
     .map((urgency) => ({
       urgency,
@@ -179,10 +178,10 @@ export function RecommendationsContent() {
             </span>
           ))}
         </div>
-        <h3 className="text-caption text-muted mb-1.5 font-medium tracking-wide uppercase">
-          Start here
-        </h3>
-        <div className="space-y-1">{top.map(row)}</div>
+        <RowGroup title="Start here">{top.map(row)}</RowGroup>
+        <RowGroup title="After that">
+          {recommendations.filter((r) => r.later).map(row)}
+        </RowGroup>
       </Card>
       {/* Two columns that end level; cards never move as you use them. */}
       <BalancedColumns
@@ -214,5 +213,50 @@ export function RecommendationsContent() {
       />
       <Disclaimer />
     </div>
+  );
+}
+
+/** A titled run of rows in the opening card; nothing when it has none. */
+function RowGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode[];
+}) {
+  if (children.length === 0) return null;
+  return (
+    <>
+      <h3 className="text-caption text-muted mt-3 mb-1.5 font-medium tracking-wide uppercase first:mt-0">
+        {title}
+      </h3>
+      <div className="space-y-1">{children}</div>
+    </>
+  );
+}
+
+/** No item: nothing to do, unless milestones still wait for their data. */
+function NoRecommendations({
+  results,
+}: {
+  results: readonly Pick<MilestoneResult, "status">[];
+}) {
+  const unjudged = results.filter((m) => m.status === "unknown").length;
+  if (unjudged === 0)
+    return (
+      <EmptyState
+        message="Nothing to do right now."
+        hint="Every milestone Ledgr can judge is reached or on track."
+      />
+    );
+  return (
+    <EmptyState
+      message={`${unjudged} milestone${unjudged > 1 ? "s need" : " needs"} data first.`}
+      hint={
+        <Link href="/milestones" className="text-blue-600 hover:underline">
+          Add it on Milestones →
+        </Link>
+      }
+    />
   );
 }

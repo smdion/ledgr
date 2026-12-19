@@ -397,9 +397,10 @@ const dbUrl = (base: URL, name: string) => {
   return u.toString();
 };
 
-/** What the template holds: the migrations and the reference data. */
+/** What the template holds: the migrations and the reference data, without the shipped growth
+ *  rates. */
 function templateStamp(): string {
-  const h = createHash("sha256");
+  const h = createHash("sha256").update("no shipped growth rates");
   const files = [
     "drizzle/meta/_journal.json",
     ...fs
@@ -447,6 +448,15 @@ function ensureTemplate(admin: pg.Client, base: URL): Promise<string> {
         });
       } finally {
         fs.rmSync(backupDir, { recursive: true, force: true });
+      }
+      // A fixture's growth rate table replaces the shipped one (baseline/seed.ts).
+      // Here the shipped rows go once, as in the SQLite template (db-harness.ts):
+      // each test's rows are its whole table.
+      const seeded = await connected(new URL(dbUrl(base, name)));
+      try {
+        await seeded.query("DELETE FROM return_rate_table");
+      } finally {
+        await seeded.end();
       }
       await admin.query(`COMMENT ON DATABASE "${name}" IS '${stamp}'`);
       return name;

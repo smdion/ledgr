@@ -8,6 +8,7 @@ import { Modal, ModalCancel } from "./modal";
 import {
   PUSH_SKIP_REASONS,
   PUSH_SKIP_WHY,
+  SYNC_UNKNOWN_LABEL,
   type PushSkipReason,
 } from "@/lib/config/push-skip-labels";
 
@@ -22,9 +23,11 @@ export type PushPreviewItem = {
   /** Why it's skipped, so named, never shown as $0: a push's (PushSkipReason, from
    *  budgetPushAmount); a pull's saved amounts have no column to write into ("missing"). */
   skipReason?: PushSkipReason;
-  /** Why its current value can't be shown, shown as such: a pull's saved amount (the pull
-   *  fills it in), or a push's budget app goal ("missing": none this month). */
-  currentReason?: "unreadable" | "missing";
+  /** Why its current value can't be shown: a pull's saved amount (the pull fills it in), a
+   *  push's budget app goal ("missing": none this month), a category the budget app's last
+   *  sync doesn't list ("notListed"), or that list still loading ("notLoaded") or not read. */
+  currentReason?:
+    "unreadable" | "missing" | "notListed" | "notLoaded" | "notRead";
 };
 
 /** The items the push or pull skips, named. */
@@ -66,7 +69,9 @@ function PreviewRow({
       ? "not a number"
       : item.currentReason === "missing"
         ? "no saved amount"
-        : formatValue(item.currentYnab);
+        : item.currentReason === "notListed" || item.currentReason === "notRead"
+          ? SYNC_UNKNOWN_LABEL[item.currentReason]
+          : formatValue(item.currentYnab);
   return (
     <tr className="border-subtle border-b">
       <td
@@ -99,6 +104,11 @@ function PreviewRow({
   );
 }
 
+/** The items to show; null (still loading) while any item's current value loads. */
+function loadedItems(items: PushPreviewItem[] | null) {
+  return items?.some((i) => i.currentReason === "notLoaded") ? null : items;
+}
+
 /** The line saying how many items change, or that none do. */
 function summary(
   changed: number,
@@ -118,7 +128,7 @@ function summary(
 
 export function PushPreviewModal({
   title,
-  items,
+  items: given,
   onConfirm,
   onCancel,
   isPending,
@@ -139,6 +149,7 @@ export function PushPreviewModal({
 }) {
   const formatValue = (n: number) =>
     valueFormat === "percent" ? formatPercent(n / 100, 3) : formatCurrency(n);
+  const items = loadedItems(given);
   const listed = items ?? [];
   const readable = listed.filter((i) => !i.skipReason);
   // A pull always fills in an amount it can't read.
@@ -174,9 +185,7 @@ export function PushPreviewModal({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   useEffect(() => {
     if (!isPending) return;
-    const interval = setInterval(() => {
-      setElapsedSeconds((s) => s + 1);
-    }, 1000);
+    const interval = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => clearInterval(interval);
   }, [isPending]);
 

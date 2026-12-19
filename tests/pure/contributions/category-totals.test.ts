@@ -188,7 +188,7 @@ describe("aggregateContributionsByCategory", () => {
     expect(contribByCategory["401k"].annual).toBe(0);
   });
 
-  it("does NOT mark percent_of_salary/fixed_monthly accounts incomplete for the same missing-job scenario", () => {
+  it("flags a percent_of_salary account for the same missing job (no pay this year), but not a fixed_monthly one", () => {
     const contribs = [
       makeContribRow({
         id: 1,
@@ -213,6 +213,52 @@ describe("aggregateContributionsByCategory", () => {
       {},
     );
 
-    expect(incompleteAccountIds).toEqual([]);
+    expect(incompleteAccountIds).toEqual([1]);
+  });
+
+  it("a joint account with no job and an uncapped percent match reads $0 and no match, beside a joint sibling's dollars", () => {
+    const joint = { personId: null, ownership: "joint" as const, jobId: null };
+    const contribs = [
+      {
+        ...makeContribRow({
+          id: 1,
+          accountType: "brokerage",
+          parentCategory: "Portfolio",
+          contributionMethod: "fixed_monthly",
+          contributionValue: "100",
+          taxTreatment: "after_tax",
+          employerMatchType: "percent_of_contribution",
+          employerMatchValue: "50",
+          employerMaxMatchPct: null,
+        }),
+        ...joint,
+      },
+      {
+        ...makeContribRow({
+          id: 2,
+          accountType: "brokerage",
+          parentCategory: "Portfolio",
+          contributionMethod: "fixed_monthly",
+          contributionValue: "200",
+          taxTreatment: "after_tax",
+        }),
+        ...joint,
+      },
+    ];
+
+    const totals = aggregateContributionsByCategory(
+      contribs,
+      [makeJob()],
+      [makeJobSalary()],
+      {},
+    );
+
+    // The percent row has no pay to match a percent of: $0, flagged. Its
+    // 50% is never read against the sibling's 200 × 12 = 2,400.
+    expect(totals.incompleteAccountIds).toEqual([1]);
+    expect(totals.contribByCategory.brokerage.annual).toBe(2_400);
+    expect(totals.employerMatchById.get(1)).toBe(0);
+    expect(totals.employerMatchById.get(2)).toBe(0);
+    expect(totals.employerMatchByCategory.brokerage).toBe(0);
   });
 });

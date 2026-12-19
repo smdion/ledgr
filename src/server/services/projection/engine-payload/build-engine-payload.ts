@@ -4,7 +4,6 @@
  * accumulation/decumulation overrides and decumulation defaults.
  */
 import { storedInteger } from "@/lib/utils/stored-integer";
-import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { loadExpenseEndings } from "./expense-endings";
 import {
@@ -12,6 +11,10 @@ import {
   planEndAge,
   planRetirementAge,
 } from "@/lib/pure/household/household-timeline";
+import {
+  loadGrowthModel,
+  planGrowth,
+} from "@/server/services/simulation/growth-model";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {
   classifyAssetClasses,
@@ -20,6 +23,7 @@ import {
 import {
   readProfileFilingStatus,
   retirementFilingStatus,
+  returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import {
@@ -33,6 +37,7 @@ import { contributionProfileNotes } from "@/server/services/contributions/active
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { openingParts } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
+import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 import {
   resolveRetirementProfileIdFrom,
   pickProfileSettingsRow,
@@ -46,22 +51,17 @@ import {
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
 import { sumBy, safeDivide } from "@/lib/utils/math";
-import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
 import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
 import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
-import {
-  buildProfileSwitches,
-  capAgeSteps,
-  loadSwitchProfiles,
-  profileSwitchFrom,
-} from "./profile-switches";
+import { buildProfileSwitches, loadSwitchProfiles } from "./profile-switches";
+import { ageStepAt, capAgeSteps, profileSwitchFrom } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, type RetirementData } from "./load";
-import { earnerPaychecks } from "./paychecks";
-import { perPersonSettingsFor, type ActiveProfileRows } from "./settings-for";
+import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
+import { activeProfileRows, perPersonSettingsFor } from "./settings-for";
 import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
@@ -101,8 +101,6 @@ export async function buildEnginePayload(
     retSettings,
     retProfiles,
     retProfilePeople,
-    retScenarios,
-    returnRates,
     allContribsRaw,
     allLimits,
     salaryOverrideRows,
@@ -117,7 +115,6 @@ export async function buildEnginePayload(
     allTaxParams,
     brokerageGoalRows,
     allAppSettings,
-    defaultPreset,
     classBucketRows,
   } = data;
 
@@ -127,34 +124,31 @@ export async function buildEnginePayload(
   const primaryPerson = getPrimaryPerson(people);
   if (!primaryPerson) return null;
 
-  // Household assumptions come from the active profile's row, not from
-  // whichever person is primary, so profiles are swappable.
+  // Household assumptions come from the active profile's row, so profiles are swappable.
   const activeProfileId =
     opts.retirementProfileId != null &&
     retProfiles.some((p) => p.id === opts.retirementProfileId)
       ? opts.retirementProfileId
       : resolveRetirementProfileIdFrom(allAppSettings, retProfiles);
-  // pickProfileSettingsRow prefers the PRIMARY person's row in the profile:
-  // every person's row shares the profile id and their household columns can
-  // disagree, so an arbitrary match moves real numbers.
+  // The primary person's row in the profile: each person's row has its own copy of the
+  // household columns, and the copies can disagree.
   const settings = pickProfileSettingsRow(
     retSettings,
     activeProfileId,
     primaryPerson.id,
   );
   if (!settings) return null;
+  // The household person's per-person row: the ages a person with none reads.
+  const profileRows = activeProfileRows(
+    retProfilePeople.filter((r) => r.profileId === activeProfileId),
+    settings.personId,
+  );
+  if (!profileRows) return null;
 
-  // This year's return, and retirement years' (the profile's, or "Auto" =
-  // this year's) — lib/pure/tax/filing-status.ts. Nothing known: the cautious
-  // fallback, and the household is asked (a recommendation).
+  // This year's return, and retirement years' (the profile's, or "Auto": this year's). Nothing
+  // known: the cautious fallback, and the household is asked (lib/pure/tax/filing-status.ts).
   const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
-  const thisYearFiling = await thisYearFilingStatus(db, {
-    appSettings: allAppSettings,
-    profileStatus,
-    people,
-    asOf: opts.asOf,
-    salaryProfileActiveMap,
-  });
+  const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
     profileStatus,
     thisYearFiling.status,
@@ -189,14 +183,8 @@ export async function buildEnginePayload(
   );
 
   // Per-person retirement settings from the active profile's rows.
-  const activeProfileRows: ActiveProfileRows = {
-    profilePeople: retProfilePeople.filter(
-      (r) => r.profileId === activeProfileId,
-    ),
-    settings,
-  };
-  const { perPersonSettings, enginePeople, missingRaiseRate } =
-    perPersonSettingsFor(people, activeProfileRows, opts);
+  const { perPersonSettings, enginePeople, notes, householdPerson } =
+    perPersonSettingsFor(people, profileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -215,12 +203,20 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
+  const growthModel = await loadGrowthModel(
+    db,
+    activeProfileId,
+    planRetirementAge(planDates),
+    data,
+  );
+  const growth = planGrowth(growthModel, planDates);
+  const paycheckData = await payloadPaycheckData(db, asOfDate, data.readUnder);
   const years = payloadJobYears(
     activeJobs,
     patchedJobs,
     { retirementYear: timeline.retirementYear, asOf: asOfDate },
     salaryProfileActiveMap,
-    data,
+    { ...data, paycheckData },
   );
   const jobSalaries = activeJobs.map((j) => {
     const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
@@ -242,9 +238,8 @@ export async function buildEnginePayload(
       totalComp,
     };
   });
-  // combinedSalary = base salaries, the payroll basis for percent-of-pay
-  // contributions and the match (bonus checks: contributionPay).
-  // totalCompensation includes the formula bonus: the engine's compounding baseline.
+  // Base salaries plus the formula bonus: the engine's compounding baseline. Percent-of-pay
+  // contributions and the match read base pay (contributionPay).
   const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
 
   const {
@@ -252,8 +247,6 @@ export async function buildEnginePayload(
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     inputWarnings,
     accountNoteAt,
@@ -269,11 +262,9 @@ export async function buildEnginePayload(
     asOfDate,
   });
   const settingsMap = new Map(
-    allAppSettings.map((s: { key: string; value: unknown }) => [
-      s.key,
-      s.value,
-    ]),
+    allAppSettings.map((s) => [s.key, s.value] as const),
   );
+  const returnFilerId = returnFilerSetting(allAppSettings);
   const rampRaw = settingsMap.get("brokerage_contribution_increase");
   const brokerageContributionRamp =
     rampRaw != null && rampRaw !== "null" && rampRaw !== '"0"'
@@ -322,8 +313,7 @@ export async function buildEnginePayload(
   const soleEarnerId =
     earnerIds.length === 1 ? earnerIds[0]! : primaryPerson.id;
 
-  // Profile-switch overrides vs plain salary overrides: a row is a switch if it
-  // references EITHER axis (Contribution or Salary Profile, independently).
+  // A salary override row that names a Contribution or Salary Profile is a profile switch.
   const plainSalaryOverrides = salaryOverrideRows.filter(
     (o) => !o.contributionProfileId && !o.salaryProfileId,
   );
@@ -353,17 +343,9 @@ export async function buildEnginePayload(
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
-  // Return rates — include the floor rate (highest age ≤ current age) so the
-  // engine always has a rate for the starting year, plus all future rates.
-  const floorRate = returnRates
-    .filter((r) => r.age <= age)
-    .sort((a, b) => b.age - a.age)[0];
-  const relevantReturnRates = returnRates
-    .filter((r) => r.age >= age || (floorRate && r.age === floorRate.age))
-    .map((r) => ({ label: `Age ${r.age}`, rate: toNumber(r.rateOfReturn) }));
+  inputWarnings.push(...growthModel.unreadable);
 
-  // Expenses — phase-based budget columns
-  const selectedScenario = retScenarios.find((s) => s.isSelected);
+  const viewedProfile = retProfiles.find((p) => p.id === settings.profileId);
   const globalColSetting = settingsMap.get(SK_BUDGET_ACTIVE_COLUMN);
   const {
     accProfile,
@@ -376,17 +358,15 @@ export async function buildEnginePayload(
     decumulationExpenses,
     decumulationTyped,
     retirementBudget,
-    notes: phaseNotes,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
     allBudgetItems,
     globalActiveCol: storedInteger(globalColSetting, 0),
-    retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
+    retirementProfile: viewedProfile,
     opts: profileOpts,
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
-  inputWarnings.push(...phaseNotes);
-  inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
+  inputWarnings.push(...notes);
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {
@@ -463,8 +443,8 @@ export async function buildEnginePayload(
       capHousehold,
       lastAccumulationYear,
     });
-  // The active profile capped at each later year's ages until the first switch:
-  // a year whose ages cap it differently (50, 60–63, 64) switches to it then.
+  // The active profile capped at each year's ages until the first switch: step 0
+  // is year 0; a later year whose ages cap it differently (50, 60–63, 64) switches.
   const firstContribSwitchYear = Math.min(
     ...profileSwitchOverrides
       .filter(
@@ -479,17 +459,15 @@ export async function buildEnginePayload(
     { ...capHousehold, activeJobs, jobSalaries },
     currentYear,
     Math.min(firstContribSwitchYear - 1, lastAccumulationYear),
-  )
-    .slice(1)
-    .map((step) =>
-      profileSwitchFrom(
-        step.year,
-        step.capped.map(toContribDataRow),
-        { activeJobs: contribDataJobs, jobSalaries },
-        profileContribCtx,
-      ),
-    );
-  profileSwitches.push(...activeAgeSteps);
+  ).map((step) =>
+    profileSwitchFrom(
+      step.year,
+      step.capped.map(toContribDataRow),
+      { activeJobs: contribDataJobs, jobSalaries },
+      profileContribCtx,
+    ),
+  );
+  profileSwitches.push(...activeAgeSteps.slice(1));
   profileSwitches.sort((a, b) => a.year - b.year);
   addAccountNotes(unlinkedSpecsNote(contributionSpecs, profileSwitches));
   // A switch row's salary goes after the plain rows, so it wins a year both set.
@@ -531,16 +509,9 @@ export async function buildEnginePayload(
   };
   const realSplits = splitsOf(contribByCategory);
 
-  // As for a profile switch's rate: contributing, but not to retirement money,
-  // is a 0% retirement rate (the fallback would invent 25% of salary); only
-  // missing data falls back.
+  // Year 0's retirement rate is its age step's, a profile switch's rule.
   const derivedAccumulationDefaults = {
-    contributionRate:
-      displayContribRate > 0
-        ? displayContribRate
-        : contributionSpecs.length > 0 && totalCompensation > 0
-          ? 0
-          : FALLBACK_CONTRIBUTION_RATE,
+    contributionRate: ageStepAt(activeAgeSteps, currentYear).contributionRate,
     routingMode: "waterfall" as const,
     accountOrder: getDefaultAccumulationOrder(),
     accountSplits: realSplits.accountSplits,
@@ -593,7 +564,7 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    paychecks: await earnerPaychecks(db, asOfDate, data.readUnder, activeJobs),
+    paychecks: earnerPaychecks(paycheckData, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensation,
     // The sole earner's own rate, else the primary person's.
@@ -650,22 +621,18 @@ export async function buildEnginePayload(
     // Coast FIRE need test has a need, even when it equals the working one.
     decumulationAnnualExpenses: decumulationExpenses,
     inflationRate: toNumber(settings.annualInflation),
-    postRetirementInflationRate: settings.postRetirementInflation
-      ? toNumber(settings.postRetirementInflation)
+    postRetirementRaise: settings.spendingRaise
+      ? toNumber(settings.spendingRaise)
       : undefined,
-    returnRates: relevantReturnRates,
-    // Single person: amount (personAnnualAmount, above) and start age both come
-    // from `perPersonSettings[0]`, never the `settings` scalar: one row drives
-    // both, and retirement_profile_people holds the edited values.
+    returnRates: growth.rates,
+    // The household person's own values; with 2+ people the engine reads
+    // socialSecurityEntries instead.
     socialSecurityAnnual:
       perPersonSettings.length === 1
         ? buildSocialSecurityEntries([perPersonSettings[0]!], filingStatus)[0]!
             .annualAmount
-        : toNumber(settings.socialSecurityMonthly) * 12,
-    ssStartAge:
-      perPersonSettings.length === 1
-        ? perPersonSettings[0]!.ssStartAge
-        : settings.ssStartAge,
+        : toNumber(householdPerson.socialSecurityMonthly) * 12,
+    ssStartAge: householdPerson.ssStartAge,
     // Multi-person households only: one person's SS goes through socialSecurityAnnual.
     // No start-age shift: the real plan.
     socialSecurityEntries:
@@ -679,13 +646,14 @@ export async function buildEnginePayload(
     gapYearStopSaving: settings.gapYearStopSaving,
     gapYearDraws: settings.gapYearDraws,
     primaryPersonId: primaryPerson.id,
+    ...(returnFilerId !== null && { returnFilerPersonId: returnFilerId }),
     enableAcaAwareness: settings.enableAcaAwareness,
     householdSize: settings.householdSize,
     people: enginePeople,
     perPersonBirthYears: enginePeople.map((p) => p.birthYear),
     stockShareByAge:
       stockShareByAge(
-        defaultPreset.glidePath,
+        growthModel.mix,
         classifyAssetClasses(classBucketRows),
         age,
         planEndAge(planDates),
@@ -694,7 +662,6 @@ export async function buildEnginePayload(
   };
 
   return {
-    // Computed intermediates needed by callers
     primaryPerson,
     /** The active profile's later age steps (also in profileSwitches). */
     activeAgeSteps,
@@ -716,8 +683,6 @@ export async function buildEnginePayload(
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     personNameById,
     contribByCategory,
@@ -729,15 +694,16 @@ export async function buildEnginePayload(
     salaryOverrideRows,
     budgetOverrideRows: typed.budgetChanges,
     perPersonSettings,
+    householdPerson,
     budgetProfileSummaries,
-    selectedScenario,
     bracketData,
     rothConversionPresets: [0, ...bracketData.map((b) => b.rate)]
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => a - b),
-    relevantReturnRates,
-    /** No return rate covers the current age: projections can't run. */
-    notConfigured: floorRate ? null : ("no_return_rate" as const),
+    relevantReturnRates: growth.rates,
+    /** Why projections can't run: no growth rate covers the current age. */
+    notConfigured: growth.notConfigured,
+    growthModel,
     displayContribRate,
     noContribData,
     totalRealContrib,
@@ -745,21 +711,21 @@ export async function buildEnginePayload(
     derivedAccumulationDefaults,
     simpleTaxMode,
     distributionTaxRates,
-    annualExpensesVal: accumulationExpenses,
     accumulationExpenses,
+    accumulationTyped,
     decumulationExpenses,
     accProfile,
     accCol,
     decProfile,
     decCol,
     retirementBudget,
+    fiRate: profileFiRate(viewedProfile).rate,
     irsGroupLimits,
     perfCategoryMap,
     perfRetirementBehaviorMap,
     perfAccountMap,
     dbSalaryOverrides,
     dbBudgetOverrides: typed.dbBudgetOverrides,
-    // The base engine input (callers add overrides + decumulationDefaults)
     baseEngineInput,
   };
 }

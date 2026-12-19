@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { asc, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -26,8 +26,9 @@ import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
-import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import { updateInputOf, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { listTrackedAccounts } from "@/server/data/account-names";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -79,16 +80,8 @@ export const accountProcedures = {
   // ---------------------------------------------------------------------------
 
   performanceAccounts: createTRPCRouter({
-    /** Every performance account, in display order. */
-    list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.performanceAccounts)
-        .orderBy(
-          asc(schema.performanceAccounts.displayOrder),
-          asc(schema.performanceAccounts.id),
-        ),
-    ),
+    /** Every performance account, in display order, with its owner from its parts. */
+    list: protectedProcedure.query(({ ctx }) => listTrackedAccounts(ctx.scope)),
     /**
      * Add a performance account, its label built from owner, type and institution; returns it.
      */
@@ -127,16 +120,7 @@ export const accountProcedures = {
      * year totals follow, and an ineligible one is cleared as the unspent-RMD account.
      */
     update: performanceProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(performanceAccountInput.shape)
-          // Not sent = keep it. Cost basis has its own editor
-          // (updateCostBasis); a card save that leaves it out used to
-          // default it to 0 and wipe a brokerage's basis.
-          .extend({ costBasis: zDecimal.optional() })
-          .superRefine(accountBounds),
-      )
+      .input(updateInputOf(performanceAccountInput).superRefine(accountBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const owner = await personForUpdate(
           ctx.db,

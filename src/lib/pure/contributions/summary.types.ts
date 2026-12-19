@@ -11,8 +11,8 @@ export type AccountTypeSnapshot = {
   categoryKey: string; // base config key for color and IRS limit (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
   parentCategory: string; // 'Retirement' or 'Portfolio' — from DB parentCategory column
   limit: number;
-  /** HSA coverage behind the limit (family if any of the rows has it);
-   *  null for other types or when not set. */
+  limitCoverage: string | null; // the HSA coverage `limit` is sized at (a person's: Family on a shared limit)
+  /** The rows' own HSA coverage (family if any has it), not the limit's; null if none or not HSA. */
   hsaCoverageType: string | null;
   /** How much the configured contributions are over the IRS limit (the
    *  figures above already show the capped amounts). */
@@ -63,17 +63,14 @@ export type AccountTypeSnapshot = {
   };
 };
 
-/** Per-raw-contrib computed data — lets consumers (e.g. Paycheck page) use
- *  pre-computed values instead of re-deriving annual amounts, limits, and siblings. */
+/** Per-raw-contrib computed data: consumers (the Paycheck page) read it, not re-deriving it. */
 export type PerContributionData = {
   contribId: number;
   annualAmount: number;
   employerMatchAnnual: number;
   limit: number; // resolved IRS limit (with coverage variant + catchup)
-  siblingAnnualTotal: number; // sum of annual amounts for other contribs in same limit group
+  siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit
   limitGroup: string | null;
-  /** Actual YTD contributions from performance data (null if no performance account linked). */
-  ytdActual: { contributions: number; employerMatch: number } | null;
   priorYear?: {
     amount: number; // designated for prior tax year
     limit: number; // prior year's IRS limit
@@ -84,10 +81,11 @@ export type PerContributionData = {
 export type PersonSnapshot = {
   person: { id: number; name: string };
   salary: number;
-  /** Total compensation (always includes bonus) — used for savings rate denominator. */
+  /** This tax year's pay: the job's salary and bonus on its checks this year (payByView's `yearPay`). */
   totalCompensation: number;
   bonusGross: number;
   periodsPerYear: number;
+  checksThisYear: number; // the checks the job pays this tax year: the per-paycheck divisor
   checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];

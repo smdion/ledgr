@@ -1,21 +1,38 @@
-/** Contribution accounts of a type this version doesn't know, as the readers
- *  outside the projection take them: left out, and each one named. */
+/** Stored contribution accounts the readers outside the projection note, each named: one of a type
+ *  this version doesn't know (left out), a joint one with no job on Payroll Deduction (read as
+ *  outside payroll), and one with no pay to run on (read as $0). */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import type { ContributionMethod } from "@/lib/config/enum-values";
 import { logWarnOnce } from "@/lib/logger";
 import { getAllPeople } from "@/server/data/people";
+import { listTrackedAccounts } from "@/server/data/account-names";
+import { readsOf } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import {
   contributionsByType,
   unknownTypeContributionNote,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
+import {
+  jointPayrollReadNote,
+  jointPercentReadNote,
+  noPayScheduleNote,
+  noSalaryNote,
+} from "@/lib/config/display-labels";
+import {
+  isJointPayrollRow,
+  isJointPercentRow,
+  rowPaySchedule,
+} from "@/lib/pure/contributions/row-pay";
+import type { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
+import { filterActiveJobs } from "@/lib/pure/household/profiles";
 
 type ContributionAccountRow = typeof schema.contributionAccounts.$inferSelect;
 
 /** One text per account in `rows`, each named as the Contributions page
  *  names it and worded by `word`; no rows, no reads. */
-async function unknownTypeTexts(
+async function accountTexts(
   db: DbOrTx,
   rows: readonly ContributionAccountRow[],
   word: (name: string, accountType: string) => string,
@@ -24,7 +41,7 @@ async function unknownTypeTexts(
   const [people, jobs, performanceAccounts] = await Promise.all([
     getAllPeople(db),
     db.select().from(schema.jobs),
-    db.select().from(schema.performanceAccounts),
+    listTrackedAccounts(readsOf(db)),
   ]);
   const performanceAccountsById = new Map(
     performanceAccounts.map((p) => [p.id, p]),
@@ -39,15 +56,41 @@ async function unknownTypeTexts(
 }
 
 /** The known active accounts in id order, as a page that reads them itself
- *  (Contributions, Paycheck) takes them, and the note for each unknown one. */
+ *  (Contributions, Paycheck) takes them, and the note for each unknown one and
+ *  each joint one with no job on Payroll Deduction (isJointPayrollRow). */
 export async function loadPageContributionAccounts(db: DbOrTx) {
   const { known, unknown } = await getActiveContributionAccountsByType(db);
-  const notes = await unknownTypeTexts(
-    db,
-    unknown,
-    unknownTypeContributionNote,
-  );
+  const notes = await accountTexts(db, unknown, unknownTypeContributionNote);
+  const jointPayroll = known.filter(isJointPayrollRow);
+  notes.push(...(await accountTexts(db, jointPayroll, jointPayrollReadNote)));
   return { known, notes };
+}
+
+/** The note for each active row, as a page reads it, that counts as $0 for want of pay on `asOf`
+ *  (noPayThisYear): a joint percent row, a per-check row with no single schedule, or a person's
+ *  percent row with no job's pay (`noPay`). */
+export async function incompleteRowNotes(
+  db: DbOrTx,
+  rows: readonly (ContributionAccountRow & {
+    contributionMethod?: ContributionMethod | null;
+  })[],
+  jobs: Parameters<typeof jointRowAmounts>[1],
+  asOf: Date,
+): Promise<string[]> {
+  const activeJobs = filterActiveJobs(jobs, asOf);
+  const active = rows.filter((r) => r.isActive);
+  const scheduleOf = (r: (typeof active)[number]) =>
+    rowPaySchedule(r, activeJobs);
+  const joint = active.filter(isJointPercentRow);
+  const percent = active.filter((r) => scheduleOf(r).noPay);
+  const perCheck = active.filter(
+    (r) => scheduleOf(r).incomplete && !isJointPercentRow(r),
+  );
+  return [
+    ...(await accountTexts(db, joint, jointPercentReadNote)),
+    ...(await accountTexts(db, perCheck, noPayScheduleNote)),
+    ...(await accountTexts(db, percent, noSalaryNote)),
+  ];
 }
 
 /** Why a job's net pay per check can't be figured: its deduction for an
@@ -66,7 +109,7 @@ export async function jobContributionsByType(
   const job = contributionsByType(rows.job);
   const personal = contributionsByType(rows.personal);
   const unknown = [...job.unknown, ...personal.unknown];
-  const notes = await unknownTypeTexts(db, unknown, unknownTypeDeductionNote);
+  const notes = await accountTexts(db, unknown, unknownTypeDeductionNote);
   if (unknown.length > 0)
     logWarnOnce(
       "net_pay_unknown_account_type",

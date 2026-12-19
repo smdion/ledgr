@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import {
   holdMutation,
   mutationCalls,
@@ -10,7 +16,7 @@ import {
 import { makeSettings } from "./fixtures/retirement-settings";
 
 // A stored withdrawal strategy that names no current strategy (a restored
-// backup can carry one): the Retirement settings tab and the assumptions
+// backup can carry one): the Retirement settings tab and the Profile settings
 // band show their strategy picker on "Unknown (key)" with a note naming the
 // key, show the inputs of Fixed (what the projection runs it as), and save a
 // pick through retirementSettings.upsert. A known key renders as before.
@@ -68,7 +74,7 @@ const settingsWith = (withdrawalStrategy: string) => ({
   withdrawalStrategy,
   withdrawalRate: "0.04",
   filingStatus: null,
-  postRetirementInflation: "0.03",
+  spendingRaise: "0.03",
   socialSecurityMonthly: "2000",
   ssStartAge: 67,
   taxMultiplier: "1.0",
@@ -85,7 +91,6 @@ const metadataWith = (withdrawalStrategy: string) => ({
     avgAccumulation: 0.07,
     schedule: [],
   },
-  selectedScenario: null,
   combinedSalary: 90000,
   salaryByPerson: { 1: 90000 },
   accumulationBudgetProfileId: null,
@@ -126,14 +131,14 @@ async function renderTab(withdrawalStrategy: string) {
   );
   const { RetirementProfileTab } =
     await import("@/components/profiles/retirement/retirement-profile-tab");
-  return render(<RetirementProfileTab />);
+  return render(<RetirementProfileTab locked={false} />);
 }
 
 async function renderBand(withdrawalStrategy: string) {
-  const { AssumptionsBand } =
-    await import("@/components/retirement/assumptions-band");
+  const { ProfileSettingsBand } =
+    await import("@/components/retirement/profile-settings-band");
   return render(
-    <AssumptionsBand
+    <ProfileSettingsBand
       settings={makeSettings({ withdrawalStrategy })}
       perPersonSettings={null}
       profiles={[{ id: 1, name: "Plan" }]}
@@ -158,7 +163,6 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
       "retirement.retirementSettings.upsert",
       "retirement.retirementSettings.upsertPersonRaiseRate",
       "retirement.retirementProfilePeople.upsertPerson",
-      "retirement.retirementProfilePeople.upsertHouseholdFields",
     ] as const)
       holdMutation(path);
   });
@@ -173,8 +177,8 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     expect(select.selectedOptions[0]?.disabled).toBe(true);
     expect(select).not.toBeDisabled();
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
-    expect(screen.getByText("Post-Retirement Raise")).toBeInTheDocument();
-    expect(screen.getByText("Budget Source")).toBeInTheDocument();
+    expect(screen.getByText("Spending raise")).toBeInTheDocument();
+    expect(screen.getByText("Budget profile")).toBeInTheDocument();
     // The rest of the tab still renders.
     expect(screen.getByText("Plan Assumptions")).toBeInTheDocument();
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
@@ -183,15 +187,16 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
   it("settings tab: a pick saves through retirementSettings.upsert", async () => {
     await renderTab("retired_strategy");
     fireEvent.change(strategySelect(), { target: { value: "guyton_klinger" } });
+    // The save goes once the query's in-flight read is cancelled.
+    await waitFor(() =>
+      expect(
+        mutationCalls("retirement.retirementSettings.upsert"),
+      ).toHaveLength(1),
+    );
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       {
         personId: 1,
         profileId: 1,
-        retirementAge: 65,
-        endAge: 95,
-        returnAfterRetirement: "0.05",
-        annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
         withdrawalStrategy: "guyton_klinger",
       },
     ]);
@@ -208,33 +213,33 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     await renderTab("fixed");
     expect(strategySelect().value).toBe("fixed");
     expect(screen.queryByText(/Your saved strategy/)).toBeNull();
-    expect(screen.getByText("Post-Retirement Raise")).toBeInTheDocument();
-    expect(screen.getByText("Budget Source")).toBeInTheDocument();
+    expect(screen.getByText("Spending raise")).toBeInTheDocument();
+    expect(screen.getByText("Budget profile")).toBeInTheDocument();
   });
 
-  it("assumptions band: the key as unknown, the note, Fixed's chips; a pick saves", async () => {
+  it("Profile settings band: the key as unknown, the note, Fixed's chips; a pick saves", async () => {
     await renderBand("retired_strategy");
     const select = strategySelect();
     expect(select.value).toBe("retired_strategy");
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
-    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     fireEvent.change(select, { target: { value: "fixed" } });
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       expect.objectContaining({ profileId: 1, withdrawalStrategy: "fixed" }),
     ]);
   });
 
-  it("assumptions band, not an admin: the note in place of a label", async () => {
+  it("Profile settings band, not an admin: the note in place of a label", async () => {
     currentRole = "viewer";
     await renderBand("retired_strategy");
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
   });
 
-  it("assumptions band: a known key shows its chips and no note", async () => {
+  it("Profile settings band: a known key shows its chips and no note", async () => {
     await renderBand("fixed");
     expect(strategySelect().value).toBe("fixed");
-    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText(/Your saved strategy/)).toBeNull();
   });
 });

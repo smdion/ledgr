@@ -5,17 +5,21 @@
  */
 import {
   CHECKPOINT_START_AGE,
-  MILESTONE_BY_ID,
   MONEY_GUY_NAPKIN_RETURN,
   MONEY_GUY_SAVINGS_RATE,
-  type BuiltInMilestoneId,
   type CheckpointSource,
   type IncomeCheckpoint,
   type MilestoneDefinition,
 } from "@/lib/config/milestones";
+import {
+  MILESTONE_BY_ID,
+  type BuiltInMilestoneId,
+} from "@/lib/config/milestone-definitions";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import { roundedPercentPoints } from "@/lib/utils/percent";
 import type {
   MilestoneInput,
   MilestoneProjectionYear,
@@ -106,8 +110,8 @@ export function firstProjectedYear(
  *  percent) to the target meets it — 24.9% meets 25%. Every savings-rate
  *  threshold check goes through this, so the dashboard and Milestones agree. */
 export function meetsRateTarget(rate: number, target: number): boolean {
-  const scale = 10 ** (2 + SAVINGS_RATE_DECIMALS);
-  return Math.round(rate * scale) >= Math.round(target * scale);
+  const percent = (r: number) => roundedPercentPoints(r, SAVINGS_RATE_DECIMALS);
+  return percent(rate) >= percent(target);
 }
 
 /** Money Guy's 25%, as a round number. */
@@ -115,14 +119,16 @@ export function meetsMoneyGuyRate(rate: number): boolean {
   return meetsRateTarget(rate, MONEY_GUY_SAVINGS_RATE);
 }
 
-/** A target set in one year's dollars, in another year's dollars. */
+/** A target set in one year's dollars, in another year's dollars, at the
+ *  plan's rate held as the engine holds it. */
 export function inflateTarget(
   amount: number,
   fromYear: number,
   toYear: number,
   inflationRate: number,
 ): number {
-  return amount * Math.pow(1 + inflationRate, toYear - fromYear);
+  const rate = clampInflationRate(inflationRate);
+  return amount * Math.pow(1 + rate, toYear - fromYear);
 }
 
 /**
@@ -131,11 +137,11 @@ export function inflateTarget(
  */
 export function projectedFiYear(
   years: readonly MilestoneProjectionYear[],
-  fiTargetToday: number,
+  fiTargetToday: number | null,
   inflationRate: number,
   asOfYear: number,
 ): { year: number; age: number } | null {
-  if (fiTargetToday <= 0) return null;
+  if (fiTargetToday === null || fiTargetToday <= 0) return null;
   return firstProjectedYear(
     years,
     asOfYear,
@@ -170,6 +176,11 @@ export function result(
     ...fields,
     short: fields.short ?? fields.headline,
   };
+}
+
+/** What "Hide not enough data" hides: a milestone that can't be judged and has no note to show. */
+export function hiddenAsNoData(r: Pick<MilestoneResult, "status" | "note">) {
+  return r.status === "unknown" && r.note === null;
 }
 
 export function reachedNote(

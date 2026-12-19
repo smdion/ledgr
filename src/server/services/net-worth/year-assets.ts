@@ -8,15 +8,18 @@ import * as schema from "@/lib/db/schema";
 import {
   resolveYearAssets,
   resolveCarryForwardAssetValue,
+  computeHomeImpCumulative,
 } from "@/lib/pure/net-worth/historical";
 import type { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
 import {
   computeMortgageBalance,
   getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { getActiveBudgetApi } from "@/lib/budget-api";
@@ -41,7 +44,10 @@ export async function loadYearAssets(
       db
         .select()
         .from(schema.otherAssetItems)
-        .orderBy(asc(schema.otherAssetItems.year)),
+        .orderBy(
+          asc(schema.otherAssetItems.year),
+          asc(schema.otherAssetItems.id),
+        ),
       db.select().from(schema.historicalNotes),
     ]);
 
@@ -82,7 +88,6 @@ export async function computeAssetSummary(
 
   const activeBudgetApi = await getActiveBudgetApi(ctx.db);
 
-  // Build account mappings lookup from active API connection
   const conn = apiConnections.find((c) => c.service === activeBudgetApi);
   const mappings = conn?.accountMappings ?? [];
   const mappedAssetIds = new Set(
@@ -90,18 +95,13 @@ export async function computeAssetSummary(
   );
   const mortgageMappings = mappings.filter((m) => m.loanId != null);
 
-  // Cash sync status
   const { cash: currentCash, source: cashSource } = await getEffectiveCash(
     ctx.db,
     allSettings,
   );
 
   const activeLoan = getActiveMortgageLoan(mortgageLoans);
-  const houseValue = activeLoan
-    ? toNumber(
-        activeLoan.propertyValueEstimated ?? activeLoan.propertyValuePurchase,
-      )
-    : 0;
+  const houseValue = homeMarketValue(mortgageLoans);
   const mortgageBalance = computeMortgageBalance(
     mortgageLoans,
     mortgageExtras,
@@ -155,7 +155,6 @@ export async function computeAssetSummary(
     }
   }
 
-  // Year-over-year history rows (compact)
   const history = years.map(({ row, assets }) => ({
     year: row.year,
     isCurrent: row.isCurrent,
@@ -169,9 +168,7 @@ export async function computeAssetSummary(
     totalAssets: row.cash + row.houseValue + assets.otherAssets,
   }));
 
-  // Current state summary (top-level)
-  const latestHistory =
-    history.find((h) => h.isCurrent) ?? history[history.length - 1];
+  const latestHistory = asOfYearRow(history, currentYear);
   const otherAssetsTotal = currentOtherAssetItems.reduce(
     (s, i) => s + i.value,
     0,
@@ -190,7 +187,10 @@ export async function computeAssetSummary(
       mortgageSynced,
       mortgageFromFeed,
       houseEquity: houseValue - mortgageBalance,
-      homeImprovements: latestHistory?.homeImprovements ?? 0,
+      // Improvements need no snapshot: with no row for today, the items to date
+      homeImprovements: latestHistory
+        ? latestHistory.homeImprovements
+        : computeHomeImpCumulative(homeImprovements, currentYear),
       otherAssetsTotal,
       otherAssetItems: currentOtherAssetItems,
       totalAssets: currentCash + houseValue + otherAssetsTotal,

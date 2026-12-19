@@ -86,7 +86,7 @@ export function ProfileEditPanel({
   );
 
   return (
-    <div className="bg-surface-sunken rounded-lg p-4">
+    <div>
       {error && <FormError message={error} className="mb-3" />}
       <StoredDataNotes notes={profile.notes} />
 

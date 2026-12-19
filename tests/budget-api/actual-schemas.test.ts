@@ -47,7 +47,6 @@ describe("every recorded wrapper response passes its schema", () => {
     ["transactions", actualSchemas.transactions],
     ["categories", actualSchemas.categories],
     ["category-groups", actualSchemas.categoryGroups],
-    ["month-ids", actualSchemas.monthIds],
     ["month", actualSchemas.month],
     ["note", actualSchemas.note],
   ] as const)("%s", (name, schema) => {
@@ -124,7 +123,13 @@ describe("ActualClient on recorded and broken responses", () => {
   });
 
   it("a note without a string is bad-response: a merge would drop the note's text", async () => {
-    mockFetch.mockReturnValue(jsonResponse({ data: null }));
+    mockFetch.mockImplementation((url: string) =>
+      url.endsWith("/categories")
+        ? jsonResponse({
+            data: [{ id: "c1", name: "C", group_id: "g", hidden: false }],
+          })
+        : jsonResponse({ data: null }),
+    );
     await expect(
       client.prepareGoalWrite("c1", "monthly", 100),
     ).rejects.toMatchObject({ code: "bad-response" });

@@ -43,7 +43,7 @@ describe("mortgage.mortgageLoans", () => {
   const baseLoan = {
     name: "Primary Mortgage",
     isActive: true,
-    principalAndInterest: "1770.09",
+    principalAndInterest: "1850.25",
     interestRate: "0.065",
     termYears: 30,
     originalLoanAmount: "280000",
@@ -72,7 +72,7 @@ describe("mortgage.mortgageLoans", () => {
       expect(created!.name).toBe("Primary Mortgage");
       expect(created!.isActive).toBe(true);
       expect(created!.termYears).toBe(30);
-      expect(created!.principalAndInterest).toBe("1770.09");
+      expect(created!.principalAndInterest).toBe("1850.25");
     });
 
     it("creates a second loan", async () => {
@@ -102,6 +102,23 @@ describe("mortgage.mortgageLoans", () => {
       });
       expect(updated!.name).toBe("Updated Mortgage");
       expect(updated!.id).toBe(loan.id);
+    });
+
+    it("an edit that leaves out isActive and pmi keeps them", async () => {
+      const loan = await caller.mortgage.mortgageLoans.create({
+        ...baseLoan,
+        name: "Kept fields",
+        pmi: "95",
+      });
+      const { isActive: _left, ...sent } = baseLoan;
+      const updated = await caller.mortgage.mortgageLoans.update({
+        id: loan!.id,
+        ...sent,
+        name: "Kept fields, renamed",
+      });
+      expect(updated!.isActive).toBe(true);
+      expect(Number(updated!.pmi)).toBe(95);
+      await caller.mortgage.mortgageLoans.delete({ id: loan!.id });
     });
   });
 

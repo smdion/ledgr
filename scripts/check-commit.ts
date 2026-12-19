@@ -2,7 +2,9 @@
  * Commit rules (CONTRIBUTING.md § Commit rules). The commit-msg hook and CI pass
  * `--strict`, so a breach blocks; without it (`--history`) the script only reports.
  *
- *   tsx scripts/check-commit.ts --message-file .git/COMMIT_EDITMSG  (commit-msg hook: the staged change)
+ *   tsx scripts/check-commit.ts --message-file .git/COMMIT_EDITMSG  (commit-msg hook: the staged change;
+ *                                                                    under `git commit --amend`, or with --amend,
+ *                                                                    against HEAD's parent: the amended commit's diff)
  *   tsx scripts/check-commit.ts --range origin/main..HEAD           (CI: every commit in a pull request)
  *   tsx scripts/check-commit.ts --history 50                        (counts over the last 50 commits)
  *
@@ -45,6 +47,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { codeOf } from "./engine-hash";
+import { PERF_RAISE, perfRaiseProblems } from "./perf/perf-raise";
 import {
   isShapeFile,
   routerOutputKeys,
@@ -62,6 +65,7 @@ const DAY_SECONDS = 86_400;
 const GENERATED = [
   /^src\/lib\/db\/sqlite\//,
   /^src\/lib\/db\/schema-sqlite\.ts$/,
+  /^src\/server\/tools\/generated\/chat-docs\.json$/,
 ];
 /** Docs and generated code, left out of the engine-file limit. */
 const NOT_ENGINE_LIMIT_COUNTED = [/\.md$/, /^src\/lib\/generated\//];
@@ -163,6 +167,7 @@ const MACHINE_TRAILERS = new Set([
   "Comments-only",
   "Size-exception",
   "Ratchet-raise",
+  "Perf-raise",
   "Known-renamed",
   "Baseline-rerecord",
   "Layers-renamed",
@@ -4375,6 +4380,9 @@ export function checkCommit(facts: CommitFacts): Warning[] {
     });
   }
 
+  for (const text of perfRaiseProblems(trailerValues(message.raw, PERF_RAISE)))
+    warnings.push({ rule: "perf-raise", text });
+
   if (!SUBJECT_PREFIX.test(message.subject)) {
     warnings.push({
       rule: "prefix",
@@ -4455,6 +4463,72 @@ export const gitIn =
     });
 
 const git = gitIn();
+
+type Process = { parent: number; args: string[] };
+
+/** A process's parent and arguments: /proc on Linux, else `ps` (whose arguments split on spaces). */
+function readProcess(pid: number): Process | undefined {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    const args = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
+    // stat: "<pid> (<name>) <state> <ppid> …"; the name can hold spaces.
+    const parent = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1];
+    return { parent: Number(parent), args: args.filter(Boolean) };
+  } catch {
+    try {
+      const line = execFileSync("ps", ["-o", "ppid=,args=", "-p", `${pid}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+      const [parent = "", ...args] = line.trim().split(/\s+/);
+      return { parent: Number(parent), args };
+    } catch {
+      return undefined;
+    }
+  }
+}
+
+/** The arguments of the nearest `git` process above `pid` (the one running this hook), if any. */
+export function gitAbove(
+  pid: number,
+  read: (pid: number) => Process | undefined = readProcess,
+): string[] | undefined {
+  for (let current = pid, depth = 0; current > 1 && depth < 20; depth++) {
+    const entry = read(current);
+    if (entry === undefined) return undefined;
+    if (/^git(\.exe)?$/.test(path.basename(entry.args[0] ?? "")))
+      return entry.args;
+    current = entry.parent;
+  }
+  return undefined;
+}
+
+/** Whether git arguments amend HEAD: the last `--amend` (or a prefix git accepts, `--am`) or `--no-amend` wins. */
+export function amends(args: string[]): boolean {
+  let amend = false;
+  for (const arg of args) {
+    if (arg === "--") break;
+    if (/^--am(e(nd?)?)?$/.test(arg)) amend = true;
+    if (/^--no-am(e(nd?)?)?$/.test(arg)) amend = false;
+  }
+  return amend;
+}
+
+/**
+ * What the staged change is measured against: HEAD, or for an amend HEAD's parent
+ * (the empty tree for a first commit), with HEAD as `amended` so its own fix isn't
+ * counted as a prior one.
+ */
+function stagedBase(amending: boolean): { base: string; amended?: string } {
+  if (!amending) return { base: "HEAD" };
+  const [amended = "", parent] = git("rev-list", "--parents", "-n1", "HEAD")
+    .trim()
+    .split(" ");
+  return {
+    base: parent ?? git("hash-object", "-t", "tree", "--stdin").trim(),
+    amended,
+  };
+}
 
 type HistoryCommit = {
   sha: string;
@@ -4571,32 +4645,34 @@ function report(label: string, warnings: Warning[]) {
   }
 }
 
-function runMessageFile(file: string): Warning[] {
+function runMessageFile(file: string, amending: boolean): Warning[] {
   const raw = readFileSync(file, "utf8");
   const message = parseMessage(raw);
   if (message.subject.startsWith("Merge ")) return [];
-  const files = parseNumstat(git("diff", "--cached", "--numstat"));
-  const spots = spotsFromDiff(git("diff", "--cached", "-U0", "--", "src/"));
+  // The staged tree, the one the commit gets, against its parent-to-be.
+  const { base, amended } = stagedBase(amending);
+  const staged = (...args: string[]) => git("diff", "--cached", base, ...args);
+  const files = parseNumstat(staged("--numstat"));
+  const spots = spotsFromDiff(staged("-U0", "--", "src/"));
   const now = Math.floor(Date.now() / 1000);
   const history = readHistory(now - FIX_WINDOW_DAYS * DAY_SECONDS);
   const pathRename = hasRenamePath(raw);
-  // The staged change against HEAD: the tree a commit would get.
   const notRenamePath = pathRename
-    ? renamePathProblem(raw, "HEAD", git("write-tree").trim())
+    ? renamePathProblem(raw, base, git("write-tree").trim())
     : undefined;
   const notMechanical =
     "Mechanical" in message.trailers && !pathRename
       ? mechanicalProblem(
           raw,
-          parseNumstat(git("diff", "--cached", "-M", "--numstat")),
-          git("diff", "--cached", "-M", FULL_CONTEXT),
+          parseNumstat(staged("-M", "--numstat")),
+          staged("-M", FULL_CONTEXT),
         )
       : undefined;
   const notComments =
     COMMENTS_ONLY in message.trailers
       ? notCommentsOnly(
-          parseNumstat(git("diff", "--cached", "-M", "--numstat")),
-          git("diff", "--cached", "-M", FULL_CONTEXT, "--", "src/"),
+          parseNumstat(staged("-M", "--numstat")),
+          staged("-M", FULL_CONTEXT, "--", "src/"),
         )
       : undefined;
   const flips = flipCandidates(files);
@@ -4604,13 +4680,13 @@ function runMessageFile(file: string): Warning[] {
     message,
     files,
     spots,
-    priorFixes: countPriorFixes(spots, now + 1, history),
+    priorFixes: countPriorFixes(spots, now + 1, history, amended),
     notMechanical,
     notRenamePath,
     notCommentsOnly: notComments,
     droppedXfails:
       flips.length > 0
-        ? droppedXfails(git("diff", "--cached", FULL_CONTEXT, "--", ...flips))
+        ? droppedXfails(staged(FULL_CONTEXT, "--", ...flips))
         : [],
   });
   report("commit", warnings);
@@ -4685,7 +4761,9 @@ function main() {
   const range = value("--range");
   const historyCount = value("--history");
   if (messageFile) {
-    warnings = runMessageFile(messageFile);
+    const amending =
+      args.includes("--amend") || amends(gitAbove(process.ppid) ?? []);
+    warnings = runMessageFile(messageFile, amending);
   } else if (range) {
     warnings = runShas(commitsIn(range), true);
   } else if (historyCount) {
@@ -4701,7 +4779,7 @@ function main() {
     warnings = runShas(shas, true);
   } else {
     console.error(
-      "usage: check-commit.ts --message-file <file> | --range <a..b> | --history <n> [--strict]",
+      "usage: check-commit.ts --message-file <file> [--amend] | --range <a..b> | --history <n> [--strict]",
     );
     process.exit(2);
   }

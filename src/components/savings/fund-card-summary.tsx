@@ -1,62 +1,55 @@
 import type { ReactNode } from "react";
 import { ChevronRight, ChevronDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/format";
-import type { GoalProjection, RawGoal } from "./types";
+import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
+import type { SyncedFund } from "./goal-target-preview";
+import { efundNeededLabel } from "@/lib/config/display-labels/savings";
+import { SYNC_UNKNOWN_LABEL } from "@/lib/config/push-skip-labels";
 
 export function FundApiSyncPanel({
-  apiBalance,
+  fund,
   rawGoal,
   serviceLabel,
 }: {
-  apiBalance:
-    | {
-        balance: number;
-        budgeted: number;
-        activity: number;
-        goalTarget: number | null;
-      }
-    | null
-    | undefined;
+  fund: SyncedFund;
   rawGoal: RawGoal;
   serviceLabel: string;
 }) {
+  // While the last sync loads, the block claims nothing.
+  if (!rawGoal.isApiSyncEnabled || fund.state === "loading") return null;
+  const figures = fund.state === "listed" ? fund.figures : null;
+  const blue = "text-blue-300";
+  const bold = `font-semibold ${blue}`;
+  const rows: [string, number, string][] | null = figures && [
+    [`↓ Balance from ${serviceLabel}`, figures.balance, bold],
+    [`↑ Monthly goal pushed to ${serviceLabel}`, figures.budgeted, blue],
+    [`Spent in ${serviceLabel}`, figures.activity, "text-blue-300/70"],
+  ];
   return (
-    <>
-      {/* ── API sync panel (when linked) ── */}
-      {apiBalance && rawGoal.isApiSyncEnabled && (
-        <div className="mt-2 mb-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
-          <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="font-medium text-blue-600">
-              {rawGoal.apiCategoryName}
-            </span>
-          </div>
-          <div className="text-label space-y-0.5">
-            <div className="flex items-center justify-between">
-              <span className="text-blue-500/70">
-                ↓ Balance from {serviceLabel}
-              </span>
-              <span className="font-semibold text-blue-300 tabular-nums">
-                {formatCurrency(apiBalance.balance)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-blue-500/70">
-                ↑ Monthly goal pushed to {serviceLabel}
-              </span>
-              <span className="text-blue-300 tabular-nums">
-                {formatCurrency(apiBalance.budgeted)}
+    <div className="mt-2 mb-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+      <div className="mb-1 flex items-center justify-between text-xs">
+        <span className="font-medium text-blue-600">
+          {rawGoal.apiCategoryName}
+        </span>
+        {fund.state !== "listed" && (
+          <span className="text-amber-600">
+            {SYNC_UNKNOWN_LABEL[fund.state]}
+          </span>
+        )}
+      </div>
+      {rows && (
+        <div className="text-label space-y-0.5">
+          {rows.map(([label, amount, tone]) => (
+            <div key={label} className="flex items-center justify-between">
+              <span className="text-blue-500/70">{label}</span>
+              <span className={`tabular-nums ${tone}`}>
+                {formatCurrency(amount)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-blue-500/70">Spent in {serviceLabel}</span>
-              <span className="text-blue-300/70 tabular-nums">
-                {formatCurrency(apiBalance.activity)}
-              </span>
-            </div>
-          </div>
+          ))}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -77,10 +70,7 @@ export function FundSummaryRow({
   projection: GoalProjection;
   status: { label: string; color: string };
   rawGoal: RawGoal;
-  efundResult:
-    | { neededAfterRepay: number; targetAmount: number; progress: number }
-    | null
-    | undefined;
+  efundResult: EfundCardFigures | null | undefined;
   savingsGoal: { current: number };
   menuDropdown: ReactNode;
 }) {
@@ -124,9 +114,7 @@ export function FundSummaryRow({
         {/* Balance — fixed width column; e-fund shows still-needed instead of raw balance */}
         <span className="text-primary w-[108px] shrink-0 text-right text-sm font-bold tabular-nums">
           {rawGoal.isEmergencyFund && efundResult
-            ? efundResult.neededAfterRepay <= 0
-              ? "Fully funded"
-              : formatCurrency(efundResult.neededAfterRepay)
+            ? efundNeededLabel(efundResult.neededAfterRepay)
             : formatCurrency(savingsGoal.current)}
         </span>
 

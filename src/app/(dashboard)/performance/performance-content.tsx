@@ -21,7 +21,7 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import {
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   accountTypeToPerformanceCategory,
 } from "@/lib/config/display-labels";
 import { PageHeader } from "@/components/ui/page-header";
@@ -61,7 +61,8 @@ import {
   chainReturns,
   type AccountRowLike,
 } from "@/lib/pure/investments/returns";
-import { isRetirementParent } from "@/lib/config/account-types";
+import { linkableRollupReturn } from "@/lib/pure/investments/return-capital";
+import { isRetirementMoney } from "@/lib/config/account-types";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 export function PerformanceContent() {
@@ -71,7 +72,7 @@ export function PerformanceContent() {
   const { data } = performance;
   const { data: freshness } = trpc.settings.getDataFreshness.useQuery();
   const utils = trpc.useUtils();
-  const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_PORTFOLIO);
+  const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_ALL);
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set());
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [showUpdatePerformance, setShowUpdatePerformance] = useState(false);
@@ -328,7 +329,7 @@ export function PerformanceContent() {
     if (parentCategories.includes("Retirement")) {
       const retIds = new Set(
         yearAccounts
-          .filter((r) => isRetirementParent(r.parentCategory))
+          .filter((r) => isRetirementMoney(r.parentCategory))
           .map((r) => r.performanceAccountId)
           .filter((id): id is number => id != null),
       );
@@ -378,7 +379,7 @@ export function PerformanceContent() {
         };
       })
     : [];
-  const chained = chainReturns(filteredYearRows.map((r) => r.returnPct));
+  const chained = chainReturns(filteredYearRows.map(linkableRollupReturn));
   const isMultiYearRange = effectiveYearRange.end > effectiveYearRange.start;
   const filteredTotalGainLoss = filteredYearRows.reduce(
     (s, r) => s + r.gainLoss,
@@ -389,9 +390,8 @@ export function PerformanceContent() {
       ? filteredYearRows[filteredYearRows.length - 1]!.endBal
       : 0;
 
-  // ── Quick-select toggle buttons — reuses CategoryTabs' own TabGroup
-  // component so this looks and behaves exactly like the category page's
-  // "By Account" / "Rollup" split, instead of plain unstateful links.
+  // Quick-select toggles reuse CategoryTabs' TabGroup, so they look and
+  // behave like the category page's "By Account" / "Rollup" split.
   const accountTypeQuickSelects = accountTypeCategories.map((cat) => ({
     label: cat,
     ids: new Set(
@@ -405,7 +405,7 @@ export function PerformanceContent() {
       label: "Retirement",
       ids: new Set(
         typedMasterAccounts
-          .filter((m) => isRetirementParent(m.parentCategory))
+          .filter((m) => isRetirementMoney(m.parentCategory))
           .map((m) => m.id),
       ),
     },
@@ -468,7 +468,6 @@ export function PerformanceContent() {
           // lint-violation-ok: passing accountLabel into the blessed accountDisplayName helper, not rendering it directly
           accountLabel: a.accountLabel,
           accountType: a.accountType,
-          ownershipType: a.ownershipType,
         })}`
       : "An account";
   };

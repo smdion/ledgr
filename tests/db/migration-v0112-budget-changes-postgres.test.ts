@@ -1,9 +1,9 @@
 /**
  * The budget changes tag through the real migrator on PostgreSQL
  * (db-migrate.ts's runPostgres, run as the image runs it): each year's
- * per-person budget change is copied onto every Retirement Profile and the
- * per-person rows stay; as a pending migration and in a squash replay, twice
- * over. Only when TEST_DATABASE_URL names a throwaway database (CI's
+ * per-person budget change is copied onto every Retirement Profile, then tag
+ * 0038 drops the per-person table and the marker; as a pending migration and
+ * in a squash replay, twice over. Only when TEST_DATABASE_URL names a throwaway database (CI's
  * PostgreSQL job): it drops the database's schemas.
  */
 // First: its mocks must be in place before any app module loads.
@@ -23,7 +23,8 @@ import { installSchemaBefore } from "./install-before";
 
 const REPO = process.cwd();
 const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
-const EXPECTED = { changes: AFTER, old: OLD_ROWS.length };
+/** Copied, then tag 0038 drops the old table and the marker. */
+const EXPECTED = { changes: AFTER, leftover: 0 };
 
 describe.skipIf(skipWithoutPostgres)(
   "the budget changes tag through the real migrator (PostgreSQL)",
@@ -97,7 +98,7 @@ describe.skipIf(skipWithoutPostgres)(
         );
     }
 
-    /** The copied changes, and how many per-person rows are left. */
+    /** The copied changes, and how many of the old table and marker are left. */
     const state = async () => {
       const { rows } = await client.query<{
         profileId: number;
@@ -107,12 +108,12 @@ describe.skipIf(skipWithoutPostgres)(
       }>(
         'SELECT profile_id AS "profileId", projection_year AS year, override_monthly_budget AS monthly, notes FROM retirement_budget_changes ORDER BY profile_id, projection_year',
       );
-      const old = await client.query<{ n: string }>(
-        "SELECT count(*) AS n FROM retirement_budget_overrides",
+      const leftover = await client.query<{ n: string }>(
+        "SELECT (to_regclass('retirement_budget_overrides') IS NOT NULL)::int + (SELECT count(*) FROM app_settings WHERE key = 'retirement_budget_changes_copied') AS n",
       );
       return {
         changes: rows.map((r) => ({ ...r, monthly: Number(r.monthly) })),
-        old: Number(old.rows[0]!.n),
+        leftover: Number(leftover.rows[0]!.n),
       };
     };
 
@@ -130,7 +131,7 @@ describe.skipIf(skipWithoutPostgres)(
       await client.query("DELETE FROM retirement_budget_changes");
       await client.query("DELETE FROM drizzle.__drizzle_migrations");
       migrate();
-      expect(await state()).toEqual({ changes: [], old: OLD_ROWS.length });
+      expect(await state()).toEqual({ changes: [], leftover: 0 });
     });
 
     it("a squash replay (a cleared journal) twice over copies nothing again", async () => {

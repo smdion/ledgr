@@ -1,6 +1,7 @@
 /** The full sync for one budget service (sync.syncAll): accounts, categories,
  *  the current month and transactions pulled into the cache. */
 import type { Db } from "@/lib/db";
+import type { RequestScope } from "@/server/data/request-scope";
 import { eq, and, like, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -16,30 +17,30 @@ import {
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { detectDrift, hasDrift } from "@/lib/budget-api/drift-detection";
 import { readCachedMonthBalances } from "@/lib/budget-api/cached-month";
+import { transactionsCachedFrom } from "@/lib/budget-api/cache-shapes";
 import { applyPullMapping } from "@/server/services/sync/apply-pull-mapping";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { nothingChanged, userMessageFor } from "@/lib/budget-api/errors";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { writeStamp } from "@/lib/utils/clock";
-import { noConnectionRefusal } from "@/lib/config/display-labels";
+import { noClientRefusal } from "@/server/services/budget/budget-client";
 
 export async function syncAll(
-  ctx: { db: Db; scope: { asOf: Date } },
+  ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "can"> },
   input: { service: BudgetApiService },
 ) {
   const client = await getClientForService(ctx.db, input.service);
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal(input.service),
+      message: await noClientRefusal(ctx.db, input.service, ctx.scope.can),
     });
   }
 
   const service = input.service;
 
   try {
-    // Read previous cached account list BEFORE the new fetch so we
-    // can diff for drift detection.
+    // The cached account list before the fetch, for drift detection.
     const cachedBefore = await cacheGet(ctx.db, service, "accounts").catch(
       () => null,
     );
@@ -56,7 +57,7 @@ export async function syncAll(
     const currentMonth = currentMonthKey(now);
     const monthDetail = await client.getMonthDetail(currentMonth);
 
-    const sinceDate = `${now.getFullYear() - 1}-01-01`;
+    const sinceDate = transactionsCachedFrom(now);
     const transactions = await client.getTransactions(sinceDate);
 
     // Read once, before the transaction: the pull below writes by these
@@ -232,9 +233,8 @@ export async function syncAll(
         transactions: transactions.length,
         assetsPulled,
       },
-      // Drift report — UI renders broken mappings as
-      // actionable callouts so users can fix them rather than
-      // silently losing sync coverage.
+      // Drift report: the UI shows broken mappings as callouts to fix,
+      // not silently lost sync coverage.
       drift: hasDrift(driftReport) ? driftReport : null,
     };
   } catch (e) {

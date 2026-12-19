@@ -173,17 +173,17 @@ describe("projectedSeparationYear", () => {
 
 describe("computeBrokerageAccess", () => {
   it("is always penalty-free; only growth is taxable", () => {
-    const slices = computeBrokerageAccess(23697.52, 10120.24);
+    const slices = computeBrokerageAccess(24000, 10500);
     expect(slices).toEqual([
       {
         label: "Cost basis",
-        amount: 10120.24,
+        amount: 10500,
         penaltyFree: true,
         taxFree: true,
       },
       {
         label: "Growth",
-        amount: 23697.52 - 10120.24,
+        amount: 24000 - 10500,
         penaltyFree: true,
         taxFree: false,
       },
@@ -245,11 +245,11 @@ describe("computeEmployerPlanPreTaxAccess", () => {
   it("is penalty-free once Rule-of-55-eligible, even under 59½ — the case round 2 caught", () => {
     // A 56-year-old, Rule-of-55-eligible for this account: the household's
     // full preTax 401k balance must show penalty-free, not locked.
-    const slices = computeEmployerPlanPreTaxAccess(200037.65, false, true);
+    const slices = computeEmployerPlanPreTaxAccess(200000, false, true);
     expect(slices).toEqual([
       {
         label: "Traditional",
-        amount: 200037.65,
+        amount: 200000,
         penaltyFree: true,
         taxFree: false,
       },
@@ -257,19 +257,19 @@ describe("computeEmployerPlanPreTaxAccess", () => {
   });
 
   it("is locked pre-59½ when not Rule-of-55-eligible", () => {
-    const slices = computeEmployerPlanPreTaxAccess(200037.65, false, false);
+    const slices = computeEmployerPlanPreTaxAccess(200000, false, false);
     expect(slices[0]!.penaltyFree).toBe(false);
   });
 
   it("is penalty-free at 59½ regardless of Rule of 55", () => {
-    const slices = computeEmployerPlanPreTaxAccess(200037.65, true, false);
+    const slices = computeEmployerPlanPreTaxAccess(200000, true, false);
     expect(slices[0]!.penaltyFree).toBe(true);
   });
 });
 
 describe("computeEmployerPlanRothAccess", () => {
   it("shares the same penalty-free gate as the preTax slice of the same account (Rule of 55 frees the whole plan)", () => {
-    const slices = computeEmployerPlanRothAccess(92992.68, false, true, 40000);
+    const slices = computeEmployerPlanRothAccess(75000, false, true, 40000);
     const basisSlice = slices.find((s) => s.label.startsWith("Basis"))!;
     const growthSlice = slices.find((s) => s.label.startsWith("Growth"))!;
     expect(basisSlice.penaltyFree).toBe(true);
@@ -277,7 +277,7 @@ describe("computeEmployerPlanRothAccess", () => {
     expect(basisSlice.taxFree).toBe(true);
     expect(growthSlice.taxFree).toBe(false);
     expect(basisSlice.amount).toBe(40000);
-    expect(growthSlice.amount).toBeCloseTo(92992.68 - 40000, 2);
+    expect(growthSlice.amount).toBeCloseTo(75000 - 40000, 2);
   });
 
   it("caps entered basis at the account balance", () => {
@@ -305,7 +305,7 @@ describe("computeRothIraAccess", () => {
 
   it("contribution basis is always penalty-free and tax-free, no clock", () => {
     const slices = computeRothIraAccess({
-      balance: 188268.24,
+      balance: 150000,
       age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 50000,

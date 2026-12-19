@@ -17,10 +17,12 @@ import {
 } from "@/lib/pure/investments/holding-periods";
 import { fetchFundTickers } from "@/lib/sec/client";
 import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
-import { getSecContact } from "@/lib/sec/connection";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
+import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { syncSecurityFacts } from "@/server/services/investments/sec-facts";
 import { inferSecurityKind } from "@/lib/pure/sync/simplefin-holdings";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
+import type { Reads } from "@/server/data/request-scope";
 import { toFactRows } from "@/server/data/fund-facts";
 import { effectiveFacts } from "@/lib/pure/investments/fund-facts";
 import {
@@ -61,12 +63,12 @@ const periodInput = z.object({
 
 /** Who an account's history is kept for (historyHolders), with labels. */
 async function loadHolders(
-  db: Db,
+  { db, scope }: { db: Db; scope: Reads },
   entered: readonly { performanceAccountId: number; subKey: string | null }[],
 ) {
   const [{ splits, parts }, names] = await Promise.all([
     loadHoldingSplits(db, entered),
-    loadTrackedAccountNames(db),
+    loadTrackedAccountNames(scope),
   ]);
   const holders = historyHolders(
     [...names.keys()],
@@ -97,10 +99,10 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
    */
   listHoldingPeriods: portfolioProcedure.query(async ({ ctx }) => {
     const [observed, entered] = await Promise.all([
-      loadObservedPeriods(ctx.db),
+      loadObservedPeriods(ctx.db, ctx.scope),
       loadEnteredPeriods(ctx.db),
     ]);
-    const { splits, names, holders } = await loadHolders(ctx.db, entered);
+    const { splits, names, holders } = await loadHolders(ctx, entered);
     const held = new Set(
       holders.map((h) => holderKey(h.performanceAccountId, h.subKey)),
     );
@@ -170,7 +172,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
     .input(periodInput)
     .mutation(async ({ ctx, input }) => {
       const { splits, holders } = await loadHolders(
-        ctx.db,
+        ctx,
         await loadEnteredPeriods(ctx.db),
       );
       const split = splits.get(input.performanceAccountId);
@@ -299,13 +301,16 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
         .where(and(isNull(s.ticker), sql`upper(${s.sourceSymbol}) = ${T}`));
       if (untickered) return { id: untickered.id };
 
-      const contact = await getSecContact(ctx.db);
-      if (!contact)
+      const saved = await readStoredCredentials(ctx.db, "sec");
+      if (saved.status !== "ok")
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message:
-            "Set up SEC fund facts in Settings → Integrations to add funds by ticker, or add it by name",
+            saved.status === "none"
+              ? "Set up SEC fund facts in Settings → Integrations to add funds by ticker, or add it by name"
+              : unreadableCredentialsNote("sec", ctx.scope.can),
         });
+      const contact = saved.config.contactEmail;
       const tickers = await fetchFundTickers(contact).catch((e: unknown) => {
         throw nothingChanged(e);
       });

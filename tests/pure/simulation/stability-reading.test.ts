@@ -4,9 +4,10 @@
  * 40,000, a 1,000,000 Traditional IRA, as of Mar 7 2026 (10/12 of the year left).
  */
 import { describe, expect, it } from "vitest";
-import { calculateProjection, yearlyRate } from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
+import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import { stabilityReading } from "@/lib/pure/simulation/stability-reading";
-import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
+import { deliveredSpending } from "@/lib/pure/retirement/strategy-spending";
 import { acct, household } from "../fixtures/two-person-household";
 
 const share = 10 / 12;
@@ -23,14 +24,11 @@ describe("stabilityReading", () => {
     const [first] = stabilityReading(run().projectionByYear);
     expect(first!.row.year).toBe(2026);
     expect(first!.spending).toBeCloseTo(
-      strategySpending(first!.row) / share,
+      deliveredSpending(first!.row) / share,
       6,
     );
     expect(first!.budget).toBeCloseTo(first!.row.budgetOnlyExpenses / share, 6);
-    expect(first!.raiseBaseline).toBeCloseTo(
-      first!.row.targetWithdrawal / share,
-      6,
-    );
+    expect(first!.target).toBeCloseTo(first!.row.targetWithdrawal / share, 6);
   });
 
   it("a whole year reads as it is", () => {
@@ -39,7 +37,7 @@ describe("stabilityReading", () => {
     expect(second!.budget).toBe(second!.row.budgetOnlyExpenses);
   });
 
-  it("a raise baseline is the year's need, not the balance left when the money runs out", () => {
+  it("a strategy's target is the year's need, not the balance left when the money runs out", () => {
     const short = calculateProjection(
       household([acct("Traditional IRA", "ira", 100_000, 1)], {
         decumulationAnnualExpenses: 40_000,
@@ -48,14 +46,44 @@ describe("stabilityReading", () => {
     const readings = stabilityReading(short.projectionByYear);
     const runsOut = readings.find((r) => r.row.unmetNeedMaterial === true);
     expect(runsOut).toBeDefined();
-    expect(runsOut!.raiseBaseline).toBeGreaterThan(runsOut!.draw * 1.1);
+    expect(runsOut!.target).toBeGreaterThan(runsOut!.draw * 1.1);
+    // The budget view reads what that year delivered: the need less what went unmet.
+    const row = runsOut!.row;
+    expect(runsOut!.spending).toBeCloseTo(
+      yearlyRate(
+        row.projectedExpenses - row.netUnmetNeed!,
+        row.proRateFraction,
+      ),
+      6,
+    );
+    expect(runsOut!.spending).toBeLessThan(runsOut!.budget);
     // A year whose need is met keeps its target to the cent.
     const met = readings.filter((r) => r.row.unmetNeed === undefined);
     expect(met.length).toBeGreaterThan(0);
     for (const r of met)
-      expect(r.raiseBaseline).toBe(
+      expect(r.target).toBe(
         yearlyRate(r.row.targetWithdrawal, r.row.proRateFraction),
       );
+  });
+
+  it("with gross-up off, a short year's delivered spending leaves out the tax it owes by design", () => {
+    const input = household([acct("Traditional IRA", "ira", 100_000, 1)], {
+      decumulationAnnualExpenses: 40_000,
+    });
+    input.decumulationDefaults.distributionTaxRates.grossUpForTaxes = false;
+    const readings = stabilityReading(
+      calculateProjection(input).projectionByYear,
+    );
+    const short = readings.find((r) => r.row.unmetNeedMaterial === true)!;
+    const { row } = short;
+    expect(row.netUnmetNeed!).toBeLessThan(row.unmetNeed!);
+    expect(short.spending).toBeCloseTo(
+      yearlyRate(
+        row.projectedExpenses - row.netUnmetNeed!,
+        row.proRateFraction,
+      ),
+      6,
+    );
   });
 
   it("a December year 0 has no share and isn't read: the first reading is 2027", () => {

@@ -3,7 +3,7 @@ import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { ColumnChangeInput, TipColor } from "../types";
 import type { ProjectionState } from "../projection-table-types";
 import { partsShown, type ShownPart } from "./parts-shown.model";
-import { partMoneyIn } from "../own-saving";
+import { partMoneyIn } from "@/lib/pure/retirement/own-saving";
 
 /** A balance column's year over the parts the row shows (partsShown): the
  *  money in (partMoneyIn), growth and money out of the parts `keep` holds,

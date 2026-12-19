@@ -18,6 +18,7 @@
  * a bonus check's date is its month and day in the request's year.
  */
 import { describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { cents } from "../../fixtures/answer-key";
 import { readTaxData } from "../../helpers/tax-data";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
@@ -31,6 +32,7 @@ import {
   personPay,
 } from "@/lib/pure/contributions/person-snapshot";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
+import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 
 const limitsOf = (year: number): Record<string, number> =>
@@ -153,6 +155,7 @@ describe("answer key: prior-year amounts", () => {
   function priorYear(amount: number, year: number) {
     const raw = {
       id: 1,
+      personId: 1,
       accountType: "ira",
       hsaCoverageType: null,
       priorYearContribAmount: String(amount),
@@ -165,7 +168,7 @@ describe("answer key: prior-year amounts", () => {
       true,
       2025,
       (type, coverage) => resolvePriorYearLimit(type, 45, coverage, limits2025),
-      new Map(),
+      { rows: [raw], filingStatus: "Single", people: [{ id: 1 }], personId: 1 },
     );
     return perContribData[0]!.priorYear;
   }
@@ -216,6 +219,68 @@ describe("answer key: this year's pay on the contribution summary", () => {
     );
   });
 
+  it("limits/LIM22-HHe [LIM-22] the year's result counts what the bonus check takes", () => {
+    // Salary 100,000, bonus 10,000; a 401(k) at 10% of pay, also taken
+    // from the bonus check. Regular checks 10% × 100,000 = 10,000; the
+    // bonus check 10% × 10,000 = 1,000. The year's deferral 11,000; its
+    // rate 11,000 ÷ 110,000 total compensation = 10.00%.
+    const deferral: ContributionAccountRow = {
+      capPassed: true,
+      id: 1,
+      personId: 1,
+      jobId: 10,
+      accountType: "401k",
+      parentCategory: "Retirement",
+      subType: null,
+      label: null,
+      contributionMethod: "percent_of_salary",
+      contributionValue: "10",
+      taxTreatment: "pre_tax",
+      employerMatchType: "none",
+      employerMatchValue: null,
+      employerMatchRate: null,
+      employerMaxMatchPct: null,
+      employerMatchTaxTreatment: "pre_tax",
+      hsaCoverageType: null,
+      isPayrollDeducted: true,
+      fromBonus: true,
+      ownership: "individual",
+      isActive: true,
+      performanceAccountId: null,
+      targetAnnual: null,
+      allocationPriority: 0,
+      priorYearContribAmount: "0",
+      priorYearContribYear: null,
+    };
+    const { result } = contributionAccountsFor({
+      effectiveContributions: [deferral],
+      activeJob: {
+        id: 10,
+        bonusMonth: 12,
+        bonusDayOfMonth: 15,
+        payPeriod: "biweekly",
+        anchorPayDate: "2026-01-02",
+        startDate: "2020-01-01",
+      },
+      person: { id: 1, dateOfBirth: "1986-05-01" },
+      pay: { salary: 100_000, bonusGross: 10_000 },
+      asOfDate: payCalendarDayOf("2026-06-15"),
+      salary: 100_000,
+      periodsPerYear: 26,
+      limitsRecord: limits2026,
+      totalCompensation: 110_000,
+      age: 40,
+      priorYearLimitsRecord: limits2025,
+    });
+    cents(
+      {
+        employee: result.totalEmployeeOnly,
+        rate: result.groupRatesExMatch["total"]!,
+      },
+      { employee: 11_000, rate: 0.1 },
+    );
+  });
+
   it("limits/LIM22-C6 [LIM-22] the bonus check's date is the first payday on or after its month and day", () => {
     // Biweekly from Friday January 2, 2026: paydays March 13 and March 27. Bonus March 15:
     // the March 27 check; with no day set, March 1: the March 13 check.
@@ -232,7 +297,7 @@ describe("answer key: this year's pay on the contribution summary", () => {
         },
         person: { id: 1, dateOfBirth: "1986-05-01" },
         pay: { salary: 100_000, bonusGross: 10_000 },
-        asOfDate: new Date("2026-06-15T12:00:00Z"),
+        asOfDate: payCalendarDayOf("2026-06-15"),
         salary: 100_000,
         periodsPerYear: 26,
         limitsRecord: limits2026,

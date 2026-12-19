@@ -1,6 +1,6 @@
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
-import { formatPercent } from "@/lib/utils/percent";
+import { roundedPercentPoints } from "@/lib/utils/percent";
 import { formatUsd } from "@/lib/utils/currency";
 import { isPrivacyMode } from "@/lib/utils/privacy-mode";
 import { resolveOwner } from "@/lib/utils/resolve-owner";
@@ -11,6 +11,7 @@ import {
 
 export {
   formatPercent,
+  formatPoints,
   formatSuccessPercent,
   successPercentPoints,
 } from "@/lib/utils/percent";
@@ -43,6 +44,27 @@ export const MONTH_NAMES_SHORT = [
  */
 export function stripInstitutionSuffix(label: string): string {
   return label.replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
+/** Each account name without its institution suffix, except where two names
+ *  would then read the same: those keep the institution, so they stay apart. */
+export function shortAccountLabels<K>(
+  labels: ReadonlyMap<K, string>,
+): Map<K, string> {
+  const named = [...labels].map(([key, full]) => ({
+    key,
+    full,
+    short: stripInstitutionSuffix(full) || full,
+  }));
+  const seen = new Set<string>();
+  const collide = new Set<string>();
+  for (const { short } of named) (seen.has(short) ? collide : seen).add(short);
+  return new Map(
+    named.map(({ key, full, short }) => [
+      key,
+      collide.has(short) ? full : short,
+    ]),
+  );
 }
 
 /**
@@ -141,7 +163,7 @@ export function formatCurrency(value: number, decimals: 0 | 2 = 2): string {
 
 /** A savings rate, at the precision it's judged at (SAVINGS_RATE_DECIMALS). */
 export function formatSavingsRate(value: number): string {
-  return formatPercent(value, SAVINGS_RATE_DECIMALS);
+  return `${roundedPercentPoints(value, SAVINGS_RATE_DECIMALS).toFixed(SAVINGS_RATE_DECIMALS)}%`;
 }
 
 /** formatDate's presets: "Jan 2025", "Jan 5, 2025", "January 5, 2025",
@@ -183,11 +205,14 @@ export function formatDate(
 /**
  * Format a timestamp as a short relative-time label (e.g., "just now",
  * "12m ago", "3h ago"), falling back to `formatDate`'s "medium" preset once
- * it's more than a day old. Accepts an ISO string or Date.
+ * it's more than a day old. Accepts an ISO string or Date; the server passes its request's `now`.
  */
-export function formatRelativeTime(value: string | Date): string {
+export function formatRelativeTime(
+  value: string | Date,
+  now: Date = new Date(),
+): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+  const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
   if (seconds < 60) return "just now";
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;

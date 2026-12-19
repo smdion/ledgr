@@ -32,14 +32,13 @@ export function groupByPerformanceAccount(
       : `unlinked-${a.institution}-${a.accountType}`;
     let group = groups.get(key);
     if (!group) {
-      const perfName = accountDisplayName({
-        displayName: a.perfDisplayName ?? null,
-        // null when there's no linked label, so accountDisplayName builds a
-        // properly cased name instead of returning a raw DB key.
-        accountLabel: a.perfAccountLabel ?? null,
-        accountType: a.accountType,
-        institution: a.institution,
-      });
+      // An unlinked row has no tracked name: built from its type, cased.
+      const perfName =
+        a.trackedAccountName ??
+        accountDisplayName({
+          accountType: a.accountType,
+          institution: a.institution,
+        });
       group = {
         key,
         perfName,

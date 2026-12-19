@@ -4,6 +4,7 @@ import {
   checkHouseholdIrmaa,
   countMedicareWithoutPartD,
 } from "../household-irmaa";
+import { returnPeople } from "../return-people";
 import { irmaaLookbackYear, type IrmaaTaxYear } from "./irmaa-lookback";
 import type {
   DecumulationYear,
@@ -33,7 +34,7 @@ export function settleIrmaaCharge(
     filingStatus: input.filingStatus,
     personsAge65Plus: thisYear.personsAge65Plus,
     personsAge65PlusWithoutPartD: countMedicareWithoutPartD(
-      input.people,
+      returnPeople(input),
       thisYear.year,
     ),
     projectedMagi: taxYear.magi,

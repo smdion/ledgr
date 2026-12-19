@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { MortgageInput } from "@/lib/pure/debts/mortgage.types";
 import { AS_OF_DATE } from "../fixtures";
 
@@ -12,10 +13,7 @@ describe("calculateMortgage", () => {
     interestRate: 0.065,
     termMonths: 360,
     startDate: new Date("2022-09-01"),
-    // G3 pin (v0.11 Household math "Loan math"): the true payment is
-    // 1,769.79 (answer-key household/C6); 1,770.09 clears the loan in
-    // month 360 and hides the stranded balance. Changed with the G3 fix.
-    monthlyPI: 1770.09, // standard 30yr P&I at 6.5%
+    monthlyPI: 1769.79, // standard 30yr P&I at 6.5% (answer-key household/C6)
     isActive: true,
   };
 
@@ -159,13 +157,10 @@ describe("calculateMortgage", () => {
       );
     });
 
-    it("totalMonthsSaved equals monthsSavedByExtras when no refinancing", () => {
-      // Single loan with no refi chain — totalMonthsSaved should equal monthsAheadOfSchedule.
-      expect(result.totalMonthsSaved).toBe(result.monthsSavedByExtras);
-      expect(result.monthsSavedByRefi).toBe(0);
-      expect(result.totalMonthsSaved).toBe(
-        result.loans[0]!.monthsAheadOfSchedule,
-      );
+    it("a loan with no refinance chain has no refinance figures", () => {
+      // Its months saved are its months ahead of schedule alone.
+      expect(result.loans[0]!.refinance).toBeUndefined();
+      expect(result.loans[0]!.monthsAheadOfSchedule).toBeGreaterThan(0);
     });
   });
 
@@ -191,6 +186,65 @@ describe("calculateMortgage", () => {
       for (const entry of schedule) {
         expect(entry.extraPayment).toBeGreaterThanOrEqual(0);
       }
+    });
+  });
+
+  describe("a P&I that never pays off the loan", () => {
+    // 100,000 at 6%: the first month's interest is 500 (household/C15).
+    const warningsAt = (monthlyPI: number) =>
+      calculateMortgage({
+        loans: [
+          {
+            ...baseLoan,
+            originalBalance: 100_000,
+            interestRate: 0.06,
+            monthlyPI,
+          },
+        ],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).warnings;
+
+    it("warns when the P&I is no more than the first month's interest", () => {
+      for (const monthlyPI of [500, 400, 0]) {
+        const warnings = warningsAt(monthlyPI);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain(baseLoan.name);
+        expect(warnings[0]).toContain("never pays off the loan");
+      }
+    });
+
+    it("says nothing once the P&I is above it", () => {
+      expect(warningsAt(500.01)).toEqual([]);
+    });
+
+    it("reads the schedule's own first-month interest, to the cent", () => {
+      // 1,080 at 4.75%: the schedule's row 1 charges 4.28 of interest.
+      const loan = {
+        ...baseLoan,
+        originalBalance: 1_080,
+        interestRate: 0.0475,
+        monthlyPI: 4.28,
+      };
+      const result = calculateMortgage({
+        loans: [loan],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      });
+      expect(result.loans[0]!.amortizationSchedule[0]!.interest).toBe(4.28);
+      expect(result.warnings).toHaveLength(1);
+    });
+
+    it("says nothing for a loan with no balance", () => {
+      const result = calculateMortgage({
+        loans: [{ ...baseLoan, originalBalance: 0, monthlyPI: 0 }],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      });
+      expect(result.warnings).toEqual([]);
     });
   });
 
@@ -406,18 +460,15 @@ describe("calculateMortgage", () => {
     it("totalMonthsSaved is positive when refi shortens the term", () => {
       // Original: 30yr. Refi: 15yr (shorter). Active loan started 2024-01-01 and
       // has fewer remaining months than the original 30yr would have. Savings should be > 0.
-      expect(result.totalMonthsSaved).toBeGreaterThan(0);
+      expect(result.loans[0]!.refinance?.chain).toEqual([1, 2]);
+      expect(result.loans[0]!.refinance!.totalMonthsSaved).toBeGreaterThan(0);
     });
 
-    it("totalMonthsSaved >= monthsSavedByExtras (no extras in this input)", () => {
-      // No extra payments in input, so monthsSavedByExtras = 0.
-      expect(result.monthsSavedByExtras).toBe(0);
-      expect(result.totalMonthsSaved).toBe(result.monthsSavedByRefi);
-    });
-
-    it("totalMonthsSaved equals monthsSavedByRefi + monthsSavedByExtras", () => {
-      expect(result.totalMonthsSaved).toBe(
-        result.monthsSavedByRefi + result.monthsSavedByExtras,
+    it("with no extras, all months saved are the refinance's", () => {
+      const active = result.loans[0]!;
+      expect(active.monthsAheadOfSchedule).toBe(0);
+      expect(active.refinance!.totalMonthsSaved).toBe(
+        active.refinance!.monthsSavedByRefi,
       );
     });
   });
@@ -450,6 +501,32 @@ describe("calculateMortgage", () => {
     });
   });
 
+  describe("original balance with an extra payment in month 1", () => {
+    const paidOff = {
+      ...baseLoan,
+      isActive: false,
+      paidOffDate: new Date("2024-06-01"),
+    };
+    const result = calculateMortgage({
+      loans: [paidOff, { ...baseLoan, id: 2 }],
+      extraPayments: [
+        { loanId: 1, date: paidOff.startDate, amount: 5000 },
+        { loanId: 2, date: baseLoan.startDate, amount: 5000 },
+      ],
+      whatIfScenarios: [],
+      asOfDate: AS_OF_DATE,
+    });
+
+    it("is the loan's amount, not rebuilt from the first row", () => {
+      expect(result.historicalLoans[0]!.originalBalance).toBe(280000);
+      expect(result.loans[0]!.originalBalance).toBe(280000);
+      expect(result.loans[0]!.monthlyPI).toBe(1769.79);
+      expect(result.historicalLoans[0]!.amortizationSchedule[0]!).toMatchObject(
+        { extraPayment: 5000 },
+      );
+    });
+  });
+
   describe("an active loan's Paid Off Date", () => {
     const withPayoff = (paidOffDate: string) =>
       calculateMortgage({
@@ -478,13 +555,20 @@ describe("calculateMortgage", () => {
       expect(loan.endedBalance).toBeGreaterThan(unpaid.currentBalance);
     });
 
-    it("leaves the schedule and the figures read from it as they are", () => {
+    it("ends the schedule at the payoff, which counts as months ahead and interest saved", () => {
       const loan = withPayoff("2024-06-15");
-      expect(loan.amortizationSchedule).toEqual(unpaid.amortizationSchedule);
-      expect(loan.remainingMonths).toBe(unpaid.remainingMonths);
-      expect(loan.monthsAheadOfSchedule).toBe(unpaid.monthsAheadOfSchedule);
-      expect(loan.totalInterestSaved).toBe(unpaid.totalInterestSaved);
-      expect(loan.payoffDate).toEqual(unpaid.payoffDate);
+      const paid = unpaid.amortizationSchedule.filter(
+        (e) => e.date < new Date("2024-06-15"),
+      );
+      expect(loan.amortizationSchedule).toEqual(paid);
+      expect(loan.remainingMonths).toBe(0);
+      expect(loan.monthsAheadOfSchedule).toBe(
+        unpaid.amortizationSchedule.length - paid.length,
+      );
+      expect(loan.totalInterestSaved).toBeGreaterThan(
+        unpaid.totalInterestSaved,
+      );
+      expect(loan.payoffDate).toEqual(paid.at(-1)!.date);
     });
 
     it("drops a live balance once paid off", () => {
@@ -508,6 +592,24 @@ describe("calculateMortgage", () => {
 
     it("changes nothing before the date", () => {
       expect(withPayoff("2030-01-01")).toEqual(unpaid);
+    });
+
+    it("is owed until its Paid Off Date is reached, then ended in the loan history", () => {
+      expect(isLoanOwed(unpaid)).toBe(true);
+      expect(isLoanOwed(withPayoff("2030-01-01"))).toBe(true);
+      expect(isLoanOwed(withPayoff("2024-06-15"))).toBe(false);
+      const history = (paidOffDate: string) =>
+        calculateMortgage({
+          loans: [{ ...baseLoan, paidOffDate: new Date(paidOffDate) }],
+          extraPayments: [],
+          whatIfScenarios: [],
+          asOfDate: AS_OF_DATE,
+        }).loanHistory[0]!;
+      const ended = history("2024-06-15");
+      expect(ended.paidOffDate).toEqual(new Date("2024-06-15"));
+      expect(ended.endedBalance).toBe(withPayoff("2024-06-15").endedBalance);
+      expect(history("2030-01-01").paidOffDate).toBeUndefined();
+      expect(history("2030-01-01").endedBalance).toBeUndefined();
     });
   });
 
@@ -692,7 +794,7 @@ describe("a live balance and the date asked about", () => {
     interestRate: 0.065,
     termMonths: 360,
     startDate: new Date("2022-09-01"),
-    monthlyPI: 1770.09,
+    monthlyPI: 1769.79,
     isActive: true,
     apiBalance: 123456,
     apiBalanceDate: new Date("2026-06-15"),

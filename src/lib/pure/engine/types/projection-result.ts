@@ -14,10 +14,12 @@ import type {
 import type {
   BrokerageGoalDraw,
   BudgetYearOverride,
+  OneTimeExpense,
   PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
   LumpSum,
+  UnchargedOneTimeExpense,
 } from "./year-overrides";
 import type {
   AccumulationDefaults,
@@ -26,13 +28,17 @@ import type {
 } from "./accumulation";
 import type { AccumulationSlot, DecumulationSlot } from "./routing";
 import type { BracketRoom } from "../withdrawal-routing/bracket-room";
+import type { RouteResult } from "../withdrawal-routing/types";
 import type { ContributionSpec, ProfileSwitch } from "./contribution-spec";
 import type {
   DecumulationDefaults,
   DecumulationOverride,
   ResolvedDecumulationConfig,
 } from "./decumulation";
-import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type {
+  ReturnFilingStatus,
+  SpouseLink,
+} from "@/lib/config/filing-status";
 import type { RunAccountFacts, YearRowBase } from "./year-account-view";
 
 // --- Engine Input ---
@@ -49,7 +55,6 @@ export type ProjectionInput = {
   // --- Defaults (from Projection Assumptions) ---
   accumulationDefaults: AccumulationDefaults;
   decumulationDefaults: DecumulationDefaults;
-
   /** Spending that ends: a loan paid off (expense-endings.ts). */
   expenseEndings?: ExpenseEnding[];
   // --- Per-year overrides ---
@@ -59,7 +64,6 @@ export type ProjectionInput = {
    * Used during years where age < retirementAge.
    */
   accumulationOverrides: AccumulationOverride[];
-
   /**
    * Decumulation overrides, sorted by year. Same sticky-forward semantics.
    * Used from `retirementYear` on.
@@ -123,17 +127,13 @@ export type ProjectionInput = {
   >;
 
   // --- IRS limits ---
-  /**
-   * Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limit record (a year
-   * reads its own, grown at limitGrowthRate), people whose Dec 31 ages set catch-ups, and the
-   * household's limited accounts.
-   */
+  /** Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limits (grown at
+   *  limitGrowthRate), the people (Dec 31 ages, spouses) and the household's limited accounts. */
   irsLimitCaps: IrsLimitYears & {
-    /** The household's filing status — married filers share a family HSA
-     *  limit and can fund a spousal IRA. Required here even where the
-     *  engine's own `filingStatus` is left out. */
+    /** The household's filing status: married filers share a family HSA limit and can fund a
+     *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
-    people: { id: number; birthYear: number | null }[];
+    people: (SpouseLink & { birthYear: number | null })[];
     accounts: {
       personId: number | null;
       accountType: string;
@@ -186,6 +186,7 @@ export type ProjectionInput = {
   }[];
   /** Planned withdrawals from the Portfolio brokerages, by year. */
   brokerageWithdrawals?: PlannedBrokerageWithdrawal[];
+  oneTimeExpenses?: OneTimeExpense[];
 
   // --- Starting money ---
   /** The ledger's opening state, the one starting input: every account part
@@ -196,12 +197,11 @@ export type ProjectionInput = {
   annualExpenses: number;
   /** Expense growth rate during accumulation (pre-retirement). */
   inflationRate: number;
-  /** Expense growth rate during decumulation (post-retirement).
-   *  Typically higher than pre-retirement due to healthcare costs.
-   *  Falls back to inflationRate if not provided. */
-  postRetirementInflationRate?: number;
-  /** A Simulation trial's yearly inflation shocks, added to both rates
-   *  (engine/inflation-path.ts). Absent = the plan's rates every year. */
+  /** The Spending raise, read by the inflation path's `postRate` for
+   *  a raise strategy's retirement spending. Absent: inflation alone. */
+  postRetirementRaise?: number;
+  /** A Simulation trial's yearly inflation shocks (engine/inflation-path.ts).
+   *  Absent = the plan's rates every year. */
   inflationShocks?: readonly number[];
   /** Age-indexed return rates (from return_rate_table). */
   returnRates: { label: string; rate: number }[];
@@ -229,14 +229,12 @@ export type ProjectionInput = {
    *  path (lib/pure/simulation/stock-share.ts) — what VPW sizes its percentage by.
    *  Absent: no allocation, the strategy's own stock share applies. */
   stockShareByAge?: Record<number, number>;
-  /** Filing status — used for accurate SS taxation and LTCG brackets.
-   *  When omitted, falls back to flat 85% SS taxation and flat LTCG rate. */
+  /** Filing status, for SS taxation and LTCG brackets; omitted: flat 85% SS taxation and a flat LTCG rate. */
   filingStatus?: ReturnFilingStatus;
   /** IRMAA awareness: conversions stop at the next cliff (the surcharge is always computed). */
   enableIrmaaAwareness?: boolean;
-  /** IRMAA surcharges are paid on top of the retirement budget (a year's
-   *  need rises by the surcharge) rather than sitting inside it. Only the
-   *  income-based surcharge: base Part B and D premiums aren't modeled. */
+  /** IRMAA surcharges are paid on top of the retirement budget (a year's need rises by the surcharge),
+   *  not inside it. Only the income-based surcharge: base Part B and D premiums aren't modeled. */
   irmaaOnTopOfBudget?: boolean;
   /** In a gap year (gap-year-draw.ts) nobody saves. */
   gapYearStopSaving?: boolean;
@@ -244,6 +242,8 @@ export type ProjectionInput = {
   gapYearDraws?: boolean;
   /** The primary person: an account with no owner counts toward their RMD. */
   primaryPersonId?: number;
+  /** Who files a one-person return (Single, HOH, QSS); absent or not in `people`: the primary person. */
+  returnFilerPersonId?: number;
   /** When true, cap Roth conversions to stay below the next IRMAA cliff (default: true when IRMAA awareness is on). */
   irmaaAwareRothConversions?: boolean;
   /** Enable ACA subsidy awareness (pre-65): report MAGI headroom below the subsidy cliff and warn when a year crosses it; never caps MAGI. */
@@ -257,9 +257,6 @@ export type ProjectionInput = {
   perPersonBirthYears?: number[];
   /** The Retirement budget (today's $): spending resets to it, inflated, at retirement. */
   decumulationAnnualExpenses: number;
-  /** Rate-Seeded: seed the first decumulation year's spending from `withdrawalRate × balance`
-   *  instead of the budget or a year-1 override; later years run the strategy as usual. */
-  rateSeededDecumulationYear1?: boolean;
   asOfDate: Date;
 };
 
@@ -273,9 +270,7 @@ export type ExpenseEnding = {
   decumulation: number;
 };
 
-/**
- * Year projection for the accumulation phase (pre-retirement).
- */
+/** Year projection for the accumulation phase (pre-retirement). */
 export type EngineAccumulationYear = YearRowBase & {
   year: number;
   age: number;
@@ -348,17 +343,17 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The share of its year a retirement year spends (`yearSpendingShare`: UD-01 for year 0, 0 past
    *  mid-December; UD-02 after its work months). null for a whole year. */
   proRateFraction: number | null;
-  /** Projected annual expenses. Reactive strategies overwrite it with their target (use
-   *  `budgetOnlyExpenses` for the budget); with `withdrawalSized` it is the gross withdrawal
-   *  (use `spending`). */
+  /** Projected annual expenses. Reactive strategies overwrite it with their target (the budget:
+   *  `budgetOnlyExpenses`); with `withdrawalSized`, the gross withdrawal (spent: `spending`). */
   projectedExpenses: number;
   /** What the household spends this year: what the withdrawal delivered
    *  after tax and penalty, less what it reinvested (`reinvested`),
    *  plus Social Security. Every "spending" / "expenses" reader reads this. */
   spending: number;
-  /** The strategy sized the gross portfolio withdrawal and Social Security
-   *  comes on top (the household's switch off). */
+  /** The strategy sized the gross portfolio withdrawal, Social Security on top (switch off). */
   withdrawalSized: boolean;
+  /** The strategy sized the year's amount from the balance, Social Security on top or not. */
+  amountFromBalance: boolean;
   /** The budget trajectory (growth + per-year overrides, never a strategy's adjustment); "vs
    *  Budget" comparisons read this. Equals `projectedExpenses` for Fixed. */
   budgetOnlyExpenses: number;
@@ -366,7 +361,7 @@ export type EngineDecumulationYear = YearRowBase & {
   brokerageContribution: number;
   /** Brokerage ramp amount continuing post-retirement. */
   brokerageRampContribution: number;
-  /** Target annual withdrawal (portfolio × withdrawal rate). */
+  /** The year's portfolio withdrawal before tax: its need grossed up for tax, or as sized. */
   targetWithdrawal: number;
   /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
   grossedUpNeed: number;
@@ -413,25 +408,19 @@ export type EngineDecumulationYear = YearRowBase & {
   standardDeduction?: number;
   /** How the need beyond Traditional's bracket-fill target was sourced, in draw order, at each
    *  tier's cost (`RouteResult.tierBreakdown`). bracket_filling only; else undefined/empty. */
-  discretionaryTierBreakdown?: {
-    source: "roth" | "brokerage" | "hsa";
-    costRate: number;
-    amount: number;
-    /** Brokerage: `costRate` includes the 3.8% Medicare surtax. */
-    includesNiit?: true;
-  }[];
+  discretionaryTierBreakdown?: RouteResult["tierBreakdown"];
   /** The two zero-cost tiers' capacity this year before ordering or drawing, visible even when
    *  untouched (`freeDrawCapacities`). bracket_filling only; undefined otherwise. */
   rothBasisCapacity?: number;
   brokerageZeroLtcgCapacity?: number;
-  /** The need (a `withdrawalSized` year's: gross) less what was delivered, plus IRMAA on top
-   *  left unpaid; never the router's gross shortfall. Includes need left to avoid penalized money. */
+  /** The need (`withdrawalSized`: gross; money gone, nothing drawn: the due, `withYearFunding`)
+   *  less delivered, plus unpaid IRMAA; never routing's gross shortfall. Counts penalty-avoided need. */
   unmetNeed?: number;
-  /** The one verdict on whether `unmetNeed` is a material shortfall (`unmetNeed` can carry
-   *  rounding residue); UI alerting keys off this (`SHORTFALL_MATERIALITY`). */
+  /** The one material-shortfall verdict (`unmetNeed` can hold rounding residue); UI alerts on it. */
   unmetNeedMaterial?: boolean;
-  /** The bar `unmetNeedMaterial` uses: $50 or 1% of the year's need, whichever is greater. Also
-   *  what counts as "no money left" for the plan judge (plan-outcome.ts): one threshold, set here. */
+  /** `unmetNeed` less a gross-up-off year's by-design tax and penalty; unset in a `withYearFunding` year. */
+  netUnmetNeed?: number;
+  /** The bar `unmetNeedMaterial` uses ($50 or 1% of the need, the larger), and `moneyGone`'s. */
   shortfallMaterialityFloor?: number;
   /** Part of `unmetNeed` due to excluding penalty-exposed money: routing's share, in the unmet
    *  need's dollars. Overlaps `nonRetirementShortfall`: each is ≤ `unmetNeed`, never summed. */
@@ -536,9 +525,7 @@ export type EngineDecumulationYear = YearRowBase & {
 export type EngineYearProjection =
   EngineAccumulationYear | EngineDecumulationYear;
 
-/**
- * Full result from the contribution/distribution engine.
- */
+/** Full result from the contribution/distribution engine. */
 export type ProjectionResult = RunAccountFacts & {
   /** Year-by-year projection covering accumulation + decumulation. */
   projectionByYear: EngineYearProjection[];
@@ -551,13 +538,15 @@ export type ProjectionResult = RunAccountFacts & {
    *  remains is a shortfall, not depletion. */
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
-  /** Sustainable annual withdrawal at retirement (portfolio × withdrawal rate).
-   *  Not what any strategy actually spends — a reference "4%-rule-style" figure. */
+  /** The first spending year's withdrawal before tax, as a yearly rate, in that year's
+   *  dollars. With no spending year, the balance × withdrawal rate reference. */
   sustainableWithdrawal: number;
   /** Stated retirement need (decumulationAnnualExpenses) inflated to the first decumulation year,
    *  before any strategy adjusts it; null when the plan never retires. Checks spending against real need. */
   firstDecumulationYearStatedNeed: number | null;
-  /** Per-account depletion tracking: first year each account category hits zero. */
+  /** Guardrails' anchor as first captured, never rescaled; null when none was or under another strategy. */
+  strategyAnchorRate: number | null;
+  /** The first year each account part that has held money is at or below $0. */
   accountDepletions: {
     category: AccountCategory;
     subType?: "traditional" | "roth";
@@ -565,5 +554,6 @@ export type ProjectionResult = RunAccountFacts & {
     depletionAge: number;
   }[];
   undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
+  unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: string[];
 };

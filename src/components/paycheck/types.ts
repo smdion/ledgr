@@ -1,4 +1,5 @@
 import type {
+  AccountOwnership,
   ContributionMethod,
   RothIraRoute,
 } from "@/lib/config/enum-values";
@@ -43,7 +44,7 @@ export type RawContrib = {
   employerMaxMatchPct: string | null;
   employerMatchTaxTreatment: string;
   hsaCoverageType: string | null;
-  ownership: string;
+  ownership: AccountOwnership;
   autoMaximize: boolean;
   isActive: boolean;
   targetAnnual: string | null;
@@ -95,7 +96,7 @@ export type ContributionCardProps = {
   salary?: number;
   periodsPerYear?: number;
   annualLimit?: number;
-  siblingAnnualContributions?: number; // other accounts sharing same IRS limit (e.g., trad 401k + roth 401k)
+  siblingAnnualContributions?: number; // other money on the same IRS limit: own rows (trad + Roth 401k), a spouse's on a family HSA
   employerMatchAnnual?: number; // this account's employer match annual amount
   /** Sandbox/preview mode — in-place editing is disabled and the delete
    *  action is omitted entirely rather than rendered inert. */

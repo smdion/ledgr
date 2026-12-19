@@ -83,6 +83,8 @@ When engine output changes on purpose:
 pnpm vitest run tests/pure/engine/engine-snapshot.test.ts -u
 ```
 
+Name each test file to re-record. A bare `-u` re-records every snapshot in the suite. Put `-u` after the files. It takes an optional value, so a file after it runs the whole suite. `-u` writes each named file's `__snapshots__/<file>.snap` and rewrites its inline snapshots (`toMatchInlineSnapshot`) in the test file itself. Never write a `.snap` file by hand. When tests run on another machine, run the command there and copy back only those files.
+
 The pinned `toBe` figures don't update with `-u` — change them from the failure messages. Review the snapshot diff and explain the change in the commit. A golden fixture (`engine-golden.test.ts`) never updates this way: its figures change only when re-derived by hand.
 
 When the behavior baseline is rewritten on purpose (`LEDGR_BASELINE_WRITE=1`, v0.11's figure fixes), `pnpm tsx scripts/baseline-diff.ts [<rev>]` prints what moved, one line per figure: `household H, procedure P, field F: $A → $B` (`--limit N`, default 200). Put its last line and the figures that matter in the commit body: check-commit requires it on a figure commit (CONTRIBUTING § Commit rules, Figure commits).
@@ -93,6 +95,7 @@ When the behavior baseline is rewritten on purpose (`LEDGR_BASELINE_WRITE=1`, v0
 - The clock is fixed too: every test file starts at one instant (`tests/setup-clock.ts`, `TEST_NOW`, 2026-11-10 17:00 UTC) and runs on from there at real speed, so a commit gives the same results on any day. Only `Date` is shifted; a test's own `vi.useFakeTimers()` still wins. `LEDGR_TEST_NOW` moves the start; `pnpm test:year-end` runs `test:tz` at 23:30 on Dec 31 and 00:30 on Jan 1 in Chicago, nightly in `.github/workflows/year-end-clock.yml`. `pnpm check:tax-params` blocks only a change to the tax data (CI passes `--base`); on any other change a missing year is a warning, and the weekly `tax-data-freshness.yml` run fails while it lasts.
 - The two migrator replay suites (`db/v090-squash-upgrade`, `db/sqlite-replay-recreate`) take the first and last journal points and four seeded others per run (`tests/helpers/journal-sample.ts`) and print the seed; `LEDGR_SWEEP_SEED=<seed>` reruns a failure, `LEDGR_FULL_MIGRATOR_SWEEP=1` runs every point, as the weekly `migrator-sweep` workflow does.
 - The load-sensitive benchmarks (`cfiresim-comparison`, `trinity-study`, `monte-carlo-properties`) carry their own timeouts. A timeout is "unknown", never a pass: CI's benchmark job lists timeouts apart from assertion failures in the job summary (`scripts/vitest-failures.ts`).
+- CI's `perf` job runs two work gates. `pnpm check:page-work` counts each page's SQL statements and engine runs exactly, with the clock stopped (`--now`). `pnpm check:engine-cpu` times `tests/benchmarks/engine-cpu.test.ts` against the merge base, both side by side in alternating rounds. `check:batch` runs both. `check:release` runs `check:engine-cpu --release` on the host `scripts/ratchets/engine-cpu.json` names. On any other host it reports "not run".
 
 ## Violations to Watch For
 
@@ -107,7 +110,10 @@ When the behavior baseline is rewritten on purpose (`LEDGR_BASELINE_WRITE=1`, v0
   active-field bucket — the `jobs` bucket there is deleted, only
   `contributionAccounts`/`deductions` remain; any per-job bucket; any second
   bonus-contribution gate besides `takesFromBonusCheck`; an inline
-  `isPayrollDeducted ?? jobId !== null` instead of `isPaidThroughPayroll()`
+  `isPayrollDeducted ?? jobId !== null` outside `payrollElection()`
+  (`row-pay.ts`, the saved election the account editors show), or money
+  reading that election instead of `isPaidThroughPayroll()` (`bonus.ts`,
+  which also reads a joint account with no job as outside payroll)
 - A salary figure displayed as a Contribution Profile statistic
 - A job's `payPeriod`/`w4FilingStatus`/etc. treated as `undefined` meaning
   the same thing as `0`/`false`/a guessed default, instead of "incomplete —

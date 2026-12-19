@@ -18,6 +18,7 @@ import {
   loadLatestHoldings,
 } from "@/server/data/investments";
 import { investmentsRouter } from "@/server/routers/investments";
+import { readsOf } from "@/server/data/request-scope";
 
 const createTestCaller = createTestCallerFor({
   investments: investmentsRouter,
@@ -138,8 +139,8 @@ describe("investments router", () => {
   type AppDb = Parameters<typeof loadLatestHoldings>[0];
   const db = (): AppDb => ctx.rawDb;
   const listTransactions = (
-    filter: Parameters<typeof loadClassifiedTransactions>[1] = {},
-  ) => loadClassifiedTransactions(db(), filter);
+    filter: Parameters<typeof loadClassifiedTransactions>[2] = {},
+  ) => loadClassifiedTransactions(db(), readsOf(db()), filter);
 
   it("lists the latest holdings per account, leaving out sold and no-longer-listed funds", async () => {
     const holdings = await loadLatestHoldings(db());

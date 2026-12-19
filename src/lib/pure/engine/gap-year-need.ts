@@ -5,6 +5,7 @@ import { socialSecurityForYear } from "./social-security-income";
 import { yearTaxRates } from "./bracket-growth";
 import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
+import { oneTimeExpenseOf } from "./one-time-expenses";
 import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 import type {
   PreYearSetup,
@@ -28,7 +29,7 @@ export function gapYearNeed(
     /** The year's budget, scaled to `fraction`. */
     budget: number;
     /** Where the year's spending comes from (`spendingSourceOf`). */
-    spendingSource: PreYearSetup["spendingSource"];
+    spendingSource: PreYearSetup["source"]["spendingSource"];
     /** The employee's contributions. */
     employeeContributions: number;
     /** The year's W-2 wages as its whole tax year, as its record reads them (`workingYearWages`). */
@@ -101,6 +102,9 @@ export function gapYearNeed(
     year,
     age,
     need,
+    /** The year's one-time expenses: drawn beside `need`, never part of it, so the gap year's
+     *  Portfolio saving (sized on `need`) never gives way to them. */
+    expense: oneTimeExpenseOf(input, year),
     figures,
     warnings,
     wages,

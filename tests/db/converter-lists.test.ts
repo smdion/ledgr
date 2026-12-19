@@ -22,6 +22,7 @@ import {
   expectSqliteReplaySafe,
 } from "./converter-replay";
 import { appends, counts, over, purges, renames } from "./converter-list-cases";
+import { linkMigratorData } from "./migrator-data";
 
 const hook = vi.hoisted(() => ({
   converters: {} as Record<string, DataConverter | DataConverter[]>,
@@ -356,8 +357,7 @@ describe("a converter list in the real SQLite migrator", () => {
       path.join(dir, "drizzle-sqlite"),
       { recursive: true },
     );
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

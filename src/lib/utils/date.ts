@@ -62,25 +62,38 @@ export function localMidnight(date: Date): Date {
 }
 
 /**
- * UTC calendar day (YYYY-MM-DD) of a timestamp: institutions post in UTC, so this
- * is an internal key, never compared to a local "today" (use calendarDateOf).
+ * UTC calendar day (YYYY-MM-DD) of a timestamp: the pay calendar's day and day arithmetic.
+ * The household's day of an instant is calendarDateOf.
  */
 export function utcDayOf(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+declare const payCalendarBrand: unique symbol;
+/** A day on the pay calendar: only payCalendarDay, payCalendarDayOf and utcPayCalendarDay make
+ *  one, so a pay-period function never reads a raw instant's UTC day. */
+export type PayCalendarDay = Date & { readonly [payCalendarBrand]: true };
+
 /** `date`'s local calendar day on the pay calendar (UTC days): the later of its local midnight
  *  and its UTC midnight, so local and UTC getters both read that day from UTC−12 to UTC+14,
- *  and a payday at 00:00 UTC that day is on or before it. */
-export function payCalendarDay(date: Date): Date {
+ *  and a payday at 00:00 UTC that day is on or before it. A day it made passes unchanged. */
+export function payCalendarDay(date: Date): PayCalendarDay {
   const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()];
-  return new Date(Math.max(new Date(y, m, d).getTime(), Date.UTC(y, m, d)));
+  const ms = Math.max(new Date(y, m, d).getTime(), Date.UTC(y, m, d));
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the brand's one maker
+  return new Date(ms) as PayCalendarDay;
 }
 
 /** A YYYY-MM-DD day (or the date part of a longer text) on the pay calendar: local and UTC
  *  getters both read the day the text names, from UTC−12 to UTC+14. */
-export function payCalendarDayOf(day: string): Date {
+export function payCalendarDayOf(day: string): PayCalendarDay {
   return payCalendarDay(parseLocalDateOnly(day.slice(0, 10)));
+}
+
+/** A UTC day (a payday, a stored date read as UTC midnight) on the pay calendar: its UTC day,
+ *  never its local one, which is the day before west of UTC. */
+export function utcPayCalendarDay(date: Date): PayCalendarDay {
+  return payCalendarDayOf(utcDayOf(date));
 }
 
 /** A YYYY-MM-DD day `n` days later (or earlier, for negative `n`), in UTC. */

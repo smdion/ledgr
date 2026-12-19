@@ -7,7 +7,15 @@ import {
   entryWithMatchRate,
   matchRefused,
 } from "@/lib/pure/contributions/match-writes";
-import { percentFromRate } from "@/lib/utils/match-rate";
+import {
+  RATE_8_6,
+  capForForm,
+  capToStore,
+  percentForForm,
+  percentFromRate,
+  rateNumberToStore,
+  rateToStore,
+} from "@/lib/utils/match-rate";
 
 const PERCENT = "percent_of_contribution";
 
@@ -348,4 +356,69 @@ describe("percentFromRate", () => {
   ])("%s → %s", (rate, percent) => expect(percentFromRate(rate)).toBe(percent));
   it("is null where no number is read", () =>
     expect(percentFromRate("abc")).toBeNull());
+  it("is null where decimal(14,2) would round all nines up to a 13th digit", () => {
+    // 999999999999.995 rounds to 1000000000000.00; .994 keeps twelve digits.
+    expect(percentFromRate("9999999999.99995")).toBeNull();
+    expect(percentFromRate("9999999999.99994")).toBe("999999999999.994");
+  });
+});
+
+describe("capForForm", () => {
+  it.each([
+    ["0.07", "7"],
+    ["0.011", "1.1"],
+    [null, ""],
+    ["abc", ""],
+  ])("%s → %s", (rate, percent) => expect(capForForm(rate)).toBe(percent));
+});
+
+describe("percentForForm", () => {
+  it.each([
+    [0.069, "6.9"],
+    [0.011000000000000001, "1.1"],
+    [0.0123456, "1.2346"],
+    [NaN, ""],
+  ])("%s → %s", (rate, percent) =>
+    expect(percentForForm(rate, RATE_8_6)).toBe(percent),
+  );
+});
+
+describe("rateToStore", () => {
+  it("defaults to employer_match_rate's width", () => {
+    expect(rateToStore("1.1")).toBe("0.011");
+    expect(rateToStore("100000000")).toBe("100000000");
+  });
+});
+
+describe("rateNumberToStore", () => {
+  it.each([
+    [1.1, 0.011],
+    ["39.3", 0.393],
+    [0.07, 0.0007],
+    [-40, -0.4],
+  ])("%s → %s", (typed, rate) => expect(rateNumberToStore(typed)).toBe(rate));
+  it("sends what it can't read or hold as typed, as rateToStore does", () => {
+    expect(rateNumberToStore(NaN)).toBeNaN();
+    expect(rateNumberToStore(10000, RATE_8_6)).toBe(10000);
+  });
+});
+
+describe("percentForForm's default width", () => {
+  it("reads six places", () =>
+    expect(percentForForm(0.033000000000000002)).toBe("3.3"));
+});
+
+describe("capToStore", () => {
+  // 1.1 / 100 is 0.011000000000000001 in floating point.
+  it.each([
+    ["1.1", "0.011"],
+    [1.1, "0.011"],
+    ["7", "0.07"],
+    ["100", "1"],
+  ])("%s → %s", (typed, rate) => expect(capToStore(typed)).toBe(rate));
+  it("sends a cap its column can't hold as typed, to be refused", () => {
+    expect(capToStore("10000")).toBe("10000");
+    expect(capToStore("abc")).toBe("abc");
+    expect(capToStore(Infinity)).toBe("Infinity");
+  });
 });

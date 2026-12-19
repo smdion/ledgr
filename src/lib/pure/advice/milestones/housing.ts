@@ -1,24 +1,22 @@
-/** Housing and protection: the mortgage still owed, the wills/term-life/
- *  directive checklist, housing cost and the paid-off home. */
+/** Housing and protection: the mortgage owed, the protection checklist, housing cost, paid-off home. */
+import { HOUSING_COST_SHARE } from "@/lib/config/milestones";
 import {
-  HOUSING_COST_SHARE,
   MILESTONE_CHECKLIST_TODOS,
-  PAID_OFF_HOME_BY_AGE,
   PROTECTION_CHECKLIST_AGE,
-  type MilestoneChecklistItem,
-} from "@/lib/config/milestones";
+} from "@/lib/config/milestone-checklist";
+import { NO_MORTGAGE_OWED_HEADLINE } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
-import { calculateLoanMonthlyPayment } from "@/lib/utils/math";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
+import { owedHomeResult } from "@/lib/pure/advice/milestones/paid-off-home";
+import { termLifeNotNeeded } from "@/lib/pure/advice/milestones/term-life";
 import type {
   MilestoneInput,
   MilestoneResult,
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-/** A mortgage is still owed: the active loan, or a balance in this year's
- *  figures when the loan details aren't available. */
+/** A mortgage is owed: the active loan, or a balance in this year's figures without loan details. */
 export function owesMortgage(
   input: MilestoneInput,
   now: MilestoneYear,
@@ -30,11 +28,10 @@ export function protection(
   input: MilestoneInput,
   now: MilestoneYear,
 ): MilestoneResult {
-  const items: MilestoneChecklistItem[] = [
-    "will",
-    "termLife",
-    "healthDirective",
-  ];
+  const noTermLife = termLifeNotNeeded(input, now);
+  const items = noTermLife
+    ? (["will", "healthDirective"] as const)
+    : (["will", "termLife", "healthDirective"] as const);
   const done = items.filter((k) => input.checklist[k] === true).length;
   return result("protection", {
     status:
@@ -46,7 +43,8 @@ export function protection(
     value: { kind: "count", amount: done },
     target: { kind: "count", amount: items.length },
     progress: done / items.length,
-    headline: `${done} of ${items.length} done: wills, term life insurance, health-care directives`,
+    headline: `${done} of ${items.length} done: wills, ${noTermLife ? "" : "term life insurance, "}health-care directives`,
+    note: noTermLife && `Term life insurance isn't needed: ${noTermLife}`,
     nextStep:
       done < items.length
         ? `Still to do: ${formatList(
@@ -58,24 +56,26 @@ export function protection(
   });
 }
 
+/** `fooStep`: the FOO step the household is on (currentFooStep). */
 export function housing(
   input: MilestoneInput,
   now: MilestoneYear,
+  fooStep: number | null,
 ): MilestoneResult[] {
   const mortgage = input.mortgage;
   const out: MilestoneResult[] = [];
   const monthlyPay = now.grossIncome / 12;
+  const hadMortgage =
+    Boolean(mortgage) || input.years.some((y) => y.mortgageBalance > 0);
   if (!mortgage?.active || monthlyPay <= 0) {
     out.push(
       result("housing", {
         status: "unknown",
-        // Same "owes a mortgage" test as the paid-off-home row below, so the
-        // two never disagree (a balance with no active loan on file).
         headline: mortgage?.active
           ? "Needs income"
           : owesMortgage(input, now)
             ? "Set up the mortgage to judge this"
-            : "No mortgage on file",
+            : NO_MORTGAGE_OWED_HEADLINE[hadMortgage ? "paidOff" : "none"],
       }),
     );
   } else {
@@ -104,7 +104,6 @@ export function housing(
   }
 
   if (!owesMortgage(input, now)) {
-    const hadMortgage = input.years.some((y) => y.mortgageBalance > 0);
     let paidYear: number | null = null;
     for (let i = 1; i < input.years.length; i++) {
       if (
@@ -114,7 +113,7 @@ export function housing(
         paidYear = input.years[i]!.year;
     }
     out.push(
-      hadMortgage || mortgage
+      hadMortgage
         ? result("paidOffHome", {
             status: "reached",
             headline: "Paid off",
@@ -126,58 +125,11 @@ export function housing(
           })
         : result("paidOffHome", {
             status: "unknown",
-            headline: "No mortgage on file",
+            headline: NO_MORTGAGE_OWED_HEADLINE.none,
           }),
     );
   } else {
-    const payoffYear = mortgage?.payoffYear ?? null;
-    const payoffAge =
-      payoffYear !== null ? now.age + (payoffYear - input.asOfYear) : null;
-    out.push(
-      result("paidOffHome", {
-        status:
-          payoffAge === null
-            ? "unknown"
-            : payoffAge <= PAID_OFF_HOME_BY_AGE
-              ? "onTrack"
-              : "behind",
-        headline: payoffYear
-          ? `Mortgage paid off ${payoffYear}`
-          : "Mortgage payoff date unknown",
-        expectedYear: payoffYear,
-        expectedAge: payoffAge,
-        nextStep:
-          payoffAge !== null && payoffAge > PAID_OFF_HOME_BY_AGE
-            ? (() => {
-                const late = `on schedule ${Math.ceil(payoffAge - PAID_OFF_HOME_BY_AGE)} years after age ${PAID_OFF_HOME_BY_AGE}`;
-                const extra = extraPrincipalToPayOffBy(
-                  mortgage,
-                  (PAID_OFF_HOME_BY_AGE - now.age) * 12,
-                );
-                return extra !== null
-                  ? `Pay about ${formatCurrency(extra)} more principal a month to own the home by ${PAID_OFF_HOME_BY_AGE} — it's ${late}`
-                  : `Make extra principal payments to own the home by ${PAID_OFF_HOME_BY_AGE} — it's ${late}`;
-              })()
-            : null,
-      }),
-    );
+    out.push(owedHomeResult(input, now, fooStep));
   }
   return out;
-}
-
-/** The extra principal a month that pays the balance off in `months`, on
- *  top of today's principal + interest; null when it can't be sized (no
- *  balance or rate, or no months left). */
-export function extraPrincipalToPayOffBy(
-  mortgage: MilestoneInput["mortgage"],
-  months: number,
-): number | null {
-  const balance = mortgage?.balance;
-  const rate = mortgage?.annualRate;
-  const pi = mortgage?.principalAndInterest;
-  if (balance == null || rate == null || pi == null || balance <= 0)
-    return null;
-  if (months < 1) return null;
-  const needed = calculateLoanMonthlyPayment(balance, rate, months / 12);
-  return Math.max(0, needed - pi);
 }

@@ -13,12 +13,15 @@ import {
   loadBudgetItemLinks,
   loadSavingsGoalLinks,
 } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
+import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { loanMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   matchBudgetItems,
   matchSavingsGoals,
@@ -32,7 +35,6 @@ export async function computeSyncPreview(
   input: { service: BudgetApiService },
 ) {
   const service = input.service;
-
   const now = ctx.scope.asOf;
   const currentMonth = currentMonthKey(now);
 
@@ -56,7 +58,7 @@ export async function computeSyncPreview(
     getApiConnection(ctx.db, service),
     ctx.db.select().from(schema.appSettings),
     ctx.db.select().from(schema.budgetProfiles),
-    ctx.db.select().from(schema.savingsGoals),
+    loadSavingsFunds(ctx.db),
     ctx.db
       .select()
       .from(schema.portfolioSnapshots)
@@ -107,7 +109,6 @@ export async function computeSyncPreview(
   const setting = parseAppSettings(settings);
   const manualCash = setting("current_cash", 0);
 
-  // Summarize accounts by type
   const accountsByType: Record<string, { count: number; balance: number }> = {};
   for (const a of accounts) {
     if (a.closed) continue;
@@ -116,12 +117,6 @@ export async function computeSyncPreview(
     entry.balance += a.balance;
     accountsByType[a.type] = entry;
   }
-
-  // Count categories
-  const totalCategories = categoryGroups.reduce(
-    (sum, g) => sum + g.categories.filter((c) => !c.hidden).length,
-    0,
-  );
 
   // -- Budget item matching --
   // Build a flat list of non-hidden API categories with their budgeted/activity/balance
@@ -172,7 +167,6 @@ export async function computeSyncPreview(
     );
   }
 
-  // Match each budget item to API categories
   const { usedApiIds, budgetMatches } = matchBudgetItems(
     budgetItemRows,
     apiCats,
@@ -301,7 +295,7 @@ export async function computeSyncPreview(
       label: `${loan.name} — Property Value`,
       id: loan.id,
       type: "propertyValue",
-      value: Number(loan.propertyValueEstimated ?? loan.propertyValuePurchase),
+      value: loanMarketValue(loan),
     });
     const loanResult = mortResult?.loans.find((r) => r.loanId === loan.id);
     mortgageAccounts.push({
@@ -354,7 +348,7 @@ export async function computeSyncPreview(
     },
     categories: {
       groups: categoryGroups.filter((g) => !g.hidden).length,
-      total: totalCategories,
+      total: apiCats.length,
     },
     // All API categories for dropdown pickers
     apiCategories: apiCats.map((c) => ({
@@ -370,7 +364,7 @@ export async function computeSyncPreview(
       linkedProfileName: activeProfile?.name ?? null,
       linkedColumnIndex: target.column,
       columnLabels: activeProfile?.columnLabels ?? [],
-      availableProfiles: allProfiles.map((p) => ({
+      availableProfiles: profilesWithResolvedActive(allProfiles).map((p) => ({
         id: p.id,
         name: p.name,
         isActive: p.isActive,

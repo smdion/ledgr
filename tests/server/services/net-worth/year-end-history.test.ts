@@ -1,11 +1,14 @@
 import "../../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import {
+  buildYearEnd,
   buildYearEndHistory,
-  invalidateYearEndCache,
 } from "@/server/services/net-worth/year-end-history";
+import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
-import { seedJob, seedPerson } from "../../../routers/setup";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import { seedJob, seedPerson, seedSnapshot } from "../../../routers/setup";
+import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 
 // ---------------------------------------------------------------------------
 // buildYearEndHistory (DB-dependent)
@@ -25,20 +28,28 @@ describe("buildYearEndHistory", () => {
 
   // Always invalidate cache before each test so prior test results don't leak
   beforeEach(() => {
-    invalidateYearEndCache();
+    clearSharedBuilds();
   });
 
-  it("returns an array with at least a current-year row when DB is empty", async () => {
+  it("has no current-year row with no portfolio snapshot", async () => {
     const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);
-    expect(Array.isArray(rows)).toBe(true);
-    // Should have at least a current-year YTD row
-    const currentYear = AS_OF.getFullYear();
-    const currentRow = rows.find((r) => r.year === currentYear);
-    expect(currentRow).toBeDefined();
-    expect(currentRow!.isCurrent).toBe(true);
+    expect(rows).toEqual([]);
   });
 
-  it("caches the history until invalidateYearEndCache is called", async () => {
+  it("has a live current-year row once a snapshot exists", async () => {
+    const other = await createTestDb();
+    try {
+      seedSnapshot(other.db, "2026-02-01");
+      const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+      const currentRow = rows.find((r) => r.year === AS_OF.getFullYear());
+      expect(currentRow?.isCurrent).toBe(true);
+      expect(currentRow?.snapshotDate).toBe("2026-02-01");
+    } finally {
+      other.cleanup();
+    }
+  });
+
+  it("caches the history until the shared builds are cleared", async () => {
     const before = await buildYearEndHistory(ctx.rawDb, AS_OF);
     expect(before.some((r) => r.year === 2019)).toBe(false);
 
@@ -60,12 +71,20 @@ describe("buildYearEndHistory", () => {
     const cached = await buildYearEndHistory(ctx.rawDb, AS_OF);
     expect(cached.some((r) => r.year === 2019)).toBe(false);
 
-    // ...until invalidated.
-    invalidateYearEndCache();
+    // ...until cleared.
+    clearSharedBuilds();
     const fresh = await buildYearEndHistory(ctx.rawDb, AS_OF);
     expect(fresh.some((r) => r.year === 2019)).toBe(true);
 
     ctx.db.delete(ctx.schema.netWorthAnnual).run();
+  });
+
+  it("shares one build among calls that ask while it runs", async () => {
+    const [a, b] = await Promise.all([
+      buildYearEndHistory(ctx.rawDb, AS_OF),
+      buildYearEndHistory(ctx.rawDb, AS_OF),
+    ]);
+    expect(a).toBe(b);
   });
 
   it("never shares an entry between database handles (demo vs real)", async () => {
@@ -99,6 +118,7 @@ describe("buildYearEndHistory", () => {
   it("the live row's gross income reads this year's recorded salary first, as finalizing does", async () => {
     const other = await createTestDb();
     try {
+      seedSnapshot(other.db, "2026-02-01");
       const alex = await seedPerson(other.db, "Alex");
       seedJob(other.db, alex, { annualSalary: "120000" });
       const sam = await seedPerson(other.db, "Sam");
@@ -121,6 +141,7 @@ describe("buildYearEndHistory", () => {
   it("the live row counts one current job per person, the one started first", async () => {
     const other = await createTestDb();
     try {
+      seedSnapshot(other.db, "2026-02-01");
       const sam = await seedPerson(other.db, "Sam");
       seedJob(other.db, sam, { annualSalary: "50000" });
       seedJob(other.db, sam, {
@@ -139,6 +160,7 @@ describe("buildYearEndHistory", () => {
     const ytdRatioOf = async (secondJob: boolean) => {
       const other = await createTestDb();
       try {
+        seedSnapshot(other.db, "2026-02-01");
         const sam = await seedPerson(other.db, "Sam");
         seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
         if (secondJob)
@@ -154,8 +176,36 @@ describe("buildYearEndHistory", () => {
     };
     const firstJobOnly = await ytdRatioOf(false);
     expect(firstJobOnly).toBeGreaterThan(0);
-    invalidateYearEndCache();
+    clearSharedBuilds();
     expect(await ytdRatioOf(true)).toBe(firstJobOnly);
+  });
+
+  // A Salary Profile entry with a pay period this version doesn't know is unreadable, so its
+  // job has no schedule: left out of the ratio, never weighted by a guessed period count.
+  it("the live row's YTD ratio leaves out a job whose pay period it can't read", async () => {
+    const ytdRatioOf = async (oddJob: boolean) => {
+      const other = await createTestDb();
+      try {
+        seedSnapshot(other.db, "2026-02-01");
+        const sam = await seedPerson(other.db, "Sam");
+        seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
+        if (oddJob) {
+          const alex = await seedPerson(other.db, "Alex");
+          seedJob(other.db, alex, {
+            annualSalary: "20000",
+            // eslint-disable-next-line no-restricted-syntax -- a pay schedule of another shape, as the column can hold it
+            payPeriod: "fortnightly" as unknown as SalaryEntry["payPeriod"],
+          });
+        }
+        const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+        return rows.find((r) => r.year === 2026)!.ytdRatio;
+      } finally {
+        other.cleanup();
+      }
+    };
+    const knownOnly = await ytdRatioOf(false);
+    clearSharedBuilds();
+    expect(await ytdRatioOf(true)).toBe(knownOnly);
   });
 
   it("caches targeted calls per targeting, never across different targeting", async () => {
@@ -344,7 +394,7 @@ describe("buildYearEndHistory", () => {
     const perfAcct = ctx.db
       .insert(ctx.schema.performanceAccounts)
       .values({
-        institution: "UBS",
+        institution: "Ridgeway",
         accountType: "brokerage",
         accountLabel: "ESPP",
         ownershipType: "individual",
@@ -358,7 +408,7 @@ describe("buildYearEndHistory", () => {
       .values({
         year: 2021,
         performanceAccountId: perfAcct.id,
-        institution: "UBS",
+        institution: "Ridgeway",
         accountLabel: "ESPP",
         parentCategory: "Portfolio",
         beginningBalance: "10000",
@@ -415,9 +465,9 @@ describe("buildYearEndHistory", () => {
     expect(first).toBe(second);
   });
 
-  it("invalidating cache causes fresh fetch", async () => {
+  it("clearing the shared builds causes a fresh fetch", async () => {
     const first = await buildYearEndHistory(ctx.rawDb, AS_OF);
-    invalidateYearEndCache();
+    clearSharedBuilds();
     const second = await buildYearEndHistory(ctx.rawDb, AS_OF);
     // New array (not same reference), but same data
     expect(first).not.toBe(second);
@@ -493,6 +543,88 @@ describe("buildYearEndHistory", () => {
     // Check ordering of historical rows
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i]!.year).toBeGreaterThanOrEqual(rows[i - 1]!.year);
+    }
+  });
+});
+
+describe("buildYearEndHistory: a finalized year's recorded FI target", () => {
+  it("reads the recorded pair; with none, or half of one, shows today's target, marked not recorded", async () => {
+    clearSharedBuilds();
+    const ctx = await createTestDb();
+    try {
+      const year = (
+        y: number,
+        fiTarget: string | null,
+        fiSpending: FiSpendingMode | null,
+      ) => ({
+        yearEndDate: `${y}-12-31`,
+        portfolioTotal: "90000",
+        cash: "10000",
+        fiTarget,
+        fiSpending,
+        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      });
+      ctx.db
+        .insert(ctx.schema.netWorthAnnual)
+        .values([
+          year(2020, null, "retirement_budget"),
+          year(2021, "400000.00", "todays_budget"),
+          year(2022, null, null),
+          year(2023, "300000.00", null),
+          year(2024, null, "todays_budget"),
+        ])
+        .run();
+      const { rows, fi } = await buildYearEnd(ctx.rawDb, AS_OF);
+      const at = (y: number) => rows.find((r) => r.year === y)!;
+
+      expect(at(2021)).toMatchObject({
+        fiTarget: 400000,
+        fiProgress: 0.25,
+        fiTargetNotRecorded: false,
+      });
+      // Social Security covered 2020's Retirement budget: no target, recorded.
+      expect(at(2020)).toMatchObject({
+        fiTarget: null,
+        fiProgress: null,
+        fiTargetNotRecorded: false,
+      });
+      // Today's target: the build's own, which no recorded pair overwrites.
+      for (const y of [2022, 2023, 2024])
+        expect(at(y)).toMatchObject({
+          fiTarget: fi.fiTarget,
+          fiProgress: fi.fiTarget === null ? null : expect.any(Number),
+          fiTargetNotRecorded: true,
+        });
+    } finally {
+      ctx.cleanup();
+      clearSharedBuilds();
+    }
+  });
+
+  it("the as-of year shows today's target even once finalized", async () => {
+    clearSharedBuilds();
+    const ctx = await createTestDb();
+    try {
+      const values = (y: number) => ({
+        yearEndDate: `${y}-12-31`,
+        portfolioTotal: "90000",
+        cash: "10000",
+        fiTarget: "1.00",
+        fiSpending: "todays_budget" as const,
+        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      });
+      ctx.db
+        .insert(ctx.schema.netWorthAnnual)
+        .values([values(2025), values(AS_OF.getFullYear())])
+        .run();
+      const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);
+      const asOfRow = rows.find((r) => r.year === AS_OF.getFullYear())!;
+      expect(rows.find((r) => r.year === 2025)!.fiTarget).toBe(1);
+      expect(asOfRow.fiTarget).not.toBe(1);
+      expect(asOfRow.fiTargetNotRecorded).toBe(false);
+    } finally {
+      ctx.cleanup();
+      clearSharedBuilds();
     }
   });
 });

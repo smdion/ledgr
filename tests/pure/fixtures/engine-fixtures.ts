@@ -65,6 +65,7 @@ export function makeAccumulationConfig(
 ): ResolvedAccumulationConfig {
   return {
     contributionRate: 0.25,
+    contributionRateSet: true,
     routingMode: "waterfall",
     accountOrder: ["401k", "403b", "hsa", "ira", "brokerage"],
     accountSplits: {
@@ -140,7 +141,6 @@ export function makeAccumulationSlot(
     remainingSpace: 23500,
     cappedByAccount: false,
     cappedByTaxType: false,
-    overflowAmount: 0,
     ...overrides,
   };
 }
@@ -304,7 +304,8 @@ export function uncappedAmounts(
     limitGrowthFactor: number;
   },
 ): number[] {
-  return specs.map((spec) => roundToCents(projectSpecAmount(spec, pay)));
+  const growth = { ...pay, limitGrowthFactor: () => pay.limitGrowthFactor };
+  return specs.map((spec) => roundToCents(projectSpecAmount(spec, growth)));
 }
 
 /** A fixture spec; it states its identity and the account it pays into. */

@@ -180,22 +180,4 @@ describe("a loan paid off in the projection", () => {
     );
     expect(r.firstDecumulationYearStatedNeed).toBeCloseTo(96000, 0);
   });
-
-  it("a rate-seeded retirement ignores later endings too", () => {
-    const seeded = { rateSeededDecumulationYear1: true };
-    expect(
-      spend(
-        base({ ...seeded, expenseEndings: [{ ...ending, year: 2040 }] }),
-        2041,
-      ),
-    ).toBeCloseTo(spend(base(seeded), 2041), 0);
-  });
-
-  it("a rate-seeded retirement has no budget to take it from", () => {
-    const seeded = { rateSeededDecumulationYear1: true };
-    const y = (i: ProjectionInput) => spend(i, 2036);
-    expect(
-      y(base({ ...seeded, expenseEndings: [{ ...ending, year: 2036 }] })),
-    ).toBeCloseTo(y(base(seeded)), 0);
-  });
 });

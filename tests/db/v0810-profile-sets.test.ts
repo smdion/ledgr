@@ -10,6 +10,7 @@ import {
   type V0810Tables,
 } from "@/lib/db/migrate/v0810-profile-sets";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
+import pgJournal from "../../drizzle/meta/_journal.json";
 
 const entry = (over: Record<string, unknown> = {}) => ({
   salary: 90_000,
@@ -134,6 +135,41 @@ describe("convertV0810ProfileSets", () => {
     // The Plan uses it; its old profile is untouched.
     expect(t["scenarios"]![0]!["salary_profile_id"]).toBe(3);
     expect(salaries(t, 1)["20"]!["salary"]).toBe(70_000);
+  });
+
+  it("notes a Plan's stored salaries when no Salary Profile can hold them", () => {
+    const t = oldTables();
+    t["salary_profiles"] = [];
+    const r = convertV0810ProfileSets(t);
+    expect(r.newSalaryProfiles).toEqual([]);
+    expect(r.notes).toContain(
+      "Plan 1: person 2 has no Salary Profile to hold it; their stored salary was not kept",
+    );
+    // A Plan with no stored salary has nothing to lose.
+    expect(
+      r.notes.filter((n) => n.startsWith("Plan 2") && n.includes("salary")),
+    ).toEqual([]);
+  });
+
+  it("notes a Plan's stored salary it can't read, and never writes it as $0", () => {
+    const t = oldTables();
+    const plan = t["scenarios"]![0]!;
+    plan["overrides"] = { people: { "1": { salary: "abc" }, "2": "x" } };
+    t["scenarios"]!.push(
+      {
+        id: 5,
+        name: "Cleared",
+        overrides: { people: { "2": { salary: null } } },
+      },
+      { id: 6, name: "Garbled", overrides: "{not json" },
+    );
+    const r = convertV0810ProfileSets(t);
+    expect(r.newSalaryProfiles).toEqual([]);
+    expect(r.notes.filter((n) => /^Plan [156]:/.test(n))).toEqual([
+      "Plan 1: person 1 has an override that can't be read as a salary; their stored salary was not kept",
+      "Plan 1: person 2 has an override that can't be read as a salary; their stored salary was not kept",
+      "Plan 6: its stored overrides can't be read; any salaries in them were not kept",
+    ]);
   });
 
   it("bonus destinations move into the entries of that person's jobs", () => {
@@ -293,10 +329,52 @@ describe("restoring a pre-v0.8.10 backup", () => {
     );
     expect(rows["app_settings"]!.map((s) => s["key"])).toEqual([
       "active_salary_profile_id",
+      "tax_filing_status_upgrade",
     ]);
     expect(rows["scenarios"]![0]).not.toHaveProperty("overrides");
     expect(rows["scenarios"]![0]).not.toHaveProperty("is_baseline");
     expect(rows["budget_profiles"]![0]).toEqual({ id: 1, name: "Base" });
+  });
+});
+
+describe("convertV0810ProfileSets — a Salary Profile entry that isn't an object", () => {
+  // Every restore takes the ladder, so a stored map's odd entry reaches every
+  // step: each passes over it and leaves it as it was (any input).
+  const odd = () => ({ "10": true, "20": null, held: "x" });
+  it("passes over it in every step and leaves it as stored", () => {
+    const t = oldTables();
+    t["salary_profiles"] = [{ id: 1, name: "Current", salaries: odd() }];
+    const r = convertV0810ProfileSets(t);
+    expect(salaries(t, 1)).toEqual(odd());
+    expect(r.newSalaryProfiles).toEqual([]);
+    expect(r.changed.salary_profiles.size).toBe(0);
+    expect(r.changed.contribution_profiles.size).toBe(0);
+    expect(r.notes).toContain(
+      "Plan 1: person 2 has no readable entry for their current job in its Salary Profile; their stored salary was not kept",
+    );
+  });
+
+  it("a person with no current job gets a note saying so", () => {
+    const t = oldTables();
+    t["jobs"] = t["jobs"]!.filter((j) => j["id"] !== 20);
+    expect(convertV0810ProfileSets(t).notes).toContain(
+      "Plan 1: person 2 has no current job in its Salary Profile; their stored salary was not kept",
+    );
+  });
+
+  it("a backup at this version holding one restores through the ladder", () => {
+    const head = pgJournal.entries.at(-1)!.tag;
+    const t: Record<string, unknown[]> = {
+      jobs: [{ id: 10, person_id: 1, end_date: null }],
+      salary_profiles: [
+        { id: 1, name: "Current", salaries: { "10": entry(), held: true } },
+      ],
+    };
+    const { tables } = transformBackupToCurrentSchema(t, head, head);
+    const rows = tables as Record<string, Record<string, unknown>[]>;
+    expect(rows["salary_profiles"]![0]!["salaries"]).toMatchObject({
+      "10": { salary: 90_000 },
+    });
   });
 });
 

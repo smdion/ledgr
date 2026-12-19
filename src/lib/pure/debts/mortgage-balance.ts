@@ -2,7 +2,7 @@
  * Mortgage balance computation helpers.
  */
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
-import { leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
+import { endReached, leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
 import type {
   MortgageLoanInput,
   MortgageLoanResult,
@@ -143,26 +143,27 @@ export function computeMortgageBalance(
     asOfDate,
     currentDate,
   });
-  return owedMortgageBalance(result, asOfDate);
+  return owedMortgageBalance(result, loanInputs, asOfDate);
 }
 
-/** The balance owed at `asOfDate` from a mortgage result: every loan owed then, from
- *  `owedFrom` until it was paid off or refinanced. An inactive loan with neither end is
+/** The balance owed at `asOfDate` from the mortgage result of `loans`: every loan owed then,
+ *  from `owedFrom` until its end (`endReached`). An inactive loan with neither end is
  *  left out, and `leftOutMortgageNotes` names it. */
 export function owedMortgageBalance(
   result: MortgageResult,
+  loans: readonly MortgageLoanInput[],
   asOfDate: Date,
 ): number {
-  const owed = (l: MortgageLoanResult, end: Date | undefined) =>
-    l.owedFrom <= asOfDate && (end === undefined || asOfDate < end);
+  const owed = (l: MortgageLoanResult) =>
+    l.owedFrom <= asOfDate &&
+    loans.some(
+      (loan) => loan.id === l.loanId && !endReached(loan, loans, asOfDate),
+    );
   return (
-    sumBy(
-      result.loans.filter((l) => owed(l, l.paidOffDate)),
-      (l) => l.currentBalance,
-    ) +
+    sumBy(result.loans.filter(owed), (l) => l.currentBalance) +
     sumBy(
       result.historicalLoans.filter(
-        (l) => l.paidOffDate !== undefined && owed(l, l.paidOffDate),
+        (l) => l.paidOffDate !== undefined && owed(l),
       ),
       (l) => l.currentBalance,
     )

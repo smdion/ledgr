@@ -1,10 +1,10 @@
 /** Which judged results become a "to do" and where they sit on the Recommendations page.
  *  Urgency comes from the result (alert → now, behind → soon); order within an area follows
  *  this list after urgency and dollars. */
-import type { BuiltInMilestoneId } from "@/lib/config/milestones";
+import type { BuiltInMilestoneId } from "@/lib/config/milestone-definitions";
 
 export type RecommendationArea =
-  "paycheck" | "moneyMoves" | "safety" | "home" | "investing" | "data";
+  "paycheck" | "moneyMoves" | "safety" | "home" | "investing" | "plan" | "data";
 
 export const RECOMMENDATION_AREAS: {
   key: RecommendationArea;
@@ -29,31 +29,41 @@ export const RECOMMENDATION_AREAS: {
     blurb: "What you hold and what it costs.",
   },
   {
+    key: "plan",
+    title: "What your plan assumes",
+    blurb: "How the Simulation treats your retirement spending.",
+  },
+  {
     key: "data",
     title: "Keep data current",
     blurb: "Figures Ledgr needs refreshed to stay right.",
   },
 ];
 
-/** Milestones that become recommendations when Behind (or alerting), by
- *  area, in priority order within the area. Journey, wealth and custom
- *  goals are outcomes, not actions — they stay on the Milestones page. */
+/** Milestones that become recommendations when Behind (or alerting), by area, in priority
+ *  order within the area. `setUp`: an unknown with a next step is a "soon" item, since the
+ *  step is what sets it up. Journey, wealth and custom goals stay on the Milestones page. */
 export const MILESTONE_RECOMMENDATIONS: readonly {
   id: BuiltInMilestoneId;
   area: RecommendationArea;
+  setUp?: true;
+  /** The FOO step the item acts on (`foo<step>`; the emergency fund is step 4's). */
+  fooStep?: number;
+  /** A FOO step this item folds into while an earlier step is open (it says the same). */
+  foldsInto?: BuiltInMilestoneId;
 }[] = [
-  { id: "foo2", area: "paycheck" },
-  { id: "foo6", area: "paycheck" },
-  { id: "foo5", area: "paycheck" },
-  { id: "savingsRate", area: "paycheck" },
+  { id: "foo2", area: "paycheck", fooStep: 2 },
+  { id: "foo6", area: "paycheck", fooStep: 6 },
+  { id: "foo5", area: "paycheck", setUp: true, fooStep: 5 },
+  { id: "savingsRate", area: "paycheck", foldsInto: "foo6" },
   { id: "pfRetirementRate", area: "paycheck" },
   // FOO step 3 (high-interest debt): judged from the Liabilities debts
   // list (each debt's rate against Money Guy's line for its owner's age).
-  { id: "foo3", area: "moneyMoves" },
+  { id: "foo3", area: "moneyMoves", fooStep: 3 },
   { id: "goalHorizon", area: "moneyMoves" },
   { id: "moneyGuyCheckpoints", area: "moneyMoves" },
   { id: "fidelityCheckpoints", area: "moneyMoves" },
-  { id: "emergencyFund", area: "safety" },
+  { id: "emergencyFund", area: "safety", fooStep: 4 },
   { id: "protection", area: "safety" },
   { id: "housing", area: "home" },
   { id: "paidOffHome", area: "home" },

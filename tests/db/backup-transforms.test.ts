@@ -1,11 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { withSettledMarker } from "./filing-status-cases";
 import {
   transformBackupToCurrentSchema,
   KNOWN_SCHEMA_VERSIONS,
   schemaEra,
+  transformV07xToCurrent,
 } from "@/lib/db/backup/backup-transforms";
+import pgJournal from "../../drizzle/meta/_journal.json";
 
 const CURRENT_VERSION = "0000_v3_initial_schema"; // v0.4.0 squashed
 
@@ -19,7 +22,6 @@ function makeBackup(overrides?: Record<string, unknown[]>) {
     annual_performance: [],
     account_performance: [],
     retirement_salary_overrides: [],
-    retirement_budget_overrides: [],
     retirement_settings: [],
     contribution_accounts: [],
     savings_goals: [],
@@ -28,22 +30,24 @@ function makeBackup(overrides?: Record<string, unknown[]>) {
 }
 
 // ---------------------------------------------------------------------------
-// Current version — no transform
+// Current version — the ladder still runs
 // ---------------------------------------------------------------------------
 
 describe("transformBackupToCurrentSchema — current version", () => {
-  it("returns tables unchanged when versions match", () => {
-    const tables = makeBackup({
-      savings_goals: [{ id: 1, is_api_sync_enabled: false }],
-    });
-    const result = transformBackupToCurrentSchema(
-      tables,
-      CURRENT_VERSION,
-      CURRENT_VERSION,
-    );
-    expect(result.transformed).toBe(false);
-    expect(result.tables).toBe(tables); // same reference, no clone
-  });
+  const head = pgJournal.entries.at(-1)!.tag;
+  it.each([head, "unknown"])(
+    "runs the ladder on a backup labelled %s at that version, leaving its input as it was",
+    (label) => {
+      const tables = makeBackup({ retirement_settings: [{ id: 1 }] });
+      const result = transformBackupToCurrentSchema(tables, label, label);
+      expect(result.transformed).toBe(false);
+      expect(result.sourceVersion).toBe(label);
+      expect(result.tables["retirement_settings"]).toEqual([
+        expect.objectContaining({ id: 1, cp_ss_in_amount: true }),
+      ]);
+      expect(tables.retirement_settings).toEqual([{ id: 1 }]);
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -170,7 +174,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
 
   // ---- 0006: audit columns ----
 
-  it("adds created_by/updated_by null for pre-0006 backups", () => {
+  it("adds created_by/updated_by null for pre-0006 backups, and drops the per-person budget table", () => {
     const tables = makeBackup({
       retirement_budget_overrides: [{ id: 1, amount: "5000" }],
       retirement_salary_overrides: [{ id: 1, new_salary: "100000" }],
@@ -181,10 +185,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       CURRENT_VERSION,
     );
 
-    const budgetOverride = result.tables
-      .retirement_budget_overrides![0] as Record<string, unknown>;
-    expect(budgetOverride.created_by).toBeNull();
-    expect(budgetOverride.updated_by).toBeNull();
+    expect(result.tables).not.toHaveProperty("retirement_budget_overrides");
 
     const salaryOverride = result.tables
       .retirement_salary_overrides![0] as Record<string, unknown>;
@@ -310,11 +311,8 @@ describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
     expect(salaryOverride.created_by).toBeNull();
     expect(salaryOverride.updated_by).toBeNull();
 
-    // Budget overrides: audit cols
-    const budgetOverride = result.tables
-      .retirement_budget_overrides![0] as Record<string, unknown>;
-    expect(budgetOverride.created_by).toBeNull();
-    expect(budgetOverride.updated_by).toBeNull();
+    // Per-person budget changes: tag 0038 drops their table
+    expect(result.tables).not.toHaveProperty("retirement_budget_overrides");
 
     // Retirement settings: filing_status
     const settings = result.tables.retirement_settings![0] as Record<
@@ -726,7 +724,6 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
           id: 1,
           person_id: 1,
           profile_id: 1,
-          retirement_age: 65,
           distribution_tax_rate_traditional: null,
           distribution_tax_rate_roth: null,
           distribution_tax_rate_brokerage: null,
@@ -741,7 +738,8 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
       ],
       scenarios: [{ id: 1, name: "Base", retirement_profile_id: null }],
       app_settings: [
-        { id: 1, key: "theme", value: "dark" },
+        // JSON text, as a SQLite export holds it (the JSON-quote tag quotes bare text).
+        { id: 1, key: "theme", value: '"dark"' },
         { id: 2, key: "active_retirement_profile_id", value: 1 },
       ],
       fpl_by_household: [{ id: 1, tax_year: 2026, amounts: {} }],
@@ -762,14 +760,14 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
   for (const tag of ["v0.7_final", "0000_v8_initial_schema"]) {
     it(`round-trips a fully-current export unchanged (${tag})`, () => {
       const tables = currentShapeBackup();
-      const before = JSON.stringify(tables);
+      const after = JSON.stringify(withSettledMarker(tables));
       const result = transformBackupToCurrentSchema(
         tables,
         tag,
         CURRENT_VERSION,
       );
-      // No table added or dropped, no row changed.
-      expect(JSON.stringify(result.tables)).toBe(before);
+      // No table added or dropped, no row changed; the filing-status marker added.
+      expect(JSON.stringify(result.tables)).toBe(after);
     });
 
     it(`is importable (${tag})`, () => {
@@ -1010,5 +1008,76 @@ describe("transformBackupToCurrentSchema — 0006 Social Security switches", () 
       "0007_future",
     );
     expect(tables.retirement_settings).toEqual([expect.objectContaining(row)]);
+  });
+});
+
+describe("transformBackupToCurrentSchema — 0032 selected scenario's tax rates", () => {
+  it.each([
+    ["a PostgreSQL backup's true", true],
+    ["a SQLite backup's 1", 1],
+  ])("%s moves the rates onto the settings row", (_, isSelected) => {
+    const { tables } = transformBackupToCurrentSchema(
+      {
+        people: [{ id: 1, is_primary_user: isSelected }],
+        retirement_settings: [
+          { id: 1, person_id: 1, retirement_age: 65, end_age: 95 },
+        ],
+        retirement_scenarios: [
+          {
+            id: 1,
+            is_selected: isSelected,
+            distribution_tax_rate_traditional: "0.18",
+            distribution_tax_rate_roth: "0",
+            distribution_tax_rate_hsa: "0",
+            distribution_tax_rate_brokerage: "0.12",
+          },
+        ],
+      },
+      "0031_mighty_energizer",
+      CURRENT_VERSION,
+    );
+    expect(tables.retirement_settings).toEqual([
+      expect.objectContaining({
+        distribution_tax_rate_traditional: "0.18",
+        distribution_tax_rate_brokerage: "0.12",
+      }),
+    ]);
+  });
+});
+
+// The v0.7 step alone: the whole ladder then refuses these entries for
+// lacking the later full entry shape (v0106-salary-entries.ts).
+describe("transformV07xToCurrent — 0008 pinned salaries", () => {
+  const restoredSalaries = (salaryOverrides: unknown) => {
+    const tables = transformV07xToCurrent({
+      people: [{ id: 1 }, { id: 2 }],
+      salary_profiles: [
+        { id: 1, name: "Invented", salary_overrides: salaryOverrides },
+      ],
+    });
+    const [row] = tables.salary_profiles as Record<string, unknown>[];
+    expect(row).not.toHaveProperty("salary_overrides");
+    return row!["salaries"];
+  };
+
+  it.each([
+    ["a PostgreSQL backup's object", { "1": 91000 }],
+    ["a SQLite backup's JSON text", '{"1":91000}'],
+  ])("%s keeps its pinned salary", (_, salaryOverrides) => {
+    expect(restoredSalaries(salaryOverrides)).toEqual({
+      "1": { mode: "fixed", salary: 91000 },
+      "2": { mode: "job" },
+    });
+  });
+
+  it.each([
+    ["text that isn't JSON", "not json"],
+    ["JSON that isn't an object", "[91000]"],
+    ["null", null],
+  ])("%s restores as every person following the job", (_, salaryOverrides) => {
+    expect(restoredSalaries(salaryOverrides)).toEqual({
+      "1": { mode: "job" },
+      "2": { mode: "job" },
+    });
   });
 });

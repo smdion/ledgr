@@ -124,8 +124,13 @@ function baseProps({
       notConfigured: null,
       retirementAge: 65,
       notes,
+      asOfYear: 2045,
     },
     dollarMode: "nominal" as const,
+    people: [
+      { name: "Alex", birthYear: 1980 },
+      { name: "Sam", birthYear: 1984 },
+    ],
     onDollarModeChange: vi.fn(),
     inflationRate: 0.03,
     ...overrides,
@@ -157,7 +162,10 @@ describe("WithdrawalComparisonCard", () => {
   it("shows 'Never' for a strategy with no depletion age and the age for one that has it", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
     expect(screen.getByText("Never")).toBeInTheDocument();
-    expect(screen.getByText("2068")).toBeInTheDocument();
+    expect(screen.getByText("2068")).toHaveAttribute(
+      "title",
+      "2068 (Alex 88, Sam 84): Retirement money runs out",
+    );
   });
 
   it("shows what the runs left out in an amber box, as the Simulation shows its warnings", () => {
@@ -180,6 +188,12 @@ describe("WithdrawalComparisonCard", () => {
     const withdrawalBtn = screen.getByText("Annual Withdrawal");
     fireEvent.click(withdrawalBtn);
     expect(withdrawalBtn.className).toContain("bg-blue-600");
+  });
+
+  it("deflates Today's $ from the comparison's as-of year, not the clock's", () => {
+    // As of 2045, a 2045 figure is already in today's dollars.
+    render(<WithdrawalComparisonCard {...baseProps({ dollarMode: "real" })} />);
+    expect(screen.getAllByText("$40,000.00").length).toBeGreaterThan(0);
   });
 
   it("calls onDollarModeChange when switching Today's $/Future $ toggle", () => {

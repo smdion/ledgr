@@ -10,6 +10,7 @@ import {
   householdRows,
   primaryPersonId,
 } from "../migrate/v0112-retirement-one-source";
+import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
 import pgJournal from "../../../../drizzle/meta/_journal.json";
@@ -542,8 +543,6 @@ function transformV01xToV020(
 
   // 0006: Add audit columns to override tables
   if (index < versionIndex("0006_goofy_rawhide_kid")) {
-    addColumnDefault(tables, "retirement_budget_overrides", "created_by", null);
-    addColumnDefault(tables, "retirement_budget_overrides", "updated_by", null);
     addColumnDefault(tables, "retirement_salary_overrides", "created_by", null);
     addColumnDefault(tables, "retirement_salary_overrides", "updated_by", null);
   }
@@ -712,10 +711,8 @@ function transformV06xToCurrent(tables: TableData): TableData {
  * a pre-0008 one loses `is_default` and gets `salaries` from `salary_overrides` by the
  * migration's rule (a stored number → fixed, otherwise follow the job).
  */
-function transformV07xToCurrent(tables: TableData): TableData {
-  if (!tables["savings_planned_tx_settlements"]) {
-    tables["savings_planned_tx_settlements"] = [];
-  }
+export function transformV07xToCurrent(tables: TableData): TableData {
+  tables["savings_planned_tx_settlements"] ??= [];
 
   // 0032: Retirement Profiles, expand plus the migration's 5-step backfill in JS, so a restored
   // pre-0032 backup gets a first profile (the app only creates one by duplicating another).
@@ -763,8 +760,8 @@ function transformV07xToCurrent(tables: TableData): TableData {
       for (const row of settingsByPerson.values())
         row["profile_id"] ??= profileId;
 
-      // Step 3: a retirement_profile_people row per person: their own row, else the household
-      // row as the engine read it (the primary person's, else the lowest person id's).
+      // Step 3: a retirement_profile_people row per person from a settings row that holds ages: their
+      // own, else the household row as the engine read it (the primary's, else the lowest id's).
       const peopleRows = (tables["people"] ?? []) as Record<string, unknown>[];
       const primaryRow = householdRows(
         [...settingsByPerson.values()],
@@ -778,8 +775,8 @@ function transformV07xToCurrent(tables: TableData): TableData {
       if (primaryRow && peopleRowsTable.length === 0) {
         let nextId = 1;
         for (const p of peopleRows) {
-          const own = settingsByPerson.get(String(p["id"]));
-          const src = own ?? primaryRow;
+          const src = settingsByPerson.get(String(p["id"])) ?? primaryRow;
+          if (!("retirement_age" in src)) continue;
           peopleRowsTable.push({
             id: nextId++,
             profile_id: profileId,
@@ -798,7 +795,7 @@ function transformV07xToCurrent(tables: TableData): TableData {
       const selectedScenario = (
         (tables["retirement_scenarios"] ?? []) as Record<string, unknown>[]
       )
-        .filter((r) => r["is_selected"] === true)
+        .filter((r) => asBool(r["is_selected"]) === true)
         .sort((a, b) => Number(a["id"]) - Number(b["id"]))[0];
       if (selectedScenario) {
         for (const row of settingsRows) {
@@ -857,14 +854,15 @@ function transformV07xToCurrent(tables: TableData): TableData {
     .map((p) => (p as Record<string, unknown>).id)
     .filter((id): id is number | string => id != null)
     .map(String);
-  for (const raw of tables["salary_profiles"] ?? []) {
-    const row = raw as Record<string, unknown>;
+  for (const row of (tables["salary_profiles"] ?? []).filter(isRow)) {
     if (!("salary_overrides" in row)) continue;
-    const old = (row.salary_overrides ?? {}) as Record<string, unknown>;
+    const old = jsonObject(row.salary_overrides); // JSON text from SQLite
+    if (!old && row.salary_overrides != null)
+      log("warn", "backup_salary_overrides_unreadable", { id: row["id"] });
     delete row.salary_overrides;
     const salaries: Record<string, unknown> = {};
     for (const personId of personIds) {
-      const pinned = old[personId];
+      const pinned = old?.[personId];
       salaries[personId] =
         typeof pinned === "number"
           ? { mode: "fixed", salary: pinned }
@@ -901,18 +899,18 @@ type TransformResult = {
   sourceVersion: string;
 };
 
-/** Transform a backup's tables to the current schema: as-is when current, transformed when
- *  from a known older version, an error when unknown. `madeAt` is when the backup was made. */
+/** Transform a backup's tables to the current schema through the ladder, a backup at the
+ *  current version included (one labelled past its data gets the steps it needs); an error
+ *  when unknown. `madeAt` is when the backup was made. */
 export function transformBackupToCurrentSchema(
   tables: TableData,
-  schemaVersion: string,
+  label: string,
   currentVersion: string,
   madeAt?: string | Date,
 ): TransformResult {
-  if (schemaVersion === currentVersion) {
-    return { tables, transformed: false, sourceVersion: schemaVersion };
-  }
-
+  // The install's own version is the journal head, whatever it reads as.
+  const current = label === currentVersion;
+  const schemaVersion = current ? CURRENT_LINE_TAGS.at(-1)! : label;
   if (!KNOWN_SCHEMA_VERSIONS.includes(schemaVersion as KnownSchemaVersion)) {
     throw new Error(
       `Unknown schema version: "${schemaVersion}". ` +
@@ -974,9 +972,5 @@ export function transformBackupToCurrentSchema(
     tableCount: Object.keys(cloned).length,
   });
 
-  return {
-    tables: cloned,
-    transformed: true,
-    sourceVersion: schemaVersion,
-  };
+  return { tables: cloned, transformed: !current, sourceVersion: label };
 }

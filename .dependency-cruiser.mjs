@@ -34,12 +34,15 @@ const LAYERS = {
   pure: "^src/lib/pure/",
   // The engine's public API is its index.ts, and types/index.ts for types.
   engine: "^src/lib/pure/engine/",
-  infra: `^src/lib/(db/(?!${SHAPE_FILES})|http/|budget-api/|simplefin/|sec/|tiingo/|tax-data/|auth/|(crypto|crypto-envelope|logger|rate-limit|env|error-reporting|client-address)\\.ts$)`,
+  infra: `^src/lib/(db/(?!${SHAPE_FILES})|http/|perf/|budget-api/|simplefin/|sec/|tiingo/|anthropic/|tax-data/|auth/|(crypto|crypto-envelope|logger|rate-limit|env|error-reporting|client-address)\\.ts$)`,
   data: "^src/server/data/",
   services: "^src/server/services/",
   routers: "^src/server/routers/",
-  serverCore:
-    "^src/server/(trpc|auth|auth\\.config|trpc-server|mutation-events)\\.ts$",
+  // Chat tools: one query through the person's caller, or the generated docs.
+  // chat/ is the chat's answer path and readings/ holds its meanings, both
+  // held to the tools' rules.
+  tools: "^src/server/(tools|chat|readings)/",
+  serverCore: "^src/server/(trpc|auth|auth\\.config|trpc-server)\\.ts$",
   // Sign-in helpers below the server core: the environment and local admins.
   serverAuth: "^src/server/(auth-mode|local-admin-login)\\.ts$",
   apiRoutes: "^src/app/api/",
@@ -54,7 +57,7 @@ const LAYERS = {
 /** The src/ modules db-migrate.ts imports: esbuild bundles them into the
  *  image's migrator, which runs with no src/, env or Next. */
 const MIGRATOR_SRC =
-  "^src/lib/(db/(migrate/(reference-reconcile-core|demo-schema-marker|migration-converters|converter-rows|converter-refusal|converter-writes|v0102-match-rate|v0102-match-value|v0106-retirement-people|v0106-budget-amounts|v0106-net-pay-snapshot|v0106-credentials|v0106-mapping-ids|v0106-joint-person-ids|v0106-cached-months|v0106-stored-json|v0106-salary-entries|v0106-active-fields|v0106-performance-category|v0106-retired-limits|v0106-after-tax-exempt|v0110-job-entries|v0111-roth-overlay|v0111-lump-sum-targets|v0112-retirement-one-source|v0112-retirement-raise-rate|converter-pg|v0112-bonus-year|v0112-retirement-budget|v0112-budget-changes|frozen-shape)|backup/(version-tables|backup-file)|env-file)|config/(enum-values|budget-apps|filing-status)|pure/tax/withholding-tables|utils/(match-rate|date|math|clock|time-zone|stored-integer)|crypto-envelope)\\.ts$";
+  "^src/lib/(db/(migrate/(reference-reconcile-core|reference-return-rates|shipped-asset-class|demo-schema-marker|migration-converters|converter-rows|converter-refusal|converter-writes|v0102-match-rate|v0102-match-value|v0106-retirement-people|v0106-budget-amounts|v0106-net-pay-snapshot|v0106-credentials|v0106-mapping-ids|v0106-joint-person-ids|v0106-cached-months|v0106-stored-json|v0106-salary-entries|v0106-active-fields|v0106-performance-category|v0106-retired-limits|v0106-after-tax-exempt|v0110-job-entries|v0111-roth-overlay|v0111-lump-sum-targets|v0112-retirement-one-source|v0112-retirement-raise-rate|converter-pg|v0112-bonus-year|v0112-retirement-budget|v0112-budget-changes|v0113-year-adjustment-budget|v0113-sqlite-json-quote|v0113-growth-model|v0113-retirement-person-values|v0113-drop-budget-overrides|v0113-one-active-budget-profile|v0113-filing-status|v0113-more-stocks-mix|v0113-asset-class-source|v0113-vanguard-returns|sql-row-counts|v0113-drop-preset-tweaks|v0113-fi-rate|v0113-published-mixes|shipped-built-in-mixes|frozen-shape)|shapes/year-adjustment-budget-entry|backup/(version-tables|backup-file)|env-file)|config/(enum-values|budget-apps|filing-status|published-mix)|pure/tax/withholding-tables|utils/(match-rate|date|math|clock|time-zone|stored-integer)|crypto-envelope)\\.ts$";
 
 const L = LAYERS;
 const ABOVE_FOUNDATION = `${L.shapes}|${L.pure}|${L.infra}|^src/server/|^src/components/|^src/app/`;
@@ -82,43 +85,85 @@ const OPTIONS = {
 const TYPE_LEVEL = ["type-only", "type-import"];
 
 /**
- * What a client module must not value-import: Zod itself, and every non-UI
- * src module whose value imports reach it. A `reachable` rule can't say
- * this: it follows type-only imports too, and every UI file reaches all of
- * Zod through lib/trpc.ts's `import type` of the router. So one cruise of
- * src with the same options finds the value-import reach first.
+ * The modules that judge a plan or turn a plan age into a year. A reading
+ * (server/services/readings/) calls them; a surface words what it returns.
  */
-async function zodReachers() {
-  const { output } = await cruise(
-    ["src"],
-    structuredClone(OPTIONS),
-    {},
-    {
-      tsConfig: extractTSConfig(OPTIONS.tsConfig.fileName),
-    },
-  );
+const VERDICT_MODULES = [
+  "src/lib/config/simulation-bar.ts",
+  "src/lib/pure/advice/report/executive-summary.ts",
+  "src/lib/pure/household/plan-age.ts",
+  "src/lib/pure/retirement/coast-fire-headline.ts",
+  "src/lib/pure/retirement/coast-fire-reading.ts",
+  "src/lib/pure/retirement/coast-fire-sentence.ts",
+  "src/lib/pure/retirement/nest-egg-display.ts",
+  "src/lib/pure/retirement/nest-egg-reading.ts",
+  "src/lib/pure/retirement/plan-outcome.ts",
+  "src/lib/pure/retirement/plan-verdict-reading.ts",
+  "src/lib/pure/simulation/success-rate.ts",
+];
+// A moved module must move here too, or the rule would stop covering it.
+for (const file of VERDICT_MODULES)
+  if (!fs.existsSync(file))
+    throw new Error(`VERDICT_MODULES names a missing file: ${file}`);
+
+// `reachable` rules follow type-only imports too, and every UI file reaches
+// the whole server through lib/trpc.ts's `import type` of the router. So one
+// cruise of src with the same options finds each value-import reach first.
+const { output: SRC_GRAPH } = await cruise(
+  ["src"],
+  structuredClone(OPTIONS),
+  {},
+  {
+    tsConfig: extractTSConfig(OPTIONS.tsConfig.fileName),
+  },
+);
+
+/** The src modules whose value imports reach a resolved path `isTarget` names. */
+function reachersOf(isTarget) {
   const isValue = (d) => !d.dependencyTypes.some((t) => TYPE_LEVEL.includes(t));
   const reaches = new Set();
   for (let grew = true; grew;) {
     grew = false;
-    for (const m of output.modules) {
+    for (const m of SRC_GRAPH.modules) {
       if (reaches.has(m.source)) continue;
       const hit = m.dependencies.some(
-        (d) =>
-          isValue(d) &&
-          (d.resolved.includes("node_modules/zod/") || reaches.has(d.resolved)),
+        (d) => isValue(d) && (isTarget(d.resolved) || reaches.has(d.resolved)),
       );
       if (hit) reaches.add(m.source);
       grew ||= hit;
     }
   }
-  const ui = new RegExp(LAYERS.ui);
-  const outside = [...reaches].filter((s) => !ui.test(s)).sort();
-  return ["node_modules/zod/", ...outside.map((s) => `^${escape(s)}$`)].join(
-    "|",
-  );
+  return [...reaches].sort();
 }
-const ZOD_REACHERS = await zodReachers();
+const exactly = (files) => files.map((s) => `^${escape(s)}$`);
+
+/**
+ * What a client module must not value-import: Zod itself, and every non-UI
+ * src module whose value imports reach it.
+ */
+const ZOD_REACHERS = [
+  "node_modules/zod/",
+  ...exactly(
+    reachersOf((p) => p.includes("node_modules/zod/")).filter(
+      (s) => !new RegExp(LAYERS.ui).test(s),
+    ),
+  ),
+].join("|");
+
+/**
+ * What a page or a chat tool must not value-import: a verdict module, and every
+ * lib module (not UI) whose value imports reach one, so a wrapper or re-export
+ * is the same break. UI files and tools are checked at their own imports.
+ */
+const VERDICT_REACHERS = exactly([
+  ...VERDICT_MODULES,
+  ...reachersOf((p) => VERDICT_MODULES.includes(p)).filter(
+    (s) =>
+      s.startsWith("src/lib/") &&
+      !new RegExp(LAYERS.ui).test(s) &&
+      !VERDICT_MODULES.includes(s),
+  ),
+]).join("|");
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 const config = {
@@ -183,9 +228,43 @@ const config = {
         "A src/server/ file outside every layer is checked by no direction rule (it could import routers): add its folder to LAYERS.",
       from: {
         path: "^src/server/",
-        pathNot: [L.data, L.services, L.routers, L.serverCore, L.serverAuth],
+        pathNot: [
+          L.data,
+          L.services,
+          L.routers,
+          L.tools,
+          L.serverCore,
+          L.serverAuth,
+        ],
       },
       to: {},
+    },
+    {
+      name: "tools-only-through-the-caller",
+      severity: "error",
+      comment:
+        "A tool reads through the app router's caller, so the session, demo and permission checks run; never a router, data, service or the database directly.",
+      from: { path: L.tools },
+      to: {
+        path: `${L.routers}|${L.data}|${L.services}|^src/lib/db/(?!${SHAPE_FILES})`,
+        pathNot: "^src/server/routers/index\\.ts$",
+      },
+    },
+    {
+      name: "headlines-come-from-readings",
+      severity: "error",
+      comment:
+        "A page or chat tool words a reading (server/services/readings/); it never picks an answer, judges a plan or dates an age itself. Type-only imports pass.",
+      from: { path: `${L.ui}|${L.tools}` },
+      to: { path: VERDICT_REACHERS, dependencyTypesNot: TYPE_LEVEL },
+    },
+    {
+      name: "nothing-below-imports-tools",
+      severity: "error",
+      from: {
+        path: [L.data, L.services, L.routers, L.serverCore, L.serverAuth],
+      },
+      to: { path: L.tools },
     },
     {
       name: "lib-files-in-a-layer",
@@ -310,8 +389,36 @@ const config = {
     {
       name: "scripts-skip-server",
       severity: "error",
-      from: { path: L.scripts },
-      to: { path: "^src/server/" },
+      comment:
+        "The perf tools (scripts/perf/) reach the app router as a page does: the page timer replays procedures, the page-vitals seed writes a household.",
+      from: { path: L.scripts, pathNot: "^scripts/perf/" },
+      to: {
+        path: "^src/server/",
+        pathNot: "^src/server/readings/registry\\.ts$",
+      },
+    },
+    {
+      name: "readings-registry-stays-light",
+      severity: "error",
+      comment:
+        "Scripts load the readings registry (check:readings, docs/FIGURES.md), so its value imports reach no router, service, data module or I/O; types pass.",
+      from: { path: "^src/server/readings/" },
+      to: {
+        path: `^src/server/|${L.infra}`,
+        pathNot: "^src/server/(readings/|tools/(privacy|figures)\\.ts$)",
+        dependencyTypesNot: TYPE_LEVEL,
+      },
+    },
+    {
+      name: "ledgr-text-from-readings-only",
+      severity: "error",
+      comment:
+        "Only the readings' envelope builder, mappers and meanings brand text as Ledgr's; everything else takes the LedgrText type.",
+      from: { path: "^src/", pathNot: "^src/server/readings/" },
+      to: {
+        path: "^src/server/readings/ledgr-text\\.ts$",
+        dependencyTypesNot: TYPE_LEVEL,
+      },
     },
   ],
   options: OPTIONS,

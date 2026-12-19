@@ -1,6 +1,7 @@
 /**
  * The Strategy Guide names a parameter's default through its field, never as
- * a literal: `{key}` in the config reads as that field's default.
+ * a literal: `{key}` in the config reads as that field's default, and
+ * `{stabilityFloor}` as the Simulation's stability threshold.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -48,7 +49,7 @@ describe("strategyGuideText", () => {
     ["constant_percentage", "Each year, withdraw 5% of whatever"],
     ["constant_percentage", "A nominal floor at 90% of your initial"],
     ["endowment", "Withdraw 5% of the 10-year rolling average"],
-    ["guyton_klinger", "The Upper Guardrail is 80% of the initial rate"],
+    ["guyton_klinger", "The Upper Guardrail is 80% of the anchor rate"],
     ["guyton_klinger", "This is Skip Inflation After Loss, on by default."],
     ["spending_decline", "the 2% real decline means"],
     ["vanguard_dynamic", "the Floor (2.5% by default)"],
@@ -57,21 +58,33 @@ describe("strategyGuideText", () => {
     expect(guideStrings(strategyGuideText(key)).join(" ")).toContain(sentence);
   });
 
+  it.each<[WithdrawalStrategyType, string]>([
+    ["forgo_inflation_after_loss", "can fall below 75% of it"],
+    ["rmd_spending", "A year below 75% of the budget"],
+    ["guyton_klinger", "a year below 75% of your Retirement budget"],
+    ["spending_decline", "falls below 75% of your Retirement budget"],
+    ["constant_percentage", "A year below 75% of the budget"],
+    ["vanguard_dynamic", "a year below 75% of the budget"],
+    ["vpw", "A year below 75% of the budget"],
+  ])("%s reads the stability floor: %s", (key, text) => {
+    const raw = guideStrings(WITHDRAWAL_STRATEGY_CONFIG[key].guide).join(" ");
+    expect(raw).toContain("{stabilityFloor}");
+    expect(raw).not.toContain("75%");
+    expect(guideStrings(strategyGuideText(key)).join(" ")).toContain(text);
+  });
+
   // Worked from the defaults by hand: a changed default fails here, naming
   // the sentence to work again.
   it.each<[WithdrawalStrategyType, string, Record<string, number | boolean>]>([
     ["spending_decline", "~5.0% vs ~3.9%", { annualDeclineRate: 0.02 }],
-    ["spending_decline", "(~14 years)", { annualDeclineRate: 0.02 }],
-    ["spending_decline", "around year 14", { annualDeclineRate: 0.02 }],
-    ["constant_percentage", "(3–5%)", { withdrawalPercent: 0.05 }],
-    ["endowment", "(3–5%)", { withdrawalPercent: 0.05, rollingYears: 10 }],
+    // Worked in the answer key's sim/T11: 0.98^14 is 75.4%, 0.98^15 is 73.9%.
+    ["spending_decline", "year 16 falls below", { annualDeclineRate: 0.02 }],
     [
       "vanguard_dynamic",
       "a tighter floor than ceiling",
       { ceilingPercent: 0.05, floorPercent: 0.025 },
     ],
     ["vanguard_dynamic", "a 2.5% floor still spends", { floorPercent: 0.025 }],
-    ["vanguard_dynamic", "(3–5%)", { basePercent: 0.05 }],
     ["vpw", "the defaults, it's 5.0%", { cap: 0.1, endAge: 100 }],
   ])("%s's worked example %s holds at its defaults", (key, text, from) => {
     expect(guideStrings(strategyGuideText(key)).join(" ")).toContain(text);

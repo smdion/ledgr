@@ -1,8 +1,9 @@
 /**
  * The budget changes tag through the real SQLite migrator: an install at the
  * tag before it gets each year's per-person budget change on every
- * Retirement Profile, and the per-person rows stay; as a pending migration
- * and in either squash replay, twice over, and a later start writes nothing.
+ * Retirement Profile, then tag 0038 drops the per-person table and the
+ * marker; as a pending migration and in either squash replay, twice over,
+ * and a later start writes nothing.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
@@ -15,7 +16,8 @@ import { AFTER, OLD_ROWS, PEOPLE, PROFILES, TAG } from "./budget-changes-cases";
 
 const REPO = process.cwd();
 const FOLDER = "drizzle-sqlite";
-const EXPECTED = { changes: AFTER, old: OLD_ROWS.length };
+/** Copied, then tag 0038 drops the old table and the marker. */
+const EXPECTED = { changes: AFTER, leftover: 0 };
 
 describe("the budget changes tag through the real migrator (SQLite)", () => {
   let dir: string;
@@ -66,7 +68,7 @@ describe("the budget changes tag through the real migrator (SQLite)", () => {
     db.close();
   }
 
-  /** The copied changes, and how many per-person rows are left. */
+  /** The copied changes, and how many of the old table and marker are left. */
   const state = () => {
     const db = open();
     const rows = db
@@ -79,17 +81,17 @@ describe("the budget changes tag through the real migrator (SQLite)", () => {
       monthly: string | number;
       notes: string | null;
     }[];
-    const old = (
+    const leftover = (
       db
-        .prepare("SELECT count(*) AS n FROM retirement_budget_overrides")
-        .get() as {
-        n: number;
-      }
+        .prepare(
+          "SELECT (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'retirement_budget_overrides') + (SELECT count(*) FROM app_settings WHERE key = 'retirement_budget_changes_copied') AS n",
+        )
+        .get() as { n: number }
     ).n;
     db.close();
     return {
       changes: rows.map((r) => ({ ...r, monthly: Number(r.monthly) })),
-      old,
+      leftover,
     };
   };
 
@@ -109,7 +111,7 @@ describe("the budget changes tag through the real migrator (SQLite)", () => {
     db.exec("DELETE FROM __drizzle_migrations");
     db.close();
     runSQLite();
-    expect(state()).toEqual({ changes: [], old: OLD_ROWS.length });
+    expect(state()).toEqual({ changes: [], leftover: 0 });
   });
 
   it.each([

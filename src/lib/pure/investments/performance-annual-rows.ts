@@ -10,7 +10,7 @@ import {
   accountTypeToPerformanceCategory,
   isRollupCategory,
   PARENT_CATEGORY_ROLLUPS,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { getEffectiveCategory, storedOrComputedReturn } from "./annual-rollups";
 import { fillPageLifetimes, pageOpenings } from "./year-row-values";
@@ -306,7 +306,7 @@ export function performanceLifetimeFlows(
   annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
 ) {
   const portfolioAnnualRows = annualRows.filter(
-    (r) => r.category === PERF_CATEGORY_PORTFOLIO,
+    (r) => r.category === PERF_CATEGORY_ALL,
   );
   const lifetimeFees = portfolioAnnualRows.reduce((sum, r) => sum + r.fees, 0);
   const lifetimeDistributions = portfolioAnnualRows.reduce(

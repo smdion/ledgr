@@ -21,7 +21,7 @@ export function glidePathSummary(
   if (vanguard != null)
     values.push(["Vanguard target-date stocks", formatPercent(vanguard / 100)]);
   return seriesSummary(
-    "Target mix by age",
+    "Glide path by age",
     points.map((p) => `Age ${p.age}`),
     values,
   );

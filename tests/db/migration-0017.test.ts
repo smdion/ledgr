@@ -19,6 +19,7 @@ import { MATCH_VALUE_TAG } from "@/lib/db/migrate/v0102-match-value";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { VALUE_ACCOUNTS, VALUE_PROFILES } from "./match-value-cases";
 import { ACCOUNT_CASES, PROFILE_CASES } from "./match-rate-cases";
+import { linkMigratorData } from "./migrator-data";
 
 // These cases hold shapes the stored-JSON tag refuses by design (tested in
 // its own files): the restore here runs the converters before it.
@@ -41,8 +42,7 @@ describe("migration 0017 through the real migrator (SQLite)", () => {
     fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
       recursive: true,
     });
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

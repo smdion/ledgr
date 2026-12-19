@@ -121,6 +121,7 @@ describe("computeGroupedEmployerMatch", () => {
     employerMatchRate: null,
     employerMaxMatchPct: 0.06,
     employerMatchTaxTreatment: "pre_tax",
+    deferralRoomShare: null,
     ...over,
   });
   it("reads the rate when one is stored", () => {

@@ -41,7 +41,8 @@ const inputs = (withdrawalStrategy: string) => ({
   withdrawalRate: 0.04,
   inflationRate: 0.025,
   inflationRisk: { stdDev: 0.01 },
-  postRetirementInflationRate: 0.03,
+  spendingRaiseRate: 0.03,
+  spendingRaiseSet: true,
   computedAt: null,
 });
 
@@ -76,10 +77,9 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
       />,
     );
     expect(tips()).toContain(`the withdrawal strategy below (${label})`);
-    expect(tips()).toContain(`your active strategy (${label})`);
   });
 
-  it("the starting income tile names an unknown key as Fixed Real", () => {
+  it("the first-year spending tile names an unknown key as Fixed Real", () => {
     render(
       <SimulationRunTiles
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the year's fields the tile reads
@@ -121,7 +121,8 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
     );
     // Fixed Real spends the Retirement budget as set: no strategy line.
     expect(
-      screen.queryAllByText(/This section determines FROM WHICH/).length > 0,
+      screen.queryAllByText(/This section picks the accounts that pay/).length >
+        0,
     ).toBe(shown);
   });
 });

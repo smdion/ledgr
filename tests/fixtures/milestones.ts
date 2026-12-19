@@ -131,6 +131,7 @@ export function makeInput(
     ],
     retirementUnlimited: 0,
     efundMonths: 4,
+    efundEssentialMonthly: null,
     mortgage: { active: true, monthlyHousingCost: 2_500, payoffYear: 2045 },
     holdings: null,
     checklist: {},

@@ -1,6 +1,6 @@
 // Copies a Retirement Profile's per-person rows: one person's into a profile
-// (addPersonToRetirementProfile), or every person's into a new profile
-// (profile-lifecycle's duplicateProfile for the retirement kind).
+// (addPersonToRetirementProfile), or every person's, its budget changes and its
+// Custom glide path into a new profile (duplicateProfile's retirement kind).
 import { asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -12,9 +12,9 @@ import { loadProfilePeople } from "@/server/data/retirement-settings";
 export type RetirementProfile = typeof schema.retirementProfiles.$inferSelect;
 export type DuplicateInput = { sourceProfileId: number; name: string };
 
-/** Completeness invariant: give a person with no rows in `profileId` a row in each table, cloned
+/** Completeness invariant: give a person with no rows in `profileId` a row in each table, copied
  *  from `sourceProfileId`'s: their own, else the primary person's (else the lowest id's) with the
- *  raise rate unset. Skips a table the source has no row in. */
+ *  raise rate and Social Security unset. Skips a table the source has no row in. */
 export async function addPersonToRetirementProfile(
   tx: DbOrTx,
   target: { profileId: number; sourceProfileId: number },
@@ -52,14 +52,18 @@ export async function addPersonToRetirementProfile(
       id: _ppId,
       personId: sourcePersonId,
       profileId: _ppProfileId,
-      salaryAnnualIncrease,
       ...perPersonFields
     } = sourcePersonRow;
-    // A raise rate is each person's own: a row cloned from someone else's has none.
-    const ownRate = sourcePersonId === personId ? salaryAnnualIncrease : null;
+    // A raise rate and a Social Security benefit are each person's own: a row
+    // copied from someone else's has none ("Not set").
+    const notOwn = sourcePersonId !== personId && {
+      salaryAnnualIncrease: null,
+      socialSecurityMonthly: null,
+      socialSecurityPia: null,
+    };
     await tx.insert(schema.retirementProfilePeople).values({
       ...perPersonFields,
-      salaryAnnualIncrease: ownRate,
+      ...notOwn,
       personId,
       profileId,
     });
@@ -97,7 +101,7 @@ export function duplicateRetirementProfile(
     if (!anySourceSettings) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Source profile has no settings to clone.",
+        message: "Source profile has no settings to duplicate.",
       });
     }
 
@@ -106,20 +110,14 @@ export function duplicateRetirementProfile(
       .from(schema.retirementProfiles)
       .where(eq(schema.retirementProfiles.id, input.sourceProfileId));
     if (!source) throw sourceNotFound();
-    // Every column of the source but its identity, name and description.
-    const {
-      id: _id,
-      name: _name,
-      description: _description,
-      createdAt: _createdAt,
-      ...copied
-    } = source;
+    // Every column of the source but its identity and name; a given description replaces its own.
+    const { id: _id, name: _name, createdAt: _createdAt, ...copied } = source;
     const [newProfile] = await tx
       .insert(schema.retirementProfiles)
       .values({
         ...copied,
         name: input.name,
-        description: input.description ?? null,
+        description: input.description ?? source.description,
       })
       .returning();
     if (!newProfile) throw new Error("Failed to create profile.");
@@ -139,6 +137,17 @@ export function duplicateRetirementProfile(
       await tx.insert(schema.retirementBudgetChanges).values(
         changes.map(({ id: _, ...c }) => ({
           ...c,
+          profileId: newProfile.id,
+        })),
+      );
+    // The copy keeps the source's glide path pick (its column), and its own copy of the Custom
+    // rows.
+    const g = schema.retirementProfileGlidePaths;
+    const custom = await tx.select().from(g).where(eq(g.profileId, source.id));
+    if (custom.length > 0)
+      await tx.insert(g).values(
+        custom.map(({ id: _, ...row }) => ({
+          ...row,
           profileId: newProfile.id,
         })),
       );

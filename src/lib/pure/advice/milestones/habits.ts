@@ -14,6 +14,7 @@ import {
   formatSavingsRate,
 } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { EFUND_TEXT, efundWords } from "@/lib/pure/savings/efund-words";
 import { meetsRaiseRule } from "@/lib/pure/household/raise-history";
 import { recentCoveredMonths } from "@/lib/pure/investments/always-buying";
 import { carPaymentShare, checkCarLoan } from "@/lib/pure/debts/debt-rules";
@@ -28,9 +29,7 @@ import type {
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-// ---------------------------------------------------------------------------
-// Saving, FOO, safety, home, investing
-// ---------------------------------------------------------------------------
+// --- Saving, FOO, safety, home, investing ---
 
 export function savingsRate(input: MilestoneInput): MilestoneResult {
   const s = input.savings;
@@ -231,33 +230,30 @@ export function saveRaises(input: MilestoneInput): MilestoneResult {
 
 export function emergencyFund(
   id: "emergencyFund" | "foo4",
-  input: MilestoneInput,
+  input: Pick<MilestoneInput, "efundMonths" | "efundEssentialMonthly">,
 ): MilestoneResult {
   const months = input.efundMonths;
   if (months === null) {
-    return result(id, {
-      status: "unknown",
-      headline: "Set up an emergency fund goal",
-    });
+    // A goal with $0 essentials has no months to count; a missing goal has none.
+    const headline =
+      input.efundEssentialMonthly === 0
+        ? "Set your essential expenses to measure the emergency fund"
+        : "Set up an emergency fund goal";
+    return result(id, { status: "unknown", headline });
   }
   const met = months >= EMERGENCY_FUND_MONTHS.min;
   return result(id, {
+    ...efundWords(months, input.efundEssentialMonthly, EFUND_TEXT),
     status: met ? "reached" : "behind",
     alert: months < EMERGENCY_FUND_MONTHS.alertBelow,
     value: { kind: "months", amount: months },
     target: { kind: "months", amount: EMERGENCY_FUND_MONTHS.min },
     progress: Math.min(1, months / EMERGENCY_FUND_MONTHS.full),
-    headline: `Emergency fund covers ${formatNumber(months, 1)} months of essential expenses`,
     short: `${formatNumber(months, 1)} mo covered`,
     note:
       met && months < EMERGENCY_FUND_MONTHS.full
         ? `${EMERGENCY_FUND_MONTHS.full} months is fully stocked`
         : null,
-    nextStep: met
-      ? null
-      : input.efundEssentialMonthly
-        ? `Add about ${formatCurrency((EMERGENCY_FUND_MONTHS.min - months) * input.efundEssentialMonthly)} to your emergency fund to reach ${EMERGENCY_FUND_MONTHS.min} months of essential expenses (${formatCurrency(input.efundEssentialMonthly)} a month)`
-        : `Build your emergency fund to ${EMERGENCY_FUND_MONTHS.min} months of essential expenses`,
   });
 }
 
@@ -278,9 +274,7 @@ function whereToSaveFirst(input: MilestoneInput): string | null {
     : null;
 }
 
-// ---------------------------------------------------------------------------
-// r/personalfinance
-// ---------------------------------------------------------------------------
+// --- r/personalfinance ---
 
 export function pfRetirementRate(input: MilestoneInput): MilestoneResult {
   const s = input.savings;

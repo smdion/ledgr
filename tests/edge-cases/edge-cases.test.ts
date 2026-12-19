@@ -6,6 +6,7 @@
  * no limits data, negative values, and extreme inputs.
  */
 import { describe, it, expect } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import {
   taxForOnePerson,
@@ -20,8 +21,8 @@ import { MFJ_2C_BRACKETS, MFJ_TAXABLE_INCOME_BRACKETS } from "../pure/fixtures";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 
-const JAN_1 = new Date(2025, 0, 1); // local-time constructor — avoids UTC-string timezone shift
-const DEC_31 = new Date(2025, 11, 31);
+const JAN_1 = payCalendarDayOf("2025-01-01");
+const DEC_31 = payCalendarDayOf("2025-12-31");
 
 // ── Paycheck edge cases ──
 
@@ -350,7 +351,6 @@ describe("contribution edge cases", () => {
     expect(result.totalAnnualContributions).toBe(7000);
     // Rate is infinity-safe via safeDivide
     expect(result.groupRates["retirement"]).toBe(0);
-    expect(result.accounts[0]!.percentOfSalary).toBe(0);
   });
 
   it("handles single account with employer match", () => {
@@ -484,8 +484,9 @@ describe("net worth edge cases", () => {
     effectiveIncome: 0,
     lifetimeEarnings: 0,
     annualExpenses: 0,
-    withdrawalRate: 0.04,
+    fiRate: 0.04,
     asOfDate: JAN_1,
+    fiSpending: { mode: "todays_budget" },
   };
 
   it("handles zero everything", () => {
@@ -521,11 +522,11 @@ describe("net worth edge cases", () => {
     expect(result.netWorth).toBe(5000);
   });
 
-  it("handles zero withdrawal rate", () => {
+  it("handles a zero FI rate", () => {
     const result = calculateNetWorth({
       ...baseNW,
       annualExpenses: 50000,
-      withdrawalRate: 0,
+      fiRate: 0,
     });
     // FI target = 50000 / 0 → safeDivide returns 0
     expect(result.fiTarget).toBe(0);
@@ -923,9 +924,19 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({ inflationRate: 5.0 }),
     );
+    expect(result.warnings).toContain(
+      "Inflation rate clamped from 500.0% to 20%",
+    );
+    const low = calculateProjection(
+      makeBaseProjection({ inflationRate: -0.5 }),
+    );
+    expect(low.warnings).toContain(
+      "Inflation rate clamped from -50.0% to -10%",
+    );
+    const inRange = calculateProjection(makeBaseProjection());
     expect(
-      result.warnings.some((w) => w.includes("Inflation rate clamped")),
-    ).toBe(true);
+      inRange.warnings.some((w) => w.includes("Inflation rate clamped")),
+    ).toBe(false);
   });
 
   it("clamps extreme negative salary growth and warns", () => {
@@ -938,6 +949,41 @@ describe("retirement projection edge cases", () => {
     expect(
       result.warnings.some((w) => w.includes("Salary growth rate clamped")),
     ).toBe(true);
+  });
+
+  describe("a person's raise below -100%", () => {
+    const own = "A person's salary growth rate clamped from -200.0% to -100%";
+    const household = "Salary growth rate clamped";
+    const warningsFor = (overrides: Partial<FixtureInput>) =>
+      calculateProjection(
+        makeBaseProjection({ currentSalary: 100_000, ...overrides }),
+      ).warnings;
+
+    it("warns for an earner's own rate, as for the household's", () => {
+      const warnings = warningsFor({
+        salaryByPerson: { 1: 100_000 },
+        salaryGrowthRateByPerson: { 1: -2.0 },
+      });
+      expect(warnings).toContain(own);
+      expect(warnings.some((w) => w.includes(household))).toBe(false);
+    });
+
+    it("says nothing of a rate no earner's pay reads", () => {
+      const warnings = warningsFor({ salaryGrowthRateByPerson: { 1: -2.0 } });
+      expect(warnings).not.toContain(own);
+    });
+
+    // The payload sets the household rate to the primary's and puts it in the map too.
+    it("warns once when the household rate is the earner's own", () => {
+      const warnings = warningsFor({
+        salaryGrowthRate: -2.0,
+        salaryByPerson: { 1: 100_000 },
+        salaryGrowthRateByPerson: { 1: -2.0 },
+      });
+      expect(
+        warnings.filter((w) => w.includes("clamped from -200.0%")),
+      ).toEqual([own]);
+    });
   });
 
   it("handles social security kicking in at ssStartAge", () => {

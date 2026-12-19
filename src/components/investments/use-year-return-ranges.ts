@@ -1,4 +1,4 @@
-import { trpc, type RouterInputs } from "@/lib/trpc";
+import { trpc } from "@/lib/trpc";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import type { YearReturnRangesMissing } from "@/lib/pure/simulation/year-return-range";
 import { NO_PRIMARY_PERSON_RANGE_MESSAGE } from "@/lib/config/display-labels";
@@ -10,12 +10,9 @@ const MISSING_MESSAGE: Record<YearReturnRangesMissing, string> = {
 
 /** What the Simulation expects of one year's return, for the years shown: each year's range,
  *  and the reason there is none when the Simulation can't give one. */
-export function useYearReturnRanges(
-  preset: RouterInputs["investments"]["computeYearReturnRanges"]["preset"],
-  years: number[],
-) {
+export function useYearReturnRanges(years: number[]) {
   const { data } = trpc.investments.computeYearReturnRanges.useQuery(
-    { preset, years },
+    { years },
     { enabled: years.length > 0 },
   );
   return {

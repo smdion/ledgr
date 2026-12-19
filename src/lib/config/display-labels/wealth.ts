@@ -37,16 +37,40 @@ export function wealthScoreTier(aawScore: number): {
   };
 }
 
+/** Beside a finalized year's FI target when none was recorded at finalize. */
+export const FI_TARGET_NOT_RECORDED_LABEL =
+  "Today's target: not recorded at finalize";
+
 // ---------------------------------------------------------------------------
 // Milestone statuses (Milestones page)
 // ---------------------------------------------------------------------------
 
 export const MILESTONE_STATUS_LABELS: Record<
-  "reached" | "onTrack" | "behind" | "unknown",
+  "reached" | "onTrack" | "behind" | "unknown" | "covered",
   string
 > = {
   reached: "Reached",
   onTrack: "On track",
   behind: "Behind",
   unknown: "Not enough data",
+  covered: "Covered by Social Security",
 };
+
+/** The Housing and paid-off home milestones' headline when no mortgage is owed. */
+export const NO_MORTGAGE_OWED_HEADLINE = {
+  paidOff: "Mortgage paid off",
+  none: "No mortgage on file",
+} as const;
+
+/** Why there is no FI target: Social Security covers the Retirement budget,
+ *  or the inputs aren't there. */
+export const FI_TARGET_LABELS = {
+  covered: "Social Security covers the Retirement budget",
+  unknown: "Set a budget to get an FI target",
+} as const;
+
+/** Relocation's note when Social Security covers one arm's spending. */
+export const RELOCATION_COVERED_ARM = {
+  target: "covered by Social Security",
+  note: "Social Security covers that Retirement budget, so it counts as $0 in the added nest egg.",
+} as const;

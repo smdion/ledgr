@@ -55,18 +55,22 @@ function stateFor(
     engineQuery: { data: engineData, isLoading: false, isFetching: false },
     contributionProfilesQuery: { data: undefined },
     salaryProfilesQuery: { data: undefined },
+    viewSimulation: { run: null, readsOwn: false },
   } as unknown as ProjectionQueries;
   const form = {
     accumOverrides: [],
     decumOverrides: [],
-    dollarMode: "nominal",
     showAllYears: true,
     personFilter,
     isPersonFiltered: personFilter !== "all",
     projectionView: "baseline",
   } as unknown as ProjectionFormState;
   const { result: derived } = renderHook(() =>
-    useProjectionDerived(form, queries, { withdrawalRate: 0.04, people }),
+    useProjectionDerived(form, queries, {
+      withdrawalRate: 0.04,
+      people,
+      dollarMode: "nominal",
+    }),
   );
   return {
     ...form,
@@ -134,7 +138,6 @@ function renderDecum(year: number) {
             state={state}
             isPhaseTransition={false}
             hasOverride={false}
-            people={people}
             simulationCellOpts={mcCellOpts(state)}
           />
         </tbody>
@@ -166,8 +169,8 @@ describe("AccumulationRow smoke", () => {
     expect(cells[1]).toHaveTextContent("SAVE");
     expect(row).not.toHaveTextContent("DRAW");
     expect(cells[2]).toHaveTextContent(formatCurrency(yr.projectedSalary));
-    // The year cell's tooltip names each person's age that year.
-    expect(tooltipOf(cells[0]!)).toContain("Ann: 51");
+    // The year cell's tooltip writes the year with each person's age.
+    expect(tooltipOf(cells[0]!)).toContain("2027 (Ann 51, Bo 51)");
   });
 
   it("a gap year: Bo's pay only, and the accounts pay in (SAVE + DRAW)", () => {

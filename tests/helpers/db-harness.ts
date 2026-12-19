@@ -13,6 +13,10 @@ import {
   seedSimulationPresetsSync,
   SIMULATION_PRESET_TABLES,
 } from "@/lib/db/migrate/reference-reconcile-core";
+import {
+  MIGRATION_CONVERTERS,
+  runConverterSqlite,
+} from "@/lib/db/migrate/migration-converters";
 import fs from "fs";
 import path from "path";
 import Database from "better-sqlite3";
@@ -33,6 +37,9 @@ export interface TestDbContext {
   appSchema: typeof pgSchema;
   cleanup: () => void;
 }
+
+/** The day the template's converters see: the test clock's (TEST_NOW). */
+const TEMPLATE_UPGRADE_DAY = new Date("2026-03-07T18:00:00.000Z");
 
 /** The migrated, seeded database, built once per test worker. */
 let template: Buffer | null = null;
@@ -88,6 +95,19 @@ export function clearSimulationPresets(
     db.run(sql.raw(`DELETE FROM ${t}`));
 }
 
+/** Leave the household with no growth rate at any plan age: a typed table whose one row starts
+ *  at 120 (an empty table grows at the shipped rule). */
+export function noGrowthRateToday(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+): void {
+  db.run(sql.raw("DELETE FROM return_rate_table"));
+  db.run(
+    sql.raw(
+      "INSERT INTO return_rate_table (age, rate_of_return) VALUES (120, '0.050000')",
+    ),
+  );
+}
+
 export async function createTestDb(): Promise<TestDbContext> {
   const sqlite = openTestSqlite();
   const plainDb = drizzle(sqlite, { schema: sqliteSchema });
@@ -120,6 +140,8 @@ export async function createTestDb(): Promise<TestDbContext> {
  * applies pending ones: every statement must succeed (db-migrate.ts skips
  * "already done" errors only in a squash replay). A migration that only
  * works by skipping errors fails here, as it would on a fresh install.
+ * Each tag's converters run around its SQL, as the migrator runs them, so
+ * the database holds what a fresh install's converters write.
  */
 function applyMigrations(
   sqlite: InstanceType<typeof Database>,
@@ -151,8 +173,18 @@ function applyMigrations(
       .split("--> statement-breakpoint")
       .map((s: string) => s.trim())
       .filter(Boolean);
+    const convert = (phase: "beforeSql" | "afterSql") =>
+      runConverterSqlite(
+        sqlite,
+        MIGRATION_CONVERTERS,
+        entry.tag,
+        phase,
+        TEMPLATE_UPGRADE_DAY,
+      );
     const applyTx = sqlite.transaction(() => {
+      convert("beforeSql");
       for (const stmt of stmts) sqlite.exec(stmt);
+      convert("afterSql");
       sqlite
         .prepare(
           "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",

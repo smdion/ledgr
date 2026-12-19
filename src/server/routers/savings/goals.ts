@@ -1,4 +1,4 @@
-import { eq, asc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import {
@@ -15,8 +15,20 @@ import {
   loadSavingsGoalLinks,
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
+import {
+  clearEmergencyFund,
+  savingFund,
+  setEmergencyFund,
+} from "@/server/services/savings/emergency-fund-mark";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
-import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zCalendarDate,
+  zDecimal,
+  zId,
+  zInt4,
+} from "@/lib/utils/zod-fields";
 import {
   targetModeSchema,
   budgetApiServiceSchema,
@@ -47,7 +59,6 @@ const savingsGoalInput = z.object({
   targetDate: zCalendarDate.nullable().optional(),
   priority: zInt4.default(0),
   isActive: z.boolean().default(true),
-  isEmergencyFund: z.boolean().default(false),
   targetMode: targetModeSchema.default("fixed"),
 });
 const goalBounds = fitsColumnsOf(schema.savingsGoals);
@@ -251,10 +262,7 @@ export const goalProcedures = {
     // General-purpose list (the Savings page uses computeSummary instead); its API
     // link fields still reflect the resolved link, not the raw columns.
     list: protectedProcedure.query(async ({ ctx }) => {
-      const rows = await ctx.db
-        .select()
-        .from(schema.savingsGoals)
-        .orderBy(asc(schema.savingsGoals.priority));
+      const rows = await loadSavingsFunds(ctx.db);
       const active = await getActiveBudgetApi(ctx.db);
       const links =
         active === "none"
@@ -276,49 +284,67 @@ export const goalProcedures = {
       });
     }),
     /**
-     * Add a fund, with a $0 funding row in every Budget profile; returns the fund.
+     * Add a fund, with a $0 funding row in every Budget profile; returns the fund. A goal
+     * inside the emergency fund is refused.
      */
     create: savingsProcedure
       .input(savingsGoalInput.superRefine(goalBounds))
-      .mutation(async ({ ctx, input }) => {
-        const goal = await ctx.db
-          .insert(schema.savingsGoals)
-          .values(input)
-          .returning()
-          .then((r) => r[0]!);
-        // Funding is per-profile with no shared default — every existing
-        // budget profile needs an explicit $0/no-percent row for this new
-        // goal (see savings_goal_profile_allocations' table comment).
-        const profiles = await ctx.db
-          .select({ id: schema.budgetProfiles.id })
-          .from(schema.budgetProfiles);
-        if (profiles.length > 0) {
-          await ctx.db.insert(schema.savingsGoalProfileAllocations).values(
-            profiles.map((p) => ({
-              goalId: goal.id,
-              budgetProfileId: p.id,
-              allocationPercent: null,
-              monthlyContribution: "0",
-            })),
-          );
-        }
-        return goal;
-      }),
-    update: savingsProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(savingsGoalInput.shape)
-          .superRefine(goalBounds),
-      )
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
-          .update(schema.savingsGoals)
-          .set(data)
-          .where(eq(schema.savingsGoals.id, id))
-          .returning()
-          .then(firstRow),
+      .mutation(({ ctx, input }) =>
+        savingFund(ctx.db, input, async (db) => {
+          const goal = await db
+            .insert(schema.savingsGoals)
+            .values(input)
+            .returning()
+            .then((r) => r[0]!);
+          // Funding is per-profile with no shared default — every existing
+          // budget profile needs an explicit $0/no-percent row for this new
+          // goal (see savings_goal_profile_allocations' table comment).
+          const profiles = await db
+            .select({ id: schema.budgetProfiles.id })
+            .from(schema.budgetProfiles);
+          if (profiles.length > 0) {
+            await db.insert(schema.savingsGoalProfileAllocations).values(
+              profiles.map((p) => ({
+                goalId: goal.id,
+                budgetProfileId: p.id,
+                allocationPercent: null,
+                monthlyContribution: "0",
+              })),
+            );
+          }
+          return goal;
+        }),
       ),
+    /** Save a fund's fields; a field left out keeps its stored value. A fund that doesn't exist
+     *  is refused, and so is nesting the emergency fund or a goal inside it. */
+    update: savingsProcedure
+      .input(updateInputOf(savingsGoalInput).superRefine(goalBounds))
+      .mutation(({ ctx, input: { id, ...data } }) =>
+        savingFund(ctx.db, { id, ...data }, async (db) => {
+          const updated = await db
+            .update(schema.savingsGoals)
+            .set(data)
+            .where(eq(schema.savingsGoals.id, id))
+            .returning()
+            .then(firstRow);
+          if (!updated)
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Savings goal not found",
+            });
+          return updated;
+        }),
+      ),
+    /** Make a fund the emergency fund, as a Fixed Goal; the fund that was becomes an ordinary
+     *  one. Refused for a deactivated fund, one inside another or one that holds goals. */
+    setEmergencyFund: savingsProcedure
+      .input(z.object({ id: zId }))
+      .mutation(({ ctx, input }) => setEmergencyFund(ctx.db, input.id)),
+    /** Make the emergency fund an ordinary fund, leaving none. Refused for a fund that isn't
+     *  the emergency fund. */
+    clearEmergencyFund: savingsProcedure
+      .input(z.object({ id: zId }))
+      .mutation(({ ctx, input }) => clearEmergencyFund(ctx.db, input.id)),
     /** Delete a fund; its sub-funds become top-level. */
     delete: savingsProcedure
       .input(z.object({ id: zId }))

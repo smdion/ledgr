@@ -5,8 +5,12 @@
 // The calculator-side result type lives in `lib/` and is the authoritative
 // shape for `relocQuery.data.result`. Re-exporting lets us keep lib imports
 // local to this module.
-import type { RelocationResult as CalculatorRelocationResult } from "@/lib/pure/retirement/relocation.types";
+import type {
+  RelocationAnalysisResult,
+  YearAdjustmentBudget,
+} from "@/lib/pure/retirement/relocation.types";
 import type { RouterOutputs } from "@/lib/trpc";
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
 
 type RelocationAnalysis = Extract<
   RouterOutputs["projection"]["computeRelocationAnalysis"],
@@ -23,18 +27,17 @@ export type RelocationContributionProfile = NonNullable<
   RelocationAnalysis["currentContribProfile"]
 >;
 
-/** Re-export of the calculator `RelocationResult` under the local name so
+/** Re-export of the analysis card's result under the local name so
  *  leaf components can import everything from one module.
  */
-export type RelocationResult = CalculatorRelocationResult;
+export type RelocationResult = RelocationAnalysisResult;
 
 /** Year-adjustment UI row (client-side only — server doesn't round-trip `id`). */
 export type YearAdjustmentRow = {
   id: string;
   year: number;
   monthlyExpenses: number;
-  profileId?: number;
-  budgetColumn?: number;
+  budget?: YearAdjustmentBudget;
   notes?: string;
 };
 
@@ -101,25 +104,30 @@ type BlendedProjectionRow = {
 export type RelocationEngineResult = {
   currentBalanceAtRetirement: number;
   relocationBalanceAtRetirement: number;
-  /** (Relocation annual expenses + steady-state purchase costs) ÷ withdrawal rate. */
-  relocationFiTarget: number;
-  /** Current-scenario annual expenses ÷ withdrawal rate — same formula/rate as
-   *  relocationFiTarget, so the two can be safely subtracted. */
-  currentFiTarget: number;
+  /** Both arms through relocationFiTargets, so the two can be compared;
+   *  null when Social Security covers that arm's spending. */
+  relocationFiTarget: number | null;
+  currentFiTarget: number | null;
   isViableNow: boolean;
   earliestRelocateAge: number | null;
   earliestRelocateYear: number | null;
   recommendedPortfolioToRelocate: number;
   /** Year-by-year accumulation rows from the engine — used by the two-column comparison table. */
   projectionRows: EngineProjectionRow[];
-  /** Blended projection rows (current path → relocation path at moveYear). null when moveYear is not set. */
-  blendedRows: BlendedProjectionRow[] | null;
-  /** Portfolio balance at retirement age on the blended path. null when moveYear is not set. */
-  blendedBalanceAtRetirement: number | null;
+  /** The path that moves in moveYear (current path → relocation path). null when moveYear is not set. */
+  blended: {
+    rows: BlendedProjectionRow[];
+    /** Portfolio balance at retirement age on this path. */
+    balanceAtRetirement: number;
+    /** Whether the plan holds on this path (assessPlan). */
+    succeeds: boolean;
+  } | null;
   /** Annual inflation rate from settings — used for real-dollar deflation. */
   inflationRate: number;
   /** Calendar year of the projection start — deflation base year. */
   baseYear: number;
   /** What building the scenarios' inputs left out (the engine's input warnings). */
   notes: string[];
+  /** Why the projection reads the comparison differently from what was typed; the banner words them. */
+  reasons: RelocationReason[];
 };

@@ -2,7 +2,7 @@
 
 import { FocusLink } from "@/components/ui/focus-link";
 import { HelpTip } from "@/components/ui/help-tip";
-import { BRIDGE_SOURCE_LABELS } from "@/lib/config/display-labels";
+import { BRIDGE_SOURCE_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import {
   retirementBridge,
   type BridgeYear,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/pure/retirement/retirement-bridge";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
 import { compactCurrency, formatCurrency } from "@/lib/utils/format";
+import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
 
 /** Below this age at retirement, the bridge question applies. */
 const BRIDGE_RELEVANT_BEFORE_AGE = 60;
@@ -35,7 +36,10 @@ const SHORT_FIX: Record<NonNullable<BridgeYear["cause"]>, string> = {
 const list = (items: string[]) => items.join(" · ");
 
 /** The help tip carries the detail; the card stays a quick read. */
-function detailLines(b: Extract<Bridge, { status: "bridge" }>): string[] {
+function detailLines(
+  b: Extract<Bridge, { status: "bridge" }>,
+  people: readonly PlanPerson[],
+): string[] {
   const lines = [WHAT_IT_IS, HOW_JUDGED];
   if (b.sources.length > 0)
     lines.push(
@@ -46,7 +50,9 @@ function detailLines(b: Extract<Bridge, { status: "bridge" }>): string[] {
       `Not counted: HSA ${compactCurrency(b.hsa)} (medical only through the year of 65)`,
     );
   if (b.unlocks.length > 0)
-    lines.push(`Opens: ${list(b.unlocks.map((u) => `${u.name} ${u.year}`))}`);
+    lines.push(
+      `Opens: ${list(b.unlocks.map((u) => `${u.name} in ${planYear(u.year, people).label}`))}`,
+    );
   const notes = [
     b.sources.some((s) => s.kind === "workplacePlan") &&
       "Rule of 55 needs you to leave that employer in or after the year you turn 55.",
@@ -71,8 +77,11 @@ function detailLines(b: Extract<Bridge, { status: "bridge" }>): string[] {
  */
 export function RetirementBridge({
   projection,
+  people,
 }: {
   projection: readonly EngineYearProjection[];
+  /** Whose ages an opening year names. */
+  people: readonly PlanPerson[];
 }) {
   const b = retirementBridge(projection);
   if (b.status === "unknown") return null;
@@ -106,7 +115,7 @@ export function RetirementBridge({
     <div>
       <span className="text-muted text-sm">
         {LABEL}
-        <HelpTip lines={detailLines(b)} maxWidth={340} />
+        <HelpTip lines={detailLines(b, people)} maxWidth={340} />
       </span>
       <div className="mt-1 flex items-baseline gap-2">
         {shortYears[0] ? (

@@ -5,8 +5,10 @@ import {
   accountTypeToPerformanceCategory,
   type PerfCategory,
 } from "@/lib/config/display-labels";
-import { type Rollup, computeReturn } from "./returns";
-import { toNumber } from "@/lib/utils/numbers";
+import { type Rollup, computeReturn, rebaseLockedReturn } from "./returns";
+import { HALF_CENT } from "@/lib/constants";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
+import { RATE_8_6 } from "@/lib/utils/match-rate";
 
 /** annual_performance.category as stored: a performance category or the
  *  "Portfolio" rollup. Text, so any string a row holds. */
@@ -85,12 +87,10 @@ export const money = (n: number) => n.toFixed(2);
 /** annual_return_pct is decimal(8,6): two whole digits, a return under
  *  ±10,000%. A return past it is stored as null (no return stored), which
  *  every reader computes from the row's flows (storedOrComputedReturn). */
-const RETURN_COLUMN = { wholeDigits: 2, places: 6 };
-
 export const pct = (n: number | null) => {
   if (n == null) return null;
-  const text = n.toFixed(RETURN_COLUMN.places);
-  return Math.abs(Number(text)) < 10 ** RETURN_COLUMN.wholeDigits ? text : null;
+  const text = n.toFixed(RATE_8_6.places);
+  return Math.abs(Number(text)) < 10 ** RATE_8_6.wholeDigits ? text : null;
 };
 
 export function rollupColumns(r: Rollup) {
@@ -154,4 +154,52 @@ export function rowRollup(row: AnnualRollupColumns): Rollup {
     fees: toNumber(row.fees),
     rollovers: toNumber(row.rollovers),
   };
+}
+
+type StoredReturnRow = AnnualRollupColumns & { annualReturnPct: string | null };
+
+/** The figures an edit to a category row's own row sends. */
+export type AnnualRowEdit = Partial<StoredReturnRow>;
+
+/** A stored row's return after its figures move by `d`, as the column holds
+ *  it: its capital moves only by the edit's (rebaseLockedReturn). */
+export function rebasedStoredReturn(row: StoredReturnRow, d: Rollup) {
+  const was = rowRollup(row);
+  return pct(
+    rebaseLockedReturn(
+      {
+        beginningBalance: was.beginBal,
+        totalContributions: was.contribs,
+        yearlyGainLoss: was.gainLoss,
+        distributions: was.distributions,
+        fees: was.fees,
+        rollovers: was.rollovers,
+        annualReturnPct: toNumberOrNull(row.annualReturnPct),
+      },
+      d,
+    ),
+  );
+}
+
+/** The flows a year's return reads (computeReturn). */
+const RETURN_FLOWS = [
+  "beginBal",
+  "contribs",
+  "gainLoss",
+  "distributions",
+  "fees",
+  "rollovers",
+] as const satisfies readonly (keyof Rollup)[];
+
+/**
+ * An open category row's stored return after an edit to its own figures moves them by `d`:
+ * kept when no flow the return reads moved, else null so its readers compute it from its flows.
+ */
+export function storedReturnAfterEdit(
+  row: Pick<StoredReturnRow, "annualReturnPct">,
+  d: Rollup,
+): string | null {
+  return RETURN_FLOWS.every((f) => Math.abs(d[f]) < HALF_CENT)
+    ? row.annualReturnPct
+    : null;
 }

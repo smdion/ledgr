@@ -2,7 +2,7 @@
 
 /**
  * Tax Optimization: Roth-conversion explorer and withdrawal-strategy comparison, each
- * scoring many engine runs. Assumptions edit via the shared `AssumptionsBand` (active
+ * scoring many engine runs. Profile settings edit via the shared `ProfileSettingsBand` (active
  * Retirement Profile); `computeTaxProjection` feeds the IRMAA callout and brackets note.
  */
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
@@ -12,10 +12,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
-import { AssumptionsBand } from "@/components/retirement/assumptions-band";
+import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { RothExplorer } from "@/components/tax-optimization/roth-explorer";
 import { WithdrawalComparison } from "@/components/tax-optimization/withdrawal-comparison";
@@ -53,7 +54,7 @@ export function TaxOptimizationContent() {
 
   const utils = trpc.useUtils();
 
-  // Settings / per-person settings for the assumptions band, without the
+  // Settings / per-person settings for the Profile settings band, without the
   // engine run: the same query the Retirement page uses.
   const metaQuery = trpc.projection.getProjectionMetadata.useQuery(selection, {
     placeholderData: (prev) => prev,
@@ -106,7 +107,7 @@ export function TaxOptimizationContent() {
         <PageHeader title="Roth & conversions" />
         <EmptyState
           message="No retirement projection yet"
-          hint="Set retirement age, return rates, and a Retirement budget on the Retirement page — the conversion and withdrawal-strategy tools need a projection to optimise against."
+          hint={`Set up retirement settings and a Retirement budget on ${RETIREMENT_PROFILE_PLACE} — the conversion and withdrawal-strategy tools need a projection to optimise against.`}
         />
       </div>
     );
@@ -125,7 +126,7 @@ export function TaxOptimizationContent() {
         )}
       </PageHeader>
 
-      <AssumptionsBand
+      <ProfileSettingsBand
         settings={meta.settings}
         perPersonSettings={meta.perPersonSettings}
         profiles={retirementProfiles}
@@ -155,7 +156,7 @@ export function TaxOptimizationContent() {
           {tab === "roth" ? (
             <RothExplorer selection={selection} />
           ) : (
-            <WithdrawalComparison selection={selection} />
+            <WithdrawalComparison selection={selection} people={meta.people} />
           )}
         </div>
       </div>

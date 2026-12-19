@@ -2,6 +2,7 @@
  "projection.computeCoastFire": {
   "result": {
    "retired": true,
+   "spendingYear": true,
    "status": "already_coast"
   }
  },
@@ -9,36 +10,12 @@
   "result": {
    "mcResult": {
     "deterministicProjection": {
-     "accountDepletions": [
-      {
-       "category": "401k",
-       "subType": "traditional"
-      },
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "roth"
-      },
-      {
-       "category": "hsa"
-      }
-     ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -174,6 +151,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -309,6 +287,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -444,6 +423,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -579,6 +559,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -714,6 +695,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -849,6 +831,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -984,6 +967,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1119,6 +1103,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1254,6 +1239,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1389,6 +1375,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1524,6 +1511,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1659,6 +1647,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1794,6 +1783,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1929,6 +1919,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2064,6 +2055,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2199,6 +2191,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2334,6 +2327,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2469,6 +2463,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2604,6 +2599,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2739,6 +2735,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": true,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2884,36 +2881,12 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
-    "accountDepletions": [
-     {
-      "category": "401k",
-      "subType": "traditional"
-     },
-     {
-      "category": "401k",
-      "subType": "roth"
-     },
-     {
-      "category": "403b",
-      "subType": "traditional"
-     },
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "ira",
-      "subType": "roth"
-     },
-     {
-      "category": "hsa"
-     }
-    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3049,6 +3022,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3184,6 +3158,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3319,6 +3294,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3454,6 +3430,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3589,6 +3566,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3724,6 +3702,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3859,6 +3838,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3994,6 +3974,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4129,6 +4110,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4264,6 +4246,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4399,6 +4382,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4534,6 +4518,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4669,6 +4654,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4804,6 +4790,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -4939,6 +4926,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5074,6 +5062,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5107,11 +5096,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5188,11 +5172,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5204,6 +5183,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5214,6 +5198,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5247,11 +5232,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5328,11 +5308,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5344,6 +5319,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5354,6 +5334,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5387,11 +5368,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5468,11 +5444,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5484,6 +5455,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5494,6 +5470,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5527,11 +5504,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5608,11 +5580,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5624,6 +5591,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5634,6 +5606,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": true,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -5667,11 +5640,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       }
-      ],
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5748,11 +5716,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5764,6 +5727,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "spendingSource": "budget",
@@ -5798,31 +5766,24 @@
      "name": "Cash"
     }
    ],
-   "dbAssetClasses": [
-    {
-     "name": "US Equities"
-    },
-    {
-     "name": "International Equities"
-    },
-    {
-     "name": "US Bonds"
-    },
-    {
-     "name": "International Bonds"
-    },
-    {
-     "name": "TIPS"
-    },
-    {
-     "name": "Cash"
+   "centred": false,
+   "classFigures": {
+    "published": {
+     "date": "October 31, 2026",
+     "document": "Vanguard's forecasts of asset class performance",
+     "note": "They assume 2.0% inflation; your plan keeps its own rate. How the classes move together is Ledgr's own estimate.",
+     "product": "30-year forecasts (Vanguard Capital Markets Model)",
+     "publisher": "Vanguard",
+     "url": "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html"
     }
-   ],
+   },
    "hasAssetClassOverrides": false,
    "preset": "default",
-   "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
-   "presetLabel": "Default",
+   "presetDescription": "Balanced glide path: a mix of asset classes by age.",
+   "presetLabel": "Balanced",
+   "spendingRaiseSet": false,
    "taxMode": "advanced",
+   "whyResultsDiffer": "The Fixed-return plan grows at your growth rates, about 0.0% a year. A typical Simulation run grows at about 5.5%, from Vanguard's forecasts.",
    "withdrawalStrategy": "rmd_spending"
   }
  }

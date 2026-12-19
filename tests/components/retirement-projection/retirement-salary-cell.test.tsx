@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RetirementSalaryCell } from "@/components/retirement-projection/table/retirement-salary-cell";
-import { RETIREMENT_SALARY_TOOLTIP } from "@/lib/config/display-labels";
+import { RETIREMENT_SALARY_TOOLTIP } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 

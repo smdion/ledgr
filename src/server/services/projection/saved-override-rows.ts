@@ -1,6 +1,9 @@
 /** A saved "Changes by year" or Brokerage set as this version reads it (each
  *  account type it doesn't know dropped and named) and saves it (kept). */
 import type { z } from "zod/v4";
+import * as schema from "@/lib/db/schema";
+import type { DbOrTx } from "@/lib/db";
+import { readStoredShape, storedValueLog } from "@/lib/db/stored-shape";
 import {
   isKnownCategory,
   PARENT_CATEGORY_VALUES,
@@ -324,4 +327,46 @@ function withStoredRowEntries(
       );
   }
   return { rows, unknownTypeNotes };
+}
+
+/** Both saved sets in one read, shared by the request's plan readings. */
+export const loadSavedOverrideRows = (db: DbOrTx) =>
+  db
+    .select({
+      overrideType: schema.projectionOverrides.overrideType,
+      overrides: schema.projectionOverrides.overrides,
+    })
+    .from(schema.projectionOverrides);
+type SavedOverrideRows = Awaited<ReturnType<typeof loadSavedOverrideRows>>;
+
+/** The household's saved set of one kind, parsed after `withKnownCategories`
+ *  (its drops in `drops`); a set its schema still refuses is logged once and
+ *  read row by row, each refused part left out with a note (FALLBACKS). */
+export function savedOverrides<S extends z.ZodArray<z.ZodType>>(
+  rows: SavedOverrideRows,
+  overrideType: "accumulation" | "decumulation",
+  shape: S,
+  drops: CategoryDrops,
+): z.output<S> | [] {
+  const stored: unknown =
+    rows.find((row) => row.overrideType === overrideType)?.overrides ?? [];
+  const dropped: CategoryDrops = { notes: [], lumpSums: [] };
+  const known = Array.isArray(stored)
+    ? stored.map((row: unknown) =>
+        withKnownCategories(row, CATEGORY_FIELDS[overrideType], dropped),
+      )
+    : stored;
+  const read = readStoredShape(
+    known,
+    shape,
+    storedValueLog(`projection_overrides.${overrideType}`),
+  );
+  const value = read.fits ? read.value : known;
+  if (!Array.isArray(value)) return [];
+  drops.notes.push(...dropped.notes);
+  drops.lumpSums.push(...dropped.lumpSums);
+  // The parsed copy (unnamed keys stripped), as the engine has always had.
+  return shape.parse(
+    read.fits ? value : readableSavedRows(value, shape.element, drops.notes),
+  );
 }

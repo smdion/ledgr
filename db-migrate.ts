@@ -22,6 +22,7 @@ import {
   type SimulationPresetsFile,
   type TaxDataFile,
 } from "./src/lib/db/migrate/reference-reconcile-core";
+import { readReturnRatesFile } from "./src/lib/db/migrate/reference-return-rates";
 import { VERSION_TABLE_NAMES } from "./src/lib/db/backup/version-tables";
 import { loadEnvFile } from "./src/lib/db/env-file";
 import { MigrationRefusal } from "./src/lib/db/migrate/converter-refusal";
@@ -34,6 +35,10 @@ import {
   runConverterPg,
   runConverterSqlite,
 } from "./src/lib/db/migrate/migration-converters";
+import {
+  SQL_TAG_ROW_COUNTS,
+  tagRowCounts,
+} from "./src/lib/db/migrate/sql-row-counts";
 import { writeStamp } from "./src/lib/utils/clock";
 
 function log(
@@ -360,8 +365,22 @@ export function backupColumnTypes(
   };
 }
 
+/** Every versioned table, then each table a tag declares it drops that this
+ *  database still holds: an earlier tag's restore, or the older image, reads it. */
+export function preUpgradeBackupTables(present: ReadonlySet<string>) {
+  const tags = [
+    ...Object.keys(MIGRATION_CONVERTERS),
+    ...Object.keys(SQL_TAG_ROW_COUNTS),
+  ];
+  const dropped = tags.flatMap((tag) =>
+    tagRowCounts(tag).flatMap((r) => r?.drops ?? []),
+  );
+  const extra = dropped.filter((t) => present.has(t));
+  return [...new Set([...VERSION_TABLE_NAMES, ...extra])];
+}
+
 /**
- * Export a JSON snapshot of every VERSION_TABLE_NAMES table and write it to
+ * Export a JSON snapshot of every preUpgradeBackupTables table and write it to
  * disk — the safety net before any schema change (squash or normal
  * upgrade). Same "pre-upgrade-backup-*.json" format from every call site.
  *
@@ -382,7 +401,7 @@ async function writePreMigrationBackupPg(
       "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
     );
     const present = new Set(existing.map((r) => r.tablename));
-    for (const tableName of VERSION_TABLE_NAMES) {
+    for (const tableName of preUpgradeBackupTables(present)) {
       if (!present.has(tableName)) {
         tables[tableName] = [];
         continue;
@@ -1320,6 +1339,8 @@ async function reconcilePostgresReferenceData() {
     try {
       const file = readTaxDataFile();
       const presets = readSimulationPresetsFile();
+      // The growth rule is read, never stored: a file this image can't read fails the start.
+      readReturnRatesFile();
       const pgQuery: RefQuery = async (text, params) => {
         let i = 0;
         const res = await seedClient.query(
@@ -1370,8 +1391,10 @@ async function reconcilePostgresReferenceData() {
       const result = await inTransaction(bothFiles);
       // The presets go in after, in a transaction of their own.
       const seedPresets = () =>
-        inTransaction(() => seedSimulationPresets(pgQuery, "pg", presets));
-      const presetRows = await seedPresets();
+        inTransaction(async () => ({
+          presetRows: await seedSimulationPresets(pgQuery, "pg", presets),
+        }));
+      const { presetRows } = await seedPresets();
       log("info", "reference_data_reconciled", {
         dataVersion: file.dataVersion,
         communityDataVersion: community?.dataVersion ?? null,
@@ -2059,6 +2082,8 @@ export function reconcileSqliteReferenceData() {
   try {
     const file = readTaxDataFile();
     const presets = readSimulationPresetsFile();
+    // The growth rule is read, never stored: a file this image can't read fails the start.
+    readReturnRatesFile();
     const run = (text: string, params: unknown[]) => {
       const stmt = sqlite.prepare(text);
       if (stmt.reader) return stmt.all(...params) as Record<string, unknown>[];

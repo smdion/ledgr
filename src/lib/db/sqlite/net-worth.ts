@@ -10,6 +10,7 @@ import {
 import { decimalText } from "../sqlite-decimal";
 
 import { people } from "./people";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 8. Net worth (annual)
@@ -40,6 +41,10 @@ export const netWorthAnnual = sqliteTable("net_worth_annual", {
   taxDeferredTotal: decimalText("tax_deferred_total").notNull().default("0"),
   portfolioTotal: decimalText("portfolio_total").notNull().default("0"),
   propertyTaxes: decimalText("property_taxes"),
+  // The FI target recorded at finalize, and the FI target spending it covered.
+  // Null in a year finalized before they were recorded.
+  fiTarget: decimalText("fi_target"),
+  fiSpending: text("fi_spending").$type<FiSpendingMode>(),
   // Point-in-time tax location breakdown captured at finalization.
   // Shape: { retirement: { taxFree: N, preTax: N, hsa: N, afterTax: N }, portfolio: { afterTax: N } }
   portfolioByTaxLocation: text("portfolio_by_tax_location", { mode: "json" })

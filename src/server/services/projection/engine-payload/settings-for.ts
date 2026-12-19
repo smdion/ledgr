@@ -1,47 +1,70 @@
 /**
  * One person's retirement settings in the active profile: their own
- * per-person row, the profile's household values where a field is empty.
+ * per-person row, the household person's row where an age is missing.
  */
 import { finiteNumberOrNull } from "@/lib/utils/numbers";
-import { missingRaiseRateNote } from "@/lib/config/display-labels";
+import { zDecimal } from "@/lib/utils/zod-fields";
+import {
+  missingRaiseRateNote,
+  missingSocialSecurityNote,
+} from "@/lib/config/display-labels/retirement-projection";
+import { fullRetirementStartAge } from "@/lib/config/social-security";
 import type * as schema from "@/lib/db/schema";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { RetirementData } from "./load";
 
-type SettingsRow = typeof schema.retirementSettings.$inferSelect;
 type ProfilePersonRow = typeof schema.retirementProfilePeople.$inferSelect;
 
 /** The active profile's rows, and what a person with no row reads. */
 export type ActiveProfileRows = {
   /** The active profile's `retirement_profile_people` rows. */
   profilePeople: ProfilePersonRow[];
-  /** The active profile's household row (pickProfileSettingsRow). */
-  settings: SettingsRow;
+  /** The household person's row: the household settings row's person (pickProfileSettingsRow). */
+  household: ProfilePersonRow;
 };
 
+/** The active profile's rows for settingsFor; null when the household person has no row. */
+export function activeProfileRows(
+  profilePeople: ProfilePersonRow[],
+  householdPersonId: number,
+): ActiveProfileRows | null {
+  const household = profilePeople.find((r) => r.personId === householdPersonId);
+  return household ? { profilePeople, household } : null;
+}
+
 /**
- * A person's settings, each looked up once: their per-person row's field, or
- * the profile's household value where it is null or they have no row (every
- * person in a profile has one). The raise rate and Rule of 55 have none.
+ * A person's settings, each looked up once: their per-person row's field
+ * (every person in a profile has one). An age they have no row for is the
+ * household person's. Social Security and the raise rate are only their own.
  */
 export function settingsFor(personId: number, profile: ActiveProfileRows) {
-  const { settings } = profile;
+  const { household } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
+  const ssMonthly = pp?.socialSecurityMonthly ?? null;
   return {
-    retirementAge: pp?.retirementAge ?? settings.retirementAge,
-    endAge: pp?.endAge ?? settings.endAge,
+    retirementAge: pp?.retirementAge ?? household.retirementAge,
+    endAge: pp?.endAge ?? household.endAge,
     // Only the per-person row holds it: null or no number is missing (warned),
     // never another person's. An explicit 0 is a real rate (a cap, a freeze).
     salaryAnnualIncrease: finiteNumberOrNull(pp?.salaryAnnualIncrease),
-    socialSecurityMonthly:
-      pp?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
+    // Only the per-person row holds it: null, or text a save would refuse, is
+    // missing (no benefit, warned), so the engine and the screens read one number.
+    socialSecurityMonthly: zDecimal.safeParse(ssMonthly).success
+      ? ssMonthly
+      : null,
     // PIA is per person with no household value. null is "not opted in".
     socialSecurityPia: pp?.socialSecurityPia ?? null,
-    ssStartAge: pp?.ssStartAge ?? settings.ssStartAge,
+    // null: the person's full retirement age (perPersonSettingsFor).
+    ssStartAge: pp?.ssStartAge ?? household.ssStartAge,
     // Only the per-person row holds it; null there is "not overridden".
     ruleOf55Override: pp?.ruleOf55Override ?? true,
   };
 }
+
+/** The household person's settings: the household row's person, read from
+ *  their per-person row like anyone else's. */
+export const householdPersonValues = (profile: ActiveProfileRows) =>
+  settingsFor(profile.household.personId, profile);
 
 /** A person's raise rate as a growth rate (settingsFor's): none stored grows by
  *  none, with the projection's note naming them. */
@@ -57,18 +80,21 @@ export function raiseRateFor(
 
 /**
  * Each person's retirement settings in the active profile (per-person
- * age display and editing), with the what-if retirement age applied. A
- * person with no raise rate stored grows by none and is named.
+ * age display and editing), with the what-if retirement age applied, and
+ * a note naming each person with no raise rate or benefit stored.
  */
 export function perPersonSettingsFor(
   people: RetirementData["people"],
   activeProfileRows: ActiveProfileRows,
   opts: { retirementAgeDelta?: number },
 ) {
-  const missingRaiseRate: string[] = [];
+  const notes: string[] = [];
   const perPersonSettings = people.map((p) => {
     const own = settingsFor(p.id, activeProfileRows);
-    if (own.salaryAnnualIncrease == null) missingRaiseRate.push(p.name);
+    if (own.salaryAnnualIncrease == null)
+      notes.push(missingRaiseRateNote(p.name));
+    if (own.socialSecurityMonthly == null && own.socialSecurityPia == null)
+      notes.push(missingSocialSecurityNote(p.name));
     return {
       personId: p.id,
       name: p.name,
@@ -84,7 +110,7 @@ export function perPersonSettingsFor(
           : String(own.salaryAnnualIncrease),
       socialSecurityMonthly: own.socialSecurityMonthly,
       socialSecurityPia: own.socialSecurityPia,
-      ssStartAge: own.ssStartAge,
+      ssStartAge: own.ssStartAge ?? fullRetirementStartAge(p.dateOfBirth),
       ruleOf55Override: own.ruleOf55Override,
       // The stored spouse, only when one is stored (spousePair falls back without it).
       ...(p.spousePersonId != null ? { spousePersonId: p.spousePersonId } : {}),
@@ -98,5 +124,12 @@ export function perPersonSettingsFor(
     birthMonth: calendarMonth(p.dateOfBirth),
     medicarePartD: p.medicarePartD,
   }));
-  return { perPersonSettings, enginePeople, missingRaiseRate };
+  // A per-person row's person is always among the people (it goes with them).
+  const householdId = activeProfileRows.household.personId;
+  const householdPerson = {
+    ...householdPersonValues(activeProfileRows),
+    ssStartAge: perPersonSettings.find((p) => p.personId === householdId)!
+      .ssStartAge,
+  };
+  return { perPersonSettings, enginePeople, notes, householdPerson };
 }

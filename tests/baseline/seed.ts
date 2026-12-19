@@ -74,7 +74,9 @@ export interface Household {
   cash: number;
   mortgage?: Inputs["mortgage"]["mortgageLoans"]["create"];
   debts?: Inputs["debts"]["create"][];
-  savingsGoals?: Inputs["savings"]["savingsGoals"]["create"][];
+  savingsGoals?: (Inputs["savings"]["savingsGoals"]["create"] & {
+    isEmergencyFund?: boolean;
+  })[];
   /** Monthly budget, one column. */
   budget: {
     category: string;
@@ -123,6 +125,20 @@ const SNAPSHOT_DATE = "2026-03-01";
 function need<T>(value: T | undefined | null, what: string): T {
   if (value == null) throw new Error(`seed: no ${what}`);
   return value;
+}
+
+/** The household's own growth rate table, saved whole as Settings saves it (a new install has
+ *  none: it grows at the shipped rule). */
+async function replaceReturnRates(
+  call: Caller,
+  rates: Household["returnRates"],
+): Promise<void> {
+  need(rates[0], "growth rate");
+  const { revision } = await call.growthRates.get();
+  await call.growthRates.save({
+    rows: rates.map(([age, rate]) => ({ age, rate })),
+    expectedRevision: revision,
+  });
 }
 
 export async function seedHousehold(
@@ -244,15 +260,18 @@ export async function seedHousehold(
     ? need(await call.mortgage.mortgageLoans.create(h.mortgage), "mortgage").id
     : null;
   for (const d of h.debts ?? []) await call.debts.create(d);
-  for (const g of h.savingsGoals ?? [])
-    await call.savings.savingsGoals.create(g);
+  for (const { isEmergencyFund, ...g } of h.savingsGoals ?? []) {
+    const { id } = await call.savings.savingsGoals.create(g);
+    if (isEmergencyFund)
+      await call.savings.savingsGoals.setEmergencyFund({ id });
+  }
 
   await call.budget.createProfile({
     name: "Household budget",
     columnLabels: ["Standard"],
   });
   const budget = need(
-    (await call.budget.listProfiles()).find(
+    (await call.budget.computeProfileTotals()).find(
       (p) => p.name === "Household budget",
     ),
     "budget profile",
@@ -290,12 +309,31 @@ export async function seedHousehold(
       personId: need(person(p.key), p.key),
       retirementAge: r.retirementAge,
       endAge: r.endAge,
+    });
+  }
+  // Each person's own values live on their per-person row in the first profile.
+  const profileId = need(
+    (await call.retirement.retirementProfiles.list())[0],
+    "retirement profile",
+  ).id;
+  let endAge: number | undefined;
+  for (const p of h.people) {
+    const r = need(h.retirement[p.key], `retirement for ${p.key}`);
+    await call.retirement.retirementProfilePeople.upsertPerson({
+      profileId,
+      personId: need(person(p.key), p.key),
+      retirementAge: r.retirementAge,
       socialSecurityMonthly: r.ssMonthly,
       ssStartAge: r.ssStartAge,
     });
+    endAge = r.endAge;
   }
-  for (const [age, rate] of h.returnRates)
-    await call.retirement.returnRates.upsert({ age, rateOfReturn: rate });
+  // The recorded households keep one end age: the last person's is every row's.
+  await call.retirement.retirementProfilePeople.upsertHouseholdFields({
+    profileId,
+    endAge,
+  });
+  await replaceReturnRates(call, h.returnRates);
   await call.settings.completeOnboarding();
 
   return {

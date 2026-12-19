@@ -1,11 +1,14 @@
 /** Orchestrator for the print-only retirement advisor report: builds the
  *  narrative once (lib/pure/advice/report) and renders each section. Mounted
  *  only after `checkReportGate` passes, so `mcResult` is always real. */
+import { trpc } from "@/lib/trpc";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { PerPersonSettings } from "@/components/retirement/sections/types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { buildReportNarrative } from "@/lib/pure/advice/report";
+import type { ReportCoastFire } from "@/lib/pure/advice/report/executive-summary";
+import type { PlanPerson } from "@/lib/utils/plan-year";
 import { ReportCover } from "./report-cover";
 import { ReportExecutiveSummarySection } from "./report-executive-summary";
 import { ReportStrategyNarrativeSection } from "./report-strategy-narrative";
@@ -23,39 +26,37 @@ export function ReportRoot({
   projectionResult,
   mcResult,
   deflate,
-  coastFireAge,
-  peopleNames,
+  coastFire,
+  planPeople,
   generatedAt,
   engineSettings,
   perPersonSettings,
-  rmdExcessYears,
-  qcdYears,
-  irmaaCappedRothYears,
   bracketOptimizerResult,
 }: {
   projectionResult: ProjectionResult;
   mcResult: MonteCarloResult;
   deflate: (value: number, year: number) => number;
-  coastFireAge: number | null;
-  peopleNames: string[];
+  coastFire: ReportCoastFire;
+  planPeople: readonly PlanPerson[];
   generatedAt: Date;
   engineSettings: ReportEngineSettings;
   perPersonSettings?: NonNullable<PerPersonSettings>;
-  rmdExcessYears: number;
-  qcdYears: number;
-  irmaaCappedRothYears: number;
   bracketOptimizerResult?: BracketOptimizerResult | null;
 }) {
+  // The page's own list, already loaded: the printed profile's FI target spending.
+  const { data: profiles } = trpc.retirement.retirementProfiles.list.useQuery();
+  const profile = profiles?.find((p) => p.id === engineSettings.profileId);
   const narrative = buildReportNarrative(projectionResult, mcResult, {
     deflate,
-    coastFireAge,
+    coastFire,
+    planPeople,
     bracketOptimizerResult,
   });
 
   return (
     <div>
       <ReportCover
-        peopleNames={peopleNames}
+        peopleNames={planPeople.map((p) => p.name)}
         generatedAt={generatedAt}
         verdict={narrative.executiveSummary.verdict}
       />
@@ -72,10 +73,9 @@ export function ReportRoot({
       </div>
       <ReportAssumptionsSummary
         settings={engineSettings}
+        fiSpending={profile?.fiSpending}
         perPersonSettings={perPersonSettings}
-        rmdExcessYears={rmdExcessYears}
-        qcdYears={qcdYears}
-        irmaaCappedRothYears={irmaaCappedRothYears}
+        {...narrative.noteYears}
       />
       <ReportFooter generatedAt={generatedAt} />
     </div>

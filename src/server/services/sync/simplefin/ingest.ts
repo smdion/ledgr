@@ -13,6 +13,7 @@ import {
 import { planReconcile } from "@/lib/pure/sync/simplefin-reconcile";
 import { classifySimplefinTransaction } from "@/lib/pure/sync/simplefin-transactions";
 import { addDays, utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { valuationDateFor } from "@/lib/pure/investments/market-calendar";
 import { paysMedical } from "@/lib/config/account-types";
 import { toDecimalColumn } from "@/lib/utils/math";
@@ -32,10 +33,11 @@ export type IngestSummary = {
   warnings: string[];
 };
 
-/** UTC calendar day of a SimpleFIN `posted` timestamp (seconds). */
-function postedDay(posted: number): string {
-  return utcDayOf(new Date(posted * 1000));
-}
+/** The household's day of a SimpleFIN timestamp (seconds). */
+const postedDay = (seconds: number) => calendarDateOf(new Date(seconds * 1000));
+/** The latest day any zone (up to UTC+14) gives an instant before the window start. */
+const windowDay = (start: Date) =>
+  utcDayOf(new Date(start.getTime() + 14 * 3_600_000));
 
 async function ensureSecurity(
   db: Db,
@@ -273,16 +275,13 @@ async function ingestTransactions(
       redacted.add(t.externalId);
     }
   }
-  const transactedById = new Map(
-    incoming.map((t) => [t.externalId, t.transacted]),
-  );
-
   const plan = planReconcile({
     incoming,
     stored: storedRows.map((r) => ({
       id: r.id,
       externalId: r.externalId,
       posted: r.posted,
+      transacted: r.transacted,
       amount: Number(r.amount),
       description: r.description,
       pending: r.pending,
@@ -299,7 +298,7 @@ async function ingestTransactions(
         simplefinAccountId,
         externalId: t.externalId,
         posted: t.posted,
-        transacted: transactedById.get(t.externalId) ?? null,
+        transacted: t.transacted,
         amount: toDecimalColumn(t.amount, "a transaction amount", 2),
         description: t.description,
         pending: t.pending,
@@ -317,6 +316,7 @@ async function ingestTransactions(
       .update(schema.investmentTransactions)
       .set({
         posted: u.next.posted,
+        transacted: u.next.transacted,
         amount: toDecimalColumn(u.next.amount, "a transaction amount", 2),
         description: u.next.description,
         pending: u.next.pending,
@@ -439,8 +439,8 @@ export async function ingestInvestmentData(
       string,
       { id: number; linkedPerformanceAccountId: number | null }
     >;
-    /** "YYYY-MM-DD" — the start-date requested from SimpleFIN. */
-    windowStart: string;
+    /** The start-date requested from SimpleFIN. */
+    windowStart: Date;
     accountIdsWithErrors: ReadonlySet<string>;
     accountIdsWithUntrustedBalance: ReadonlySet<string>;
     now: Date;
@@ -518,7 +518,7 @@ export async function ingestInvestmentData(
       reg.id,
       account,
       redactCardSpending,
-      args.windowStart,
+      windowDay(args.windowStart),
       args.accountIdsWithErrors.has(account.id),
       summary,
       label,

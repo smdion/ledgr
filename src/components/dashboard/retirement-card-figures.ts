@@ -1,20 +1,14 @@
-import {
-  planAgeLabel,
-  yearOfPlanAge,
-} from "@/lib/pure/household/household-timeline";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
-import {
-  baselineNestEgg,
-  simulatedOrBaseline,
-} from "@/lib/pure/retirement/nest-egg-display";
-import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { yearOfPlanAge } from "@/lib/pure/household/plan-age";
+import { yearOneWithdrawal } from "@/lib/pure/retirement/withdrawal-reading";
 import type { RouterOutputs } from "@/lib/trpc";
+import { shownNestEgg } from "@/components/retirement-projection/shown-nest-egg";
 import type { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { sumBy } from "@/lib/utils/math";
 import { categoriesWithIrsLimit } from "@/lib/config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import { inMoneyParent } from "@/lib/config/in-money-parent";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { filterYearByParentCategory } from "@/components/retirement-projection/parent-category-filter";
+import { filterYearByParentCategory } from "@/lib/pure/retirement/parent-category-filter";
 
 export function retirementCardFigures(
   projected: Extract<
@@ -28,8 +22,7 @@ export function retirementCardFigures(
       >["result"]
     >;
   },
-  simulationSummary:
-    RouterOutputs["projection"]["getSimulationSummary"] | undefined,
+  nestEgg: RouterOutputs["projection"]["readings"]["getNestEgg"] | undefined,
 ) {
   const { settings, irsGroupLimits, portfolioByTaxTypeByParentCat } = projected;
   const retirementResult = {
@@ -40,7 +33,7 @@ export function retirementCardFigures(
   };
   const years = retirementResult.projectionByYear;
   const retirementSpecs = projected.contributionSpecs.filter(
-    (s) => s.parentCategory === PERF_CATEGORY_RETIREMENT,
+    inMoneyParent(PERF_CATEGORY_RETIREMENT),
   );
   const retPortfolio = portfolioByTaxTypeByParentCat[PERF_CATEGORY_RETIREMENT];
   const retirementAge = settings.retirementAge;
@@ -51,12 +44,6 @@ export function retirementCardFigures(
     age: currentAge,
   };
   const yearOf = (age: number) => yearOfPlanAge(firstRow, age);
-  const ageLabel = (age: number) =>
-    planAgeLabel(
-      firstRow,
-      projected.people.find((p) => p.id === projected.primaryPersonId)?.name,
-      age,
-    );
   const portfolioTotal = retPortfolio
     ? retPortfolio.preTax +
       retPortfolio.taxFree +
@@ -74,32 +61,15 @@ export function retirementCardFigures(
   );
   // The household's limits, each shared limit counted once.
   const retLimits = sumBy(Object.values(irsGroupLimits), (v) => v);
-  // The plan judge: retirement money runs out, or a year falls short.
-  const outcome = assessPlan(retirementResult);
-  // Sustainable withdrawal in today's dollars, indexed by age from today's.
   const yearsToRet = Math.max(0, retirementAge - currentAge);
-  const inflationRate = Math.max(0, Number(settings.annualInflation) || 0);
-  const sustainableWithdrawal = toTodaysDollars(
-    retirementResult.sustainableWithdrawal,
-    retirementAge,
-    flatDeflator(currentAge, inflationRate),
-  );
+  const sustainableWithdrawal = yearOneWithdrawal(retirementResult)?.today;
   // Already retired: the figure is today's, so the label says today's age.
   const nestEggAge = Math.max(retirementAge, currentAge);
-  // Simulated when the Retirement page has run one for these inputs, else
-  // the baseline — the same rule and figure the page's hero uses.
-  const byYear = flatDeflator(years[0]?.year ?? 0, inflationRate);
-  const baseline = baselineNestEgg(years, nestEggAge);
-  const nestEgg = baseline
-    ? toTodaysDollars(baseline.nominal, baseline.year, byYear)
-    : portfolioTotal;
-  const nestEggDisplay = simulatedOrBaseline({
-    // Today's dollars, from the Simulation's own per-trial deflation.
-    bands: simulationSummary?.result?.todayBands,
-    baseline: nestEgg,
-    targetAge: nestEggAge,
-    personFiltered: false,
-  });
+  // The nest egg reading's, in today's dollars; with no row at that age, today's portfolio.
+  const atRetirement = nestEgg?.atRetirement;
+  const nestEggDisplay = atRetirement
+    ? shownNestEgg(atRetirement, "real", portfolioTotal)
+    : { kind: "baseline" as const, baseline: portfolioTotal };
   const totalWithMatch = annualContributions + employerContributions;
   const retirementBudget = projected.decumulationExpenses;
   const taxAdvSpace =
@@ -115,11 +85,9 @@ export function retirementCardFigures(
     endAge,
     currentAge,
     yearOf,
-    ageLabel,
     portfolioTotal,
     annualContributions,
     employerContributions,
-    outcome,
     yearsToRet,
     sustainableWithdrawal,
     nestEggAge,

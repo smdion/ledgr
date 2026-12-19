@@ -7,14 +7,17 @@ import { describe, it, expect } from "vitest";
 import { openTestSqlite } from "../helpers/db-harness";
 import {
   parseSimulationPresets,
+  SEEDED_PRESET_TABLES,
   seedSimulationPresetsSync,
   SIMULATION_PRESET_TABLES,
-  type SimulationPresetsFile,
 } from "@/lib/db/migrate/reference-reconcile-core";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
-import { interpolateAllocations } from "@/lib/pure/simulation/random";
+import {
+  CLASS_FORECAST_SOURCE,
+  CLASS_FORECASTS,
+} from "@/lib/config/class-forecasts";
+import type { BuiltInMix } from "@/lib/config/published-mix";
 import { COMPOSITION_BUCKET_VALUES } from "@/lib/config/enum-values";
-import { DEFAULT_SIMULATION_INFLATION_RISK } from "@/lib/constants";
 
 type Db = ReturnType<typeof openTestSqlite>;
 
@@ -42,63 +45,53 @@ const emptyPresetTables = (db: Db) => {
     db.prepare(`DELETE FROM ${t}`).run();
 };
 
-/** A preset's glide path as age → class name → allocation. */
-function glidePath(file: SimulationPresetsFile, key: string) {
-  const byAge = new Map<number, Record<string, number>>();
-  for (const r of file.mc_preset_glide_paths.filter((g) => g.preset === key))
-    byAge.set(r.age, { ...byAge.get(r.age), [r.asset_class]: r.allocation });
-  return [...byAge.entries()].sort(([a], [b]) => a - b);
-}
-
-const STOCK_CLASSES = ["US Equities", "International Equities"];
-const stockShare = (alloc: Record<string, number>) =>
-  STOCK_CLASSES.reduce((s, c) => s + (alloc[c] ?? 0), 0);
-
 describe("seeding the shipped presets", () => {
   it("a fresh database holds exactly the file", () => {
     const db = openTestSqlite();
     const file = readSimulationPresetsFile();
-    for (const t of SIMULATION_PRESET_TABLES)
+    for (const t of SEEDED_PRESET_TABLES)
       expect(count(db, t), t).toBe(file[t].length);
+    // A built-in's published mix is read from the file; only a household's own version is stored.
+    expect(count(db, "mc_preset_glide_paths")).toBe(0);
     const classes = new Map(
       (
         db
-          .prepare("SELECT id, name, mean_return FROM asset_class_params")
+          .prepare(
+            "SELECT id, name, mean_return, std_dev, source, first_year, last_year, kind FROM asset_class_params",
+          )
           .all() as {
           id: number;
           name: string;
           mean_return: string;
+          std_dev: string;
+          source: string | null;
+          first_year: number | null;
+          last_year: number | null;
+          kind: string | null;
         }[]
       ).map((c) => [c.id, c]),
     );
-    for (const c of file.asset_class_params)
+    for (const c of file.asset_class_params) {
+      const row = [...classes.values()].find((r) => r.name === c.name);
       expect(
-        Number(
-          [...classes.values()].find((r) => r.name === c.name)?.mean_return,
-        ),
+        row && {
+          mean_return: Number(row.mean_return),
+          std_dev: Number(row.std_dev),
+          source: row.source,
+          first_year: row.first_year,
+          last_year: row.last_year,
+          kind: row.kind,
+        },
         c.name,
-      ).toBe(c.mean_return);
-    const glide = db
-      .prepare(
-        "SELECT p.key, g.age, g.asset_class_id, g.allocation FROM mc_preset_glide_paths g JOIN mc_presets p ON p.id = g.preset_id",
-      )
-      .all() as {
-      key: string;
-      age: number;
-      asset_class_id: number;
-      allocation: string;
-    }[];
-    for (const r of file.mc_preset_glide_paths)
-      expect(
-        glide.some(
-          (g) =>
-            g.key === r.preset &&
-            g.age === r.age &&
-            classes.get(g.asset_class_id)?.name === r.asset_class &&
-            Number(g.allocation) === r.allocation,
-        ),
-        `${r.preset} ${r.age} ${r.asset_class}`,
-      ).toBe(true);
+      ).toEqual({
+        mean_return: c.mean_return,
+        std_dev: c.std_dev,
+        source: c.source,
+        first_year: c.first_year,
+        last_year: c.last_year,
+        kind: c.kind,
+      });
+    }
   });
 
   it("running again inserts nothing", () => {
@@ -113,7 +106,7 @@ describe("seeding the shipped presets", () => {
     db.prepare(
       "UPDATE asset_class_params SET mean_return = '0.123000' WHERE name = 'US Equities'",
     ).run();
-    db.prepare("DELETE FROM mc_preset_return_overrides").run();
+    db.prepare("DELETE FROM asset_class_buckets").run();
     db.prepare("DELETE FROM mc_presets WHERE key = 'aggressive'").run();
     const before = tableRows(db);
     expect(seed(db)).toBe(0);
@@ -136,7 +129,7 @@ describe("seeding the shipped presets", () => {
     const file = readSimulationPresetsFile();
     emptyPresetTables(db);
     expect(seed(db)).toBe(
-      SIMULATION_PRESET_TABLES.reduce((n, t) => n + file[t].length, 0),
+      SEEDED_PRESET_TABLES.reduce((n, t) => n + file[t].length, 0),
     );
     expect(count(db, "mc_presets")).toBe(file.mc_presets.length);
   });
@@ -151,15 +144,55 @@ describe("seeding the shipped presets", () => {
       parseSimulationPresets(
         text({
           ...file,
-          mc_preset_return_overrides: [
-            { preset: "default", asset_class: "Nowhere", mean_return: 0.1 },
-          ],
+          asset_class_buckets: [{ bucket: "cash", asset_class: "Nowhere" }],
         }),
       ),
     ).toThrow(/Nowhere/);
   });
 
-  it("refuses a figure that isn't finite, a correlation outside [-1, 1] and a glide path off 100%", () => {
+  it("refuses a built-in mix that isn't whole: none or two for a preset, no source, points out of order or past 100%, a split off 100%, an unknown class, or a limit on a limited one", () => {
+    const file = readSimulationPresetsFile();
+    const [more, balanced, fewer] = file.built_in_mixes as [
+      BuiltInMix,
+      BuiltInMix,
+      BuiltInMix,
+    ];
+    const parse = (built_in_mixes: unknown) => () =>
+      parseSimulationPresets(JSON.stringify({ ...file, built_in_mixes }));
+    const withPath = (path: object) =>
+      parse([
+        more,
+        { ...balanced, path: { ...balanced.path, ...path } },
+        fewer,
+      ]);
+    expect(parse(undefined)).toThrow(/built_in_mixes is missing/);
+    expect(parse([more, fewer])).toThrow(/default has no built-in mix/);
+    expect(parse([more, balanced, balanced, fewer])).toThrow(/more than one/);
+    expect(
+      parse([
+        more,
+        { ...balanced, source: { ...balanced.source, document: "" } },
+        fewer,
+      ]),
+    ).toThrow(/source is incomplete/);
+    expect(withPath({ points: [] })).toThrow(/has no points/);
+    expect(withPath({ points: [...balanced.path.points].reverse() })).toThrow(
+      /out of order/,
+    );
+    expect(withPath({ points: [{ at: 0, stocks: 0.9, tips: 0.2 }] })).toThrow(
+      /outside 0% to 100%/,
+    );
+    expect(withPath({ clock: "year" })).toThrow(/unknown clock/);
+    expect(withPath({ bondSplit: { "US Bonds": 0.7 } })).toThrow(
+      /split sums to 0.7/,
+    );
+    expect(withPath({ tipsClass: "Nowhere" })).toThrow(/Nowhere/);
+    expect(withPath({ atMost: "conservative" })).toThrow(
+      /limit conservative is not a built-in of its own/,
+    );
+  });
+
+  it("refuses a figure that isn't finite and a correlation outside [-1, 1]", () => {
     const file = readSimulationPresetsFile();
     const withRow = (table: string, i: number, row: object) =>
       JSON.stringify({
@@ -181,11 +214,6 @@ describe("seeding the shipped presets", () => {
         withRow("asset_class_correlations", 0, { correlation: 1.2 }),
       ),
     ).toThrow(/outside \[-1, 1\]/);
-    expect(() =>
-      parseSimulationPresets(
-        withRow("mc_preset_glide_paths", 0, { allocation: 0.5 }),
-      ),
-    ).toThrow(/sums to/);
   });
 
   it("ships each pair of classes once: no class paired with itself, no pair in both orders", () => {
@@ -197,6 +225,35 @@ describe("seeding the shipped presets", () => {
     expect(rows.every((r) => r.class_a !== r.class_b)).toBe(true);
     expect(new Set(pairs).size).toBe(pairs.length);
     expect(pairs).toHaveLength((classes.length * (classes.length - 1)) / 2);
+  });
+
+  it("refuses a class row with an unknown key, without a text source, with years that aren't a whole-year span or both null, or with a kind the sampler doesn't read", () => {
+    const file = readSimulationPresetsFile();
+    const withClass = (row: object) =>
+      JSON.stringify({
+        ...file,
+        asset_class_params: file.asset_class_params.map((r, j) =>
+          j === 0 ? { ...r, ...row } : r,
+        ),
+      });
+    expect(() =>
+      parseSimulationPresets(withClass({ source: undefined })),
+    ).toThrow(/has no source/);
+    expect(() => parseSimulationPresets(withClass({ years: null }))).toThrow(
+      /has an unknown key years/,
+    );
+    for (const years of [
+      { first_year: 1928, last_year: null },
+      { first_year: "1928", last_year: 2025 },
+      { first_year: 2025, last_year: 1928 },
+      { first_year: 1928.5, last_year: 2025 },
+    ])
+      expect(() => parseSimulationPresets(withClass(years))).toThrow(
+        /years are not a span of whole years/,
+      );
+    expect(() =>
+      parseSimulationPresets(withClass({ kind: "geometric" })),
+    ).toThrow(/figure kind is unknown/);
   });
 });
 
@@ -221,94 +278,22 @@ describe("the shipped bucket links", () => {
   });
 });
 
-describe("the shipped presets match the methodology page", () => {
+describe("the shipped presets match what the pages state", () => {
   const file = readSimulationPresetsFile();
-  const preset = (key: string) => file.mc_presets.find((p) => p.key === key)!;
-  const first = (key: string) => glidePath(file, key)[0]!;
-  const last = (key: string) => glidePath(file, key).at(-1)!;
 
-  it("every glide-path age sums to 100%", () => {
-    for (const p of file.mc_presets)
-      for (const [age, alloc] of glidePath(file, p.key))
-        expect(
-          Object.values(alloc).reduce((a, b) => a + b, 0),
-          `${p.key} ${age}`,
-        ).toBeCloseTo(1, 9);
-  });
-
-  it("Aggressive: 0.9x volatility, 95% stocks at 25 down to 35% at 85", () => {
-    expect(preset("aggressive").vol_multiplier).toBe(0.9);
-    expect(preset("aggressive").return_multiplier).toBe(1);
-    expect(first("aggressive")[0]).toBe(25);
-    expect(stockShare(first("aggressive")[1])).toBeCloseTo(0.95, 9);
-    expect(last("aggressive")[0]).toBe(85);
-    expect(stockShare(last("aggressive")[1])).toBeCloseTo(0.35, 9);
-  });
-
-  it("Default and Aggressive spread inflation by the default the page states", () => {
-    // The engine reads each preset's spread; the page states the constant.
-    for (const key of ["default", "aggressive"])
-      expect(preset(key).inflation_std_dev, key).toBe(
-        DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
-      );
-  });
-
-  it("Default: historical returns, standard volatility, 90% stocks at 25", () => {
-    expect(preset("default").return_multiplier).toBe(1);
-    expect(preset("default").vol_multiplier).toBe(1);
-    expect(stockShare(first("default")[1])).toBeCloseTo(0.9, 9);
-  });
-
-  it("Default preset keeps its 50% equity floor", () => {
-    // Class names → numeric ids, the shape the Simulation interpolates.
-    const id = (name: string) =>
-      file.asset_class_params.findIndex((c) => c.name === name);
-    const path = glidePath(file, "default").map(([age, alloc]) => ({
-      age,
-      allocations: Object.fromEntries(
-        Object.entries(alloc).map(([name, w]) => [id(name), w]),
-      ),
-    }));
-    const stockIds = STOCK_CLASSES.map(id);
-    // Every age the Simulation can reach, interpolated as it is.
-    for (let age = 18; age <= 110; age++) {
-      const alloc = interpolateAllocations(path, age);
-      expect(
-        stockIds.reduce((s, i) => s + (alloc[i] ?? 0), 0),
-        `age ${age}`,
-      ).toBeGreaterThanOrEqual(0.5 - 1e-9);
-    }
-    expect(stockShare(last("default")[1])).toBeCloseTo(0.5, 9);
-  });
-
-  it("Conservative: forward-looking ~5% equity, +15% volatility, 3% / 1.5% inflation, heavy bonds", () => {
-    const c = preset("conservative");
-    expect(c.vol_multiplier).toBe(1.15);
-    expect(c.inflation_mean).toBe(0.03);
-    expect(c.inflation_std_dev).toBe(0.015);
-    const overrides = new Map(
-      file.mc_preset_return_overrides
-        .filter((r) => r.preset === "conservative")
-        .map((r) => [r.asset_class, r.mean_return]),
+  it("asset class figures: the forecast both methodology pages read, from the run they date", () => {
+    expect(
+      file.asset_class_params.map((c) => [c.name, c.mean_return, c.std_dev]),
+    ).toEqual(
+      Object.entries(CLASS_FORECASTS).map(([name, c]) => [
+        name,
+        c.compounded,
+        c.volatility,
+      ]),
     );
-    for (const cls of STOCK_CLASSES)
-      expect(overrides.get(cls)!, cls).toBeCloseTo(0.05, 2);
-    expect(stockShare(first("conservative")[1])).toBeCloseTo(0.75, 9);
-    expect(stockShare(last("conservative")[1])).toBeCloseTo(0.15, 9);
-  });
-
-  it("asset class parameters: the table's mean return and standard deviation", () => {
-    const stated: Record<string, [number, number]> = {
-      "US Equities": [0.1, 0.16],
-      "International Equities": [0.08, 0.17],
-      "US Bonds": [0.05, 0.05],
-      TIPS: [0.035, 0.04],
-      Cash: [0.03, 0.01],
-    };
-    for (const [name, [mean, sd]] of Object.entries(stated)) {
-      const c = file.asset_class_params.find((a) => a.name === name);
-      expect(c, name).toBeDefined();
-      expect([c!.mean_return, c!.std_dev], name).toEqual([mean, sd]);
+    for (const c of file.asset_class_params) {
+      expect(c.kind, c.name).toBe("compounded");
+      expect(c.source, c.name).toContain(CLASS_FORECAST_SOURCE.date);
     }
   });
 });

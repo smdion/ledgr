@@ -124,7 +124,7 @@ export default async function DashboardLayout({
         >
           <HydrationBoundary state={shellState}>
             <DashboardLayoutClient user={user} isDemoOnly={isDemoOnly}>
-              <DashboardShell>{children}</DashboardShell>
+              <DashboardShell chat={!isDemoOnly}>{children}</DashboardShell>
             </DashboardLayoutClient>
           </HydrationBoundary>
         </UserProvider>

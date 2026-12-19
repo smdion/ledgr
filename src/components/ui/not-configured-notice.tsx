@@ -1,8 +1,10 @@
 import {
+  PROJECTION_NOT_CONFIGURED_MESSAGE,
   SIMULATION_NOT_CONFIGURED_MESSAGE,
+  isProjectionNotConfigured,
+  type ProjectionNotConfigured,
   type SimulationNotConfigured,
 } from "@/lib/pure/simulation/not-configured";
-import { NO_RETURN_RATE_MESSAGE } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { SettingsLink } from "./settings-link";
 
 /** Why a projection or Simulation can't run, as a procedure's
@@ -10,17 +12,19 @@ import { SettingsLink } from "./settings-link";
 export function NotConfiguredNotice({
   reason,
 }: {
-  reason: SimulationNotConfigured | "no_return_rate";
+  reason: SimulationNotConfigured | ProjectionNotConfigured;
 }) {
   return (
     <div className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600">
       {reason === "no_return_rate" ? (
         <>
-          {NO_RETURN_RATE_MESSAGE}{" "}
+          {PROJECTION_NOT_CONFIGURED_MESSAGE.no_return_rate}{" "}
           <SettingsLink tab="taxdata" section="returns" className="underline">
-            Set return rates
+            Set growth rates
           </SettingsLink>
         </>
+      ) : isProjectionNotConfigured(reason) ? (
+        PROJECTION_NOT_CONFIGURED_MESSAGE[reason]
       ) : (
         SIMULATION_NOT_CONFIGURED_MESSAGE[reason]
       )}

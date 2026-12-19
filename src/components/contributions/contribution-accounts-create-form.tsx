@@ -11,7 +11,7 @@ import {
 } from "@/lib/config/account-types";
 import {
   PERF_CATEGORY_RETIREMENT,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 
 export function CreateAccountForm({
@@ -162,9 +162,7 @@ export function CreateAccountForm({
             <option value={PERF_CATEGORY_RETIREMENT}>
               {PERF_CATEGORY_RETIREMENT}
             </option>
-            <option value={PERF_CATEGORY_PORTFOLIO}>
-              {PERF_CATEGORY_PORTFOLIO}
-            </option>
+            <option value={PERF_CATEGORY_ALL}>{PERF_CATEGORY_ALL}</option>
           </select>
         </label>
         <label className="block">

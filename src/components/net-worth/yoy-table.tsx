@@ -3,6 +3,7 @@
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { withNetWorthChanges } from "@/lib/pure/net-worth/year-end-change";
 import type { HistoryRow } from "./types";
 
 export function YoYTable({
@@ -12,10 +13,11 @@ export function YoYTable({
   history: HistoryRow[];
   hasHouse: boolean;
 }) {
-  const sorted = [...history].sort((a, b) => b.year - a.year);
+  const sorted = withNetWorthChanges(history).sort((a, b) => b.year - a.year);
 
   return (
     <Card
+      reading="netWorthHistory"
       title={
         <>
           Year-over-Year{" "}
@@ -57,14 +59,9 @@ export function YoYTable({
             </tr>
           </thead>
           <tbody>
-            {sorted.map((h, i) => {
-              const prev = sorted[i + 1];
-              const dollarChange = prev ? h.netWorth - prev.netWorth : null;
-              const percentChange =
-                prev && prev.netWorth !== 0
-                  ? (h.netWorth - prev.netWorth) / Math.abs(prev.netWorth)
-                  : null;
-
+            {sorted.map((h) => {
+              const dollarChange = h.change;
+              const percentChange = h.changePercent;
               return (
                 <tr key={h.year} className="border-subtle border-b">
                   <td className="py-2 pr-4 font-medium">

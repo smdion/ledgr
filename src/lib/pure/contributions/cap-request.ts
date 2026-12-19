@@ -4,6 +4,7 @@ import {
   type CapPassRow,
   type CapRequestHousehold,
   capEffectiveContribs,
+  capPassWithYearMoney,
 } from "./cap-pass";
 import type { JobRef } from "./contribution-rows";
 import type { CapJobPay, CapPassPerson } from "./this-year-amounts";
@@ -17,6 +18,7 @@ import { safeDivide } from "@/lib/utils/math";
 import {
   type JobLike,
   filterActiveJobs,
+  hasJobEnded,
   whatIfForJob,
 } from "@/lib/pure/household/profiles";
 import {
@@ -33,7 +35,11 @@ import {
   jobChecksLeft,
 } from "@/lib/pure/paycheck/job-last-check";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
-import { payCalendarDay } from "@/lib/utils/date";
+import {
+  type PayCalendarDay,
+  payCalendarDay,
+  payCalendarDayOf,
+} from "@/lib/utils/date";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { rowPaySchedule } from "./row-pay";
 import { fractionFromPercent } from "./contribution-amount";
@@ -94,7 +100,7 @@ function thisYearInput(
   rows: readonly CapPassRow[],
   household: CapRequestHousehold,
   jobs: readonly CapJob[],
-  asOf: Date,
+  asOf: PayCalendarDay,
   activeJobs: readonly CapJob[],
   payOf: (job: CapJob) => JobYearPay,
 ) {
@@ -110,7 +116,7 @@ function thisYearInput(
     ...activeJobs,
     ...held.filter((j) => !activeJobs.includes(j)),
   ];
-  const jobSalaries = ordered.map((job): CapJobPay => {
+  const jobSalaries = ordered.map((job): JobYearPay => {
     const pay = payOf(job);
     if (!job.payPeriod) return pay;
     const input = {
@@ -131,9 +137,7 @@ function thisYearInput(
         pay.totalComp -
         pay.salary * (1 - share) -
         (pay.bonusGross - bonusGross),
-      ...(job.endDate && dayOf(job.endDate) < dayOf(asOf)
-        ? { ended: true as const }
-        : {}),
+      ...(hasJobEnded(job, asOf) ? { ended: true as const } : {}),
     };
   });
   const people = household.people.map((p): CapPassPerson => {
@@ -198,6 +202,14 @@ export function capAtYearRate<R extends CapPassRow>(
 export function capForRequest<R extends CapPassRow>(
   ...request: Parameters<typeof capAtYearRate<R>>
 ): (R & CappedRowFields)[] {
+  return capForRequestWithYearMoney(...request).rows;
+}
+
+/** capForRequest, with each row's money this tax year after the cut (rowYearMoney, when asked)
+ *  and each job's pay on its checks this year (`share`; `totalComp` less a bonus it doesn't pay). */
+export function capForRequestWithYearMoney<R extends CapPassRow>(
+  ...request: Parameters<typeof capAtYearRate<R>>
+) {
   const [rows, household, jobs, salaryProfiles, whatIf] = request;
   const { asOf, activeJobs, payOf } = requestJobs(
     household,
@@ -207,10 +219,9 @@ export function capForRequest<R extends CapPassRow>(
   );
   // This tax year's checks count on the pay calendar's day, as withLeftThisYear's do.
   const day = payCalendarDay(asOf);
-  return capEffectiveContribs(rows, {
-    ...household,
-    ...thisYearInput(rows, household, jobs, day, activeJobs, payOf),
-  });
+  const input = thisYearInput(rows, household, jobs, day, activeJobs, payOf);
+  const pass = capPassWithYearMoney(rows, { ...household, ...input });
+  return { ...pass, jobPay: input.jobSalaries };
 }
 
 const overOf = (cap: CappedRowFields["cap"]) => (cap ? cap.overBy : 0);
@@ -229,7 +240,7 @@ export function capForSaveCheck<R extends CapPassRow>(
 
 /** The job whose checks a row's part year counts (rowPaySchedule's), or none, by months: a row with
  *  no job of its own is a yearly amount once its person's job ends in `year`. */
-function partYearJob<J extends JobRef & JobLike>(
+export function partYearJob<J extends JobRef & JobLike>(
   row: Parameters<typeof rowPaySchedule>[0],
   jobs: readonly J[],
   year: number,
@@ -293,7 +304,7 @@ export function withWorkMonths<
   const job = split && partYearJob(row, split.jobs, split.year);
   if (!split || !job?.payPeriod) return row;
   const lastDay = split.lastDays[job.personId];
-  const yearEnd = new Date(Date.UTC(split.year, 11, 31, 12));
+  const yearEnd = payCalendarDayOf(`${split.year}-12-31`);
   const share = lastDay
     ? jobCheckShare(job, job.payPeriod, yearEnd, lastDay).share
     : 0;

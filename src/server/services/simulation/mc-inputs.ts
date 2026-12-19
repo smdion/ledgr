@@ -1,111 +1,20 @@
-import {
-  type SimulationPreset,
-  loadSimulationPreset,
-  presetAssetClasses,
-} from "./simulation-preset";
-import type { SimulationPresetKey } from "@/lib/constants";
-import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
-import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
-import { eq, asc } from "drizzle-orm";
-import { toNumber } from "@/lib/utils/numbers";
-import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
-import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
-import {
-  resolveInflationRisk,
-  type SavedInflationOverrides,
-} from "@/lib/pure/simulation/inflation-risk";
-
-/** Read the saved inflation override (null when none is saved). */
-export async function loadSavedInflationOverrides(
-  db: Db,
-): Promise<SavedInflationOverrides> {
-  const row = await db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, "mc_inflation_overrides"))
-    .then((r) => r[0] ?? null);
-  const value = (row?.value ?? null) as { stdDev?: unknown } | null;
-  return value && typeof value.stdDev === "number"
-    ? { stdDev: value.stdDev }
-    : null;
-}
+import type { GrowthModel } from "./growth-model";
+import { centreRatesFor } from "./simulation-centre";
+import { presetOf } from "./simulation-preset";
 
 /**
- * The Simulation's inputs (asset classes, correlations, glide path, inflation risk) under
- * `presetKey`; without one, the raw table values (computeSimulation applies the
- * run's preset itself, with the run's asset-class changes on top).
+ * The Simulation's inputs under one profile's growth model: its mix, what a run centres on, and
+ * the household-wide set (classes with saved changes, correlations, spread, clamp).
  */
-export async function buildSimulationInputs(
-  db: Db,
-  presetKey?: SimulationPresetKey,
-): Promise<{
-  mcAssetClasses: {
-    id: number;
-    name: string;
-    meanReturn: number;
-    stdDev: number;
-  }[];
-  mcCorrelations: { classAId: number; classBId: number; correlation: number }[];
-  mcGlidePath: { age: number; allocations: Record<number, number> }[];
-  effectiveInflationRisk: { stdDev: number };
-  /** The preset used; null without `presetKey`. */
-  preset: SimulationPreset | null;
-  /** Why these inputs can't run a Simulation (simulationNotConfigured),
-   *  or null when they can. */
-  notConfigured: SimulationNotConfigured | null;
-  /** Raw saved inflation override — null if none saved. Callers that surface
-   *  this to the client (e.g. computeSimulation) use this as-is. */
-  savedInflationOverrides: SavedInflationOverrides;
-}> {
-  const [
-    assetClasses,
-    mcCorrelations,
-    glidePathRows,
-    savedInflationOverrides,
-    preset,
-  ] = await Promise.all([
-    db
-      .select()
-      .from(schema.assetClassParams)
-      .where(eq(schema.assetClassParams.isActive, true))
-      .orderBy(asc(schema.assetClassParams.sortOrder)),
-    listCorrelationPairs(db),
-    db.select().from(schema.glidePathAllocations),
-    loadSavedInflationOverrides(db),
-    presetKey ? loadSimulationPreset(db, presetKey) : Promise.resolve(null),
-  ]);
-
-  const rawClasses = assetClasses.map((ac) => ({
-    id: ac.id,
-    name: ac.name,
-    meanReturn: toNumber(ac.meanReturn),
-    stdDev: toNumber(ac.stdDev),
-  }));
-  const mcAssetClasses = preset
-    ? presetAssetClasses(rawClasses, preset)
-    : rawClasses;
-
-  const mcGlidePath = preset?.glidePath ?? glidePathFromRows(glidePathRows);
-
-  const effectiveInflationRisk = resolveInflationRisk({
-    saved: savedInflationOverrides,
-    presetStdDev: preset?.inflationStdDev ?? null,
-  });
-
+export function simulationInputsOf(model: GrowthModel) {
   return {
-    mcAssetClasses,
-    mcCorrelations,
-    mcGlidePath,
-    effectiveInflationRisk,
-    preset,
-    notConfigured: simulationNotConfigured(
-      preset,
-      mcAssetClasses,
-      mcGlidePath,
-      mcCorrelations,
-    ),
-    savedInflationOverrides,
+    mcAssetClasses: model.assetClasses,
+    mcCorrelations: model.correlations,
+    mcGlidePath: model.mix,
+    effectiveInflationRisk: model.inflationRisk,
+    preset: presetOf(model),
+    centreRatesFor: centreRatesFor(model),
+    /** Why these inputs can't run a Simulation, or null when they can. */
+    notConfigured: model.notConfigured,
   };
 }

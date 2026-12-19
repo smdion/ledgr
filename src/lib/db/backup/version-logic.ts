@@ -1,15 +1,13 @@
 /**
- * Version create, restore, export and import, each in a transaction (PG restore: SERIALIZABLE
- * on its own client; SQLite: single writer). Versions share the live database, so they are no
- * substitute for external backups.
+ * Version create, restore, export and import, each in one transaction; a restore or import reads
+ * today's rows under its truncate's lock. Versions share the live database: keep external backups.
  */
 
-import { readFileSync } from "fs";
-import { join } from "path";
 import { sql, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../schema";
 import { isPostgres } from "../dialect";
+import { installBackupDialect, type Sourced } from "./backup-dialect";
 import { encodeJsonbForPgImport } from "./jsonb-import";
 import { ONE_SNAPSHOT, readVersionTables } from "./version-snapshot";
 import { assertReferencesHold } from "./restore-references-pg";
@@ -20,6 +18,7 @@ import {
   restoredValue,
 } from "./restored-values";
 import {
+  lockTablesForTruncate,
   truncateTables,
   resetSequences,
   tablesWithIdColumn,
@@ -35,9 +34,10 @@ import {
 import { householdOnlyTables, withInstallationRows } from "./installation-rows";
 import { checkImportedValues, checkRestoredValues } from "./closed-set-columns";
 import { log } from "@/lib/logger";
-import { transformFromSource } from "./restore-source";
+import { transformFromSource, withSourceDialect } from "./restore-source";
 import { versionRetention } from "./version-retention";
 import { writeStamp } from "@/lib/utils/clock";
+import { readSchemaVersion } from "./schema-version";
 
 /** An INSERT's columns: the union of every row's keys, since a backup transform can append a
  *  row with other keys (rows[0] alone would drop columns or NULL a NOT NULL one). */
@@ -49,22 +49,10 @@ function unionColumns(rows: Record<string, unknown>[]): string[] {
   return [...seen];
 }
 
-/**
- * Derive CURRENT_SCHEMA_VERSION from the drizzle journal automatically.
- * This reads drizzle/meta/_journal.json and picks the tag of the last entry,
- * so the version stays in sync with migrations without manual updates.
- */
-function readSchemaVersion(): string {
+/** The latest migration tag (readSchemaVersion); "unknown", logged, when the journal can't be read. */
+function currentSchemaVersion(): string {
   try {
-    const journalPath = join(process.cwd(), "drizzle", "meta", "_journal.json");
-    const journal = JSON.parse(readFileSync(journalPath, "utf-8")) as {
-      entries: { tag: string }[];
-    };
-    const entries = journal.entries; // parsed from disk, cast: kept guarded
-    if (!entries || entries.length === 0) {
-      throw new Error("No entries in drizzle journal");
-    }
-    return entries[entries.length - 1]!.tag;
+    return readSchemaVersion();
   } catch (err) {
     // During build or if journal is missing, fall back to a safe default
     log("warn", "schema_version_read_failed", {
@@ -75,7 +63,7 @@ function readSchemaVersion(): string {
 }
 
 /** Latest migration tag — derived from drizzle/meta/_journal.json at startup. */
-const CURRENT_SCHEMA_VERSION = readSchemaVersion();
+const CURRENT_SCHEMA_VERSION = currentSchemaVersion();
 
 type CreateVersionInput = {
   name: string;
@@ -184,11 +172,11 @@ async function insertRows(
   tx: Parameters<typeof execRaw>[0],
   tableName: string,
   rows: Record<string, unknown>[],
-  sourceDialect?: "postgres" | "sqlite",
+  from: Sourced<object>,
 ): Promise<number> {
   const columns = unionColumns(rows);
   validateColumns(tableName, columns);
-  const jsonb = await jsonColumnsFor(tx, tableName, sourceDialect);
+  const jsonb = await jsonColumnsFor(tx, tableName, from.sourceDialect);
   const colList = columns.map((c) => `"${c}"`).join(", ");
   const BATCH_SIZE = 500;
 
@@ -233,10 +221,11 @@ export async function restoreVersion(
   for (const t of tableDatas)
     rawTableMap[t.tableName] = Array.isArray(t.data) ? t.data : [];
 
+  const scope = { ...by, sourceDialect: installBackupDialect() };
   const { tables: transformedMap } = transformFromSource(
     rawTableMap,
     { from: version.schemaVersion, to: CURRENT_SCHEMA_VERSION },
-    isPostgres() ? "postgres" : "sqlite",
+    scope.sourceDialect,
     version.createdAt,
   );
 
@@ -245,17 +234,17 @@ export async function restoreVersion(
   const tableDataMap = new Map<string, { data: unknown }>(
     tableDatas.map((t) => [t.tableName, { data: t.data }]),
   );
-  const { tables: fencedTables, ...notes } = checkRestoredValues(
-    await withInstallationRows(database, transformedMap, by),
-  );
-  for (const [tableName, data] of Object.entries(fencedTables))
-    tableDataMap.set(tableName, { data });
 
-  // Wrap in a transaction so truncate + inserts are atomic.
-  // If anything fails, the database rolls back to its pre-restore state.
+  // One transaction: if anything fails, the database is as it was before the restore.
   let restoredRows = 0;
 
-  await database.transaction(async (tx) => {
+  const notes = await database.transaction(async (tx) => {
+    await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
+    const { tables: fencedTables, ...checked } = checkRestoredValues(
+      await withInstallationRows(tx, transformedMap, scope),
+    );
+    for (const [tableName, data] of Object.entries(fencedTables))
+      tableDataMap.set(tableName, { data });
     await truncateTables(tx, VERSION_TABLE_NAMES);
 
     const sortedTables = [...VERSION_TABLES].sort((a, b) => a.tier - b.tier);
@@ -271,7 +260,7 @@ export async function restoreVersion(
       }
 
       const rows = tableData.data as Record<string, unknown>[];
-      restoredRows += await insertRows(tx, tableEntry.name, rows);
+      restoredRows += await insertRows(tx, tableEntry.name, rows, scope);
     }
 
     await resetSequences(tx, VERSION_TABLE_NAMES);
@@ -289,6 +278,7 @@ export async function restoreVersion(
     } catch {
       // Non-critical
     }
+    return checked;
   });
 
   // The version's reference rows replaced today's: re-add any the seed has
@@ -304,10 +294,11 @@ export type BackupData = {
   schemaVersion: string;
   exportedAt: string;
   tables: Record<string, unknown[]>;
-  // The dialect the export ran against; absent is treated as "postgres" on import.
+  // The dialect the export ran against; absent reads as this install's (withSourceDialect).
   sourceDialect?: "postgres" | "sqlite";
   householdOnly?: true; // exported by someone who isn't an admin (householdOnlyTables)
 };
+type RawDb = Parameters<typeof withInstallationRows>[0];
 
 export async function exportBackup(
   database: NodePgDatabase<typeof schema>,
@@ -322,17 +313,17 @@ export async function exportBackup(
     schemaVersion: CURRENT_SCHEMA_VERSION,
     exportedAt: writeStamp().toISOString(),
     tables: by.asAdmin ? tables : householdOnlyTables(tables),
-    sourceDialect: isPostgres() ? "postgres" : "sqlite",
+    sourceDialect: installBackupDialect(),
     ...(by.asAdmin ? {} : { householdOnly: true as const }),
   };
 }
 
 export async function importBackup(
   database: NodePgDatabase<typeof schema>,
-  backup: BackupData,
+  sent: BackupData,
   by: { asAdmin: boolean; user: string },
 ) {
-  // Transform the backup to the current schema if needed.
+  const backup = withSourceDialect(sent);
   const { tables: transformedTables, transformed } = transformFromSource(
     backup.tables,
     { from: backup.schemaVersion, to: CURRENT_SCHEMA_VERSION },
@@ -347,32 +338,27 @@ export async function importBackup(
     });
   }
 
-  const { tables: checkedTables, ...notes } = checkImportedValues(
-    await withInstallationRows(database, transformedTables, {
-      asAdmin: by.asAdmin,
-      householdOnly: backup.householdOnly === true,
-      sourceDialect: backup.sourceDialect,
-    }),
-  );
-  const transformedBackup: BackupData = {
-    ...backup,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
-    tables: checkedTables,
+  /** The backup as written, against today's rows read through the writing `tx` only. */
+  const prepare = async (tx: RawDb) => {
+    const { tables, ...checked } = checkImportedValues(
+      await withInstallationRows(tx, transformedTables, {
+        asAdmin: by.asAdmin,
+        householdOnly: backup.householdOnly === true,
+        sourceDialect: backup.sourceDialect,
+      }),
+    );
+    // Validate structure — tables present in backup must be arrays
+    for (const tableName of VERSION_TABLE_NAMES) {
+      if (tables[tableName] !== undefined && !Array.isArray(tables[tableName]))
+        throw new Error(`Backup table ${tableName} data must be an array`);
+    }
+    const schemaVersion = CURRENT_SCHEMA_VERSION;
+    return { backup: { ...backup, schemaVersion, tables }, notes: checked };
   };
 
-  // Validate structure — tables present in backup must be arrays
-  for (const tableName of VERSION_TABLE_NAMES) {
-    if (
-      transformedBackup.tables[tableName] !== undefined &&
-      !Array.isArray(transformedBackup.tables[tableName])
-    ) {
-      throw new Error(`Backup table ${tableName} data must be an array`);
-    }
-  }
-
-  const result = isPostgres()
-    ? await importBackupPg(database, transformedBackup, by.user)
-    : await importBackupSqlite(database, transformedBackup, by.user);
+  const { notes, ...result } = isPostgres()
+    ? await importBackupPg(database, prepare, by.user)
+    : await importBackupSqlite(database, prepare, by.user);
   // The backup's reference rows replaced today's (see restoreVersion).
   await reconcileReferenceData(database);
   const taken = { asAdmin: by.asAdmin && backup.householdOnly !== true };
@@ -380,11 +366,11 @@ export async function importBackup(
   return { ...result, restoredTables, ...notes };
 }
 
-async function importBackupPg(
+async function importBackupPg<N>(
   database: NodePgDatabase<typeof schema>,
-  backup: BackupData,
+  prepare: (tx: RawDb) => Promise<{ backup: Sourced<BackupData>; notes: N }>,
   user: string,
-): Promise<{ restoredRows: number }> {
+): Promise<{ restoredRows: number; notes: N }> {
   // Use a dedicated connection so TRUNCATE, SET session_replication_role,
   // and all INSERTs run on the same connection in a single transaction.
   const { pool } = await import("../index");
@@ -392,13 +378,16 @@ async function importBackupPg(
     throw new Error(
       "PG pool not available — importBackupPg requires PostgreSQL",
     );
+  const { drizzle } = await import("drizzle-orm/node-postgres");
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SET session_replication_role = 'replica'");
 
-    const allTableNames = VERSION_TABLE_NAMES.map((n) => `"${n}"`).join(", ");
-    await client.query(`TRUNCATE ${allTableNames} CASCADE`);
+    const tx = drizzle(client, { schema });
+    await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
+    const { backup, notes } = await prepare(tx);
+    await truncateTables(tx, VERSION_TABLE_NAMES);
 
     let restoredRows = 0;
     const sortedTables = [...VERSION_TABLES].sort((a, b) => a.tier - b.tier);
@@ -470,7 +459,7 @@ async function importBackupPg(
       // Non-critical
     }
 
-    return { restoredRows };
+    return { restoredRows, notes };
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     await client
@@ -482,23 +471,23 @@ async function importBackupPg(
   }
 }
 
-async function importBackupSqlite(
+async function importBackupSqlite<N>(
   database: NodePgDatabase<typeof schema>,
-  backup: BackupData,
+  prepare: (tx: RawDb) => Promise<{ backup: Sourced<BackupData>; notes: N }>,
   user: string,
-): Promise<{ restoredRows: number }> {
-  const source = backup.sourceDialect;
+): Promise<{ restoredRows: number; notes: N }> {
   let restoredRows = 0;
   const sortedTables = [...VERSION_TABLES].sort((a, b) => a.tier - b.tier);
 
-  await database.transaction(async (tx) => {
+  const notes = await database.transaction(async (tx) => {
+    const { backup, notes: checked } = await prepare(tx);
     await truncateTables(tx, VERSION_TABLE_NAMES);
 
     for (const tableEntry of sortedTables) {
       const rows = backup.tables[tableEntry.name] as Record<string, unknown>[]; // an older backup lacks newer tables
       if (!rows || rows.length === 0) continue;
 
-      restoredRows += await insertRows(tx, tableEntry.name, rows, source);
+      restoredRows += await insertRows(tx, tableEntry.name, rows, backup);
     }
 
     try {
@@ -517,7 +506,8 @@ async function importBackupSqlite(
     } catch {
       // Non-critical
     }
+    return checked;
   });
 
-  return { restoredRows };
+  return { restoredRows, notes };
 }

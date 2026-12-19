@@ -30,11 +30,9 @@ export const retirementSettings = sqliteTable(
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
-    retirementAge: integer("retirement_age").notNull(),
-    endAge: integer("end_age").notNull(),
     returnAfterRetirement: decimalText("return_after_retirement").notNull(),
     annualInflation: decimalText("annual_inflation").notNull(),
-    postRetirementInflation: decimalText("post_retirement_inflation"),
+    spendingRaise: decimalText("post_retirement_inflation"),
     salaryCap: decimalText("salary_cap"),
     withdrawalRate: decimalText("withdrawal_rate")
       .notNull()
@@ -47,12 +45,6 @@ export const retirementSettings = sqliteTable(
     rothBracketTarget: decimalText("roth_bracket_target").default("0.12"),
     /** Waterfall's Roth bracket overlay on/off. No DB default: null only before tag 0022 sets it. */
     rothBracketOverlay: integer("roth_bracket_overlay", { mode: "boolean" }),
-    /** Monthly Social Security benefit estimate in today's dollars. */
-    socialSecurityMonthly: decimalText("social_security_monthly")
-      .notNull()
-      .default("2500"),
-    /** Age at which Social Security income begins. */
-    ssStartAge: integer("ss_start_age").notNull().default(67),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: integer("enable_roth_conversions", {
       mode: "boolean",
@@ -185,7 +177,7 @@ export const retirementSettings = sqliteTable(
     householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household
-     *  setting, else a W-4). Resolved by resolveRetirementFilingStatus. */
+     *  setting). Resolved by resolveRetirementFilingStatus. */
     filingStatus: text("filing_status").$type<ReturnFilingStatus>(),
 
     // --- Retirement Profiles migration, step A (expand) ---------------------
@@ -262,28 +254,6 @@ export const retirementSalaryOverrides = sqliteTable(
     index("retirement_salary_overrides_salary_profile_id_idx").on(
       table.salaryProfileId,
     ),
-  ],
-);
-
-export const retirementBudgetOverrides = sqliteTable(
-  "retirement_budget_overrides",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
-    projectionYear: integer("projection_year").notNull(),
-    overrideMonthlyBudget: decimalText("override_monthly_budget").notNull(),
-    notes: text("notes"),
-    createdBy: text("created_by"),
-    updatedBy: text("updated_by"),
-  },
-  (table) => [
-    uniqueIndex("retirement_budget_overrides_person_year_idx").on(
-      table.personId,
-      table.projectionYear,
-    ),
-    index("retirement_budget_overrides_person_id_idx").on(table.personId),
   ],
 );
 

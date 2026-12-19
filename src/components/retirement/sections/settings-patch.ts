@@ -1,14 +1,11 @@
 /**
- * `buildSettingsPatch`: the 6 anchor fields every `retirementSettings.upsert` call must send
- * (personId, retirementAge, endAge, returnAfterRetirement, annualInflation, salaryAnnualIncrease).
+ * `buildSettingsPatch`: a `retirementSettings.upsert` call's payload.
  */
 import type { Settings, SettingsPatch, UpsertSettingsInput } from "./types";
 
 /**
- * Build the settings mutation payload.
- *
- * Always includes the 6 required anchor fields from `current`; spreads
- * `patch` on top so the caller only specifies what changed.
+ * The row's person and profile, with `patch` on top. No stored value is sent
+ * back, so one outside its save range can't refuse the save.
  */
 export function buildSettingsPatch(
   current: Settings,
@@ -20,11 +17,6 @@ export function buildSettingsPatch(
     // from, not the active one; retirementSettings.upsert
     // (routers/retirement/settings.ts) says why the key's presence matters.
     profileId: current.profileId,
-    retirementAge: current.ownRetirementAge,
-    endAge: current.ownEndAge,
-    returnAfterRetirement: current.returnAfterRetirement,
-    annualInflation: current.annualInflation,
-    salaryAnnualIncrease: current.salaryAnnualIncrease,
     ...patch,
   };
 }

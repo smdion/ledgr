@@ -38,6 +38,7 @@ import {
 } from "./performance-category-cases";
 import { KEPT, LIMITS } from "./retired-limits-cases";
 import { DEDUCTIONS, deductionRows } from "./after-tax-exempt-cases";
+import { linkMigratorData } from "./migrator-data";
 
 const REPO = process.cwd();
 const FOLDER = "drizzle-sqlite";
@@ -53,8 +54,7 @@ describe("the stored-JSON tag through the real migrator (SQLite)", () => {
     fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
       recursive: true,
     });
-    for (const data of ["tax-data", "reference-data"])
-      fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
+    linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
     delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;

@@ -1,45 +1,95 @@
 /**
- * Host-side client for the simulation worker (src/workers/monte-carlo-worker.ts): one persistent,
- * lazily spawned worker with a FIFO queue (the container has one CPU, so a pool adds only startup
- * cost). Every calculateMonteCarlo call site goes through `runMonteCarloOffThread`.
+ * Host-side client for the simulation workers (src/workers/monte-carlo-worker.ts): a lazily
+ * spawned pool of one worker per CPU this process may use (capped), sharing one queue of trial
+ * blocks, most urgent run first; idle workers stop. Every Simulation runs `runMonteCarloOffThread`.
  */
 import { Worker } from "node:worker_threads";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
-import type { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
+import { TRPCError } from "@trpc/server";
+import type {
+  MonteCarloInput,
+  MonteCarloResult,
+  TrialRange,
+} from "@/lib/pure/simulation/monte-carlo.types";
+import { summarizeMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
+import { mergeTrialRecords } from "@/lib/pure/simulation/trial-chunks";
+import type { TrialRecords } from "@/lib/pure/simulation/trial-run";
+import { trialBlocks, type Checkpoint } from "./trial-blocks";
+import type {
+  WorkerRequest,
+  WorkerResponse,
+} from "@/workers/monte-carlo-worker";
+import {
+  SIMULATION_MAX_WORKERS,
+  SIMULATION_WORKER_IDLE_MS,
+} from "@/lib/constants";
+import { sumBy } from "@/lib/utils/math";
 import { log } from "@/lib/logger";
+import { notePoolJob } from "@/lib/perf/call-work";
 
-type MonteCarloResult = ReturnType<typeof calculateMonteCarlo>;
+/** Who waits on a run, most urgent first: the page's own Simulation, then the strategy
+ *  comparison and analyzer, then Coast FIRE's search and probes. */
+const SIMULATION_PRIORITIES = ["page", "comparison", "coastFire"] as const;
+type SimulationPriority = (typeof SIMULATION_PRIORITIES)[number];
+export type RunOptions = {
+  priority: SimulationPriority;
+  runId?: string;
+  signal?: AbortSignal;
+};
 
-type WorkerResponse =
-  | { id: string; type: "progress"; done: number; total: number }
-  | { id: string; type: "result"; result: MonteCarloResult }
-  | { id: string; type: "error"; message: string };
+/** A run's figures over its first `trials`, equal to a run of that many trials. */
+type PartialResult = { trials: number; result: MonteCarloResult };
 
-type QueuedJob = {
-  id: string;
+/** One Simulation: its trial blocks, what each block has sent back, and its caller's promise. */
+type Job = {
+  progressKey: string;
   input: MonteCarloInput;
-  resolve: (result: MonteCarloResult) => void;
-  reject: (err: Error) => void;
+  /** Its place in SIMULATION_PRIORITIES. */
+  rank: number;
+  ranges: TrialRange[];
+  /** Checkpoints not yet reached, in order; empty when nobody is shown the run's partial results. */
+  checkpoints: Checkpoint[];
+  partial?: PartialResult;
+  /** Blocks handed to a worker so far, in trial order. */
+  next: number;
+  records: (TrialRecords | undefined)[];
+  done: number[];
+  errors: (Error | undefined)[];
+  /** Set when its first block starts, so the time shown leaves out the wait in the queue. */
+  startTime: number;
+  started: boolean;
+  settled: boolean;
+  /** Failed trials the run can still take; below 0 it stops with null (Infinity: never). */
+  failuresLeft: number;
+  /** Stops listening for the caller's abort once the job settles. */
+  detach: () => void;
+  resolve: (result: MonteCarloResult | null) => void;
+  reject: (err: unknown) => void;
+};
+/** One block of a job; `key` is fresh per block, so a message names exactly one. */
+type Task = { key: string; job: Job; index: number };
+type Slot = {
+  worker: Worker | null;
+  task: Task | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
 };
 
 // Bundled by esbuild (Dockerfile) next to server.js in the runner image; in
 // dev, `pnpm build:mc-worker` produces it once for `next dev`.
 const WORKER_PATH = path.join(process.cwd(), "monte-carlo-worker.js");
 
-let worker: Worker | null = null;
-const queue: QueuedJob[] = [];
-let activeJob: QueuedJob | null = null;
+const slots: Slot[] = [];
+/** Jobs with blocks left to hand out, by rank and then in arrival order. */
+const queue: Job[] = [];
 
 // runId -> progress, for projection.getSimulationProgress (single instance, so
 // in memory). Entries go when their job settles; the TTL sweep below catches a
 // runId never polled again.
 const PROGRESS_TTL_MS = 5 * 60 * 1000;
-const progressMap = new Map<
-  string,
-  { done: number; total: number; updatedAt: number }
->();
+type Progress = { done: number; total: number; partial?: PartialResult };
+const progressMap = new Map<string, Progress & { updatedAt: number }>();
 
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
 function ensureSweepTimer() {
@@ -53,100 +103,292 @@ function ensureSweepTimer() {
   sweepTimer.unref(); // never keep the process alive for this alone
 }
 
-/** Read current progress for a runId. Null if unknown/already finished. */
-export function getMonteCarloProgress(
-  runId: string,
-): { done: number; total: number } | null {
+/** Read current progress for a runId, with the latest partial result if any. Null if
+ *  unknown/already finished. */
+export function getMonteCarloProgress(runId: string): Progress | null {
   const entry = progressMap.get(runId);
-  return entry ? { done: entry.done, total: entry.total } : null;
+  if (!entry) return null;
+  const { done, total, partial } = entry;
+  return partial ? { done, total, partial } : { done, total };
 }
 
-function spawnWorker(): Worker {
+const doneTrials = (job: Job) => sumBy(job.done, (n) => n);
+
+function setProgress(job: Job, done: number, total: number) {
+  const { partial } = job;
+  progressMap.set(job.progressKey, {
+    done,
+    total,
+    ...(partial && { partial }),
+    updatedAt: Date.now(),
+  });
+}
+
+/** Workers in the pool: the CPUs this process may use (availableParallelism reads the
+ *  container's CPU limit), at least 1 and at most SIMULATION_MAX_WORKERS. Read once. */
+function poolSize(): number {
+  if (slots.length === 0) {
+    const size = Math.min(
+      SIMULATION_MAX_WORKERS,
+      Math.max(1, availableParallelism()),
+    );
+    for (let i = 0; i < size; i++)
+      slots.push({ worker: null, task: null, idleTimer: null });
+    log("info", "mc_pool_size", { workers: size });
+  }
+  return slots.length;
+}
+
+/** The first block that failed (the job's length if none): a run fails with that block's error,
+ *  the one a single worker running the trials in order would have met first. */
+function firstFailed(job: Job): number {
+  const index = job.errors.findIndex(Boolean);
+  return index < 0 ? job.ranges.length : index;
+}
+
+function finish(job: Job) {
+  job.settled = true;
+  job.detach();
+  progressMap.delete(job.progressKey);
+}
+
+/** Ends the job once its outcome is known: every block back, or every block before the first
+ *  failed one. Blocks after a failed one never join the result; only a failure cap counts them. */
+function settleIfDone(job: Job) {
+  if (job.settled) return;
+  const failed = firstFailed(job);
+  if (job.records.slice(0, failed).includes(undefined)) return;
+  finish(job);
+  const error = job.errors[failed];
+  if (error) {
+    job.reject(error);
+    return;
+  }
+  try {
+    const records = job.records.filter((r) => r !== undefined);
+    const merged = mergeTrialRecords(records);
+    job.resolve(summarizeMonteCarlo(job.input, merged, job.startTime));
+  } catch (cause) {
+    job.reject(cause instanceof Error ? cause : new Error(String(cause)));
+  }
+}
+
+/** Once every block before a checkpoint is back, the figures over its trials go on the job's
+ *  progress: only the latest checkpoint reached, and never once the job has settled. */
+function takeCheckpoint(job: Job) {
+  let reached: Checkpoint | undefined;
+  while (
+    !job.settled &&
+    job.checkpoints[0] &&
+    !job.records.slice(0, job.checkpoints[0].blocks).includes(undefined)
+  )
+    reached = job.checkpoints.shift();
+  if (!reached) return;
+  const { trials, blocks } = reached;
+  try {
+    const parts = job.records.slice(0, blocks).filter((r) => r !== undefined);
+    const merged = mergeTrialRecords(parts);
+    const input = { ...job.input, numTrials: trials };
+    const result = summarizeMonteCarlo(input, merged, job.startTime);
+    job.partial = { trials, result };
+    setProgress(job, doneTrials(job), job.input.numTrials);
+  } catch (cause) {
+    // The final result meets the same failure and reports it.
+    log("warn", "mc_partial_failed", { trials, message: String(cause) });
+  }
+}
+
+/** More trials failed than the caller's cap: the run settles with null, then its blocks not yet
+ *  started never run. Failures only add up, so the whole run fails the cap too, even where a
+ *  block's error would have failed it first. */
+function stopFailed(job: Job) {
+  if (job.settled) return;
+  finish(job);
+  job.resolve(null);
+}
+
+/** The caller stopped waiting: its blocks not yet started never run, and a running one's
+ *  result is dropped. */
+function cancel(job: Job, cause: unknown) {
+  if (job.settled) return;
+  finish(job);
+  job.reject(callerLeft(cause));
+}
+
+/** What a caller that stopped waiting is told: nobody reads it, so it is never logged as a failure. */
+export const callerLeft = (cause: unknown) =>
+  new TRPCError({
+    code: "CLIENT_CLOSED_REQUEST",
+    message: "The Simulation stopped: nothing waits for it any more",
+    cause,
+  });
+
+function failTask(task: Task, err: Error) {
+  task.job.errors[task.index] ??= err;
+  settleIfDone(task.job);
+}
+
+function onMessage(slot: Slot, msg: WorkerResponse) {
+  const task = slot.task;
+  if (!task || task.key !== msg.id) return; // stale/unexpected
+  const { job } = task;
+  if (msg.type === "progress") {
+    job.done[task.index] = msg.done;
+    if (!job.settled) setProgress(job, doneTrials(job), job.input.numTrials);
+    return;
+  }
+  slot.task = null;
+  if (msg.type === "records") {
+    job.records[task.index] = msg.records;
+    job.failuresLeft -= msg.records.trialSucceeded.filter((ok) => !ok).length;
+    if (job.failuresLeft < 0) stopFailed(job);
+    settleIfDone(job);
+    takeCheckpoint(job);
+  } else failTask(task, new Error(msg.message));
+  dispatch();
+}
+
+/** A crashed worker fails the block it was running; its slot respawns on the next block. */
+function onCrash(slot: Slot, err: Error) {
+  clearIdleStop(slot);
+  slot.worker = null;
+  const task = slot.task;
+  slot.task = null;
+  if (task) failTask(task, err);
+  dispatch();
+}
+
+function spawnWorker(slot: Slot): Worker {
   const w = new Worker(WORKER_PATH);
-
-  w.on("message", (msg: WorkerResponse) => {
-    // Progress messages can arrive for the currently-active job only —
-    // one job in flight at a time by construction (see runNext below).
-    if (msg.type === "progress") {
-      if (activeJob?.id === msg.id) {
-        progressMap.set(msg.id, {
-          done: msg.done,
-          total: msg.total,
-          updatedAt: Date.now(),
-        });
-      }
-      return;
-    }
-    if (!activeJob || activeJob.id !== msg.id) return; // stale/unexpected
-    const job = activeJob;
-    activeJob = null;
-    progressMap.delete(job.id);
-    if (msg.type === "result") {
-      job.resolve(msg.result);
-    } else {
-      job.reject(new Error(msg.message));
-    }
-    runNext();
-  });
-
+  w.on("message", (msg: WorkerResponse) => onMessage(slot, msg));
+  // Events from a worker that isn't its slot's (handled, or stopped while idle) are ignored.
   w.on("error", (err: Error) => {
+    if (slot.worker !== w) return;
     log("error", "mc_worker_crashed", { message: err.message });
-    failActiveJobAndRespawn(err);
+    onCrash(slot, err);
   });
-
   w.on("exit", (code) => {
-    if (code !== 0) {
-      log("error", "mc_worker_exited_nonzero", { code });
-      failActiveJobAndRespawn(
-        new Error(`The simulation stopped unexpectedly (code ${code})`),
-      );
-    }
-    // A clean exit (code 0) only happens if something explicitly
-    // terminated the worker — nothing in this module does that today, so
-    // treat it as unexpected too if a job was mid-flight.
-    else if (activeJob) {
-      failActiveJobAndRespawn(
-        new Error("The simulation stopped before it finished"),
-      );
-    }
+    if (slot.worker !== w) return;
+    if (code !== 0) log("error", "mc_worker_exited_nonzero", { code });
+    const message =
+      code !== 0
+        ? `The simulation stopped unexpectedly (code ${code})`
+        : "The simulation stopped before it finished";
+    onCrash(slot, new Error(message));
   });
-
   return w;
 }
 
-function failActiveJobAndRespawn(err: Error) {
-  worker = null; // force respawn on next enqueue
-  const job = activeJob;
-  activeJob = null;
-  if (job) {
-    progressMap.delete(job.id);
-    job.reject(err);
+/** The next block still needed, from the most urgent open job: in trial order, and only before
+ *  its first failed block. A job with nothing left to hand out leaves the queue. */
+function nextTask(): Task | undefined {
+  while (queue.length > 0) {
+    const job = queue[0]!;
+    if (!job.settled && job.next < firstFailed(job))
+      return { key: randomUUID(), job, index: job.next++ };
+    queue.shift();
   }
-  // Any still-queued jobs get a fresh worker on the next runNext() call.
-  runNext();
+  return undefined;
 }
 
-function runNext() {
-  if (activeJob || queue.length === 0) return;
-  const job = queue.shift()!;
-  activeJob = job;
-  progressMap.set(job.id, { done: 0, total: 0, updatedAt: Date.now() });
-  if (!worker) worker = spawnWorker();
-  worker.postMessage({ id: job.id, input: job.input });
+/** Stops a slot's worker once it has had no block for SIMULATION_WORKER_IDLE_MS, freeing its
+ *  memory; the slot respawns one on its next block. A slot running a block is never touched. */
+function armIdleStop(slot: Slot) {
+  const worker = slot.worker;
+  if (!worker || slot.idleTimer) return;
+  // A block or a crash clears the timer first, so when it fires the slot is idle on `worker`.
+  slot.idleTimer = setTimeout(() => {
+    slot.idleTimer = null;
+    slot.worker = null;
+    void worker.terminate();
+  }, SIMULATION_WORKER_IDLE_MS);
+  slot.idleTimer.unref(); // never keep the process alive for this alone
+}
+
+function clearIdleStop(slot: Slot) {
+  if (slot.idleTimer) clearTimeout(slot.idleTimer);
+  slot.idleTimer = null;
+}
+
+function dispatch() {
+  for (const slot of slots) {
+    if (slot.task) continue;
+    const task = nextTask();
+    if (!task) {
+      armIdleStop(slot);
+      continue;
+    }
+    clearIdleStop(slot);
+    slot.task = task;
+    const { job } = task;
+    if (!job.started) {
+      job.started = true;
+      job.startTime = performance.now();
+      setProgress(job, 0, 0);
+    }
+    slot.worker ??= spawnWorker(slot);
+    const request: WorkerRequest = {
+      id: task.key,
+      input: job.input,
+      range: job.ranges[task.index]!,
+    };
+    slot.worker.postMessage(request);
+  }
 }
 
 /**
- * Run calculateMonteCarlo() on the shared worker thread, queued behind any running simulation.
- * `runId`, if given, is the key `getSimulationProgress` polls under; omit it for no progress.
+ * Run calculateMonteCarlo() on the worker pool, in blocks queued by `priority` behind runs as
+ * urgent and joined in trial order, so the result is the single run's. `getSimulationProgress`
+ * polls under `runId` (with a page run's partial results); `signal` cancels the run.
  */
 export function runMonteCarloOffThread(
   input: MonteCarloInput,
-  runId?: string,
-): Promise<MonteCarloResult> {
+  options: RunOptions & { maxFailures: number },
+): Promise<MonteCarloResult | null>;
+export function runMonteCarloOffThread(
+  input: MonteCarloInput,
+  options: RunOptions,
+): Promise<MonteCarloResult>;
+// With `maxFailures`, the run stops and resolves null once more trials than that fail.
+export function runMonteCarloOffThread(
+  input: MonteCarloInput,
+  options: RunOptions & { maxFailures?: number },
+): Promise<MonteCarloResult | null> {
+  const { priority, runId, signal, maxFailures = Infinity } = options;
   ensureSweepTimer();
-  const id = runId ?? randomUUID();
-  return new Promise((resolve, reject) => {
-    queue.push({ id, input, resolve, reject });
-    runNext();
+  const { ranges, checkpoints } = trialBlocks(input.numTrials, poolSize());
+  const queuedAt = performance.now();
+  return new Promise<MonteCarloResult | null>((resolve, reject) => {
+    if (signal?.aborted) return reject(callerLeft(signal.reason));
+    const job: Job = {
+      progressKey: runId ?? randomUUID(),
+      input,
+      rank: SIMULATION_PRIORITIES.indexOf(priority),
+      ranges,
+      // Only the page shows a run on the way, and only a polled run is seen.
+      checkpoints: priority === "page" && runId ? checkpoints : [],
+      next: 0,
+      records: ranges.map(() => undefined),
+      done: ranges.map(() => 0),
+      errors: ranges.map(() => undefined),
+      startTime: 0,
+      started: false,
+      settled: false,
+      failuresLeft: maxFailures,
+      detach: () => signal?.removeEventListener("abort", onAbort),
+      resolve,
+      reject,
+    };
+    function onAbort() {
+      cancel(job, signal?.reason);
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const behind = queue.findIndex((queued) => queued.rank > job.rank);
+    queue.splice(behind < 0 ? queue.length : behind, 0, job);
+    dispatch();
+  }).then((result) => {
+    // A run stopped at its failure limit returns null and does no full job's work.
+    if (result) notePoolJob(queuedAt, result.computeTimeMs, input.numTrials);
+    return result;
   });
 }

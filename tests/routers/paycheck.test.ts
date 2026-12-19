@@ -298,17 +298,18 @@ describe("people CRUD", () => {
     await expect(caller.people.delete({ id })).rejects.toThrow(
       /primary person/,
     );
-    await caller.people.update({
-      id: people[0]!.id,
-      name: "Jane Updated",
-      dateOfBirth: "1990-05-15",
-      isPrimaryUser: true,
-    });
+    // One primary person at a time: clear John's mark, then mark Jane.
     await caller.people.update({
       id,
       name: "John Smith",
       dateOfBirth: "1988-12-01",
       isPrimaryUser: false,
+    });
+    await caller.people.update({
+      id: people[0]!.id,
+      name: "Jane Updated",
+      dateOfBirth: "1990-05-15",
+      isPrimaryUser: true,
     });
     await caller.people.delete({ id });
     const remaining = await caller.people.list();
@@ -411,8 +412,7 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow).toBeDefined();
     expect(bRow!.profileId).toBe(profileId);
     // Cloned from A's household-grain values.
-    expect(bRow!.retirementAge).toBe(63);
-    expect(bRow!.endAge).toBe(92);
+    expect(bRow!.returnAfterRetirement).toBe("0.06");
   });
 
   it("gives the new person a retirement_profile_people row too", async () => {
@@ -425,9 +425,13 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow!.ssStartAge).toBe(68);
   });
 
-  it("starts the new person's raise rate unset, never the primary person's", async () => {
+  it("starts the new person's raise rate and Social Security unset, never the primary person's", async () => {
     db.update(schema.retirementProfilePeople)
-      .set({ salaryAnnualIncrease: "0.04" })
+      .set({
+        salaryAnnualIncrease: "0.04",
+        socialSecurityMonthly: "2100",
+        socialSecurityPia: "2400",
+      })
       .where(eq(schema.retirementProfilePeople.personId, personA))
       .run();
     const d = await caller.people.create({
@@ -439,6 +443,10 @@ describe("people.create fans out to every existing retirement profile", () => {
     );
     expect(dRow).toBeDefined();
     expect(dRow!.salaryAnnualIncrease).toBeNull();
+    expect(dRow!.socialSecurityMonthly).toBeNull();
+    expect(dRow!.socialSecurityPia).toBeNull();
+    // The start age is the clone's: a claiming age, not a benefit.
+    expect(dRow!.ssStartAge).toBe(68);
   });
 
   it("a duplicate gives a person with no row in its source no raise rate either", async () => {
@@ -466,7 +474,7 @@ describe("people.create fans out to every existing retirement profile", () => {
       .all()
       .find((r) => r.personId === personA)!;
     db.insert(schema.retirementSettings)
-      .values({ ...aSettings, personId: f, retirementAge: 58 })
+      .values({ ...aSettings, personId: f, returnAfterRetirement: "0.05" })
       .run();
     const copy = await caller.retirement.retirementProfiles.duplicate({
       sourceProfileId: profileId,
@@ -475,7 +483,7 @@ describe("people.create fans out to every existing retirement profile", () => {
     const settings = (await caller.retirement.retirementSettings.list()).find(
       (s) => s.profileId === copy.id && s.personId === f,
     );
-    expect(settings!.retirementAge).toBe(58);
+    expect(settings!.returnAfterRetirement).toBe("0.05");
     const row = (await caller.retirement.retirementProfilePeople.list()).find(
       (p) => p.profileId === copy.id && p.personId === f,
     );
@@ -886,6 +894,22 @@ describe("paycheck.deductions CRUD", () => {
       }),
     ).rejects.toThrow(/FICA-exempt deduction must also be pre-tax/);
     expect(await caller.paycheck.deductions.list()).toHaveLength(2);
+  });
+
+  it("an update sends ficaExempt with isPretax, so it never resets to false", async () => {
+    const deds = await caller.paycheck.deductions.list();
+    const exempt = deds.find((d) => d.ficaExempt)!;
+    await expect(
+      // @ts-expect-error -- ficaExempt is required on an update
+      caller.paycheck.deductions.update({
+        id: exempt.id,
+        jobId,
+        deductionName: exempt.deductionName,
+        isPretax: true,
+      }),
+    ).rejects.toThrow();
+    const after = await caller.paycheck.deductions.list();
+    expect(after.find((d) => d.id === exempt.id)!.ficaExempt).toBe(true);
   });
 
   it("delete removes a deduction", async () => {
@@ -1356,6 +1380,11 @@ describe("paycheck router — household income and tax include the bonus", () =>
       startDate: "2021-01-01",
       w4FilingStatus: "MFJ",
     });
+    // The household's return status (a W-4 never stands in for it).
+    ctx.db
+      .insert(schema.appSettings)
+      .values({ key: "tax_filing_status", value: "MFJ" })
+      .run();
   });
 
   afterAll(() => cleanup());

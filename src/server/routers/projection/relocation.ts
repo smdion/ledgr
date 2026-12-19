@@ -1,8 +1,5 @@
-/**
- * Engine-backed relocation projection (current vs relocation budget, earliest safe move
- * year, year-by-year rows, optional blended run switching at moveYear), plus CRUD for
- * the Tools page's saved relocation scenarios, and the Relocation tool's analysis.
- */
+/** The Relocation tool's engine projection and analysis, and CRUD for the
+ *  Tools page's saved relocation scenarios. */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";

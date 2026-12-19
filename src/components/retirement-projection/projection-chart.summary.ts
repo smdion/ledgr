@@ -3,8 +3,9 @@ import {
   type ShownValue,
 } from "@/components/charts/chart-summary";
 import { formatCurrency } from "@/lib/utils/format";
+import { YEAR_READING_LABELS } from "@/lib/config/display-labels/retirement-projection";
 
-/** The last year's balances, typical outcome and income, named and shown as its tooltip does. */
+/** The last year's balances, Simulation median and income, named as the chart names them. */
 export function balanceSummary(
   points: readonly Record<string, number | string>[],
   segments: readonly { key: string; label: string }[],
@@ -18,8 +19,8 @@ export function balanceSummary(
   };
   for (const s of segments) add(s.label, s.key);
   if (typeof last?.mc_p50 === "number")
-    values.push(["Typical outcome", formatCurrency(last.mc_p50)]);
-  add("Portfolio withdrawal", "_totalWithdrawal", "/yr");
+    values.push([YEAR_READING_LABELS.simMedian, formatCurrency(last.mc_p50)]);
+  add(YEAR_READING_LABELS.withdrawal, "_totalWithdrawal", "/yr");
   add("Social Security", "_ssIncome", "/yr");
   return seriesSummary(
     "Balance projection",

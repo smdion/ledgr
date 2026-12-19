@@ -1,16 +1,13 @@
 "use client";
 
 /**
- * Benchmarks → what you hold now, how it's split, how that compares with
- * your target, and what it costs. Holdings from SimpleFIN, priced at
- * today's close (Tiingo); fund facts from SEC filings or your own entries.
+ * Benchmarks → what you hold now, how it's split, how that compares with your target, and what it
+ * costs. SimpleFIN holdings at today's close (Tiingo); fund facts from SEC filings or your entries.
  */
 import { FocusTarget } from "@/components/ui/focus-target";
 import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
 import { useState } from "react";
-import Link from "next/link";
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
-import type { SimulationPresetKey } from "@/lib/constants";
+import { GlidePathEditLink } from "@/components/growth/glide-path-edit-link";
 import { ChevronRight } from "lucide-react";
 import { BalancedColumns } from "@/components/ui/balanced-columns";
 import {
@@ -20,20 +17,21 @@ import {
   type Holding,
   type Overview,
 } from "./fund-holding-row";
+import type { MixLine } from "@/lib/pure/investments/asset-mix-reading";
 import { TickerLink } from "./ticker-link";
-import { CurrentGlidePathEditor } from "./current-glide-path-editor";
 import { GlidePathChart, type GlidePathClass } from "./glide-path-chart";
-import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { useUser, isAdmin } from "@/lib/context/user-context";
+import { PublishedSource } from "@/components/growth/published-source";
 import { paysMedical } from "@/lib/config/account-types";
 import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
+import { NotCountedHoldings } from "./not-counted-holdings";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import {
   formatCurrency,
   formatNumber,
   formatPercent,
+  formatPoints,
 } from "@/lib/utils/format";
 import { isPrivacyMode } from "@/lib/utils/privacy-mode";
 import {
@@ -42,6 +40,7 @@ import {
 } from "@/lib/pure/investments/fund-facts";
 import { CHART_COLORS } from "@/lib/utils/colors";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
+import { glidePathName } from "@/lib/config/display-labels/glide-path-names";
 import {
   COMPOSITION_BUCKET_VALUES,
   isStockBucket,
@@ -193,23 +192,20 @@ function AccountHeader({
   );
 }
 
-/** "+1.2%" in amber when it's more than 5 points off, faint otherwise. */
-function Drift({ pct, target }: { pct: number; target: number }) {
-  const drift = pct - target;
+/** "+1.2 pts" in amber when the line is outside the 5/25 rebalance band, faint otherwise. */
+function Drift({ drift, outside }: { drift: number; outside: boolean }) {
   if (Math.abs(drift) < NEGLIGIBLE_SHARE) return null;
   return (
-    <span className={Math.abs(drift) > 0.05 ? "text-amber-600" : "text-faint"}>
+    <span className={outside ? "text-amber-600" : "text-faint"}>
       {" "}
-      ({drift > 0 ? "+" : ""}
-      {formatPercent(drift, 1)})
+      ({formatPoints(drift, true)})
     </span>
   );
 }
 
 function MixBarRow({
   label,
-  pct,
-  target,
+  line: { share: pct, targetPct: target, drift, outsideBand },
   color,
   note,
   expanded,
@@ -217,8 +213,7 @@ function MixBarRow({
   children,
 }: {
   label: string;
-  pct: number;
-  target: number | null;
+  line: MixLine;
   color: string;
   note?: string;
   /** Set (with onToggle) when the row can list what makes it up. */
@@ -226,9 +221,8 @@ function MixBarRow({
   onToggle?: () => void;
   children?: React.ReactNode;
 }) {
-  // Off target by more than the drift that turns amber: the same left rail
-  // as a milestone that's behind.
-  const off = target !== null && Math.abs(pct - target) > 0.05;
+  // Outside the rebalance band: the same left rail as a milestone that's behind.
+  const off = outsideBand;
   return (
     <div
       className={`border-l-2 pl-2 text-xs ${off ? "border-l-amber-500" : "border-l-transparent"}`}
@@ -251,11 +245,11 @@ function MixBarRow({
         )}
         <span className="text-muted">
           {formatPercent(pct, 1)}
-          {target !== null ? (
+          {target !== null && drift !== null ? (
             <>
               {" "}
               vs {formatPercent(target, 0)} target
-              <Drift pct={pct} target={target} />
+              <Drift drift={drift} outside={outsideBand} />
             </>
           ) : (
             note && <span className="text-faint"> · {note}</span>
@@ -293,168 +287,120 @@ function AllocationCard({ data }: { data: Overview }) {
   const link = trpc.investments.linkCompositionBucket.useMutation({
     onSuccess: () => utils.investments.invalidate(),
   });
-  const { total, unknown, rows, unmapped, categories } = data.allocation;
-  const known = total - unknown;
-  const share = (v: number) => (known > 0 ? v / known : 0);
-  const hasTarget = rows.some((r) => r.targetPct !== null);
-  const classOf = new Map(rows.map((r) => [r.assetClassId, r]));
+  const { unknown, rows, unmapped, categories } = data.allocation;
+  const { mix } = data;
+  const hasTarget = mix.leads !== "none";
   const minor = unmapped.filter(
     (u) => !categories.some((c) => c.bucket === u.bucket),
   );
   const noCategory = rows.filter((r) => r.buckets.length === 0);
   const [open, setOpen] = useState<CompositionBucket | null>(null);
-  const [editingPath, setEditingPath] = useState(false);
-  const canEditPath = isAdmin(useUser());
   const funds = combineHoldings(data.accounts);
   return (
     <Card title="Your mix vs your target">
-      <p className="text-caption text-faint mb-3">
+      <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
-          ? `, next to ${data.targetSource === "current" ? "your target mix today" : "the retirement simulation's glide path"} for age ${data.age}`
+          ? `, next to your ${glidePathName(data.targetGlidePath.key)} for age ${data.age}`
           : ""}
-        .
-        {data.currentGlidePathStale && (
-          <>
-            {" "}
-            <span className="text-amber-600">
-              Your target mix today uses an asset class that no longer exists,
-              so the retirement simulation&apos;s glide path is used until you
-              edit it.
-            </span>
-          </>
-        )}{" "}
-        Percentages are of the {formatPercent(total > 0 ? known / total : 0, 0)}{" "}
-        of your money whose mix is known.{" "}
-        {canEditPath && !editingPath && (
-          <button
-            type="button"
-            className="text-blue-600 hover:underline"
-            onClick={() => setEditingPath(true)}
-          >
-            {data.targetSource === "current"
-              ? "Edit your target mix today"
-              : "Set a target mix today"}
-          </button>
-        )}
+        . Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of
+        your money whose mix is known.{" "}
+        <GlidePathEditLink glidePath={data.targetGlidePath.key} />
       </p>
-      {editingPath && (
-        <CurrentGlidePathEditor
-          classes={rows.map((r) => ({
-            assetClassId: r.assetClassId,
-            name: r.name,
-          }))}
-          currentGlidePath={data.currentGlidePath}
-          age={data.age}
-          todaysTarget={Object.fromEntries(
-            rows.map((r) => [r.assetClassId, r.targetPct]),
-          )}
-          onClose={() => setEditingPath(false)}
-        />
-      )}
       <div className="space-y-2">
-        {categories.map((c) => {
-          const cls =
-            c.assetClassId !== null ? classOf.get(c.assetClassId) : undefined;
-          const shared = cls !== undefined && cls.buckets.length > 1;
-          const lastOfClass = shared && cls.buckets.at(-1) === c.bucket;
-          return (
-            <div key={c.bucket} className="space-y-2">
-              <MixBarRow
-                label={COMPOSITION_BUCKET_LABELS[c.bucket]}
-                pct={share(c.value)}
-                target={cls && !shared ? cls.targetPct : null}
-                color={BUCKET_COLORS[c.bucket]}
-                note={
-                  cls
-                    ? shared
-                      ? `target shared — see ${cls.name}`
-                      : undefined
-                    : "no target in your allocation"
-                }
-                expanded={open === c.bucket}
-                onToggle={
-                  c.value > 0
-                    ? () => setOpen(open === c.bucket ? null : c.bucket)
+        {mix.lines.map((c) =>
+          c.kind === "category" ? (
+            <MixBarRow
+              key={c.bucket}
+              label={COMPOSITION_BUCKET_LABELS[c.bucket]}
+              line={c}
+              color={BUCKET_COLORS[c.bucket]}
+              note={
+                c.targetNote === "shared"
+                  ? `target shared — see ${c.className}`
+                  : c.targetNote === "none"
+                    ? "no target in your allocation"
                     : undefined
-                }
-              >
-                {open === c.bucket && (
-                  <ul className="text-caption mt-1 mb-1 space-y-0.5 pl-3">
-                    {fundsInBucket(funds, c.bucket).map((f) => (
-                      <li
-                        key={f.holding.securityId}
-                        className="flex justify-between gap-2"
-                      >
-                        <span className="text-muted truncate">
-                          {f.holding.symbol ? `${f.holding.symbol} · ` : ""}
-                          {f.holding.name}
-                        </span>
-                        <span className="text-faint whitespace-nowrap">
-                          {formatCurrency(f.value)} ·{" "}
-                          {formatPercent(f.share, 0)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {!cls && rows.length > 0 && (
-                  <div className="text-caption text-faint mt-0.5 flex flex-wrap items-center gap-1">
-                    Give it a target by counting it in one of your asset
-                    classes:
-                    <select
-                      aria-label="Asset class to count it in"
-                      value=""
-                      disabled={link.isPending}
-                      onChange={(e) =>
-                        e.target.value &&
-                        link.mutate({
-                          bucket: c.bucket,
-                          assetClassId: Number(e.target.value),
-                        })
-                      }
-                      className="border-strong bg-surface-primary rounded border px-1 py-0"
+              }
+              expanded={open === c.bucket}
+              onToggle={
+                c.value > 0
+                  ? () => setOpen(open === c.bucket ? null : c.bucket)
+                  : undefined
+              }
+            >
+              {open === c.bucket && (
+                <ul className="text-caption mt-1 mb-1 space-y-0.5 pl-3">
+                  {fundsInBucket(funds, c.bucket).map((f) => (
+                    <li
+                      key={f.holding.securityId}
+                      className="flex justify-between gap-2"
                     >
-                      <option value="">Count it in…</option>
-                      {rows.map((r) => (
-                        <option key={r.assetClassId} value={r.assetClassId}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </MixBarRow>
-              {lastOfClass && (
-                <MixBarRow
-                  label={`${cls.name} (${cls.buckets
-                    .map((b) => COMPOSITION_BUCKET_LABELS[b])
-                    .join(" + ")})`}
-                  pct={share(cls.value)}
-                  target={cls.targetPct}
-                  color={CHART_COLORS.mixOther}
-                >
-                  <p className="text-caption text-faint mt-0.5">
-                    {cls.buckets.slice(1).map((b) => (
-                      <button
-                        key={b}
-                        className="hover:text-primary mr-2 underline"
-                        disabled={link.isPending}
-                        title={`Projections use ${cls.name}'s return and risk for everything counted in it.`}
-                        onClick={() =>
-                          link.mutate({ bucket: b, assetClassId: null })
-                        }
-                      >
-                        Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
-                        {cls.name}
-                      </button>
-                    ))}
-                  </p>
-                </MixBarRow>
+                      <span className="text-muted truncate">
+                        {f.holding.symbol ? `${f.holding.symbol} · ` : ""}
+                        {f.holding.name}
+                      </span>
+                      <span className="text-faint whitespace-nowrap">
+                        {formatCurrency(f.value)} · {formatPercent(f.share, 0)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </div>
-          );
-        })}
+              {c.assetClassId === null && rows.length > 0 && (
+                <div className="text-caption text-faint mt-0.5 flex flex-wrap items-center gap-1">
+                  Give it a target by counting it in one of your asset classes:
+                  <select
+                    aria-label="Asset class to count it in"
+                    value=""
+                    disabled={link.isPending}
+                    onChange={(e) =>
+                      e.target.value &&
+                      link.mutate({
+                        bucket: c.bucket,
+                        assetClassId: Number(e.target.value),
+                      })
+                    }
+                    className="border-strong bg-surface-primary rounded border px-1 py-0"
+                  >
+                    <option value="">Count it in…</option>
+                    {rows.map((r) => (
+                      <option key={r.assetClassId} value={r.assetClassId}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </MixBarRow>
+          ) : (
+            <MixBarRow
+              key={`class-${c.assetClassId}`}
+              label={`${c.className} (${c.buckets
+                .map((b) => COMPOSITION_BUCKET_LABELS[b])
+                .join(" + ")})`}
+              line={c}
+              color={CHART_COLORS.mixOther}
+            >
+              <p className="text-caption text-faint mt-0.5">
+                {c.buckets.slice(1).map((b) => (
+                  <button
+                    key={b}
+                    className="hover:text-primary mr-2 underline"
+                    disabled={link.isPending}
+                    title={`Projections use ${c.className}'s return and risk for everything counted in it.`}
+                    onClick={() =>
+                      link.mutate({ bucket: b, assetClassId: null })
+                    }
+                  >
+                    Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
+                    {c.className}
+                  </button>
+                ))}
+              </p>
+            </MixBarRow>
+          ),
+        )}
       </div>
       {(minor.length > 0 || noCategory.length > 0) && (
         <div className="text-caption text-faint mt-3 space-y-0.5">
@@ -482,40 +428,13 @@ function AllocationCard({ data }: { data: Overview }) {
           known mix. Confirm a stand-in or enter their facts above.
         </p>
       )}
-      {data.unlinkedAccounts.length > 0 && (
-        <details className="text-caption text-faint mt-1">
-          <summary className="cursor-pointer">
-            Not counted: {data.unlinkedAccounts.length} SimpleFIN account
-            {data.unlinkedAccounts.length === 1 ? "" : "s"} (
-            {formatCurrency(
-              data.unlinkedAccounts.reduce((s, a) => s + a.total, 0),
-            )}
-            ) not linked to any of your Ledgr accounts
-          </summary>
-          <p className="mt-1">
-            Only accounts linked to a Ledgr account count, so the same money is
-            never counted twice — an unlinked feed is usually a duplicate or an
-            old connection to an account that&apos;s already linked. If one is
-            real money Ledgr doesn&apos;t track yet, link it in{" "}
-            <SettingsLink tab="integrations" section="simplefin" />.
-          </p>
-          <ul className="mt-1 list-inside list-disc">
-            {data.unlinkedAccounts.map((a) => (
-              <li key={a.simplefinAccountId}>
-                {a.label} ({formatCurrency(a.total)})
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <NotCountedHoldings data={data} />
     </Card>
   );
 }
 
-/** Asset classes in stacking order (stocks at the bottom), each colored
- *  like its first fund category on the mix card. */
+/** Asset classes in config order, so stocks stack at the bottom, each in its first bucket's color. */
 function glidePathClasses(data: Overview): GlidePathClass[] {
-  // Config order (stocks first, so they stack at the bottom).
   const rank = (b: CompositionBucket | undefined) =>
     b === undefined
       ? COMPOSITION_BUCKET_VALUES.length
@@ -533,100 +452,24 @@ function glidePathClasses(data: Overview): GlidePathClass[] {
     }));
 }
 
-/** Which target mix the chart shows: yours today, or a Simulation
- *  preset's glide path. */
-type GlideChoice = "target" | SimulationPresetKey;
-
 function GlidePathCard({ data }: { data: Overview }) {
-  const projection = useDashboardProjection();
-  const retirementAge =
-    projection.data && "settings" in projection.data
-      ? Number(projection.data.settings.retirementAge) || null
-      : null;
-  const { data: presets } = trpc.investments.getSimulationGlidePaths.useQuery();
-  const [active] = useSimulationPreset();
-  const [choice, setChoice] = useState<GlideChoice>("target");
   if (data.glidePath.length === 0) return null;
-  const preset =
-    choice === "target"
-      ? null
-      : (presets?.find((p) => p.key === choice) ?? null);
-  const path = preset ? preset.glidePath : data.glidePath;
-  const targetTitle =
-    data.targetSource === "current"
-      ? "Your target mix today"
-      : "Glide path (from the retirement simulation)";
-  const activeLabel = presets?.find((p) => p.key === active)?.label;
   return (
-    <Card
-      title={preset ? `Simulation: ${preset.label}` : targetTitle}
-      headerRight={
-        presets && presets.length > 0 ? (
-          <label className="text-caption text-muted flex items-center gap-1.5">
-            Show
-            <select
-              value={choice}
-              onChange={(e) => setChoice(e.target.value as GlideChoice)}
-              className="border-strong bg-surface-primary text-primary rounded border px-1 py-0.5"
-            >
-              <option value="target">{targetTitle}</option>
-              {presets.map((p) => (
-                <option key={p.key} value={p.key}>
-                  Simulation: {p.label}
-                  {p.key === active ? " (active)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : undefined
-      }
-    >
+    <Card title={glidePathName(data.targetGlidePath.key)}>
       <p className="text-caption text-faint mb-2">
-        {preset ? (
-          <>
-            The mix by age the retirement Simulation runs on with the{" "}
-            {preset.label} preset
-            {preset.key === active
-              ? " — the preset active on the Retirement page ("
-              : "."}
-            {preset.key === active && (
-              <>
-                <Link
-                  href="/retirement"
-                  className="text-blue-600 hover:underline"
-                >
-                  change it there
-                </Link>
-                ).
-              </>
-            )}{" "}
-          </>
-        ) : (
-          <>
-            The target mix by age that your mix is compared with. Your stocks
-            are the bottom two bands — compare the top of them (where the blues
-            meet the green) with the dashed line: Vanguard&apos;s target-date
-            stock share, shifted to your retirement age. Above the line, you
-            hold more stock than Vanguard would; below it, less.{" "}
-          </>
-        )}
-        {activeLabel && preset?.key !== active && (
-          <>
-            Your projections&apos; Simulation uses{" "}
-            <span className="text-secondary">{activeLabel}</span>
-            {" — "}
-            <Link href="/retirement" className="text-blue-600 hover:underline">
-              change it on Retirement
-            </Link>
-            .
-          </>
-        )}
+        Your active retirement profile&apos;s mix by age, which your mix is
+        compared with. Stocks are the bottom two bands.{" "}
+        {data.vanguardStocks &&
+          "The dashed line is the share of stocks Vanguard's standard target-date funds hold, for your retirement age. Where the stocks rise above it, the mix holds more stocks than those funds; below it, fewer. "}
+        <GlidePathEditLink glidePath={data.targetGlidePath.key} />
       </p>
+      <PublishedSource source={data.targetGlidePath.source} />
       <GlidePathChart
-        path={path}
-        classes={glidePathClasses({ ...data, glidePath: path })}
+        path={data.glidePath}
+        classes={glidePathClasses(data)}
         age={data.age}
-        retirementAge={retirementAge}
+        retirementAge={data.retirementAge}
+        vanguardStocks={data.vanguardStocks}
       />
     </Card>
   );

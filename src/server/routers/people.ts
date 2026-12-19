@@ -4,14 +4,26 @@ import { eq, asc, and } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { getAllPeople } from "@/server/data/people";
+import {
+  getPrimaryPerson,
+  peopleWithResolvedPrimary,
+} from "@/lib/pure/household/primary-person";
+import {
+  clearOtherPrimaryPeople,
+  getAllPeople,
+  lockPeopleRows,
+} from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
+import {
+  loadReturnSetup,
+  storeReturnFiler,
+} from "@/server/services/household/return-filer";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
-import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
+import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { firstRow } from "@/lib/utils/first-row";
+import { latchOnboardingFlag } from "@/server/data/first-run";
 
 // --- Zod schemas ---
 
@@ -26,16 +38,21 @@ const personInput = z.object({
 
 export const peopleProcedures = {
   people: createTRPCRouter({
-    /** Every person in the household, by id. */
-    list: protectedProcedure.query(({ ctx }) => getAllPeople(ctx.db)),
+    /** Every person in the household, by id; `alsoMarkedPrimary` on anyone marked primary who
+     *  isn't the primary person. */
+    list: protectedProcedure.query(async ({ ctx }) =>
+      peopleWithResolvedPrimary(await getAllPeople(ctx.db)),
+    ),
     /**
      * Add a person with their speculative-job peg and their rows in every Retirement profile
-     * (cloned from the primary person's); returns the person.
+     * (cloned from the primary person's); returns the person. Marked primary, they replace the
+     * primary person. Sets onboarding complete unless it is already a boolean.
      */
     create: adminProcedure
       .input(personInput)
       .mutation(async ({ ctx, input }) => {
         return ctx.db.transaction(async (tx) => {
+          if (input.isPrimaryUser) await lockPeopleRows(tx);
           // Resolved BEFORE inserting the new person: existing retirement_profile
           // rows are cloned from these people, never from the new one.
           const existingPeople = await tx
@@ -49,6 +66,9 @@ export const peopleProcedures = {
             .values(input)
             .returning()
             .then((r) => r[0]!);
+          if (person.isPrimaryUser)
+            await clearOtherPrimaryPeople(tx, person.id);
+          await latchOnboardingFlag(tx);
           // Provision the speculative-job peg with the person, inserted directly (not
           // via jobs.create) to skip materializeExtraPaycheckSavings.
           await tx
@@ -72,15 +92,22 @@ export const peopleProcedures = {
           return person;
         });
       }),
+    /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(personInput.shape))
+      .input(updateInputOf(personInput))
       .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
-          .update(schema.people)
-          .set(data)
-          .where(eq(schema.people.id, id))
-          .returning()
-          .then(firstRow),
+        ctx.db.transaction(async (tx) => {
+          if (data.isPrimaryUser) await lockPeopleRows(tx);
+          const person = await tx
+            .update(schema.people)
+            .set(data)
+            .where(eq(schema.people.id, id))
+            .returning()
+            .then(firstRow);
+          if (data.isPrimaryUser && person)
+            await clearOtherPrimaryPeople(tx, person.id);
+          return person;
+        }),
       ),
     /**
      * Stores (or with null clears) a person's spouse on the household's joint return: one pair,
@@ -95,6 +122,18 @@ export const peopleProcedures = {
       )
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
         storeSpousePair(ctx.db, id, spousePersonId),
+      ),
+    /** This year's return status, the active Retirement Profile's, and who files a one-person
+     *  return (null: the primary person). */
+    getReturnSetup: protectedProcedure.query(({ ctx }) =>
+      loadReturnSetup(ctx.db, ctx.scope.asOf),
+    ),
+    /** Stores (or with null clears) who files the household's one-person return (Single, HOH,
+     *  QSS); refuses someone outside the household. */
+    setReturnFiler: adminProcedure
+      .input(z.object({ personId: zId.nullable() }))
+      .mutation(({ ctx, input: { personId } }) =>
+        storeReturnFiler(ctx.db, personId),
       ),
     /**
      * Refused while they own a debt, are the primary person, or have a real job or Roth basis;
@@ -168,6 +207,8 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
+          // Deleting them unlinks their spouse's row too (ON DELETE SET NULL).
+          await lockPeopleRows(tx);
           // Their per-profile retirement rows and changes by year are
           // settings about them, not history: they go with them.
           await tx
@@ -176,9 +217,6 @@ export const peopleProcedures = {
           await tx
             .delete(schema.retirementSalaryOverrides)
             .where(eq(schema.retirementSalaryOverrides.personId, input.id));
-          await tx
-            .delete(schema.retirementBudgetOverrides)
-            .where(eq(schema.retirementBudgetOverrides.personId, input.id));
           return tx.delete(schema.people).where(eq(schema.people.id, input.id));
         });
       }),

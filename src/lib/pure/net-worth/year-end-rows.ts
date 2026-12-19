@@ -1,10 +1,11 @@
 import { toNumber } from "@/lib/utils/numbers";
 import { calendarYear } from "@/lib/utils/date";
 import { storedPortfolioByType } from "./year-end-columns";
+import { computeHomeImpCumulative } from "./historical";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import {
   accountTypeToPerformanceCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import type { isRetirementParent } from "@/lib/config/account-types";
 import {
@@ -41,7 +42,6 @@ export type YearEndRow = {
   year: number;
   yearEndDate: string;
   isCurrent: boolean;
-  // Net worth
   netWorth: number;
   // Portfolio (from annual_performance when finalized, otherwise net_worth_annual or live snapshot)
   portfolioTotal: number;
@@ -51,7 +51,6 @@ export type YearEndRow = {
   houseValue: number;
   otherAssets: number;
   homeImprovements: number;
-  // Liabilities
   mortgageBalance: number;
   otherLiabilities: number;
   // Income & tax
@@ -105,10 +104,13 @@ export type YearEndRow = {
   aawScoreMarket: number;
   /** Money Guy's enhanced Millionaire Next Door score — cost basis. */
   aawScoreCostBasis: number;
-  /** (portfolioTotal + cash) / fiTarget. */
-  fiProgress: number;
-  /** annualExpenses / withdrawalRate. */
-  fiTarget: number;
+  /** (portfolioTotal + cash) / fiTarget; null with no target. */
+  fiProgress: number | null;
+  /** computeFiTarget's; null when Social Security covers the Retirement budget.
+   *  A finalized year reads the target it recorded (applyRecordedFiTargets). */
+  fiTarget: number | null;
+  /** A finalized year with no recorded target: fiTarget is today's. */
+  fiTargetNotRecorded: boolean;
   /** Market-value net worth (home at estimated value). */
   netWorthMarket: number;
   /** Cost-basis net worth (home at purchase + improvements). */
@@ -124,10 +126,10 @@ export type YearEndRow = {
   lifetimeEarnings: number;
   /** Annual expenses from budget. */
   annualExpenses: number;
-  /** Withdrawal rate from retirement settings. */
-  withdrawalRate: number;
-  /** True when withdrawalRate is the hardcoded default (no retirement settings configured). */
-  withdrawalRateIsDefault: boolean;
+  /** The active Retirement Profile's FI rate. */
+  fiRate: number;
+  /** True when fiRate is the default 4% (no FI rate stored on the profile). */
+  fiRateIsDefault: boolean;
 };
 
 export function homeFiguresByYear(
@@ -135,21 +137,18 @@ export function homeFiguresByYear(
   nwRows: { yearEndDate: string }[],
   propTaxRows: { year: number; taxAmount: string }[],
 ) {
-  const homeImprovementsCumulativeByYear = new Map<number, number>();
-  {
-    let cumulative = 0;
-    const allYears = new Set([
-      ...homeImprovementItems.map((i) => i.year),
-      ...nwRows.map((r) => calendarYear(r.yearEndDate)),
-    ]);
-    for (const year of Array.from(allYears).sort()) {
-      const yearItems = homeImprovementItems.filter((i) => i.year <= year);
-      cumulative = yearItems.reduce((s, i) => s + toNumber(i.cost), 0);
-      homeImprovementsCumulativeByYear.set(year, cumulative);
-    }
-  }
+  const years = new Set([
+    ...homeImprovementItems.map((i) => i.year),
+    ...nwRows.map((r) => calendarYear(r.yearEndDate)),
+  ]);
+  const homeImprovementsCumulativeByYear = new Map(
+    [...years]
+      .sort((a, b) => a - b)
+      .map(
+        (y) => [y, computeHomeImpCumulative(homeImprovementItems, y)] as const,
+      ),
+  );
 
-  // Build property tax lookup by year (sum across all loans for a given year)
   const propTaxByYear = new Map<number, number>();
   for (const pt of propTaxRows) {
     propTaxByYear.set(
@@ -206,7 +205,6 @@ export function yearEndPerformance(
     perfPortfolioByYear.set(year, { portfolioTotal, byType });
   }
 
-  // Build per-account performance detail by year (for tooltip breakdowns)
   const perfByAccountByYear = new Map<number, YearEndRow["perfByAccount"]>();
   for (const year of Array.from(allPerfAccountYears)) {
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
@@ -224,16 +222,14 @@ export function yearEndPerformance(
     perfByAccountByYear.set(year, accounts);
   }
 
-  // Build performance breakdown by display category per year (for spreadsheet view).
-  // Uses annualPerformance for finalized non-Portfolio categories, falls back to
-  // aggregating accountPerformance rows by accountTypeToPerformanceCategory().
+  // Each year's display categories: finalized annual rows, else account rows summed.
   const perfByCategoryByYear = new Map<
     number,
     Record<string, CategoryPerformance>
   >();
   // 1. Populate from finalized annual_performance rows (non-Portfolio categories)
   for (const row of annualPerfRows) {
-    if (!row.isFinalized || row.category === PERF_CATEGORY_PORTFOLIO) continue;
+    if (!row.isFinalized || row.category === PERF_CATEGORY_ALL) continue;
     const yearMap = perfByCategoryByYear.get(row.year) ?? {};
     yearMap[row.category] = {
       endingBalance: toNumber(row.endingBalance),
@@ -316,8 +312,7 @@ export function yearEndPerformanceSummary(
     perfByParentCategoryByYear.set(year, yearMap);
   }
 
-  // Build annual_performance summary by year — prefer finalized "Portfolio" category,
-  // fall back to computing from account_performance data (same as performance page getSummary)
+  // Each year's summary: the finalized Portfolio row, else the account rows'.
   type PerfSummary = {
     beginningBalance: number;
     contributions: number;
@@ -330,7 +325,7 @@ export function yearEndPerformanceSummary(
 
   // 1. Finalized Portfolio annual rows (authoritative)
   for (const row of annualPerfRows) {
-    if (!row.isFinalized || row.category !== PERF_CATEGORY_PORTFOLIO) continue;
+    if (!row.isFinalized || row.category !== PERF_CATEGORY_ALL) continue;
     perfSummaryByYear.set(row.year, {
       beginningBalance: toNumber(row.beginningBalance),
       contributions: toNumber(row.totalContributions),
@@ -447,8 +442,7 @@ export function storedYearEndRows({
     const cash = toNumber(r.cash);
     const houseValue = toNumber(r.houseValue);
     const otherAssets = toNumber(r.otherAssets);
-    // Mortgage balance: derived from loan amortization when loan data covers this year,
-    // falls back to manual netWorthAnnual.mortgageBalance for years predating loan data
+    // The loan's amortization where it covers the year, else the stored balance.
     const mortgageBalance =
       mortgageBalanceByYear.get(year) ?? toNumber(r.mortgageBalance);
     const otherLiabilities = toNumber(r.otherLiabilities);
@@ -502,8 +496,9 @@ export function storedYearEndRows({
       wealthScoreCostBasis: 0,
       aawScoreMarket: 0,
       aawScoreCostBasis: 0,
-      fiProgress: 0,
-      fiTarget: 0,
+      fiProgress: null,
+      fiTarget: null,
+      fiTargetNotRecorded: false,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten by yearEndWealthMetrics
       houseValueCostBasis: 0, // overwritten by yearEndWealthMetrics
@@ -511,8 +506,8 @@ export function storedYearEndRows({
       effectiveIncome: 0,
       lifetimeEarnings: 0,
       annualExpenses: 0,
-      withdrawalRate: 0,
-      withdrawalRateIsDefault: false,
+      fiRate: 0,
+      fiRateIsDefault: false,
     };
   });
   return { history };

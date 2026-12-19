@@ -1,4 +1,6 @@
 /** Who is at work in a projected year, and the pay left: pre-year setup's pay reads it. */
+import type { ProjectionInput } from "../types/projection-result";
+import { hasPerPersonSalary } from "./other-wages";
 import type { ProjectionContext } from "./types";
 
 type WorkContext = Pick<
@@ -18,6 +20,34 @@ export type YearPay = {
   /** Everyone with pay is away (or the household's one earner): no pay to save from. */
   nobodyAtWork: boolean;
 };
+
+/** Each person's working years: their job's, ending the year before their own retirement when
+ *  that precedes the plan's. Outside them they have no pay and all their contributions stop
+ *  (pre-year-setup). */
+export function workingYearsOf(
+  input: Pick<
+    ProjectionInput,
+    | "workingYearsByPerson"
+    | "retirementYearByPerson"
+    | "retirementYear"
+    | "salaryByPerson"
+  >,
+): ProjectionContext["workingYearsByPerson"] {
+  const working = { ...input.workingYearsByPerson };
+  if (!input.retirementYearByPerson || !hasPerPersonSalary(input))
+    return working;
+  for (const [id, retirementYear] of Object.entries(
+    input.retirementYearByPerson,
+  )) {
+    if (retirementYear >= input.retirementYear) continue;
+    const job = working[Number(id)];
+    working[Number(id)] = {
+      start: job?.start ?? null,
+      end: Math.min(job?.end ?? Infinity, retirementYear - 1),
+    };
+  }
+  return working;
+}
 
 /** Whether a person is at work in `year`: inside their working years (none = always), or,
  *  outside them, their latest salary override from the as-of year to `year` is above $0. */

@@ -1,7 +1,7 @@
 /**
- * Server-side cache of projection results (deterministic, simulation, Coast FIRE), keyed by a hash
- * of the exact calculator input (day-granular dates) plus the engine-code hash; a miss stores a
- * fresh seed with its result. Eviction runs on each write (expired rows, then oldest over the cap).
+ * Server-side cache of projection results, keyed by a hash of the exact calculator input (day-
+ * granular dates) plus the engine-code hash; a miss stores a fresh seed with its result.
+ * Eviction runs on each write (expired rows, then the least recently read over the cap).
  */
 
 import { createHash } from "crypto";
@@ -19,6 +19,7 @@ import { writeStamp } from "@/lib/utils/clock";
 export const PROJECTION_CACHE_ENGINE_VERSION = ENGINE_HASH;
 
 const TTL_MS = 36 * 60 * 60 * 1000; // 36h
+const TOUCH_MS = 60 * 60 * 1000; // lastReadAt orders eviction only: touched hourly, best effort
 const MAX_ROWS = 500;
 
 function canonicalize(value: unknown): unknown {
@@ -28,6 +29,8 @@ function canonicalize(value: unknown): unknown {
     // request on tomorrow.
     return calendarDateOf(value);
   }
+  // A Map hashes as its entries (JSON.stringify writes every Map as {}).
+  if (value instanceof Map) return canonicalize(Object.fromEntries(value));
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value && typeof value === "object") {
     const sorted: Record<string, unknown> = {};
@@ -39,18 +42,16 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-/**
- * Hash the exact engine input for one of the cacheable computations. `kind`
- * namespaces the procedures so the same underlying engine input never
- * collides across them — their results are shaped completely differently.
- */
+/** Hash the exact engine input for one of the cacheable computations. `kind` namespaces the
+ *  procedures, so one engine input never collides across their differently shaped results. */
 export function hashEngineInput(
   kind:
     | "deterministic"
     | "monteCarlo"
     | "coastFireMc"
     | "coastFireProbe"
-    | "strategyComparison",
+    | "strategyComparison"
+    | "earliestMove",
   input: unknown,
 ): string {
   const canonical = canonicalize({ kind, input });
@@ -88,14 +89,13 @@ export async function readProjectionCache<TResult = unknown>(
     return null;
   }
 
-  // Best-effort freshness touch — an eviction/read-order signal, not load-
-  // bearing for correctness, so a failure here must never fail the read.
-  db.update(schema.projectionCache)
-    .set({ lastReadAt: writeStamp() })
-    .where(eq(schema.projectionCache.id, row.id))
-    .catch((err) =>
-      log("warn", "projection_cache_touch_failed", { error: String(err) }),
-    );
+  if (writeStamp().getTime() - row.lastReadAt.getTime() >= TOUCH_MS)
+    db.update(schema.projectionCache)
+      .set({ lastReadAt: writeStamp() })
+      .where(eq(schema.projectionCache.id, row.id))
+      .catch((err) =>
+        log("warn", "projection_cache_touch_failed", { error: String(err) }),
+      );
 
   return {
     result: row.result as TResult,

@@ -33,11 +33,11 @@ function ltcgRoomForRate(
 }
 
 // LTCG brackets are denominated in taxable income, not gross ordinary
-// income. $120,100 gross with MFJ's $32,200 deduction is $87,900 taxable:
-// $11,000 under the $98,900 0%-LTCG ceiling.
+// income. $115,000 gross with MFJ's $32,200 deduction is $82,800 taxable:
+// $16,100 under the $98,900 0%-LTCG ceiling.
 describe("ltcgStackBase", () => {
   it("subtracts the standard deduction from gross ordinary income", () => {
-    expect(ltcgStackBase(120100, 32200).ordinaryTaxable).toBe(87900);
+    expect(ltcgStackBase(115000, 32200).ordinaryTaxable).toBe(82800);
   });
 
   it("is 0 at exactly the deduction and for a negative gross", () => {
@@ -46,7 +46,7 @@ describe("ltcgStackBase", () => {
   });
 
   it("a 0 deduction subtracts nothing", () => {
-    expect(ltcgStackBase(120100, 0).ordinaryTaxable).toBe(120100);
+    expect(ltcgStackBase(115000, 0).ordinaryTaxable).toBe(115000);
   });
 
   it("floors at 0 rather than going negative", () => {
@@ -55,7 +55,7 @@ describe("ltcgStackBase", () => {
 
   it("leaves the deduction ordinary income doesn't use, never more than the deduction", () => {
     expect(ltcgStackBase(10000, 32200).unusedDeduction).toBe(22200);
-    expect(ltcgStackBase(120100, 32200).unusedDeduction).toBe(0);
+    expect(ltcgStackBase(115000, 32200).unusedDeduction).toBe(0);
     expect(ltcgStackBase(-5000, 32200).unusedDeduction).toBe(32200);
     expect(ltcgStackBase(0, undefined).unusedDeduction).toBe(0);
   });
@@ -68,16 +68,16 @@ describe("ltcgStackBase", () => {
       top: 27800,
     });
     expect(ltcgStackBase(10000, 32200, 15000).taxedGains).toBe(0);
-    expect(ltcgStackBase(120100, 32200, 40000).top).toBe(127900);
-    expect(ltcgStackBase(120100, 32200).taxedGains).toBe(0);
+    expect(ltcgStackBase(115000, 32200, 40000).top).toBe(122800);
+    expect(ltcgStackBase(115000, 32200).taxedGains).toBe(0);
   });
 
   it("undefined standardDeduction ⇒ subtracts 0 (pre-fix behavior, not a throw)", () => {
-    expect(ltcgStackBase(120100, undefined).ordinaryTaxable).toBe(120100);
+    expect(ltcgStackBase(115000, undefined).ordinaryTaxable).toBe(115000);
   });
 
-  it("real household scenario: crosses from 15% into 0%-LTCG room once the deduction is applied", () => {
-    const grossOrdinary = 120100;
+  it("a gross income over the 0% ceiling gains 0%-LTCG room once the deduction is applied", () => {
+    const grossOrdinary = 115000;
     const withoutFix = ltcgRoomForRate(0, grossOrdinary, "MFJ", LTCG);
     const withFix = ltcgRoomForRate(
       0,
@@ -86,7 +86,7 @@ describe("ltcgStackBase", () => {
       LTCG,
     );
     expect(withoutFix).toBe(0); // the bug: no 0%-LTCG room at all
-    expect(withFix).toBe(11000); // 98,900 - 87,900
+    expect(withFix).toBe(16100); // 98,900 - 82,800
   });
 });
 

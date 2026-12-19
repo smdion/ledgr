@@ -156,7 +156,7 @@ function HowItWorks() {
           Ledgr&apos;s tax math uses — IRS contribution limits and other yearly
           amounts, withholding tables (Publication 15-T), capital-gains and
           Medicare (IRMAA) brackets, ACA poverty levels — is taken from the
-          published IRS, Social Security, Medicare and HHS notices. Ledgr ships
+          published IRS, Social Security, Medicare and HHS notices. Ledgr keeps
           them in its tax-data file, each figure with its source.
         </p>
         <p>
@@ -167,10 +167,10 @@ function HowItWorks() {
         </p>
         <p>
           <strong>Your changes stay.</strong> A figure you change here is yours
-          from then on — updates never overwrite it. If you changed one Ledgr
-          ships, it shows the shipped value and <em>Reset to shipped</em> hands
-          it back. Saving a figure without changing it doesn&apos;t make it
-          yours.
+          from then on — updates never overwrite it. If you changed one of
+          Ledgr&apos;s figures, it shows Ledgr&apos;s default and{" "}
+          <em>Reset to default</em> hands it back. Saving a figure without
+          changing it doesn&apos;t make it yours.
         </p>
         <p>
           <strong>Planning ahead of the IRS.</strong> <em>+ Year</em> copies the

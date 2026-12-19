@@ -1,0 +1,114 @@
+// The Simulation panel's rows, apart from the display-labels index so the pages without the
+// panel don't bundle them.
+import type { DollarBasis } from "@/lib/config/enum-values";
+import { formatPercent } from "@/lib/utils/percent";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
+import type { SimulationPresetKey } from "@/lib/constants";
+import {
+  FIXED_RETURN_PLAN,
+  THE_FIXED_RETURN_PLAN,
+  glidePathName,
+} from "./retirement-projection";
+import { SIMULATION_BANDS } from "./simulation-runs";
+import { INITIAL_RATE_LABEL } from "./strategy-spending";
+import { ANCHOR_RATE_LABEL, ANCHOR_RATE_TIP } from "./withdrawal";
+
+/** The pick grows at its own yearly rates (Money Guy's), not at its mix's returns. */
+const growsAtOwnRates = (preset: SimulationPresetKey) =>
+  GLIDE_PATH_PICKS[preset].growsAt === "rule";
+
+/** Why "Your rate" and the Simulation's return differ, said once in the Simulation panel. */
+export const yourRateNote = (preset: SimulationPresetKey) =>
+  growsAtOwnRates(preset)
+    ? "Your rate is the growth rate table by age. A typical Simulation run grows at Money Guy's yearly rates, whatever that table holds."
+    : "Your rate is the return-rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
+
+/** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
+ *  plan settings show: today's, at the current age, not a rate for the whole plan. */
+export const GROWTH_RATE_TODAY = {
+  label: "Growth rate today",
+  means:
+    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your return table's level when the Simulation is centred on it, or to Money Guy's rates on the Money Guy mix. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
+} as const;
+/** The same label inside a sentence or under a figure. */
+export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
+
+/** The band the anchor-rate and first-year withdrawal ranges span. */
+const MIDDLE_HALF = SIMULATION_BANDS["p25-p75"].name;
+
+/** The panel's inflation row. */
+export const YOUR_INFLATION_ROW = {
+  label: `Your Inflation (${FIXED_RETURN_PLAN}, and the Simulation's centre)`,
+  tip: `Your yearly inflation rate: ${THE_FIXED_RETURN_PLAN} grows by it every year, and each Simulation trial varies around it. Typical: the Fed targets 2%; the US average has been about 3%.`,
+} as const;
+
+/** The panel's Outcome Distribution: its title names the page's dollar basis; the withdrawal
+ *  range is always today's dollars, whatever the dollar switch says. */
+export const OUTCOME_DISTRIBUTION = {
+  title: (basis: DollarBasis) =>
+    `Outcome Distribution (${basis === "real" ? "today's $" : "nominal $"})`,
+  withdrawalRow: {
+    label: `First retirement year's withdrawal (${MIDDLE_HALF.toLowerCase()}, today's $)`,
+    tip: "The first year that spends, before tax. Under strategies that start from your budget, every run starts from your budget.",
+  },
+} as const;
+
+/** The growth rate today row: the blended rate, and the rate a typical run compounds at (rates
+ *  are fractions). */
+export const blendedReturnRow = (run: {
+  preset: SimulationPresetKey;
+  blendedMedianRate: number;
+  centred: boolean;
+}) => ({
+  label: GROWTH_RATE_TODAY.label,
+  tip: `${GROWTH_RATE_TODAY.means} At today's mix a typical run compounds at about ${formatPercent(run.blendedMedianRate, 1)} a year. Typical range of the average: 5-10% (bonds-heavy to equity-heavy).${centredText(run)}`,
+});
+
+const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
+  !run.centred
+    ? ""
+    : ` Centred on ${
+        growsAtOwnRates(run.preset)
+          ? "Money Guy's yearly rates, so a typical run compounds at them."
+          : "your return table, so a typical run compounds at its rate, as the fixed-return plan does."
+      } Every asset class moves by the same amount, which changes with age.`;
+
+/** The Simulation card's growth tile: the rate a typical run compounds at today, its two lines
+ *  under the figure, and the tip's two ends around the mix lines. The tip names the yearly
+ *  average, the growth rate today (rates are fractions). */
+export const BLENDED_RETURN_TILE = {
+  caption: "compound growth today",
+  unit: "a typical run",
+  tipHead: (yearlyAverage: number) => [
+    "What a typical run compounds at a year, at today's mix. Yearly swings cost growth, so it is below the yearly average.",
+    `${GROWTH_RATE_TODAY.label}, the yearly average: ${formatPercent(yearlyAverage, 2)}. Its typical range is 5-10%.`,
+    `${GROWTH_RATE_TODAY.means} Today's mix:`,
+  ],
+  tipTail:
+    "Same for every trial and every withdrawal strategy: strategies decide how much gets spent, not how the portfolio itself performs.",
+} as const;
+
+/** What the Simulation runs on: a glide path is only a mix, so no stored text describes it, and a
+ *  pick with rates of its own says so. Which class figures apply is the "Your figures" badge's to
+ *  say. */
+export const glidePathDescription = (preset: SimulationPresetKey) =>
+  growsAtOwnRates(preset)
+    ? `${glidePathName(preset)}: a typical run grows at Money Guy's yearly rates, and the swings come from that mix.`
+    : `${glidePathName(preset)}: a mix of asset classes by age.`;
+
+/** The Profile settings band's Mix chip: the profile's glide path with its stock share today,
+ *  its tip and the link to Custom's rows. */
+export const MIX_CHIP_LABELS = {
+  mix: "Mix",
+  tip: "Your glide path: the mix of investments by age. The Simulation draws each year's returns from this mix. The Money Guy pick grows at Money Guy's yearly rates and takes its swings from Balanced. The Fixed-return plan grows at your growth rate table.",
+  editCustom: "Edit Custom glide path",
+  builtInEditedInSettings: "Built-in mixes are edited in Settings",
+} as const;
+
+/** The panel's row under Guardrails, in place of the rate setting no strategy reads: the range
+ *  the runs anchored on (rates are fractions). */
+export const anchorRateRow = (range: { p25: number; p75: number }) => ({
+  label: ANCHOR_RATE_LABEL,
+  value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
+  tip: `${ANCHOR_RATE_TIP} The range is the ${MIDDLE_HALF.toLowerCase()}: runs differ because their balances differ. It is not the ${INITIAL_RATE_LABEL} setting, which no strategy reads.`,
+});

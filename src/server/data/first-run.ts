@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { oidcConfigured } from "@/server/auth-mode";
-import type { DbOrTx } from "@/lib/db";
-import { upsertSetting } from "@/server/data/settings";
+import type { Db, DbOrTx } from "@/lib/db";
+import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
 import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
 import { onboardingClosesGate } from "@/lib/db/onboarding-gate";
 
@@ -28,9 +28,9 @@ async function peopleExist(db: DbOrTx): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** Onboarding is complete once the wizard finished or a person exists. Is the
- *  wizard done, not is the gate closed: with the flag false and people, this says
- *  done while onboardingClosesGate (firstRunState's rule) keeps the gate open. */
+/** Onboarding is complete once the wizard finished or a person exists. This isn't whether
+ *  the gate is closed: with the flag false and people, it says done while firstRunState can
+ *  keep the gate open. */
 export async function onboardingWizardDone(db: DbOrTx): Promise<boolean> {
   return (await onboardingFlag(db)) === true || peopleExist(db);
 }
@@ -43,9 +43,15 @@ export async function localAdminExists(db: DbOrTx): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** Whether someone can still sign in: a local admin exists, or Authentik is configured. */
+async function signInRemains(db: DbOrTx): Promise<boolean> {
+  return oidcConfigured() || localAdminExists(db);
+}
+
 /**
  * Needed while no local admin exists and onboarding isn't complete (OIDC-only installs
- * close it by onboarding); `onboarding_completed = false` keeps it open. Never in DEMO_ONLY.
+ * close it by onboarding). `onboarding_completed = false` keeps it open only until
+ * Authentik is configured. Never in DEMO_ONLY.
  */
 export async function firstRunState(
   db: DbOrTx,
@@ -54,8 +60,22 @@ export async function firstRunState(
   if (process.env.DEMO_ONLY === "true") return { adminNeeded: false };
   if (await localAdminExists(db)) return { adminNeeded: false };
   const flag = await onboardingFlag(db);
+  if (flag === false && oidcConfigured()) return { adminNeeded: false };
   const people = flag === null && (await peopleExist(db));
   return { adminNeeded: !onboardingClosesGate(flag, people) };
+}
+
+/** Adding a person completes onboarding: sets `onboarding_completed` true, so deleting every
+ *  person keeps the gate closed. A stored false stays while nobody could sign in. */
+export async function latchOnboardingFlag(tx: DbOrTx): Promise<void> {
+  const canSignIn = await signInRemains(tx);
+  await mergeSettingAtomically(
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a transaction handle runs the one-step merge
+    tx as Db,
+    SK_ONBOARDING_COMPLETED,
+    (stored) =>
+      stored === true || (stored === false && !canSignIn) ? null : true,
+  );
 }
 
 /**
@@ -66,9 +86,9 @@ export async function settleFirstRunGate(
   db: DbOrTx,
   after: "reset" | "restore" | "import",
 ): Promise<void> {
-  const signInRemains = (await localAdminExists(db)) || oidcConfigured();
-  await upsertSetting(db, SK_ONBOARDING_COMPLETED, signInRemains);
-  if (!signInRemains)
+  const canSignIn = await signInRemains(db);
+  await upsertSetting(db, SK_ONBOARDING_COMPLETED, canSignIn);
+  if (!canSignIn)
     log("warn", "first_admin_gate_open", {
       after,
       message:

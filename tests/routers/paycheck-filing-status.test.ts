@@ -9,8 +9,6 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedJob, seedPerson, TEST_NOW } from "./setup";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
-import { type SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
-import { w4FilingStatusOf } from "@/server/services/profiles/salary-profile";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";
@@ -49,11 +47,11 @@ describe("paycheck: the household's filing status", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("with no household setting, the W-4 fills in — for the tax and the IRS limits alike", async () => {
+  it("with no household setting and no profile status, a W-4 never stands in: none known, and Ledgr asks", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
-    expect(s.filingStatus).toBe("Single");
-    expect(s.filingStatusSource).toBe("w4");
-    expect(s.rothIra?.filingStatus).toBe("Single");
+    expect(s.filingStatus).toBeNull();
+    expect(s.filingStatusSource).toBeNull();
+    expect(recommendationsFromFilingStatus(s.filingStatus)).toHaveLength(1);
     const people = ctx.db.select().from(schema.people).all();
     expect(
       (
@@ -65,10 +63,10 @@ describe("paycheck: the household's filing status", () => {
           TEST_NOW.getFullYear(),
         )
       ).filingStatus,
-    ).toBe("Single");
+    ).toBe("");
   });
 
-  it("the household setting wins over the W-4", async () => {
+  it("the Retirement Profile's status applies when the household has none", async () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId,
       retirementAge: 65,
@@ -231,33 +229,78 @@ describe("a Retirement Profile's filing status: Auto, saves, the fallback", () =
   });
 });
 
-describe("w4FilingStatusOf: the request's Salary Profile", () => {
+describe("a status the upgrade filled from a W-4: unconfirmed until a write", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
-  let personId: number;
-  let jobId: number;
+  const MARKER = "tax_filing_status_upgrade";
+  const marker = () =>
+    ctx.db
+      .select({ v: schema.appSettings.value })
+      .from(schema.appSettings)
+      .where(eq(schema.appSettings.key, MARKER))
+      .get()?.v;
+  const rows: [string, string][] = [
+    ["tax_filing_status", "MFJ"],
+    [MARKER, "fromW4"],
+  ];
+  const filled = () => {
+    for (const [key, value] of rows)
+      ctx.db
+        .insert(schema.appSettings)
+        .values({ key, value })
+        .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+        .run();
+  };
+
   beforeAll(async () => {
     ctx = await createTestCaller();
-    personId = await seedPerson(ctx.db, "Example Earner", "1985-06-15");
-    jobId = seedJob(ctx.db, personId, {
-      employerName: "Example Co",
-      annualSalary: "90000",
-      payPeriod: "biweekly",
-      payWeek: "even",
-      startDate: "2020-01-01",
-      w4FilingStatus: "Single",
-    });
+    await seedPerson(ctx.db, "Example Filer", "1985-06-15");
   });
   afterAll(() => ctx.cleanup());
 
-  it("reads a What-If's W-4 when given its map, else the active profile's", async () => {
-    expect(await w4FilingStatusOf(ctx.rawDb, [personId], TEST_NOW)).toBe(
-      "Single",
-    );
-    const whatIf = new Map([
-      [jobId, { w4FilingStatus: "HOH" } as never],
-    ]) as SalaryProfileActiveMap;
+  it("reads the stored status, named as the upgrade's W-4", async () => {
+    filled();
+    const s = await ctx.caller.paycheck.computeSummary();
+    expect(s.filingStatus).toBe("MFJ");
+    expect(s.filingStatusSource).toBe("upgradeW4");
+  });
+
+  it("a save of the status, the same one included, settles the marker", async () => {
+    filled();
+    await ctx.caller.settings.appSettings.upsert({
+      key: "tax_filing_status",
+      value: "MFJ",
+    });
+    expect(marker()).toBe("settled");
     expect(
-      await w4FilingStatusOf(ctx.rawDb, [personId], TEST_NOW, whatIf),
-    ).toBe("HOH");
+      (await ctx.caller.paycheck.computeSummary()).filingStatusSource,
+    ).toBe("household");
+  });
+
+  it("clearing the status, by either mutation, settles the marker", async () => {
+    filled();
+    await ctx.caller.settings.appSettings.upsert({
+      key: "tax_filing_status",
+      value: null,
+    });
+    expect(marker()).toBe("settled");
+    filled();
+    await ctx.caller.settings.appSettings.delete({ key: "tax_filing_status" });
+    expect(marker()).toBe("settled");
+  });
+
+  it("another setting's write leaves the marker, and no setting write names the marker", async () => {
+    filled();
+    await ctx.caller.settings.appSettings.upsert({
+      key: "theme",
+      value: "dark",
+    });
+    expect(marker()).toBe("fromW4");
+    await expect(
+      ctx.caller.settings.appSettings.upsert({ key: MARKER, value: "settled" }),
+    ).rejects.toThrow(/reload the page/);
+    await expect(
+      ctx.caller.settings.appSettings.delete({ key: MARKER }),
+    ).rejects.toThrow(/reload the page/);
+    expect(marker()).toBe("fromW4");
   });
 });

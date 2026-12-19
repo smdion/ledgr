@@ -9,11 +9,12 @@ import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
+import { lockForTransaction } from "@/server/data/lock-row";
 
 export const profileProcedures = {
   /** Create a new budget profile, pre-populated with standard template
-   *  categories. Its take-home math uses the active Contribution and Salary
-   *  profiles, like every budget profile. */
+   *  categories, and active when it is the only one. Its take-home math uses
+   *  the active Contribution and Salary profiles, like every budget profile. */
   createProfile: budgetProcedure
     .input(
       z.object({
@@ -25,12 +26,18 @@ export const profileProcedures = {
       // One transaction: a failed template or allocation insert must not
       // leave an empty profile behind.
       return ctx.db.transaction(async (tx) => {
+        // Two first creates at once: the second waits, then sees the first.
+        await lockForTransaction(tx, "first-budget-profile");
+        const existing = await tx
+          .select({ id: schema.budgetProfiles.id })
+          .from(schema.budgetProfiles)
+          .limit(1);
         const rows = await tx
           .insert(schema.budgetProfiles)
           .values({
             name: input.name,
             columnLabels: input.columnLabels,
-            isActive: false,
+            isActive: existing.length === 0,
           })
           .returning();
         const profile = rows[0]!;
@@ -74,7 +81,7 @@ export const profileProcedures = {
     }),
 
   /**
-   * Clone a profile's columns, items and savings allocations under a new name, inactive.
+   * Duplicate a profile's columns, items and savings allocations under a new name, inactive.
    * No API-link fields or `contributionAccountId` are copied: two profiles pushing to one
    * YNAB category or contribution account is an external-write hazard. `budget` permission.
    */
@@ -84,7 +91,7 @@ export const profileProcedures = {
         sourceProfileId: zId,
         name: z.string().trim().min(1),
         /** The What-If tab's edited item amounts, keyed by SOURCE item id; applied in
-         *  the clone's transaction so a failure can't leave a half-edited copy. */
+         *  the duplicate's transaction so a failure can't leave a half-edited copy. */
         itemAmountActiveFields: zItemAmountWriteFields,
       }),
     )
@@ -138,7 +145,7 @@ export const profileProcedures = {
         }
 
         // Savings funding is per-(goal, profile) with no shared default, so
-        // the clone needs its own explicit row for every goal the source
+        // the duplicate needs its own explicit row for every goal the source
         // funds.
         const allocations = await tx
           .select()

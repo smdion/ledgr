@@ -101,8 +101,6 @@ export const mortgageWhatIfScenarios = pgTable(
     })
       .notNull()
       .default("0"),
-    refinanceRate: decimal("refinance_rate", { precision: 8, scale: 6 }),
-    refinanceTerm: integer("refinance_term"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [index("mortgage_what_if_loan_id_idx").on(table.loanId)],

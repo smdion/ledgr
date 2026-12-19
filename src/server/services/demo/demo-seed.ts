@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants/settings-keys";
 import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
+import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
 import { seedRetirementSettings } from "./demo-retirement-settings";
 
 /** Seed a demo profile into the given database connection (already on the demo schema). */
@@ -174,8 +175,8 @@ export async function seedProfile(
     { contributionValue: string; contributionMethod: string }
   > = {};
   for (const ca of profile.contributionAccounts) {
-    const perfId = ca.perfAccountLabel
-      ? (_perfIdByLabel.get(ca.perfAccountLabel) ?? null)
+    const perfId = ca.performanceAccountLabel
+      ? (_perfIdByLabel.get(ca.performanceAccountLabel) ?? null)
       : null;
     const [created] = await db
       .insert(schema.contributionAccounts)
@@ -237,8 +238,8 @@ export async function seedProfile(
   // 10. Portfolio accounts
   if (snapshotId) {
     for (const pa of profile.portfolioAccounts) {
-      const perfId = pa.perfAccountLabel
-        ? (_perfIdByLabel.get(pa.perfAccountLabel) ?? null)
+      const perfId = pa.performanceAccountLabel
+        ? (_perfIdByLabel.get(pa.performanceAccountLabel) ?? null)
         : null;
       await db.insert(schema.portfolioAccounts).values({
         snapshotId,
@@ -278,9 +279,9 @@ export async function seedProfile(
 
   // 12. Retirement settings, a new household's (NEW_HOUSEHOLD_ROW), and the
   // first Retirement profile, as a real install gets it.
-  await seedRetirementSettings(db, profile, personRows, seededOn);
+  await seedRetirementSettings(db, profile, personRows);
 
-  // 13. Return rate table
+  await db.delete(schema.returnRateTable); // 13. Return rate table, in place of the shipped rates
   for (const rr of profile.returnRates) {
     await db.insert(schema.returnRateTable).values({
       age: rr.age,
@@ -320,18 +321,17 @@ export async function seedProfile(
   }
 
   // 15. Account performance (per-account yearly breakdown)
-  // These three guard the DEMO_PROFILES fixture's own consistency — a
-  // malformed constant is a dev bug, not a user error. Left as plain Error.
+  // Its three throws guard the fixture constant: a dev bug, so a plain Error.
   for (const ap of profile.accountPerformance) {
-    if (!ap.perfAccountLabel) {
+    if (!ap.performanceAccountLabel) {
       throw new Error(
-        `demo profile: accountPerformance ${ap.institution}/${ap.accountLabel} (year ${ap.year}) missing perfAccountLabel`,
+        `demo profile: accountPerformance ${ap.institution}/${ap.accountLabel} (year ${ap.year}) missing performanceAccountLabel`,
       );
     }
-    const perfId = _perfIdByLabel.get(ap.perfAccountLabel);
+    const perfId = _perfIdByLabel.get(ap.performanceAccountLabel);
     if (perfId == null) {
       throw new Error(
-        `demo profile: perfAccountLabel="${ap.perfAccountLabel}" not found in seeded performance_accounts`,
+        `demo profile: performanceAccountLabel="${ap.performanceAccountLabel}" not found in seeded performance_accounts`,
       );
     }
     const master = perfRows.find((p) => p.id === perfId);
@@ -414,8 +414,8 @@ export async function seedProfile(
     });
   }
 
-  // 20. App settings
-  for (const as_ of profile.appSettings) {
+  // 20. App settings, and the filing-status marker every install holds
+  for (const as_ of [...profile.appSettings, SETTLED_MARKER]) {
     await db.insert(schema.appSettings).values({
       key: as_.key,
       value: as_.value,

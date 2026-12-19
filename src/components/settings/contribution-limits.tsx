@@ -22,10 +22,8 @@ type LimitFormat = TaxLimitFormat;
  *  would read as an edit). */
 const toInput = (value: string, format: LimitFormat) =>
   format === "percent" ? String(+(Number(value) * 100).toFixed(4)) : value;
-const fromInput = (value: string, format: LimitFormat) => {
-  const n = value.replace(/[^0-9.]/g, "");
-  return format === "percent" ? String(+(Number(n) / 100).toFixed(6)) : n;
-};
+const fromInput = (value: string, format: LimitFormat) =>
+  format === "percent" ? String(+(Number(value) / 100).toFixed(6)) : value;
 const display = (value: number, format: LimitFormat) =>
   format === "percent"
     ? formatPercent(value, 2)
@@ -239,7 +237,7 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                         Math.abs(Number(record.value) - record.shippedValue) >=
                           5e-7 && (
                           <span className="text-caption text-faint ml-2">
-                            Ledgr ships{" "}
+                            Ledgr&apos;s default:{" "}
                             {display(record.shippedValue, type.format)}
                           </span>
                         )}
@@ -248,9 +246,9 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                           type="button"
                           onClick={() => resetMut.mutate({ id: record.id })}
                           className="text-caption ml-2 text-blue-600 hover:underline"
-                          title="You changed this figure — put back the one Ledgr ships"
+                          title="You changed this figure — put back Ledgr's default"
                         >
-                          Reset to shipped
+                          Reset to default
                         </button>
                       )}
                     </span>
@@ -273,8 +271,8 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
                               type.format,
                             )
                           }
-                          parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                           type="number"
+                          min={0}
                           className="font-medium"
                           isEditable={admin}
                         />

@@ -12,7 +12,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import {
   PERF_CATEGORY_RETIREMENT,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import {
   ACCOUNT_TYPE_CONFIG,
@@ -177,7 +177,7 @@ export function ContributionAccountsSettings() {
   ];
   const categoryOptions = [
     { value: PERF_CATEGORY_RETIREMENT, label: PERF_CATEGORY_RETIREMENT },
-    { value: PERF_CATEGORY_PORTFOLIO, label: PERF_CATEGORY_PORTFOLIO },
+    { value: PERF_CATEGORY_ALL, label: PERF_CATEGORY_ALL },
   ];
   const accountTypeOptions = getAllCategories().map((c) => ({
     value: c,

@@ -38,6 +38,30 @@ async function app() {
   return { schema, ...versions };
 }
 
+/** A backup as PostgreSQL exports it: on SQLite, each JSON column's text
+ *  parsed to its value, as the restore ladder reads a PostgreSQL source. */
+export async function asPostgresMade<
+  B extends { tables: Record<string, unknown[]> },
+>(backup: B): Promise<B & { sourceDialect: "postgres" }> {
+  const { isPostgres } = await import("@/lib/db/dialect");
+  const { schemaColumnsOfType } =
+    await import("@/lib/db/backup/schema-columns");
+  const json = schemaColumnsOfType((type) => type === "jsonb");
+  const parsed = (rows: unknown[], table: string) => {
+    const columns = isPostgres() ? [] : (json.get(table) ?? []);
+    return rows.map((r) => {
+      const row = { ...(r as Record<string, unknown>) };
+      for (const { name } of columns)
+        if (typeof row[name] === "string") row[name] = JSON.parse(row[name]);
+      return row;
+    });
+  };
+  const tables = Object.fromEntries(
+    Object.entries(backup.tables).map(([t, rows]) => [t, parsed(rows, t)]),
+  );
+  return { ...backup, sourceDialect: "postgres", tables };
+}
+
 /** An invented asset, budget profile and connection set for one household. */
 async function household(
   db: Db,
@@ -73,6 +97,19 @@ async function household(
       lastSyncedAt,
     });
   return { assetId: asset!.id, profileId: profile!.id };
+}
+
+/** Each connection's config encrypted, as every writer stores it: the
+ *  restore's credentials step encrypts any other. */
+async function encryptConfigs(db: Db) {
+  const { schema } = await app();
+  const { encryptJson } = await import("@/lib/crypto");
+  for (const c of await db.select().from(schema.apiConnections))
+    await db
+      .update(schema.apiConnections)
+      // The column's type is the decrypted config; it stores the envelope.
+      .set({ config: encryptJson(c.config) as never })
+      .where(eq(schema.apiConnections.id, c.id));
 }
 
 async function connections(db: Db) {
@@ -130,6 +167,36 @@ async function accessNow(db: Db) {
     householdNote: value("access_test_household_note"),
   };
 }
+
+/** The chat's settings, which only an admin changes, and its usage count. */
+async function chat(db: Db, on: boolean, cap: number) {
+  const { schema } = await app();
+  for (const [key, value] of [
+    ["chat_enabled", on],
+    ["chat_daily_question_cap", cap],
+    ["chat_usage", { day: "2026-03-01", counts: { "1": cap } }],
+  ] as const) {
+    await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
+    await db.insert(schema.appSettings).values({ key, value });
+  }
+}
+
+async function chatNow(db: Db) {
+  const { schema } = await app();
+  const settings = await db.select().from(schema.appSettings);
+  const value = (key: string) => settings.find((s) => s.key === key)?.value;
+  return {
+    on: value("chat_enabled"),
+    cap: value("chat_daily_question_cap"),
+    usage: value("chat_usage"),
+  };
+}
+
+const chatAs = (on: boolean, cap: number) => ({
+  on,
+  cap,
+  usage: { day: "2026-03-01", counts: { "1": cap } },
+});
 
 async function auditedBy(db: Db, fieldName: string) {
   const { schema } = await app();
@@ -312,6 +379,7 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         ["ynab", "sec"],
         at("2026-02-01T08:00:00Z"),
       );
+      await encryptConfigs(db);
       const backup = JSON.parse(
         JSON.stringify(await exportBackup(db, { asAdmin: true })),
       );
@@ -336,6 +404,7 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         ["ynab", "actual"],
         at("2026-03-01T12:00:00Z"),
       );
+      await encryptConfigs(db);
       const atVersion = await connections(db);
       const version = await createVersion(db, {
         name: "before",
@@ -481,6 +550,78 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
+  it("a non-admin restore keeps today's chat settings and usage, so it can't turn the chat back on", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { createVersion, restoreVersion } = await app();
+      await chat(db, true, 50);
+      const version = await createVersion(db, {
+        name: "before",
+        type: "manual",
+        createdBy: "someone else",
+      });
+      await chat(db, false, 5);
+
+      await restoreVersion(db, version.id, notAdmin);
+      expect(await chatNow(db)).toEqual(chatAs(false, 5));
+    } finally {
+      await done();
+    }
+  });
+
+  it("a non-admin import keeps today's chat settings and usage", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { exportBackup, importBackup } = await app();
+      await chat(db, true, 50);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      );
+      await chat(db, false, 5);
+
+      await importBackup(db, backup, notAdmin);
+      expect(await chatNow(db)).toEqual(chatAs(false, 5));
+    } finally {
+      await done();
+    }
+  });
+
+  it("an admin's restore takes the version's chat settings and usage", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { createVersion, restoreVersion } = await app();
+      await chat(db, true, 50);
+      const version = await createVersion(db, {
+        name: "before",
+        type: "manual",
+        createdBy: "someone else",
+      });
+      await chat(db, false, 5);
+
+      await restoreVersion(db, version.id, admin);
+      expect(await chatNow(db)).toEqual(chatAs(true, 50));
+    } finally {
+      await done();
+    }
+  });
+
+  it("a non-admin's export carries no chat setting", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { exportBackup } = await app();
+      await chat(db, true, 50);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: false })),
+      );
+      const keys = backup.tables.app_settings.map(
+        (r: { key: string }) => r.key,
+      );
+      expect(keys.filter((k: string) => k.startsWith("chat_"))).toEqual([]);
+    } finally {
+      await done();
+    }
+  });
+
   it("an admin's backup with no local admin keeps today's, so the first-admin gate can't reopen through it", async () => {
     const { db, done } = await fresh();
     try {
@@ -575,24 +716,10 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     const { db, done } = await fresh();
     try {
       const { exportBackup, importBackup } = await app();
-      const { isPostgres } = await import("@/lib/db/dialect");
       await access(db, "theirs");
-      const exported = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      const backup = await asPostgresMade(
+        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
       );
-      // As PostgreSQL exports it: each setting's JSON value parsed.
-      const asRead = (v: unknown) =>
-        !isPostgres() && typeof v === "string" ? JSON.parse(v) : v;
-      const backup = {
-        ...exported,
-        sourceDialect: "postgres" as const,
-        tables: {
-          ...exported.tables,
-          app_settings: exported.tables.app_settings.map(
-            (r: { value: unknown }) => ({ ...r, value: asRead(r.value) }),
-          ),
-        },
-      };
       await access(db, "ours");
 
       await importBackup(db, backup, notAdmin);
@@ -616,23 +743,9 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
       const { execRaw } = await import("@/lib/db/compat");
       const { exportBackup, importBackup } = await app();
       await access(db, "theirs");
-      const exported = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      const backup = await asPostgresMade(
+        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
       );
-      const backup = {
-        ...exported,
-        sourceDialect: "postgres" as const,
-        tables: {
-          ...exported.tables,
-          app_settings: exported.tables.app_settings.map(
-            (r: { value: unknown }) => ({
-              ...r,
-              value:
-                typeof r.value === "string" ? JSON.parse(r.value) : r.value,
-            }),
-          ),
-        },
-      };
       await access(db, "ours");
       await execRaw(
         db,
@@ -734,6 +847,33 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
+  it("a stored false that Authentik closes stays through a backup with no flag and nobody in it, with no settle", async () => {
+    const issuer = process.env.AUTH_AUTHENTIK_ISSUER;
+    const { db, done } = await fresh();
+    try {
+      const { schema, exportBackup, importBackup } = await app();
+      const { firstRunState } = await import("@/server/data/first-run");
+      await db.delete(schema.localAdmins);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      );
+      await db
+        .insert(schema.appSettings)
+        .values({ key: "onboarding_completed", value: false });
+      process.env.AUTH_AUTHENTIK_ISSUER = "https://auth.example.test/o/ledgr/";
+      for (const by of [admin, notAdmin]) {
+        await importBackup(db, backup, by);
+        expect(await firstRunState(db as never)).toEqual({
+          adminNeeded: false,
+        });
+      }
+    } finally {
+      if (issuer === undefined) delete process.env.AUTH_AUTHENTIK_ISSUER;
+      else process.env.AUTH_AUTHENTIK_ISSUER = issuer;
+      await done();
+    }
+  });
+
   it("settings kept from today take fresh ids, so a backup from another install whose ids overlap still imports", async () => {
     const { db, done } = await fresh();
     try {
@@ -804,6 +944,53 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
           adminNeeded: false,
         });
       }
+    } finally {
+      await done();
+    }
+  });
+
+  it("a backup with a person and no flag keeps today's true flag, so deleting every person after even the CLI's import leaves the first-admin gate closed", async () => {
+    const { db, done } = await fresh();
+    try {
+      const {
+        schema,
+        exportBackup,
+        importBackup,
+        createVersion,
+        restoreVersion,
+      } = await app();
+      const { firstRunState } = await import("@/server/data/first-run");
+      await db.delete(schema.localAdmins); // an Authentik-only install
+      await db
+        .delete(schema.appSettings)
+        .where(eq(schema.appSettings.key, "onboarding_completed"));
+      await db
+        .insert(schema.people)
+        .values({ name: "Robin", dateOfBirth: "1990-06-15" });
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      );
+      const version = await createVersion(db, {
+        name: "person, no flag",
+        type: "manual",
+        createdBy: "test",
+      });
+      // As the first-admin latch tag leaves an upgraded install.
+      await db
+        .insert(schema.appSettings)
+        .values({ key: "onboarding_completed", value: true });
+
+      for (const by of [admin, notAdmin])
+        for (const restore of [
+          () => importBackup(db, backup, by),
+          () => restoreVersion(db, version.id, by),
+        ]) {
+          await restore();
+          await db.delete(schema.people);
+          expect(await firstRunState(db as never)).toEqual({
+            adminNeeded: false,
+          });
+        }
     } finally {
       await done();
     }

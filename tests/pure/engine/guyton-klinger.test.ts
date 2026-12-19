@@ -226,6 +226,8 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       effectiveInflation: 0.03,
       cpiInflation: 0.03,
       hasBudgetOverride: false,
+      expenseEndingFactor: 1,
+      rmdOwners: () => [],
       yearIndex: 0,
       yearsToProjectionEnd: 30,
       age: 65,
@@ -235,6 +237,34 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
     const result = applyGuytonKlingerStrategy(DEFAULT_PARAMS, input);
     expect(result.projectedExpenses).toBe(50000);
     expect(result.updatedState.initialWithdrawalRate).toBe(0.05);
+    expect(result.updatedState.capturedAnchorRate).toBe(0.05);
+  });
+
+  it("keeps the anchor it first captured while a Social Security start rescales the rate", () => {
+    const input = {
+      projectedExpenses: 60000,
+      portfolioBalance: 1000000,
+      effectiveInflation: 0,
+      cpiInflation: 0,
+      hasBudgetOverride: false,
+      expenseEndingFactor: 1,
+      rmdOwners: () => [],
+      yearIndex: 1,
+      yearsToProjectionEnd: 30,
+      age: 66,
+      ssIncome: 20000,
+      ssIncomeToday: 20000,
+      crossYearState: {
+        ...initialCrossYearState(),
+        initialWithdrawalRate: 0.06,
+        capturedAnchorRate: 0.06,
+        priorYearSsIncome: 0,
+        priorYearReturn: 0.05,
+      },
+    };
+    const result = applyGuytonKlingerStrategy(DEFAULT_PARAMS, input);
+    expect(result.updatedState.initialWithdrawalRate).not.toBeCloseTo(0.06, 4);
+    expect(result.updatedState.capturedAnchorRate).toBe(0.06);
   });
 
   it("uses default params when not provided", () => {
@@ -244,6 +274,8 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       effectiveInflation: 0.03,
       cpiInflation: 0.03,
       hasBudgetOverride: false,
+      expenseEndingFactor: 1,
+      rmdOwners: () => [],
       yearIndex: 1,
       yearsToProjectionEnd: 30,
       age: 66,
@@ -357,6 +389,8 @@ describe("applyGuytonKlinger — the withdrawal rate is what the portfolio pays"
         effectiveInflation: 0.025,
         cpiInflation: 0.025,
         hasBudgetOverride: false,
+        expenseEndingFactor: 1,
+        rmdOwners: () => [],
         yearIndex: year,
         yearsToProjectionEnd: 30,
         age: 65 + year,

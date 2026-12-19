@@ -70,6 +70,9 @@ export type CheaperFundFinding = {
   proxyLabel: string;
   /** Yearly fees above the low-cost line on today's value. */
   yearlySaving: number;
+  /** What a sale costs in tax: none outside a taxable account; in one, the gain it
+   *  realizes (value less cost; negative at a loss), null when the cost is unknown. */
+  sale: { taxable: false } | { taxable: true; gain: number | null };
 };
 
 /** The bucket a fund is (nearly) all in, or null for a mixed fund. */
@@ -109,6 +112,15 @@ export function judgeCheaperFunds(
         expenseRatio: er,
         proxyLabel: proxy.label,
         yearlySaving: h.value * gap,
+        sale: isTaxableCategory(a.accountType)
+          ? {
+              taxable: true,
+              gain:
+                h.avgCostPerShare === null || h.shares <= 0
+                  ? null
+                  : h.value - h.avgCostPerShare * h.shares,
+            }
+          : { taxable: false },
       });
     }
   }

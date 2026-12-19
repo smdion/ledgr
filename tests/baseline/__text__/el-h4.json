@@ -1,25 +1,6 @@
 {
  "accountDepletions": [
   {
-   "category": "401k",
-   "subType": "traditional"
-  },
-  {
-   "category": "401k",
-   "subType": "roth"
-  },
-  {
-   "category": "403b",
-   "subType": "traditional"
-  },
-  {
-   "category": "403b",
-   "subType": "roth"
-  },
-  {
-   "category": "hsa"
-  },
-  {
    "category": "ira",
    "subType": "traditional"
   },
@@ -33,6 +14,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -184,6 +166,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -335,6 +318,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -486,6 +470,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -637,6 +622,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -788,6 +774,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -939,6 +926,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1090,6 +1078,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1241,6 +1230,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1392,6 +1382,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1543,6 +1534,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1694,6 +1686,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1844,6 +1837,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -1996,6 +1990,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2148,6 +2143,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2300,6 +2296,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2452,6 +2449,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2604,6 +2602,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2756,6 +2755,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -2908,6 +2908,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3060,6 +3061,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3212,6 +3214,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3364,6 +3367,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3516,6 +3520,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3668,6 +3673,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3820,6 +3826,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -3972,6 +3979,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4124,6 +4132,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4276,6 +4285,7 @@
   {
    "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
+   "amountFromBalance": false,
    "balanceByAccount": {
     "401k": {
      "structure": "roth_traditional"
@@ -4427,6 +4437,7 @@
   }
  ],
  "warnings": [
+  "Rowan IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
   "Retirement year (2026) is this year or earlier — entire projection will be in decumulation.",
   "No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page."
  ]

@@ -1,82 +1,87 @@
 /**
- * Post-Retirement Raise + Withdrawal Rate row. Each input is dimmed and read-only when the active
- * strategy ignores it (`usesPostRetirementRaise`/`usesWithdrawalRate`); the rate label reads
- * "Initial Withdrawal Rate" or "Withdrawal Rate" depending on the strategy's `incomeSource`.
+ * Spending raise + Initial Withdrawal Rate row. The raise grows every strategy's budget line; the
+ * rate is dimmed and read-only per the active strategy's `spendingRule` unless year 1 spends the
+ * Retirement budget.
  */
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
+import {
+  RAISE_WORDS,
+  spendingRaiseHelp,
+} from "@/lib/config/display-labels/retirement-projection";
+import { INITIAL_RATE_LABEL } from "@/lib/config/display-labels";
+import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatPercent } from "@/lib/utils/format";
-import type { Settings, IsEditable } from "./types";
-import { decimalToWhole } from "./helpers";
+import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
+import { buildPercentPatch, decimalToWhole } from "./helpers";
+import { RaiseControl } from "./raise-control";
 
 type Props = {
   settings: Settings;
-  handleSettingPercentUpdate: (field: string, wholePercent: string) => void;
+  upsertSettings: UpsertSettingsMutation;
   isEditable: IsEditable;
 };
 
 export function RaiseAndRateSection({
   settings,
-  handleSettingPercentUpdate,
+  upsertSettings,
   isEditable,
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
+  const { yearOne } = meta.spendingRule;
+  const use = retirementBudgetUse(meta.spendingRule);
+  const budgetSeeded = seedsFromBudget(meta.spendingRule);
   return (
     <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-      <div className={!meta.usesPostRetirementRaise ? "opacity-40" : ""}>
+      <div>
         <span className="text-muted">
-          Post-Retirement Raise
+          {RAISE_WORDS.spending}
           <HelpTip
-            text={
-              meta.usesPostRetirementRaise
-                ? "Your annual 'raise' in retirement. The base is your Retirement budget — this rate grows it each year, like a cost-of-living adjustment. Set apart from the Inflation rate; in the Simulation it moves with each trial's inflation, keeping your gap between the two."
-                : `Not used by ${meta.label}: its spending ${meta.usesWithdrawalRate ? "grows with inflation less its decline rate" : "is sized from your balance"}.`
-            }
+            text={spendingRaiseHelp(
+              Number(settings.annualInflation),
+              meta.label,
+              use,
+            )}
           />
         </span>
         <div className="font-medium">
-          <InlineEdit
-            value={decimalToWhole(
-              settings.postRetirementInflation ?? settings.annualInflation,
-            )}
-            onSave={(v) =>
-              handleSettingPercentUpdate("postRetirementInflation", v)
-            }
-            formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-            type="number"
+          <RaiseControl
+            settings={settings}
+            upsertSettings={upsertSettings}
+            editable={isEditable}
             className="text-sm"
-            isEditable={isEditable && meta.usesPostRetirementRaise}
           />
         </div>
       </div>
-      <div className={!meta.usesWithdrawalRate ? "opacity-40" : ""}>
+      <div className={!budgetSeeded ? "opacity-40" : ""}>
         <span className="text-muted">
-          {meta.incomeSource === "budget"
-            ? "Withdrawal Rate"
-            : "Initial Withdrawal Rate"}
+          {INITIAL_RATE_LABEL}
           <HelpTip
             text={
-              !meta.usesWithdrawalRate
-                ? `Not used by ${meta.label} — this strategy computes spending from its own formula (${meta.incomeSource === "formula" ? "IRS factors" : "base percentage of portfolio"}).`
-                : meta.incomeSource === "rate"
-                  ? `Not used by ${meta.label}: it sets its own starting rate from your Retirement budget (less Social Security, over the balance) and defends it. Used only by the Initial Rate scenario and the FI target.`
-                  : `Not used by ${meta.label}: your Retirement budget sets year 1. Used only by the Initial Rate scenario and the FI target.`
+              !budgetSeeded
+                ? `Not used by ${meta.label} — this strategy computes spending from its own formula (${yearOne === "formula" ? "IRS factors" : "base percentage of portfolio"}).`
+                : yearOne === "budget_anchor"
+                  ? `Not used by ${meta.label}: it sets its own anchor rate from your Retirement budget (less Social Security, over the balance) and defends it. The FI target reads your Retirement Profile's own FI rate, not this one.`
+                  : `Not used by ${meta.label}: your Retirement budget sets year 1. The FI target reads your Retirement Profile's own FI rate, not this one.`
             }
           />
         </span>
         <div className="font-medium">
           <InlineEdit
             value={decimalToWhole(settings.withdrawalRate)}
-            onSave={(v) => handleSettingPercentUpdate("withdrawalRate", v)}
+            onSave={(v) => {
+              const patch = buildPercentPatch(settings, "withdrawalRate", v);
+              if (patch) upsertSettings.mutate(patch);
+            }}
             formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
             type="number"
+            min={0}
             className="text-sm"
-            isEditable={isEditable && meta.usesWithdrawalRate}
+            isEditable={isEditable && budgetSeeded}
           />
         </div>
       </div>

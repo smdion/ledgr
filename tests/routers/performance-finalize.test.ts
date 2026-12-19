@@ -6,11 +6,17 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { PERF_CATEGORY_DISPLAY_ORDER } from "@/lib/config/display-labels";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
+  SK_ACTIVE_SALARY_PROFILE_ID,
+} from "@/lib/constants/settings-keys";
 import {
   adminSession,
   createTestCallerFor,
   seedAppSetting,
+  seedBudgetItem,
+  seedBudgetProfile,
+  seedRetirementProfile,
   seedJob,
   seedPerformanceAccount,
   seedPerson,
@@ -22,6 +28,57 @@ import { performanceRouter } from "@/server/routers/performance";
 const createTestCaller = createTestCallerFor({
   performance: performanceRouter,
 });
+
+/** A 2024 account row to finalize, with `service` active, a mapped cash account and card,
+ *  and (when `fetched`) an accounts list holding only another account. */
+function refusedFinalize(
+  db: Awaited<ReturnType<typeof createTestCaller>>["db"],
+  service: "ynab" | "actual",
+  fetched: boolean,
+) {
+  seedAppSetting(db, "active_budget_api", service);
+  const mapped = (localId: string, remoteAccountId: string) => ({
+    localId,
+    localName: localId,
+    remoteAccountId,
+    syncDirection: "pull" as const,
+  });
+  db.insert(schema.apiConnections)
+    .values({
+      service,
+      config: { serverUrl: "http://budget.example" },
+      accountMappings: [
+        mapped("creditCard", "acct-card-gone"),
+        ...(fetched ? [mapped("cash", "acct-cash-gone")] : []),
+      ],
+    })
+    .run();
+  if (fetched)
+    db.insert(schema.budgetApiCache)
+      .values({
+        service,
+        cacheKey: "accounts",
+        data: [{ id: "acct-other", name: "Other", balance: 100 }],
+      })
+      .run();
+  db.insert(schema.accountPerformance)
+    .values({
+      year: 2024,
+      performanceAccountId: seedPerformanceAccount(db),
+      institution: "Fidelity",
+      accountLabel: "401k",
+      beginningBalance: "1000",
+      totalContributions: "0",
+      yearlyGainLoss: "0",
+      endingBalance: "1000",
+      employerContributions: "0",
+      fees: "0",
+      distributions: "0",
+      isActive: true,
+      parentCategory: "Retirement",
+    })
+    .run();
+}
 
 describe("performance.finalizeYear", () => {
   it("writes a category's year that had no annual row, and can't run twice", async () => {
@@ -456,6 +513,44 @@ describe("performance.finalizeYear", () => {
     }
   });
 
+  // The year's record would store its cash and other liabilities without the missing
+  // accounts: with no accounts fetched every mapped card is missing; with a fetched list,
+  // each mapped account it lacks is.
+  it.each([
+    ["ynab", false, /^1 mapped credit card isn't in your budget app's/],
+    ["actual", false, /^1 mapped credit card isn't in your budget app's/],
+    [
+      "ynab",
+      true,
+      /^1 mapped cash account and 1 mapped credit card aren't in your budget app's .* leave them out/,
+    ],
+    [
+      "actual",
+      true,
+      /^1 mapped cash account and 1 mapped credit card aren't in your budget app's .* leave them out/,
+    ],
+  ] as const)(
+    "%s (accounts fetched: %s): refuses while a mapped account isn't in the budget app's list",
+    async (service, fetched, refusal) => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        refusedFinalize(db, service, fetched);
+        await expect(
+          caller.performance.finalizeYear({ year: 2024 }),
+        ).rejects.toThrow(refusal);
+        const finalized = db
+          .select()
+          .from(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.year, 2024))
+          .all();
+        expect(finalized.some((r) => r.isFinalized)).toBe(false);
+        expect(db.select().from(schema.netWorthAnnual).all()).toEqual([]);
+      } finally {
+        cleanup();
+      }
+    },
+  );
+
   it("refuses the current year while the active Salary Profile has an entry it can't read, naming it", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -495,6 +590,83 @@ describe("performance.finalizeYear", () => {
       );
     } finally {
       vi.restoreAllMocks();
+      cleanup();
+    }
+  });
+});
+
+describe("performance.finalizeYear records the year's FI target", () => {
+  /** A 2024 account year to finalize, and a Budget of 500 a month. */
+  function seedYear(db: Parameters<typeof seedPerformanceAccount>[0]) {
+    db.insert(schema.accountPerformance)
+      .values({
+        year: 2024,
+        performanceAccountId: seedPerformanceAccount(db),
+        institution: "Example Bank",
+        accountLabel: "401k",
+        beginningBalance: "1000",
+        totalContributions: "0",
+        yearlyGainLoss: "0",
+        endingBalance: "1000",
+        employerContributions: "0",
+        fees: "0",
+        distributions: "0",
+        isActive: true,
+        parentCategory: "Retirement",
+      })
+      .run();
+  }
+  const yearRow = (db: Parameters<typeof seedPerformanceAccount>[0]) =>
+    db
+      .select()
+      .from(schema.netWorthAnnual)
+      .all()
+      .find((r) => r.yearEndDate === "2024-12-31");
+
+  it("with no Retirement Profile, records Today's Budget over the default FI rate", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedYear(db);
+      seedBudgetItem(db, await seedBudgetProfile(db), { amounts: [500] });
+      db.delete(schema.retirementProfiles).run();
+      await caller.performance.finalizeYear({ year: 2024 });
+      const row = yearRow(db);
+      expect([Number(row?.fiTarget), row?.fiSpending]).toEqual([
+        150000,
+        "todays_budget",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("over a year's existing row, writes the pair with the active profile's FI rate", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedYear(db);
+      seedBudgetItem(db, await seedBudgetProfile(db), { amounts: [500] });
+      const profileId = await seedRetirementProfile(db, "Plan B");
+      db.update(schema.retirementProfiles)
+        .set({ fiRate: "0.05" })
+        .where(eq(schema.retirementProfiles.id, profileId))
+        .run();
+      db.delete(schema.appSettings)
+        .where(eq(schema.appSettings.key, SK_ACTIVE_RETIREMENT_PROFILE_ID))
+        .run();
+      seedAppSetting(db, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
+      db.insert(schema.netWorthAnnual)
+        .values({
+          yearEndDate: "2024-12-31",
+          portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+        })
+        .run();
+      await caller.performance.finalizeYear({ year: 2024 });
+      const row = yearRow(db);
+      expect([Number(row?.fiTarget), row?.fiSpending]).toEqual([
+        120000,
+        "todays_budget",
+      ]);
+    } finally {
       cleanup();
     }
   });

@@ -4,20 +4,26 @@ import {
   hasOwnSubTypeDisplay,
   isKnownCategory,
   isOverflowTarget,
-  isRetirementParent,
+  isRetirementMoney,
 } from "@/lib/config/account-types";
 import { UNNAMED_BROKERAGE_LABEL } from "@/lib/config/display-labels";
 import type { PaycheckContributionRow } from "./paycheck-contribution-row";
+import type { ContributionAccountRow } from "./contribution-account-row";
 import { roundToCents } from "@/lib/utils/math";
 import {
   computeViewAwareAccountMetrics,
   type AccountViewMetrics,
 } from "./view-metrics";
 import type { ViewMode } from "./view-mode";
+import { addMoney, type AccountMoney } from "./account-money-shares";
 
 type GroupRow = Pick<
   PaycheckContributionRow,
-  "accountType" | "subType" | "label" | "parentCategory"
+  | "accountType"
+  | "subType"
+  | "label"
+  | "parentCategory"
+  | "performanceAccountId"
 >;
 
 /** A group holds one parent category's money: rows of the same label under
@@ -28,11 +34,12 @@ export type ContributionGroup = {
   /** The key its colour and IRS limit are read by: a sub-type with its own
    *  display (espp), else the account type. */
   categoryKey: string;
-  /** Label, parent and key together: rows share a group only when all match. */
+  /** Parent, key and identity (its linked account's id when the account names
+   *  it, else its label): rows share a group only when all match. */
   groupKey: string;
 };
 
-/** What one person's group adds up while its rows are read. */
+/** What one group (a person's, or the household's joint) adds up while its rows are read. */
 export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
@@ -50,8 +57,9 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  ytdContributions: number;
-  ytdEmployerMatch: number;
+  /** A person's rows' shares of their accounts' money so far; null when none of them has one.
+   *  A joint group keeps its own sum (jointAccountRows), so it stays null here. */
+  ytd: AccountMoney | null;
   blendedEmployee: number;
   blendedMatch: number;
   ytdDataStale: boolean;
@@ -68,6 +76,47 @@ export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
+/** A group's entry before any money: its target, priority and labels are its first row's. */
+export function newGroupEntry(
+  group: ContributionGroup,
+  row: Pick<
+    ContributionAccountRow,
+    "accountType" | "subType" | "targetAnnual" | "allocationPriority"
+  >,
+  isJoint = false,
+): ContributionGroupEntry {
+  const display = getDisplayConfig(row.accountType, row.subType);
+  return {
+    label: group.label,
+    parentCategory: group.parentCategory,
+    categoryKey: group.categoryKey,
+    employee: 0,
+    match: 0,
+    matchAvailable: 0,
+    trad: 0,
+    taxFree: 0,
+    afterTax: 0,
+    hsa: 0,
+    nonPayroll: 0,
+    payrollDeducted: 0,
+    isJoint,
+    hasDiscountBar: display.hasDiscountBar,
+    employerMatchLabel: display.employerMatchLabel,
+    targetAnnual: row.targetAnnual ? Number(row.targetAnnual) : null,
+    allocationPriority: row.allocationPriority,
+    priorYearAmount: 0,
+    priorYearContributions: [],
+    ytd: null,
+    blendedEmployee: 0,
+    blendedMatch: 0,
+    ytdDataStale: false,
+    performanceAccountIds: new Set<number>(),
+    electedPercent: 0,
+    bonus: 0,
+    fullMatchShareOfPay: null,
+  };
+}
+
 /** The sums a group's views are built from. */
 export type ViewSums = Pick<
   ContributionGroupEntry,
@@ -76,8 +125,7 @@ export type ViewSums = Pick<
   | "bonus"
   | "blendedEmployee"
   | "blendedMatch"
-  | "ytdContributions"
-  | "ytdEmployerMatch"
+  | "ytd"
   | "priorYearAmount"
   | "priorYearContributions"
 >;
@@ -94,8 +142,7 @@ export function typeSums(
     bonus: 0,
     blendedEmployee: 0,
     blendedMatch: 0,
-    ytdContributions: 0,
-    ytdEmployerMatch: 0,
+    ytd: null,
     priorYearAmount: 0,
     priorYearContributions: [],
   };
@@ -106,37 +153,45 @@ export function typeSums(
     sums.bonus += d.bonus;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
-    sums.ytdContributions += d.ytdContributions;
-    sums.ytdEmployerMatch += d.ytdEmployerMatch;
+    sums.ytd = addMoney(sums.ytd, d.ytd);
     sums.priorYearAmount += d.priorYearAmount;
     sums.priorYearContributions.push(...d.priorYearContributions);
   }
   return sums;
 }
 
-/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. */
+/** Others' money on the person's limit (the other spouse's on a shared family HSA), as the cap
+ *  pass holds it (`cap.othersShare`), read off their own rows. 0 when none of them is capped. */
+export function othersOnLimit(
+  rows: readonly Pick<ContributionAccountRow, "ownership" | "cap">[],
+): number {
+  const cap = rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
+  return cap ? cap.othersShare : 0;
+}
+
+/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`:
+ *  money of others that counts toward the limit in every view; only a type's room reads it. */
 export function groupViews(
   sums: ViewSums,
   limit: number,
   salary: number,
   matchCountsTowardLimit: boolean,
+  others = 0,
 ): Record<ViewMode, AccountViewMetrics> {
   return computeViewAwareAccountMetrics({
     projected: {
-      employeeContrib: roundToCents(sums.employee) + roundToCents(sums.bonus),
+      employeeContrib:
+        roundToCents(sums.employee) + roundToCents(sums.bonus) + others,
       employerMatch: roundToCents(sums.match),
     },
     blended: {
-      employeeContrib: roundToCents(sums.blendedEmployee),
+      employeeContrib: roundToCents(sums.blendedEmployee) + others,
       employerMatch: roundToCents(sums.blendedMatch),
     },
-    ytdActual:
-      sums.ytdContributions > 0 || sums.ytdEmployerMatch > 0
-        ? {
-            contributions: sums.ytdContributions,
-            employerMatch: sums.ytdEmployerMatch,
-          }
-        : null,
+    ytdActual: sums.ytd && {
+      contributions: sums.ytd.contributions + others,
+      employerMatch: sums.ytd.employerMatch,
+    },
     limit,
     salary,
     matchCountsTowardLimit,
@@ -166,14 +221,14 @@ export function contributionGroup(
   linkedAccountLabel: string | null | undefined,
 ): ContributionGroup {
   const ownSubType = hasOwnSubTypeDisplay(row.accountType, row.subType);
-  const label = groupLabel(row, linkedAccountLabel, ownSubType);
+  const { label, identity } = groupName(row, linkedAccountLabel, ownSubType);
   const categoryKey =
     ownSubType && row.subType ? row.subType.toLowerCase() : row.accountType;
   return {
     label,
     parentCategory: row.parentCategory,
     categoryKey,
-    groupKey: JSON.stringify([row.parentCategory, label, categoryKey]),
+    groupKey: JSON.stringify([row.parentCategory, identity, categoryKey]),
   };
 }
 
@@ -189,22 +244,29 @@ export function contributionSubTypeLabel(
     : (row.label ?? row.subType);
 }
 
-/** Its type's label (a sub-type's own first, as ESPP). An overflow type takes
- *  the linked account's name, then "<label> Brokerage", then a brokerage of
- *  its own stored parent category. */
-function groupLabel(
+/** Its type's label (a sub-type's own first, as ESPP). An overflow type takes the
+ *  linked account's name (identity: its id), then "<label> Brokerage", then a
+ *  brokerage of its own stored parent category. */
+function groupName(
   row: GroupRow,
   linkedAccountLabel: string | null | undefined,
   ownSubType: boolean,
-): string {
+): { label: string; identity: string | number } {
+  const named = (label: string) => ({ label, identity: label });
   const display = getDisplayConfig(row.accountType, row.subType);
   if (!isOverflowType(row.accountType) || ownSubType)
-    return display.displayLabel;
-  if (linkedAccountLabel) return linkedAccountLabel;
-  if (row.label) return `${row.label} Brokerage`;
-  return isRetirementParent(row.parentCategory)
-    ? UNNAMED_BROKERAGE_LABEL.retirement
-    : UNNAMED_BROKERAGE_LABEL.portfolio;
+    return named(display.displayLabel);
+  if (linkedAccountLabel)
+    return {
+      label: linkedAccountLabel,
+      identity: row.performanceAccountId ?? linkedAccountLabel,
+    };
+  if (row.label) return named(`${row.label} Brokerage`);
+  return named(
+    isRetirementMoney(row.parentCategory)
+      ? UNNAMED_BROKERAGE_LABEL.retirement
+      : UNNAMED_BROKERAGE_LABEL.portfolio,
+  );
 }
 
 /** A stored type this version doesn't know absorbs no overflow. */

@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { canDeleteBudgetProfile } from "@/lib/pure/household/profiles";
+import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { assertNoPlanUses } from "@/server/services/profiles/plans";
 
 /** Refuses a missing, active or Plan-used profile, in the delete's transaction.
@@ -17,7 +18,10 @@ export async function deleteBudgetProfile(db: Db, id: number) {
       .where(eq(schema.budgetProfiles.id, id));
     if (!profile)
       throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
-    const deleteCheck = canDeleteBudgetProfile(profile);
+    const active = await getActiveBudgetProfile(tx);
+    const deleteCheck = canDeleteBudgetProfile({
+      isActive: active?.id === profile.id,
+    });
     if (!deleteCheck.allowed)
       throw new TRPCError({
         code: "BAD_REQUEST",

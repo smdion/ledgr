@@ -16,17 +16,19 @@ type TrpcMock = typeof import("./trpc-mock");
 function defaults(m: TrpcMock) {
   m.resetTrpcMock();
   m.setQuery("settings.appSettings.list", []);
-  // `isConnected` isn't the output's field (`connected`): kept as the test
-  // had it; the card reads both services as not connected either way.
   m.setQuery("sync.getConnection", {
-    ynab: { isConnected: false, lastSyncedAt: null },
-    actual: { isConnected: false, lastSyncedAt: null },
+    ynab: { credentials: "none", lastSyncedAt: null },
+    actual: { credentials: "none", lastSyncedAt: null },
   } as MockOutput<"sync.getConnection">);
   m.setQuery("sync.getSyncStatus", null);
   m.setQuery("sync.getPreview", null);
-  m.setQuery("sec.getStatus", { connected: false });
-  m.setQuery("tiingo.getStatus", { connected: false, lastSyncedAt: null });
-  m.setQuery("simplefin.getStatus", { connected: false, lastSyncedAt: null });
+  m.setQuery("sec.getStatus", { credentials: "none" });
+  m.setQuery("tiingo.getStatus", { credentials: "none", lastSyncedAt: null });
+  m.setQuery("simplefin.getStatus", {
+    credentials: "none",
+    lastSyncedAt: null,
+  });
+  m.setQuery("chat.getStatus", { credentials: "none", available: false });
   for (const path of [
     "settings.taxDataSync.setEnabled",
     "settings.taxDataSync.checkNow",
@@ -58,6 +60,7 @@ function defaults(m: TrpcMock) {
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin" }),
   isAdmin: () => true,
+  canTakeStep: () => () => true,
 }));
 
 vi.mock("@/components/ui/card", () => ({
@@ -96,11 +99,29 @@ describe("IntegrationsSettings", () => {
     expect(screen.getAllByText("Actual Budget").length).toBeGreaterThan(0);
   });
 
+  it("names each budget app's saved credentials it can't read", async () => {
+    defaults(staticTrpcMock);
+    staticTrpcMock.setQuery("sync.getConnection", {
+      ynab: { credentials: "unreadable", lastSyncedAt: null },
+      actual: { credentials: "unreadable", lastSyncedAt: null },
+    } as MockOutput<"sync.getConnection">);
+    const { IntegrationsSettings } =
+      await import("@/components/settings/integrations");
+    const { unreadableCredentialsNote } =
+      await import("@/lib/config/display-labels");
+    render(<IntegrationsSettings />);
+    for (const app of ["ynab", "actual"] as const)
+      expect(
+        screen.getByText(unreadableCredentialsNote(app, () => true)),
+      ).toBeInTheDocument();
+  });
+
   it("shows not-admin message for non-admin users", async () => {
     // Override mock to return non-admin
     vi.doMock("@/lib/context/user-context", () => ({
       useUser: () => ({ role: "viewer" }),
       isAdmin: () => false,
+      canTakeStep: () => () => false,
     }));
 
     // Clear module cache to pick up new mock
@@ -153,6 +174,7 @@ describe("IntegrationsSettings", () => {
     vi.doMock("@/lib/context/user-context", () => ({
       useUser: () => ({ role: "admin" }),
       isAdmin: () => true,
+      canTakeStep: () => () => true,
     }));
 
     vi.doMock("@/lib/trpc", async () => ({
@@ -168,8 +190,8 @@ describe("IntegrationsSettings", () => {
     // in new Date(), so this renders as the Date the test had before).
     trpcMock.setQuery("sync.getConnection", {
       activeApi: "ynab",
-      ynab: { connected: true, lastSyncedAt: new Date().toISOString() },
-      actual: { connected: true, lastSyncedAt: null },
+      ynab: { credentials: "ok", lastSyncedAt: new Date().toISOString() },
+      actual: { credentials: "ok", lastSyncedAt: null },
     });
     // Only the "actual" service's preview is relevant here -- never
     // synced, so getPreview's real server behavior is `{ synced: false }`.
@@ -220,6 +242,7 @@ describe("IntegrationsSettings", () => {
     vi.doMock("@/lib/context/user-context", () => ({
       useUser: () => ({ role: "admin" }),
       isAdmin: () => true,
+      canTakeStep: () => () => true,
     }));
 
     vi.doMock("@/lib/trpc", async () => ({
@@ -232,12 +255,12 @@ describe("IntegrationsSettings", () => {
     // in new Date(), so this renders as the Date the test had before).
     trpcMock.setQuery("sync.getConnection", {
       activeApi: "ynab",
-      ynab: { connected: true, lastSyncedAt: new Date().toISOString() },
-      actual: { connected: false, lastSyncedAt: null },
+      ynab: { credentials: "ok", lastSyncedAt: new Date().toISOString() },
+      actual: { credentials: "none", lastSyncedAt: null },
     });
 
     trpcMock.setQuery("simplefin.getStatus", {
-      connected: true,
+      credentials: "ok",
       lastSyncedAt: null,
     });
 

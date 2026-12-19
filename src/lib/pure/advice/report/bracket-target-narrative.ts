@@ -1,10 +1,11 @@
-/** Why this tax bracket target, with numbers from `BracketOptimizerResult` (as on the Taxes
- *  page); shared by the advisor report and the table tooltips. Without an optimizer result
+/** Why this tax bracket target, with numbers from `BracketOptimizerResult` (as in Taxes in
+ *  Retirement); shared by the advisor report and the table tooltips. Without an optimizer result
  *  (loading, Waterfall mode, under 2 candidates) it explains qualitatively. */
 import type {
   BracketOptimizerResult,
   BracketOptimizerCandidate,
 } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 
@@ -75,8 +76,8 @@ function recommendationSentence(
   const target = formatPercent(recommended.target, 0);
   const extraCost = recommended.netCost - current.netCost;
   return extraCost >= 0 && recommended.shortfallScore < current.shortfallScore
-    ? `Among the bracket targets this projection tested, ${target} scores as the better choice: it leaves less of your spending unmet than your current ${currentPercent} target, for about ${formatCurrency(extraCost)} more over your retirement. Worth reviewing on the Taxes settings page.`
-    : `Among the bracket targets this projection tested, ${target} scores as the lower-cost choice — about ${formatCurrency(-extraCost)} less over your retirement than your current ${currentPercent} target. Worth reviewing on the Taxes settings page.`;
+    ? `Among the bracket targets this projection tested, ${target} scores as the better choice: it leaves less of your spending unmet than your current ${currentPercent} target, for about ${formatCurrency(extraCost)} more over your retirement. Worth reviewing on ${RETIREMENT_PROFILE_PLACE}.`
+    : `Among the bracket targets this projection tested, ${target} scores as the lower-cost choice — about ${formatCurrency(-extraCost)} less over your retirement than your current ${currentPercent} target. Worth reviewing on ${RETIREMENT_PROFILE_PLACE}.`;
 }
 
 /**
@@ -220,7 +221,7 @@ export function describeDiscretionaryCapacityMath(
       ? "Brokerage 0% room first"
       : "Roth basis first";
   parts.push(
-    `Which drains first is controlled by your Discretionary Withdrawal Order setting (currently "${orderLabel}") on the Taxes settings page.`,
+    `Which drains first is controlled by your Discretionary Withdrawal Order setting (currently "${orderLabel}") on ${RETIREMENT_PROFILE_PLACE}.`,
   );
 
   return parts.join(" ");

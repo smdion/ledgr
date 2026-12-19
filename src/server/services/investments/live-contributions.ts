@@ -19,6 +19,7 @@ import {
 import type { PaceAccountInput } from "@/lib/pure/savings/savings-pace";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
+import type { Reads } from "@/server/data/request-scope";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   loadClassifiedTransactions,
@@ -46,6 +47,7 @@ type LiveContribution = {
 export async function loadLiveContributions(
   db: Db,
   asOf: Date,
+  reads: Reads,
 ): Promise<LiveContribution[]> {
   const today = calendarDateOf(asOf);
   const year = Number(today.slice(0, 4));
@@ -64,10 +66,10 @@ export async function loadLiveContributions(
           eq(schema.accountPerformance.isActive, true),
         ),
       ),
-    loadPerformanceSuggestions(db, year, asOf),
-    loadTrackedAccountNames(db),
+    loadPerformanceSuggestions(db, year, asOf, reads),
+    loadTrackedAccountNames(reads),
     loadFeedContext(db),
-    loadClassifiedTransactions(db, { since: recentSince }),
+    loadClassifiedTransactions(db, reads, { since: recentSince }),
   ]);
   const feedIdsOf = (id: number) =>
     context.feeds.filter((f) => f.performanceAccountId === id).map((f) => f.id);

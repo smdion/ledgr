@@ -260,7 +260,8 @@ describe("ContributionProfileManager smoke", () => {
     // The account's own 50% match, capped at a stored 0.06.
     expect(match).toHaveValue(50);
     expect(cap).toHaveValue(6);
-    fireEvent.change(cap!, { target: { value: "5" } });
+    // 1.1 / 100 is 0.011000000000000001 in floating point.
+    fireEvent.change(cap!, { target: { value: "1.1" } });
     fireEvent.blur(cap!);
     fireEvent.change(match!, { target: { value: "40" } });
     fireEvent.blur(match!);
@@ -269,7 +270,7 @@ describe("ContributionProfileManager smoke", () => {
         {
           profileId: 1,
           accountId: 11,
-          fields: { employerMaxMatchPct: "0.05" },
+          fields: { employerMaxMatchPct: "0.011" },
           unset: [],
         },
         {
@@ -280,6 +281,27 @@ describe("ContributionProfileManager smoke", () => {
         },
       ],
     );
+  });
+
+  it("inline editor: the cap prefills from its rate's digits, and a cleared or unreadable one shows empty", () => {
+    const capShown = (cap: unknown) => {
+      const profile = detail(1);
+      const own = profile.contributionActiveFields as {
+        contributionAccounts: Record<string, Record<string, unknown>>;
+      };
+      own.contributionAccounts["11"]!["employerMaxMatchPct"] = cap;
+      setQuery("contributionProfile.getById", () => profile);
+      const { unmount } = renderManager();
+      const row = screen.getByText("Dana 401(k)").closest("tr")!;
+      const value = within(row).getByLabelText("Match Cap, Dana 401(k)");
+      const shown = (value as HTMLInputElement).value;
+      unmount();
+      return shown;
+    };
+    // 0.07 * 100 is 7.000000000000001 in floating point.
+    expect(capShown("0.07")).toBe("7");
+    expect(capShown(null)).toBe("");
+    expect(capShown("abc")).toBe("");
   });
 
   it("each editor names its row controls by column and account or deduction", () => {
@@ -324,7 +346,7 @@ describe("ContributionProfileManager smoke", () => {
     const [value, match, cap] = within(row).getAllByRole("spinbutton");
     fireEvent.change(value!, { target: { value: "5" } });
     fireEvent.change(match!, { target: { value: "100" } });
-    fireEvent.change(cap!, { target: { value: "4" } });
+    fireEvent.change(cap!, { target: { value: "1.1" } });
     const dental = screen.getByText("Dental").closest("tr")!;
     fireEvent.change(within(dental).getByRole("spinbutton"), {
       target: { value: "80" },
@@ -340,7 +362,7 @@ describe("ContributionProfileManager smoke", () => {
           contributionMethod: "percent_of_salary",
           employerMatchType: "percent_of_contribution",
           employerMatchValue: "100",
-          employerMaxMatchPct: "0.04",
+          employerMaxMatchPct: "0.011",
         },
       },
       deductions: { "21": { amountPerPeriod: "80" } },

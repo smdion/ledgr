@@ -1,5 +1,5 @@
 /** The Simulation bar: what was run, its stat tiles and its run controls. */
-import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
+import { yearOneRate } from "@/lib/pure/retirement/year-one-rate";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
@@ -46,22 +46,17 @@ export function SimulationBar({
   setShowAssumptions,
 }: SimulationBarProps) {
   // The first retirement year that spends: its `spending` (under the active strategy and
-  // overrides, not si.withdrawalRate), as a rate a year, feeds the "starting income" tile.
+  // overrides, not si.withdrawalRate), as a rate a year, feeds the first-year spending tile.
   const firstDecumYear: EngineDecumulationYear | null =
     (result && firstSpendingYear(result.projectionByYear)) ?? null;
 
-  // The anchoring strategy's actual starting rate (see strategyAnchorRate).
-  const gkImpliedRate = result
-    ? strategyAnchorRate(si.withdrawalStrategy, result.projectionByYear)
-    : null;
+  // The engine's Guardrails anchor when the strategy sets one, else the first-year rate.
+  const anchor = result?.strategyAnchorRate ?? null;
+  const rate = anchor ?? (result ? yearOneRate(result.projectionByYear) : null);
 
   const presetBar: Record<
-    string,
-    {
-      border: string;
-      pill: string;
-      accent: string;
-    }
+    typeof si.preset,
+    { border: string; pill: string; accent: string }
   > = {
     aggressive: {
       border: "border-red-200",
@@ -78,13 +73,18 @@ export function SimulationBar({
       pill: "text-white bg-green-600",
       accent: "text-green-700",
     },
+    moneyGuy: {
+      border: "border-amber-200",
+      pill: "text-white bg-amber-600",
+      accent: "text-amber-700",
+    },
     custom: {
       border: "border-purple-200",
       pill: "text-white bg-purple-500",
       accent: "text-purple-700",
     },
   };
-  const ps = presetBar[si.preset] ?? presetBar["default"]!;
+  const ps = presetBar[si.preset];
   // Asset mix behind the blended return/volatility tiles — same
   // weights (current glide-path allocation) for both, so one
   // description serves both tooltips.
@@ -92,7 +92,7 @@ export function SimulationBar({
     .map((ac) => {
       const w = si.currentAllocation[ac.id] ?? 0;
       return w > 0
-        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.meanReturn, 1)} return, ${formatPercent(ac.stdDev, 1)} volatility)`
+        ? `${formatPercent(w, 0)} ${ac.name} (${formatPercent(ac.compoundedReturn, 1)} a year compounded, ${formatPercent(ac.stdDev, 1)} volatility)`
         : null;
     })
     .filter((l): l is string => l !== null);
@@ -123,7 +123,7 @@ export function SimulationBar({
               Your figures
               <HelpTip
                 maxWidth={260}
-                text="One or more asset classes are using custom return/volatility figures instead of this preset's own values — the return, volatility, and asset-mix figures below already reflect your numbers."
+                text="One or more asset classes are using changed return/volatility figures instead of their stored ones — the return, volatility, and asset-mix figures below already reflect your numbers."
               />
             </Badge>
           )}
@@ -132,7 +132,8 @@ export function SimulationBar({
           <SimulationRateTiles
             si={si}
             mixLines={mixLines}
-            gkImpliedRate={gkImpliedRate}
+            rate={rate}
+            anchors={anchor !== null}
           />
           <SimulationRunTiles
             firstDecumYear={firstDecumYear}

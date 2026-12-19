@@ -27,6 +27,7 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
 import { yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { clearSimulationPresets } from "../helpers/db-harness";
 
 const createTestCaller = createTestCallerFor({});
@@ -119,22 +120,23 @@ describe("engine input snapshot guard", () => {
     db.insert(schema.retirementSettings)
       .values({
         personId: 1,
-        retirementAge: 65,
-        endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         filingStatus: "MFJ",
       })
       .run();
-    seedFirstProfileWithRaise(db, "0.03");
+    seedFirstProfileWithRaise(db, "0.03", {
+      retirementAge: 65,
+      endAge: 95,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
+    });
 
     // Fetch + build the payload that feeds every compute endpoint
     const data = await fetchRetirementData(testCaller.rawDb, {
@@ -194,7 +196,7 @@ describe("engine input snapshot guard", () => {
         "people",
         "perPersonBirthYears",
         "perPersonSalaryOverrides",
-        "postRetirementInflationRate",
+        "postRetirementRaise",
         "primaryPersonId",
         "profileSwitches",
         "projectionEndYear",
@@ -317,6 +319,9 @@ describe("engine input snapshot guard", () => {
     ).limits;
     expect(limits2026["401k_employee_limit"]).toBe(24500);
     expect(limits2026["401k_catchup_limit"]).toBe(8000);
+    // The registry's held limits: the HSA catch-up holds at its stored amount.
+    expect(bei.irsLimitCaps.held).toEqual(HELD_LIMIT_KEYS);
+    expect(bei.irsLimitCaps.held).toContain("hsa_catchup_limit");
     expect(bei.irsLimitCaps.people).toEqual([
       { id: 1, birthYear: bei.birthYear },
     ]);
@@ -326,8 +331,15 @@ describe("engine input snapshot guard", () => {
     expect(bei.contributionSpecs!.length).toBeGreaterThan(0);
     expect(bei.contributionSpecs![0]!.category).toBe("401k");
 
-    // returnRates — no returnRateTable rows seeded → empty array
-    expect(Array.isArray(bei.returnRates)).toBe(true);
-    expect(bei.returnRates.length).toBe(0);
+    // returnRates — no returnRateTable rows → the shipped rule's line from today's age to the
+    // plan's retirement age, one row a year, 5.5% at the end
+    const retirementAge =
+      bei.currentAge + bei.retirementYear - bei.asOfDate.getFullYear();
+    expect(bei.returnRates).toHaveLength(retirementAge - bei.currentAge + 1);
+    expect(bei.returnRates[0]?.label).toBe(`Age ${bei.currentAge}`);
+    expect(bei.returnRates.at(-1)).toEqual({
+      label: `Age ${retirementAge}`,
+      rate: 0.055,
+    });
   });
 });

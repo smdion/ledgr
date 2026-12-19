@@ -27,13 +27,14 @@ const rec = (id: string, title: string): Recommendation => ({
 });
 const twoRecommendations = [rec("a", "First"), rec("b", "Second")];
 const recommendations = [...twoRecommendations];
+const results: { id: string; title: string; status: string }[] = [];
 vi.mock("@/lib/hooks/use-recommendations", () => ({
   useRecommendations: () => ({
     isLoading: false,
     error: null,
     recommendations,
     dismissed: [],
-    results: [],
+    results,
   }),
 }));
 let planYears: unknown[] | undefined;
@@ -68,6 +69,7 @@ describe("RecommendationsContent", () => {
   beforeEach(() => {
     planYears = undefined;
     recommendations.splice(0, recommendations.length, ...twoRecommendations);
+    results.splice(0, results.length);
     resetTrpcMock();
     setQuery("settings.appSettings.list", []);
     // The writes never settle: the test reads what each click sent.
@@ -87,6 +89,21 @@ describe("RecommendationsContent", () => {
     ).toBeInTheDocument();
   });
 
+  it("later FOO steps sit under After that, not in the area cards", async () => {
+    role = "viewer";
+    recommendations.push({ ...rec("foo6", "Step six"), later: true });
+    await renderPage();
+    expect(screen.getByText("Start here")).toBeInTheDocument();
+    expect(screen.getByText("After that")).toBeInTheDocument();
+    expect(screen.getAllByText("Do Step six")).toHaveLength(1);
+  });
+
+  it("with no later step there is no After that heading", async () => {
+    role = "viewer";
+    await renderPage();
+    expect(screen.queryByText("After that")).toBeNull();
+  });
+
   it("each dismissal sends only its own change (the server merges them)", async () => {
     role = "admin";
     await renderPage();
@@ -101,6 +118,38 @@ describe("RecommendationsContent", () => {
     await waitFor(() => expect(dismissals()).toHaveLength(2));
     expect(dismissals().map((c) => c.id)).toEqual(["a", "b"]);
     expect(dismissals()[0]!.value).toMatchObject({ until: null });
+  });
+
+  // A new household: no item fires because nothing can be judged yet, so the
+  // page asks for the data instead of saying there is nothing to do.
+  it("with no items and milestones still unknown, asks for their data first", async () => {
+    role = "viewer";
+    recommendations.splice(0, recommendations.length);
+    results.push(
+      { id: "foo4", title: "Emergency fund", status: "unknown" },
+      { id: "foo5", title: "Retirement accounts", status: "unknown" },
+      { id: "foo1", title: "Deductibles covered", status: "reached" },
+    );
+    await renderPage();
+    expect(screen.queryByText("Nothing to do right now.")).toBeNull();
+    expect(
+      screen.getByText("2 milestones need data first."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Add it on Milestones →" }),
+    ).toHaveAttribute("href", "/milestones");
+  });
+
+  it("with no items and every milestone judged, there is nothing to do", async () => {
+    role = "viewer";
+    recommendations.splice(0, recommendations.length);
+    results.push({
+      id: "foo1",
+      title: "Deductibles covered",
+      status: "reached",
+    });
+    await renderPage();
+    expect(screen.getByText("Nothing to do right now.")).toBeInTheDocument();
   });
 
   // Retiring this year with 4 work months left: year 0 is a split retirement

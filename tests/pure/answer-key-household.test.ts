@@ -1,7 +1,7 @@
 /**
  * Answer key, household: a year's return, linked returns, rollups, a
- * fund's total return, the matched mix and fund cost (`.scratch/docs/
- * drafts/answer-key.md` § Household math; rulings in `reviews/2026-11-01/
+ * fund's total return, the matched mix and fund cost (the private
+ * answer key, § Household math; rulings in `reviews/2026-11-01/
  * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
  * specs/household-math.md` §§ 3, 11, 12). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md
@@ -32,12 +32,16 @@
  * 0.01% (the key shows two places).
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../fixtures/answer-key";
+import { cents } from "../fixtures/answer-key";
 import {
   aggregateAccountsByYear,
   chainReturns,
   computeReturn,
 } from "@/lib/pure/investments/returns";
+import {
+  linkableReturn,
+  returnCapitalState,
+} from "@/lib/pure/investments/return-capital";
 import { totalReturnSeries } from "@/lib/pure/investments/total-return";
 import {
   blendedCost,
@@ -53,10 +57,12 @@ import {
   MONEY_GUY_CHECKPOINTS,
 } from "@/lib/config/milestones";
 import { isHighInterestDebt } from "@/lib/config/debts";
+import { investmentIncomeGaps } from "@/lib/pure/investments/investment-income";
 import {
   incomeMultipleTarget,
   meetsRateTarget,
 } from "@/lib/pure/advice/milestones/milestones.shared";
+import { formatSavingsRate } from "@/lib/utils/format";
 
 /** Half of 0.01%: a percent figure shown to two places. */
 const PCT = 0.00005;
@@ -117,28 +123,28 @@ describe("household: a year's return (Simple Dietz)", () => {
     pct(computeReturn(100, 50, 150, 0), 1.2);
   });
 
-  xfail({
-    id: "household/C35 [HH-07]",
-    todo: 'v0.11 Household math "Decided (H4, H5, H7)" (decision H4)',
-    // B 1,000, D 5,000, E 0: G = 0 − 1,000 + 5,000 = 4,000 over
-    // 1,000 − 5,000/2 = −1,500: −266.67%. Decision H4 keeps the figure,
-    // with a note on screen ("large withdrawals make this % unreliable",
-    // not a function output), and leaves the year out of linked returns.
-    // Linked between 10% and 20%: 1.10 × 1.20 − 1 = 32.00% over 2 years.
-    // Today the year links in: 1.10 × (1 − 2.6667) × 1.20 − 1 = −320.00%
-    // over 3.
-    run: () => {
-      const r = computeReturn(1_000, 0, 4_000, 5_000)!;
-      const chain = chainReturns([0.1, r, 0.2]);
-      return {
-        returnPct: r,
-        linked: chain.cumulativeReturn!,
-        years: chain.yearsIncluded,
-      };
-    },
-    expected: { returnPct: -4_000 / 1_500, linked: 0.32, years: 2 },
-    today: { returnPct: -4_000 / 1_500, linked: -3.2, years: 3 },
-    tolerance: PCT,
+  it("household/C35 [HH-07] B 1,000, D 5,000, E 0: −266.67%, noted, not linked", () => {
+    // G = 0 − 1,000 + 5,000 = 4,000 over 1,000 − 5,000/2 = −1,500:
+    // −266.67%. Decision H4 keeps the figure, flags it for the screen's
+    // note, and leaves the year out of linked returns. Linked between 10%
+    // and 20%: 1.10 × 1.20 − 1 = 32.00% over 2 years.
+    const r = computeReturn(1_000, 0, 4_000, 5_000)!;
+    pct(r, -4_000 / 1_500);
+    const flows = (beginningBalance: number, distributions = 0) => ({
+      beginningBalance,
+      totalContributions: 0,
+      distributions,
+      fees: 0,
+      rollovers: 0,
+    });
+    expect(returnCapitalState(flows(1_000, 5_000))).toBe("belowZeroCapital");
+    const chain = chainReturns([
+      linkableReturn(flows(1_000), 0.1),
+      linkableReturn(flows(1_000, 5_000), r),
+      linkableReturn(flows(1_100), 0.2),
+    ]);
+    pct(chain.cumulativeReturn, 0.32);
+    expect(chain.yearsIncluded).toBe(2);
   });
 });
 
@@ -412,10 +418,6 @@ describe("household: fund cost", () => {
 // 9% / 8% in the 20s / 30s / 40s, and any car loan at 50+ (verdict G8).
 // ---------------------------------------------------------------------------
 
-/** v0.11.x.md § Household math, the Money Guy item (G6, G8). */
-const MONEY_GUY_ITEM =
-  'v0.11 Household math "Money Guy target at 50 is 6.5×, not 6.4×"';
-
 describe("household: income-multiple checkpoints", () => {
   const AGES_FIDELITY = [30, 40, 50, 60, 67];
   const AGES_MONEY_GUY = [30, 40, 50, 60, 65];
@@ -443,55 +445,90 @@ describe("household: income-multiple checkpoints", () => {
     });
   });
 
-  xfail({
-    id: "household/C118 [HH-38]",
-    todo: `${MONEY_GUY_ITEM} (verdict G6)`,
-    // Multiples × 100,000: 100,000; 300,000; 650,000; 1,370,000;
-    // 2,000,000. Today the config has 6.4× at 50 (640,000), pinned by
-    // tests/pure/advice/milestones/milestones.test.ts:60.
-    run: () => targets(MONEY_GUY_CHECKPOINTS, AGES_MONEY_GUY),
-    expected: {
+  it("household/C118 [HH-38] Money Guy on 100,000 at 30 / 40 / 50 / 60 / 65: 100k; 300k; 650k; 1.37M; 2M", () => {
+    // Multiples × 100,000: 1×, 3×, 6.5×, 13.7×, 20× (S125).
+    cents(targets(MONEY_GUY_CHECKPOINTS, AGES_MONEY_GUY), {
       age30: 100_000,
       age40: 300_000,
       age50: 650_000,
       age60: 1_370_000,
       age65: 2_000_000,
-    },
-    today: {
-      age30: 100_000,
-      age40: 300_000,
-      age50: 640_000,
-      age60: 1_370_000,
-      age65: 2_000_000,
-    },
+    });
   });
 });
 
 describe("household: the savings-rate target and the debt line", () => {
-  xfail({
-    id: "household/SAV-14.5 [HH-40]",
-    todo: 'v0.11 Household math "Historical loan "Original Balance" double-counts" (the 14.5% float; verdict A8)',
-    // 14,500 saved on 100,000 gross is 14.5%, which rounds half up to a
-    // whole 15% and meets a 15% target (DESIGN § Milestones: judged to
-    // whole percents). Today 0.145 × 100 = 14.499999999999998 rounds to
-    // 14: not met.
-    run: () => (meetsRateTarget(14_500 / 100_000, 0.15) ? 1 : 0),
-    expected: 1,
-    today: 0,
+  it("household/SAV-14.5 [HH-40] 14,500 saved on 100,000 gross meets a 15% target; 14,499 doesn't", () => {
+    // 14,500 / 100,000 is 14.5%, which rounds half up to a whole 15% and
+    // meets a 15% target (DESIGN § Milestones: judged to whole percents),
+    // though 0.145 × 100 is 14.499999999999998 in floats. 14,499 is
+    // 14.499%, which rounds to 14: not met. The shown rate reads the same.
+    expect(meetsRateTarget(14_500 / 100_000, 0.15)).toBe(true);
+    expect(meetsRateTarget(14_499 / 100_000, 0.15)).toBe(false);
+    expect(formatSavingsRate(14_500 / 100_000)).toBe("15%");
+    expect(formatSavingsRate(14_499 / 100_000)).toBe("14%");
   });
 
-  xfail({
-    id: "household/CAR-55 [HH-06]",
-    todo: `${MONEY_GUY_ITEM} (the 50+ debt band; verdict G8)`,
-    // A car loan at 5% for a 55-year-old: at 50+ any car loan is
-    // high-interest. Today the 40s line (above 8%) holds for ever: not
-    // high-interest. At 45 the 40s line is right (5% ≤ 8%), today and
-    // after the fix.
-    run: () => ({
-      at55: isHighInterestDebt("auto_loan", 0.05, 55) ? 1 : 0,
-      at45: isHighInterestDebt("auto_loan", 0.05, 45) ? 1 : 0,
-    }),
-    expected: { at55: 1, at45: 0 },
-    today: { at55: 0, at45: 0 },
+  it("household/CAR-55 [HH-06] a 5% car loan is high-interest at 55, not at 45", () => {
+    // At 50+ any car loan is high-interest; at 45 the 40s line holds
+    // (5% ≤ 8%). A 3.5% student loan at 55 is too ("ideally no student
+    // loan debt"), and at 50+ the rate doesn't matter, so a loan with no
+    // rate entered counts. A personal loan keeps the 8% line from 50
+    // (Ledgr's choice): 0% and no rate aren't high-interest, 9% is.
+    expect({
+      at55: isHighInterestDebt("auto_loan", 0.05, 55),
+      at45: isHighInterestDebt("auto_loan", 0.05, 45),
+      student55: isHighInterestDebt("student_loan", 0.035, 55),
+      noRate55: isHighInterestDebt("auto_loan", null, 55),
+      noRate45: isHighInterestDebt("auto_loan", null, 45),
+      personal0At55: isHighInterestDebt("personal_loan", 0, 55),
+      personalNoRate55: isHighInterestDebt("personal_loan", null, 55),
+      personal9At55: isHighInterestDebt("personal_loan", 0.09, 55),
+    }).toEqual({
+      at55: true,
+      at45: false,
+      student55: true,
+      noRate55: true,
+      noRate45: false,
+      personal0At55: false,
+      personalNoRate55: false,
+      personal9At55: true,
+    });
+  });
+});
+
+describe("household: taxable accounts the income feeds can't see", () => {
+  it("household/HH17 [TAX-26] a brokerage fed on one of its two parts is named", () => {
+    // Account 21: parts "21:a" 6,000 (fed by its key) and "21:b" 4,000
+    // (no feed): the 4,000 part's dividends are unseen, so 21 is named.
+    // Account 22: one feed on the whole account covers both parts. Account
+    // 23: its one part is fed by its key. Account 24: the unfed part holds
+    // $0, so nothing is unseen. Account 25 is an IRA: not taxable.
+    const part = (id: number, key: string, amount: number, type?: string) => ({
+      key: `${id}:${key}`,
+      performanceAccountId: id,
+      accountType: type ?? "brokerage",
+      amount,
+    });
+    const g = investmentIncomeGaps({
+      feeds: [
+        { performanceAccountId: 21, subKey: "21:a" },
+        { performanceAccountId: 22, subKey: null },
+        { performanceAccountId: 23, subKey: "23:a" },
+        { performanceAccountId: 24, subKey: "24:a" },
+      ],
+      accounts: [
+        part(21, "a", 6_000),
+        part(21, "b", 4_000),
+        part(22, "a", 5_000),
+        part(22, "b", 5_000),
+        part(23, "a", 3_000),
+        part(24, "a", 2_000),
+        part(24, "b", 0),
+        part(25, "a", 9_000, "ira"),
+      ],
+      accountName: (id) => `#${id}`,
+    });
+    expect(g.unfedTaxableAccounts).toEqual(["#21"]);
   });
 });

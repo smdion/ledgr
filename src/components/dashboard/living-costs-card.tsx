@@ -20,15 +20,11 @@ import {
   DEFAULT_LIVING_COST_MAPPING,
 } from "@/lib/config/living-costs";
 import {
-  isRetirementParent,
+  isRetirementMoney,
   isPortfolioParent,
 } from "@/lib/config/account-types";
-import { LoadingCard } from "./utils";
-import {
-  getExtraPaycheckMonthKeys,
-  isExtraPaycheckBudgetMode,
-} from "@/lib/pure/paycheck/extra-paycheck-months";
-import { monthKey } from "@/lib/utils/date-keys";
+import { CardQueryBoundary, queryPending } from "./utils";
+import { extraPaycheckSavingsForYear } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useEffectiveContributionProfileId } from "@/lib/hooks/use-effective-contrib-profile-id";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
@@ -121,7 +117,7 @@ function LivingCostsCardImpl() {
   // Same profiles as the paycheck query below, so the budget total and the
   // income figure on this card never disagree about which Salary /
   // Contribution Profile is in effect.
-  const { data: budgetData, isLoading: isBudgetLoading } =
+  const { data: budgetData, ...budgetLoad } =
     trpc.budget.computeActiveSummary.useQuery({
       selectedColumn: budgetColumn,
       ...(displayBudgetProfileId != null
@@ -139,38 +135,35 @@ function LivingCostsCardImpl() {
     ...contributionProfileInput,
     ...salaryProfileInput,
   };
-  const { data: paycheckData, isLoading: isPaycheckLoading } =
+  const { data: paycheckData, ...paycheckLoad } =
     trpc.paycheck.computeSummary.useQuery(
       Object.keys(lcQueryInput).length > 0 ? lcQueryInput : undefined,
     );
   // Taxes/Retirement/Portfolio/Savings — the non-budget destinations gross
   // income actually goes to, so the card can show the full picture (budget
   // categories alone never sum anywhere near 100% of gross).
-  const { data: contributionData, isLoading: isContributionLoading } =
+  const { data: contributionData, ...contributionLoad } =
     trpc.contribution.computeSummary.useQuery(
       Object.keys(lcQueryInput).length > 0 ? lcQueryInput : undefined,
     );
   // Savings goal buckets: a destination distinct from contribution accounts and
   // not profile-scoped, so no Salary/Contribution Profile input.
-  const { data: savingsData, isLoading: isSavingsLoading } =
+  const { data: savingsData, ...savingsLoad } =
     trpc.savings.computeSummary.useQuery();
-  const { data: extraPaycheckJobs, isLoading: isExtraPaycheckLoading } =
+  const { data: extraPaycheckJobs, ...extraPaycheckLoad } =
     trpc.savings.extraPaycheckRouting.list.useQuery();
   const [useGross, setUseGross] = useState(false);
 
-  if (
-    isBudgetLoading ||
-    isPaycheckLoading ||
-    isContributionLoading ||
-    isSavingsLoading ||
-    isExtraPaycheckLoading
-  )
-    return <LoadingCard title="Living Costs" />;
+  // A failed query shows its failure and Retry, not the no-budget hint.
+  const loads = [budgetLoad, paycheckLoad, contributionLoad, savingsLoad];
+  const gate = [...loads, extraPaycheckLoad];
+  if (queryPending(gate))
+    return <CardQueryBoundary title="Living Costs" query={gate} />;
 
   const budget = budgetData?.result;
 
-  // Always full-year, whatever the Paycheck toggle: every figure but income is an annualized
-  // rate, so a YTD income base would skew the percentages. Household income = salary +
+  // Always Projected, whatever the Paycheck toggle: every figure but income is this year's
+  // plan, so a YTD income base would skew the percentages. Household income = salary +
   // resolved bonus, as on the Income card and in the taxes.
   const householdIncome = paycheckData?.householdIncome ?? null;
   const netIncome = householdIncome
@@ -185,7 +178,7 @@ function LivingCostsCardImpl() {
       <Card title="Living Costs" href={!budget ? "/budget" : "/paycheck"}>
         <p className="text-faint text-sm">
           {!budget
-            ? "Create a budget profile to compare spending against recommended ranges."
+            ? "Add or activate a budget profile to compare spending against recommended ranges."
             : "Add a job on the Paycheck page to calculate living cost ratios."}
         </p>
       </Card>
@@ -302,7 +295,7 @@ function LivingCostsCardImpl() {
     ...contributionJoint,
   ];
   const retirementTypes = allAccountTypes.filter((a) =>
-    isRetirementParent(a.parentCategory),
+    isRetirementMoney(a.parentCategory),
   );
   const portfolioTypes = allAccountTypes.filter((a) =>
     isPortfolioParent(a.parentCategory),
@@ -313,15 +306,15 @@ function LivingCostsCardImpl() {
   );
   const portfolioNonPayroll = sumBy(portfolioTypes, (a) => a.nonPayrollContrib);
   const jointRetirementNoMatch = sumBy(
-    contributionJoint.filter((a) => isRetirementParent(a.parentCategory)),
+    contributionJoint.filter((a) => isRetirementMoney(a.parentCategory)),
     (a) => a.employeeContrib,
   );
   const jointPortfolioNoMatch = sumBy(
     contributionJoint.filter((a) => isPortfolioParent(a.parentCategory)),
     (a) => a.employeeContrib,
   );
-  // "projected" (not viewMode) — same full-year-always rule as netIncome/
-  // grossIncome above.
+  // "projected" (not viewMode): this tax year's contributions, the same
+  // always-Projected rule as netIncome/grossIncome above.
   const retirementTotal =
     sumBy(
       contributionPeople,
@@ -343,21 +336,11 @@ function LivingCostsCardImpl() {
   // Extra-paycheck money routed to savings isn't in any goal's monthlyAllocation, so add it.
   // Counted from this year's 3rd-paycheck months times the current toggle, not from the
   // materialized transactions, which miss months that passed before a rule existed.
-  const extraPaycheckAllocatedThisYear = sumBy(extraPaycheckJobs ?? [], (j) => {
-    if (j.payPeriod !== "biweekly" || !j.anchorPayDate) return 0;
-    const routing = j.extraPaycheckRouting;
-    if (isExtraPaycheckBudgetMode(routing)) return 0;
-    const netPayPerCheck = routing?.baseNetPayPerCheck ?? 0;
-    if (netPayPerCheck <= 0) return 0;
-    const anchor = new Date(j.anchorPayDate + "T00:00:00Z");
-    const extraMonthsThisYear = getExtraPaycheckMonthKeys(
-      anchor,
-      j.payPeriod,
-      monthKey(new Date(new Date().getFullYear(), 0, 1)),
-      12,
+  const { total: extraPaycheckAllocatedThisYear, noBasePay } =
+    extraPaycheckSavingsForYear(
+      extraPaycheckJobs ?? [],
+      new Date().getFullYear(),
     );
-    return extraMonthsThisYear.length * netPayPerCheck;
-  });
   // Take-home of bonuses set to "extra spending" (their taxes and contributions
   // are in the other bars); same in both modes. Each job's Salary Profile entry
   // says where its bonus goes.
@@ -434,7 +417,7 @@ function LivingCostsCardImpl() {
         <>
           Budget &amp; Spending
           <HelpTip
-            text={`Always shows the full-year projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income (budget spending, savings, retirement, portfolio, extra-paycheck routing) is this app's annualized RATE for that thing, not a real posted-transaction year-to-date total, so scoping just the income side to "so far this year" would push every percentage well past 100%. Budget categories as % of ${incomeLabel} income compared to Dave Ramsey's recommended ranges (Ramsey's original ranges are based on net take-home pay). Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated includes any budget category with no Ramsey mapping, plus any genuinely untracked money.`}
+            text={`Always shows the Projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income is this year's plan, not a real posted-transaction year-to-date total: budget spending, savings and extra-paycheck routing are yearly rates, and retirement and portfolio are this tax year's contributions (a job that starts or ends this year counts only its checks this year). So scoping just the income side to "so far this year" would push every percentage well past 100%. Budget categories as % of ${incomeLabel} income compared to Dave Ramsey's recommended ranges (Ramsey's original ranges are based on net take-home pay). Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated includes any budget category with no Ramsey mapping, plus any genuinely untracked money.`}
           />
         </>
       }
@@ -568,6 +551,12 @@ function LivingCostsCardImpl() {
       {extraGrossRows.length > 0 && (
         <p className="text-micro text-faint mt-1 text-right">
           Total: {formatPercent(totalPercent, 0)} of {incomeLabel}
+        </p>
+      )}
+      {noBasePay.length > 0 && (
+        <p className="text-micro mt-1 text-amber-600">
+          Extra Paycheck leaves out {noBasePay.join(", ")}: no base pay is saved
+          for its routing. Opening the routing on Savings saves one.
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">

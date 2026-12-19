@@ -3,11 +3,8 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
 import { asc, desc, eq, gte, lt, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import {
-  computeMortgageBalance,
-  getActiveMortgageLoan,
-} from "@/lib/pure/debts/mortgage-balance";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { loadReadableSalaryProfile } from "@/server/services/profiles/salary-profile-notes";
@@ -23,7 +20,7 @@ import {
   buildAccountKeys,
   assembleNetWorthValues,
   computePortfolioTotal,
-} from "@/lib/pure/investments/returns";
+} from "@/lib/pure/investments/year-close";
 import type { z } from "zod/v4";
 import type { finalizeYearInput } from "@/lib/db/shapes/finalize-year-input";
 import {
@@ -33,6 +30,7 @@ import {
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
+import { refuseMissingMapped } from "@/server/services/performance/missing-mapped-refusal";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
 import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
@@ -45,6 +43,8 @@ import {
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
+import { fiRecordOf } from "@/lib/pure/net-worth/recorded-fi-target";
 
 export async function finalizePerformanceYear(
   ctx: { db: Db; scope: RequestScope },
@@ -52,6 +52,9 @@ export async function finalizePerformanceYear(
 ) {
   const { year, overrides } = input;
   const nextYear = year + 1;
+  // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
+  const settings = await ctx.db.select().from(schema.appSettings);
+  const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf, settings));
 
   return await ctx.db.transaction(async (tx) => {
     // Guard: reject if year is already finalized, under both years' locks.
@@ -74,7 +77,6 @@ export async function finalizePerformanceYear(
       .from(schema.accountPerformance)
       .where(eq(schema.accountPerformance.year, year));
 
-    // Guard: reject if no account data exists for this year
     if (finalizedAccounts.length === 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -90,7 +92,6 @@ export async function finalizePerformanceYear(
     const latestPrev = latestByCategory(prevAnnualRows);
     const overrideMap = new Map(overrides?.map((o) => [o.category, o]));
 
-    // Load performance_accounts for accountType-based grouping
     const allPerfAccounts = await tx.select().from(schema.performanceAccounts);
     const finalizeLookups = buildPerfAccountLookups(allPerfAccounts);
 
@@ -158,7 +159,6 @@ export async function finalizePerformanceYear(
 
     {
       // 5. Create next-year account_performance rows for active accounts that don't already exist
-      // (allPerfAccounts already loaded above for finalizeLookups)
       const activeMasterIds = new Set(
         allPerfAccounts.filter((m) => m.isActive).map((m) => m.id),
       );
@@ -167,7 +167,6 @@ export async function finalizePerformanceYear(
         activeMasterIds,
       );
 
-      // Build a Set of existing next-year account keys to skip duplicates
       const existingKeys = buildAccountKeys(existingNext);
       const missingAccounts = activeAccounts.filter(
         (a) =>
@@ -228,11 +227,9 @@ export async function finalizePerformanceYear(
 
     // 7. Create or update net_worth_annual row for the finalized year
     // Portfolio data comes from finalized account_performance; non-portfolio from app state
-    // (allPerfAccounts already loaded above)
 
     const portfolioTotal = computePortfolioTotal(finalizedAccounts);
 
-    // Non-portfolio data from app state + item tables
     const [
       allSettings,
       mortgageLoans,
@@ -256,7 +253,7 @@ export async function finalizePerformanceYear(
 
     const yearEndDate = `${year}-12-31`;
     const asOfDate = parseLocalDateOnly(yearEndDate);
-    const { cash } = await getEffectiveCash(tx, allSettings);
+    const { cash, missingAccounts } = await getEffectiveCash(tx, allSettings);
     const otherAssets = await getEffectiveOtherAssets(
       tx,
       allSettings,
@@ -265,16 +262,15 @@ export async function finalizePerformanceYear(
     // Same addition as buildYearEndHistory's current-year branch, so the stored
     // figure keeps the debts list and mapped credit cards. Debts count as of
     // Dec 31 (local) of the finalized year.
-    const otherLiabilities = (
-      await getEffectiveOtherLiabilities(tx, {
-        asOf: new Date(year, 11, 31),
-      })
-    ).total;
+    const liabilities = await getEffectiveOtherLiabilities(tx, {
+      asOf: new Date(year, 11, 31),
+    });
+    const otherLiabilities = liabilities.total;
+    refuseMissingMapped(year, missingAccounts, liabilities.creditCardMissing);
 
     // Compute cumulative home improvements from items table (not app_settings scalar)
     const homeImprovements = computeHomeImpCumulative(homeImpItems, year);
 
-    // Snapshot property taxes from propertyTaxes table
     const propertyTaxes = propTaxRows.reduce(
       (sum, pt) => sum + toNumber(pt.taxAmount),
       0,
@@ -287,12 +283,7 @@ export async function finalizePerformanceYear(
       ctx.scope.asOf,
     );
 
-    const activeLoan = getActiveMortgageLoan(mortgageLoans);
-    const houseValue = activeLoan
-      ? toNumber(
-          activeLoan.propertyValueEstimated ?? activeLoan.propertyValuePurchase,
-        )
-      : 0;
+    const houseValue = homeMarketValue(mortgageLoans);
 
     // Gross income for the year from Historical, falling back (current year only) to the
     // active Salary Profile, so finalizing never writes a false $0.
@@ -318,7 +309,6 @@ export async function finalizePerformanceYear(
       });
     }
 
-    // Check if row already exists for this year
     const existingNW = await tx.select().from(schema.netWorthAnnual);
     const existingRow = existingNW.find(
       (r) => calendarYear(r.yearEndDate) === year,
@@ -367,19 +357,19 @@ export async function finalizePerformanceYear(
       // Update existing row — preserve manual fields (AGI, taxes, etc.), update auto fields
       await tx
         .update(schema.netWorthAnnual)
-        .set({ ...nwValues, portfolioByTaxLocation })
+        .set({ ...nwValues, ...fi, portfolioByTaxLocation })
         .where(eq(schema.netWorthAnnual.id, existingRow.id));
     } else {
       // Create new row — manual fields start as null/zero
       await tx.insert(schema.netWorthAnnual).values({
         ...nwValues,
+        ...fi,
         combinedAgi: "0",
         portfolioByTaxLocation,
       });
     }
 
     await stampPerformanceUpdated(tx);
-    invalidateYearEndCache();
     return { ok: true, finalizedYear: year, createdYear: nextYear };
   }); // end transaction
 }

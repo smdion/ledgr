@@ -29,8 +29,10 @@ export const SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD =
   "retirement_coastfire_mc_autoload";
 export const SK_RETIREMENT_COMPARISON_EXPANDED =
   "retirement_comparison_expanded";
+/** The snapshot the Retirement page's runs start from (a row id); unset = the latest. */
+export const SK_RETIREMENT_SNAPSHOT_ID = "retirement_snapshot_id";
 /** Yearly growth of IRS contribution limits in projections (fraction, e.g. 0.02); unset →
- *  IRS_LIMIT_GROWTH_RATE. Editable in Settings → Reference Data → Return Rates. */
+ *  IRS_LIMIT_GROWTH_RATE. Editable in Settings → Reference Data → IRS Limits. */
 export const SK_IRS_LIMIT_GROWTH_RATE = "irs_limit_growth_rate";
 
 // ── Savings ─────────────────────────────────────────────────────────
@@ -41,13 +43,17 @@ export const SK_SAVINGS_PROJECTION_YEARS = "savings_projection_years";
 export const SK_PAYCHECK_TAX_YEAR = "paycheck_tax_year";
 /** Dollars below the Roth IRA phase-out start "direct contribution OK" needs; unset = the range's width. */
 export const SK_ROTH_IRA_DIRECT_MARGIN = "roth_ira_direct_margin";
-/** The filing status on this year's tax return (MFJ / Single / HOH); unset = the active Retirement Profile's, else a W-4. */
+/** The filing status on this year's tax return (MFJ / Single / HOH); unset = the active Retirement Profile's. */
 export const SK_TAX_FILING_STATUS = "tax_filing_status";
+/** "fromW4": the upgrade filled tax_filing_status from a W-4, not yet confirmed; "settled" or unset: nothing to confirm. */
+export const SK_TAX_FILING_STATUS_UPGRADE = "tax_filing_status_upgrade";
+/** The person id who files a one-person return (Single / HOH / QSS); unset or naming nobody = the primary person. */
+export const SK_TAX_RETURN_FILER = "tax_return_filer_person_id";
 /** Dollars of HSA cash to keep uninvested; unset = the year's HDHP minimum deductible for the coverage. */
 export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 
-/** Simulation preset the Retirement page's Simulation and strategy comparison use; unset = Default. */
-export const SK_SIMULATION_PRESET = "simulation_preset";
+/** The table the admin's Data Browser shows; unset = none picked. */
+export const SK_DATA_BROWSER_TABLE = "data_browser_table";
 
 // ── Dashboard Cards ─────────────────────────────────────────────────
 export const SK_HIGH_INCOME_THRESHOLD = "high_income_threshold";
@@ -67,10 +73,6 @@ export const SK_MILESTONE_CHECKLIST = "milestone_checklist";
 export const SK_MILESTONE_FIRST_REACHED = "milestone_first_reached";
 /** "moneyGuy" | "fidelity" — which income-multiple checkpoints to follow. */
 export const SK_MILESTONE_CHECKPOINT_SOURCE = "milestone_checkpoint_source";
-/** The household's own target mix by age for what it holds today —
- *  separate from the retirement simulation's glide path (validated:
- *  currentGlidePathSchema). */
-export const SK_CURRENT_GLIDE_PATH = "current_glide_path";
 /** Dismissed/snoozed recommendations (validated: dismissalsSchema). */
 export const SK_RECOMMENDATION_DISMISSALS = "recommendation_dismissals";
 /** "moneyGuy" | "personalFinance" — which savings-rate rule to follow. */
@@ -105,6 +107,26 @@ export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
 
 /** Custom Simulation return clamps: { returnClampMin, returnClampMax }. */
 export const SK_SIMULATION_CUSTOM_CLAMP_BOUNDS = "mc_custom_clamp_bounds";
+/** The Simulation centres its trials on the growth rate table (true), or draws from the glide
+ *  path's own returns. Unset = off. */
+export const SK_SIMULATION_CENTRE_ON_RATE_TABLE =
+  "simulation_centre_on_rate_table";
+
+// ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
+/** Every chat key's start. Only an admin writes them, but for the usage count, so a
+ *  non-admin's restore keeps today's (installation-rows.ts). A key anyone can set
+ *  takes another prefix. */
+export const CHAT_SETTINGS_PREFIX = "chat_";
+export const SK_CHAT_ENABLED = "chat_enabled";
+/** The model in use, the models allowed and the effort: written only by
+ *  the chat router, which checks them against each other. */
+export const SK_CHAT_MODEL = "chat_model";
+export const SK_CHAT_ALLOWED_MODELS = "chat_allowed_models";
+export const SK_CHAT_EFFORT = "chat_effort";
+export const SK_CHAT_DAILY_QUESTION_CAP = "chat_daily_question_cap";
+export const SK_CHAT_TOOL_CALL_CAP = "chat_tool_call_cap";
+/** Today's question count per person (server/data/chat-usage.ts); never listed. */
+export const SK_CHAT_USAGE = "chat_usage";
 
 // ── Reset ───────────────────────────────────────────────────────────
 
@@ -119,7 +141,6 @@ export const DATA_SETTING_KEYS: readonly string[] = [
   SK_MILESTONE_CHECKLIST,
   SK_MILESTONE_CUSTOM_GOALS,
   SK_RECOMMENDATION_DISMISSALS,
-  SK_CURRENT_GLIDE_PATH,
   "mc_asset_class_overrides", // asset-class ids, emptied with the classes
   "active_budget_api",
   "current_other_liabilities",

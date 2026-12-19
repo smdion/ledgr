@@ -15,9 +15,18 @@ import type {
   RawGoal,
 } from "./types";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
+import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
+import {
+  syncedFund,
+  syncedGoalTarget,
+  type SyncedBalances,
+} from "./goal-target-preview";
 import type { RecalcIncomeParams } from "./api-sync-section";
+import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
+import { useEmergencyFundMark } from "./use-emergency-fund-mark";
 import { useUpdatePlannedTx } from "./use-update-planned-tx";
 import { buildSettledOccurrencesSet } from "@/lib/pure/savings/savings-projection";
 
@@ -43,7 +52,7 @@ interface EfundData {
   targetMonths: number;
   targetAmount: number;
   progress: number;
-  neededAfterRepay: number;
+  neededAfterRepay: number | null;
 }
 
 interface ReimbursementData {
@@ -57,7 +66,7 @@ interface ReimbursementData {
 /** Callbacks exposed via ref so the page can pipe goal updates to other sections */
 export interface FundManagementCallbacks {
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  onGoalUpdateMulti: (goalId: number, fields: Record<string, string>) => void;
+  onGoalUpdateMulti: GoalUpdateMulti;
 }
 
 interface FundManagementSectionProps {
@@ -74,19 +83,10 @@ interface FundManagementSectionProps {
   plannedTransactions: PlannedTransaction[];
   allocationOverrides: AllocationOverride[];
   monthDates: Date[];
-  totalMonthlyAllocation: number;
-  maxMonthlyFunding: number | null;
+  pool: SavingsPool;
   goalById: Map<number, RawGoal>;
   childGoalsByParent: Map<number, RawGoal[]>;
-  apiBalanceMap: Map<
-    number,
-    {
-      balance: number;
-      budgeted: number;
-      activity: number;
-      goalTarget: number | null;
-    }
-  >;
+  apiBalanceMap: SyncedBalances;
   canEdit: boolean;
   /** The shared EDIT_LOCK_KEYS.profileEditLocked padlock; fund-card funding edits respect it like
    *  every other surface that edits this data. */
@@ -141,7 +141,6 @@ interface FundManagementSectionProps {
       targetMode: TargetMode;
       targetDate: string | null;
       isActive: boolean;
-      isEmergencyFund: boolean;
       priority: number;
     },
     options?: { onSuccess?: () => void },
@@ -157,8 +156,7 @@ export function FundManagementSection({
   plannedTransactions,
   allocationOverrides,
   monthDates,
-  totalMonthlyAllocation,
-  maxMonthlyFunding,
+  pool,
   goalById,
   childGoalsByParent,
   apiBalanceMap,
@@ -189,6 +187,7 @@ export function FundManagementSection({
   createGoalPending,
 }: FundManagementSectionProps) {
   const utils = trpc.useUtils();
+  const emergencyFundMark = useEmergencyFundMark(rawGoals);
 
   // ── Mutations ──
   const updateGoal = trpc.savings.savingsGoals.update.useMutation({
@@ -306,14 +305,12 @@ export function FundManagementSection({
               raw.isApiSyncEnabled &&
               raw.apiCategoryId
             ) {
-              const currentGoalTarget =
-                apiBalanceMap.get(raw.id)?.goalTarget ?? 0;
               const items: PushPreviewItem[] = [
                 {
                   name: raw.name,
                   field: "Monthly Goal Target",
-                  currentYnab: currentGoalTarget,
                   newValue: monthlyContribution,
+                  ...syncedGoalTarget(syncedFund(apiBalanceMap, raw.id)),
                 },
               ];
               onPushPreview(items, raw.id);
@@ -327,7 +324,6 @@ export function FundManagementSection({
       id: raw.id,
       name: raw.name,
       isActive: raw.isActive,
-      isEmergencyFund: raw.isEmergencyFund,
       targetDate: raw.targetDate ?? null,
       [field]: value,
     });
@@ -366,14 +362,12 @@ export function FundManagementSection({
         {
           onSuccess: () => {
             if (raw.isApiSyncEnabled && raw.apiCategoryId) {
-              const currentGoalTarget =
-                apiBalanceMap.get(raw.id)?.goalTarget ?? 0;
               const items: PushPreviewItem[] = [
                 {
                   name: raw.name,
                   field: "Monthly Goal Target",
-                  currentYnab: currentGoalTarget,
                   newValue: monthlyContribution,
+                  ...syncedGoalTarget(syncedFund(apiBalanceMap, raw.id)),
                 },
               ];
               onPushPreview(items, raw.id);
@@ -387,16 +381,14 @@ export function FundManagementSection({
         id: raw.id,
         name: raw.name,
         isActive: raw.isActive,
-        isEmergencyFund: raw.isEmergencyFund,
         targetDate: raw.targetDate ?? null,
         ...otherFields,
       });
     }
   };
 
-  // Expose goal update callbacks to parent via ref (in useEffect to avoid ref write during render).
-  // No dependency array: handlers close over query data that changes frequently,
-  // and ref assignment is trivially cheap.
+  // Expose goal update callbacks to the parent via ref, in an effect so no render writes it.
+  // No dependency array: the handlers close over query data that changes often.
   useEffect(() => {
     callbacksRef.current = {
       onGoalUpdate: handleGoalUpdate,
@@ -428,7 +420,6 @@ export function FundManagementSection({
         targetMode: newFund.targetMode,
         targetDate: newFund.targetDate || null,
         isActive: true,
-        isEmergencyFund: false,
         priority: rawGoals.length,
       },
       {
@@ -446,16 +437,15 @@ export function FundManagementSection({
     );
   };
 
-  // Timeline detail panel
   const timelineProjection =
     timelineGoalId !== null
       ? goalProjections.find((gp) => gp.goalId === timelineGoalId)
       : null;
 
-  // The emergency fund's monthly allocation, for its card.
-  const efundGoalId = rawGoals.find((g) => g.isEmergencyFund)?.id;
+  const efundGoal = rawGoals.find((g) => g.isEmergencyFund);
   const efundAllocation =
-    savings.goals.find((g) => g.goalId === efundGoalId)?.monthlyAllocation ?? 0;
+    savings.goals.find((g) => g.goalId === efundGoal?.id)?.monthlyAllocation ??
+    0;
 
   return (
     <>
@@ -484,30 +474,24 @@ export function FundManagementSection({
             onTierChange={onEfundTierChange}
             reimbursements={reimbursementsData}
             onTargetMonthsChange={
-              canEdit
-                ? (months) => {
-                    const efundGoal = rawGoals.find((g) => g.isEmergencyFund);
-                    if (efundGoal) {
-                      updateGoal.mutate({
-                        id: efundGoal.id,
-                        name: efundGoal.name,
-                        isActive: efundGoal.isActive,
-                        isEmergencyFund: efundGoal.isEmergencyFund,
-                        targetDate: efundGoal.targetDate ?? null,
-                        targetMonths: months,
-                      });
-                    }
-                  }
+              canEdit && efundGoal
+                ? (months) =>
+                    updateGoal.mutate({
+                      id: efundGoal.id,
+                      name: efundGoal.name,
+                      isActive: efundGoal.isActive,
+                      targetDate: efundGoal.targetDate ?? null,
+                      targetMonths: months,
+                    })
                 : undefined
             }
             monthlyAllocation={efundAllocation}
-            poolPercent={
-              totalMonthlyAllocation > 0
-                ? ((efundAllocation / totalMonthlyAllocation) * 100).toFixed(0)
-                : "0"
-            }
-            isApiSyncEnabled={
-              rawGoals.find((g) => g.isEmergencyFund)?.isApiSyncEnabled ?? false
+            poolShare={poolShareText(pool, efundGoal?.id)}
+            isApiSyncEnabled={efundGoal?.isApiSyncEnabled ?? false}
+            onMakeOrdinary={
+              canEdit && efundGoal
+                ? () => emergencyFundMark.onMakeOrdinary(efundGoal)
+                : undefined
             }
           />
         )}
@@ -540,11 +524,10 @@ export function FundManagementSection({
                   transactions={fundTxs}
                   overrides={fundOverrides}
                   monthDates={monthDates}
-                  totalMonthlyAllocation={totalMonthlyAllocation}
                   fundColor={FUND_COLORS[i % FUND_COLORS.length]!}
                   onGoalUpdate={handleGoalUpdate}
                   onGoalUpdateMulti={handleGoalUpdateMulti}
-                  maxMonthlyFunding={maxMonthlyFunding}
+                  pool={pool}
                   onRecalculateAllocation={() =>
                     recalculateAllocation.mutate({
                       goalId: raw.id,
@@ -591,11 +574,12 @@ export function FundManagementSection({
                   createGoalPending={createGoalPending}
                   canEdit={canEdit}
                   efundResult={null}
-                  apiBalance={apiBalanceMap.get(raw.id) ?? null}
+                  apiFund={syncedFund(apiBalanceMap, raw.id)}
                   apiServiceName={apiServiceName}
                   onLinkToApi={onLinkToApi}
                   onUnlinkFromApi={onUnlinkFromApi}
                   onConvertToBudgetItem={onConvertToBudgetItem}
+                  emergencyFundMark={emergencyFundMark}
                   onUpdateParent={(childGoalId, newParentId) => {
                     const child = goalById.get(childGoalId);
                     if (!child) return;
@@ -603,13 +587,12 @@ export function FundManagementSection({
                       id: child.id,
                       name: child.name,
                       isActive: child.isActive,
-                      isEmergencyFund: child.isEmergencyFund,
                       targetDate: child.targetDate ?? null,
                       parentGoalId: newParentId,
                     });
                   }}
                   availableParents={rawGoals
-                    .filter((g) => !g.parentGoalId && g.isActive)
+                    .filter(canHoldGoals)
                     .map((g) => ({ id: g.id, name: g.name }))}
                 >
                   {children}

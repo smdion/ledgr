@@ -1,8 +1,12 @@
-/** Print-only, read-only assumptions section of the advisor report. Reads the
- *  `engineSettings` echo from `projection.computeProjection`, so it shows
- *  exactly what drove the numbers above it. */
+/** Print-only, read-only assumptions section of the advisor report. Reads the `engineSettings`
+ *  echo from `projection.computeProjection`, so it shows exactly what drove the numbers above it. */
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
-import { filingStatusLabel } from "@/lib/config/display-labels";
+import { fiTargetText, filingStatusLabel } from "@/lib/config/display-labels";
+import type { FiSpendingMode } from "@/lib/config/fi-spending";
+import {
+  RAISE_WORDS,
+  spendingRaiseText,
+} from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { MAX_BROKERAGE_RAMP_YEARS } from "@/lib/constants";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
@@ -17,8 +21,8 @@ import { parseAnnualPia } from "@/lib/config/social-security";
 /** A settings number: decimal columns arrive as strings, the rest as numbers. */
 type NumLike = number | string;
 
-/** The `settings` computeProjection returns; any field may be missing. */
-export type ReportEngineSettings = Partial<Settings>;
+/** The `settings` computeProjection returns; any field but the FI rate may be missing. */
+export type ReportEngineSettings = Partial<Settings> & Pick<Settings, "fiRate">;
 
 /** `null`/`undefined` → `undefined`; otherwise coerce to a real number. */
 function num(v: NumLike | null | undefined): number | undefined {
@@ -57,25 +61,25 @@ function Section({
 
 export function ReportAssumptionsSummary({
   settings,
+  fiSpending,
   perPersonSettings,
   rmdExcessYears = 0,
   qcdYears = 0,
   irmaaCappedRothYears = 0,
 }: {
   settings: ReportEngineSettings | undefined;
-  /** Per-person retirement settings; a single-person household's SS start
-   *  age / benefit come from here (they live in `retirement_profile_people`).
-   *  Undefined = fall back to `settings`. */
+  /** The profile's FI target spending; undefined until its row loads. */
+  fiSpending?: FiSpendingMode;
+  /** Per-person retirement settings: a single-person household's SS start age and benefit
+   *  come from here. Undefined = fall back to `settings`. */
   perPersonSettings?: ReportPerPersonSettings;
-  /** Years where RMD forced out more than the strategy needed, the excess
-   *  reinvested into brokerage; disclosed as a plan-level count only.
-   *  0 = don't show the note. */
+  /** Years where RMD forced out more than the strategy needed, reinvested into brokerage;
+   *  a plan-level count only. 0 = don't show the note. */
   rmdExcessYears?: number;
-  /** Count of years with a Qualified Charitable Distribution
-   *  applied. 0 = don't show the note. */
+  /** Years with a Qualified Charitable Distribution. 0 = don't show the note. */
   qcdYears?: number;
-  /** Count of years where a Roth conversion was reduced to stay under an
-   *  IRMAA threshold (`irmaaAwareRothConversions`). 0 = don't show. */
+  /** Years where a Roth conversion was reduced to stay under an IRMAA threshold
+   *  (`irmaaAwareRothConversions`). 0 = don't show. */
   irmaaCappedRothYears?: number;
 }) {
   if (!settings) return null;
@@ -85,15 +89,13 @@ export function ReportAssumptionsSummary({
       ? undefined
       : WITHDRAWAL_STRATEGY_CONFIG[runningStrategyKey(stored)];
   const strategyLabel = strategyCfg?.label ?? "—";
-  // The strategy's own params, read-only: the paramFields
-  // strategy-params.tsx renders for editing, each from its own column.
+  // The strategy's own params, read-only, each from its column (strategy-params.tsx edits them).
   const strategyParamRows = (strategyCfg?.paramFields ?? [])
     .map((f) => {
       const stored = settings[f.column];
       if (f.type === "boolean") {
         const on = stored == null ? f.default === true : stored === true;
-        // The Social Security switch reads as a sentence; other switches
-        // aren't shown (as before).
+        // Only the Social Security switch is shown, as a sentence.
         if (f.key !== "ssInAmount") return null;
         return (
           <Row
@@ -118,17 +120,15 @@ export function ReportAssumptionsSummary({
   const retirementYear = num(settings.retirementYear);
   const householdSize = num(settings.householdSize);
   const annualInflation = num(settings.annualInflation);
-  const postRetirementInflation = num(settings.postRetirementInflation);
+  const spendingRaise = num(settings.spendingRaise);
   const salaryAnnualIncrease = num(settings.salaryAnnualIncrease);
   const brokerageContributionIncrease = num(
     settings.brokerageContributionIncrease,
   );
   const salaryCap = num(settings.salaryCap);
-  const withdrawalRate = num(settings.withdrawalRate);
   const rothConversionTarget = num(settings.rothConversionTarget);
-  // Single-person household: source SS benefit / start age / PIA from the
-  // per-person row, which is where the live UI writes them — the household
-  // `settings` scalar can be stale for a household that's edited these.
+  // Single-person household: SS benefit, start age and PIA come from the per-person row the
+  // UI writes; the household `settings` scalar can be stale.
   const soloPerson =
     perPersonSettings?.length === 1 ? perPersonSettings[0] : undefined;
   const socialSecurityMonthly = num(
@@ -145,8 +145,8 @@ export function ReportAssumptionsSummary({
     <div className="mt-6 break-before-page border-t pt-4">
       <h2 className="mb-2 text-lg font-semibold">Behind the Scenes</h2>
       <p className="text-muted mb-3 text-xs">
-        The assumptions this projection is built on — change any of these on the
-        Retirement or Budget pages and the numbers above will change too.
+        The assumptions behind this projection. Change them on Profiles →
+        Retirement, or on Brokerage for the brokerage contribution increase.
       </p>
 
       <Section title="Timeline">
@@ -175,18 +175,14 @@ export function ReportAssumptionsSummary({
 
       <Section title="Growth Assumptions">
         <Row
-          label="Inflation (pre-retirement)"
+          label="Inflation"
           value={
             annualInflation != null ? formatPercent(annualInflation, 1) : "—"
           }
         />
         <Row
-          label="Post-retirement raise"
-          value={
-            postRetirementInflation != null
-              ? formatPercent(postRetirementInflation, 1)
-              : "—"
-          }
+          label={RAISE_WORDS.spending}
+          value={spendingRaiseText(spendingRaise ?? null)}
         />
         <Row
           label="Annual raise assumption"
@@ -210,16 +206,10 @@ export function ReportAssumptionsSummary({
       <Section title="Withdrawal Strategy">
         <Row label="Strategy" value={strategyLabel} />
         {strategyParamRows}
-        <Row
-          label="Initial withdrawal rate (reference only)"
-          value={
-            withdrawalRate != null ? formatPercent(withdrawalRate, 1) : "—"
-          }
-        />
+        <Row label="FI rate" value={formatPercent(settings.fiRate, 1)} />
         <p className="text-faint mt-0.5 text-xs">
-          {strategyLabel} doesn&apos;t spend based on this rate — none of the 9
-          withdrawal strategies do. It&apos;s a reference figure only (also used
-          to size the &ldquo;years to FI&rdquo; estimate elsewhere in the app).
+          {strategyLabel} doesn&apos;t spend based on this rate — no withdrawal
+          strategy does. {fiTargetText(fiSpending)}
         </p>
         {settings.enableRothConversions && (
           <Row

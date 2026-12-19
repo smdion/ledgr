@@ -7,18 +7,26 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createTestCallerFor, seedPerson } from "./setup";
 import * as sqlite from "@/lib/db/schema-sqlite";
-import { loadCurrentBalances } from "@/server/services/investments/current-balances";
+import {
+  computeCurrentBalances,
+  loadCurrentBalances,
+} from "@/server/services/investments/current-balances";
 import { investmentsRouter } from "@/server/routers/investments";
+import { dataWrite } from "@/server/data/data-write";
 
 const createTestCaller = createTestCallerFor({
   investments: investmentsRouter,
 });
 
+/** Each build of the balances reads the fund's closes once. */
+const closesRead = vi.hoisted(() => ({ count: 0 }));
+
 vi.mock("@/server/services/investments/market-prices", () => ({
-  getLatestMarketClose: async () => null,
-  getBenchmarkMonthlyPrices: async () => null,
-  getDailyMarketCloses: async (_db: unknown, ticker: string) =>
-    ticker === "VTI"
+  readLatestMarketCloses: async () => new Map(),
+  readBenchmarkMonthlyPrices: () => null,
+  readDailyMarketCloses: async (_db: unknown, ticker: string) => {
+    closesRead.count += 1;
+    return ticker === "VTI"
       ? new Map(
           [
             ["2026-10-26", 99],
@@ -28,7 +36,8 @@ vi.mock("@/server/services/investments/market-prices", () => ({
             ["2026-10-30", 103],
           ].map(([d, c]) => [d, { close: c, adjClose: c }]),
         )
-      : null,
+      : null;
+  },
 }));
 
 const at = (s: string) => new Date(s);
@@ -145,6 +154,24 @@ describe("investments.getCurrentBalances", () => {
     });
   });
 
+  it("shares one build per valuation day, and a write drops it", async () => {
+    await loadCurrentBalances(ctx.rawDb, TODAY);
+    const beforeClose = closesRead.count;
+    // 2 pm Eastern: still before the close, the same valuation day.
+    await loadCurrentBalances(ctx.rawDb, at("2026-11-02T19:00:00.000Z"));
+    expect(closesRead.count).toBe(beforeClose);
+    // 4:30 pm Eastern: today's close counts, so its own build.
+    await loadCurrentBalances(ctx.rawDb, at("2026-11-02T21:30:00.000Z"));
+    const afterClose = closesRead.count;
+    expect(afterClose).toBeGreaterThan(beforeClose);
+    // The next morning values at the same close.
+    await loadCurrentBalances(ctx.rawDb, at("2026-11-03T14:00:00.000Z"));
+    expect(closesRead.count).toBe(afterClose);
+    await dataWrite(async () => undefined);
+    await loadCurrentBalances(ctx.rawDb, TODAY);
+    expect(closesRead.count).toBeGreaterThan(afterClose);
+  });
+
   it("the route sends figures and dates, never holdings or transactions", async () => {
     const r = await ctx.caller.investments.getCurrentBalances();
     expect(Object.keys(r).sort()).toEqual([
@@ -170,5 +197,38 @@ describe("investments.getCurrentBalances", () => {
       "source",
     ]);
     expect(r.feeds).toHaveLength(2);
+  });
+
+  // Runs last: it adds two unmatched feeds.
+  it("a quiet balance seen since the close is told; one not seen since isn't", async () => {
+    const quietFeed = (id: string, seen: string) => {
+      const feedId = ctx.db
+        .insert(sqlite.simplefinAccounts)
+        .values({
+          externalAccountId: id,
+          orgName: "Example Bank",
+          accountName: id,
+          lastBalance: "500",
+          lastBalanceDate: at("2026-10-28T22:00:00Z"),
+          lastSeenAt: at(seen),
+        })
+        .returning()
+        .get().id;
+      ctx.db
+        .insert(sqlite.simplefinAccountBalances)
+        .values({
+          simplefinAccountId: feedId,
+          balanceDate: at("2026-10-28T22:00:00Z"), // Oct 28, after its close
+          balance: "500",
+        })
+        .run();
+      return feedId;
+    };
+    const seenToday = quietFeed("sf-quiet", "2026-11-02T18:00:00Z");
+    const seenThursday = quietFeed("sf-unseen", "2026-10-29T15:00:00Z");
+    const r = await computeCurrentBalances(ctx.rawDb, new Date());
+    expect(r.balanceAtClose(seenToday, "2026-10-30", true)).toBe(500);
+    expect(r.balanceAtClose(seenThursday, "2026-10-30", true)).toBeNull();
+    expect(r.balanceAtClose(seenThursday, "2026-10-28", true)).toBe(500);
   });
 });

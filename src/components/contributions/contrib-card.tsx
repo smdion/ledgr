@@ -30,8 +30,10 @@ import {
   CONTRIBUTION_METHOD_LABELS_SHORT,
   EMPLOYER_MATCH_LABELS,
   EMPLOYER_MATCH_VALUE_UNIT,
+  HSA_COVERAGE_LABELS,
   noEmployerMatchLabel,
 } from "@/lib/config/display-labels";
+import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { AutoMax } from "./contrib-card-auto-max";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -111,9 +113,9 @@ export function ContributionCard({
                   ({JOINT_OWNER_LABEL})
                 </span>
               )}
-              {c.hsaCoverageType === "family" && (
+              {c.hsaCoverageType === HSA_FAMILY_COVERAGE && (
                 <span className="text-xs font-medium text-blue-600">
-                  (Family)
+                  ({HSA_COVERAGE_LABELS[HSA_FAMILY_COVERAGE]})
                 </span>
               )}
               {subTypeLabel !== null && (
@@ -145,8 +147,8 @@ export function ContributionCard({
                 ? formatPercent(num / 100)
                 : formatCurrency(num);
             }}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
             type="number"
+            min={0}
             className="font-medium"
             isEditable={valueEditable}
           />
@@ -230,7 +232,6 @@ export function ContributionCard({
                 value={matchFigure}
                 onSave={saveMatchFigure}
                 formatDisplay={(v) => `${formatCurrency(Number(v))}/yr`}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-muted"
                 isEditable={!readOnly}
@@ -242,7 +243,6 @@ export function ContributionCard({
                 value={matchFigure}
                 onSave={saveMatchFigure}
                 formatDisplay={(v) => formatPercent(Number(v) / 100, 0)}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-muted"
                 isEditable={!readOnly}
@@ -256,7 +256,6 @@ export function ContributionCard({
                 value={matchFigure}
                 onSave={saveMatchFigure}
                 formatDisplay={(v) => formatPercent(Number(v) / 100, 0)}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-muted"
                 isEditable={!readOnly}
@@ -270,7 +269,6 @@ export function ContributionCard({
                     formatDisplay={(v) =>
                       `${formatPercent(Number(v) / 100)} of salary`
                     }
-                    parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-muted"
                     isEditable={!readOnly}
@@ -319,8 +317,7 @@ export function ContributionCard({
         </div>
       )}
 
-      {/* The Contribution Profile's bonus-check election (bonusCheckContribution),
-          payroll accounts only: nothing else is on a check. */}
+      {/* The Contribution Profile's bonus-check election (bonusCheckContribution), payroll accounts only. */}
       {isPaidThroughPayroll(c) && (
         <div className="mt-1">
           <Toggle
@@ -334,8 +331,7 @@ export function ContributionCard({
         </div>
       )}
 
-      {/* A Roth IRA's route — the Contribution Profile's election; the
-          Roth IRA verdict and recommendation read it. */}
+      {/* A Roth IRA's route: the Contribution Profile's election, read by the Roth IRA verdict and recommendation. */}
       {isRothIraContribution(c) && (
         <div className="mt-1">
           <RothRouteSelect

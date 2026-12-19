@@ -250,20 +250,17 @@ describe("resolveHsaCashBuffer / currentCashClass", () => {
     expect(resolveHsaCashBuffer(null, d, 2)).toBeNull();
     expect(resolveHsaCashBuffer(null, d, null)).toBeNull();
   });
-  it("the cash class only from the household's current glide path", () => {
-    const overview = (targetSource: string) => ({
-      targetSource,
+  it("the cash class from the target mix, whenever it gives cash a target", () => {
+    const overview = (targetPct: number | null) => ({
       allocation: {
         categories: [{ bucket: "cash" as const, assetClassId: 9 }],
-        rows: [
-          { assetClassId: 9, buckets: ["cash" as const], targetPct: 0.03 },
-        ],
+        rows: [{ assetClassId: 9, buckets: ["cash" as const], targetPct }],
       },
     });
-    expect(currentCashClass(overview("current"))).toEqual({
+    expect(currentCashClass(overview(0.03))).toEqual({
       targetShare: 0.03,
       buckets: ["cash"],
     });
-    expect(currentCashClass(overview("retirement"))).toBeNull();
+    expect(currentCashClass(overview(null))).toBeNull();
   });
 });

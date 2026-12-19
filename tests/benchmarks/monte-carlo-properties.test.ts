@@ -13,7 +13,7 @@ import {
   ASSET_CLASSES,
   CORRELATIONS,
   CURRENT_GLIDE_PATH,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   make7525GlidePath,
   trinityHorizon,
 } from "./benchmark-helpers";
@@ -31,7 +31,7 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -47,7 +47,7 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -68,7 +68,7 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       const mc = makeMCInput(engine, {
         numTrials: 2000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -87,12 +87,12 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
   });
 
   describe("Spread factor", () => {
-    it("p90/p10 ratio for 30yr projection is 3-10×", () => {
+    it("p90/p10 ratio for 30yr projection is 3-30×", () => {
       const engine = makeTrinityInput();
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -104,8 +104,9 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       if (d.p10 > 0) {
         const ratio = d.p90 / d.p10;
         expect(ratio).toBeGreaterThanOrEqual(3);
-        // With decumulation withdrawals, spread can be very wide (depleted p10 vs growing p90)
-        expect(ratio).toBeLessThanOrEqual(25);
+        // With decumulation withdrawals, spread can be very wide (depleted p10 vs
+        // growing p90); stocks' 19.4% volatility puts it near 28×.
+        expect(ratio).toBeLessThanOrEqual(30);
       }
     });
   });
@@ -151,14 +152,14 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       const mc1000 = makeMCInput(engine, {
         numTrials: 1000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
       const mc5000 = makeMCInput(engine, {
         numTrials: 5000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });

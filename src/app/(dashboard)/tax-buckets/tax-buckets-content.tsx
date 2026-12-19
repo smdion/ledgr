@@ -10,14 +10,14 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { formatCurrency } from "@/lib/utils/format";
 import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
 import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
 import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
 import { TaxBucketsHeader } from "./tax-buckets-sections";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { buildBuckets } from "./tax-buckets-grouping";
+import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
 export function TaxBucketsContent() {
@@ -27,15 +27,13 @@ export function TaxBucketsContent() {
   const [showBulkBasis, setShowBulkBasis] = useState(false);
   // A link to early access opens "At Retirement" (lib/config/focus-topics).
   const [view, setView] = useFocusedState("taxBucketsView", "now");
-  // Used by "At Retirement" only ("Now" is already today's dollars); mirrors
-  // the Retirement page's dollarMode toggle and default.
+  // "At Retirement" only: "Now" is already in today's dollars.
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
   const breakdown = trpc.taxBuckets.computeBreakdown.useQuery();
   const { data } = breakdown;
-  // The projection resolves profiles like every engine-backed page (the
-  // Plan's, else the active ones). The server has no default, so omitting them
-  // gives every contribution account $0 and overflows the target to brokerage.
+  // Profiles resolve as on every engine-backed page (the Plan's, else the active ones). With none,
+  // the server reads every contribution account as $0 and overflows the target to brokerage.
   const {
     projectionQuery,
     updateRothBasis,
@@ -44,17 +42,18 @@ export function TaxBucketsContent() {
     projection,
   } = useTaxBucketsProjection(view, setShowBulkBasis);
 
-  // Same deflation formula as the Retirement page's own dollarMode —
-  // real (today's $) divides out inflation between now and the
-  // transition year; nominal shows the figure exactly as projected.
-  const annualInflation = projectionQuery.data?.annualInflation;
+  // Today's $ deflates from the as-of year, the engine's year 0.
+  const { annualInflation, asOfYear } = projectionQuery.data ?? {};
   const inflationRate =
     annualInflation != null ? Number(annualInflation) : DEFAULT_INFLATION_RATE;
-  const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
   const deflate = (amount: number) =>
     dollarMode === "nominal" || !projection?.transitionYear
       ? amount
-      : toTodaysDollars(amount, projection.transitionYear, deflator);
+      : toTodaysDollars(
+          amount,
+          projection.transitionYear,
+          runDeflator(asOfYear, inflationRate),
+        );
   const fmt = (amount: number) =>
     formatCurrency(view === "atRetirement" ? deflate(amount) : amount);
 
@@ -92,7 +91,6 @@ export function TaxBucketsContent() {
         setView={setView}
         view={view}
       />
-
       <TaxBucketsRetirementNotes
         projection={projection}
         projectionQuery={projectionQuery}
@@ -100,6 +98,7 @@ export function TaxBucketsContent() {
       />
       <StoredDataNotes notes={data.unknownTypeNotes} />
       <StoredDataNotes notes={data.ownerNotes} />
+      <StoredDataNotes notes={data.basisNotes} />
 
       <TaxBucketKpis
         activeEntries={activeEntries}

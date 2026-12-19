@@ -4,13 +4,17 @@
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
-import { buildExecutiveSummary } from "./executive-summary";
+import {
+  buildExecutiveSummary,
+  type ReportCoastFire,
+} from "./executive-summary";
 import { buildWithdrawalStrategyNarrative } from "./withdrawal-strategy-narrative";
 import { buildRiskNarrative, buildRiskBandPoints } from "./risk-narrative";
 import { buildWatchlist } from "./aca-irmaa-narrative";
 import { buildActionItems } from "./action-items";
 import { buildYearTableRows } from "./year-table";
 import type { ReportNarrative } from "./types";
+import type { PlanPerson } from "@/lib/utils/plan-year";
 /**
  * The full advisor-report narrative. Call only after `checkReportGate` passes: it guarantees
  * the fresh `mcResult` this requires.
@@ -20,12 +24,14 @@ export function buildReportNarrative(
   mcResult: MonteCarloResult,
   opts: {
     deflate: (value: number, year: number) => number;
-    coastFireAge?: number | null;
+    coastFire?: ReportCoastFire;
+    planPeople: readonly PlanPerson[];
     bracketOptimizerResult?: BracketOptimizerResult | null;
   },
 ): ReportNarrative {
   const executiveSummary = buildExecutiveSummary(projectionResult, mcResult, {
-    coastFireAge: opts.coastFireAge,
+    coastFire: opts.coastFire,
+    planPeople: opts.planPeople,
   });
 
   const decumulationYears = projectionResult.projectionByYear.filter(
@@ -47,6 +53,9 @@ export function buildReportNarrative(
     decumulationYears,
   );
   const yearTableRows = buildYearTableRows(decumulationYears, opts.deflate);
+  const yearsWhere = (
+    has: (y: (typeof decumulationYears)[number]) => boolean,
+  ) => decumulationYears.filter(has).length;
 
   return {
     executiveSummary,
@@ -56,5 +65,12 @@ export function buildReportNarrative(
     watchlist,
     actionItems,
     yearTableRows,
+    noteYears: {
+      rmdExcessYears: yearsWhere((y) => y.rmdExcessAmount > 0.01),
+      qcdYears: yearsWhere((y) => y.qcdAmount > 0.01),
+      irmaaCappedRothYears: yearsWhere(
+        (y) => y.rothConversionIrmaaCapped === true,
+      ),
+    },
   };
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import {
   buildInflationPath,
+  retirementSpendingGrowth,
   runInflationPath,
 } from "@/lib/pure/engine/inflation-path";
 import { acct, household } from "../fixtures/two-person-household";
@@ -11,9 +12,39 @@ import { applySpendingDecline } from "@/lib/pure/engine/spending-strategies/spen
 
 const plan = {
   inflationRate: 0.03,
-  postRetirementInflationRate: 0.02,
+  postRetirementRaise: 0.02,
   baseYear: 2026,
 };
+
+describe("retirementSpendingGrowth", () => {
+  it("is the raise when set, and the inflation rate when blank", () => {
+    expect(retirementSpendingGrowth(plan)).toBe(0.02);
+    expect(retirementSpendingGrowth({ inflationRate: 0.03 })).toBe(0.03);
+    expect(
+      buildInflationPath({ ...plan, postRetirementRaise: undefined }).postRate(
+        5,
+      ),
+    ).toBe(0.03);
+  });
+
+  it("holds a stored rate to the engine's bounds, as runInflationPath does", () => {
+    expect(retirementSpendingGrowth({ inflationRate: 0.3 })).toBe(0.2);
+    expect(
+      retirementSpendingGrowth({
+        inflationRate: 0.03,
+        postRetirementRaise: -0.5,
+      }),
+    ).toBe(-0.1);
+    const asOfDate = new Date(2026, 0, 1);
+    const held = runInflationPath(
+      { asOfDate, inflationShocks: [0, 0.01] },
+      { inflationRate: 0.3, postRetirementRaise: 0.25 },
+    );
+    expect(held.rate(1)).toBeCloseTo(0.21, 12);
+    expect(held.postRate(5)).toBe(0.2);
+    expect(held.growth(3)).toBeCloseTo(1.21 * 1.2 ** 2, 12);
+  });
+});
 
 describe("no shocks", () => {
   const p = buildInflationPath(plan);
@@ -83,7 +114,7 @@ describe("with shocks", () => {
 describe("a run's rows carry its price level", () => {
   // Working to 2028, retired after; a shock each year. Each row's price
   // level is the run's own path at its year, 1 in the as-of year.
-  const rates = { inflationRate: 0.03, postRetirementInflationRate: 0.02 };
+  const rates = { inflationRate: 0.03, postRetirementRaise: 0.02 };
   const input = household([acct("IRA", "ira", 500_000, 1)], {
     ...rates,
     retirementYear: 2029,
@@ -117,6 +148,8 @@ describe("Spending Decline in a trial", () => {
       cpiInflation: 0.1, // this year's spike
       cpiGrowthSinceStart: 1.1 * 1.02 * 1.02,
       hasBudgetOverride: false,
+      expenseEndingFactor: 1,
+      rmdOwners: () => [],
       yearIndex: 13,
       age: 68,
       crossYearState: {

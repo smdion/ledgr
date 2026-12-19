@@ -28,9 +28,11 @@ import { SimplefinCard } from "./integrations-simplefin";
 import { TiingoCard } from "./integrations-tiingo";
 import { SecCard } from "./integrations-sec";
 import { TaxDataSyncCard } from "./integrations-tax-data";
+import { ChatCard } from "./integrations-chat";
 import {
   ConnectionStatusLine,
   ConnectionResultMessage,
+  UnreadableNote,
 } from "./integrations/connection-card";
 import { SyncBehaviorSettings } from "./integrations/sync-behavior";
 
@@ -60,18 +62,17 @@ function ServiceCard({
   service,
   label,
   isActive,
-  isConnected,
-  lastSyncedAt: _lastSyncedAt,
+  status,
   savedActualExternalUrl,
 }: {
   service: Service;
   label: string;
   isActive: boolean;
-  isConnected: boolean;
-  lastSyncedAt: Date | null;
+  status: React.ComponentProps<typeof UnreadableNote>["status"];
   /** Current saved External URL — only meaningful for service === "actual". */
   savedActualExternalUrl?: string | null;
 }) {
+  const isConnected = status?.credentials === "ok";
   const utils = trpc.useUtils();
 
   // Form state
@@ -179,7 +180,7 @@ function ServiceCard({
   return (
     <Card title={label}>
       <div className="space-y-4">
-        {/* Status line */}
+        <UnreadableNote service={service} status={status} />
         {isConnected && (
           <ConnectionStatusLine
             connected
@@ -503,6 +504,13 @@ function ServiceCard({
 }
 
 const SECTION_KEYS = INTEGRATIONS_SECTIONS.map((s) => s.key);
+const SECTION_CARDS = [
+  ["simplefin", SimplefinCard],
+  ["tiingo", TiingoCard],
+  ["sec", SecCard],
+  ["taxData", TaxDataSyncCard],
+  ["chat", ChatCard],
+] as const;
 
 function NavStatusDot({ connected }: { connected: boolean }) {
   return (
@@ -516,10 +524,11 @@ export function IntegrationsSettings() {
   const user = useUser();
   const admin = isAdmin(user);
   const { data: connection } = trpc.sync.getConnection.useQuery();
-  const { data: simplefinStatus } = trpc.simplefin.getStatus.useQuery();
+  const { data: simplefin } = trpc.simplefin.getStatus.useQuery();
   const { data: tiingoStatus } = trpc.tiingo.getStatus.useQuery();
   const { data: secStatus } = trpc.sec.getStatus.useQuery();
   const { data: taxDataSync } = trpc.settings.taxDataSync.getStatus.useQuery();
+  const { data: chatStatus } = trpc.chat.getStatus.useQuery();
   const [section, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
@@ -538,6 +547,13 @@ export function IntegrationsSettings() {
   }
 
   const activeApi = connection?.activeApi ?? "none";
+  const connectedBySection: Partial<Record<IntegrationsSectionKey, boolean>> = {
+    simplefin: simplefin?.credentials === "ok",
+    tiingo: tiingoStatus?.credentials === "ok",
+    sec: secStatus?.credentials === "ok",
+    taxData: taxDataSync?.enabled,
+    chat: chatStatus?.credentials === "ok",
+  };
 
   return (
     <div className="space-y-6">
@@ -624,20 +640,11 @@ export function IntegrationsSettings() {
             >
               {isBudgetApiService(s.key) && (
                 <NavStatusDot
-                  connected={connection?.[s.key].connected ?? false}
+                  connected={connection?.[s.key].credentials === "ok"}
                 />
               )}
-              {s.key === "simplefin" && (
-                <NavStatusDot connected={simplefinStatus?.connected ?? false} />
-              )}
-              {s.key === "tiingo" && (
-                <NavStatusDot connected={tiingoStatus?.connected ?? false} />
-              )}
-              {s.key === "sec" && (
-                <NavStatusDot connected={secStatus?.connected ?? false} />
-              )}
-              {s.key === "taxData" && (
-                <NavStatusDot connected={taxDataSync?.enabled ?? false} />
+              {s.key in connectedBySection && (
+                <NavStatusDot connected={connectedBySection[s.key] ?? false} />
               )}
               {s.label}
             </button>
@@ -658,10 +665,7 @@ export function IntegrationsSettings() {
                   service={service}
                   label={BUDGET_SERVICES[service].label}
                   isActive={activeApi === service}
-                  isConnected={conn?.connected ?? false}
-                  lastSyncedAt={
-                    conn?.lastSyncedAt ? new Date(conn.lastSyncedAt) : null
-                  }
+                  status={conn}
                   savedActualExternalUrl={
                     service === "actual"
                       ? connection?.actual.externalUrl
@@ -671,18 +675,11 @@ export function IntegrationsSettings() {
               </div>
             );
           })}
-          <div className={section === "simplefin" ? "space-y-4" : "hidden"}>
-            <SimplefinCard />
-          </div>
-          <div className={section === "tiingo" ? "" : "hidden"}>
-            <TiingoCard />
-          </div>
-          <div className={section === "sec" ? "" : "hidden"}>
-            <SecCard />
-          </div>
-          <div className={section === "taxData" ? "" : "hidden"}>
-            <TaxDataSyncCard />
-          </div>
+          {SECTION_CARDS.map(([key, SectionCard]) => (
+            <div key={key} className={section === key ? "space-y-4" : "hidden"}>
+              <SectionCard />
+            </div>
+          ))}
           {section === "syncBehavior" && <SyncBehaviorSettings />}
         </div>
       </div>

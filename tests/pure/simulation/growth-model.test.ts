@@ -1,0 +1,62 @@
+import { describe, it, expect } from "vitest";
+import {
+  growthRatesView,
+  mixIssueOf,
+} from "@/lib/pure/simulation/growth-model";
+
+const active = new Set([1, 2]);
+
+describe("mixIssueOf", () => {
+  it("is none for rows that add to 100% on active classes", () => {
+    expect(
+      mixIssueOf([{ age: 40, allocations: { 1: 0.6, 2: 0.4 } }], active),
+    ).toBe("none");
+  });
+  it("accepts the rounding of a third stored at 6 decimals", () => {
+    expect(
+      mixIssueOf(
+        [{ age: 40, allocations: { 1: 0.333333, 2: 0.333333, 3: 0.333333 } }],
+        new Set([1, 2, 3]),
+      ),
+    ).toBe("none");
+  });
+  it("names no rows, a gone class and an age off 100%", () => {
+    expect(mixIssueOf([], active)).toBe("no_rows");
+    expect(
+      mixIssueOf([{ age: 40, allocations: { 1: 0.5, 9: 0.5 } }], active),
+    ).toBe("gone_class");
+    expect(
+      mixIssueOf(
+        [
+          { age: 40, allocations: { 1: 0.6, 2: 0.4 } },
+          { age: 60, allocations: { 1: 0.4, 2: 0.4 } },
+        ],
+        active,
+      ),
+    ).toBe("off_100");
+  });
+});
+
+describe("growthRatesView", () => {
+  const table = [
+    { age: 50, rate: 0.06 },
+    { age: 30, rate: 0.08 },
+  ];
+  it("the fixed rates' steps in age order", () => {
+    expect(growthRatesView({ rateSource: "table", table })).toEqual({
+      rateSource: "table",
+      points: [
+        { age: 30, rate: "0.080000" },
+        { age: 50, rate: "0.060000" },
+      ],
+    });
+  });
+  it("names where the rates come from, and has no points without a line", () => {
+    expect(growthRatesView({ rateSource: "rule", table }).rateSource).toBe(
+      "rule",
+    );
+    expect(growthRatesView({ rateSource: "table", table: [] }).points).toEqual(
+      [],
+    );
+  });
+});

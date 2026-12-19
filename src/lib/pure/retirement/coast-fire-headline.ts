@@ -1,0 +1,166 @@
+/**
+ * The Coast FIRE answer as data: the card's headline from Baseline's and the Simulation's
+ * answers, and the Coast FIRE Stop saving button's from the Simulation's alone. The card words them.
+ */
+import type {
+  CoastFireScenarioRun,
+  CoastFireUnreachableWhy,
+} from "@/lib/config/display-labels/coast-fire-run";
+import type {
+  CoastFireAnswer,
+  CoastFireResult,
+} from "@/lib/pure/retirement/coast-fire";
+
+/** The part of findCoastFireAge's result (computeCoastFire's) the headline reads. */
+export type BaselineAnswer = CoastFireAnswer &
+  Pick<
+    CoastFireResult,
+    | "retired"
+    | "sustainableWithdrawalToday"
+    | "projectedExpensesAtRetirementToday"
+    | "spendingYear"
+  >;
+
+/** The part of computeCoastFireSimulation's result the headline reads. */
+export type SimulatedAnswer = CoastFireAnswer &
+  Pick<CoastFireResult, "retired"> & {
+    stopNowPenaltyAvoidedShortfallRate: number;
+    stopNowMedianPenaltyAvoidedShortfallPV: number;
+  };
+
+/** Baseline's sustainable withdrawal against its expenses, both in today's dollars. */
+type Sustainable = { withdrawalToday: number; expensesToday: number };
+
+export type CoastFireHeadline =
+  | { kind: "none" }
+  | { kind: "notReachable"; why: CoastFireUnreachableWhy | null }
+  /** Before the run: Baseline's answer alone, marked as Baseline's. */
+  | {
+      kind: "baseline";
+      answer: number | "already" | "retiredPlanHolds";
+      sustainable: Sustainable | null;
+    }
+  | { kind: "already"; sustainable: Sustainable | null }
+  /** Retired, nothing is left to stop: the plan passes. */
+  | { kind: "retiredPlanHolds"; sustainable: Sustainable | null }
+  | { kind: "age"; age: number; sustainable: Sustainable | null }
+  /** Baseline passes stopping today; the Simulation, which sees variance, doesn't. */
+  | { kind: "stopTodayFails"; age: number; shortfallToday: number | null };
+
+/** Below this share of stop-now trials hitting a penalty-avoided shortfall, the card doesn't
+ *  say why stopping today fails. */
+const STOP_TODAY_GAP_MATERIALITY = 0.05;
+
+/** Why stopping today fails in the Simulation: the share of trials short before 59½ and the
+ *  median shortfall in today's dollars; null when not material. */
+export function coastFireStopTodayGap(
+  simulated: SimulatedAnswer | undefined,
+): { rate: number; shortfallToday: number } | null {
+  return simulated &&
+    !simulated.retired &&
+    simulated.stopNowPenaltyAvoidedShortfallRate > STOP_TODAY_GAP_MATERIALITY &&
+    simulated.stopNowMedianPenaltyAvoidedShortfallPV > 0
+    ? {
+        rate: simulated.stopNowPenaltyAvoidedShortfallRate,
+        shortfallToday: simulated.stopNowMedianPenaltyAvoidedShortfallPV,
+      }
+    : null;
+}
+
+/** Null with no year of withdrawals: the withdrawal is a reference figure beside $0 expenses. */
+function sustainableOf(baseline: BaselineAnswer): Sustainable | null {
+  if (!baseline.spendingYear) return null;
+  return {
+    withdrawalToday: baseline.sustainableWithdrawalToday,
+    expensesToday: baseline.projectedExpensesAtRetirementToday,
+  };
+}
+
+/** The card's headline. It shows "already" only when every answer it has says so, and
+ *  otherwise the more conservative age. */
+export function coastFireHeadline(
+  baseline: BaselineAnswer | undefined,
+  simulated: SimulatedAnswer | undefined,
+): CoastFireHeadline {
+  if (!simulated) return baselineHeadline(baseline);
+  if (!baseline) {
+    if (simulated.status === "unreachable")
+      return {
+        kind: "notReachable",
+        why: simulated.retired ? "retiredPlanFails" : null,
+      };
+    return simulated.status === "already_coast"
+      ? passingToday(simulated.retired, null)
+      : { kind: "age", age: simulated.coastFireAge, sustainable: null };
+  }
+  if (baseline.status === "unreachable" || simulated.status === "unreachable") {
+    // Retired, a failure in either run is the plan not passing.
+    const why =
+      baseline.retired || simulated.retired
+        ? "retiredPlanFails"
+        : simulated.status === "unreachable" &&
+            baseline.status !== "unreachable"
+          ? "simulatedFails"
+          : "needsContributions";
+    return { kind: "notReachable", why };
+  }
+  const sustainable = sustainableOf(baseline);
+  if (baseline.status === "already_coast")
+    return simulated.status === "already_coast"
+      ? passingToday(baseline.retired, sustainable)
+      : {
+          kind: "stopTodayFails",
+          age: simulated.coastFireAge,
+          shortfallToday:
+            coastFireStopTodayGap(simulated)?.shortfallToday ?? null,
+        };
+  const age =
+    simulated.status === "found"
+      ? Math.max(baseline.coastFireAge, simulated.coastFireAge)
+      : baseline.coastFireAge;
+  return { kind: "age", age, sustainable };
+}
+
+/** Every answer passes with no contributions from today. */
+function passingToday(
+  retired: boolean,
+  sustainable: Sustainable | null,
+): CoastFireHeadline {
+  return { kind: retired ? "retiredPlanHolds" : "already", sustainable };
+}
+
+function baselineHeadline(
+  baseline: BaselineAnswer | undefined,
+): CoastFireHeadline {
+  if (!baseline) return { kind: "none" };
+  if (baseline.status === "unreachable")
+    return {
+      kind: "notReachable",
+      why: baseline.retired ? "retiredPlanFails" : "needsContributions",
+    };
+  return {
+    kind: "baseline",
+    answer:
+      baseline.status !== "already_coast"
+        ? baseline.coastFireAge
+        : baseline.retired
+          ? "retiredPlanHolds"
+          : "already",
+    sustainable: sustainableOf(baseline),
+  };
+}
+
+/** The Coast FIRE scenario the Simulation's own answer draws; null before the run. The card's
+ *  headline also weighs Baseline's answer, so it can differ. */
+export function coastFireScenario(
+  simulated:
+    | Pick<SimulatedAnswer, "status" | "coastFireAge" | "retired">
+    | null
+    | undefined,
+): CoastFireScenarioRun {
+  if (simulated?.status === "found") return simulated.coastFireAge;
+  if (simulated?.status === "already_coast")
+    return simulated.retired ? "retiredPlanHolds" : "today";
+  if (simulated?.status !== "unreachable") return null;
+  return simulated.retired ? "retiredPlanFails" : "unreachable";
+}

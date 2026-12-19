@@ -10,6 +10,10 @@ export const PROFILE_TABS = [
   { key: "plans", label: "Plans" },
 ] as const;
 
+/** Where a Retirement Profile's settings are, as text names the place. A literal, so a page
+ *  that reads no such text drops it; profile-tabs.test.ts holds it to the tab's label. */
+export const RETIREMENT_PROFILE_PLACE = "Profiles → Retirement";
+
 export type ProfileTabKey = (typeof PROFILE_TABS)[number]["key"];
 
 export const profilesHref = (tab: ProfileTabKey) => `/profiles?tab=${tab}`;

@@ -22,7 +22,7 @@ export function householdTotals(
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
-  taxYear: number,
+  pricedYear: number,
   priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
   // Household income and this year's return (household-return.ts): federal
@@ -33,19 +33,18 @@ export function householdTotals(
     earners.length > 0
       ? sumHouseholdIncome(earners.map((r) => r.earnings!))
       : null;
-  // The household's tax-return filing status — the one the caps use
-  // (loadCapHousehold), never a W-4 on its own: a W-4 status is a
-  // withholding choice (married couples often pick Single).
+  // The return's filing status, the one the caps use (loadCapHousehold), never a W-4
+  // on its own: a W-4 status is a withholding choice (married couples often pick Single).
   const householdFilingStatus = capHousehold.filingStatus || null;
   const householdTax =
     earners.length > 0 && householdFilingStatus
       ? householdReturnTax(
           results,
-          householdFilingStatus,
+          capHousehold,
           allBrackets,
           limitsMap,
           limitsRecord,
-          taxYear,
+          pricedYear,
           priced,
         )
       : null;
@@ -53,10 +52,11 @@ export function householdTotals(
   const rothIra = rothIraSummary({
     // No one with a job → no Roth IRA view, as before.
     filingStatus: earners.length > 0 ? householdFilingStatus : null,
-    taxYear,
+    pricedYear,
     limits: limitsRecord,
     people: results.map((r) => ({
       personId: r.person.id,
+      spouseId: r.person.spousePersonId,
       name: r.person.name,
       birthYear: Number(r.person.dateOfBirth.slice(0, 4)),
       earnings: r.earnings,

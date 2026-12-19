@@ -1,6 +1,6 @@
 /**
  * Regression coverage for a real cross-file gap: the Retirement page's
- * Assumptions band lets you VIEW a non-active Retirement Profile without activating
+ * Profile settings band lets you VIEW a non-active Retirement Profile without activating
  * it (same "view without activating" contract computeProjection/
  * computeStrategyComparison already honor via retirementProfileId), but
  * computeSimulation/computeCoastFire/computeCoastFireSimulation/
@@ -19,6 +19,7 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
+import { eq } from "drizzle-orm";
 import { createTestCallerFor, seedStandardDataset } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -65,18 +66,14 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        retirementAge: 65,
-        endAge: 90,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
-        postRetirementInflation: "0.025",
+        spendingRaise: "0.025",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
         enableIrmaaAwareness: false,
         enableAcaAwareness: false,
@@ -108,6 +105,8 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
         personId,
         retirementAge: 65,
         endAge: 90,
+        socialSecurityMonthly: "2500",
+        ssStartAge: 67,
       })
       .run();
 
@@ -198,5 +197,31 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
     expect(JSON.stringify(active.result)).not.toEqual(
       JSON.stringify(viewed.result),
     );
+  });
+
+  it("shows the household person's own per-person values, not the settings row's stale copy", async () => {
+    // A per-person edit writes only the per-person row, so the settings row
+    // keeps its older copy: the per-person row wins.
+    const third = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: firstProfileId,
+      name: "Edited Per Person",
+    });
+    db.update(schema.retirementProfilePeople)
+      .set({ endAge: 92, socialSecurityMonthly: "1800", ssStartAge: 70 })
+      .where(eq(schema.retirementProfilePeople.profileId, third!.id))
+      .run();
+    const viewed = await caller.projection.computeProjection({
+      selection: { retirement: third!.id },
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+    });
+    expect(viewed).toMatchObject({
+      settings: {
+        ownRetirementAge: 65,
+        ownEndAge: 92,
+        socialSecurityMonthly: "1800",
+        ssStartAge: 70,
+      },
+    });
   });
 });

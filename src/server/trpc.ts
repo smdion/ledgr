@@ -17,17 +17,14 @@ import { rateLimit } from "@/lib/rate-limit";
 import { clientAddress } from "@/lib/client-address";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
+import { SQL_COUNTER, timeCall } from "@/lib/perf/call-work";
 import { redactSecrets } from "@/lib/utils/redact-secrets";
 import { DEMO_COOKIE, demoSchemaName } from "@/lib/demo/slugs";
 import { DemoSessionEnded, demoSessionEnded } from "@/lib/demo/session-ended";
-import {
-  notifyMutationSucceeded,
-  onMutationSucceeded,
-} from "./mutation-events";
+import { dataWrite } from "./data/data-write";
 import {
   createReadMemo,
   createRequestScope,
-  invalidateRequestReads,
   userHasPermission,
   type ReadMemo,
 } from "./data/request-scope";
@@ -41,7 +38,7 @@ export type Context = {
   session: Session | null;
   demoSchema: string | null;
   /** Set only by `internalCtx()` below, never from request data: a nested
-   *  call for a signed-in request (e.g. `getSimulationSummary`) skips the
+   *  call for a signed-in request (e.g. Tax Buckets' `computeProjection`) skips the
    *  authenticated rate limit; every other middleware still runs. */
   internal?: boolean;
   /** The HTTP request's shared reads (`scope.load`); none in a mutation. */
@@ -94,9 +91,7 @@ export async function createContext(): Promise<Context> {
       ? devSession(bypass)
       : await auth();
 
-  // Detect demo profile from cookie — actual search_path switching happens
-  // in the demoSchema middleware (a session-level SET on one dedicated
-  // pooled connection that every query of the request uses).
+  // The demo profile's cookie; demoSchemaMiddleware switches search_path.
   let demoSchema: string | null = null;
   try {
     const cookieStore = await cookies();
@@ -179,15 +174,13 @@ function logMutation(session: Session, path: string, rawInput: unknown) {
     });
 }
 
-// ── Demo schema middleware ──
 // A demo profile gets one dedicated connection with search_path set, so no
 // query hops to another; serializeQueries runs Promise.all reads in turn.
 const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
   // Demo schemas require PG (uses SET search_path for isolation)
   if (!ctx.demoSchema || !isPostgres()) return next({ ctx });
 
-  // ctx.demoSchema is a demo profile's (demoSchemaName in createContext),
-  // but double-quote the identifier defensively.
+  // ctx.demoSchema is a demo profile's (demoSchemaName); quoted defensively all the same.
   const quotedSchema = `"${ctx.demoSchema.replace(/"/g, '""')}"`;
   const client = await pool.connect();
   const serial = serializeQueries(client);
@@ -207,8 +200,11 @@ const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
     }
     await client.query(`SET search_path TO ${quotedSchema}, public`);
     const { drizzle: pgDrizzle } = await import("drizzle-orm/node-postgres");
-    // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM type limitation
-    const demoDb = pgDrizzle(serial.client, { schema }) as unknown as typeof db;
+    const demoDb = pgDrizzle(serial.client, {
+      schema,
+      logger: SQL_COUNTER,
+      // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM type limitation
+    }) as unknown as typeof db;
     return await next({ ctx: { ...ctx, db: demoDb } });
   } finally {
     // Queries still queued (siblings of a rejected Promise.all) run on the
@@ -335,9 +331,7 @@ export async function takeAuthenticatedRateToken(
 
 const authenticatedRateLimitMiddleware = t.middleware(
   async ({ ctx, next, path }) => {
-    // Server-side nested call on behalf of an already-authenticated
-    // request (see internalCtx()) — every other middleware still runs,
-    // only the throttle is skipped.
+    // A nested call for an authenticated request (internalCtx()) skips only the throttle.
     if (ctx.internal) return next({ ctx });
 
     const { ok, remaining } = await takeAuthenticatedRateToken(ctx, path);
@@ -376,20 +370,19 @@ export const expensiveRateLimitMiddleware = t.middleware(
   },
 );
 
-// ── Error logging middleware ──
-// Logs unexpected errors (not UNAUTHORIZED/FORBIDDEN/NOT_FOUND) so they're
-// visible in container logs instead of silently returning to the client.
+// Logs unexpected errors (not expected refusals) to the container log.
 const errorLoggingMiddleware = t.middleware(async ({ next, path, type }) => {
   const result = await next();
   if (!result.ok) {
     const err = result.error;
-    // Skip expected refusals (auth, validation, an ended demo session)
+    // Skip expected refusals (auth, validation, an ended demo session, a caller that left)
     const skipCodes = new Set([
       "UNAUTHORIZED",
       "FORBIDDEN",
       "NOT_FOUND",
       "BAD_REQUEST",
       "TOO_MANY_REQUESTS",
+      "CLIENT_CLOSED_REQUEST",
     ]);
     if (!skipCodes.has(err.code) && !(err.cause instanceof DemoSessionEnded)) {
       log("error", "trpc_error", {
@@ -404,28 +397,26 @@ const errorLoggingMiddleware = t.middleware(async ({ next, path, type }) => {
   return result;
 });
 
-// Lets server-side caches drop anything built before a successful write.
-const mutationEventsMiddleware = t.middleware(async ({ next, type }) => {
-  const result = await next();
-  if (type === "mutation" && result.ok) notifyMutationSucceeded();
-  return result;
-});
+// Every mutation is a write, a failed one included.
+const dataWriteMiddleware = t.middleware(({ next, type }) =>
+  type === "mutation" ? dataWrite(() => next()) : next(),
+);
 
-onMutationSucceeded(invalidateRequestReads);
-
-// Base procedure: error logging, demo-only guard, demo schema, then the
-// request scope (after the demo switch, so its db; per call, so its asOf).
+// Base procedure: timing, error logging, demo-only guard, demo schema, then the request
+// scope (after the demo switch, so its db; per call, its asOf) and the call's abort signal.
 // A mutation reads directly and drops the memo, so its nested calls do too.
 const baseProcedure = t.procedure
+  .use(({ path, type, next }) => timeCall(path, type, next))
   .use(errorLoggingMiddleware)
-  .use(mutationEventsMiddleware)
+  .use(dataWriteMiddleware)
   .use(demoOnlyGuard)
   .use(demoSchemaMiddleware)
-  .use(({ ctx, next, type }) => {
+  .use(({ ctx, next, type, signal }) => {
     const reads = type === "query" ? ctx.reads : undefined;
     return next({
       ctx: {
         reads,
+        signal,
         scope: createRequestScope(ctx.db, new Date(), ctx.session?.user, reads),
       },
     });

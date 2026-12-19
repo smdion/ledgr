@@ -6,6 +6,7 @@
  * age 52, a 401(k) on their job and an IRA of their own.
  */
 import { describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import { contributionAccountsFor } from "@/lib/pure/contributions/person-snapshot";
 
@@ -73,7 +74,7 @@ const snapshot = () =>
     },
     person: { id: 1, dateOfBirth: "1974-06-01" },
     pay: { salary: 100000, bonusGross: 0 },
-    asOfDate: new Date(2026, 5, 15),
+    asOfDate: payCalendarDayOf("2026-06-15"),
     salary: 100000,
     periodsPerYear: 26,
     limitsRecord: thisYear,
@@ -86,7 +87,6 @@ describe("contributionAccountsFor reads each figure from its own field", () => {
   it("salary sizes the contribution; total compensation is the rate's base", () => {
     const { accounts, result } = snapshot();
     expect(accounts[0]!.annualContribution).toBe(10000);
-    expect(result.accounts[0]!.percentOfSalary).toBeCloseTo(0.1);
     // (10,000 + 6,000) of 125,000 total compensation, not of salary.
     const rates = Object.values(result.groupRatesExMatch);
     expect(rates).toContainEqual(expect.closeTo(16000 / 125000, 5));

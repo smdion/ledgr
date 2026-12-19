@@ -10,6 +10,7 @@ import {
   ConnectionResultMessage,
   LastSyncedStatus,
   SecretConnectForm,
+  UnreadableNote,
 } from "./integrations/connection-card";
 
 export function TiingoCard() {
@@ -18,7 +19,7 @@ export function TiingoCard() {
   const [showUpdateKey, setShowUpdateKey] = useState(false);
 
   const { data: status } = trpc.tiingo.getStatus.useQuery();
-  const isConnected = status?.connected ?? false;
+  const isConnected = status?.credentials === "ok";
 
   const invalidate = () => {
     utils.tiingo.getStatus.invalidate();
@@ -63,9 +64,8 @@ export function TiingoCard() {
           against market benchmarks. Read-only — the free tier is enough.
         </p>
 
-        {isConnected && (
-          <LastSyncedStatus lastSyncedAt={status?.lastSyncedAt} />
-        )}
+        <UnreadableNote service="tiingo" status={status} />
+        {isConnected && <LastSyncedStatus lastSyncedAt={status.lastSyncedAt} />}
 
         {(!isConnected || showUpdateKey) && (
           <SecretConnectForm

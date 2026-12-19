@@ -5,10 +5,16 @@ import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
+import {
+  savedAccountRefusal,
+  type SavedAccountShape,
+} from "@/lib/pure/contributions/account-shape";
 import { newMatchedSiblings } from "@/lib/pure/contributions/employer-match";
 import { formatList } from "@/lib/utils/format-list";
 import type { Db, DbOrTx } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
+import { listTrackedAccounts } from "@/server/data/account-names";
+import { readsOf } from "@/server/data/request-scope";
 import { assertWithinIrsLimits } from "./caps";
 import { accountNamesOf, splitNames } from "./active-field-notes";
 import { applyContribActiveFields } from "./profile";
@@ -23,6 +29,13 @@ export async function assertContributionSave(
 ): Promise<void> {
   await refuseNewMatchedSiblings(db, check);
   await assertWithinIrsLimits(db, check, asOf);
+}
+
+/** Refuse an account save that savedAccountRefusal refuses: a new account's fields, or an edit's
+ *  sent fields over the stored row. */
+export function assertSavedAccount(row: SavedAccountShape): void {
+  const refused = savedAccountRefusal(row);
+  if (refused) throw new TRPCError({ code: "BAD_REQUEST", message: refused });
 }
 
 /** A new profile's entries: assertNoJointPercent, then refuseNewMatchedSiblings from none. */
@@ -68,7 +81,7 @@ export async function refuseNewMatchedSiblings(
     );
     if (!grown) continue;
     const [performanceAccounts, jobs, people] = await Promise.all([
-      db.select().from(schema.performanceAccounts),
+      listTrackedAccounts(readsOf(db)),
       db.select().from(schema.jobs),
       getAllPeople(db),
     ]);

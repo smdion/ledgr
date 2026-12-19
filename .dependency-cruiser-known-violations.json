@@ -25,14 +25,74 @@
     "to": "src/lib/db/migrate/reference-data.ts"
   },
   {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/dashboard/retirement-card-figures.ts",
+    "to": "src/lib/pure/household/plan-age.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/plans/compare-plans.tsx",
+    "to": "src/lib/pure/retirement/plan-outcome.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/projection-card/compute-controls.tsx",
+    "to": "src/lib/pure/retirement/coast-fire-headline.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/projection-hero-kpis.tsx",
+    "to": "src/lib/config/simulation-bar.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/projection-hero-kpis.tsx",
+    "to": "src/lib/pure/retirement/nest-egg-display.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/projection-hero-kpis.tsx",
+    "to": "src/lib/pure/retirement/plan-outcome.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/report/report-root.tsx",
+    "to": "src/lib/pure/advice/report/index.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/simulation/mc-scenario-section.tsx",
+    "to": "src/lib/pure/household/plan-age.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/strategy-analyzer.tsx",
+    "to": "src/lib/pure/retirement/strategy-levers.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/table/projection-table-contrib-methodology.tsx",
+    "to": "src/lib/pure/retirement/plan-outcome.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/use-projection-derived.ts",
+    "to": "src/lib/pure/household/plan-age.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/use-projection-derived.ts",
+    "to": "src/lib/pure/retirement/plan-outcome.ts"
+  },
+  {
+    "rule": "headlines-come-from-readings",
+    "from": "src/components/retirement-projection/withdrawal-comparison.tsx",
+    "to": "src/lib/config/simulation-bar.ts"
+  },
+  {
     "rule": "no-circular",
     "from": "src/lib/db/pg/contribution-profiles.ts",
     "to": "src/lib/db/pg/scenarios.ts"
-  },
-  {
-    "rule": "pure-has-no-io",
-    "from": "src/lib/pure/budget/utility-cost-feed.ts",
-    "to": "src/lib/budget-api/types.ts"
   },
   {
     "rule": "server-pages-prefetch-only",
@@ -53,11 +113,6 @@
     "rule": "server-pages-prefetch-only",
     "from": "src/app/login/page.tsx",
     "to": "src/server/data/first-run.ts"
-  },
-  {
-    "rule": "services-below-routers",
-    "from": "src/server/services/net-worth/year-end-history.ts",
-    "to": "src/server/mutation-events.ts"
   },
   {
     "rule": "shapes-above-foundation-only",

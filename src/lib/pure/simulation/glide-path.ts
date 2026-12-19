@@ -50,11 +50,11 @@ export function checkGlidePath(
   else if (absDev <= 35) severity = "warn";
   else severity = "danger";
 
-  const direction = dev > 0 ? "more aggressive" : "more conservative";
+  const direction = dev > 0 ? "above" : "below";
   const message =
-    `Your simulation's assumed stock allocation (${Math.round(currentStockPercent)}%) is ${Math.round(absDev)}pp ${direction} ` +
-    `than the "110 − age" rule of thumb suggests for age ${age} (${recommended}%). ` +
-    `This check uses your configured glide path, not actual holdings.`;
+    `The profile's glide path holds ${Math.round(currentStockPercent)}% in stocks at age ${age}: ` +
+    `${Math.round(absDev)} points ${direction} the ${recommended}% the "110 − age" rule of thumb suggests. ` +
+    `The check reads the glide path, not what the funds hold.`;
 
   return {
     severity,

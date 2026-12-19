@@ -2,14 +2,14 @@
  * Withdrawal Rate Sensitivity Tests
  *
  * Validates that success rates respond correctly to changes in withdrawal rate
- * and time horizon, and documents your real-scenario sensitivity curve.
+ * and time horizon, and documents the sensitivity curve.
  */
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
   makeTrinityInput,
   makeMCInput,
-  IBBOTSON_CLASSES,
+  HISTORICAL_CLASSES,
   make7525GlidePath,
   trinityHorizon,
 } from "./benchmark-helpers";
@@ -54,7 +54,7 @@ describe("Withdrawal rate sensitivity", () => {
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });
@@ -110,7 +110,7 @@ describe("Withdrawal rate sensitivity", () => {
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
-        assetClasses: IBBOTSON_CLASSES,
+        assetClasses: HISTORICAL_CLASSES,
         correlations: STOCK_BOND_CORRELATIONS,
         glidePath: make7525GlidePath(),
       });

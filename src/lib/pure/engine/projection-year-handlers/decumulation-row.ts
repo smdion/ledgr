@@ -10,6 +10,7 @@ import type { rmdIncomeByOwner } from "./decumulation-income";
 import type { qcdStep } from "./year-rmd-qcd";
 import type { reinvestYearSurplus } from "./tax-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
+import { withYearFunding } from "./year-funding";
 import type { yearCliffChecks } from "./year-cliffs";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
@@ -42,11 +43,9 @@ export function decumulationYearRow(
   parts: DecumulationRowParts,
 ): EngineDecumulationYear {
   const { balances, accountBalance } = state;
-  const { year, age, config, eligibility, ssIncome, ssIncomeByPerson } =
-    thisYear;
-  const { estTraditionalPortion, priorYearEndTradBalance } = thisYear;
+  const { year, age, config, eligibility } = thisYear;
+  const { ssIncome, ssIncomeByPerson, estTraditionalPortion } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
-  const { grownStandardDeduction } = thisYear.tables;
   const { afterTaxNeed, targetWithdrawal, pay } = flow.need;
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
     flow.route;
@@ -67,9 +66,8 @@ export function decumulationYearRow(
   const { paid } = parts.shortfall.irmaaPayment;
   const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
   const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
-  const { yearEnd } = parts.closed;
 
-  return {
+  return withYearFunding(parts.shortfall, {
     year,
     age,
     priceLevel: ctx.inflation.growth(year - ctx.input.asOfDate.getFullYear()),
@@ -78,8 +76,9 @@ export function decumulationYearRow(
     projectedExpenses: roundToCents(state.projectedExpenses * spendingShare),
     spending: roundToCents(leftAfterRmd - reinvested.socialSecurity + ssIncome),
     withdrawalSized: state.portfolioWithdrawal !== null,
+    amountFromBalance: thisYear.setup.amountFromBalance,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
-    spendingSource: thisYear.setup.spendingSource,
+    ...thisYear.setup.source,
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
@@ -101,12 +100,13 @@ export function decumulationYearRow(
     grossUpFactor,
     estTraditionalPortion,
     bracketRoom: routeResult.bracketRoom,
-    standardDeduction: grownStandardDeduction,
+    standardDeduction: thisYear.tables.grownStandardDeduction,
     discretionaryTierBreakdown: routeResult.tierBreakdown,
     rothBasisCapacity: routeResult.rothBasisCapacity,
     brokerageZeroLtcgCapacity: routeResult.brokerageZeroLtcgCapacity,
     unmetNeed: unmetNeedRaw,
     unmetNeedMaterial,
+    netUnmetNeed: parts.shortfall.netUnmetNeed,
     shortfallMaterialityFloor,
     penaltyAvoidedShortfall,
     nonRetirementShortfall,
@@ -121,8 +121,8 @@ export function decumulationYearRow(
         )
       : undefined,
     preWithdrawalAcctBal,
-    retirementBalance: yearEnd.retirementBalance,
-    allAccountsBalance: yearEnd.allAccountsBalance,
+    retirementBalance: parts.closed.yearEnd.retirementBalance,
+    allAccountsBalance: parts.closed.yearEnd.allAccountsBalance,
     balanceByTaxType: { ...balances },
     balanceByAccount: cloneAccountBalances(accountBalance),
     ...parts.closed.accountView,
@@ -132,7 +132,7 @@ export function decumulationYearRow(
     rmdAmount,
     rmdByPerson: parts.owed.rmdByPerson,
     rmdDivisor,
-    priorYearEndTradBalance,
+    priorYearEndTradBalance: thisYear.priorYearEndTradBalance,
     rmdOverrodeRouting,
     rmdShortfallAmount,
     ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0
@@ -155,5 +155,5 @@ export function decumulationYearRow(
     acaSubsidyPreserved: acaStatus === "kept",
     acaMagiHeadroom,
     warnings: routeWarnings,
-  };
+  });
 }

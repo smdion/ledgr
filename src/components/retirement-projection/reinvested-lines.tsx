@@ -9,8 +9,8 @@ export function ReinvestedLines({ items }: { items: TooltipLineItem[] }) {
       key={item.label}
       className={`flex justify-between gap-4 ${tipColorClass[item.color ?? "amber"]}/70 text-caption`}
     >
-      <span>{item.label}</span>
-      <span className="tabular-nums">
+      <span className="shrink-0 whitespace-nowrap">{item.label}</span>
+      <span className="min-w-0 text-right tabular-nums">
         {item.prefix}
         {formatCurrency(item.amount)}
       </span>

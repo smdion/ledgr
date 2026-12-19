@@ -6,7 +6,8 @@
  */
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useMilestones } from "@/lib/hooks/use-milestones";
-import { trpc } from "@/lib/trpc";
+import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { recommendationsFromCaps } from "@/lib/pure/advice/recommendations-caps";
 import { useRecommendationDismissals } from "@/lib/hooks/use-recommendation-dismissals";
 import { applyDismissals } from "@/lib/pure/advice/recommendation-dismissals";
@@ -23,7 +24,9 @@ import { useInvestingFindings } from "@/lib/hooks/use-investing-findings";
 import { recommendationsFromCash } from "@/lib/pure/advice/recommendations-cash";
 import { classesUnderTarget } from "@/lib/pure/advice/milestones/investing";
 import { recommendationsFromFunds } from "@/lib/pure/advice/recommendations-funds";
+import { recommendationsFromPlanSettings } from "@/lib/pure/advice/recommendations-plan";
 import {
+  openFooSteps,
   rankRecommendations,
   recommendationsFromMilestones,
   type Recommendation,
@@ -42,22 +45,15 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
   const contribs = trpc.contribution.computeSummary.useQuery(
     useContributionSummaryInput(),
   );
-  const ranked = rankRecommendations([
-    ...recommendationsFromCaps(
-      [
-        ...(contribs.data?.people ?? []).map((p) => ({
-          personId: p.person.id,
-          personName: p.person.name,
-          accountTypes: p.accountTypes,
-        })),
-        {
-          personId: null,
-          personName: null,
-          accountTypes: contribs.data?.jointAccountTypes ?? [],
-        },
-      ],
-      Number(today.slice(0, 4)),
-    ),
+  // The plan settings reading for the plan input the page's Projection sends, so it shares that
+  // request's run; it peeks the Simulation and never starts one.
+  const planInput = usePlanEngineInput();
+  const plan = trpc.projection.readings.getPlanSettings.useQuery(
+    planInput.input,
+    { enabled: planInput.ready },
+  );
+  const all = [
+    ...capRecommendations(contribs.data, today),
     // A fund the cheaper-equivalent item already names (with its saving)
     // isn't repeated by the fund-costs milestone.
     ...recommendationsFromMilestones(
@@ -74,6 +70,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       roth.view,
       roth.taxYear ?? Number(today.slice(0, 4)),
       today,
+      openFooSteps(milestones.results),
     ),
     ...recommendationsFromCash({
       ...cash,
@@ -81,8 +78,10 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       investedAssets: investedNow(milestones.input?.years),
     }),
     ...recommendationsFromFunds(cash),
-  ]);
-  const { shown, dismissed } = applyDismissals(ranked, dismissals, today);
+    ...recommendationsFromPlanSettings(plan.data?.simulation),
+  ];
+  // Ranked after dismissals: a dismissed FOO step leaves the next one first.
+  const { shown, dismissed } = applyDismissals(all, dismissals, today);
   return {
     ...milestones,
     // Wait for the data-source checks too, or "Nothing to do" flashes
@@ -92,10 +91,59 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
       !data.loaded ||
       roth.isLoading ||
       cash.isLoading ||
-      contribs.isLoading,
-    recommendations: shown,
+      contribs.isLoading ||
+      !planInput.ready ||
+      plan.isLoading,
+    recommendations: rankRecommendations(shown),
     dismissed,
   };
+}
+
+/**
+ * The top Paycheck to-do the Recommendations page leads with, never one under "After that". Only
+ * the IRS caps and the milestones write Paycheck items, and the milestones set the lead FOO step,
+ * so ranking those alone places each Paycheck item as the whole set does.
+ */
+export function useTopPaycheckAction(): string | null {
+  const { results } = useMilestones();
+  const { dismissals, today } = useRecommendationDismissals();
+  const contribs = trpc.contribution.computeSummary.useQuery(
+    useContributionSummaryInput(),
+  );
+  const { shown } = applyDismissals(
+    [
+      ...capRecommendations(contribs.data, today),
+      ...recommendationsFromMilestones(results),
+    ],
+    dismissals,
+    today,
+  );
+  return (
+    rankRecommendations(shown).find((r) => r.area === "paycheck" && !r.later)
+      ?.action ?? null
+  );
+}
+
+/** The IRS-limit items from the contribution summary, per person and joint. */
+function capRecommendations(
+  data: RouterOutputs["contribution"]["computeSummary"] | undefined,
+  today: string,
+): Recommendation[] {
+  return recommendationsFromCaps(
+    [
+      ...(data?.people ?? []).map((p) => ({
+        personId: p.person.id,
+        personName: p.person.name,
+        accountTypes: p.accountTypes,
+      })),
+      {
+        personId: null,
+        personName: null,
+        accountTypes: data?.jointAccountTypes ?? [],
+      },
+    ],
+    Number(today.slice(0, 4)),
+  );
 }
 
 /** The household's invested money now: the current year's liquid

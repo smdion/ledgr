@@ -1,5 +1,5 @@
 // Tax treatment labels: an account's tax buckets (Traditional, Roth, HSA,
-// after-tax), full, short and as column descriptions.
+// after-tax), full, short and as column descriptions, and the brokerage gains rate's words.
 
 export const TAX_TREATMENT_LABELS: Record<string, string> = {
   pre_tax: "Traditional",
@@ -45,6 +45,12 @@ const TAX_TREATMENT_SHORT_LABELS: Record<string, string> = {
 export function taxTreatmentToShortLabel(taxTreatment: string): string {
   return TAX_TREATMENT_SHORT_LABELS[taxTreatment] ?? taxTreatment;
 }
+
+/** The brokerage gains rate in Taxes in Retirement. The projection always has a filing status
+ *  (`retirementFilingStatus`), so every retirement year taxes gains by bracket. */
+export const BROKERAGE_GAINS_RATE_LABEL = "Varies with income";
+export const BROKERAGE_GAINS_RATE_TIP =
+  "In retirement years, gains are taxed by bracket, on top of that year's other income.";
 
 /** The note for saved Roth basis figures below zero (each one "contribution
  *  basis -$500.00"), which count as $0. */

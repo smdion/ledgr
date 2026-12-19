@@ -4,6 +4,7 @@
  * year); the projection runs to the last person's end age.
  */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
+import { ageInYear } from "@/lib/utils/date";
 
 type TimelinePerson = {
   personId: number;
@@ -25,7 +26,7 @@ type HouseholdTimeline = {
 
 /** The first year of withdrawals: the last earner's own retirement year,
  *  or the last person's with no earners. */
-export function planRetirementYear(
+export function planWithdrawalsStartYear(
   people: readonly {
     personId: number;
     birthYear: number;
@@ -54,8 +55,8 @@ export function householdTimeline(input: {
     people.find((p) => p.personId === primaryPersonId) ?? people[0];
   if (!primary) throw new Error("householdTimeline needs at least one person");
   return {
-    currentAge: baseYear - primary.birthYear,
-    retirementYear: planRetirementYear(people, earnerIds),
+    currentAge: ageInYear(primary.birthYear, baseYear),
+    retirementYear: planWithdrawalsStartYear(people, earnerIds),
     projectionEndYear: Math.max(...people.map((p) => p.birthYear + p.endAge)),
     retirementYearByPerson: Object.fromEntries(
       people
@@ -71,15 +72,17 @@ export function planMonthsLeft(asOf: Date) {
   return MONTHS_PER_YEAR - asOf.getMonth() - (asOf.getDate() > 15 ? 1 : 0);
 }
 
-export type PlanYears = {
+/** The plan's first day and the ages it spans, which need no jobs. */
+export type PlanAges = {
   asOfDate: Date;
   currentAge: number;
-  retirementYear: number;
   projectionEndYear: number;
 };
 
+export type PlanYears = PlanAges & { retirementYear: number };
+
 /** A calendar year as the plan's age (the primary person's). */
-export function planAgeInYear(plan: PlanYears, year: number): number {
+export function planAgeInYear(plan: PlanAges, year: number): number {
   return plan.currentAge + (year - plan.asOfDate.getFullYear());
 }
 
@@ -90,25 +93,6 @@ export function planRetirementAge(plan: PlanYears): number {
 }
 
 /** The plan's age in its last year. */
-export function planEndAge(plan: PlanYears): number {
+export function planEndAge(plan: PlanAges): number {
   return planAgeInYear(plan, plan.projectionEndYear);
-}
-
-/** The calendar year of a plan age, from the plan's first row. */
-export function yearOfPlanAge(
-  first: { year: number; age: number },
-  age: number,
-): number {
-  return first.year + age - first.age;
-}
-
-/** A plan age for reading: the year, and whose age it is, since an age means
- *  something different for each person. "2035 (Alex, 48)". */
-export function planAgeLabel(
-  first: { year: number; age: number },
-  primaryName: string | undefined,
-  age: number,
-): string {
-  const year = yearOfPlanAge(first, age);
-  return primaryName ? `${year} (${primaryName}, ${age})` : String(year);
 }

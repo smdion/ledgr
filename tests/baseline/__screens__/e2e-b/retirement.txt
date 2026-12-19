@@ -2,51 +2,50 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-AssumptionsCurrent Retirement
+Profile settingsCurrent Retirement
 View only — unlock to edit
-Jordan60Riley60Through?95Inflation3.00%StrategyVariable Percentage (VPW)Bracket Ceiling?12%
-SS (per person) ▼
+RetireJordan60Riley60Through?Jordan95Riley95StrategyVariable Percentage (VPW)Spending raiseFollow inflationBracket Ceiling?12%Inflation3.00%Jordan's SS$3,200.00/moRiley's SS$2,200.00/moSS Start AgeJordan67Riley67
 Print Chart & Table
 Print Full Report
 Portfolio Survival?
 100%
 through 2081
-Lifetime Income Stability?
-40%
-⚠vs strategy
+Lifetime Stability?
+100%
+vs strategy tracks survival
 100%
 vs budget
 Nest Egg at Retirement
-$2,594,972.59
-Range $2,219,696.77 – $2,806,225.09
-Baseline: $2,106,977.24 (fixed returns)
+$2,273,963.57
+Range $1,954,694.27 – $2,433,093.83
+Fixed-return plan: $2,113,557.49
 End Balance
-$735,289.62
-Range $534,616.14 – $965,585.35 in 2081
-Baseline: $612,097.73 (fixed returns)
+$525,172.47
+Range $404,199.60 – $702,482.67 in 2081
+Fixed-return plan: $691,304.16
 Coast FIRE?
-Baseline: 2032 (Jordan, 48)
-$67,801.43/yr sustainable
-vs $64,030.31 expenses
+Fixed-return plan: 2033 (Jordan 49, Riley 47)
+$67,497.86/yr sustainable
+vs $63,763.17 expenses
 Simulated: not run yet
 Run
 Simulation— what was run
-Default?Tax-aware?
-8.36%?
-return
-5–10%
-12.27%?
+Balanced?Tax-aware?
+6.58%?
+compound growth today
+a typical run
+14.14%?
 volatility
-8–16%
-4.00%?
-ref. rate
-3–5%
-$90,118.85?
-starting income
+8–19%
+4.49%?
+First-year rate
+of your balance
+$86,110.61?
+First-year spending
 today's $
 3.00%?
 inflation
-2–3%
+typical 2–3%
 10?
 trials
 1K+
@@ -56,19 +55,15 @@ Re-run
 Clear Cache
 View Assumptions →
 Compute— what gets run
-Scenario?
-Baseline
-Coast FIRE
-Coast FIRE (Today)
-Coast FIRE (Custom)
-Initial Rate
+Stop saving?
+At retirement
+As early as possible (Coast FIRE)
+Today
+At an age I pick
 View
 Joint
 Jordan
 Riley
-Preset?
-[Default]
-Sets the Simulation and strategy comparison. The year-by-year projection, Coast FIRE and the glide-path check stay on Default.
 Trials
 [500]
 Tax Mode?
@@ -78,11 +73,11 @@ How does this work?
 Display— how it's shown
 Chart?
 Balance
-Yearly Income Stability
+Yearly Stability
 Dollars?
 Today's $
 Future $
-Baseline
+Fixed-return plan
 On
 Off
 Income?
@@ -90,11 +85,14 @@ On
 Off
 Confidence Band?
 Off
-50%
-80%
-90%
+Half
+Four-fifths
+Nine-tenths
+Example runs?
+On
+Off
 $Balance Projection
-Traditional Roth HSA Withdrawal SS Income Sim. median 50% bandSS StartRMD Start
+Traditional Roth HSA Sim. median Middle half of runsSS StartRMD Start
 Contributions
 Account
 Tax Type
@@ -133,47 +131,47 @@ $455,253.16
 $47,610.09
 $36,606.87
 $539,470.12
-$561,940.48
+$564,715.05
 10/12 mo remaining
 2030
 SAVE
 $300,000.00
-9.2%
+9.3%
 $30,300.00+m
 $0.00
-$7,501.47
-$37,801.47+m
+$7,564.51
+$37,864.51+m
 $667,635.21
 $55,447.93
-$77,178.43
-$800,261.56
-$813,264.33
+$77,468.72
+$800,551.86
+$756,684.26
 2035
 SAVE
 $300,000.00
 9.1%
 $30,300.00+m
 $0.00
-$7,144.32
-$37,444.32+m
+$7,204.36
+$37,504.37+m
 $982,934.99
 $67,083.86
-$135,532.22
-$1,185,551.07
-$1,506,231.62
+$136,237.70
+$1,186,256.55
+$1,427,711.67
 2040
 SAVE
 $300,000.00
 9.0%
 $30,300.01+m
 $0.00
-$6,804.18
-$37,104.19+m
+$6,861.36
+$37,161.37+m
 $1,364,401.47
 $81,161.64
-$204,124.63
-$1,649,687.74
-$2,218,527.37
+$205,315.56
+$1,650,878.67
+$2,056,317.90
 2045
 SAVE+ DRAW
 $70,000.00
@@ -185,137 +183,137 @@ $6,300.00+m
 −$6,489.74
 $1,759,396.75
 $98,193.69
-$270,992.22
-$2,128,582.66
-$2,455,913.87
+$272,635.02
+$2,130,225.46
+$2,247,147.41
 1 warning
 2046
 DRAW
 ---
 ---
--$97,447.50
+-$92,892.68
 ---
 ---
--$97,447.50
-$1,723,454.01
+-$92,892.68
+$1,728,327.67
 $102,007.04
-$281,516.19
-$2,106,977.24
-$2,594,972.59
-~$7,328.65 tax (7.5% eff.)
+$283,222.78
+$2,113,557.49
+$2,273,963.57
+~$6,782.07 tax (7.3% eff.)
 2050
 DRAW
 ---
 ---
--$97,288.75
+-$90,320.87
 ---
 ---
--$97,288.75
-$1,565,541.91
+-$90,320.87
+$1,599,230.76
 $118,799.98
-$327,860.87
-$2,012,202.76
-$2,390,991.42
-~$7,111.54 tax (7.3% eff.)
+$329,848.42
+$2,047,879.15
+$2,012,369.40
+~$6,275.40 tax (6.9% eff.)
 2055
 DRAW
 ---
 ---
 -$81,473.40
--$15,683.63
+-$9,788.79
 ---
--$97,157.02
-$1,367,254.17
-$108,697.32
-$396,663.61
-$1,872,615.10
-$2,414,437.27
-~$6,936.10 tax (7.1% eff.) + $4,689.14 on Social Security
+-$91,262.19
+$1,434,273.92
+$123,404.54
+$399,068.24
+$1,956,746.70
+$1,874,191.33
+~$6,936.10 tax (7.6% eff.) + $4,689.14 on Social Security
 2060
 DRAW
 ---
 ---
 -$81,473.40
--$16,028.78
+-$14,560.48
 ---
--$97,502.18
-$1,183,099.03
-$39,886.49
-$479,904.83
-$1,702,890.35
-$1,947,553.58
-~$6,936.10 tax (7.1% eff.) + $4,689.14 on Social Security
+-$96,033.87
+$1,264,183.11
+$76,683.62
+$482,814.09
+$1,823,680.82
+$1,450,420.23
+~$6,936.10 tax (7.2% eff.) + $4,689.14 on Social Security
 2065
 DRAW
 ---
 ---
 -$81,473.40
----
--$16,868.56
--$98,341.96
-$960,298.31
+-$11,853.38
+-$7,728.27
+-$101,055.05
+$1,058,398.16
 $0.00
-$533,592.00
-$1,493,890.30
-$1,599,323.07
-~$9,830.43 tax (10.0% eff.) + $5,505.89 on Social Security
+$575,865.04
+$1,634,263.20
+$1,241,348.44
+~$8,238.42 tax (8.2% eff.) + $5,087.04 on Social Security
 2070
 DRAW
 ---
 ---
 -$81,473.40
 ---
--$18,329.78
--$99,803.17
-$690,742.09
+-$24,865.37
+-$106,338.76
+$809,428.53
 $0.00
-$543,580.29
-$1,234,322.38
-$1,228,332.82
-~$10,089.52 tax (10.1% eff.) + $5,568.27 on Social Security
+$565,753.35
+$1,375,181.88
+$1,108,016.15
+~$11,262.18 tax (10.6% eff.) + $5,833.44 on Social Security
 2075
 DRAW
 ---
 ---
 -$81,473.40
 ---
--$13,687.84
--$95,161.24
-$364,618.56
+-$26,001.86
+-$107,475.26
+$508,211.76
 $0.00
-$551,784.20
-$916,402.76
-$981,597.98
-~$9,270.65 tax (9.7% eff.) + $5,365.92 on Social Security
+$526,775.00
+$1,034,986.76
+$765,458.02
+~$11,468.28 tax (10.7% eff.) + $5,877.38 on Social Security
 2080
 DRAW
 ---
 ---
--$66,582.74
+-$76,781.01
 ---
--$1,401.05
--$67,983.80
+---
+-$76,781.01
+$148,804.48
 $0.00
-$0.00
-$654,683.97
-$654,683.97
-$777,839.92
-~$5,527.86 tax (8.1% eff.) + $4,478.63 on Social Security
+$590,596.65
+$739,401.13
+$602,050.25
+~$6,441.36 tax (8.4% eff.) + $4,620.80 on Social Security
 2081
 DRAW
 ---
 ---
+-$71,786.52
 ---
 ---
--$63,561.55
--$63,561.55
+-$71,786.52
+$77,771.72
 $0.00
-$0.00
-$612,097.73
-$612,097.73
-$735,289.62
-~$5,076.62 tax (8.0% eff.) + $4,399.20 on Social Security
-Lifetime Tax Paid (Retirement)$440,276.62(13.0% effective)
+$613,532.44
+$691,304.16
+$525,172.47
+~$5,920.31 tax (8.2% eff.) + $4,542.51 on Social Security
+Lifetime Tax Paid (Retirement)$451,975.38(13.1% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account
@@ -334,10 +332,13 @@ Traditional
 +$2,100.00
 Salary + IRS cap
 Jordan HSA (HealthEquity)
-HSA
+HSA · Family
 $7,800.00/yr
 —
 Scales w/ IRS limits
+Riley IRA (Vanguard)
+Roth
+No contributions
 Match grows with salary. Look for +m in the table and hover for breakdown.
 Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
@@ -348,10 +349,11 @@ Full methodology →
 Why Trust These Numbers??
 Calibrated against the Trinity Study, cFIREsim backtesting, the IRS's published tax tables, and institutional asset data. Backed by thousands of automated tests, including mathematical invariants checked against random inputs.
 Full validation evidence →
+Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Withdrawal Routing
 ?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
 Configure
-Variable Percentage (VPW) determines HOW MUCH to withdraw. This section determines FROM WHICH accounts.
+Variable Percentage (VPW) sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year
 ?
 + Add a change

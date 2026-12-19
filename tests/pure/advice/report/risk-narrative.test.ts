@@ -106,7 +106,9 @@ describe("buildRiskNarrative", () => {
 
   it("describes a real worst-case depletion age when one exists", () => {
     const r = buildRiskNarrative(
-      mcResult({ worstCase: { p5FailureAge: 80, p5EndBalance: 0 } }),
+      mcResult({
+        worstCase: { p5FailureAge: 80, p5EndBalance: 0, deepestCut: null },
+      }),
     );
     expect(r.worstCaseNarrative).toMatch(/80/);
     expect(r.worstCaseNarrative).toMatch(/worst 5%/i);
@@ -114,30 +116,16 @@ describe("buildRiskNarrative", () => {
 
   it("does not claim depletion when the worst case never depletes — reports the balance instead", () => {
     const r = buildRiskNarrative(
-      mcResult({ worstCase: { p5FailureAge: null, p5EndBalance: 250000 } }),
+      mcResult({
+        worstCase: {
+          p5FailureAge: null,
+          p5EndBalance: 250000,
+          deepestCut: null,
+        },
+      }),
     );
     expect(r.worstCaseNarrative).not.toMatch(/depleted/i);
     expect(r.worstCaseNarrative).toMatch(/not projected to run out/i);
-  });
-
-  it("notes trials that last yet cut deeply when the hero's alert does, never as a verdict", () => {
-    const failuresOnly = buildRiskNarrative(
-      mcResult({ successRate: 0.95, spendingStabilityRate: 0.95 }),
-    );
-    expect(failuresOnly.spendingStabilityNarrative).toBeUndefined();
-
-    const lastButCut = buildRiskNarrative(
-      mcResult({ successRate: 0.97, spendingStabilityRate: 0.8 }),
-    );
-    expect(lastButCut.spendingStabilityNarrative).toMatch(
-      /In 17% of trials your money lasts/,
-    );
-
-    // The gap is the difference of the whole points the report shows (85% - 70%).
-    const shown = buildRiskNarrative(
-      mcResult({ successRate: 0.857, spendingStabilityRate: 0.7 }),
-    );
-    expect(shown.spendingStabilityNarrative).toMatch(/In 15% of trials/);
   });
 
   it("never prints a rate below the bar as the bar", () => {

@@ -1,18 +1,14 @@
-// YNAB API client implementing BudgetAPIClient.
-// Base URL: https://api.ynab.com/v1; auth: Bearer token.
-// Amounts: milliunits (÷1000 for dollars).
+// YNAB API client implementing BudgetAPIClient (https://api.ynab.com/v1,
+// Bearer token); amounts are milliunits (÷1000 for dollars).
 
-import { serviceError } from "./errors";
+import { otherTargetError, serviceError } from "./errors";
+import { LinkedCategories } from "./linked-categories";
 import "server-only";
-import type {
-  BudgetAPIClient,
-  GoalShape,
-  PreparedGoalWrite,
-} from "./interface";
+import type { GoalShape } from "@/lib/config/budget-apps";
+import type { BudgetAPIClient, PreparedGoalWrite } from "./interface";
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
-  BudgetMonth,
   BudgetMonthDetail,
   BudgetTransaction,
   NewBudgetTransaction,
@@ -21,38 +17,18 @@ import { fromMilliunits, toMilliunits } from "./conversions";
 import { roundToCents } from "@/lib/utils/math";
 import { externalRequest, pathOf } from "@/lib/http/external-request";
 import type { z } from "zod/v4";
-import {
-  ynabSchemas,
-  type YnabCategory,
-  type YnabTransaction,
-} from "./ynab-schemas";
+import { TAKES_GOAL_SHAPE } from "./ynab-goal-shape";
+import { ynabSchemas, type YnabTransaction } from "./ynab-schemas";
 import {
   mapAccount,
   mapCategoryGroup,
-  mapMonth,
   mapMonthDetail,
   mapTransaction,
 } from "./ynab-mappers";
 import { transactionIdempotencyKey } from "./idempotency";
-import {
-  YNAB_EXPENSE_EXCLUDED_CATEGORIES,
-  YNAB_INTERNAL_GROUPS,
-} from "@/lib/config/ynab";
+import { YNAB_DROPPED_GROUPS } from "@/lib/config/ynab";
 
 const YNAB_BASE = "https://api.ynab.com/v1";
-
-/** No target yet, or one repeating every month: what a monthly push may
- *  replace. Weekly, yearly, every-N-months and dated targets aren't. */
-function isPlainMonthlyGoal(c: YnabCategory): boolean {
-  if (c.goal_target == null || c.goal_type === "MF") return true;
-  return (
-    c.goal_type === "NEED" &&
-    c.goal_cadence === 1 &&
-    (c.goal_cadence_frequency ?? 1) === 1
-  );
-}
-
-// -- Client --
 
 /** YNAB's `import_id` is its dedupe key (it has no Idempotency-Key header):
  *  the canonical fingerprint's hash, prefixed so it's recognizable as
@@ -89,12 +65,11 @@ export async function listYnabBudgets(
 }
 
 export class YnabClient implements BudgetAPIClient {
-  getExcludedCategoryNames(): Set<string> {
-    return YNAB_EXPENSE_EXCLUDED_CATEGORIES;
-  }
-
   private readonly headers: Record<string, string>;
   private readonly budgetPath: string;
+  private readonly linked = new LinkedCategories("YNAB", async () => ({
+    data: (await this.householdGroups()).flatMap((g) => g.categories),
+  }));
 
   constructor(
     private readonly accessToken: string,
@@ -107,7 +82,6 @@ export class YnabClient implements BudgetAPIClient {
     this.budgetPath = YNAB_BASE + pathOf`/budgets/${budgetId}`;
   }
 
-  /** Internal fetch wrapper — see externalRequest (lib/http). */
   private async request<S extends z.ZodType>(
     path: ReturnType<typeof pathOf>,
     schema: S,
@@ -160,21 +134,16 @@ export class YnabClient implements BudgetAPIClient {
     return roundToCents(later.reduce((s, t) => s - t.amount, balance));
   }
 
-  // -- Categories & Months --
-
   async getCategories(): Promise<BudgetCategoryGroup[]> {
-    const res = await this.request(pathOf`/categories`, ynabSchemas.categories);
-    return res.data.category_groups
-      .filter((g) => !YNAB_INTERNAL_GROUPS.has(g.name))
-      .map(mapCategoryGroup);
+    return (await this.householdGroups()).map(mapCategoryGroup);
   }
 
-  async getMonths(start: string, _end: string): Promise<BudgetMonth[]> {
-    // YNAB returns all months; we filter client-side
-    const res = await this.request(pathOf`/months`, ynabSchemas.months);
-    return res.data.months
-      .filter((m) => m.month >= start && m.month <= _end)
-      .map(mapMonth);
+  /** The category groups a household sees: YNAB's internal ones left out. */
+  private async householdGroups() {
+    const res = await this.request(pathOf`/categories`, ynabSchemas.categories);
+    return res.data.category_groups.filter(
+      (g) => !YNAB_DROPPED_GROUPS.has(g.name),
+    );
   }
 
   async getMonthDetail(month: string): Promise<BudgetMonthDetail> {
@@ -182,47 +151,21 @@ export class YnabClient implements BudgetAPIClient {
     return mapMonthDetail(res.data.month);
   }
 
-  async updateCategoryBudgeted(
-    month: string,
-    categoryId: string,
-    amount: number,
-  ): Promise<void> {
-    await this.request(
-      pathOf`/months/${month}/categories/${categoryId}`,
-      ynabSchemas.written,
-      {
-        method: "PATCH",
-        body: JSON.stringify({
-          category: { budgeted: toMilliunits(amount) },
-        }),
-      },
-    );
-  }
-
-  /** Reads the category for a monthly goal (only a plain monthly target or
-   *  none may be replaced); a target-balance write needs no read. */
+  /** Checks the link against the category list before any write. A target of
+   *  another shape is left alone, as Actual's note-based write does. */
   async prepareGoalWrite(
     categoryId: string,
     shape: GoalShape,
     targetAmount: number,
   ): Promise<PreparedGoalWrite> {
-    if (shape === "target-balance")
-      return { apply: () => this.writeTargetBalance(categoryId, targetAmount) };
-    // goal_frequency replaces whatever target is there, so a target of any
-    // other shape is left alone and reported — the interface's contract,
-    // and what Actual's note-based write does.
-    const { data } = await this.request(
-      pathOf`/categories/${categoryId}`,
-      ynabSchemas.category,
-    );
-    if (!isPlainMonthlyGoal(data.category))
-      throw serviceError(
-        "YNAB",
-        "This category's target isn't a plain monthly one — left untouched to avoid overwriting a target configured directly in YNAB.",
-        "conflict",
-      );
+    const category = await this.linked.get(categoryId);
+    if (!TAKES_GOAL_SHAPE[shape](category))
+      throw otherTargetError("YNAB", "ynab", shape);
     return {
-      apply: () => this.writeMonthlyGoal(categoryId, targetAmount),
+      apply: () =>
+        shape === "target-balance"
+          ? this.writeTargetBalance(categoryId, targetAmount)
+          : this.writeMonthlyGoal(categoryId, targetAmount),
     };
   }
 
@@ -286,7 +229,6 @@ export class YnabClient implements BudgetAPIClient {
           date: tx.date,
           amount: toMilliunits(tx.amount),
           payee_name: tx.payeeName,
-          category_id: tx.categoryId,
           memo: tx.memo,
           // "reconciled" implies cleared: YNAB has one 3-value enum, not a
           // separate reconciled field (see NewBudgetTransaction.reconciled).
@@ -346,26 +288,5 @@ export class YnabClient implements BudgetAPIClient {
       ynabSchemas.transactions,
     );
     return res.data.transactions.filter((t) => !t.deleted).map(mapTransaction);
-  }
-
-  async updateTransaction(
-    txId: string,
-    tx: Partial<NewBudgetTransaction>,
-  ): Promise<void> {
-    const body: Record<string, unknown> = {};
-    if (tx.accountId !== undefined) body.account_id = tx.accountId;
-    if (tx.date !== undefined) body.date = tx.date;
-    if (tx.amount !== undefined) body.amount = toMilliunits(tx.amount);
-    if (tx.payeeName !== undefined) body.payee_name = tx.payeeName;
-    if (tx.categoryId !== undefined) body.category_id = tx.categoryId;
-    if (tx.memo !== undefined) body.memo = tx.memo;
-    if (tx.cleared !== undefined)
-      body.cleared = tx.cleared ? "cleared" : "uncleared";
-    if (tx.approved !== undefined) body.approved = tx.approved;
-
-    await this.request(pathOf`/transactions/${txId}`, ynabSchemas.written, {
-      method: "PUT",
-      body: JSON.stringify({ transaction: body }),
-    });
   }
 }

@@ -17,6 +17,7 @@ import {
   adminSession,
 } from "./setup";
 import { eq } from "drizzle-orm";
+import { accountDisplayName } from "@/lib/utils/account-name";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -156,7 +157,7 @@ describe("performance router", () => {
         expect(a).toHaveProperty("accountType");
         expect(a).toHaveProperty("parentCategory");
         expect(a).toHaveProperty("isActive");
-        expect(a).toHaveProperty("ownershipType");
+        expect(a).toHaveProperty("partsOwner");
       }
     });
   });
@@ -303,13 +304,13 @@ describe("performance router", () => {
       }
     });
 
-    it("accountRows include ownershipType from master", async () => {
+    it("accountRows carry no owner for an account with none", async () => {
       const summary = await caller.performance.computeSummary();
       const row = summary.accountRows.find(
         (r: { institution: string }) => r.institution === "Schwab",
       );
       expect(row).toBeDefined();
-      expect(row!.ownershipType).toBe("individual");
+      expect(row!.partsOwner).toBeNull();
     });
 
     it("synthesizes annualRows from account data when no annual_performance exists", async () => {
@@ -759,7 +760,7 @@ describe("performance router", () => {
         expect(row).toHaveProperty("year");
         expect(row).toHaveProperty("institution");
         expect(row).toHaveProperty("accountLabel");
-        expect(row).toHaveProperty("ownershipType");
+        expect(row).toHaveProperty("partsOwner");
         expect(row).toHaveProperty("parentCategory");
         expect(row).toHaveProperty("accountType");
         expect(row).toHaveProperty("isActive");
@@ -1272,6 +1273,29 @@ describe("performance.performanceAccounts", () => {
       );
       expect(vIdx).toBeLessThan(fIdx);
     });
+
+    it("names an account by the owners of its parts, not its stored joint owner", async () => {
+      const own = await createTestCaller(adminSession);
+      try {
+        const alex = await seedPerson(own.db, "Alex");
+        const sam = await seedPerson(own.db, "Sam");
+        const ira = seedPerformanceAccount(own.db, {
+          institution: "Acme Invest",
+          accountType: "ira",
+          accountLabel: "Joint IRA (Acme Invest)",
+          ownershipType: "joint",
+        });
+        seedSnapshot(own.db, "2025-01-15", [
+          { performanceAccountId: ira, amount: "100", ownerPersonId: sam },
+          { performanceAccountId: ira, amount: "200", ownerPersonId: alex },
+        ]);
+        const [row] = await own.caller.performance.performanceAccounts.list();
+        expect(row!.partsOwner).toBe("Alex & Sam");
+        expect(accountDisplayName(row!)).toBe("Alex & Sam IRA (Acme Invest)");
+      } finally {
+        own.cleanup();
+      }
+    });
   });
 
   describe("create", () => {
@@ -1561,7 +1585,7 @@ describe("performanceAccounts.update", () => {
         parentCategory: "Portfolio",
         isActive: true,
         displayOrder: 0,
-        costBasis: "5177.68",
+        costBasis: "5600",
       });
       const result = await ctx.caller.performance.performanceAccounts.update({
         id: account!.id,
@@ -1572,7 +1596,7 @@ describe("performanceAccounts.update", () => {
         isActive: false, // closing it, as the card does
         displayOrder: 0,
       });
-      expect(Number(result?.costBasis)).toBe(5177.68);
+      expect(Number(result?.costBasis)).toBe(5600);
     } finally {
       ctx.cleanup();
     }
@@ -2206,13 +2230,13 @@ describe("performance.computeSummary — enriched accountRows", () => {
     expect(row!.ownerName).toBe("Account Owner");
   });
 
-  it("accountRows include ownershipType from master record", async () => {
+  it("accountRows name a joint account with no parts Joint", async () => {
     const summary = await caller.performance.computeSummary();
     const row = summary.accountRows.find(
       (r: { institution: string }) => r.institution === "Schwab",
     );
     expect(row).toBeDefined();
-    expect(row!.ownershipType).toBe("joint");
+    expect(row!.partsOwner).toBe("Joint");
   });
 
   it("accountRows compute return when stored return is null", async () => {

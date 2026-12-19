@@ -6,7 +6,11 @@ import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { addDays } from "@/lib/utils/date";
 import {
+  addedFrom,
+  balanceAtFrom,
   balanceChangeInto,
+} from "@/lib/pure/accounts/balance-at-close";
+import {
   currentBalance,
   addedIntoClose,
   moveIntoClose,
@@ -29,8 +33,7 @@ import {
 } from "@/lib/pure/investments/market-calendar";
 import { dailyMovement } from "@/lib/pure/net-worth/daily-movement";
 
-/** Transactions that change share counts: money in and out, dividends and
- *  interest (reinvested), fees. Trades and sweeps move money inside. */
+/** Kinds that change share counts; trades and sweeps move money inside. */
 const SHARE_CHANGING_KINDS = new Set([
   "contribution",
   "withdrawal",
@@ -41,11 +44,12 @@ const SHARE_CHANGING_KINDS = new Set([
 import { impliedUnitPrices } from "@/lib/pure/investments/fund-prices";
 import { CASH_LIKE_SECURITY_KINDS } from "@/lib/config/enum-values";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
+import { readsOf } from "@/server/data/request-scope";
 import {
   loadBalanceReports,
   loadHoldingHistory,
 } from "@/server/data/balance-reports";
-import { getDailyMarketCloses } from "@/server/services/investments/market-prices";
+import * as prices from "@/server/services/investments/market-prices";
 import {
   loadAccounts,
   loadClassifiedTransactions,
@@ -54,9 +58,9 @@ import {
 } from "@/server/data/investments";
 import type { Db } from "@/lib/db";
 import { withNoHoldings } from "@/lib/pure/accounts/no-holdings";
+import { sharedBuilds } from "@/server/services/shared-builds";
 
-/** Days of closes before the oldest date in play — enough for a long
- *  weekend and a feed a few sessions behind. */
+/** Days of closes before the oldest date: a long weekend, a late feed. */
 const CLOSE_WINDOW_DAYS = 10;
 
 /** Closes shown under Daily movement. */
@@ -64,30 +68,31 @@ const MOVEMENT_SESSIONS = 5;
 /** Calendar days those closes can span (a long weekend included). */
 const MOVEMENT_WINDOW_DAYS = 10;
 
-/** One page load asks from several places: share the work briefly. */
-const SHARE_MS = 5_000;
-const shared = new WeakMap<
-  object,
-  { at: number; result: ReturnType<typeof computeCurrentBalances> }
->();
+/** One page load asks from several places: share it briefly, by valuation day (all it reads of asOf). */
+const shared =
+  sharedBuilds<Awaited<ReturnType<typeof computeCurrentBalances>>>(5_000);
 
 export function loadCurrentBalances(db: Db, asOf: Date) {
-  const hit = shared.get(db);
-  const fresh = hit && Date.now() - hit.at < SHARE_MS;
-  const result = fresh ? hit.result : computeCurrentBalances(db, asOf);
-  if (!fresh) shared.set(db, { at: Date.now(), result });
-  return result.then(withNoHoldings);
+  const day = valuationDateFor(asOf);
+  return shared
+    .share(db, day, () => computeCurrentBalances(db, asOf))
+    .then(withNoHoldings);
 }
 
-async function computeCurrentBalances(db: Db, asOf: Date) {
+export async function computeCurrentBalances(
+  db: Db,
+  asOf: Date,
+  closes: typeof prices.getDailyMarketCloses = prices.readDailyMarketCloses,
+) {
   const f = schema.simplefinAccounts;
+  const reads = readsOf(db);
   const [context, accounts, holdings, reports, names, latestSnapshot, loose] =
     await Promise.all([
       loadFeedContext(db),
-      loadAccounts(db),
+      loadAccounts(db, reads),
       loadLatestHoldings(db),
       loadBalanceReports(db),
-      loadTrackedAccountNames(db),
+      loadTrackedAccountNames(reads),
       db
         .select()
         .from(schema.portfolioSnapshots)
@@ -112,7 +117,6 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
           ),
         ),
     ]);
-  const { subs } = context;
   const allFeeds = [
     ...context.feeds.map((x) => ({
       id: x.id,
@@ -161,15 +165,13 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
     (
       await Promise.all(
         tickers.map(
-          async (t) =>
-            [t, await getDailyMarketCloses(db, t, closesFrom, today)] as const,
+          async (t) => [t, await closes(db, t, closesFrom, today)] as const,
         ),
       )
     ).flatMap(([t, c]) => (c ? ([[t, c]] as const) : [])),
   );
 
-  // Each institution's lag, from its market feeds only — a cash account at
-  // the same institution says nothing about when prices post.
+  // Each institution's lag, from its market feeds only: cash shows no price lag.
   const marketByInstitution = new Map<string, number[]>();
   for (const x of allFeeds) {
     if (positionsOfFeed(x.id).length === 0) continue;
@@ -216,8 +218,7 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
     }),
   );
 
-  // Every stored report of every fund, on the close it really shows (the
-  // stored as_of assumes no lag).
+  // Every stored fund report, on the close it shows (as_of assumes no lag).
   const reportsByTime = new Map<string, typeof history>();
   for (const h of history) {
     const key = `${h.simplefinAccountId}:${h.balanceDate?.getTime() ?? h.asOf}`;
@@ -243,7 +244,7 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
       id,
       viaTicker ??
         (ticker
-          ? null // Tiingo didn't answer: no mixing sources for one fund
+          ? null // No stored closes: no mixing sources for one fund
           : impliedUnitPrices(
               rows.map((h) => ({
                 feedId: h.simplefinAccountId,
@@ -255,9 +256,8 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
     );
   }
 
-  // The close every balance is brought to: the latest every ticker fund
-  // has a price for (fund prices post hours after the 4 pm close), never
-  // past today's.
+  // The close every balance is brought to: the latest one every ticker fund
+  // has a price for (funds post hours after the 4 pm close), never past today.
   const tickerLatest = [...pricesOf]
     .filter(([id]) => datedHistory.some((h) => h.securityId === id && h.ticker))
     .flatMap(([, series]) =>
@@ -283,7 +283,7 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
   });
   const inputs = pairFeedsWithParts({
     feeds: allFeeds.map(toPairing),
-    parts: subs,
+    parts: context.subs,
     accountName: (id) => names.get(id) ?? "",
     feedName: (id) => accounts.get(id)?.feedName ?? "",
     positionsOf: (ids) =>
@@ -304,8 +304,7 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
         })),
   });
 
-  // A snapshot amount copied from a feed holds that report's data, whatever
-  // day the snapshot was saved.
+  // A copied snapshot amount holds its feed report's data, not its save day's.
   const snapshotFigureDay = (feedId: number, amount: number) => {
     const match = [...(reports.get(feedId) ?? [])]
       .reverse()
@@ -341,7 +340,7 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
   while (sessions.length < MOVEMENT_SESSIONS)
     sessions.push(previousTradingDay(sessions.at(-1)!));
   const sendsTransactions = new Set(context.lastTransactionDay.keys());
-  const flowRows = await loadClassifiedTransactions(db, {
+  const flowRows = await loadClassifiedTransactions(db, reads, {
     since: previousTradingDay(sessions.at(-1)!),
   });
   const flows = flowRows.filter(
@@ -363,29 +362,24 @@ async function computeCurrentBalances(db: Db, asOf: Date) {
       h.day,
     ]),
   );
-  const balanceAtClose = (feedId: number, day: string, exact: boolean) => {
-    const dated = (reports.get(feedId) ?? []).map((r) => ({
-      balance: r.balance,
-      day:
-        dayOfReport.get(`${feedId}:${r.reportedAt.getTime()}`) ??
-        reportDay(feedId, r.reportedAt, []).day,
-    }));
-    return (
-      dated.filter((r) => (exact ? r.day === day : r.day <= day)).at(-1)
-        ?.balance ?? null
-    );
-  };
-  /** Money in or out of an entry into a close: its one feed's balance
-   *  change less the market's move (cash held outside funds included);
-   *  else what its share counts show. */
+  const balanceAtClose = balanceAtFrom(
+    (feedId) =>
+      (reports.get(feedId) ?? []).map((r) => ({
+        balance: r.balance,
+        day:
+          dayOfReport.get(`${feedId}:${r.reportedAt.getTime()}`) ??
+          reportDay(feedId, r.reportedAt, []).day,
+      })),
+    new Map(allFeeds.map((x) => [x.id, reportDay(x.id, x.lastSeenAt, []).day])),
+  );
+  /** Money in or out of an entry into a close, from its one feed's balance. */
   const addedInto = (a: (typeof marketEntries)[number], day: string) => {
     const feeds = a.feedIds ?? [];
-    const move = moveIntoClose(a.positions, day);
-    const change =
-      feeds.length === 1 ? balanceChangeInto(feeds, day, balanceAtClose) : null;
-    return move !== null && change !== null
-      ? Math.round((change - move) * 100) / 100
-      : addedIntoClose(a.positions, day);
+    return addedFrom(
+      feeds.length === 1 ? balanceChangeInto(feeds, day, balanceAtClose) : null,
+      moveIntoClose(a.positions, day),
+      () => addedIntoClose(a.positions, day),
+    );
   };
   const entryMoves = marketEntries.map((a) => ({
     key: a.key,

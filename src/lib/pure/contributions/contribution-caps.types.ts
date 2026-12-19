@@ -1,3 +1,4 @@
+import type { SpouseLink } from "@/lib/config/filing-status";
 /** A plan row's employer: its job and its gross pay this year (null = unknown). */
 export type PlanEmployer = { key: number; pay: number | null };
 
@@ -7,10 +8,8 @@ export type CapRow = {
   personId: number | null;
   accountType: string;
   hsaCoverageType: string | null;
-  /** Employee money from regular checks over the tax year. */
-  regularAnnual: number;
-  /** Employee money from bonus checks over the tax year. */
-  bonusAnnual: number;
+  /** Employee money over the tax year, regular and bonus checks together. */
+  employeeAnnual: number;
   /** Employer money over the year at the configured contribution (counts toward 415(c), and toward
    *  the group's limit when `matchCountsTowardLimit`); CapContext.employerAt says how it moves. */
   employerAnnual: number;
@@ -22,8 +21,7 @@ export type CapRow = {
   alreadyIn?: true;
 };
 
-export type CapPerson = {
-  id: number;
+export type CapPerson = SpouseLink & {
   /** null = unknown — capped at the most any age allows. */
   birthYear: number | null;
   /** Taxable pay before pre-tax payroll money (the pass takes those rows off); null = unknown. */

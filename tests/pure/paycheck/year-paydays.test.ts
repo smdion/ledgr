@@ -1,6 +1,8 @@
 /** The year's paydays and the salary divisor (PAY-22): a 27 or 53 payday
  *  year counts every real payday, walked from a known one. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { payCalendarDayOf } from "@/lib/utils/date";
+import { periodsBeforeStart } from "@/lib/pure/paycheck/pay-periods-in-year";
 import {
   checksPerYearLabel,
   salaryDivisor,
@@ -16,7 +18,7 @@ const at = (
 ) => ({
   payPeriod,
   anchorPayDate: new Date(anchor),
-  asOfDate: new Date(asOf),
+  asOfDate: payCalendarDayOf(asOf),
 });
 
 describe("yearPaydays", () => {
@@ -92,4 +94,33 @@ describe("checksPerYearLabel", () => {
       }),
     ).toBe("27 checks this year (salary ÷ 27 each)");
   });
+});
+
+describe("the pay calendar's UTC days in every zone (UTC−12 to UTC+14)", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it.each([
+    "Etc/GMT+12",
+    "America/Chicago",
+    "UTC",
+    "Asia/Tokyo",
+    "Pacific/Kiritimati",
+  ])(
+    "Dec 31's payday and the day before a start keep their days (%s)",
+    (tz) => {
+      process.env.TZ = tz;
+      const asOfDate = payCalendarDayOf("2026-08-14");
+      // Biweekly from Thursday January 1, 2026: the 27th payday is December 31.
+      const anchor = new Date("2026-01-01");
+      expect(
+        yearPaydays({ payPeriod: "biweekly", anchorPayDate: anchor, asOfDate }),
+      ).toBe(27);
+      // A start on payday March 12: the 5 paydays before it, not 6 or 4.
+      expect(
+        periodsBeforeStart(asOfDate, "biweekly", anchor, "2026-03-12"),
+      ).toBe(5);
+    },
+  );
 });

@@ -85,7 +85,7 @@ export function ProjectionLoader({
           </div>
           <div className="bg-surface-sunken/60 absolute inset-0 flex flex-col items-center justify-center gap-2 backdrop-blur-[1px]">
             <p className="text-muted px-4 text-center text-sm">
-              Auto-load is disabled. Run the simulation when ready.
+              The projection is set not to run by itself. Run it when ready.
             </p>
             <div className="mt-1 flex items-center gap-3">
               <button
@@ -101,13 +101,13 @@ export function ProjectionLoader({
           <div className="flex items-center gap-4">
             <PhaseChip
               phase={enginePhase}
-              label="Projection engine"
+              label="The projection"
               activeColor="text-blue-600"
             />
             {simulationPhase !== "disabled" ? (
               <PhaseChip
                 phase={simulationPhase}
-                label="Simulations"
+                label="The Simulation"
                 activeColor="text-purple-600"
               />
             ) : (
@@ -115,13 +115,13 @@ export function ProjectionLoader({
                 onClick={onRunMonteCarlo}
                 className="text-xs font-medium text-purple-600 hover:text-purple-500"
               >
-                + Run simulations
+                + Run the Simulation
               </button>
             )}
             {coastFireSimulationPhase !== "disabled" ? (
               <PhaseChip
                 phase={coastFireSimulationPhase}
-                label="Coast FIRE simulations"
+                label="The Coast FIRE Simulation"
                 activeColor="text-amber-700"
               />
             ) : (
@@ -129,7 +129,7 @@ export function ProjectionLoader({
                 onClick={onRunCoastFireSimulation}
                 className="text-xs font-medium text-amber-400 hover:text-amber-300"
               >
-                + Run Coast FIRE simulations
+                + Run the Coast FIRE Simulation
               </button>
             )}
           </div>
@@ -147,20 +147,20 @@ export function ProjectionLoader({
         <div className="flex items-center gap-4">
           <PhaseChip
             phase={enginePhase}
-            label="Projection engine"
+            label="The projection"
             activeColor="text-blue-600"
           />
           {simulationPhase !== "disabled" ? (
             <PhaseChip
               phase={simulationPhase}
-              label="Simulations"
+              label="The Simulation"
               activeColor="text-purple-600"
             />
           ) : null}
           {coastFireSimulationPhase !== "disabled" ? (
             <PhaseChip
               phase={coastFireSimulationPhase}
-              label="Coast FIRE simulations"
+              label="The Coast FIRE Simulation"
               activeColor="text-amber-700"
             />
           ) : null}

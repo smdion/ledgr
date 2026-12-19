@@ -21,6 +21,7 @@ vi.mock("@/lib/hooks/use-debounced-value", () => ({
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin" }),
   isAdmin: () => true,
+  canTakeStep: () => () => true,
 }));
 
 vi.mock("@/components/ui/page-header", () => ({
@@ -64,7 +65,7 @@ vi.mock("@/components/ui/button", () => ({
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
-// columnTotals isn't in budget.listProfiles' output: kept as the test had it.
+// columnTotals isn't in budget.listProfileChoices' output: kept as the test had it.
 const budgetProfiles = [
   {
     id: 1,
@@ -107,6 +108,7 @@ const mockRelocData = {
     earliestRelocateAge: 45,
     recommendedPortfolioToRelocate: 800000,
     warnings: [],
+    reasons: [],
     totalLargePurchasePortfolioHit: 0,
     steadyStateMonthlyFromPurchases: 0,
     projectionByYear: [
@@ -148,13 +150,14 @@ describe("ToolsPage smoke", () => {
     resetTrpcMock();
     // useBudgetProfilesList -> usePersistedSetting reads this.
     setQuery("settings.appSettings.list", []);
-    setQuery("budget.listProfiles", budgetProfiles);
+    setQuery("budget.listProfileChoices", budgetProfiles);
     setQuery("contributionProfile.list", []);
     setQuery("salaryProfile.list", []);
-    setQuery("projection.computeProjection", {
-      people: [{ id: 1, name: "Alice", birthYear: 1990 }],
-    });
+    setQuery("people.list", [
+      { id: 1, name: "Alice", dateOfBirth: "1990-06-01", isPrimaryUser: true },
+    ]);
     setQuery("projection.relocationScenarios.list", []);
+    setQuery("retirement.retirementProfiles.list", []);
     setQuery("projection.computeRelocationFiProjection", {
       currentBalanceAtRetirement: 1500000,
       relocationBalanceAtRetirement: 1200000,
@@ -164,8 +167,7 @@ describe("ToolsPage smoke", () => {
       earliestRelocateYear: 2036,
       recommendedPortfolioToRelocate: 900000,
       projectionRows: [],
-      blendedRows: null,
-      blendedBalanceAtRetirement: null,
+      blended: null,
       inflationRate: 0.035,
       baseYear: 2026,
     });
@@ -204,15 +206,184 @@ describe("ToolsPage smoke", () => {
     ).toBeInTheDocument();
   });
 
+  it("reads ages from people, never running a projection for them", async () => {
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+    expect(queryCalls("people.list").length).toBeGreaterThan(0);
+    expect(queryCalls("projection.computeProjection")).toEqual([]);
+  });
+
   it("with no budget profile, Save is disabled and the page says why", async () => {
-    setQuery("budget.listProfiles", []);
+    setQuery("budget.listProfileChoices", []);
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
     render(<ToolsContent />);
 
     expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
-    expect(screen.getByText(/budget profile first/i)).toBeInTheDocument();
+    expect(screen.getByText(/This needs a budget profile/)).toBeInTheDocument();
     // No profile id stands in for the missing one: neither query runs.
+    for (const path of [
+      "projection.computeRelocationAnalysis",
+      "projection.computeRelocationFiProjection",
+    ] as const)
+      expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
+  });
+
+  it("with a budget profile and no analysis, it names retirement settings too", async () => {
+    setQuery("projection.computeRelocationAnalysis", {
+      result: null,
+      budgetInfo: null,
+    });
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    expect(screen.getByText(/retirement settings/)).toBeTruthy();
+    expect(screen.queryByText(/Create a budget profile first/i)).toBeNull();
+  });
+
+  it.each([
+    [1, 1],
+    [3, 1],
+  ])(
+    "the current arm reads the Budget page's active column (%i) until one is picked, inside its profile's columns",
+    async (activeColumn, sent) => {
+      setQuery("budget.listProfileChoices", [
+        { ...budgetProfiles[0]!, columnLabels: ["Lean", "Standard"] },
+      ]);
+      setQuery("settings.appSettings.list", [
+        { key: "budget_active_column", value: activeColumn },
+      ]);
+      const { ToolsContent } =
+        await import("@/app/(dashboard)/tools/tools-content");
+      render(<ToolsContent />);
+
+      const inputs = queryCalls("projection.computeRelocationAnalysis");
+      expect(inputs.at(-1)).toMatchObject({
+        currentBudgetColumn: sent,
+        relocationBudgetColumn: 1,
+      });
+    },
+  );
+
+  /** The active Retirement Profile (the lowest id), with its FI target spending and column. */
+  const retirementProfile = (
+    fiSpending: "todays_budget" | "retirement_budget",
+    retirementBudgetColumn: number | null,
+    retirementBudgetProfileId: number | null = null,
+  ) => [
+    {
+      id: 4,
+      name: "Base",
+      fiSpending,
+      retirementBudgetProfileId,
+      retirementBudgetColumn,
+      retirementBudgetAmount: null,
+    },
+  ];
+  const threeColumns = ["Lean", "Standard", "High"];
+  /** Renders the page with these Retirement Profiles and the Budget page's active column. */
+  async function renderWith(
+    profiles: ReturnType<typeof retirementProfile>,
+    activeColumn: number,
+    columnLabels = threeColumns,
+  ) {
+    setQuery("budget.listProfileChoices", [
+      { ...budgetProfiles[0]!, columnLabels },
+      {
+        ...budgetProfiles[0]!,
+        id: 2,
+        name: "Lakeside",
+        isActive: false,
+        columnLabels: threeColumns,
+      },
+    ]);
+    setQuery("settings.appSettings.list", [
+      { key: "budget_active_column", value: activeColumn },
+    ]);
+    setQuery("retirement.retirementProfiles.list", profiles);
+    const pickers = [1, 2].map((id) => ({
+      ...pickerProfiles[0]!,
+      id,
+      isActive: id === 1,
+      columnLabels: threeColumns,
+      columnTotals: [3000, 4000, 5000],
+    }));
+    setQuery("projection.computeRelocationAnalysis", {
+      ...mockRelocData,
+      budgetInfo: { currentProfiles: pickers, relocationProfiles: pickers },
+    });
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+  }
+  const sentColumn = () =>
+    queryCalls("projection.computeRelocationAnalysis").at(-1);
+
+  it.each([
+    ["retirement_budget", 0, 0],
+    ["retirement_budget", 2, 2],
+    ["retirement_budget", 7, 2],
+    ["retirement_budget", null, 1],
+    ["todays_budget", 0, 1],
+  ] as const)(
+    "the relocation arm starts on the Retirement budget's column in Retirement budget mode (%s, column %s: sends %i)",
+    async (fiSpending, column, sent) => {
+      await renderWith(retirementProfile(fiSpending, column), 1);
+      expect(sentColumn()).toMatchObject({ relocationBudgetColumn: sent });
+    },
+  );
+
+  it("reads a Retirement budget whose Budget Profile is gone at the active column", async () => {
+    await renderWith(retirementProfile("retirement_budget", 2, 99), 1);
+    expect(sentColumn()).toMatchObject({ relocationBudgetColumn: 1 });
+  });
+
+  it("sends column 0, which the query takes, for a Budget Profile stored with no columns", async () => {
+    await renderWith(retirementProfile("retirement_budget", 2), 1, []);
+    expect(sentColumn()).toMatchObject({ relocationBudgetColumn: 0 });
+  });
+
+  it("keeps the Retirement budget's column when the relocation arm's Budget Profile changes", async () => {
+    await renderWith(retirementProfile("retirement_budget", 2), 0);
+    fireEvent.change(screen.getByLabelText(/Relocation Budget/), {
+      target: { value: "2" },
+    });
+    expect(sentColumn()).toMatchObject({
+      relocationProfileId: 2,
+      relocationBudgetColumn: 2,
+    });
+  });
+
+  it("keeps the active column when the current arm's Budget Profile changes", async () => {
+    await renderWith(retirementProfile("todays_budget", null), 1);
+    fireEvent.change(screen.getByLabelText(/Current Budget/), {
+      target: { value: "2" },
+    });
+    expect(sentColumn()).toMatchObject({
+      currentProfileId: 2,
+      currentBudgetColumn: 1,
+    });
+  });
+
+  it("waits for the Retirement Profiles before it sends an unpicked relocation arm", async () => {
+    setQuery("retirement.retirementProfiles.list", undefined);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    expect(new Set(queryCalls("projection.computeRelocationAnalysis"))).toEqual(
+      new Set([skipToken]),
+    );
+  });
+
+  it("waits for the active column before it sends an unpicked current arm", async () => {
+    setQuery("settings.appSettings.list", undefined);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
     for (const path of [
       "projection.computeRelocationAnalysis",
       "projection.computeRelocationFiProjection",

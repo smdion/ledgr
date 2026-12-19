@@ -1,10 +1,9 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import * as schema from "@/lib/db/schema";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { log } from "@/lib/logger";
 import {
@@ -16,33 +15,26 @@ import {
 import { requireBudgetClient } from "@/server/services/budget/budget-client";
 import {
   WriteStopped,
+  namingLinkedItem,
   nothingChanged,
   userMessageFor,
 } from "@/lib/budget-api/errors";
 import type { PreparedGoalWrite } from "@/lib/budget-api";
-import {
-  getEssentialExpenses,
-  resolveEfundTierIndex,
-} from "@/lib/pure/savings/efund-expenses";
-import { DEFAULT_EFUND_MONTHS } from "@/lib/pure/savings/efund";
+import type { GoalShape } from "@/lib/config/budget-apps";
+import { computeSavingsSummary } from "@/server/services/savings/summary";
 
 export async function pushContributionsToApi(
   ctx: { db: Db; scope: RequestScope },
   input: { goalId?: number } | undefined,
 ) {
   // The service is resolved once: the end of this call refreshes its cache.
-  const { service: active, client } = await requireBudgetClient(ctx.db);
-
-  const [goals, activeProfile, budgetItems, appSettings] = await Promise.all([
-    // A deactivated fund's old target is not what the plan funds.
-    ctx.db
-      .select()
-      .from(schema.savingsGoals)
-      .where(eq(schema.savingsGoals.isActive, true)),
+  const { service: active, client } = await requireBudgetClient(ctx);
+  const [funds, activeProfile] = await Promise.all([
+    loadSavingsFunds(ctx.db),
     getActiveBudgetProfile(ctx.db),
-    ctx.db.select().from(schema.budgetItems),
-    ctx.db.select().from(schema.appSettings),
   ]);
+  // A deactivated fund's old target is not what the plan funds.
+  const goals = funds.filter((g) => g.isActive);
 
   const pushGoalLinks = await loadSavingsGoalLinks(
     ctx.db,
@@ -64,28 +56,16 @@ export async function pushContributionsToApi(
     return {
       pushed: 0,
       skippedUnsupported: 0,
+      keptTargets: [],
       failed: 0,
       failureMessage: undefined,
       service: active,
     };
 
-  // Same tier resolution as computeSummary — see resolveEfundTierIndex.
-  const efundTierIndex = resolveEfundTierIndex(
-    appSettings,
-    undefined,
-    activeProfile?.columnLabels.length,
-  );
-  const essentialExpenses = activeProfile
-    ? getEssentialExpenses(
-        budgetItems as {
-          profileId: number;
-          isEssential: boolean;
-          amounts: number[];
-        }[],
-        activeProfile,
-        efundTierIndex,
-      )
-    : 0;
+  // The emergency fund's target is the Savings page's, read from its summary.
+  const efund = toPush.some((g) => g.isEmergencyFund)
+    ? (await computeSavingsSummary(ctx, undefined)).efund
+    : null;
 
   // Each goal's funding for the active profile, resolved as computeSummary
   // resolves it (savings_goals holds no funding of its own).
@@ -95,8 +75,8 @@ export async function pushContributionsToApi(
     activeProfile?.id ?? null,
   );
 
-  // A fund taken to $0 clears the target it had; one that never had a
-  // target isn't written to.
+  // A fund taken to $0 clears the target it had; one that never had a target isn't
+  // written to. One whose category the cached list lacks has an unknown target: written.
   const categoriesCache = await cacheGet(ctx.db, active, "categories");
   const currentTarget = new Map(
     (categoriesCache?.data ?? [])
@@ -108,41 +88,28 @@ export async function pushContributionsToApi(
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
   // reported apart, so the UI never says "already up to date" for them.
   let skippedUnsupported = 0;
-  // Every read before the first write: a read that fails stops the push
-  // with nothing written.
+  // The "conflict" ones, named with the kind of target the push writes.
+  const keptTargets: { name: string; shape: GoalShape }[] = [];
+  // Every read before the first write: a failed read stops the push with nothing written.
   const prepared: { goalId: number; write: PreparedGoalWrite }[] = [];
   for (const goal of toPush) {
+    const categoryId = goal.apiCategoryId!;
+    const shape = goal.isEmergencyFund ? "target-balance" : "monthly";
     try {
-      if (goal.isEmergencyFund) {
-        // E-fund: the total target amount only. Its goal type is set up
-        // once in YNAB; a "target-balance" write never changes it (see
-        // YnabClient's writeTargetBalance).
-        const targetMonths = goal.targetMonths ?? DEFAULT_EFUND_MONTHS;
-        const targetAmount = targetMonths * essentialExpenses;
-        if (targetAmount > 0) {
-          prepared.push({
-            goalId: goal.id,
-            write: await client.prepareGoalWrite(
-              goal.apiCategoryId!,
-              "target-balance",
-              targetAmount,
-            ),
-          });
-        }
+      if (shape === "target-balance") {
+        // E-fund: the total target only, and none at a $0 target.
+        if (!efund || efund.targetAmount <= 0) continue;
+        const amount = efund.targetAmount;
+        const write = await client.prepareGoalWrite(categoryId, shape, amount);
+        prepared.push({ goalId: goal.id, write });
       } else {
         // Push the resolved snapshot: a percentage goal's dollars move only when the
         // user hits "Recalculate" (recalculateAllocation), not with paycheck changes.
         const monthly = resolvedByGoal.get(goal.id)?.monthlyContribution ?? 0;
-        if (monthly > 0 || (currentTarget.get(goal.apiCategoryId!) ?? 0) > 0) {
-          prepared.push({
-            goalId: goal.id,
-            write: await client.prepareGoalWrite(
-              goal.apiCategoryId!,
-              "monthly",
-              monthly,
-            ),
-          });
-        }
+        const target = currentTarget.get(categoryId);
+        if (monthly <= 0 && target !== undefined && target <= 0) continue;
+        const write = await client.prepareGoalWrite(categoryId, shape, monthly);
+        prepared.push({ goalId: goal.id, write });
       }
     } catch (err) {
       if (
@@ -150,8 +117,11 @@ export async function pushContributionsToApi(
         (err.code === "unsupported" || err.code === "conflict")
       ) {
         skippedUnsupported++;
+        if (err.code === "conflict")
+          keptTargets.push({ name: goal.name, shape });
       } else {
-        throw nothingChanged(err);
+        const item = { name: goal.name, kind: "savings goal" } as const;
+        throw nothingChanged(namingLinkedItem(err, item, ctx.scope.can));
       }
     }
   }
@@ -206,6 +176,7 @@ export async function pushContributionsToApi(
   return {
     pushed,
     skippedUnsupported,
+    keptTargets,
     failed,
     failureMessage: firstFailureMessage,
     service: active,

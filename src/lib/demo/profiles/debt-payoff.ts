@@ -6,6 +6,7 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 
 export const debtPayoffProfile: DemoProfile = {
@@ -161,7 +162,6 @@ export const debtPayoffProfile: DemoProfile = {
   ],
 
   savingsMonthly: [
-    // Emergency Fund: grew from $3000 to $5000 over 12 months
     { goalName: "Emergency Fund", monthDate: "2025-04-01", balance: "3000" },
     { goalName: "Emergency Fund", monthDate: "2025-05-01", balance: "3150" },
     { goalName: "Emergency Fund", monthDate: "2025-06-01", balance: "3300" },
@@ -174,7 +174,6 @@ export const debtPayoffProfile: DemoProfile = {
     { goalName: "Emergency Fund", monthDate: "2026-01-01", balance: "4550" },
     { goalName: "Emergency Fund", monthDate: "2026-02-01", balance: "4750" },
     { goalName: "Emergency Fund", monthDate: "2026-03-01", balance: "5000" },
-    // Car Repair Fund: grew from $200 to $1000 over 12 months
     { goalName: "Car Repair Fund", monthDate: "2025-04-01", balance: "200" },
     { goalName: "Car Repair Fund", monthDate: "2025-05-01", balance: "275" },
     { goalName: "Car Repair Fund", monthDate: "2025-06-01", balance: "345" },
@@ -201,7 +200,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerMatchType: "percent_of_contribution",
       employerMatchRate: "0.5",
       employerMaxMatchPct: "0.06",
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
   ],
 
@@ -215,7 +214,7 @@ export const debtPayoffProfile: DemoProfile = {
       amount: "14000",
       label: null,
       ownerPersonName: "Casey",
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
   ],
 
@@ -347,7 +346,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerContributions: "1860",
       fees: "30",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
     {
       year: 2025,
@@ -362,7 +361,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerContributions: "1860",
       fees: "35",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
     // 2026 YTD (Q1)
     {
@@ -378,7 +377,7 @@ export const debtPayoffProfile: DemoProfile = {
       employerContributions: "465",
       fees: "8",
       parentCategory: PERF_CATEGORY_RETIREMENT,
-      perfAccountLabel: "401(k) - ConsultingFirm",
+      performanceAccountLabel: "401(k) - ConsultingFirm",
     },
   ],
 
@@ -442,5 +441,6 @@ export const debtPayoffProfile: DemoProfile = {
   appSettings: [
     { key: SK_BUDGET_ACTIVE_COLUMN, value: 0 },
     { key: SK_EFUND_BUDGET_COLUMN, value: 0 },
+    { key: SK_TAX_FILING_STATUS, value: "Single" },
   ],
 };

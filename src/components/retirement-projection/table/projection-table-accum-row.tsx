@@ -20,7 +20,7 @@ import {
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import type { TooltipLineItem } from "../types";
 import { catDisplayLabel } from "../projection-display";
-import { rowTotal } from "../parent-category-filter";
+import { rowTotal } from "@/lib/pure/retirement/row-total";
 import {
   itemTaxType,
   colKeyParts,
@@ -160,7 +160,6 @@ export function AccumulationRow({
     visibleColumns,
     deflate,
     getPersonYearTotals,
-    baseYear: _baseYear,
     renderTooltip,
     enginePeople,
     engineSettings,
@@ -195,7 +194,7 @@ export function AccumulationRow({
       }`}
     >
       <Tooltip
-        content={yearAgesTooltip(people, enginePeople, renderTooltip, yr)}
+        content={yearAgesTooltip(state.planYearOf(yr.year), renderTooltip)}
         side="top"
       >
         <td className="py-1.5 pr-2 whitespace-nowrap">

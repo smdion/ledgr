@@ -4,6 +4,7 @@
 
 import type { SalaryDivisor, TaxTreatment } from "@/lib/config/enum-values";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
+import type { PayCalendarDay } from "@/lib/utils/date";
 
 export type PayPeriodType = "weekly" | "biweekly" | "semimonthly" | "monthly";
 
@@ -149,13 +150,13 @@ export type PaycheckInput = {
   monthsInBonusYear: number;
   bonusMonth: number | null; // 1-12, month when bonus is paid (null = unknown/not modeled)
   bonusDayOfMonth: number | null; // 1-31, day of month when bonus is paid (null = first period of month)
-  asOfDate: Date;
+  asOfDate: PayCalendarDay;
   /** The job's start date — a job started this year has no checks before
    *  it. Absent: paid all year. */
   startDate?: Date | null;
   /** The job's last day — a job ending this year has no checks after it.
    *  Absent: paid to the year's end. */
-  endDate?: Date | null;
+  endDate?: PayCalendarDay | null;
 };
 
 export type PaycheckResult = {

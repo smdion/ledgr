@@ -14,7 +14,7 @@ import {
   type MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones";
 import { classesUnderTarget } from "@/lib/pure/advice/milestones/investing";
-import { extraPrincipalToPayOffBy } from "@/lib/pure/advice/milestones/housing";
+import { owesMortgage } from "@/lib/pure/advice/milestones/housing";
 import type { MilestoneDebt } from "@/lib/pure/advice/milestones/milestones";
 import {
   firstReachedYear,
@@ -34,6 +34,7 @@ import {
   milestoneProjectionYears,
   milestoneYearFromHistory,
 } from "@/lib/pure/advice/milestones/input";
+import { calculateEFund } from "@/lib/pure/savings/efund";
 import {
   FIDELITY_CHECKPOINTS,
   MONEY_GUY_CHECKPOINTS,
@@ -59,10 +60,9 @@ describe("incomeMultipleTarget", () => {
     expect(incomeMultipleTarget(MONEY_GUY_CHECKPOINTS, 26)).toBeCloseTo(0.5);
     expect(incomeMultipleTarget(MONEY_GUY_CHECKPOINTS, 30)).toBe(1);
     expect(incomeMultipleTarget(MONEY_GUY_CHECKPOINTS, 35)).toBeCloseTo(2);
-    // G6 pin (v0.11 Household math "Money Guy target at 50 is 6.5×, not
-    // 6.4×"): Money Guy's figure is 6.5× (answer-key household/C118).
-    // Changed with the config fix (`config/milestones.ts`).
-    expect(incomeMultipleTarget(MONEY_GUY_CHECKPOINTS, 50)).toBeCloseTo(6.4);
+    // Money Guy, "Net worth by age, 2025 edition": 6.5× at 50
+    // (answer-key household/C118).
+    expect(incomeMultipleTarget(MONEY_GUY_CHECKPOINTS, 50)).toBeCloseTo(6.5);
     expect(incomeMultipleTarget(MONEY_GUY_CHECKPOINTS, 70)).toBe(20);
   });
 
@@ -93,6 +93,17 @@ describe("projectedFiYear", () => {
   it("grows the FI number with inflation, since the projection is nominal", () => {
     // 2% growth never catches a target growing 3% a year.
     expect(projectedFiYear(flatGrowth(0.02), 1_500_000, 0.03, 2026)).toBeNull();
+  });
+
+  it("grows the FI number at the engine's rate: a stored 30% is held at 20%", () => {
+    // 25% growth from $1.4M passes $1.5M grown 20% a year in 2028 ($2.1875M vs $2.16M).
+    const at20 = { year: 2028, age: 42 };
+    expect(projectedFiYear(flatGrowth(0.25), 1_500_000, 0.2, 2026)).toEqual(
+      at20,
+    );
+    expect(projectedFiYear(flatGrowth(0.25), 1_500_000, 0.3, 2026)).toEqual(
+      at20,
+    );
   });
 
   it("returns null without an FI number", () => {
@@ -276,6 +287,25 @@ describe("wealth journey", () => {
     );
     expect(never.status).toBe("behind");
     expect(never.alert).toBe(true);
+  });
+
+  it("FI is covered, not unknown, when Social Security covers the Retirement budget", () => {
+    const input = makeInput();
+    input.fiTarget = null;
+    input.years[2] = { ...input.years[2]!, fiProgress: null };
+    expect(byId(evaluateMilestones(input), "fi")).toMatchObject({
+      status: "covered",
+      headline: "Social Security covers the Retirement budget",
+    });
+  });
+
+  it("FI with no target to work out stays unknown", () => {
+    const input = makeInput();
+    input.fiTarget = 0;
+    expect(byId(evaluateMilestones(input), "fi")).toMatchObject({
+      status: "unknown",
+      headline: "Set a budget to get an FI target",
+    });
   });
 });
 
@@ -541,6 +571,19 @@ describe("saving, safety and home", () => {
     );
   });
 
+  it("emergency fund with $0 essentials prompts for essentials, not a goal (H6)", () => {
+    const noGoal = byId(run({ efundMonths: null }), "emergencyFund");
+    expect(noGoal.headline).toBe("Set up an emergency fund goal");
+    const r = byId(
+      run({ efundMonths: null, efundEssentialMonthly: 0 }),
+      "emergencyFund",
+    );
+    expect(r.status).toBe("unknown");
+    expect(r.headline).toBe(
+      "Set your essential expenses to measure the emergency fund",
+    );
+  });
+
   it("protection checklist is due in your 40s", () => {
     expect(byId(run(), "protection").status).toBe("onTrack");
     const input = makeInput();
@@ -554,6 +597,51 @@ describe("saving, safety and home", () => {
         "protection",
       ).status,
     ).toBe("reached");
+  });
+
+  it("a household at its FI target is self-insured: term life leaves the list", () => {
+    const at = (fiProgress: number) => {
+      const input = makeInput({
+        checklist: { will: true, healthDirective: true },
+      });
+      input.years[2] = { ...input.years[2]!, age: 45, fiProgress };
+      return byId(evaluateMilestones(input), "protection");
+    };
+    expect(at(1.1)).toMatchObject({
+      status: "reached",
+      headline: "2 of 2 done: wills, health-care directives",
+      note: "Term life insurance isn't needed: investments have reached the FI target, so the household is self-insured",
+      nextStep: null,
+    });
+    expect(at(0.9)).toMatchObject({
+      status: "behind",
+      headline:
+        "2 of 3 done: wills, term life insurance, health-care directives",
+      note: null,
+    });
+  });
+
+  it("term life is asked unless the household ticks that no one depends on its income", () => {
+    const protectionWith = (noDependants: boolean | undefined) => {
+      const input = makeInput({
+        checklist: { will: true, healthDirective: true, noDependants },
+      });
+      input.years[2] = { ...input.years[2]!, age: 45, fiProgress: 0.5 };
+      return byId(evaluateMilestones(input), "protection");
+    };
+    expect(protectionWith(true)).toMatchObject({
+      status: "reached",
+      headline: "2 of 2 done: wills, health-care directives",
+      note: "Term life insurance isn't needed: no one depends on your income",
+      nextStep: null,
+    });
+    for (const unticked of [false, undefined])
+      expect(protectionWith(unticked)).toMatchObject({
+        status: "behind",
+        headline:
+          "2 of 3 done: wills, term life insurance, health-care directives",
+        note: null,
+      });
   });
 
   it("3/5/25 housing bands", () => {
@@ -572,6 +660,14 @@ describe("saving, safety and home", () => {
     expect(at(3_500)).toBe("onTrack"); // 28%
     expect(at(4_000)).toBe("behind"); // 32%
     expect(byId(run({ mortgage: null }), "housing").status).toBe("unknown");
+  });
+
+  it("a mortgage is owed while the loan is active or the year carries a balance", () => {
+    const now = makeYear({ mortgageBalance: 0 });
+    expect(owesMortgage(makeInput(), now)).toBe(true);
+    expect(owesMortgage(makeInput({ mortgage: null }), now)).toBe(false);
+    const owed = makeYear({ mortgageBalance: 1 });
+    expect(owesMortgage(makeInput({ mortgage: null }), owed)).toBe(true);
   });
 
   it("a balance still owed is never read as paid off", () => {
@@ -615,6 +711,17 @@ describe("saving, safety and home", () => {
       status: "reached",
       reachedYear: 2026,
     });
+    expect(byId(evaluateMilestones(input), "housing").headline).toBe(
+      "Mortgage paid off",
+    );
+  });
+
+  it("a household that never had a mortgage has none on file", () => {
+    const input = makeInput({ mortgage: null });
+    input.years = input.years.map((y) => ({ ...y, mortgageBalance: 0 }));
+    const results = evaluateMilestones(input);
+    expect(byId(results, "housing").headline).toBe("No mortgage on file");
+    expect(byId(results, "paidOffHome").headline).toBe("No mortgage on file");
   });
 });
 
@@ -1010,6 +1117,10 @@ describe("input builders", () => {
     expect(milestoneYearFromHistory({ ...row, isCurrent: true })).toMatchObject(
       { contributions: null, gain: null },
     );
+    // No match figure: the year's contributions aren't known, never the employee part alone.
+    expect(
+      milestoneYearFromHistory({ ...row, perfEmployerMatch: null }),
+    ).toMatchObject({ contributions: null });
     // The tax-location breakdown (Retirement part only read) comes first.
     expect(
       milestoneYearFromHistory({
@@ -1114,10 +1225,12 @@ describe("input builders", () => {
       totalContrib,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
     });
     const people = [
       {
         name: "Pat",
+        spouse: true,
         accountTypes: [
           acct("401k", 10_000, 23_500),
           acct("403b", 5_000, 23_500),
@@ -1127,6 +1240,7 @@ describe("input builders", () => {
       },
       {
         name: "Sam",
+        spouse: true,
         accountTypes: [
           // An IRA the household keeps in Portfolio.
           acct("ira", 7_000, 7_000, 7_000, "Portfolio"),
@@ -1141,6 +1255,7 @@ describe("input builders", () => {
         retirement: true,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Pat",
         label: "401k",
         contributed: 15_000,
@@ -1151,6 +1266,7 @@ describe("input builders", () => {
         retirement: true,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Household",
         label: "HSA",
         contributed: 5_000,
@@ -1161,6 +1277,7 @@ describe("input builders", () => {
         retirement: false,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Sam",
         label: "IRA",
         contributed: 7_000,
@@ -1189,6 +1306,7 @@ describe("input builders", () => {
       totalContrib,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
       hsaCoverageType,
     });
     expect(
@@ -1199,6 +1317,7 @@ describe("input builders", () => {
         retirement: true,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Household",
         label: "HSA",
         contributed: 8_500,
@@ -1208,7 +1327,13 @@ describe("input builders", () => {
     // With a per-person HSA alongside, they share the one household limit.
     expect(
       milestoneLimits(
-        [{ name: "Pat", accountTypes: [acct("hsa", 1_000, 8_750)] }],
+        [
+          {
+            name: "Pat",
+            spouse: true,
+            accountTypes: [acct("hsa", 1_000, 8_750)],
+          },
+        ],
         [acct("hsa", 7_000, 8_750, 7_000, "family")],
         "MFJ",
       ),
@@ -1225,11 +1350,12 @@ describe("input builders", () => {
       totalContrib: employeeContrib,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
       hsaCoverageType,
     });
     const people = [
-      { name: "Pat", accountTypes: [hsa(4_400, "self_only")] },
-      { name: "Sam", accountTypes: [hsa(2_000, "self_only")] },
+      { name: "Pat", spouse: true, accountTypes: [hsa(4_400, "self_only")] },
+      { name: "Sam", spouse: true, accountTypes: [hsa(2_000, "self_only")] },
     ];
     expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
       { owner: "Pat", contributed: 4_400, limit: 4_400 },
@@ -1240,6 +1366,7 @@ describe("input builders", () => {
       people[0]!,
       {
         name: "Sam",
+        spouse: true,
         accountTypes: [{ ...hsa(2_000, "family"), limit: 8_750 }],
       },
     ];
@@ -1250,11 +1377,53 @@ describe("input builders", () => {
     expect(milestoneLimits(family, [], "Single")).toHaveLength(2);
   });
 
+  it("only the return's spouses share a family HSA limit: another adult's HSA is their own", () => {
+    const hsa = (employeeContrib: number, cover: string, limit: number) => ({
+      categoryKey: "hsa",
+      accountType: "hsa",
+      parentCategory: "Retirement",
+      limit,
+      employeeContrib,
+      totalContrib: employeeContrib,
+      payrollDeductedContrib: 0,
+      bonusContrib: 0,
+      nonPayrollContrib: 0,
+      hsaCoverageType: cover,
+    });
+    const who = (
+      name: string,
+      account: ReturnType<typeof hsa>,
+      spouse = true,
+    ) => ({
+      name,
+      spouse,
+      accountTypes: [account],
+    });
+    const couple = [
+      who("Pat", hsa(4_000, "family", 8_750)),
+      who("Sam", hsa(3_000, "family", 8_750)),
+    ];
+    const parent = who("Lee", hsa(2_000, "self_only", 5_400), false);
+    expect(milestoneLimits([...couple, parent], [], "MFJ")).toMatchObject([
+      { owner: "Household", contributed: 7_000, limit: 8_750 },
+      { owner: "Lee", contributed: 2_000, limit: 5_400 },
+    ]);
+    // The parent's family coverage doesn't make the spouses share.
+    const selfOnly = [
+      who("Pat", hsa(3_000, "self_only", 4_400)),
+      who("Sam", hsa(3_000, "self_only", 4_400)),
+    ];
+    const familyParent = who("Lee", hsa(2_000, "family", 9_750), false);
+    const rows = milestoneLimits([...selfOnly, familyParent], [], "MFJ");
+    expect(rows).toHaveLength(3);
+  });
+
   it("a limited account with no limit entered is not enough data, not dropped", () => {
     const rows = milestoneLimits(
       [
         {
           name: "Pat",
+          spouse: false,
           accountTypes: [
             {
               categoryKey: "401k",
@@ -1265,6 +1434,7 @@ describe("input builders", () => {
               totalContrib: 20_000,
               payrollDeductedContrib: 0,
               nonPayrollContrib: 0,
+              bonusContrib: 0,
             },
           ],
         },
@@ -1296,19 +1466,20 @@ describe("input builders", () => {
       unlinkedValue: 0,
       unlinkedAccountsValue: 0,
       classes: [
+        // No holding's mix maps to a class: where its dollars sit isn't known, never $0.
         {
           name: "US",
           share: 0.75,
           targetShare: 0.7,
-          taxableValue: 0,
-          shelteredValue: 0,
+          taxableValue: undefined,
+          shelteredValue: undefined,
         },
         {
           name: "Bonds",
           share: 0.25,
           targetShare: null,
-          taxableValue: 0,
-          shelteredValue: 0,
+          taxableValue: undefined,
+          shelteredValue: undefined,
         },
       ],
       expenseRatio: 0.001,
@@ -1326,6 +1497,7 @@ describe("input builders", () => {
       totalContrib: 20_000,
       payrollDeductedContrib: 0,
       nonPayrollContrib: 0,
+      bonusContrib: 0,
       employerMatch: 5_000,
       employerMatchAvailable: 7_500,
       parentCategory: "Retirement",
@@ -1359,7 +1531,8 @@ describe("input builders", () => {
       contributions: {
         people: [
           {
-            person: { name: "Pat" },
+            person: { id: 1, name: "Pat" },
+            result: {},
             totalCompensation: 100_000,
             salary: 100_000,
             accountTypes: [account],
@@ -1369,8 +1542,9 @@ describe("input builders", () => {
           },
         ],
         jointAccountTypes: [],
+        spouses: [],
       },
-      efundMonths: 5,
+      efund: efundOf(20_000, 4_000, 4),
       mortgage: {
         loans: [
           {
@@ -1469,8 +1643,110 @@ describe("input builders", () => {
       matchCounted: false,
       highIncome: true,
     });
+    expect(above).toMatchObject({
+      efundMonths: 5,
+      efundEssentialMonthly: 4_000,
+    });
+    // The rate counts everyone with a current job, as the savings rate reading does: a
+    // second earner who saves nothing halves it. Without a job (no `result`), no one counts.
+    const none = {
+      retirementWithoutMatch: 0,
+      retirementWithMatch: 0,
+      portfolioWithoutMatch: 0,
+      portfolioWithMatch: 0,
+      compensation: 100_000,
+    };
+    const earner = (name: string, result: object | null) => ({
+      person: { id: name === "Sam" ? 1 : 2, name },
+      result,
+      totalCompensation: result ? 100_000 : 0,
+      salary: result ? 100_000 : 0,
+      accountTypes: [],
+      totals: { views: { projected: none, blended: none, ytd: none } },
+    });
+    const twoEarners = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: {
+        ...base.contributions,
+        people: [
+          ...base.contributions.people,
+          earner("Sam", {}),
+          earner("Lee", null),
+        ],
+      },
+    });
+    expect(twoEarners.savings).toMatchObject({
+      rate: 0.15,
+      saved: 30_000,
+      compensation: 200_000,
+    });
+    // One earner with no contribution rows saves 0%, as the reading says, not unknown; the
+    // match and limits still need someone's own account rows.
+    const alone = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: { ...base.contributions, people: [earner("Sam", {})] },
+    });
+    expect(alone.savings).toMatchObject({
+      rate: 0,
+      saved: 0,
+      compensation: 100_000,
+    });
+    expect(alone.match).toBeNull();
+    // Saving only in a joint account counts toward the rate; the match still needs own rows.
+    const jointOnly = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: {
+        people: [earner("Sam", {})],
+        jointAccountTypes: [account],
+        spouses: [],
+      },
+    });
+    expect(jointOnly.savings?.saved).toBeGreaterThan(0);
+    expect(jointOnly.match).toBeNull();
+    // No current job and no rows: still no savings figure.
+    const noJob = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 300_000,
+      contributions: { ...base.contributions, people: [earner("Lee", null)] },
+    });
+    expect(noJob.savings).toBeNull();
+    // A goal with $0 essentials asks for them, whatever its target months.
+    const headline = (
+      efund: Parameters<typeof buildMilestoneInput>[0]["efund"],
+    ) =>
+      byId(
+        evaluateMilestones(
+          buildMilestoneInput({ ...base, efund, highIncomeThreshold: 200_000 }),
+        ),
+        "emergencyFund",
+      ).headline;
+    const prompt = "Set your essential expenses to measure the emergency fund";
+    expect(headline(efundOf(1_000, 0, 4))).toBe(prompt);
+    expect(headline(efundOf(1_000, 0, 0))).toBe(prompt);
+    expect(headline(null)).toBe("Set up an emergency fund goal");
+    // The essentials a month are known with 0 target months too.
+    expect(
+      buildMilestoneInput({
+        ...base,
+        efund: efundOf(1_000, 4_000, 0),
+        highIncomeThreshold: 200_000,
+      }).efundEssentialMonthly,
+    ).toBe(4_000);
   });
 });
+
+function efundOf(balance: number, essentials: number, targetMonths: number) {
+  return calculateEFund({
+    emergencyFundBalance: balance,
+    outstandingSelfLoans: 0,
+    essentialMonthlyExpenses: essentials,
+    targetMonths,
+    asOfDate: new Date("2026-06-01T00:00:00Z"),
+  });
+}
 
 describe("r/personalfinance", () => {
   it("the household picks one savings rule; 15% counts Retirement money only", () => {
@@ -1568,13 +1844,52 @@ describe("r/personalfinance", () => {
         ],
         {},
       ),
-    ).toEqual([]);
+    ).toEqual([{ owner: "Pat", room: null, limit: null }]);
+    // Pay not known or none, or no base limit row: 415(c)'s room can't be told, so it
+    // is unknown, never the full limit.
+    const plan = [
+      { categoryKey: "401k", employeeContrib: 20_000, employerMatch: 0 },
+    ];
+    const unknownRoom = [{ owner: "Pat", room: null, limit: null }];
+    for (const compensation of [null, 0])
+      expect(
+        megaBackdoorRoom(
+          [{ name: "Pat", compensation, accountTypes: plan }],
+          limits,
+        ),
+      ).toEqual(unknownRoom);
+    expect(
+      megaBackdoorRoom(
+        [{ name: "Pat", compensation: 150_000, accountTypes: plan }],
+        { "401k_total_additions_limit": 72_000 },
+      ),
+    ).toEqual(unknownRoom);
     const r = byId(
       run({ megaBackdoor: [{ owner: "Pat", room: 47_000, limit: 72_000 }] }),
       "megaBackdoor",
     );
     expect(r.status).toBe("unknown");
     expect(r.headline).toBe("Up to $47,000.00 a year of after-tax room");
+    // A person whose room isn't known is named, and left out of the total.
+    const both = byId(
+      run({
+        megaBackdoor: [
+          { owner: "Pat", room: 47_000, limit: 72_000 },
+          { owner: "Sam", room: null, limit: null },
+        ],
+      }),
+      "megaBackdoor",
+    );
+    expect(both.headline).toBe("Up to $47,000.00 a year of after-tax room");
+    expect(both.nextStep).toBe(
+      "Pat: $47,000.00 of the $72,000.00 limit left · Sam: pay or IRS limit not known",
+    );
+    expect(
+      byId(run({ megaBackdoor: unknownRoom }), "megaBackdoor"),
+    ).toMatchObject({ headline: "Pay or IRS limit not known", value: null });
+    expect(byId(run({ megaBackdoor: [] }), "megaBackdoor").headline).toBe(
+      "No workplace plan set up",
+    );
   });
 
   it("near-term brokerage goals belong out of stocks", () => {
@@ -1588,6 +1903,37 @@ describe("r/personalfinance", () => {
     });
     expect(at([{ name: "Roof", targetYear: 2030 }]).status).toBe("onTrack");
     expect(at([{ name: "Cabin", targetYear: 2040 }]).status).toBe("reached");
+  });
+
+  it("a goal past its year isn't judged: it asks to be updated or closed", () => {
+    const at = (goals: { name: string; targetYear: number }[]) =>
+      byId(run({ brokerageGoals: goals }), "goalHorizon");
+    expect(at([{ name: "Boat", targetYear: 2020 }])).toMatchObject({
+      status: "unknown",
+      headline: "1 brokerage goal past its year",
+      note: "Boat (2020) is past its year: update or close it",
+      nextStep: null,
+    });
+    expect(
+      at([
+        { name: "Boat", targetYear: 2020 },
+        { name: "Cabin", targetYear: 2040 },
+      ]),
+    ).toMatchObject({
+      status: "onTrack",
+      note: "Boat (2020) is past its year: update or close it",
+    });
+    expect(
+      at([
+        { name: "Boat", targetYear: 2020 },
+        { name: "Car", targetYear: 2028 },
+      ]),
+    ).toMatchObject({
+      status: "behind",
+      nextStep:
+        "Move money for Car (2028) out of stocks into savings, CDs or I bonds — due within 3 years",
+      note: "Boat (2020) is past its year: update or close it",
+    });
   });
 
   it("judges each fund against its category's bar", () => {
@@ -1790,6 +2136,34 @@ describe("recommendations use what Ledgr knows", () => {
     );
   });
 
+  it("IRS room never asks a paycheck for more than it has left", () => {
+    const limit = (checkRoom: number) => ({
+      fooStep5: false,
+      retirement: true,
+      owner: "Pat",
+      label: "401k",
+      contributed: 500,
+      limit: 23_500,
+      payroll: true,
+      checksLeft: 1,
+      checkRoom,
+    });
+    const step = (checkRoom: number) =>
+      byId(
+        run({
+          limits: [limit(checkRoom)],
+          savings: makeSavings({ retirementRate: 0.1 }),
+        }),
+        "foo6",
+      ).nextStep;
+    expect(step(3_500)).toBe(
+      "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — about $23,000.00 more a paycheck for the 1 left, but only $3,500.00 of each fits after today's payroll contributions; raise it for next year",
+    );
+    expect(step(25_000)).toBe(
+      "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — about $23,000.00 more a paycheck for the 1 left this year",
+    );
+  });
+
   it("the savings rate starts with a missed match", () => {
     const r = byId(
       run({
@@ -1811,45 +2185,10 @@ describe("recommendations use what Ledgr knows", () => {
     );
   });
 
-  it("the mortgage: the extra principal a month that pays it off by the target age", () => {
-    expect(
-      extraPrincipalToPayOffBy(
-        {
-          active: true,
-          monthlyHousingCost: 0,
-          payoffYear: 2050,
-          balance: 100_000,
-          annualRate: 0,
-          principalAndInterest: 600,
-        },
-        100,
-      ),
-    ).toBe(400);
-    expect(
-      extraPrincipalToPayOffBy(
-        { active: true, monthlyHousingCost: 0, payoffYear: 2050 },
-        100,
-      ),
-    ).toBeNull();
-    const r = byId(
-      run({
-        mortgage: {
-          active: true,
-          monthlyHousingCost: 2_500,
-          payoffYear: 2060,
-          balance: 200_000,
-          annualRate: 0.06,
-          principalAndInterest: 1_199.1,
-        },
-      }),
-      "paidOffHome",
-    );
-    expect(r.nextStep).toMatch(
-      /^Pay about \$[\d,.]+ more principal a month to own the home by 60 — it's on schedule \d+ years after age 60$/,
-    );
-  });
-
-  const holdings = (sheltered: number, taxable: number) => ({
+  const holdings = (
+    sheltered: number | undefined,
+    taxable: number | undefined,
+  ) => ({
     coverage: 1,
     knownValue: 100_000,
     unlinkedValue: 0,
@@ -1887,6 +2226,11 @@ describe("recommendations use what Ledgr knows", () => {
     expect(
       byId(run({ holdings: holdings(10_000, 70_000) }), "rebalance").nextStep,
     ).toMatch(/sell the \$10k in tax-advantaged accounts first \(no tax\)/);
+    // Where an over-target class sits isn't known: no claim about where to sell.
+    expect(
+      byId(run({ holdings: holdings(undefined, undefined) }), "rebalance")
+        .nextStep,
+    ).toBe("Rebalance about $20k: sell US stocks; buy $20k Bonds");
     expect(classesUnderTarget(holdings(0, 0))).toEqual(["Bonds"]);
   });
 
@@ -1931,7 +2275,29 @@ describe("input builders: the context recommendations use", () => {
     totalContrib: 10_000,
     payrollDeductedContrib: 0,
     nonPayrollContrib: 0,
+    bonusContrib: 0,
     ...o,
+  });
+
+  // The bonus check's 3,000 deferral is paid from the bonus check:
+  // each regular check's room is (78,000 − 7,800) ÷ 26 = 2,700.
+  it("a bonus check's deferral leaves each regular check's room alone", () => {
+    const [row] = milestoneLimits(
+      [
+        {
+          name: "Pat",
+          spouse: false,
+          checksLeft: 5,
+          salary: 78_000,
+          periodsPerYear: 26,
+          accountTypes: [
+            acct({ payrollDeductedContrib: 10_800, bonusContrib: 3_000 }),
+          ],
+        },
+      ],
+      [],
+    );
+    expect(row).toMatchObject({ checkRoom: 2_700 });
   });
 
   it("limits know how they're filled and the owner's paychecks left", () => {
@@ -1939,6 +2305,7 @@ describe("input builders: the context recommendations use", () => {
       [
         {
           name: "Pat",
+          spouse: false,
           checksLeft: 5,
           accountTypes: [
             acct({ payrollDeductedContrib: 10_000 }),
@@ -1955,8 +2322,43 @@ describe("input builders: the context recommendations use", () => {
       ],
       [],
     );
-    expect(k).toMatchObject({ payroll: true, checksLeft: 5 });
+    expect(k).toMatchObject({ payroll: true, checksLeft: 5, checkRoom: null });
     expect(ira).toMatchObject({ payroll: false, checksLeft: 5 });
+  });
+
+  it("a person's limits carry each check's room after today's payroll money; a household limit none", () => {
+    const pat = (salary: number, payrollDeductedContrib: number) =>
+      milestoneLimits(
+        [
+          {
+            name: "Pat",
+            spouse: false,
+            checksLeft: 5,
+            salary,
+            periodsPerYear: 26,
+            accountTypes: [
+              acct({ payrollDeductedContrib }),
+              // A Portfolio payroll row takes from the same check.
+              acct({
+                categoryKey: "brokerage",
+                accountType: "brokerage",
+                parentCategory: "Portfolio",
+                payrollDeductedContrib: 2_600,
+              }),
+            ],
+          },
+        ],
+        [],
+      )[0];
+    // (78,000 − 7,800 − 2,600) ÷ 26
+    expect(pat(78_000, 7_800)).toMatchObject({
+      checksLeft: 5,
+      checkRoom: 2_600,
+    });
+    expect(pat(78_000, 80_000)).toMatchObject({ checkRoom: 0 });
+    expect(pat(0, 7_800)).toMatchObject({ checkRoom: null });
+    const [joint] = milestoneLimits([], [acct({})]);
+    expect(joint).toMatchObject({ checksLeft: null, checkRoom: null });
   });
 
   it("match shortfalls: accounts a dollar or more short, with the rates", () => {
@@ -2079,8 +2481,11 @@ describe("FOO steps 3 and 9 with the debts list", () => {
           otherDebt,
         }),
         "foo3",
-      ).status,
-    ).toBe("behind");
+      ),
+    ).toMatchObject({
+      status: "behind",
+      note: "No rate yet for Visa (interest not counted)",
+    });
     const mapped = byId(
       run({ debts: [], otherDebt: { manual: 0, creditCardMapped: 900 } }),
       "foo3",

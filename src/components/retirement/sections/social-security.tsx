@@ -5,29 +5,25 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
-import { Badge } from "@/components/ui/badge";
+import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
-import { parseAnnualPia } from "@/lib/config/social-security";
+import { parseAnnualPia, SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import { ClaimingAgeExplorer } from "./claiming-age-explorer";
+import { monthlyBenefitLabel } from "./helpers";
+import { PersonAgeInputs } from "./person-age-inputs";
 import type {
   Settings,
   PerPersonSettings,
   UpsertProfilePersonMutation,
-  UpsertProfileHouseholdFieldsMutation,
   IsEditable,
 } from "./types";
 
 type Props = {
   settings: Settings;
   perPersonSettings: PerPersonSettings;
-  /** SS Benefit is genuinely per-person — writes `retirement_profile_people`
-   *  directly for whichever person the chip belongs to. */
+  /** Each person's benefit, PIA and start age: their `retirement_profile_people` row. */
   upsertPerson: UpsertProfilePersonMutation;
-  /** SS Start Age renders as ONE household-wide control regardless of
-   *  person count, but its read source is per-person storage — fans out
-   *  server-side. See retirementProfilePeople.upsertHouseholdFields. */
-  upsertHouseholdFields: UpsertProfileHouseholdFieldsMutation;
   isEditable: IsEditable;
   /** Passed to `ClaimingAgeExplorer`'s sweep so it uses the profiles being viewed;
    *  undefined = the active profile. */
@@ -39,7 +35,6 @@ export function SocialSecuritySection({
   settings,
   perPersonSettings,
   upsertPerson,
-  upsertHouseholdFields,
   isEditable,
   contributionProfileId,
   salaryProfileId,
@@ -61,8 +56,7 @@ export function SocialSecuritySection({
         })
       : (() => {
           const pia = parseAnnualPia(perPersonSettings?.[0]?.socialSecurityPia);
-          // The person the PIA/monthly-benefit fields above read and write;
-          // settings.personId is only a fallback (it can be stale).
+          // The person the fields above write; settings.personId with no list.
           const personId =
             perPersonSettings?.[0]?.personId ?? settings.personId;
           return pia != null ? [{ personId, name: null, pia }] : [];
@@ -74,7 +68,7 @@ export function SocialSecuritySection({
         <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
           Social Security
         </h4>
-        <Badge color="indigo">Baseline + Simulation</Badge>
+        <RunBadge both />
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-4">
@@ -87,7 +81,7 @@ export function SocialSecuritySection({
               </span>
               <div className="font-medium">
                 <InlineEdit
-                  value={ps.socialSecurityMonthly}
+                  value={ps.socialSecurityMonthly ?? ""}
                   onSave={(v) => {
                     const parsed = parseFloat(v);
                     if (isNaN(parsed) || parsed < 0) return;
@@ -97,16 +91,17 @@ export function SocialSecuritySection({
                       socialSecurityMonthly: String(parsed),
                     });
                   }}
-                  formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
-                  parseInput={(v) => v.replace(/[^0-9.]/g, "")}
+                  formatDisplay={monthlyBenefitLabel}
                   type="number"
                   className="text-sm"
                   isEditable={isEditable}
                 />
-                <span className="text-caption text-faint">
-                  {formatCurrency(Number(ps.socialSecurityMonthly) * 12)}
-                  /yr
-                </span>
+                {ps.socialSecurityMonthly != null && (
+                  <span className="text-caption text-faint">
+                    {formatCurrency(Number(ps.socialSecurityMonthly) * 12)}
+                    /yr
+                  </span>
+                )}
               </div>
               <div className="mt-1">
                 <span className="text-muted">
@@ -138,7 +133,6 @@ export function SocialSecuritySection({
                         ? `${formatCurrency(Number(v))}/mo`
                         : "Not set"
                     }
-                    parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"
                     className="text-sm"
                     isEditable={isEditable}
@@ -155,10 +149,7 @@ export function SocialSecuritySection({
             </span>
             <div className="font-medium">
               <InlineEdit
-                value={
-                  perPersonSettings?.[0]?.socialSecurityMonthly ??
-                  settings.socialSecurityMonthly
-                }
+                value={settings.socialSecurityMonthly ?? ""}
                 onSave={(v) => {
                   const parsed = parseFloat(v);
                   if (isNaN(parsed) || parsed < 0) return;
@@ -168,21 +159,17 @@ export function SocialSecuritySection({
                     socialSecurityMonthly: String(parsed),
                   });
                 }}
-                formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
+                formatDisplay={monthlyBenefitLabel}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}
               />
-              <span className="text-caption text-faint">
-                {formatCurrency(
-                  Number(
-                    perPersonSettings?.[0]?.socialSecurityMonthly ??
-                      settings.socialSecurityMonthly,
-                  ) * 12,
-                )}
-                /yr
-              </span>
+              {settings.socialSecurityMonthly != null && (
+                <span className="text-caption text-faint">
+                  {formatCurrency(Number(settings.socialSecurityMonthly) * 12)}
+                  /yr
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -217,7 +204,6 @@ export function SocialSecuritySection({
                     ? `${formatCurrency(Number(v))}/mo`
                     : "Not set"
                 }
-                parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-sm"
                 isEditable={isEditable}
@@ -230,19 +216,19 @@ export function SocialSecuritySection({
             Start Age
             <HelpTip text="62 = earliest (reduced), 67 = full, 70 = max (+8%/yr for delay)." />
           </span>
-          <div className="font-medium">
-            <InlineEdit
-              value={String(
-                perPersonSettings && perPersonSettings.length === 1
-                  ? perPersonSettings[0]!.ssStartAge
-                  : settings.ssStartAge,
-              )}
-              onSave={(v) => {
-                const parsed = parseInt(v, 10);
-                if (isNaN(parsed) || parsed < 62 || parsed > 75) return;
-                upsertHouseholdFields.mutate({ profileId, ssStartAge: parsed });
-              }}
-              type="number"
+          <div className="flex items-baseline gap-1 font-medium">
+            <PersonAgeInputs
+              people={
+                perPersonSettings?.length
+                  ? perPersonSettings
+                  : [{ ...settings, name: "" }]
+              }
+              field="ssStartAge"
+              onSave={(personId, ssStartAge) =>
+                upsertPerson.mutate({ profileId, personId, ssStartAge })
+              }
+              {...SS_CLAIMING_AGES}
+              labelCls="text-muted font-normal"
               className="text-sm"
               isEditable={isEditable}
             />

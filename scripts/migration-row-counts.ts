@@ -7,7 +7,7 @@
  *
  * Usage: tsx scripts/migration-row-counts.ts <drizzle | drizzle-sqlite>
  *   [--pending | --conversions], with the recorded hashes on stdin. Prints
- * `table|grows` / `table|shrinks` lines, or with --pending one pending tag
+ * `table|grows` / `table|shrinks` / `table|dropped` lines, or with --pending one pending tag
  * per line, or with --conversions `tag|n`: the migration_conversion lines
  * a pending tag with converters logs (one per phase it has converters at).
  */
@@ -19,7 +19,10 @@ import {
   MIGRATION_CONVERTERS,
   tagConverters,
 } from "../src/lib/db/migrate/migration-converters";
-import { SQL_TAG_ROW_COUNTS } from "../src/lib/db/migrate/sql-row-counts";
+import {
+  SQL_TAG_ROW_COUNTS,
+  tagRowCounts,
+} from "../src/lib/db/migrate/sql-row-counts";
 
 /** `folder`'s journal tags whose file hash `recorded` lacks, in order. */
 export function pendingTags(
@@ -37,8 +40,8 @@ export function pendingTags(
     });
 }
 
-/** `table|grows` and `table|shrinks` for every pending tag, sorted: its
- *  converters' and its plain SQL's declared tables. */
+/** `table|grows`, `table|shrinks` and `table|dropped` for every pending tag,
+ *  sorted: its converters' and its plain SQL's declared tables. */
 export function rowCountAllowances(
   folder: string,
   recorded: ReadonlySet<string>,
@@ -47,14 +50,14 @@ export function rowCountAllowances(
 ): string[] {
   const allowed = new Set<string>();
   for (const tag of pendingTags(folder, recorded)) {
-    const declared = [
-      ...tagConverters(tag, converters).map((c) => c.rowCounts),
-      sqlRowCounts[tag],
-    ];
-    for (const rowCounts of declared)
-      for (const way of ["grows", "shrinks"] as const)
+    for (const rowCounts of tagRowCounts(tag, converters, sqlRowCounts))
+      for (const [way, line] of [
+        ["grows", "grows"],
+        ["shrinks", "shrinks"],
+        ["drops", "dropped"],
+      ] as const)
         for (const table of rowCounts?.[way] ?? [])
-          allowed.add(`${table}|${way}`);
+          allowed.add(`${table}|${line}`);
   }
   return [...allowed].sort();
 }

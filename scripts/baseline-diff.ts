@@ -14,6 +14,8 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
+import type { Git } from "./check-commit";
+import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const BASELINE_DIR = "tests/baseline/__baseline__";
@@ -81,9 +83,8 @@ export function fileChanges(
   }));
 }
 
-function git(args: string[]): string {
-  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
-}
+const git: Git = (...args) =>
+  execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
 /** The rev and the line cap, read from the arguments in any order. */
 export function parseArgs(args: string[]): { rev: string; limit: number } {
@@ -99,19 +100,13 @@ export function parseArgs(args: string[]): { rev: string; limit: number } {
 
 function main() {
   const { rev, limit } = parseArgs(process.argv.slice(2));
-  const files = git(["diff", "--name-only", rev, "--", BASELINE_DIR])
+  const files = git("diff", "--name-only", rev, "--", BASELINE_DIR)
     .split("\n")
     .filter((f) => f.endsWith(".json"));
   const changes = files.flatMap((f) => {
-    let before: string | null;
-    try {
-      before = git(["show", `${rev}:${f}`]);
-    } catch {
-      before = null;
-    }
     const abs = path.join(ROOT, f);
     const after = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null;
-    return fileChanges(f, before, after);
+    return fileChanges(f, textAtRev(git, rev, f), after);
   });
   for (const c of changes.slice(0, limit)) console.log(summaryLine(c));
   if (changes.length > limit)

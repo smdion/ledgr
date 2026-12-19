@@ -41,7 +41,7 @@ export function yearContributionLimits(
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
   year: number,
   input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
-  lgf: number,
+  lgf: YearCapRun["amounts"]["limitGrowthFactor"],
   projectedSalary: number,
   currentSalary: number,
   personPay: ReturnType<typeof yearContributionTarget>["personPay"],
@@ -154,7 +154,6 @@ export function routeYearSlots(
           remainingSpace: remainingRoom(limits, employeeContrib),
           cappedByAccount: false,
           cappedByTaxType: false,
-          overflowAmount: spill.overflowAmount(cat),
         };
       });
     ({ warnings: routeWarnings, overflow: specOverflow } = spill);

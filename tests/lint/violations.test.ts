@@ -96,7 +96,7 @@ import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bu
 import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { earlyAccessSlices } from "@/lib/pure/accounts/early-access";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
-import { buildBuckets } from "@/app/(dashboard)/tax-buckets/tax-buckets-grouping";
+import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { accountDisplayName } from "@/lib/utils/format";
 import {
@@ -447,8 +447,11 @@ function findHardcodedClosedSetArrayViolations(): Violation[] {
 
 function findParentCategoryStringEqualityViolations(): Violation[] {
   const violations: Violation[] = [];
+  // Any ===/!== beside a parentCategory name, literal or variable (money compares go
+  // through moneyParent / inMoneyParent); a compare with undefined or null is
+  // a presence check.
   const pattern =
-    /parentCategory\s*(?:===|!==)\s*["'](?:Retirement|Portfolio)["']/;
+    /parentCategory\s*(?:===|!==)\s*(?!\s|undefined\b|null\b)|(?:===|!==)\s*[\w.?]*parentCategory\b/;
   for (const file of walkTsFiles(SRC_DIR)) {
     const rel = relPath(file);
     if (isExempt(rel)) continue;
@@ -759,7 +762,7 @@ function findMissingUseClientOnHookViolations(): Violation[] {
 }
 
 // Rule 19: local `type X = ReturnType<typeof useYState>` redeclaration.
-// Found independently in 7 files (L37, .scratch/docs/review-findings.md) —
+// Found independently in 7 files (L37, the maintainer's private review findings) —
 // each copy is a second source of truth for the same type. If the source
 // hook's return shape changes, a stale local alias can mask a type error in
 // whichever file didn't get the memo, instead of surfacing it everywhere at
@@ -1291,7 +1294,7 @@ describe("RULES.md violations sweep", () => {
       expect.fail(
         `Found ${violations.length} hardcoded-perf-category violations. ` +
           `Import PERF_CATEGORY_DEFAULT / PERF_CATEGORY_HSA / PERF_CATEGORY_BROKERAGE ` +
-          `/ PERF_CATEGORY_RETIREMENT / PERF_CATEGORY_PORTFOLIO from ` +
+          `/ PERF_CATEGORY_RETIREMENT / PERF_CATEGORY_ALL from ` +
           `@/lib/config/display-labels instead of comparing or indexing ` +
           `with literal strings.\n` +
           formatViolations("Violations", violations),

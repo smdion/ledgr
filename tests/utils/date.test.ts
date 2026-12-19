@@ -2,10 +2,13 @@ import { afterEach, describe, it, expect } from "vitest";
 import {
   isPriorYearContributionWindow,
   ageInYear,
+  calendarYear,
   parseLocalDateOnly,
   localMidnight,
   payCalendarDay,
   payCalendarDayOf,
+  utcDayOf,
+  utcPayCalendarDay,
 } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { PENALTY_FREE_AGE } from "@/lib/constants";
@@ -125,6 +128,30 @@ describe("payCalendarDay", () => {
       expect(d.getTime()).toBeGreaterThanOrEqual(
         new Date(`${day}T00:00:00Z`).getTime(),
       );
+    }
+  });
+
+  it("calendarYear reads Jan 1 as its own year behind UTC", () => {
+    process.env.TZ = "America/Chicago";
+    expect(calendarYear("1990-01-01")).toBe(1990);
+  });
+
+  // A UTC day (a stored date read as UTC midnight) keeps its UTC day: west of
+  // UTC its local day is the day before. DST change days included.
+  it.each([
+    "Etc/GMT+12",
+    "America/Chicago",
+    "UTC",
+    "Asia/Tokyo",
+    "Pacific/Auckland",
+    "Pacific/Kiritimati",
+  ])("utcPayCalendarDay keeps a UTC day's own day (%s)", (tz) => {
+    process.env.TZ = tz;
+    const days = ["2026-01-01", "2026-03-08", "2026-04-05", "2026-11-01"];
+    for (const day of [...days, "2026-12-31"]) {
+      const d = utcPayCalendarDay(new Date(day));
+      expect(d).toEqual(payCalendarDayOf(day));
+      expect([calendarDateOf(d), utcDayOf(d)]).toEqual([day, day]);
     }
   });
 });

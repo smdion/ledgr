@@ -3,9 +3,15 @@
 import React, { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
-import { formatSyncResultToast } from "@/components/ui/sync-result-toast";
+import {
+  formatSyncResultToast,
+  withKeptTargets,
+} from "@/components/ui/sync-result-toast";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
-import { resolveEffectiveMonthlyContribution } from "@/lib/pure/savings/savings-capacity";
+import {
+  lockInPercents,
+  type SavingsPool,
+} from "@/lib/pure/savings/savings-capacity";
 import {
   PushPreviewModal,
   type PushPreviewItem,
@@ -15,6 +21,13 @@ import {
   type ApiCategoryGroup,
 } from "./api-category-link-dialog";
 import type { RawGoal } from "./types";
+import {
+  settledPushPreview,
+  syncedFund,
+  syncedGoalTarget,
+  writesMonthlyTarget,
+  type SyncedBalances,
+} from "./goal-target-preview";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 
 /** The caller's resolved Contribution/Salary Profile selection, passed to the recalculate/lock-in
@@ -48,10 +61,7 @@ type LockInMutation = ReturnType<
 
 interface ApiSyncSectionProps {
   rawGoals: RawGoal[];
-  apiBalanceMap: Map<
-    number,
-    { balance: number; budgeted: number; activity: number }
-  >;
+  apiBalanceMap: SyncedBalances;
   apiBalancesData?: {
     service?: string | null;
     balances?: {
@@ -92,7 +102,7 @@ interface ApiSyncSectionProps {
 
 export function ApiSyncSection({
   rawGoals: _rawGoals,
-  apiBalanceMap: _apiBalanceMap,
+  apiBalanceMap,
   apiBalancesData,
   apiCategoriesData,
   canEdit: _canEdit,
@@ -133,6 +143,13 @@ export function ApiSyncSection({
   const linkGoalToApi = trpc.savings.linkGoalToApi.useMutation({
     onSuccess: () => utils.savings.invalidate(),
   });
+  const pushItems =
+    pushPreviewItems &&
+    settledPushPreview(pushPreviewItems, apiBalanceMap, pendingPushGoalId);
+  const closePush = () => {
+    setPushPreviewItems(null);
+    setPendingPushGoalId(undefined);
+  };
 
   return (
     <>
@@ -155,26 +172,18 @@ export function ApiSyncSection({
       )}
 
       {/* Push to API preview modal */}
-      {pushPreviewItems && (
+      {pushItems && (
         <PushPreviewModal
           title={`Push contributions to ${apiBalancesData?.service?.toUpperCase() ?? "API"}`}
-          items={pushPreviewItems}
+          items={pushItems}
           destinationLabel={budgetApiServiceLabel(apiBalancesData?.service)}
           onConfirm={() => {
             pushMutation.mutate(
               pendingPushGoalId ? { goalId: pendingPushGoalId } : {},
-              {
-                onSettled: () => {
-                  setPushPreviewItems(null);
-                  setPendingPushGoalId(undefined);
-                },
-              },
+              { onSettled: closePush },
             );
           }}
-          onCancel={() => {
-            setPushPreviewItems(null);
-            setPendingPushGoalId(undefined);
-          }}
+          onCancel={closePush}
           isPending={pushMutation.isPending}
         />
       )}
@@ -265,8 +274,7 @@ export function ApiSyncSection({
 export function useApiSync() {
   const utils = trpc.useUtils();
 
-  // This page always uses the active service; apiBalanceMap/apiBalancesData
-  // are resolved against it server-side.
+  // The server resolves this page's balances against the same active service.
   const { data: activeService } = trpc.sync.getActiveBudgetApi.useQuery();
 
   const unlinkGoalFromApi = trpc.savings.unlinkGoalFromApi.useMutation({
@@ -286,20 +294,18 @@ export function useApiSync() {
     onError: () => utils.savings.invalidate(),
     onSuccess: (data) => {
       utils.savings.invalidate();
-      const message = formatSyncResultToast(
+      const result = formatSyncResultToast(
         data.pushed,
         "push",
         budgetApiServiceLabel(data.service),
         data.skippedUnsupported,
         data.failed,
         data.failureMessage,
-        // Actual's goal push only writes a #template note, not a live
-        // budgeted amount — see formatSyncResultToast's requiresManualApply
-        // docblock. YNAB writes the real goal field directly.
+        // Actual's goal push only writes a note (requiresManualApply).
         data.service === "actual",
       );
-      // A failure with nothing pushed is a real error, not a quiet
-      // "already up to date".
+      const message = withKeptTargets(result, data.keptTargets, data.service);
+      // A failure with nothing pushed is a real error.
       if (data.failed > 0 && data.pushed === 0) {
         toast.error(message);
       } else {
@@ -417,7 +423,7 @@ export function useApiSync() {
   const buildRecalculateAllPreview = useCallback(
     (
       rawGoals: RawGoal[],
-      maxMonthlyFunding: number | null,
+      pool: SavingsPool,
       goalId?: number,
       profileId?: number,
       income?: RecalcIncomeParams,
@@ -426,18 +432,12 @@ export function useApiSync() {
       for (const g of rawGoals) {
         if (!g.isActive || g.allocationPercent == null) continue;
         if (goalId !== undefined && g.id !== goalId) continue;
-        const pct = parseFloat(g.allocationPercent);
         const stored = parseFloat(g.monthlyContribution ?? "0") || 0;
-        const live = resolveEffectiveMonthlyContribution(
-          pct,
-          maxMonthlyFunding,
-          stored,
-        );
         items.push({
           name: g.name,
           field: "Monthly Contribution",
           currentYnab: stored,
-          newValue: live,
+          newValue: pool.fill.amounts[pool.ids.indexOf(g.id)] ?? stored,
         });
       }
       setPendingRecalcGoalId(goalId);
@@ -450,28 +450,33 @@ export function useApiSync() {
   const buildLockInAllPreview = useCallback(
     (
       rawGoals: RawGoal[],
-      maxMonthlyFunding: number | null,
+      pool: SavingsPool,
       goalId?: number,
       profileId?: number,
       income?: RecalcIncomeParams,
     ) => {
-      const items: PushPreviewItem[] = [];
-      for (const g of rawGoals) {
-        if (!g.isActive || g.allocationPercent == null) continue;
-        if (goalId !== undefined && g.id !== goalId) continue;
-        const currentPercent = parseFloat(g.allocationPercent);
-        const stored = parseFloat(g.monthlyContribution ?? "0") || 0;
-        const newPercent =
-          maxMonthlyFunding != null && maxMonthlyFunding > 0
-            ? (stored / maxMonthlyFunding) * 100
-            : currentPercent;
-        items.push({
+      const targets = rawGoals.filter(
+        (g) =>
+          g.isActive &&
+          g.allocationPercent != null &&
+          (goalId === undefined || g.id === goalId),
+      );
+      // A refused lock-in previews no change; confirming shows the reason.
+      const lockIn = lockInPercents(
+        pool.goals,
+        pool.surplus,
+        targets.map((g) => pool.ids.indexOf(g.id)),
+      );
+      const items = targets.map((g, k): PushPreviewItem => {
+        const currentPercent = Number(g.allocationPercent);
+        const locked = "percents" in lockIn ? lockIn.percents[k] : undefined;
+        return {
           name: g.name,
           field: "Allocation %",
           currentYnab: currentPercent,
-          newValue: newPercent,
-        });
-      }
+          newValue: locked ?? currentPercent,
+        };
+      });
       setPendingLockInGoalId(goalId);
       setPendingLockInProfileId(profileId);
       setPendingLockInIncome(income);
@@ -525,28 +530,18 @@ export function useApiSync() {
     // Callback for FundManagementSection → FundCard → FundOverridesSummary
     onDeleteOverride,
     // Push-all preview of the STORED monthlyContribution (what pushContributionsToApi sends).
-    // maxMonthlyFunding only flags a percentage-based goal as "stale" when its snapshot
-    // differs from a live recalc.
+    // The pool only flags a goal as "stale" when its snapshot differs from its live fill.
     buildPushAllPreview: (
       rawGoals: RawGoal[],
-      apiBalanceMap: Map<
-        number,
-        {
-          balance: number;
-          budgeted: number;
-          activity: number;
-          goalTarget: number | null;
-        }
-      >,
-      efundComputedTarget?: number,
-      maxMonthlyFunding?: number | null,
+      apiBalanceMap: SyncedBalances,
+      efundComputedTarget: number | undefined,
+      pool: SavingsPool,
     ) => {
       const items: PushPreviewItem[] = [];
       for (const g of rawGoals) {
         if (!g.isApiSyncEnabled || !g.apiCategoryId) continue;
-        const cat = apiBalanceMap.get(g.id);
-        // currentYnab = existing YNAB goal target, not the budgeted (contribution) amount
-        const currentYnab = cat?.goalTarget ?? 0;
+        // The budget app's goal target, not the budgeted (contribution) amount.
+        const current = syncedGoalTarget(syncedFund(apiBalanceMap, g.id));
         if (g.isEmergencyFund) {
           // E-fund: push computed target balance (targetMonths × essential expenses)
           const newValue = efundComputedTarget ?? 0;
@@ -554,27 +549,19 @@ export function useApiSync() {
             items.push({
               name: g.name,
               field: "Target Balance (TB)",
-              currentYnab,
+              ...current,
               newValue,
             });
           }
         } else {
-          const allocationPercent =
-            g.allocationPercent != null
-              ? parseFloat(g.allocationPercent)
-              : null;
           const amount = parseFloat(g.monthlyContribution ?? "0") || 0;
-          const liveAmount = resolveEffectiveMonthlyContribution(
-            allocationPercent,
-            maxMonthlyFunding ?? null,
-            amount,
-          );
-          const stale = Math.abs(liveAmount - amount) >= 0.01;
-          if (amount > 0) {
+          const live = pool.fill.amounts[pool.ids.indexOf(g.id)] ?? amount;
+          const stale = Math.abs(live - amount) >= 0.01;
+          if (writesMonthlyTarget(amount, current)) {
             items.push({
               name: g.name,
               field: "Monthly Goal Target",
-              currentYnab,
+              ...current,
               newValue: amount,
               stale,
             });

@@ -10,11 +10,14 @@ import type {
   RelocationResult,
   RelocationYearProjection,
 } from "./relocation.types";
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import {
   roundToCents,
   calculateLoanMonthlyPayment,
   safeDivide,
 } from "../../utils/math";
+import { flatDeflator } from "@/lib/pure/simulation/dollars";
+import { fiTargetNeed, relocationFiTargets } from "../net-worth/fi-target";
 
 /**
  * Simple portfolio growth model for a single year.
@@ -85,8 +88,8 @@ export function purchaseMonthlyForYear(
   return roundToCents(total);
 }
 
-/** Net portfolio impact from purchases in a specific year (cash outlays - sale proceeds). */
-function purchasePortfolioImpactForYear(
+/** A year's purchases' net effect on retirement money: sale proceeds less cash outlays (negative = a draw). */
+export function purchasePortfolioImpactForYear(
   year: number,
   pcs: PurchasePrecomputed[],
 ): number {
@@ -138,7 +141,7 @@ function getActiveRate(
 }
 
 export function calculateRelocation(input: RelocationInput): RelocationResult {
-  const warnings: string[] = [];
+  const reasons: RelocationReason[] = [];
   const {
     currentMonthlyExpenses,
     relocationMonthlyExpenses,
@@ -157,23 +160,20 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     currentSalaryGrowthRate,
     relocationSalaryGrowthRate,
     withdrawalRate,
-    inflationRate,
     nominalReturnRate,
-    socialSecurityAnnual: _socialSecurityAnnual,
     asOfDate,
   } = input;
-
+  // Each FI target grows from year 0 at the plan's held rate.
+  const prices = flatDeflator(0, input.inflationRate);
   const currentAnnual = roundToCents(currentMonthlyExpenses * 12);
   const relocationAnnual = roundToCents(relocationMonthlyExpenses * 12);
   const annualDelta = roundToCents(relocationAnnual - currentAnnual);
   const monthlyDelta = roundToCents(
     relocationMonthlyExpenses - currentMonthlyExpenses,
   );
-  // Decimal fraction (0.40 = 40%), consistent with every other *Percent/*Rate
-  // field in the engine — the display site uses formatPercent().
+  // A decimal fraction (0.40 = 40%), as every *Percent/*Rate field in the engine.
   const percentIncrease = safeDivide(annualDelta, currentAnnual, 0);
 
-  // Pre-compute large purchase data
   const purchaseData = precomputePurchases(largePurchases);
 
   // Steady-state ongoing monthly cost from purchases (for FI target adjustment)
@@ -199,17 +199,19 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   const savingsRateDrop =
     roundToCents((currentSavingsRate - relocationSavingsRate) * 100) / 100;
 
-  // FI targets: annual expenses / withdrawal rate. Relocation's adds the steady-state
-  // purchase costs (ongoing costs plus loans still running): permanent expenses.
-  const currentFiTarget = roundToCents(
-    safeDivide(currentAnnual, withdrawalRate, 0),
+  // Relocation's spending adds the steady-state purchase costs: permanent expenses.
+  const fiTargets = relocationFiTargets(
+    { current: currentAnnual, relocation: relocationAnnual + ssMonthly * 12 },
+    input.fiSpending,
+    withdrawalRate,
   );
-  const relocationFiTarget = roundToCents(
-    safeDivide(relocationAnnual + ssMonthly * 12, withdrawalRate, 0),
-  );
-  const additionalNestEgg = roundToCents(relocationFiTarget - currentFiTarget);
+  const toCents = (t: number | null) => (t === null ? null : roundToCents(t));
+  const currentFiTarget = toCents(fiTargets.current);
+  const relocationFiTarget = toCents(fiTargets.relocation);
+  const currentNeed = fiTargetNeed(currentFiTarget);
+  const relocationNeed = fiTargetNeed(relocationFiTarget);
+  const additionalNestEgg = roundToCents(relocationNeed - currentNeed);
 
-  // Build lookup maps
   const adjustmentMap = new Map<number, number>();
   for (const adj of yearAdjustments)
     adjustmentMap.set(adj.year, adj.monthlyExpenses);
@@ -289,7 +291,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         if (simPurchaseImpact !== 0)
           simBalance = roundToCents(simBalance + simPurchaseImpact);
         const inflatedTarget = roundToCents(
-          relocationFiTarget * Math.pow(1 + inflationRate, y2),
+          relocationNeed * prices.indexOf(y2),
         );
         if (simBalance >= inflatedTarget) {
           reachesFi = true;
@@ -306,17 +308,15 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     }
 
     if (earliestRelocateAge === null) {
-      warnings.push(
-        "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
-      );
-      recommendedPortfolio = relocationFiTarget;
+      reasons.push({ kind: "fi-not-reached-by-retirement" });
+      recommendedPortfolio = relocationNeed;
     }
   }
 
   // Pass 3: the unified projection. The "relocation" column is the recommended path: current
-  // inputs before the move age, relocation inputs from it. With no safe move age it shows
-  // "move today", so the table shows why it doesn't work.
-  const moveAge = earliestRelocateAge ?? currentAge;
+  // inputs before the move year, relocation inputs from it, as the FI projection splits. With no
+  // safe move year it shows "move today", so the table shows why it doesn't work.
+  const moveYear = earliestRelocateYear ?? asOfDate.getFullYear();
 
   const projectionByYear: RelocationYearProjection[] = [];
   let currentBalance = currentPortfolio;
@@ -357,7 +357,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     let purchaseImpact: number;
     let purchaseMonthly: number;
 
-    if (age < moveAge) {
+    if (year < moveYear) {
       // Pre-move: mirror current exactly
       hybridBalance = currentBalance;
       relocationContribution = currentContribution;
@@ -390,12 +390,8 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
       hasAdjustment = adjustmentMap.has(year);
     }
 
-    const inflatedCurrentFi = roundToCents(
-      currentFiTarget * Math.pow(1 + inflationRate, y),
-    );
-    const inflatedRelocFi = roundToCents(
-      relocationFiTarget * Math.pow(1 + inflationRate, y),
-    );
+    const inflatedCurrentFi = roundToCents(currentNeed * prices.indexOf(y));
+    const inflatedRelocFi = roundToCents(relocationNeed * prices.indexOf(y));
     if (currentFiAge === null && currentBalance >= inflatedCurrentFi) {
       currentFiAge = age;
       currentFiYear = year;
@@ -450,6 +446,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     steadyStateMonthlyFromPurchases: ssMonthly,
     retirementAge,
     projectionByYear,
-    warnings,
+    reasons,
   };
 }

@@ -27,7 +27,8 @@ import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_BUDGET_NAME_COL_WIDTH,
 } from "@/lib/constants/settings-keys";
-import { useCloneProfile } from "@/components/budget/use-clone-profile";
+import { BudgetEmptyState } from "@/components/budget/budget-empty-state";
+import { BudgetProfileList } from "@/components/budget/budget-profile-list";
 import {
   ContributionProfileManager,
   SalaryProfileManager,
@@ -40,10 +41,6 @@ import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
 import { Tabs } from "@/components/ui/tabs";
-import {
-  BudgetProfileSidebar,
-  type BudgetProfileListEntry,
-} from "@/components/budget";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
 import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
@@ -94,8 +91,7 @@ export function BudgetContent({
   const { data: allProfiles } = useBudgetProfilesList();
   const activeProfileId = allProfiles?.find((p) => p.isActive)?.id ?? null;
   const [viewingProfileId, setViewingProfileId] = useState<number | null>(null);
-  // Single shared resolution for both the Budget tab and Savings tab — see
-  // useEffectiveProfileId's docblock for why this must not be two independent calls.
+  // One resolution, shared by the Budget and Savings tabs.
   const { profileId: displayProfileId } = useEffectiveProfileId("budget", {
     validIds: allProfiles?.map((p) => p.id),
     localSelection: viewingProfileId,
@@ -138,14 +134,7 @@ export function BudgetContent({
     }));
 
   // ---- Mutations ----
-  const {
-    setActiveProfile,
-    createProfile,
-    deleteProfile,
-    renameProfile,
-    duplicateProfile,
-  } = useBudgetProfileMutations();
-  const { clone: cloneProfile } = useCloneProfile(duplicateProfile);
+  const { setActiveProfile } = useBudgetProfileMutations();
   const handleActivateBudgetProfile = (id: number) => {
     setActiveProfile.mutate({ id });
   };
@@ -173,8 +162,7 @@ export function BudgetContent({
   } = useBudgetItemMutations({ selectedColumnRef });
 
   // ---- Local UI state ----
-  // Profiles: the tab follows the URL (?tab=), so links and the back button
-  // land on the right tab. Budget has one view.
+  // Profiles' tab follows the URL (?tab=), for links and Back. Budget has none.
   const searchParams = useSearchParams();
   const router = useRouter();
   const urlTab = searchParams.get("tab");
@@ -186,13 +174,11 @@ export function BudgetContent({
   const syncPreview = useBudgetSyncPreview();
   const previewPlan = syncPreview.open?.plan ?? null;
   const previewItems = previewPlan && syncPreviewItems(previewPlan);
-  // Retirement tab's "view without activating" selection, lifted here so the
-  // list and detail halves agree on the profile shown.
+  // Retirement tab's "view without activating" pick, shared by its two halves.
   const [viewingRetirementProfileId, setViewingRetirementProfileId] = useState<
     number | null
   >(null);
-  // RetirementProfileTab needs the RESOLVED id (raw click state is null until
-  // a click), computed the same way RetirementProfileManager highlights rows.
+  // The tab needs the resolved id, as the manager highlights rows.
   const { data: retirementProfilesForResolve } =
     trpc.retirement.retirementProfiles.list.useQuery();
   const [activeRetirementProfileId] = useActiveRetirementProfile();
@@ -302,13 +288,11 @@ export function BudgetContent({
       />
     );
   }
-  if (!summary.data?.result) {
+  if (!summary.data?.result && section === "budget") {
     return (
       <div>
         <PageHeader title="Budget" />
-        <p className="text-muted">
-          No active budget profile. Create one in Settings.
-        </p>
+        <BudgetEmptyState onSelectProfile={setViewingProfileId} />
       </div>
     );
   }
@@ -408,9 +392,8 @@ export function BudgetContent({
                   (t) => t.key !== "savings" || hasPermission(user, "savings"),
                 ).map((t) => ({ value: t.key, label: t.label }))}
               />
-              {/* One padlock for every profile tab (EDIT_LOCK_KEYS
-                  .profileEditLocked) — locking any one locks them all.
-                  What-If is a sandbox with nothing to lock. */}
+              {/* One padlock locks every profile tab (EDIT_LOCK_KEYS.profileEditLocked); on
+                  Retirement, the growth card's scenario gate (an admin's too) opens it. */}
               {activeTab !== "whatif" && activeTab !== "plans" && (
                 <EditLockToggle
                   locked={!editMode}
@@ -419,7 +402,7 @@ export function BudgetContent({
                     activeTab === "savings"
                       ? !hasPermission(user, "savings")
                       : activeTab === "retirement"
-                        ? !isAdmin(user)
+                        ? !hasPermission(user, "scenario")
                         : !hasPermission(user, "contributionProfile")
                   }
                 />
@@ -466,18 +449,12 @@ export function BudgetContent({
             <ExtraPaycheckBudgetNote />
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-              <BudgetProfileSidebar
-                profiles={(allProfiles ?? []) as BudgetProfileListEntry[]}
+              <BudgetProfileList
+                profiles={allProfiles ?? []}
                 displayProfileId={displayProfileId}
-                canEdit={canEdit}
-                onRename={(id, name) => renameProfile.mutate({ id, name })}
                 apiService={apiService}
                 apiLink={apiActualsData}
                 onSelectProfile={setViewingProfileId}
-                onCreateProfile={(name) => createProfile.mutate({ name })}
-                onSetActiveProfile={handleActivateBudgetProfile}
-                onDeleteProfile={(id) => deleteProfile.mutate({ id })}
-                onCloneProfile={cloneProfile}
               />
 
               <BudgetDetailPanel
@@ -549,6 +526,9 @@ export function BudgetContent({
 
         {activeTab === "savings" && hasPermission(user, "savings") && (
           <CardBoundary title="Savings Profiles">
+            {allProfiles?.length === 0 && (
+              <BudgetEmptyState onSelectProfile={setViewingProfileId} />
+            )}
             <SavingsAllocationPanel
               canEdit={hasPermission(user, "savings")}
               locked={!editMode}
@@ -576,15 +556,15 @@ export function BudgetContent({
         )}
 
         {activeTab === "retirement" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-            <RetirementProfileManager
-              viewingProfileId={viewingRetirementProfileId}
-              onViewingProfileChange={setViewingRetirementProfileId}
-            />
+          <RetirementProfileManager
+            viewingProfileId={viewingRetirementProfileId}
+            onViewingProfileChange={setViewingRetirementProfileId}
+          >
             <RetirementProfileTab
               profileId={resolvedViewingRetirementProfileId}
+              locked={!editMode}
             />
-          </div>
+          </RetirementProfileManager>
         )}
 
         {syncPreview.open?.direction === "push" && (

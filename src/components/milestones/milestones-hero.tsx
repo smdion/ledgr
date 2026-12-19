@@ -15,7 +15,13 @@ import { STATUS_STYLE, StatusIcon } from "./milestone-row";
 
 /** Status counts over every milestone (the FOO steps repeat other rows),
  *  wins first. */
-const COUNT_ORDER = ["reached", "onTrack", "unknown", "behind"] as const;
+const COUNT_ORDER = [
+  "reached",
+  "covered",
+  "onTrack",
+  "unknown",
+  "behind",
+] as const;
 
 /** Where you stand, wins first: how many reached, what's been reached and
  *  when, what's next, and the year's progress. What needs doing lives on

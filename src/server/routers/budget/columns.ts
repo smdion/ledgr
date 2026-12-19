@@ -6,7 +6,7 @@ import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { canRemoveColumn } from "@/lib/pure/household/profiles";
-import { storedAmountList } from "@/lib/pure/budget/item-amount";
+import { monthWeights, storedAmountList } from "@/lib/pure/budget/item-amount";
 import {
   columnLabelsSchema,
   columnMonthsSchema,
@@ -63,8 +63,9 @@ export const columnProcedures = {
           ...profile.columnLabels,
           input.label,
         ]);
-        const newMonths = profile.columnMonths
-          ? columnMonthsSchema.parse([...(profile.columnMonths as number[]), 0])
+        const months = monthWeights(profile.columnMonths);
+        const newMonths = months
+          ? columnMonthsSchema.parse([...months, 0])
           : null;
         await tx
           .update(schema.budgetProfiles)
@@ -112,11 +113,10 @@ export const columnProcedures = {
             (_: string, i: number) => i !== input.colIndex,
           ),
         );
-        const newMonths = profile.columnMonths
+        const months = monthWeights(profile.columnMonths);
+        const newMonths = months
           ? columnMonthsSchema.parse(
-              (profile.columnMonths as number[]).filter(
-                (_: number, i: number) => i !== input.colIndex,
-              ),
+              months.filter((_: number, i: number) => i !== input.colIndex),
             )
           : null;
         await tx

@@ -14,6 +14,7 @@ const view = (
     rothIra: {
       filingStatus,
       phaseOut: { start: 200_000, end: 210_000 },
+      spouses: [],
       people: [
         {
           personId: 7,
@@ -36,9 +37,20 @@ const recs = (
   v: ReturnType<typeof view> | null,
   taxYear: number,
   today: string,
-) => recommendationsFromRothIra(v, taxYear, today);
+  openFooSteps: ReadonlySet<number> = new Set(),
+) => recommendationsFromRothIra(v, taxYear, today, openFooSteps);
 
 describe("recommendationsFromRothIra", () => {
+  it("both items act on the IRA's FOO step (5) while that step is open; otherwise they carry no step", () => {
+    const open = recs(view(220_000, 5000), 2026, "2026-11-01", new Set([3, 5]));
+    expect(open.map((x) => [x.id, x.fooStep])).toEqual([
+      ["rothIra", 5],
+      ["proRata:7", 5],
+    ]);
+    const reached = recs(view(220_000, 5000), 2026, "2026-11-01", new Set([6]));
+    expect(reached.map((x) => x.fooStep)).toEqual([undefined, undefined]);
+  });
+
   it("nothing when direct is fine, or no view/verdict", () => {
     expect(recs(view(150_000, 5000), 2026, "2026-11-01")).toEqual([]);
     expect(recs(null, 2026, "2026-11-01")).toEqual([]);
@@ -159,6 +171,7 @@ describe("recommendationsFromRothIra", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [7, 8],
         people: [person(7, "Ann"), person(8, "Bob")],
       },
       wageAgi: 205_000,
@@ -243,6 +256,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [],
         people: [
           {
             personId: 7,
@@ -270,7 +284,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       { personId: 7, name: "Ann", amount: 625 },
     ]);
     // Already going the backdoor route: nothing to do.
-    expect(recommendationsFromRothIra(v, 2026, "2026-11-01")).toEqual([]);
+    expect(recs(v, 2026, "2026-11-01")).toEqual([]);
   });
 
   it("older pre-tax money beside it still warns, for that amount only", () => {
@@ -286,7 +300,7 @@ describe("a backdoor deposit waiting to be converted", () => {
 
   it("told to go direct: recharacterize the deposit, don't convert it", () => {
     const v = withPending(107_000, 7000, "backdoor", 150_000);
-    const r = recommendationsFromRothIra(v, 2026, "2026-11-01");
+    const r = recs(v, 2026, "2026-11-01");
     expect(r[0]!.context).toMatch(
       /Don't convert this year's traditional IRA deposit \(Ann\): recharacterize it as a Roth IRA contribution/,
     );
@@ -310,6 +324,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [7, 8],
         people: [person(7, "Ann", "direct"), person(8, "Bob", "backdoor")],
       },
       wageAgi: 205_000,
@@ -322,7 +337,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       ],
       marginOverride: null,
     });
-    const r = recommendationsFromRothIra(v, 2026, "2026-11-01");
+    const r = recs(v, 2026, "2026-11-01");
     expect(r[0]!.action).toMatch(/^Switch Ann to the backdoor Roth/);
     expect(r[0]!.context).toMatch(
       /Bob: switch to direct\. Don't convert this year's traditional IRA deposit \(Bob\)/,

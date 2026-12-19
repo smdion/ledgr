@@ -1,172 +1,212 @@
 {
   "v0.8.15": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.0": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.1": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.2": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.3": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.4": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.5": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.6": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.7": {
-    "paycheck.computeSummary": "860db3f07749f38f",
-    "contribution.computeSummary": "cedb3d3c053119cd",
+    "paycheck.computeSummary": "c828ff0c3c741420",
+    "contribution.computeSummary": "65f705a0bf97e800",
     "budget.computeActiveSummary": "f908bb1455c5a7aa",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "d3ba134c2011d5c9"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "ae15c71e337c9f74"
   },
   "v0.9.8": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.9.9": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.9.10": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.10.0": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.10.1": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.10.2": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.10.3": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   },
   "v0.10.4": {
-    "paycheck.computeSummary": "edc80da7f7053aed",
-    "contribution.computeSummary": "e63edea656998165",
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
     "budget.computeActiveSummary": "c48aff219046bf62",
-    "savings.computeSummary": "72e043c0674fbcbf",
-    "netWorth.computeSummary": "ea56f259e2fc2d2d",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
     "performance.computeSummary": "cb88a9758c9cdb41",
-    "mortgage.computeActiveSummary": "a6840411a6e6f6a1",
-    "projection.computeProjection": "c4c443ae0c723be0"
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
+  },
+  "v0.11.0": {
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
+    "budget.computeActiveSummary": "c48aff219046bf62",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
+    "performance.computeSummary": "cb88a9758c9cdb41",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
+  },
+  "v0.11.1": {
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
+    "budget.computeActiveSummary": "c48aff219046bf62",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
+    "performance.computeSummary": "843f3bd0b5b14c70",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
+  },
+  "v0.11.2": {
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
+    "budget.computeActiveSummary": "c48aff219046bf62",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
+    "performance.computeSummary": "843f3bd0b5b14c70",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
+  },
+  "v0.11.3": {
+    "paycheck.computeSummary": "a325a2d487be797f",
+    "contribution.computeSummary": "246d82af1830d75f",
+    "budget.computeActiveSummary": "c48aff219046bf62",
+    "savings.computeSummary": "dea8e20f768fb279",
+    "netWorth.computeSummary": "f1a3cb37fd981258",
+    "performance.computeSummary": "843f3bd0b5b14c70",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "e372215a5f473c96"
   }
 }

@@ -1,21 +1,19 @@
 "use client";
 
-/**
- * Extra-paycheck routing: the per-job editor (rules, goal splits, growth, month overrides) and its
- * multi-person grid for the Savings page, plus the Savings-vs-Budget toggle Salary Profile Manager
- * shows (see DESIGN.md's extraPaycheckRouting section).
- */
+/** Extra-paycheck routing: the per-job editor (rules, goal splits, growth, month overrides), its
+ *  multi-person grid for Savings, and Salary Profile Manager's Savings-vs-Budget toggle (DESIGN.md). */
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
 import { FieldRow } from "@/components/ui/field-row";
+import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { focusHref } from "@/lib/config/focus-topics";
 import type { YearlyGrowth } from "./extra-paycheck-growth";
+import { GrowthSettings } from "./extra-paycheck-growth-settings";
 import {
-  GrowthSettings,
   RoutingDestination,
   RuleFormActions,
   RuleFormFields,
@@ -37,10 +35,7 @@ import type {
   ExtraPaycheckRoutingData,
 } from "@/lib/db/schema-pg";
 
-/**
- * Routing lives on the Salary Profile entry, so every routing mutation here invalidates
- * `savings.*`, `salaryProfile.getById` and `paycheck.computeSummary`.
- */
+/** Routing lives on the Salary Profile entry: a routing write refreshes `savings.*`, `salaryProfile.*` and `paycheck.*`. */
 function invalidateExtraPaycheckConsumers(
   utils: ReturnType<typeof trpc.useUtils>,
 ) {
@@ -56,11 +51,11 @@ type JobEntry = {
   personId: number;
   personName: string;
   employerName: string;
-  /** `null` is a genuine "incomplete" state — no snapshot AND no entry for
-   *  this job in the active Salary Profile. */
+  /** `null`: no routing snapshot and no entry for this job in the active Salary Profile. */
   payPeriod: string | null;
   anchorPayDate: string | null;
   extraPaycheckRouting: ExtraPaycheckRoutingData | null;
+  netPay?: { perCheck: number | null };
 };
 
 type RuleForm = {
@@ -83,7 +78,8 @@ function ExtraPaycheckJobPanel({
 }: {
   job: JobEntry;
   goals: Goal[];
-  netPayPerCheck: number;
+  /** The job's net pay per check as a save stores it; null when there is none. */
+  netPayPerCheck: number | null;
   projectionMonthKeys: Set<string>;
   monthDates: Date[];
   onSaved: () => void;
@@ -123,16 +119,12 @@ function ExtraPaycheckJobPanel({
     () => (routing?.yearlyGrowth as YearlyGrowth | undefined) ?? {},
   );
 
-  // Base net pay: use stored value if available, else fall back to live calculator value.
-  const baseNetPayDisplay =
-    routing?.baseNetPayPerCheck !== undefined
-      ? routing.baseNetPayPerCheck
-      : netPayPerCheck;
+  // Base net pay: the stored base, else today's net pay; null when neither exists.
+  const baseNetPayDisplay = routing?.baseNetPayPerCheck ?? netPayPerCheck;
+  const hasLivePay = netPayPerCheck !== null && netPayPerCheck > 0;
   const baseYearDisplay = routing?.baseYear ?? new Date().getFullYear();
 
-  // Auto-upgrade: if rules exist but baseNetPayPerCheck hasn't been set yet,
-  // trigger saveGrowth so the server saves the current net pay as the base
-  // the materializer projects from.
+  // Rules with no stored base: saveGrowth stores today's net pay as the materializer's base.
   const autoUpgradeFiredRef = useRef(false);
   useEffect(() => {
     if (
@@ -339,7 +331,7 @@ function ExtraPaycheckJobPanel({
     addForm.from.match(/^\d{4}-\d{2}$/) &&
     addForm.splits.every((s) => s.goalId > 0) &&
     Math.abs(splitTotal - 100) < 0.01 &&
-    netPayPerCheck > 0;
+    hasLivePay;
 
   if (job.payPeriod !== "biweekly") {
     return (
@@ -379,8 +371,7 @@ function ExtraPaycheckJobPanel({
         <>
           <GrowthSettings
             projectionYears={projectionYears}
-            netPayPerCheck={netPayPerCheck}
-            baseNetPayDisplay={baseNetPayDisplay}
+            baseNetPay={hasLivePay ? baseNetPayDisplay : null}
             baseYearDisplay={baseYearDisplay}
             yearlyGrowth={yearlyGrowth}
             setYearlyGrowth={setYearlyGrowth}
@@ -485,17 +476,19 @@ function ExtraPaycheckJobPanel({
 /** Savings page's multi-person routing editor: one ExtraPaycheckJobPanel per job, grouped by person. */
 export function ExtraPaycheckRulesEditor({
   goals,
-  netPayByPersonId,
   monthDates,
   layout = "stacked",
 }: {
   goals: Goal[];
-  netPayByPersonId: Map<number, number>;
   monthDates: Date[];
   layout?: "stacked" | "columns";
 }) {
-  const { data: jobs, isLoading } =
-    trpc.savings.extraPaycheckRouting.list.useQuery();
+  // Fresh on each mount: a pay edit on another page refreshes paycheck.* only.
+  const query = trpc.savings.extraPaycheckRouting.list.useQuery(
+    { withNetPay: true },
+    { staleTime: 0 },
+  );
+  const jobs = query.data;
 
   const projectionMonthKeys = useMemo(
     () =>
@@ -508,7 +501,14 @@ export function ExtraPaycheckRulesEditor({
     [monthDates],
   );
 
-  if (isLoading) return <p className="text-muted text-xs">Loading…</p>;
+  if (queryPending(query))
+    return (
+      <QueryBoundary
+        query={query}
+        what="extra-paycheck routing"
+        fallback={<p className="text-muted text-xs">Loading…</p>}
+      />
+    );
   if (!jobs?.length)
     return <p className="text-muted text-xs">No jobs found.</p>;
 
@@ -546,7 +546,7 @@ export function ExtraPaycheckRulesEditor({
                 <ExtraPaycheckJobPanel
                   job={job}
                   goals={goals}
-                  netPayPerCheck={netPayByPersonId.get(personId) ?? 0}
+                  netPayPerCheck={job.netPay?.perCheck ?? null}
                   projectionMonthKeys={projectionMonthKeys}
                   monthDates={monthDates}
                   onSaved={() => {}}
@@ -560,10 +560,8 @@ export function ExtraPaycheckRulesEditor({
   );
 }
 
-/**
- * Savings-vs-Budget pill toggle for Salary Profile Manager: whether a job's extra paycheck is
- * diverted at all. Uses the caller's `routing` rather than re-querying.
- */
+/** Salary Profile Manager's Savings-vs-Budget toggle: whether a job's extra paycheck is diverted
+ *  at all. It reads the caller's `routing` rather than querying again. */
 const EXTRA_PAYCHECK_OPTIONS = [
   { value: "savings", label: "Savings" },
   { value: "budget", label: "Budget" },
@@ -604,8 +602,7 @@ export function ExtraPaycheckDestinationToggle({
       }
       hint={
         rules.length === 0 ? (
-          // Savings needs a split set up first — say where, instead of a
-          // button that does nothing.
+          // Savings needs a split set up first: say where, not a button that does nothing.
           <Link
             href={focusHref({ topic: "extraPaychecks" })}
             className="text-blue-600 hover:underline dark:text-blue-400"

@@ -13,28 +13,28 @@ import { AssetClassSection } from "./mc-asset-class-section";
 import { GlidePathSection } from "./mc-glide-path-section";
 import { CorrelationSection } from "./mc-correlation-section";
 import { AssumptionsToggle } from "./mc-assumptions-toggle";
-import { PresetMultipliers } from "./mc-preset-multipliers";
 import { useSimulationAssumptionDrafts } from "./use-simulation-assumption-drafts";
+import type { PlanPerson } from "@/lib/utils/plan-year";
 
 export function SimulationAssumptions({
+  firstBand,
   inputs,
   numTrials,
+  people,
   onAssetClassOverridesChange,
   assetClassOverrides,
   fanBandRange = "p25-p75",
-  onGlidePathChange,
   onInflationRiskChange,
   onClampBoundsChange,
   outcomeDistribution,
 }: {
+  firstBand: { year: number; age: number } | undefined;
   inputs: SimulationInputs;
   numTrials: number;
+  people: readonly PlanPerson[];
   onAssetClassOverridesChange?: (overrides: AssetClassOverride[]) => void;
   assetClassOverrides?: AssetClassOverride[];
   fanBandRange?: "off" | "p25-p75" | "p10-p90" | "p5-p95";
-  onGlidePathChange?: (
-    entries: { age: number; allocations: Record<number, number> }[],
-  ) => void;
   onInflationRiskChange?: (stdDev: number) => void;
   onClampBoundsChange?: (min: number, max: number) => void;
   outcomeDistribution?: OutcomeDistribution;
@@ -47,10 +47,6 @@ export function SimulationAssumptions({
     setDraftReturns,
     draftVols,
     setDraftVols,
-    editingGlidePath,
-    setEditingGlidePath,
-    draftGlidePath,
-    setDraftGlidePath,
     editingInflation,
     setEditingInflation,
     draftInflationStdDev,
@@ -92,18 +88,18 @@ export function SimulationAssumptions({
             presetColors={presetColors}
           />
 
-          {/* Key scenario inputs — 2 columns on mobile, 4 on desktop */}
           <ScenarioInputs
             draftInflationStdDev={draftInflationStdDev}
             editingInflation={editingInflation}
+            firstBand={firstBand}
             inputs={inputs}
             numTrials={numTrials}
+            people={people}
             onInflationRiskChange={onInflationRiskChange}
             setDraftInflationStdDev={setDraftInflationStdDev}
             setEditingInflation={setEditingInflation}
           />
 
-          {/* Asset classes */}
           <AssetClassSection
             applyEdits={applyEdits}
             assetClassOverrides={assetClassOverrides}
@@ -120,20 +116,8 @@ export function SimulationAssumptions({
             startEditing={startEditing}
           />
 
-          {/* Glide path table */}
-          <GlidePathSection
-            draftGlidePath={draftGlidePath}
-            editingGlidePath={editingGlidePath}
-            inputs={inputs}
-            onGlidePathChange={onGlidePathChange}
-            setDraftGlidePath={setDraftGlidePath}
-            setEditingGlidePath={setEditingGlidePath}
-          />
+          <GlidePathSection inputs={inputs} />
 
-          {/* Preset multipliers */}
-          <PresetMultipliers inputs={inputs} />
-
-          {/* Return clamp bounds */}
           <ReturnClampSection
             draftClampMax={draftClampMax}
             draftClampMin={draftClampMin}
@@ -145,12 +129,10 @@ export function SimulationAssumptions({
             setEditingClamps={setEditingClamps}
           />
 
-          {/* Correlation matrix */}
           <CorrelationSection inputs={inputs} />
         </div>
       )}
 
-      {/* Outcome Distribution — detail metrics moved here from inline KPIs */}
       <OutcomeDistributionPanel outcomeDistribution={outcomeDistribution} />
     </div>
   );

@@ -50,7 +50,7 @@ export const withdrawalBracketOptimizerRouter = createTRPCRouter({
           notes: [],
         };
 
-      const engineInput = await prepareEngineInput(ctx.db, payload, input);
+      const engineInput = await prepareEngineInput(ctx, payload, input);
 
       return {
         result: optimizeRothBracketTarget(engineInput),

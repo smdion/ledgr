@@ -1,13 +1,17 @@
 /** The year-end history rows (one per year, finalized or live) and their cache. */
-import { onMutationSucceeded } from "@/server/mutation-events";
+import { sharedBuilds } from "@/server/services/shared-builds";
 import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { safeDivide } from "@/lib/utils/math";
-import { parseLocalDateOnly, localMidnight } from "@/lib/utils/date";
+import {
+  parseLocalDateOnly,
+  localMidnight,
+  payCalendarDay,
+} from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { parseAppSettings } from "@/lib/pure/household/app-settings";
+import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
   mergeSalaryProfileJobFields,
@@ -18,22 +22,19 @@ import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
-import {
-  getAnnualExpensesFromBudget,
-  type BudgetTargeting,
-} from "@/server/services/budget/annual-expenses";
-import {
-  computeMortgageBalance,
-  getActiveMortgageLoan,
-} from "@/lib/pure/debts/mortgage-balance";
+import type { BudgetTargeting } from "@/server/services/budget/annual-expenses";
+import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
+import { fiFigures, type FiFigures } from "@/lib/pure/net-worth/fi-basis";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   checksPaidYtd,
   periodsBeforeStart,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { payPeriodConfig } from "@/lib/config/pay-periods";
+import { PAY_PERIOD_CONFIG } from "@/lib/config/pay-periods";
 import {
   accountTypeToPerformanceCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
@@ -53,27 +54,15 @@ import {
   type YearEndRow,
 } from "@/lib/pure/net-worth/year-end-rows";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
+import { applyRecordedFiTargets } from "@/lib/pure/net-worth/recorded-fi-target";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
 import { activeProfileIdFrom } from "@/server/data/active-profile";
 
-// ---------------------------------------------------------------------------
-// Year-end history rows (used by the historical and netWorth routers)
-// ---------------------------------------------------------------------------
-
-/**
- * Unified year-end history rows: finalized net_worth_annual, overlaid with finalized
- * annual_performance, plus a live current-year YTD row if not finalized. Cached 5 s, keyed by
- * the as-of day and the full targeting, so concurrent page calls share one build.
- */
 type YearEndHistoryTargeting = BudgetTargeting;
+type YearEndBuild = { rows: YearEndRow[]; fi: FiFigures };
 
-// A 5s cache keyed by the targeting, so one page load builds a targeted
-// history once; scoped per database handle, so a demo schema never shares an
-// entry, and `generation` drops a build that started before an invalidation.
-const YEAR_END_CACHE_TTL_MS = 5_000;
-type YearEndCacheEntry = { data: YearEndRow[]; expiresAt: number };
-let _yearEndCache = new WeakMap<object, Map<string, YearEndCacheEntry>>();
-let _yearEndCacheGeneration = 0;
+// One page load's calls share a build: kept 5 s, dropped by any write.
+const yearEndBuilds = sharedBuilds<YearEndBuild>(5_000);
 
 function yearEndCacheKey(
   asOfDate: Date,
@@ -86,17 +75,31 @@ function yearEndCacheKey(
   ]);
 }
 
-export async function buildYearEndHistory(
+/** The rows: finalized net_worth_annual overlaid with finalized annual_performance, plus
+ *  a live row for an unfinalized year; and today's FI figures, from the rows' own FI basis. */
+export function buildYearEnd(
+  db: Db,
+  asOfDate: Date,
+  targeting?: YearEndHistoryTargeting,
+): Promise<YearEndBuild> {
+  return yearEndBuilds.share(db, yearEndCacheKey(asOfDate, targeting), () =>
+    computeYearEndHistory(db, asOfDate, targeting),
+  );
+}
+
+export function buildYearEndHistory(
   db: Db,
   asOfDate: Date,
   targeting?: YearEndHistoryTargeting,
 ): Promise<YearEndRow[]> {
-  const cacheKey = yearEndCacheKey(asOfDate, targeting);
-  const generation = _yearEndCacheGeneration;
-  const cached = _yearEndCache.get(db)?.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
-  }
+  return buildYearEnd(db, asOfDate, targeting).then((b) => b.rows);
+}
+
+async function computeYearEndHistory(
+  db: Db,
+  asOfDate: Date,
+  targeting?: YearEndHistoryTargeting,
+): Promise<YearEndBuild> {
   const [
     nwRows,
     perfAccounts,
@@ -109,9 +112,6 @@ export async function buildYearEndHistory(
     snapshotData,
     propTaxRows,
     people,
-    retirementSettingsRows,
-    retirementProfileRows,
-    annualExpensesBudget,
     homeImprovementItems,
   ] = await Promise.all([
     db
@@ -131,17 +131,12 @@ export async function buildYearEndHistory(
     getLatestSnapshot(db),
     db.select().from(schema.propertyTaxes),
     getAllPeople(db),
-    db.select().from(schema.retirementSettings),
-    db
-      .select()
-      .from(schema.retirementProfiles)
-      .orderBy(asc(schema.retirementProfiles.id)),
-    getAnnualExpensesFromBudget(db, asOfDate, targeting),
     db
       .select()
       .from(schema.homeImprovementItems)
       .orderBy(asc(schema.homeImprovementItems.year)),
   ]);
+  const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
 
   // Bonus terms resolve against the globally-ACTIVE Salary Profile: this
   // builds a permanent net_worth_annual record, a recorded fact.
@@ -154,8 +149,7 @@ export async function buildYearEndHistory(
   const payOf = (job: { id: number }) =>
     thisYearJobPay(job, salaryProfileActiveMap, undefined, year).totalComp;
 
-  // Build cumulative home improvements by year from items table (source of truth).
-  // The net_worth_annual.home_improvements_cumulative column is per-year, not cumulative — ignore it.
+  // Cumulative home improvements by year from the items (the stored column is per-year).
   const { homeImprovementsCumulativeByYear, propTaxByYear } = homeFiguresByYear(
     homeImprovementItems,
     nwRows,
@@ -205,9 +199,7 @@ export async function buildYearEndHistory(
     return sums;
   }
 
-  // Performance portfolio breakdown by year from account_performance ending
-  // balances, grouped by accountType, for every year with account data
-  // (finalized or not).
+  // Each year's account ending balances by account type, finalized or not.
   const {
     perfPortfolioByYear,
     allPerfAccountYears,
@@ -228,8 +220,7 @@ export async function buildYearEndHistory(
     }
   }
 
-  // Build performance breakdown by parentCategory (Retirement / Portfolio) per year.
-  // Uses parentCategory directly from account_performance rows — not derived from config.
+  // Performance by year and each account_performance row's own parentCategory.
   const { perfByParentCategoryByYear, perfSummaryByYear } =
     yearEndPerformanceSummary(
       accountPerfRows,
@@ -238,8 +229,7 @@ export async function buildYearEndHistory(
       resolveHistoryMaster,
     );
 
-  // Pre-compute mortgage balance by year from loan amortization data.
-  // If loan data covers the year, use the computed balance; otherwise fall back to manual netWorthAnnual.mortgageBalance.
+  // Each year's mortgage balance: the loan's amortization, else the stored row's.
   const { mortgageBalanceByYear } = mortgageBalanceByYearFrom(
     mortgageLoans,
     nwRows,
@@ -247,7 +237,6 @@ export async function buildYearEndHistory(
     asOfDate,
   );
 
-  // Map net_worth_annual rows to unified YearEndRow
   const { history } = storedYearEndRows({
     nwRows,
     perfPortfolioByYear,
@@ -260,21 +249,18 @@ export async function buildYearEndHistory(
     perfByParentCategoryByYear,
   });
 
-  // Append current year from live data if not already in history
+  // Today's live row, when the year isn't finalized; with no portfolio
+  // snapshot there is none (today's figures are absent, not $0).
   const currentYear = asOfDate.getFullYear();
   const hasCurrentYear = history.some((h) => h.year === currentYear);
-  if (!hasCurrentYear) {
-    const portfolioTotal = snapshotData?.total ?? 0;
-    // Group snapshot accounts by accountType for portfolio breakdown
+  if (!hasCurrentYear && snapshotData) {
+    const portfolioTotal = snapshotData.total;
     const portfolioByType: Record<string, number> = {};
-    if (snapshotData) {
-      for (const a of snapshotData.accounts) {
-        portfolioByType[a.accountType] =
-          (portfolioByType[a.accountType] ?? 0) + a.amount;
-      }
+    for (const a of snapshotData.accounts) {
+      portfolioByType[a.accountType] =
+        (portfolioByType[a.accountType] ?? 0) + a.amount;
     }
 
-    const setting = parseAppSettings(settings);
     const perfStamp = findStoredStamp(settings, "performance_last_updated");
     const { cash } = await getEffectiveCash(db, settings);
     const otherAssets = await getEffectiveOtherAssets(db, settings, asOfDate);
@@ -291,12 +277,7 @@ export async function buildYearEndHistory(
       asOfDate,
     );
 
-    const activeLoan = getActiveMortgageLoan(mortgageLoans);
-    const houseValue = activeLoan
-      ? toNumber(
-          activeLoan.propertyValueEstimated ?? activeLoan.propertyValuePurchase,
-        )
-      : 0;
+    const houseValue = homeMarketValue(mortgageLoans);
 
     // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
     const countedJobs = mergeSalaryProfileJobFields(
@@ -315,14 +296,13 @@ export async function buildYearEndHistory(
       mortgageBalance -
       otherLiabilities;
 
-    // Current year performance — recompute from account_performance data
-    // (annual_performance rows for non-finalized years have stale zeros;
-    // the performance page recomputes from account data, so we must do the same)
+    // Rebuilt from account rows, as the Performance page does: an unfinalized
+    // year's annual_performance rows hold stale zeros.
     const currentYearAccountPerf = accountPerfRows.filter(
       (a) => a.year === currentYear,
     );
     const currentPortfolioRow = annualPerfRows.find(
-      (r) => r.year === currentYear && r.category === PERF_CATEGORY_PORTFOLIO,
+      (r) => r.year === currentYear && r.category === PERF_CATEGORY_ALL,
     );
     let perfSummary: {
       beginningBalance: number;
@@ -334,7 +314,6 @@ export async function buildYearEndHistory(
     } | null = null;
 
     if (currentYearAccountPerf.length > 0) {
-      // Sum from account_performance (same logic as performance page getSummary)
       const sums = sumAccounts(currentYearAccountPerf);
       perfSummary = {
         beginningBalance: sums.beginBal,
@@ -377,9 +356,10 @@ export async function buildYearEndHistory(
       cash,
       houseValue,
       otherAssets,
-      homeImprovements:
-        homeImprovementsCumulativeByYear.get(currentYear) ??
-        setting("current_home_improvements", 0),
+      homeImprovements: computeHomeImpCumulative(
+        homeImprovementItems,
+        currentYear,
+      ),
       mortgageBalance,
       otherLiabilities,
       grossIncome: gross.grossIncome,
@@ -396,20 +376,15 @@ export async function buildYearEndHistory(
       perfReturnPct: perfSummary?.returnPct ?? null,
       perfByAccount: perfByAccountByYear.get(currentYear) ?? [],
       perfLastUpdated: perfStamp ?? null,
-      snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
+      snapshotDate: snapshotData.snapshot.snapshotDate,
       // Local calendar-day difference: the date-only snapshotDate parsed as UTC
       // midnight would read a same-day snapshot as a day old part of every day.
-      snapshotAgeDays: snapshotData
-        ? Math.round(
-            (localMidnight(asOfDate).getTime() -
-              parseLocalDateOnly(
-                snapshotData.snapshot.snapshotDate,
-              ).getTime()) /
-              86_400_000,
-          )
-        : null,
+      snapshotAgeDays: Math.round(
+        (localMidnight(asOfDate).getTime() -
+          parseLocalDateOnly(snapshotData.snapshot.snapshotDate).getTime()) /
+          86_400_000,
+      ),
       performanceByCategory: (() => {
-        // Prefer pre-computed data from account_performance rows
         const preComputed = perfByCategoryByYear.get(currentYear);
         if (preComputed && Object.keys(preComputed).length > 0)
           return preComputed;
@@ -450,9 +425,8 @@ export async function buildYearEndHistory(
           }
           return catMap;
         }
-        // Final fallback: derive ending balances from snapshot portfolioByType
-        // (no contribution/gain data available — only balances, so no way to
-        // compute employerMatchDiscount here)
+        // Else the snapshot's balances by type: no contribution or gain data, so
+        // no employerMatchDiscount either.
         const catMap: Record<string, CategoryPerformance> = {};
         for (const [accountType, amount] of Object.entries(portfolioByType)) {
           const category = accountTypeToPerformanceCategory(accountType);
@@ -472,24 +446,19 @@ export async function buildYearEndHistory(
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
       // The current year reads the latest snapshot's rows.
-      portfolioByTaxLocation: snapshotData
-        ? portfolioByTaxLocationFrom(snapshotData.accounts)
-        : null,
-      // YTD ratio from paycheck schedule (salary-weighted average across jobs).
-      // Uses perfLastUpdated as the reference date — annualization should match
-      // the point in time when performance data was recorded, not today.
+      portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
+      // YTD ratio from the paycheck schedule (salary-weighted across jobs), on the
+      // pay calendar's day performance data was recorded, not today.
       ytdRatio: (() => {
-        const asOf = perfStamp ? new Date(perfStamp) : asOfDate;
+        const asOf = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
         let totalSalary = 0;
         let weightedRatio = 0;
         for (const job of countedJobs) {
-          // No entry for this job in the active Salary Profile — no
-          // schedule to weight this job's contribution to the ratio by;
-          // excluded, not defaulted to a guessed period count.
+          // No readable Salary Profile entry (or an unknown pay period): no schedule, so left out.
           if (job.payPeriod == null) continue;
-          const ppy = payPeriodConfig(job.payPeriod)?.periodsPerYear ?? 12;
+          const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
           // Checks paid out of those this job pays this year (none before its start), so YTD ÷
-          // ratio is this year's own total; Contributions' ytdRatio divides by a full year's.
+          // ratio is this year's own total.
           const anchor = jobScheduleDates(job).anchorPayDate;
           const paid = checksPaidYtd(
             asOf,
@@ -513,8 +482,9 @@ export async function buildYearEndHistory(
       wealthScoreCostBasis: 0,
       aawScoreMarket: 0,
       aawScoreCostBasis: 0,
-      fiProgress: 0,
-      fiTarget: 0,
+      fiProgress: null,
+      fiTarget: null,
+      fiTargetNotRecorded: false,
       netWorthMarket: netWorth,
       netWorthCostBasis: netWorth, // overwritten in final pass
       houseValueCostBasis: 0, // overwritten in final pass
@@ -522,47 +492,12 @@ export async function buildYearEndHistory(
       effectiveIncome: 0,
       lifetimeEarnings: 0,
       annualExpenses: 0,
-      withdrawalRate: 0,
-      withdrawalRateIsDefault: false,
+      fiRate: 0,
+      fiRateIsDefault: false,
     });
   }
 
-  // =========================================================================
-  // Final pass: compute wealth metrics for every row (single computation path)
-  // =========================================================================
-
-  yearEndWealthMetrics(
-    history,
-    settings,
-    people,
-    retirementSettingsRows,
-    retirementProfileRows,
-    mortgageLoans,
-    annualExpensesBudget,
-  );
-
-  if (generation === _yearEndCacheGeneration) {
-    const now = Date.now();
-    let entries = _yearEndCache.get(db);
-    if (!entries) {
-      entries = new Map();
-      _yearEndCache.set(db, entries);
-    }
-    for (const [key, entry] of entries) {
-      if (entry.expiresAt <= now) entries.delete(key);
-    }
-    entries.set(cacheKey, {
-      data: history,
-      expiresAt: now + YEAR_END_CACHE_TTL_MS,
-    });
-  }
-  return history;
+  yearEndWealthMetrics(history, settings, people, mortgageLoans, fiBasis);
+  applyRecordedFiTargets(history, nwRows, asOfDate.getFullYear());
+  return { rows: history, fi: fiFigures(fiBasis) };
 }
-
-/** Invalidate the buildYearEndHistory cache (call after mutations that affect its data). */
-export function invalidateYearEndCache(): void {
-  _yearEndCache = new WeakMap();
-  _yearEndCacheGeneration++;
-}
-// Any successful write may change what the history is built from.
-onMutationSucceeded(invalidateYearEndCache);

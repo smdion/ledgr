@@ -12,10 +12,8 @@
  *
  * YNAB can't be recorded: its answers are built from its published spec
  * 1.88.0 (tests/fixtures/ynab-spec.ts), and its failures (rate limits, a
- * server_knowledge reset, a deleted category) in tests/fixtures/ynab-failures/,
- * the counterpart of the Actual recordings.
- *
- * Known wrapper defects are `it.fails`, each naming its v0.11 item.
+ * server_knowledge reset) in tests/fixtures/ynab-failures/, the counterpart
+ * of the Actual recordings.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,10 +24,13 @@ import type {
   NewBudgetTransaction,
 } from "@/lib/budget-api/types";
 import "../routers/test-encryption-key";
-import { encryptJson } from "@/lib/crypto";
 import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
+import { CREDENTIAL_SHAPES } from "@/lib/db/shapes/credentials";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { orphanedLinkFact } from "@/lib/config/display-labels";
+import { otherTargetWhy } from "@/lib/config/push-skip-labels";
+import { categorySpend } from "@/lib/pure/budget/category-spend";
 import {
   BUDGET_API_SERVICE_VALUES,
   type BudgetApiService,
@@ -157,8 +158,14 @@ type World = {
   /** Stripped from each request URL to give the pair's path. */
   prefix: string;
   cases: { [M in keyof BudgetAPIClient]: Case[] };
-  /** Recorded defects: each test fails today, named for its v0.11 item. */
-  defects: Partial<Record<"months" | "patchDate" | "rejectedOnce", Case>>;
+  /** Goal writes linked to a category the app no longer has (each way the
+   *  app says so), and the service name the refusal carries. */
+  orphanedLinks: {
+    why: string;
+    answers: Pair[];
+    categoryId: string;
+    name: string;
+  }[];
 };
 
 const ok = (method: string, p: string, responseBody: unknown): Pair => ({
@@ -175,6 +182,23 @@ const settle = (p: Promise<unknown>) =>
     () => "resolved",
     (e: unknown) => e,
   );
+
+/** January's spending in one category that the Expenses comparison counts
+ *  from one account's transactions: a since-closed account still counts. */
+const closedAccountSpend = (
+  list: BudgetTransaction[],
+  accountId: string,
+  categoryId: string,
+) =>
+  categorySpend(
+    list.filter((t) => t.accountId === accountId),
+    {
+      current: { start: "2026-01-01", end: "2026-01-31" },
+      prior: { start: "2025-12-01", end: "2025-12-31" },
+    },
+    [],
+    new Set(),
+  ).categories.find((c) => c.id === categoryId)?.current;
 
 const tx = (
   overrides: Partial<NewBudgetTransaction>,
@@ -194,8 +218,17 @@ const tx = (
 const A = ACTUAL_IDS.accounts;
 const C = ACTUAL_IDS.categories;
 const syncAll = recording("sync-all");
+/** The category id budget-push-with-orphan-link's link names: not in the
+ *  budget. */
+const ORPHANED = "00000000-0000-4000-8000-0000000000aa";
 /** Recorded before Ledgr read `/payees`. */
 const NO_PAYEES = ok("GET", "/payees", { data: [] });
+/** The closed account's recorded list (groceries and income posted before
+ *  it was closed), at sync-all's window. */
+const OLD_BANK_LIST = {
+  ...endpoint("transactions-closed-account"),
+  path: `/accounts/${A.old}/transactions?since_date=2025-01-01`,
+};
 
 const actual: World = {
   config: {
@@ -301,23 +334,6 @@ const actual: World = {
         },
       },
     ],
-    getMonths: [
-      {
-        // Actual's own month ids; YYYY-MM-01 bounds are a defect below.
-        answers: [endpoint("months"), ...syncAll],
-        run: (c) => c.getMonths("2026-11", "2026-11"),
-        check: (r) =>
-          expect(r).toEqual([
-            {
-              month: "2026-11",
-              income: 0,
-              budgeted: 1758.95,
-              activity: -232.53,
-              toBeBudgeted: 10679.49,
-            },
-          ]),
-      },
-    ],
     getMonthDetail: [
       {
         answers: syncAll,
@@ -327,22 +343,6 @@ const actual: World = {
           expect(m).toMatchObject({ month: "2026-11", budgeted: 1758.95 });
           expect(m.categories).toHaveLength(16);
           expect(sent[0]?.path).toBe("/months/2026-11");
-        },
-      },
-    ],
-    updateCategoryBudgeted: [
-      {
-        answers: [endpoint("patch-budgeted")],
-        run: (c) => c.updateCategoryBudgeted("2026-12-01", C.car, 43.21),
-        check: (r, sent) => {
-          expect(r).toBeUndefined();
-          expect(sent).toEqual([
-            {
-              method: "PATCH",
-              path: endpoint("patch-budgeted").path,
-              body: endpoint("patch-budgeted").requestBody,
-            },
-          ]);
         },
       },
     ],
@@ -363,7 +363,10 @@ const actual: World = {
         },
       },
       {
-        answers: [endpoint("note-conflicting-template")],
+        answers: [
+          endpoint("categories"),
+          endpoint("note-conflicting-template"),
+        ],
         run: (c) => settle(c.prepareGoalWrite(C.car, "monthly", 100)),
         check: (r, sent) => {
           expect(r).toBeInstanceOf(BudgetApiError);
@@ -371,18 +374,61 @@ const actual: World = {
           expect(sent.every((s) => s.method === "GET")).toBe(true);
         },
       },
+      {
+        // A combined template is no plain balance to hold: left alone, as YNAB's.
+        answers: [
+          endpoint("categories"),
+          endpoint("note-conflicting-template"),
+        ],
+        run: (c) => settle(c.prepareGoalWrite(C.car, "target-balance", 5000)),
+        check: (r, sent) => {
+          expect(r).toMatchObject({ code: "conflict", service: "Actual" });
+          expect((r as Error).message).toContain(
+            otherTargetWhy("actual", "target-balance"),
+          );
+          expect(sent.every((s) => s.method === "GET")).toBe(true);
+        },
+      },
+      {
+        // The wrapper answers a real rejection with the same 500 as its cold
+        // race; the read that follows answers, so the PUT is sent once.
+        answers: [
+          endpoint("categories"),
+          { ...endpoint("note-empty"), path: `/notes/category/${C.car}` },
+          ...recording("put-rejected-500-sent-six-times"),
+          endpoint("accounts"),
+        ],
+        run: async (c) => {
+          const write = await c.prepareGoalWrite(C.car, "monthly", 100);
+          const applied = settle(write.apply());
+          await vi.runAllTimersAsync();
+          return applied;
+        },
+        check: (r, sent) => {
+          expect(r).toBeInstanceOf(BudgetApiError);
+          expect(sent.filter((s) => s.method === "PUT")).toHaveLength(1);
+          expect(sent.at(-1)).toMatchObject({
+            method: "GET",
+            path: "/accounts",
+          });
+        },
+      },
     ],
     getTransactions: [
       {
-        answers: [...syncAll, NO_PAYEES],
+        answers: [...syncAll, NO_PAYEES, OLD_BANK_LIST],
         run: (c) => c.getTransactions("2025-01-01"),
         check: (r) => {
-          const list = r as Awaited<
-            ReturnType<BudgetAPIClient["getTransactions"]>
-          >;
-          // Eight open accounts' lists; the closed one isn't read.
-          expect(list).toHaveLength(30);
-          expect(list.some((t) => t.accountId === A.old)).toBe(false);
+          const list = r as BudgetTransaction[];
+          // All nine accounts' lists: the open eight's 30, and the two
+          // lines of the account closed after they posted.
+          expect(list).toHaveLength(32);
+          expect(list.find((t) => t.memo === "old groc")).toMatchObject({
+            accountName: "Test Old Bank",
+            categoryName: "Test Groceries",
+            amount: -20,
+          });
+          expect(closedAccountSpend(list, A.old, C.groc)).toBe(-20);
           const split = list.find((t) => t.memo === "split D thirds");
           expect(split).toMatchObject({
             accountName: "Test Checking",
@@ -433,22 +479,6 @@ const actual: World = {
         check: (r) => expect(r).toBeNull(),
       },
     ],
-    updateTransaction: [
-      {
-        answers: [endpoint("patch-transaction")],
-        run: (c) =>
-          c.updateTransaction("01a645e0-bf0c-4597-a2cc-3fd9568591ae", {
-            memo: "fixture post patched",
-            reconciled: true,
-          }),
-        check: (r, sent) => {
-          expect(r).toBeUndefined();
-          expect(sent[0]?.body).toEqual(
-            endpoint("patch-transaction").requestBody,
-          );
-        },
-      },
-    ],
     deleteTransaction: [
       {
         answers: [endpoint("delete-transaction")],
@@ -487,48 +517,18 @@ const actual: World = {
         },
       },
     ],
-    getExcludedCategoryNames: [
-      {
-        answers: [],
-        run: async (c) => c.getExcludedCategoryNames(),
-        check: (r) => expect(r).toEqual(new Set()),
-      },
-    ],
   },
-  defects: {
-    months: {
-      answers: [endpoint("months"), ...syncAll],
-      run: (c) => c.getMonths("2026-11-01", "2026-11-01"),
-      check: (r) => expect(r).toHaveLength(1),
+  // The recorded link names a category Actual no longer has, and Actual
+  // answers a write to it with 200. Actual's lists leave a deleted
+  // category out, so absent is its only way to say so.
+  orphanedLinks: [
+    {
+      why: "absent",
+      answers: recording("budget-push-with-orphan-link"),
+      categoryId: ORPHANED,
+      name: "Actual",
     },
-    patchDate: {
-      answers: recording("patch-malformed-date-accepted"),
-      run: (c) =>
-        settle(
-          c.updateTransaction("689d2414-39ad-4777-931c-e9aefd579787", {
-            date: "06/10/2026",
-          }),
-        ),
-      check: (r) => expect(r).toBeInstanceOf(BudgetApiError),
-    },
-    rejectedOnce: {
-      // The note read reuses note-empty's answer; the PUT is the recording.
-      answers: [
-        { ...endpoint("note-empty"), path: `/notes/category/${C.car}` },
-        ...recording("put-rejected-500-sent-six-times"),
-      ],
-      run: async (c) => {
-        const write = await c.prepareGoalWrite(C.car, "monthly", 100);
-        const applied = settle(write.apply());
-        await vi.runAllTimersAsync();
-        return applied;
-      },
-      check: (r, sent) => {
-        expect(r).toBeInstanceOf(BudgetApiError);
-        expect(sent.filter((s) => s.method === "PUT")).toHaveLength(1);
-      },
-    },
-  },
+  ],
 };
 
 // ── YNAB: built from the published spec ──
@@ -555,6 +555,52 @@ const yearly = ynabCategory({
   goal_cadence: 13,
   goal_cadence_frequency: 1,
 });
+const reserve = ynabCategory({
+  id: "cat-reserve",
+  category_group_id: "g-exp",
+  name: "Reserve",
+  goal_type: "TB",
+  goal_target: 9_000_000,
+  goal_cadence: 0,
+});
+/** YNAB keeps a deleted category or group in its lists, marked. */
+const deletedCategory = ynabCategory({
+  id: "cat-deleted",
+  category_group_id: "g-exp",
+  name: "Old Gym",
+  deleted: true,
+});
+const deletedGroup = {
+  id: "g-deleted",
+  name: "Old Group",
+  hidden: false,
+  deleted: true,
+  // Deleting a group in YNAB deletes its categories too.
+  categories: [
+    ynabCategory({
+      id: "cat-in-deleted-group",
+      category_group_id: "g-deleted",
+      name: "Old Club",
+      deleted: true,
+    }),
+  ],
+};
+/** YNAB's category list, holding `categories` in one group. */
+const ynabCategoryList = (categories: unknown[], moreGroups: unknown[] = []) =>
+  ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
+    data: {
+      category_groups: [
+        {
+          id: "g-exp",
+          name: "Expenses",
+          hidden: false,
+          deleted: false,
+          categories,
+        },
+        ...moreGroups,
+      ],
+    },
+  });
 const ynabTx = ynabTransaction({
   id: "tx-1",
   account_id: "acct-1",
@@ -657,21 +703,7 @@ const ynab: World = {
     ],
     getCategories: [
       {
-        answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
-            data: {
-              category_groups: [
-                {
-                  id: "g-exp",
-                  name: "Expenses",
-                  hidden: false,
-                  deleted: false,
-                  categories: [groceries],
-                },
-              ],
-            },
-          }),
-        ],
+        answers: [ynabCategoryList([groceries])],
         run: (c) => c.getCategories(new Date()),
         check: (r) => {
           const groups = r as Awaited<
@@ -685,6 +717,62 @@ const ynab: World = {
             activity: -152.4,
             goalTarget: 400,
           });
+        },
+      },
+      {
+        // A deleted category or group is left out, as Actual's list does.
+        answers: [
+          ynabCategoryList([groceries, deletedCategory], [deletedGroup]),
+        ],
+        run: (c) => c.getCategories(new Date()),
+        check: (r) => {
+          const groups = r as Awaited<
+            ReturnType<BudgetAPIClient["getCategories"]>
+          >;
+          expect(groups.map((g) => g.id)).toEqual(["g-exp"]);
+          expect(groups[0]?.categories.map((x) => x.id)).toEqual(["cat-groc"]);
+        },
+      },
+      {
+        // Income is read from YNAB's internal group, not its category's name.
+        answers: [
+          ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
+            data: {
+              category_groups: [
+                {
+                  id: "g-internal",
+                  name: "Internal Master Category",
+                  hidden: false,
+                  deleted: false,
+                  categories: [
+                    ynabCategory({
+                      id: "cat-inflow",
+                      category_group_id: "g-internal",
+                      name: "Inflow: To be Budgeted",
+                    }),
+                    ynabCategory({
+                      id: "cat-uncategorized",
+                      category_group_id: "g-internal",
+                      name: "Uncategorized",
+                    }),
+                  ],
+                },
+              ],
+            },
+          }),
+        ],
+        run: (c) => c.getCategories(new Date()),
+        check: (r) => {
+          const groups = r as Awaited<
+            ReturnType<BudgetAPIClient["getCategories"]>
+          >;
+          expect(groups).toMatchObject([
+            {
+              isIncome: true,
+              hidden: true,
+              categories: [{ id: "cat-inflow" }, { id: "cat-uncategorized" }],
+            },
+          ]);
         },
       },
       {
@@ -704,35 +792,6 @@ const ynab: World = {
         },
       },
     ],
-    getMonths: [
-      {
-        answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/months`, {
-            data: {
-              months: [
-                ynabMonth({ month: "2026-10-01" }),
-                ynabMonth({
-                  month: "2026-11-01",
-                  budgeted: 1_758_950,
-                  to_be_budgeted: 10_679_490,
-                }),
-              ],
-            },
-          }),
-        ],
-        run: (c) => c.getMonths("2026-11-01", "2026-11-01"),
-        check: (r) =>
-          expect(r).toEqual([
-            {
-              month: "2026-11-01",
-              income: 0,
-              budgeted: 1758.95,
-              activity: 0,
-              toBeBudgeted: 10679.49,
-            },
-          ]),
-      },
-    ],
     getMonthDetail: [
       {
         answers: [
@@ -740,7 +799,10 @@ const ynab: World = {
             data: {
               month: ynabMonth({
                 month: "2026-11-01",
-                categories: [{ ...groceries, category_group_name: "Expenses" }],
+                categories: [
+                  { ...groceries, category_group_name: "Expenses" },
+                  { ...deletedCategory, category_group_name: "Expenses" },
+                ],
               }),
             },
           }),
@@ -749,41 +811,16 @@ const ynab: World = {
         check: (r) => {
           const m = r as Awaited<ReturnType<BudgetAPIClient["getMonthDetail"]>>;
           expect(m.month).toBe("2026-11-01");
+          // A deleted category is left out, as Actual's month does.
+          expect(m.categories.map((x) => x.id)).toEqual(["cat-groc"]);
           expect(m.categories.map((x) => x.groupName)).toEqual(["Expenses"]);
-        },
-      },
-    ],
-    updateCategoryBudgeted: [
-      {
-        answers: [
-          ok(
-            "PATCH",
-            `/budgets/${YNAB_BUDGET}/months/2026-12-01/categories/cat-groc`,
-            { data: {} },
-          ),
-        ],
-        run: (c) => c.updateCategoryBudgeted("2026-12-01", "cat-groc", 43.21),
-        check: (_r, sent) =>
-          expect(sent[0]?.body).toEqual({ category: { budgeted: 43_210 } }),
-      },
-      {
-        answers: ynabFailure("deleted-category"),
-        run: (c) =>
-          withRetries(
-            c.updateCategoryBudgeted("2026-12-01", "cat-gone", 43.21),
-          ),
-        check: (r, sent) => {
-          expect(r).toMatchObject({ code: "client", status: 404 });
-          expect(sent.map((s) => s.method)).toEqual(["PATCH"]);
         },
       },
     ],
     prepareGoalWrite: [
       {
         answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/categories/cat-groc`, {
-            data: { category: groceries },
-          }),
+          ynabCategoryList([groceries]),
           ok("PATCH", `/budgets/${YNAB_BUDGET}/categories/cat-groc`, {
             data: {},
           }),
@@ -804,11 +841,7 @@ const ynab: World = {
           ]),
       },
       {
-        answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/categories/cat-ins`, {
-            data: { category: yearly },
-          }),
-        ],
+        answers: [ynabCategoryList([yearly])],
         run: (c) => settle(c.prepareGoalWrite("cat-ins", "monthly", 100)),
         check: (r, sent) => {
           expect(r).toBeInstanceOf(BudgetApiError);
@@ -817,12 +850,40 @@ const ynab: World = {
         },
       },
       {
-        answers: ynabFailure("deleted-category"),
-        run: (c) => withRetries(c.prepareGoalWrite("cat-gone", "monthly", 75)),
+        // A monthly target is no balance to hold: left alone, as Actual's.
+        answers: [ynabCategoryList([groceries])],
+        run: (c) =>
+          settle(c.prepareGoalWrite("cat-groc", "target-balance", 5000)),
         check: (r, sent) => {
-          expect(r).toMatchObject({ code: "client", status: 404 });
-          expect(sent.map((s) => s.method)).toEqual(["GET"]);
+          expect(r).toMatchObject({ code: "conflict", service: "YNAB" });
+          expect((r as Error).message).toContain(
+            otherTargetWhy("ynab", "target-balance"),
+          );
+          expect(sent.every((s) => s.method === "GET")).toBe(true);
         },
+      },
+      {
+        // One list read serves every link a push checks.
+        answers: [ynabCategoryList([groceries, reserve])],
+        run: async (c) => {
+          await c.prepareGoalWrite("cat-groc", "monthly", 1);
+          await c.prepareGoalWrite("cat-reserve", "target-balance", 1);
+        },
+        check: (_r, sent) => expect(sent).toHaveLength(1),
+      },
+      {
+        // A budget YNAB no longer has is not told as a gone category.
+        answers: [
+          {
+            ...ynabCategoryList([]),
+            status: 404,
+            responseBody: {
+              error: { id: "404.2", name: "resource_not_found" },
+            },
+          },
+        ],
+        run: (c) => settle(c.prepareGoalWrite("cat-groc", "monthly", 1)),
+        check: (r) => expect(r).toMatchObject({ code: "client", status: 404 }),
       },
     ],
     getTransactions: [
@@ -847,6 +908,40 @@ const ynab: World = {
               cleared: true,
             }),
           ]),
+      },
+      {
+        // YNAB lists a closed account's transactions with the rest.
+        answers: [
+          ok(
+            "GET",
+            `/budgets/${YNAB_BUDGET}/transactions?since_date=2025-01-01`,
+            {
+              data: {
+                transactions: [
+                  ynabTx,
+                  ynabTransaction({
+                    id: "tx-old",
+                    account_id: "acct-old",
+                    account_name: "Old Bank",
+                    date: "2026-01-20",
+                    amount: -20_000,
+                    category_id: "cat-groc",
+                    category_name: "Groceries",
+                  }),
+                ],
+              },
+            },
+          ),
+        ],
+        run: (c) => c.getTransactions("2025-01-01"),
+        check: (r) =>
+          expect(
+            closedAccountSpend(
+              r as BudgetTransaction[],
+              "acct-old",
+              "cat-groc",
+            ),
+          ).toBe(-20),
       },
       {
         // Ledgr reads whole lists, never a delta from last_knowledge_of_server,
@@ -922,19 +1017,6 @@ const ynab: World = {
         check: (r) => expect(r).toBeNull(),
       },
     ],
-    updateTransaction: [
-      {
-        answers: [
-          ok("PUT", `/budgets/${YNAB_BUDGET}/transactions/tx-1`, { data: {} }),
-        ],
-        run: (c) =>
-          c.updateTransaction("tx-1", { memo: "patched", cleared: true }),
-        check: (_r, sent) =>
-          expect(sent[0]?.body).toEqual({
-            transaction: { memo: "patched", cleared: "cleared" },
-          }),
-      },
-    ],
     deleteTransaction: [
       {
         answers: [
@@ -981,18 +1063,37 @@ const ynab: World = {
           expect((r as { id: string }[]).map((t) => t.id)).toEqual(["tx-1"]),
       },
     ],
-    getExcludedCategoryNames: [
-      {
-        answers: [],
-        run: async (c) => c.getExcludedCategoryNames(),
-        check: (r) => expect((r as Set<string>).size).toBeGreaterThan(0),
-      },
-    ],
   },
-  defects: {},
+  // A category list without the linked one, or holding it marked deleted.
+  orphanedLinks: [
+    {
+      why: "absent",
+      answers: [ynabCategoryList([groceries])],
+      categoryId: "cat-gone",
+      name: "YNAB",
+    },
+    {
+      why: "marked deleted",
+      answers: [ynabCategoryList([groceries, deletedCategory])],
+      categoryId: "cat-deleted",
+      name: "YNAB",
+    },
+    {
+      why: "in a deleted group",
+      answers: [ynabCategoryList([groceries], [deletedGroup])],
+      categoryId: "cat-in-deleted-group",
+      name: "YNAB",
+    },
+  ],
 };
 
 const WORLDS: Record<BudgetApiService, World> = { ynab, actual };
+
+/** A provider's client from a config its saved-credentials shape accepts. */
+function clientFor<S extends BudgetApiService>(service: S, config: unknown) {
+  const read = CREDENTIAL_SHAPES[service].parse(config);
+  return BUDGET_PROVIDERS[service].createClient(read);
+}
 
 it("covers every registered provider", () => {
   expect(Object.keys(WORLDS).sort()).toEqual(
@@ -1023,12 +1124,33 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
     const service_ = fakeService(world.prefix, answers, echo);
     unanswered = service_.unanswered;
     vi.stubGlobal("fetch", vi.fn(service_.fetchFn));
-    const client = BUDGET_PROVIDERS[service].createClient(
-      encryptJson(world.config),
-    );
-    if (!client) throw new Error(`${service}: no client from its config`);
+    const client = clientFor(service, world.config);
     return { client, sent: service_.sent };
   }
+
+  // A goal write whose link names a category the app no longer has is
+  // refused the same way by each app, in both shapes, before any write.
+  it.each(
+    world.orphanedLinks.flatMap((link) =>
+      (["monthly", "target-balance"] as const).map((shape) => ({
+        link,
+        shape,
+      })),
+    ),
+  )(
+    "prepareGoalWrite refuses an orphaned link ($link.why, $shape)",
+    async ({ link, shape }) => {
+      const { answers, categoryId, name } = link;
+      const { client, sent } = connect(answers);
+      const r = await withRetries(
+        client.prepareGoalWrite(categoryId, shape, 5),
+      );
+      expect(r).toBeInstanceOf(BudgetApiError);
+      expect(r).toMatchObject({ code: "orphaned-link", service: name });
+      expect((r as Error).message).toBe(orphanedLinkFact(name, "An item"));
+      expect(sent.map((s) => s.method)).toEqual(["GET"]);
+    },
+  );
 
   for (const [member, cases] of Object.entries(world.cases)) {
     cases.forEach((c, i) => {
@@ -1038,27 +1160,5 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
         c.check(result, sent);
       });
     });
-  }
-
-  /** A recorded defect, run as a case: each fails today. */
-  const defect = (key: keyof World["defects"]) => async () => {
-    const d = world.defects[key];
-    if (!d) throw new Error(`${service} records no ${key} defect`);
-    const { client, sent } = connect(d.answers);
-    d.check(await d.run(client), sent);
-  };
-  if (service === "actual") {
-    it.fails(
-      "getMonths takes the YYYY-MM-01 bounds every other member takes (v0.11 getMonths month format, todo/v0.11.x.md dead write paths)",
-      defect("months"),
-    );
-    it.fails(
-      "a PATCH date Actual ignores isn't reported as done (v0.11 Actual answers 200 for writes it didn't apply)",
-      defect("patchDate"),
-    );
-    it.fails(
-      "a write the wrapper rejects is sent once (v0.11 the wrapper's 500 covers genuine rejections)",
-      defect("rejectedOnce"),
-    );
   }
 });

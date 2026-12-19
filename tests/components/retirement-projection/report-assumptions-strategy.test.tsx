@@ -5,12 +5,15 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ReportAssumptionsSummary } from "@/components/retirement-projection/report/report-assumptions-summary";
+import { FI_SPENDING_VALUES } from "@/lib/config/fi-spending";
+import { FI_SPENDING_BASIS, FI_TARGET_RULE } from "@/lib/config/display-labels";
 
 describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("Constant Percentage: its percentages, and Social Security from the switch", () => {
     render(
       <ReportAssumptionsSummary
         settings={{
+          fiRate: 0.04,
           withdrawalStrategy: "constant_percentage",
           cpWithdrawalPercent: "0.045",
           cpFloorPercent: "0.9",
@@ -27,7 +30,11 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("VPW with nothing stored: Social Security on top (the published method)", () => {
     render(
       <ReportAssumptionsSummary
-        settings={{ withdrawalStrategy: "vpw", vpwCap: "0.1" }}
+        settings={{
+          fiRate: 0.04,
+          withdrawalStrategy: "vpw",
+          vpwCap: "0.1",
+        }}
       />,
     );
     expect(screen.getByText("on top of the withdrawal")).toBeInTheDocument();
@@ -37,10 +44,26 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
   it("a stored key no strategy has reads as Fixed Real, the strategy it runs as", () => {
     render(
       <ReportAssumptionsSummary
-        settings={{ withdrawalStrategy: "retired_strategy" }}
+        settings={{ fiRate: 0.04, withdrawalStrategy: "retired_strategy" }}
       />,
     );
     expect(screen.getByText("Fixed Real")).toBeInTheDocument();
     expect(screen.queryByText("retired_strategy")).not.toBeInTheDocument();
   });
+
+  it.each(FI_SPENDING_VALUES)(
+    "under the FI rate, says what the profile's FI target covers on %s",
+    (fiSpending) => {
+      render(
+        <ReportAssumptionsSummary
+          settings={{ fiRate: 0.04, withdrawalStrategy: "fixed" }}
+          fiSpending={fiSpending}
+        />,
+      );
+      const note = screen.getByText(/no withdrawal strategy does/);
+      expect(note).toHaveTextContent(
+        `${FI_TARGET_RULE} ${FI_SPENDING_BASIS[fiSpending]}`,
+      );
+    },
+  );
 });

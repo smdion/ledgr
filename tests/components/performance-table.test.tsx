@@ -4,7 +4,7 @@ import { PerformanceTable } from "@/components/performance/performance-table";
 import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
   UNCOUNTED_ROW_HELP,
   UNCOUNTED_ROW_LABEL,
@@ -55,7 +55,7 @@ const accountRows: AccountRow[] = [
     accountLabel: "401(k)",
     ownerName: "Alice",
     ownerPersonId: 1,
-    ownershipType: "individual",
+    partsOwner: null,
     beginningBalance: 100000,
     totalContributions: 10000,
     yearlyGainLoss: 8000,
@@ -83,9 +83,8 @@ const masterAccounts: MasterAccount[] = [
     id: 101,
     institution: "Fidelity",
     accountLabel: "401(k)",
-    ownerName: "Alice",
     ownerPersonId: 1,
-    ownershipType: "individual",
+    partsOwner: null,
     parentCategory: "Retirement",
     accountType: "401k",
     isActive: true,
@@ -163,7 +162,7 @@ describe("PerformanceTable", () => {
     ["a Retirement rollup row", { ...annualRows[0]!, id: -1 }, false],
     [
       "a stored Portfolio rollup row",
-      { ...categoryRow, category: PERF_CATEGORY_PORTFOLIO, id: 2 },
+      { ...categoryRow, category: PERF_CATEGORY_ALL, id: 2 },
       false,
     ],
   ];

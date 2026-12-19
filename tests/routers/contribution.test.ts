@@ -19,6 +19,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
 import { contributionRouter } from "@/server/routers/contribution";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -1274,5 +1275,115 @@ describe("contribution router", () => {
       expect(acctType!.targetAnnual).toBe(20000);
       expect(acctType!.allocationPriority).toBe(1);
     });
+  });
+});
+
+describe("computeSummary — married, a Self Only spouse whose partner is on Family", () => {
+  /** Alex (Self Only) and Sam (Family), MFJ, $1,000 a year each into an HSA. */
+  async function marriedHsa(
+    t: Awaited<ReturnType<typeof createTestCaller>>,
+    samBirthDate: string,
+  ) {
+    const alex = await seedPerson(t.db, "Alex", "1984-03-02");
+    const sam = await seedPerson(t.db, "Sam", samBirthDate);
+    const ids = (
+      [
+        [alex, "self_only"],
+        [sam, "family"],
+      ] as const
+    ).map(([personId, hsaCoverageType]) =>
+      t.db
+        .insert(schema.contributionAccounts)
+        .values({
+          personId,
+          jobId: seedJob(t.db, personId, { annualSalary: "90000" }),
+          accountType: "hsa",
+          taxTreatment: "tax_free",
+          employerMatchType: "none",
+          hsaCoverageType,
+          parentCategory: "Retirement",
+          isActive: true,
+          ownership: "individual",
+          priorYearContribAmount: "0",
+        })
+        .returning({ id: schema.contributionAccounts.id })
+        .get(),
+    );
+    const profileId = seedContributionProfile(t.db, {
+      name: "HSA Profile",
+      contributionActiveFields: {
+        contributionAccounts: Object.fromEntries(
+          ids.map(({ id }) => [
+            String(id),
+            { contributionValue: "1000", contributionMethod: "fixed_annual" },
+          ]),
+        ),
+      },
+    });
+    t.db
+      .insert(schema.appSettings)
+      .values({ key: SK_TAX_FILING_STATUS, value: "MFJ" })
+      .run();
+
+    const result = await t.caller.contribution.computeSummary({
+      contributionProfileId: profileId,
+    });
+    expect(result.filingStatus).toBe("MFJ");
+    const personOf = (who: "alex" | "sam") =>
+      result.people.find((p) => p.person.id === (who === "alex" ? alex : sam))!;
+    return {
+      hsaOf: (who: "alex" | "sam") =>
+        personOf(who).accountTypes.find((a) => a.categoryKey === "hsa")!,
+      // Each person's one HSA row: the card's limit and the money beside it.
+      cardOf: (who: "alex" | "sam") => personOf(who).perContribData[0]!,
+    };
+  }
+
+  it("sizes each HSA card at the Family limit, the spouse's money beside its own", async () => {
+    const t = await createTestCaller();
+    try {
+      const { cardOf } = await marriedHsa(t, "1985-07-20");
+      for (const who of ["alex", "sam"] as const)
+        expect(cardOf(who)).toMatchObject({
+          limit: 8750,
+          siblingAnnualTotal: 1000,
+        });
+    } finally {
+      t.cleanup();
+    }
+  });
+
+  it("shows the Family limit the cap sizes both spouses at, and the room both leave", async () => {
+    const t = await createTestCaller();
+    try {
+      const { hsaOf } = await marriedHsa(t, "1985-07-20");
+      // 2026's family limit, the one the cap and the projection read; the
+      // row's own coverage stays Self Only.
+      expect(hsaOf("alex").limit).toBe(8750);
+      expect(hsaOf("alex").hsaCoverageType).toBe("self_only");
+      expect(hsaOf("sam").limit).toBe(8750);
+      // The room is the shared limit less both spouses' money ($1,000 each).
+      for (const who of ["alex", "sam"] as const) {
+        const room = hsaOf(who).views.projected;
+        expect(room.fundingMissing).toBe(6750);
+        expect(room.fundingPct).toBeCloseTo(2000 / 8750, 10);
+      }
+    } finally {
+      t.cleanup();
+    }
+  });
+
+  it("takes nothing off the other's room for money inside a spouse's own catch-up", async () => {
+    const t = await createTestCaller();
+    try {
+      // Sam is 57: 2026's $1,000 HSA catch-up holds all of Sam's $1,000.
+      const { hsaOf } = await marriedHsa(t, "1969-07-20");
+      expect(hsaOf("alex").views.projected.fundingMissing).toBe(7750);
+      expect(hsaOf("sam").limit).toBe(9750);
+      // Sam's room: $9,750 less Sam's $1,000 and Alex's $1,000.
+      expect(hsaOf("sam").views.projected.fundingMissing).toBe(7750);
+    } finally {
+      t.cleanup();
+    }
   });
 });

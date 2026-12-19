@@ -1,0 +1,36 @@
+/** The words a household asks with, mapped to the docs/CALCULATIONS.md rows
+ *  that define them; explain_ledgr's calculation topic reads these before its word match.
+ *  tests/server/tools/explain-ledgr.test.ts fails an id the register lacks. */
+export const CALCULATION_ALIASES: Readonly<Record<string, readonly string[]>> =
+  {
+    "success rate": ["SIM-09", "SIM-10"],
+    "portfolio survival": ["SIM-09", "SIM-10"],
+    "on track": ["SIM-09", "SIM-10"],
+    "plan holds": ["SIM-10", "ENG-24"],
+    "runs out": ["SIM-10", "ENG-27"],
+    "retirement money": ["ENG-22"],
+    "sustainable withdrawal": ["ENG-26", "WDR-06"],
+    "retirement budget": ["ENG-09", "ENG-23", "ENG-05"],
+    "spending raise": ["WDR-07", "ENG-09"],
+    inflation: ["ENG-09", "SIM-07", "SIM-24"],
+    "return rate": ["ENG-06", "ENG-07"],
+    "fixed real": ["WDR-07"],
+    guardrails: ["WDR-08", "WDR-09"],
+    "withdrawal rate": ["HH-26", "ENG-38"],
+    "coast fire": ["ENG-30", "ENG-31"],
+    "withdrawals start": ["ENG-04", "ENG-35"],
+    "retirement year": ["ENG-04", "ENG-35"],
+    "salary raise": ["ENG-08"],
+    "effective rate": ["TAX-11", "TAX-02"],
+    "marginal rate": ["TAX-11", "TAX-14"],
+    "federal tax": ["TAX-01", "TAX-02"],
+    withholding: ["PAY-06", "PAY-10"],
+    "take-home": ["PAY-25", "PAY-24"],
+    "take home": ["PAY-25", "PAY-24"],
+    "monthly income": ["PAY-30", "HH-27"],
+    "net worth": ["HH-22", "HH-21", "HH-23"],
+    "home value": ["HH-23"],
+    "fi target": ["HH-26"],
+    "today's dollars": ["SIM-24", "SIM-13"],
+    percentile: ["SIM-12"],
+  };

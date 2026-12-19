@@ -17,7 +17,6 @@ import {
   YAxis,
 } from "recharts";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
 import { useYearReturnRanges } from "./use-year-return-ranges";
 import { Card } from "@/components/ui/card";
 import {
@@ -119,12 +118,11 @@ export function ComparisonSection() {
     DEFAULT_BENCHMARK_KEY,
   );
 
-  // What the Simulation expects of a single year, for the years shown.
-  const [simulationPreset] = useSimulationPreset();
+  // What the Simulation expects of a single year on the active profile's glide path.
   const fullYears = (data?.years ?? [])
     .filter((y) => !y.partial)
     .map((y) => y.year);
-  const plan = useYearReturnRanges(simulationPreset, fullYears);
+  const plan = useYearReturnRanges(fullYears);
 
   if (isLoading || !data) {
     return (
@@ -307,7 +305,7 @@ export function ComparisonSection() {
             {plan.presetLabel && (
               <th
                 className="py-1 text-right font-medium"
-                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} preset), at your age that year. It uses the preset's mix and today's assumptions, not your actual holdings then.`}
+                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} mix), at your age that year. It uses that mix and today's assumptions, not your actual holdings then.`}
               >
                 Plan&apos;s range
               </th>

@@ -7,6 +7,7 @@ import {
 import type { PaycheckInput } from "./paycheck.types";
 import { countPeriodsElapsed } from "./pay-periods-in-year";
 import { safeDivide } from "../../utils/math";
+import { payCalendarDayOf } from "../../utils/date";
 
 type PayCalendar = Pick<
   PaycheckInput,
@@ -20,7 +21,7 @@ export function yearPaydays(input: PayCalendar): number {
   const { asOfDate, payPeriod, anchorPayDate } = input;
   if (payPeriod !== "biweekly" && payPeriod !== "weekly")
     return getPeriodsPerYear(payPeriod);
-  const lastDay = new Date(Date.UTC(asOfDate.getUTCFullYear(), 11, 31, 12));
+  const lastDay = payCalendarDayOf(`${asOfDate.getUTCFullYear()}-12-31`);
   return countPeriodsElapsed(lastDay, payPeriod, anchorPayDate);
 }
 

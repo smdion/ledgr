@@ -119,7 +119,7 @@ export function performanceAccountRows(
       accountLabel: accountDisplayName(master),
       ownerName: resolveOwnerName(r.ownerPersonId, peopleMap),
       ownerPersonId: r.ownerPersonId,
-      ownershipType: master.ownershipType,
+      partsOwner: master.partsOwner ?? null,
       beginningBalance: beginBalance,
       totalContributions: contribs,
       yearlyGainLoss: gainLoss,

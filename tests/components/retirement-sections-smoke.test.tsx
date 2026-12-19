@@ -38,7 +38,9 @@ import { SocialSecuritySection } from "@/components/retirement/sections/social-s
 import { ClaimingAgeExplorer } from "@/components/retirement/sections/claiming-age-explorer";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
 import { IncomeSection } from "@/components/retirement/sections/income";
+import { TimelineSection } from "@/components/retirement/sections/timeline";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   makePersonSettings,
   makeSettings,
@@ -89,7 +91,6 @@ describe("TaxesSection smoke", () => {
     render(
       <TaxesSection
         settings={baseSettings}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={true}
       />,
@@ -102,23 +103,10 @@ describe("TaxesSection smoke", () => {
     expect(offButtons.length).toBeGreaterThan(0);
   });
 
-  it("uses the fallback 15% LTCG rate when selectedScenario is null", () => {
-    render(
-      <TaxesSection
-        settings={baseSettings}
-        selectedScenario={null}
-        upsertSettings={{ mutate: vi.fn() }}
-        isEditable={true}
-      />,
-    );
-    expect(screen.getByText(/15%LTCG/)).toBeInTheDocument();
-  });
-
   it("shows the Roth conversion target select once conversions are enabled", () => {
     render(
       <TaxesSection
         settings={{ ...baseSettings, enableRothConversions: true }}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={true}
       />,
@@ -138,7 +126,6 @@ describe("SocialSecuritySection smoke", () => {
         settings={baseSettings}
         perPersonSettings={null}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -173,7 +160,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -182,13 +168,41 @@ describe("SocialSecuritySection smoke", () => {
     expect(screen.queryByText("Monthly Benefit")).toBeNull();
   });
 
+  it("multi-person: each person's start age saves to their own row, from 62 to 70 only", () => {
+    const upsertPerson = { mutate: vi.fn() };
+    render(
+      <SocialSecuritySection
+        settings={baseSettings}
+        perPersonSettings={[
+          makePersonSettings({ personId: 1, name: "Alice", ssStartAge: 67 }),
+          makePersonSettings({ personId: 2, name: "Bob", ssStartAge: 69 }),
+        ]}
+        upsertPerson={upsertPerson}
+        isEditable={true}
+      />,
+    );
+    const editStartAge = (shown: string, typed: string) => {
+      fireEvent.click(screen.getByText(shown));
+      const input = screen.getByDisplayValue(shown);
+      fireEvent.change(input, { target: { value: typed } });
+      fireEvent.blur(input);
+    };
+    editStartAge("69", "71");
+    expect(upsertPerson.mutate).not.toHaveBeenCalled();
+    editStartAge("69", "68");
+    expect(upsertPerson.mutate).toHaveBeenCalledWith({
+      profileId: baseSettings.profileId,
+      personId: 2,
+      ssStartAge: 68,
+    });
+  });
+
   it("single-person: shows PIA as 'Not set' and does NOT render the claiming-age explorer when unset", () => {
     render(
       <SocialSecuritySection
         settings={baseSettings}
         perPersonSettings={null}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -220,7 +234,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -247,7 +260,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -284,7 +296,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -332,7 +343,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
       />,
     );
@@ -393,7 +403,6 @@ describe("SocialSecuritySection smoke", () => {
           }),
         ]}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={true}
         contributionProfileId={42}
         salaryProfileId={7}
@@ -461,12 +470,48 @@ describe("PerPhaseBudgetSection smoke", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Budget Source")).toBeInTheDocument();
+    expect(screen.getByText("Budget profile")).toBeInTheDocument();
     expect(screen.getByText("Set amount")).toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: /Baseline/ }),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["fixed", "spends your Retirement budget; a Budget change"],
+    ["rmd_spending", "spends your Retirement budget until the RMD age"],
+    ["constant_percentage", 'what "vs budget" and Coast FIRE measure against'],
+  ])(
+    "%s: says how it spends, and never locks the budget",
+    (withdrawalStrategy, words) => {
+      render(
+        <PerPhaseBudgetSection
+          {...baseProps}
+          settings={{ ...baseSettings, withdrawalStrategy }}
+          budgetProfileSummaries={[
+            {
+              id: 1,
+              name: "Baseline",
+              isActive: true,
+              columnLabels: ["Lean", "Fat"],
+              columnMonths: null,
+              columnTotals: [4000, 6000],
+              weightedAnnualTotal: null,
+            },
+          ]}
+        />,
+      );
+      // The line names the strategy once, then says what it does.
+      const { label } = runningStrategyConfig(withdrawalStrategy);
+      const line = screen.getByText(words, { exact: false }).textContent!;
+      expect(line.startsWith(`${label} `)).toBe(true);
+      expect(screen.queryByText(/^How .* spends/)).toBeNull();
+      // The Budget profile picker, then its Column picker.
+      for (const picker of screen.getAllByRole("combobox"))
+        expect(picker).toBeEnabled();
+      expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    },
+  );
 
   it("shows 'Using the amount you set' and hides the picker when decExpenseOverride is set", () => {
     render(
@@ -579,7 +624,6 @@ describe("isEditable={false} gating (Group B)", () => {
     render(
       <TaxesSection
         settings={baseSettings}
-        selectedScenario={null}
         upsertSettings={{ mutate: vi.fn() }}
         isEditable={false}
       />,
@@ -600,7 +644,6 @@ describe("isEditable={false} gating (Group B)", () => {
         settings={baseSettings}
         perPersonSettings={null}
         upsertPerson={{ mutate: vi.fn() }}
-        upsertHouseholdFields={{ mutate: vi.fn() }}
         isEditable={false}
       />,
     );
@@ -610,5 +653,27 @@ describe("isEditable={false} gating (Group B)", () => {
     // renders a bare <span>, no input, no button role).
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+});
+
+describe("TimelineSection", () => {
+  it("names every person's age in the year withdrawals start, on hover", () => {
+    render(
+      <TimelineSection
+        settings={baseSettings}
+        currentYear={2026}
+        perPersonSettings={[
+          makePersonSettings({ personId: 1, name: "Alex", birthYear: 1980 }),
+          makePersonSettings({ personId: 2, name: "Sam", birthYear: 1984 }),
+        ]}
+        handlePerPersonAge={vi.fn()}
+        handlePerPersonRuleOf55Override={vi.fn()}
+        handleGapYearSetting={vi.fn()}
+        isEditable={true}
+      />,
+    );
+    expect(screen.getByTitle("2040 (Alex 60, Sam 56)")).toHaveTextContent(
+      "2040",
+    );
   });
 });

@@ -8,6 +8,7 @@ import {
   setQueryState,
   type MockOutput,
 } from "./trpc-mock";
+import { savingsRateFrom } from "./savings-rate-mock";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
@@ -47,9 +48,12 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const SUMMARY = "contribution.computeSummary";
-/** The summary answers with `data` (a partial fixture, loosely typed). */
-const summary = (data: unknown) =>
+/** The summary answers with `data` (a partial fixture, loosely typed), and the savings
+ *  rate reading with what the server builds from it. */
+const summary = (data: unknown) => {
   setQuery(SUMMARY, data as MockOutput<typeof SUMMARY>);
+  savingsRateFrom(data);
+};
 
 const basePerson = { id: 1, name: "Alice" };
 
@@ -90,7 +94,7 @@ function makeData(overrides: Partial<Record<string, unknown>> = {}) {
     people: [
       {
         person: basePerson,
-        periodsPerYear: 26,
+        checksThisYear: 26,
         accountTypes: [makeAccountType()],
         totals: {
           views: {
@@ -177,6 +181,35 @@ describe("ContributionSnapshot", () => {
     expect(screen.getByText(msg)).toBeInTheDocument();
   });
 
+  it("names Family beside an HSA whose limit is sized at Family, a catch-up included", () => {
+    // Made-up figures: a $8,750 family limit plus a $1,000 catch-up.
+    const hsa = (limitCoverage: string) =>
+      makeData({
+        people: [
+          {
+            ...makeData().people[0]!,
+            accountTypes: [
+              makeAccountType({
+                accountType: "HSA",
+                categoryKey: "hsa",
+                groupKey: "hsa",
+                limit: 9750,
+                limitCoverage,
+              }),
+            ],
+          },
+        ],
+        limits: { hsa_family_limit: 8750 },
+      });
+    summary(hsa("family"));
+    const { unmount } = render(<ContributionSnapshot />);
+    expect(screen.getByText("(Family)")).toBeInTheDocument();
+    unmount();
+    summary(hsa("self_only"));
+    render(<ContributionSnapshot />);
+    expect(screen.queryByText("(Family)")).not.toBeInTheDocument();
+  });
+
   it("renders household totals section", () => {
     summary(makeData());
     render(<ContributionSnapshot />);
@@ -191,7 +224,7 @@ describe("ContributionSnapshot", () => {
         people: [
           {
             person: basePerson,
-            periodsPerYear: 26,
+            checksThisYear: 26,
             accountTypes: [],
             totals: {
               views: {

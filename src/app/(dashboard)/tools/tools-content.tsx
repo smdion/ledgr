@@ -8,6 +8,9 @@ import { skipToken } from "@tanstack/react-query";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { calendarYear } from "@/lib/utils/date";
+import { planYear } from "@/lib/utils/plan-year";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -26,6 +29,7 @@ import {
   type RelocAdjFormState,
 } from "@/components/tools/relocation/year-adjustments";
 import { RelocationProjectionTable } from "@/components/tools/relocation/projection-table";
+import { RelocationNotReady } from "@/components/tools/relocation/not-ready";
 import type {
   LargePurchaseRow,
   YearAdjustmentRow,
@@ -36,21 +40,21 @@ import {
   DEFAULT_LOAN_TERM_YEARS,
 } from "@/lib/constants";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
+import { useCurrentArmColumn } from "./use-current-arm-column";
+import { useRelocationArmColumn } from "./use-relocation-arm-column";
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 
 export function ToolsContent() {
   const user = useUser();
-
-  // Relocation analysis state
   const [relocCurrentProfileId, setRelocCurrentProfileId] = useState<
     number | null
   >(null);
-  const [relocCurrentCol, setRelocCurrentCol] = useState(0);
+  const [relocCurrentCol, setRelocCurrentCol] = useState<number | null>(null);
   const [relocTargetProfileId, setRelocTargetProfileId] = useState<
     number | null
   >(null);
-  const [relocTargetCol, setRelocTargetCol] = useState(1);
+  const [relocTargetCol, setRelocTargetCol] = useState<number | null>(null);
   const [relocCurrentOverride, setRelocCurrentOverride] = useState<string>("");
   const [relocTargetOverride, setRelocTargetOverride] = useState<string>("");
   const [relocYearAdjustments, setRelocYearAdjustments] = useState<
@@ -67,8 +71,6 @@ export function ToolsContent() {
     budgetColumn: "0",
     notes: "",
   });
-
-  // Large purchases state
   const [relocLargePurchases, setRelocLargePurchases] = useState<
     LargePurchaseRow[]
   >([]);
@@ -97,8 +99,6 @@ export function ToolsContent() {
   // User-controlled move year (null = show comparison table + earliest viable hint)
   const [relocMoveYear, setRelocMoveYear] = useState<number | null>(null);
   const [relocMoveYearInput, setRelocMoveYearInput] = useState<string>("");
-
-  // Scenario persistence state
   const [selectedScenarioId, setSelectedScenarioId] = useState<number | null>(
     null,
   );
@@ -121,7 +121,6 @@ export function ToolsContent() {
     },
   );
 
-  // Budget profiles for relocation selectors
   const budgetProfilesQuery = useBudgetProfilesList();
   const relocProfiles = budgetProfilesQuery.data ?? [];
   const relocDefaultProfileId =
@@ -130,39 +129,43 @@ export function ToolsContent() {
     relocCurrentProfileId ?? relocDefaultProfileId;
   const effectiveTargetProfileId =
     relocTargetProfileId ?? relocDefaultProfileId;
+  const currentArmColumn = useCurrentArmColumn(
+    relocProfiles.find((p) => p.id === effectiveCurrentProfileId),
+    relocCurrentCol,
+  );
+  const relocationArmColumn = useRelocationArmColumn(
+    relocProfiles.find((p) => p.id === effectiveTargetProfileId),
+    relocProfiles,
+    relocTargetCol,
+  );
 
-  // Contribution profiles for relocation selectors
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
   const contributionProfiles = contributionProfilesQuery.data ?? [];
-  // No profile is privileged any more — the first (oldest) one is simply the
-  // pre-selection when the relocation scenario hasn't picked one yet.
+  // The first (oldest) Contribution Profile is the pre-selection until one is picked.
   const defaultContributionProfileId = contributionProfiles[0]?.id;
   const effectiveCurrentContributionProfileId =
     relocCurrentContributionProfileId ?? defaultContributionProfileId ?? null;
   const effectiveTargetContributionProfileId =
     relocTargetContributionProfileId ?? defaultContributionProfileId ?? null;
 
-  // The active Salary Profile, applied to both scenarios like every other
-  // engine-backed page, so the "current" baseline matches the Retirement page.
+  // Both scenarios apply the active Salary Profile, as the Retirement page does.
   const { salaryProfileId: effectiveSalaryProfileId } =
     useEffectiveSalaryProfileId();
 
-  // People for age display
-  const { data: retData } = trpc.projection.computeProjection.useQuery({});
-  const peopleLookup =
-    retData && "people" in retData ? retData.people : undefined;
-  const primaryPersonId =
-    retData && "primaryPersonId" in retData
-      ? retData.primaryPersonId
-      : undefined;
-  const planBirthYear = useMemo(
+  // People for age display: the primary person's age, everyone's on hover.
+  const { data: people } = trpc.people.list.useQuery();
+  const peopleLookup = useMemo(
     () =>
-      (
-        peopleLookup?.find((p: { id: number }) => p.id === primaryPersonId) ??
-        peopleLookup?.[0]
-      )?.birthYear ?? null,
-    [peopleLookup, primaryPersonId],
+      people?.map((p) => ({
+        name: p.name,
+        birthYear: calendarYear(p.dateOfBirth),
+      })),
+    [people],
   );
+  const planBirthYear = useMemo(() => {
+    const primary = getPrimaryPerson(people ?? []);
+    return primary ? calendarYear(primary.dateOfBirth) : null;
+  }, [people]);
   const displayAge = useCallback(
     (year: number) => (planBirthYear !== null ? year - planBirthYear : null),
     [planBirthYear],
@@ -170,30 +173,27 @@ export function ToolsContent() {
   const ageTooltip = useCallback(
     (year: number) =>
       peopleLookup && peopleLookup.length > 1
-        ? peopleLookup
-            .map(
-              (p: { name: string; birthYear: number }) =>
-                `${p.name}: ${year - p.birthYear}`,
-            )
-            .join(",")
+        ? planYear(year, peopleLookup).label
         : undefined,
     [peopleLookup],
   );
 
-  // The comparison as the queries and a save send it; null with no budget profile.
+  // What the queries and a save send; null until the profiles and both columns are known.
   const relocInput = useMemo(
     () =>
       effectiveCurrentProfileId === undefined ||
-      effectiveTargetProfileId === undefined
+      effectiveTargetProfileId === undefined ||
+      currentArmColumn === null ||
+      relocationArmColumn === null
         ? null
         : {
             currentProfileId: effectiveCurrentProfileId,
-            currentBudgetColumn: relocCurrentCol,
+            currentBudgetColumn: currentArmColumn,
             currentExpenseOverride: relocCurrentOverride
               ? parseFloat(relocCurrentOverride)
               : null,
             relocationProfileId: effectiveTargetProfileId,
-            relocationBudgetColumn: relocTargetCol,
+            relocationBudgetColumn: relocationArmColumn,
             relocationExpenseOverride: relocTargetOverride
               ? parseFloat(relocTargetOverride)
               : null,
@@ -207,10 +207,10 @@ export function ToolsContent() {
           },
     [
       effectiveCurrentProfileId,
-      relocCurrentCol,
+      currentArmColumn,
       relocCurrentOverride,
       effectiveTargetProfileId,
-      relocTargetCol,
+      relocationArmColumn,
       relocTargetOverride,
       relocYearAdjustments,
       relocLargePurchases,
@@ -254,9 +254,7 @@ export function ToolsContent() {
     setRelocMoveYearInput(loadedMoveYear != null ? String(loadedMoveYear) : "");
   }, []);
 
-  // Save / Save As / Delete handlers wiring mutations.
-  // Kept in the parent so the mutation hooks + tRPC cache invalidation stay
-  // in one place and child components only see plain callbacks.
+  // Save, Save As and Delete: the mutations and their cache invalidation stay here.
   const handleSaveClick = useCallback(() => {
     if (selectedScenarioId) {
       const existing = scenariosQuery.data?.find(
@@ -332,7 +330,6 @@ export function ToolsContent() {
         subtitle="Financial analysis and decision-making tools."
       />
 
-      {/* Relocation Decision Tool */}
       <Card
         title={
           <>
@@ -366,13 +363,13 @@ export function ToolsContent() {
               budgetInfo={relocQuery.data.budgetInfo}
               effectiveCurrentProfileId={relocInput.currentProfileId}
               setRelocCurrentProfileId={setRelocCurrentProfileId}
-              relocCurrentCol={relocCurrentCol}
+              relocCurrentCol={relocInput.currentBudgetColumn}
               setRelocCurrentCol={setRelocCurrentCol}
               relocCurrentOverride={relocCurrentOverride}
               setRelocCurrentOverride={setRelocCurrentOverride}
               effectiveTargetProfileId={relocInput.relocationProfileId}
               setRelocTargetProfileId={setRelocTargetProfileId}
-              relocTargetCol={relocTargetCol}
+              relocTargetCol={relocInput.relocationBudgetColumn}
               setRelocTargetCol={setRelocTargetCol}
               relocTargetOverride={relocTargetOverride}
               setRelocTargetOverride={setRelocTargetOverride}
@@ -503,9 +500,7 @@ export function ToolsContent() {
             </div>
           </div>
         ) : (
-          <p className="text-muted text-sm">
-            No active budget profile found. Create a budget profile first.
-          </p>
+          <RelocationNotReady analysis={relocQuery.data} />
         )}
       </Card>
     </div>

@@ -13,6 +13,12 @@ import { decimalText } from "../sqlite-decimal";
 
 import { people } from "./people";
 import { budgetProfiles } from "./budget";
+import type { SimulationPresetKey } from "@/lib/constants";
+import type { GrowthChoice } from "@/lib/constants/growth-choice";
+import {
+  FI_SPENDING_DEFAULT,
+  type FiSpendingMode,
+} from "@/lib/config/fi-spending";
 
 /**
  * Retirement Profiles: a thin parent like contribution/salary profiles; the assumptions stay
@@ -38,6 +44,24 @@ export const retirementProfiles = sqliteTable(
     ).references(() => budgetProfiles.id, { onDelete: "set null" }),
     retirementBudgetColumn: integer("retirement_budget_column"),
     retirementBudgetAmount: decimalText("retirement_budget_amount"),
+    /** The profile's one glide path (SIMULATION_PRESET_KEYS): a system one (`default` = Balanced),
+     *  `moneyGuy` (Balanced's mix, grown at Money Guy's rates) or `custom` (its own rows in
+     *  `retirement_profile_glide_paths`). */
+    glidePath: text("glide_path")
+      .notNull()
+      .default("default")
+      .$type<SimulationPresetKey>(),
+    /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
+     *  GROWTH_CHOICES. */
+    growth: text("growth").notNull().default("table").$type<GrowthChoice>(),
+    /** The FI rate: the FI target is yearly spending over it. No withdrawal strategy reads it.
+     *  Null (a profile with no settings rows at the upgrade) reads the default 4%. */
+    fiRate: decimalText("fi_rate"),
+    /** "FI target spending": the yearly spending the FI target covers. */
+    fiSpending: text("fi_spending")
+      .$type<FiSpendingMode>()
+      .notNull()
+      .default(FI_SPENDING_DEFAULT),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

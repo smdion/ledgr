@@ -8,14 +8,10 @@ import {
   getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
-import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
-import {
-  MARRIED_FILING_STATUSES,
-  SPOUSAL_IRA_FILING_STATUSES,
-} from "@/lib/config/tax-params";
+import { returnSpouses } from "@/lib/config/filing-status";
 import {
   irsLimitBaseKey,
-  resolveIrsLimit,
+  irsLimitOrNull,
 } from "@/lib/pure/contributions/irs-limits";
 import {
   compensationOf,
@@ -26,7 +22,7 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
-import { keptShare } from "./kept-share";
+import { limitCoverage } from "./limit-coverage";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -51,24 +47,20 @@ export type CappedContribution = {
   group: string | null;
   /** Configured yearly employee money (regular + bonus). */
   annual: number;
-  /** Capped regular-check money. */
-  regularAnnual: number;
-  /** Capped bonus-check money. */
-  bonusAnnual: number;
   /** Capped yearly employee money — what every figure uses. */
   cappedAnnual: number;
   /** annual − cappedAnnual. */
   overBy: number;
-  /** The limit the person's group was held to (incl. catch-up and employer
-   *  money that counts), null when no cap applied. For a shared family HSA:
-   *  the family limit plus this person's catch-up. */
+  /** The limit the person's group was held to (incl. catch-up and employer money that counts),
+   *  null when no cap applied. For a shared family HSA: the family limit plus their catch-up. */
   limit: number | null;
-  /** The most employee money this person can put into this group for the
-   *  year, given employer money and everyone else's capped contributions —
-   *  the same on each of their rows in the group. null = no bound. */
+  /** The most employee money this person can put into this group for the year, given employer
+   *  money and everyone else's capped money — the same on each of their rows. null = no bound. */
   maxEmployee: number | null;
-  /** Why the row was cut, bounded or left uncapped; null = within its limit
-   *  or the type has no IRS limit. */
+  /** Others' capped money held against this person's limit: the other spouse's under a family HSA
+   *  limit both share, past their own catch-up. 0 if no one else shares it, and on a joint row. */
+  othersShare: number;
+  /** Why the row was cut, bounded or left uncapped; null = within its limit or no IRS limit. */
   reason: CapReason | null;
 };
 
@@ -148,38 +140,6 @@ function maxEmployeeFor(p: Participant, room: number): number {
   return lo;
 }
 
-/** Family if any of the coverages is, else the first one given. */
-export function combinedCoverage(
-  coverages: readonly (string | null)[],
-): string | null {
-  if (coverages.includes(HSA_FAMILY_COVERAGE)) return HSA_FAMILY_COVERAGE;
-  return coverages.find((c) => c !== null) ?? null;
-}
-
-function personCoverage(rows: readonly CapRow[]): string | null {
-  return combinedCoverage(rows.map((r) => r.hsaCoverageType));
-}
-
-const includes = (list: readonly string[], s: string) => list.includes(s);
-
-/**
- * Whether a household limit with a coverage variant (HSA) is one shared limit: married with
- * either spouse on family coverage (Pub 969). Read by both the caps and Milestones.
- */
-export function sharesHouseholdLimit(
-  accountType: string,
-  filingStatus: string,
-  coverages: readonly (string | null)[],
-): boolean {
-  const cfg = getAccountTypeConfig(accountType as AccountCategory);
-  return (
-    cfg.isHouseholdLimit &&
-    !!cfg.irsLimitKeys?.coverageVariant &&
-    includes(MARRIED_FILING_STATUSES, filingStatus) &&
-    coverages.includes(HSA_FAMILY_COVERAGE)
-  );
-}
-
 type Size = { base: number; catchup: number };
 
 /** A person's base limit and catch-up on top for a limited type, or why it
@@ -195,20 +155,23 @@ function sizeLimit(
   const base = limits[irsLimitBaseKey(keys, cov)];
   if (base === undefined) return "no-limit-data";
   if (age === null) {
-    const catchups = [keys.catchup, keys.superCatchup].map((k) =>
-      k ? (limits[k] ?? 0) : 0,
+    const catchups = [keys.catchup, keys.superCatchup].flatMap((k) =>
+      k ? [limits[k]] : [],
     );
-    return { base, catchup: Math.max(0, ...catchups) };
+    const known = catchups.filter((c) => c !== undefined);
+    if (known.length < catchups.length) return "no-limit-data";
+    return { base, catchup: Math.max(0, ...known) };
   }
-  return { base, catchup: resolveIrsLimit(type, age, cov, limits) - base };
+  const limit = irsLimitOrNull(type, age, cov, limits);
+  return limit === null ? "no-limit-data" : { base, catchup: limit - base };
 }
 
-/** The household's limit from per-person sizes: a shared family limit
- *  counts its base once plus each spouse's catch-up. */
-const householdOf = (sizes: readonly Size[], sharedFamily: boolean) =>
-  sharedFamily
-    ? (sizes[0]?.base ?? 0) + sumBy(sizes, (z) => z.catchup)
-    : sumBy(sizes, (z) => z.base + z.catchup);
+/** The household's limit from per-person sizes: a shared family limit (`pooled`) counts its
+ *  base once plus each spouse's catch-up; anyone else's (`own`) counts whole. */
+const householdOf = (pooled: readonly Size[], own: readonly Size[] = []) =>
+  (pooled[0]?.base ?? 0) +
+  sumBy(pooled, (z) => z.catchup) +
+  sumBy(own, (z) => z.base + z.catchup);
 
 const ageMap = (ctx: CapContext) =>
   new Map(
@@ -225,21 +188,11 @@ type CapResult = {
   groupLimits: Map<string, number>;
 };
 
-export function capContributionsByLimitGroup(
+/** Each limit group's row indexes; a joint row is flagged "no-owner" in `reasonOf`. */
+function limitGroupsOf(
   rows: readonly CapRow[],
-  ctx: CapContext,
-): CapResult {
-  const kept = rows.map(configuredEmployee);
-  /** Each row's factor on its configured employee money (employer money moves with it). */
-  const factorOf = rows.map(() => 1);
-  const limitOf: (number | null)[] = rows.map(() => null);
-  const maxOf: (number | null)[] = rows.map(() => null);
-  const reasonOf: (CapReason | null)[] = rows.map(() => null);
-  const ageOf = ageMap(ctx);
-  const groupLimits = new Map<string, number>();
-  const flag = (index: readonly number[], reason: CapReason) =>
-    index.forEach((i) => (reasonOf[i] ??= reason));
-
+  reasonOf: (CapReason | null)[],
+) {
   // Rows by limit group: owned rows by person, joint rows apart.
   const groups = new Map<
     string,
@@ -260,28 +213,36 @@ export function capContributionsByLimitGroup(
     }
     g.byPerson.set(r.personId, [...(g.byPerson.get(r.personId) ?? []), i]);
   });
+  return { groups };
+}
+
+export function capContributionsByLimitGroup(
+  rows: readonly CapRow[],
+  ctx: CapContext,
+): CapResult {
+  const kept = rows.map(configuredEmployee);
+  /** Each row's factor on its configured employee money (employer money moves with it). */
+  const factorOf = rows.map(() => 1);
+  const limitOf: (number | null)[] = rows.map(() => null);
+  const maxOf: (number | null)[] = rows.map(() => null);
+  const othersOf = rows.map(() => 0);
+  const reasonOf: (CapReason | null)[] = rows.map(() => null);
+  const ageOf = ageMap(ctx);
+  const groupLimits = new Map<string, number>();
+  const flag = (index: readonly number[], reason: CapReason) =>
+    index.forEach((i) => (reasonOf[i] ??= reason));
+  const { groups } = limitGroupsOf(rows, reasonOf);
+  const spouses = returnSpouses(ctx.filingStatus, ctx.people);
 
   for (const [group, { byPerson, joint }] of groups) {
     // Types sharing a limit group share these settings (config test).
-    const type = rows[[...byPerson.values()][0]?.[0] ?? joint[0]!]!.accountType;
-    const cfg = getAccountTypeConfig(type as AccountCategory);
-    const coverageMatters = !!cfg.irsLimitKeys!.coverageVariant;
-    const coverage = new Map(
-      [...byPerson].map(([pid, index]) => [
-        pid,
-        coverageMatters ? personCoverage(index.map((i) => rows[i]!)) : null,
-      ]),
-    );
-    const jointCoverage = coverageMatters
-      ? personCoverage(joint.map((i) => rows[i]!))
-      : null;
-    const sharedFamily = sharesHouseholdLimit(type, ctx.filingStatus, [
-      ...coverage.values(),
-      jointCoverage,
-    ]);
-
-    const held = monthsFor(coverageMatters, sharedFamily, ctx.people, byPerson);
-    const sizeFor = (pid: number, cov: string | null) =>
+    const type = rows[[...byPerson.values()][0]?.[0] ?? joint[0]!]!
+      .accountType as AccountCategory;
+    const cfg = getAccountTypeConfig(type);
+    const coverage = limitCoverage(type, ctx.filingStatus, rows, spouses);
+    const { matters: coverageMatters, sharedFamily, pooled } = coverage;
+    const held = monthsFor(coverage, ctx.people, byPerson);
+    const sizeFor = (pid: number, cov = coverage.limitFor(pid)) =>
       held(sizeLimit(type, ageOf.get(pid) ?? null, cov, ctx.limits), pid);
     /** Employer money that counts for these rows at `factor`. */
     const employerOf = (index: readonly number[], factor = 1) =>
@@ -320,70 +281,63 @@ export function capContributionsByLimitGroup(
           factorOf[i] = factor;
           limitOf[i] = sharedLimit + p.ownRoom;
           maxOf[i] = max;
+          othersOf[i] = othersNeed;
         }
         if (employerOver) flag(p.rowIndex, "employer-over-limit");
         ownedMoney.set(p.personId, p.employee * factor + p.employerAt(factor));
       }
     };
 
-    if (sharedFamily) {
-      // Both spouses use the family limit; each one's catch-up is their own.
-      const sized = [...byPerson].map(([pid, idx]) => ({
-        pid,
-        idx,
-        size: sizeFor(pid, HSA_FAMILY_COVERAGE),
-      }));
-      const unsized = sized.find((s) => typeof s.size === "string");
-      if (unsized) {
-        // Only a missing limit row gets here (coverage is family).
-        sized.forEach((s) => flag(s.idx, unsized.size as CapReason));
-      } else if (sized.length > 0) {
-        const sizes = sized.map((s) => s.size as Size);
-        groupLimits.set(group, householdOf(sizes, true));
-        sized.forEach((s) => {
-          if (ageOf.get(s.pid) == null) flag(s.idx, "no-birth-date");
-        });
-        apply(
-          sized.map((s, k) => participant(s.pid, s.idx, sizes[k], true)),
-          sizes[0]!.base,
-        );
+    const inPool = (pid: number) => sharedFamily && pooled(pid);
+    // The spouses share the family limit; each one's catch-up is their own.
+    const sized = [...byPerson]
+      .filter(([pid]) => inPool(pid))
+      .map(([pid, idx]) => ({ pid, idx, size: sizeFor(pid) }));
+    const unsized = sized.find((s) => typeof s.size === "string");
+    if (unsized) {
+      // Only a missing limit row gets here (coverage is family).
+      sized.forEach((s) => flag(s.idx, unsized.size as CapReason));
+    } else if (sized.length > 0) {
+      const sizes = sized.map((s) => s.size as Size);
+      groupLimits.set(group, householdOf(sizes));
+      for (const s of sized)
+        if (ageOf.get(s.pid) == null) flag(s.idx, "no-birth-date");
+      apply(
+        sized.map((s, k) => participant(s.pid, s.idx, sizes[k], true)),
+        sizes[0]!.base,
+      );
+    }
+    for (const [pid, index] of byPerson) {
+      if (inPool(pid)) continue;
+      const size = sizeFor(pid);
+      if (typeof size === "string") {
+        flag(index, size);
+        continue;
       }
-    } else {
-      for (const [pid, index] of byPerson) {
-        const size = sizeFor(pid, coverage.get(pid) ?? null);
-        if (typeof size === "string") {
-          flag(index, size);
-          continue;
-        }
-        if (ageOf.get(pid) == null) flag(index, "no-birth-date");
-        if (coverageMatters && coverage.get(pid) == null)
-          flag(index, "no-coverage");
-        apply([participant(pid, index, size)], size.base + size.catchup);
-        groupLimits.set(
-          group,
-          (groupLimits.get(group) ?? 0) + size.base + size.catchup,
-        );
-      }
+      if (ageOf.get(pid) == null) flag(index, "no-birth-date");
+      if (coverageMatters && coverage.byPerson.get(pid) == null)
+        flag(index, "no-coverage");
+      const whole = size.base + size.catchup;
+      apply([participant(pid, index, size)], whole);
+      groupLimits.set(group, (groupLimits.get(group) ?? 0) + whole);
     }
 
-    // Joint rows: no one's own limit applies, so they're held to the room
-    // the household's limits leave after everyone's own rows (and flagged
-    // to choose an owner). Unsizable household = left as they are.
+    // Joint rows: held to the room the household's limits leave after everyone's own rows (no
+    // one's own limit applies; flagged to choose an owner). An unsizable household leaves them.
+    // On a shared family limit they are the spouses': anyone else counts only with HSA rows.
     if (joint.length === 0) continue;
-    const householdSizes = ctx.people.map((p) =>
-      sizeFor(
-        p.id,
-        sharedFamily
-          ? HSA_FAMILY_COVERAGE
-          : (coverage.get(p.id) ?? jointCoverage),
-      ),
+    const counted = ctx.people.filter(
+      (p) => !sharedFamily || inPool(p.id) || byPerson.has(p.id),
     );
-    if (
-      householdSizes.length === 0 ||
-      householdSizes.some((z) => typeof z === "string")
-    )
-      continue;
-    const household = householdOf(householdSizes as Size[], sharedFamily);
+    const householdSizes = counted.map((p) =>
+      sizeFor(p.id, coverage.limitFor(p.id) ?? coverage.joint),
+    );
+    const unsizable = householdSizes.some((z) => typeof z === "string");
+    if (unsizable || householdSizes.length === 0) continue;
+    const sizes = householdSizes as Size[];
+    const at = (pool: boolean) =>
+      sizes.filter((_, k) => inPool(counted[k]!.id) === pool);
+    const household = householdOf(at(true), at(false));
     groupLimits.set(group, household);
     const ownedRoom = household - sumBy([...ownedMoney.values()], (m) => m);
     const left = Math.max(0, ownedRoom);
@@ -427,25 +381,21 @@ export function capContributionsByLimitGroup(
       maxOf[i] = Math.min(maxOf[i] ?? Infinity, Math.max(0, room - others));
     }
   };
-  const spousal = includes(SPOUSAL_IRA_FILING_STATUSES, ctx.filingStatus);
-  holdIraRowsToCompensation(bounded, spousal, compensation, rows, holdTo, kept);
+  holdIraRowsToCompensation(bounded, spouses, compensation, rows, holdTo, kept);
 
   const out = new Map<number, CappedContribution>();
   rows.forEach((r, i) => {
     const annual = roundToCents(configuredEmployee(r));
     const cappedAnnual = roundToCents(kept[i]!);
-    const factor = keptShare({ annual, cappedAnnual });
-    const bonusAnnual = roundToCents(Math.max(0, r.bonusAnnual) * factor);
     const overBy = roundToCents(annual - cappedAnnual);
     out.set(r.id, {
       group: getLimitGroup(r.accountType),
       annual,
-      regularAnnual: roundToCents(cappedAnnual - bonusAnnual),
-      bonusAnnual,
       cappedAnnual,
       overBy,
       limit: limitOf[i]!,
       maxEmployee: maxOf[i] === null ? null : roundToCents(maxOf[i]!),
+      othersShare: roundToCents(othersOf[i]!),
       reason: reasonOf[i] ?? (overBy > 0 ? "over-limit" : null),
     });
   });
@@ -469,8 +419,7 @@ export function accountGroupLimits(
     accounts.map((a, i) => ({
       ...a,
       id: i,
-      regularAnnual: 0,
-      bonusAnnual: 0,
+      employeeAnnual: 0,
       employerAnnual: 0,
       reducesCompensation: false,
     })),
@@ -478,11 +427,8 @@ export function accountGroupLimits(
   ).groupLimits;
 }
 
-/**
- * Rows that went through the IRS-limit cap pass. The builders that turn
- * contribution rows into yearly figures take only these, so the compiler
- * finds any set of rows that skipped the pass.
- */
+/** Rows that went through the IRS-limit cap pass. The builders that turn contribution rows into
+ *  yearly figures take only these, so the compiler finds any set of rows that skipped the pass. */
 export type CapPassed = {
   readonly capPassed: true;
   /** The value calculations use: the configured value scaled to the IRS
@@ -495,6 +441,8 @@ export type CapPassed = {
   maxValue?: number;
   /** The person's other rows in the group, yearly, as configured. */
   othersInGroup?: number;
+  /** With `cap`: the pay this year's money was measured on (the job's checks this year). */
+  payThisYear?: number;
 };
 
 /**

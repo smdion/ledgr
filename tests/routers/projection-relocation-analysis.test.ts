@@ -18,14 +18,18 @@ import {
   createTestCallerFor,
   seedPerson,
   seedJob,
+  seedFirstProfileWithRaise,
   seedPerformanceAccount,
   seedSnapshot,
   viewerSession,
 } from "./setup";
+import { eq } from "drizzle-orm";
 import { salaryEntry } from "../helpers/salary-entry";
+import { noGrowthRateToday } from "../helpers/db-harness";
+import { present } from "../fixtures/answer-key";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { missingRaiseRateNote } from "@/lib/config/display-labels";
+import { missingRaiseRateNote } from "@/lib/config/display-labels/retirement-projection";
 import { projectionRouter } from "@/server/routers/projection";
 
 const createTestCaller = createTestCallerFor({
@@ -91,28 +95,48 @@ async function insertBudgetItem(
   return result.id;
 }
 
-/** Insert a retirement_settings row. */
+/** Insert a retirement_settings row in the first Retirement profile (made
+ *  active on first use), and the person's own row there with their ages and
+ *  Social Security (no raise rate stored). */
 async function seedRetirementSettings(
   db: BetterSQLite3Database<typeof sqliteSchema>,
   personId: number,
   overrides: Record<string, unknown> = {},
 ) {
   const schema = await getSchema();
+  const {
+    retirementAge = 65,
+    endAge = 95,
+    socialSecurityMonthly = "2500",
+    ssStartAge = 67,
+    ...settings
+  } = overrides;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
-  return (db as any)
+  const anyDb = db as any;
+  const profileId: number =
+    anyDb.select().from(schema.retirementProfiles).get()?.id ??
+    seedFirstProfileWithRaise(db, null, new Map());
+  anyDb
+    .insert(schema.retirementProfilePeople)
+    .values({
+      profileId,
+      personId,
+      retirementAge,
+      endAge,
+      socialSecurityMonthly,
+      ssStartAge,
+    })
+    .run();
+  return anyDb
     .insert(schema.retirementSettings)
     .values({
       personId,
-      retirementAge: 65,
-      endAge: 95,
+      profileId,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       withdrawalRate: "0.04",
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
       filingStatus: "MFJ",
-      ...overrides,
+      ...settings,
     })
     .returning({ id: schema.retirementSettings.id })
     .get();
@@ -131,6 +155,11 @@ async function seedReturnRate(
     .values({ age, rateOfReturn })
     .run();
 }
+
+/** The household's whole return rate table, 7% at every age: the router template holds no
+ *  rates, and with none the analysis has no growth rate to run on. */
+const seedFlatReturnRate = (db: BetterSQLite3Database<typeof sqliteSchema>) =>
+  seedReturnRate(db, 0, "0.07");
 
 /** Insert a retirement scenario. */
 async function seedRetirementScenario(
@@ -287,23 +316,6 @@ describe("projection.computeRelocationAnalysis", () => {
       expect(result).toBeDefined();
     });
 
-    it("refuses a purchase's loan rate over 1 or term over 50 years, as a save does", async () => {
-      const purchase = {
-        name: "House",
-        purchasePrice: 300000,
-        loanRate: 0.065,
-        loanTermYears: 30,
-        purchaseYear: 2030,
-      };
-      for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
-        await expect(
-          caller.projection.computeRelocationAnalysis({
-            ...minimalInput,
-            largePurchases: [{ ...purchase, ...bad }],
-          }),
-        ).rejects.toThrow(/too_big|Too big/i);
-    });
-
     it("refuses a purchase's dollars past the money limit, as a save does", async () => {
       await expect(
         caller.projection.computeRelocationAnalysis({
@@ -362,6 +374,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
 
     // Seed retirement settings
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
 
     // Seed job
     jobId = seedJob(db, personId);
@@ -580,6 +593,7 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     const personId = await seedPerson(db, "Override Person", "1990-01-01");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "Override Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [1500]);
@@ -651,9 +665,13 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     const r = result.result!;
     expect(r.currentAnnualExpenses).toBe(18000);
     expect(r.relocationAnnualExpenses).toBe(36000);
-    expect(r.warnings.filter((w) => w.includes("custom amount"))).toEqual([
-      "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+    expect(
+      r.reasons.filter((reason) => reason.kind === "typed-amount-below-zero"),
+    ).toEqual([
+      { kind: "typed-amount-below-zero", side: "current", monthly: -500 },
     ]);
+    // The fact travels once: the shared notes don't word it too.
+    expect(r.warnings.some((w) => w.includes("custom amount"))).toBe(false);
   });
 
   it("runs a stored year adjustment with a negative typed amount, leaves it out, and names it", async () => {
@@ -664,9 +682,11 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       relocationBudgetColumn: 0,
       yearAdjustments: [{ year: 2030, monthlyExpenses: -200 }],
     });
-    expect(result.result!.warnings).toContain(
-      "The 2030 year adjustment's typed amount is below $0, so 2030 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2030.",
-    );
+    expect(result.result!.reasons).toContainEqual({
+      kind: "year-adjustment-gap",
+      year: 2030,
+      gap: "negative-amount",
+    });
   });
 
   it("refuses a typed amount past the money limit, as the FI query and the save do", async () => {
@@ -712,12 +732,15 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     const personId = await seedPerson(db, "Multi-Profile Person", "1988-06-15");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
 
     cheapProfileId = await insertBudgetProfile(db, "Cheap City");
     await insertBudgetItem(db, cheapProfileId, "Essentials", "Rent", [1000]);
 
-    expensiveProfileId = await insertBudgetProfile(db, "Expensive City");
+    expensiveProfileId = await insertBudgetProfile(db, "Expensive City", {
+      isActive: false,
+    });
     await insertBudgetItem(
       db,
       expensiveProfileId,
@@ -755,7 +778,7 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     expect(r.currentAnnualExpenses).toBe(12000); // 1000/mo
     expect(r.relocationAnnualExpenses).toBe(42000); // 3500/mo
     expect(r.annualExpenseDelta).toBeGreaterThan(0);
-    expect(r.relocationFiTarget).toBeGreaterThan(r.currentFiTarget);
+    expect(r.relocationFiTarget).toBeGreaterThan(present(r.currentFiTarget));
   });
 
   it("relocation to a cheaper city decreases expenses", async () => {
@@ -812,6 +835,7 @@ describe("projection.computeRelocationAnalysis -- year adjustments", () => {
     const personId = await seedPerson(db, "YearAdj Person", "1990-01-01");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "YearAdj Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
@@ -878,6 +902,7 @@ describe("projection.computeRelocationAnalysis -- contribution overrides", () =>
     );
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "CO Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [1500]);
@@ -927,6 +952,7 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
     const personId = await seedPerson(db, "LargePurchase Person", "1990-01-01");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "LP Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
@@ -999,6 +1025,71 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
     expect(result.result).not.toBeNull();
     // Net hit = 40000 - 15000 = 25000
     expect(result.result!.totalLargePurchasePortfolioHit).toBe(25000);
+  });
+
+  it("a financed purchase with a loan term of 0 counts as paid in full in its year, with a note", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      largePurchases: [
+        {
+          name: "Car",
+          purchasePrice: 30000,
+          downPaymentPercent: 0.2,
+          loanRate: 0.06,
+          loanTermYears: 0,
+          purchaseYear: 2027,
+        },
+      ],
+    });
+    const r = result.result!;
+    expect(r.totalLargePurchasePortfolioHit).toBe(30000);
+    expect(r.steadyStateMonthlyFromPurchases).toBe(0);
+    expect(r.warnings).toContain(
+      'Large purchase "Car" is financed with no Loan Term, so it counts as paid in full in 2027. To spread its cost, remove the purchase and add it again with a Loan Term.',
+    );
+  });
+
+  it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
+    const purchase = {
+      name: "House",
+      purchasePrice: 300000,
+      downPaymentPercent: 0.2,
+      loanRate: 0.065,
+      loanTermYears: 30,
+      saleProceeds: 10000,
+      purchaseYear: 2027,
+    };
+    const run = (largePurchase: typeof purchase) =>
+      caller.projection.computeRelocationAnalysis({
+        currentProfileId: profileId,
+        currentBudgetColumn: 0,
+        relocationProfileId: profileId,
+        relocationBudgetColumn: 0,
+        largePurchases: [largePurchase],
+      });
+    const stored = (
+      await run({ ...purchase, downPaymentPercent: -0.2, saleProceeds: -10 })
+    ).result!;
+    const read = (
+      await run({ ...purchase, downPaymentPercent: 0, saleProceeds: 0 })
+    ).result!;
+
+    // Fully financed: no down payment and no proceeds leave the portfolio.
+    expect(stored.totalLargePurchasePortfolioHit).toBe(0);
+    expect(stored.steadyStateMonthlyFromPurchases).toBe(
+      read.steadyStateMonthlyFromPurchases,
+    );
+    expect(stored.projectionByYear).toEqual(read.projectionByYear);
+    const fix = "To change it, remove the purchase and add it again.";
+    expect(
+      stored.warnings.filter((w) => w.startsWith("Large purchase")),
+    ).toEqual([
+      `Large purchase "House", Down Payment: -20%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
+      `Large purchase "House", Sale Proceeds: -$10.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+    ]);
   });
 });
 
@@ -1082,6 +1173,115 @@ describe("projection.computeRelocationAnalysis -- return rates", () => {
       sparse.result!.projectionByYear,
     );
   });
+
+  it("grows at the growth rate table, never at the active profile's glide path", async () => {
+    const input = {
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    };
+    const schema = await getSchema();
+    // The first profile, made by seedRetirementSettings, grows at the table by default.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const profile = (db as any).select().from(schema.retirementProfiles).get();
+    expect(profile.growth).toBe("table");
+    const retirementProfileId: number = profile.id;
+    const onTable = await caller.projection.computeRelocationAnalysis(input);
+    expect(onTable.result!.projectionByYear.length).toBeGreaterThan(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .update(schema.retirementProfiles)
+      .set({ growth: "mix" })
+      .where(eq(schema.retirementProfiles.id, retirementProfileId))
+      .run();
+    // The stored growth column is no longer read: the analysis stays on the table.
+    const onMix = await caller.projection.computeRelocationAnalysis(input);
+    expect(onMix.result!.projectionByYear).toEqual(
+      onTable.result!.projectionByYear,
+    );
+
+    // A Custom glide path with no rows doesn't stop it: the mix sets only the Simulation.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .update(schema.retirementProfiles)
+      .set({ glidePath: "custom" })
+      .where(eq(schema.retirementProfiles.id, retirementProfileId))
+      .run();
+    const noMix = await caller.projection.computeRelocationAnalysis(input);
+    expect(noMix.result!.projectionByYear).toEqual(
+      onTable.result!.projectionByYear,
+    );
+
+    // An empty table: no rate, and no analysis, as the projection.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    noGrowthRateToday(db as any);
+    const noTable = await caller.projection.computeRelocationAnalysis(input);
+    expect(noTable).toMatchObject({
+      result: null,
+      budgetInfo: null,
+      notConfigured: "no_return_rate",
+    });
+
+    // A table that starts after today's age: the projection can't run on it, nor can this.
+    await seedReturnRate(db, 80, "0.05");
+    const late = await caller.projection.computeRelocationAnalysis(input);
+    expect(late).toMatchObject({
+      result: null,
+      notConfigured: "no_return_rate",
+    });
+  });
+});
+
+describe("projection.computeRelocationAnalysis -- the plan's age", () => {
+  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let cleanup: () => void;
+  let profileId: number;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    caller = ctx.caller;
+    cleanup = ctx.cleanup;
+    const db = ctx.db;
+
+    // Born in September: 34 on the snapshot's day (2025-06-15), 35 in the plan's year.
+    const personId = await seedPerson(db, "Autumn Person", "1990-09-15");
+    await markPrimary(db, personId);
+    await seedRetirementSettings(db, personId, { retirementAge: 65 });
+    seedJob(db, personId);
+    profileId = await insertBudgetProfile(db, "Age Budget");
+    await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
+    // The table starts at the plan's age, as the projection reads it.
+    await seedReturnRate(db, 35, "0.06");
+    const perfAcctId = seedPerformanceAccount(db, {
+      parentCategory: "Retirement",
+      ownerPersonId: personId,
+    });
+    seedSnapshot(db, "2025-06-15", [
+      { performanceAccountId: perfAcctId, amount: "200000", taxType: "preTax" },
+    ]);
+  });
+
+  afterAll(() => cleanup());
+
+  it("counts the age by year, as the projection does, not by birthday", async () => {
+    const input = {
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    };
+    const projection = await caller.projection.computeProjection({});
+    const analysis = await caller.projection.computeRelocationAnalysis(input);
+    expect(analysis.result).not.toBeNull();
+    const years = analysis.result!.projectionByYear;
+    expect(years[0]!.age).toBe(35);
+    expect(years[0]!.age).toBe(
+      Math.floor(projection.result!.projectionByYear[0]!.age),
+    );
+    // 35 to 64: thirty working years before 65.
+    expect(years).toHaveLength(30);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1102,7 +1302,18 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
 
     const personId = await seedPerson(db, "Scenario Person", "1990-01-01");
     await markPrimary(db, personId);
-    await seedRetirementSettings(db, personId, { withdrawalRate: "0.04" });
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const retirementProfile = await (db as any)
+      .insert(schema.retirementProfiles)
+      .values({ name: "Scenario Plan", fiRate: "0.03" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get();
+    await seedRetirementSettings(db, personId, {
+      withdrawalRate: "0.04",
+      profileId: retirementProfile.id,
+    });
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "Scenario Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
@@ -1125,7 +1336,7 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
 
   afterAll(() => cleanup());
 
-  it("uses selected scenario withdrawal rate (lower FI target)", async () => {
+  it("reads the profile's FI rate, not the selected scenario's rate", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -1133,8 +1344,8 @@ describe("projection.computeRelocationAnalysis -- selected scenario", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    // With 0.05 withdrawal rate and 2000/mo (24000/yr) expenses, FI target = 24000/0.05 = 480000
-    expect(r.currentFiTarget).toBe(480000);
+    // The FI rate 3% (the scenario's 5% is not read): 24,000 / 0.03 = 800,000.
+    expect(r.currentFiTarget).toBe(800000);
   });
 });
 
@@ -1157,6 +1368,7 @@ describe("projection.computeRelocationAnalysis -- multi-column budget profiles",
     const personId = await seedPerson(db, "MultiCol Person", "1990-01-01");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
 
     // Multi-column profile: Summer (4 months) vs Winter (8 months)
@@ -1234,6 +1446,7 @@ describe("projection.computeRelocationAnalysis -- no snapshot", () => {
     const personId = await seedPerson(db, "NoSnap Person", "1990-01-01");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "NoSnap Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [1500]);
@@ -1279,6 +1492,7 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
     );
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     const jobId = seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "CP Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
@@ -1530,6 +1744,7 @@ describe("projection.computeRelocationAnalysis -- multiple people", () => {
     const secondaryId = await seedPerson(db, "Secondary", "1992-06-15");
 
     await seedRetirementSettings(db, primaryId);
+    await seedFlatReturnRate(db);
     seedJob(db, primaryId);
     seedJob(db, secondaryId, {
       annualSalary: "80000",
@@ -1585,6 +1800,7 @@ describe("projection.computeRelocationAnalysis -- portfolio-category account fil
     const personId = await seedPerson(db, "Filter Person", "1990-01-01");
     await markPrimary(db, personId);
     await seedRetirementSettings(db, personId);
+    await seedFlatReturnRate(db);
     seedJob(db, personId);
     profileId = await insertBudgetProfile(db, "Filter Budget");
     await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
@@ -1664,7 +1880,9 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
       [500],
     );
 
-    relocProfileId = await insertBudgetProfile(db, "Relocation City");
+    relocProfileId = await insertBudgetProfile(db, "Relocation City", {
+      isActive: false,
+    });
     await insertBudgetItem(db, relocProfileId, "Essentials", "Rent", [3500]);
     await insertBudgetItem(
       db,
@@ -1745,7 +1963,7 @@ describe("projection.computeRelocationAnalysis -- all optional inputs combined",
     expect(r.annualExpenseDelta).toBe(19200);
     // FI targets should be positive and relocation > current
     expect(r.currentFiTarget).toBeGreaterThan(0);
-    expect(r.relocationFiTarget).toBeGreaterThan(r.currentFiTarget);
+    expect(r.relocationFiTarget).toBeGreaterThan(present(r.currentFiTarget));
     expect(r.projectionByYear.length).toBeGreaterThan(0);
     expect(r.totalLargePurchasePortfolioHit).toBeGreaterThan(0);
     expect(r.warnings).toBeInstanceOf(Array);
@@ -1766,6 +1984,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       const personId = await seedPerson(db, "SchedulePerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
+      await seedFlatReturnRate(db);
       const jobId = seedJob(db, personId, { payPeriod: "biweekly" });
 
       const currentProfileId = await insertBudgetProfile(db, "Budget");
@@ -1879,6 +2098,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       const personId = await seedPerson(db, "StrandedAcctPerson", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
+      await seedFlatReturnRate(db);
       const activeJobId = seedJob(db, personId, { payPeriod: "biweekly" });
 
       const currentProfileId = await insertBudgetProfile(db, "Budget");
@@ -1996,6 +2216,7 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
       const personId = await seedPerson(db, "BonusArm", "1990-01-01");
       await markPrimary(db, personId);
       await seedRetirementSettings(db, personId);
+      await seedFlatReturnRate(db);
       const jobId = seedJob(db, personId, {
         payPeriod: "biweekly",
         annualSalary: "100000",
@@ -2084,6 +2305,7 @@ describe("projection.computeRelocationAnalysis -- the snapshot's calendar day", 
         const personId = await seedPerson(db, "Primary Person", "1986-01-01");
         await markPrimary(db, personId);
         await seedRetirementSettings(db, personId);
+        await seedFlatReturnRate(db);
         const profileId = await insertBudgetProfile(db, "Main Budget");
         await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
         const perfAcctId = seedPerformanceAccount(db, {

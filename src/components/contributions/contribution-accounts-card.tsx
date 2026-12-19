@@ -25,7 +25,9 @@ import { CONTRIBUTION_SCALING_VALUES } from "@/lib/config/enum-values";
 import { CONTRIBUTION_SCALING_LABELS } from "@/lib/config/contribution-scaling";
 import type { ContribRow, PortfolioSub } from "./contribution-accounts-types";
 import { partsAreJoint, penaltyAllowed } from "./parts-are-joint";
+import { partOwnerIds } from "@/lib/utils/part-owners";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
+import { AccountOwnerSelect } from "./contribution-account-owner-select";
 import { HelpTip } from "@/components/ui/help-tip";
 import { asButton } from "@/components/ui/as-button";
 import {
@@ -80,6 +82,7 @@ export function AccountCard({
     displayName: string | null;
     ownerPersonId: number | null;
     ownershipType: string;
+    partsOwner: string | null;
     retirementBehavior?: string;
     contributionScaling?: string;
     allowPenalizedWithdrawals?: boolean;
@@ -167,7 +170,8 @@ export function AccountCard({
   );
   const activeSubs = portfolioSubs.filter((s) => s.isActive);
   const inactiveSubs = portfolioSubs.filter((s) => !s.isActive);
-  const allPartsJoint = partsAreJoint(portfolioSubs, pa.ownershipType);
+  const allPartsJoint = partsAreJoint(portfolioSubs, pa);
+  const partsDiffer = partOwnerIds(activeSubs, pa).length > 1;
 
   const toggleSection = (s: "live" | "subs" | "contribs" | "settings") =>
     setOpenSection(openSection === s ? null : s);
@@ -210,7 +214,7 @@ export function AccountCard({
         </div>
         {/* Owner */}
         <div className="text-muted w-20 text-center text-xs">
-          {ownerDisplayName(pa.ownerPersonId, people)}
+          {pa.partsOwner ?? ownerDisplayName(pa.ownerPersonId, people)}
         </div>
         {/* Category */}
         <div className="text-muted w-20 text-center text-xs">
@@ -279,8 +283,7 @@ export function AccountCard({
                         Name (computed)
                       </label>
                       <div className="border-subtle bg-surface-sunken text-muted rounded border px-2 py-1 text-xs">
-                        {/* lint-violation-ok: "Name (computed)" field deliberately shows the raw programmatic label, not the user-override displayName */}
-                        {pa.accountLabel}
+                        {accountDisplayName({ ...pa, displayName: null })}
                       </div>
                     </div>
                     <InlineText
@@ -302,25 +305,11 @@ export function AccountCard({
                       placeholder="e.g. Long Term, Retirement"
                       onSave={(val) => onPerfUpdate({ label: val || null })}
                     />
-                    <InlineSelect
-                      label="Owner"
-                      value={
-                        pa.ownerPersonId ? String(pa.ownerPersonId) : "joint"
-                      }
-                      options={personOptions}
-                      onChange={(val) => {
-                        if (val === "joint") {
-                          onPerfUpdate({
-                            ownerPersonId: null,
-                            ownershipType: "joint",
-                          });
-                        } else {
-                          onPerfUpdate({
-                            ownerPersonId: parseInt(val, 10),
-                            ownershipType: "individual",
-                          });
-                        }
-                      }}
+                    <AccountOwnerSelect
+                      ownerPersonId={pa.ownerPersonId}
+                      partsDiffer={partsDiffer}
+                      personOptions={personOptions}
+                      onUpdate={onPerfUpdate}
                     />
                     <InlineSelect
                       label="Category"

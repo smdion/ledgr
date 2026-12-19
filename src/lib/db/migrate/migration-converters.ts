@@ -48,6 +48,39 @@ import {
   BUDGET_CHANGES_CONVERTER,
   BUDGET_CHANGES_TAG,
 } from "./v0112-budget-changes";
+import {
+  YEAR_ADJUSTMENT_BUDGET_CONVERTER,
+  YEAR_ADJUSTMENT_BUDGET_TAG,
+} from "./v0113-year-adjustment-budget";
+import {
+  SQLITE_JSON_QUOTE_CONVERTER,
+  SQLITE_JSON_QUOTE_TAG,
+} from "./v0113-sqlite-json-quote";
+import { GROWTH_MODEL_CONVERTER, GROWTH_MODEL_TAG } from "./v0113-growth-model";
+import {
+  RETIREMENT_PERSON_VALUES_CONVERTER,
+  RETIREMENT_PERSON_VALUES_TAG,
+} from "./v0113-retirement-person-values";
+import {
+  DROP_BUDGET_OVERRIDES_CONVERTER,
+  DROP_BUDGET_OVERRIDES_TAG,
+} from "./v0113-drop-budget-overrides";
+import {
+  ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
+  ONE_ACTIVE_BUDGET_PROFILE_TAG,
+} from "./v0113-one-active-budget-profile";
+import {
+  FILING_STATUS_CONVERTER,
+  FILING_STATUS_TAG,
+} from "./v0113-filing-status";
+import {
+  MORE_STOCKS_MIX_CONVERTER,
+  MORE_STOCKS_MIX_TAG,
+} from "./v0113-more-stocks-mix";
+import { ASSET_CLASS_SOURCE_TAG_CONVERTERS } from "./v0113-asset-class-source";
+import { FI_RATE_CONVERTER, FI_RATE_TAG } from "./v0113-fi-rate";
+import { PUBLISHED_MIXES_TAG_CONVERTERS } from "./v0113-published-mixes";
+import { VANGUARD_RETURNS_TAG_CONVERTERS } from "./v0113-vanguard-returns";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -60,10 +93,12 @@ export type DataConverter = {
    *  (it adds what the converter writes). */
   readonly runs: "beforeSql" | "afterSql";
   /** The tables it may insert into (grows) or delete from (shrinks): the
-   *  runners refuse any other, and scripts/test-migration.sh allows these. */
+   *  runners refuse any other, and scripts/test-migration.sh allows these.
+   *  `drops`: the tables its tag's SQL drops, which that check requires gone. */
   readonly rowCounts?: {
     readonly grows?: readonly string[];
     readonly shrinks?: readonly string[];
+    readonly drops?: readonly string[];
   };
   /** Idempotent: gates on structure or a closed set, rewrites in place only
    *  as a projection, never infers "done" or a unit from a magnitude (DESIGN
@@ -105,6 +140,18 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [BONUS_YEAR_TAG]: BONUS_YEAR_CONVERTER,
   [RETIREMENT_BUDGET_TAG]: RETIREMENT_BUDGET_CONVERTER,
   [BUDGET_CHANGES_TAG]: BUDGET_CHANGES_CONVERTER,
+  [YEAR_ADJUSTMENT_BUDGET_TAG]: YEAR_ADJUSTMENT_BUDGET_CONVERTER,
+  [SQLITE_JSON_QUOTE_TAG]: SQLITE_JSON_QUOTE_CONVERTER,
+  [GROWTH_MODEL_TAG]: GROWTH_MODEL_CONVERTER,
+  [RETIREMENT_PERSON_VALUES_TAG]: RETIREMENT_PERSON_VALUES_CONVERTER,
+  [DROP_BUDGET_OVERRIDES_TAG]: DROP_BUDGET_OVERRIDES_CONVERTER,
+  [ONE_ACTIVE_BUDGET_PROFILE_TAG]: ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
+  [FILING_STATUS_TAG]: FILING_STATUS_CONVERTER,
+  [MORE_STOCKS_MIX_TAG]: MORE_STOCKS_MIX_CONVERTER,
+  ...ASSET_CLASS_SOURCE_TAG_CONVERTERS,
+  [FI_RATE_TAG]: FI_RATE_CONVERTER,
+  ...PUBLISHED_MIXES_TAG_CONVERTERS,
+  ...VANGUARD_RETURNS_TAG_CONVERTERS,
 };
 
 type Phase = DataConverter["runs"];

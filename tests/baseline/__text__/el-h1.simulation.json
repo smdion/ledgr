@@ -1,7 +1,11 @@
 {
  "projection.computeCoastFire": {
+  "notes": [
+   "Dana IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
+  ],
   "result": {
    "retired": false,
+   "spendingYear": true,
    "status": "already_coast"
   }
  },
@@ -9,24 +13,6 @@
   "result": {
    "mcResult": {
     "deterministicProjection": {
-     "accountDepletions": [
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      }
-     ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
@@ -55,6 +41,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -142,120 +129,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Dana 401k (Plan Co 401(k))",
-         "ownerName": "Dana",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "name": "Dana IRA (Index Funds IRA)",
-         "ownerName": "Dana",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "name": "Dana HSA (Health Savings Co)",
-         "ownerName": "Dana",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "name": "Dana Brokerage (Index Funds Brokerage)",
-         "ownerName": "Dana",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -370,6 +244,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -484,6 +359,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -598,6 +474,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -712,6 +589,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -826,6 +704,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -940,6 +819,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1054,6 +934,122 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Dana 401k (Plan Co 401(k))",
+         "ownerName": "Dana",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "name": "Dana IRA (Index Funds IRA)",
+         "ownerName": "Dana",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "hsa",
+         "name": "Dana HSA (Health Savings Co)",
+         "ownerName": "Dana",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "name": "Dana Brokerage (Index Funds Brokerage)",
+         "ownerName": "Dana",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1145,6 +1141,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1324,6 +1321,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1503,6 +1501,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1682,6 +1681,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -1861,6 +1861,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2040,6 +2041,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2219,6 +2221,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2398,6 +2401,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2577,6 +2581,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2756,6 +2761,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -2935,6 +2941,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3138,6 +3145,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -3338,6 +3346,9 @@
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       }
+     ],
+     "warnings": [
+      "Dana IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
      ]
     }
    },
@@ -3349,24 +3360,6 @@
   "result": {
    "mcResult": {
     "deterministicProjection": {
-     "accountDepletions": [
-      {
-       "category": "401k",
-       "subType": "roth"
-      },
-      {
-       "category": "403b",
-       "subType": "traditional"
-      },
-      {
-       "category": "403b",
-       "subType": "roth"
-      },
-      {
-       "category": "ira",
-       "subType": "traditional"
-      }
-     ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
@@ -3395,6 +3388,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3499,6 +3493,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3603,6 +3598,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3707,6 +3703,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3811,6 +3808,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3915,120 +3913,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Dana 401k (Plan Co 401(k))",
-         "ownerName": "Dana",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "name": "Dana IRA (Index Funds IRA)",
-         "ownerName": "Dana",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "name": "Dana HSA (Health Savings Co)",
-         "ownerName": "Dana",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "name": "Dana Brokerage (Index Funds Brokerage)",
-         "ownerName": "Dana",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -4143,6 +4028,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -4257,6 +4143,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -4371,6 +4258,122 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Dana 401k (Plan Co 401(k))",
+         "ownerName": "Dana",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "name": "Dana IRA (Index Funds IRA)",
+         "ownerName": "Dana",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "hsa",
+         "name": "Dana HSA (Health Savings Co)",
+         "ownerName": "Dana",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "name": "Dana Brokerage (Index Funds Brokerage)",
+         "ownerName": "Dana",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -4462,6 +4465,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -4641,6 +4645,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -4820,6 +4825,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -4999,6 +5005,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -5178,6 +5185,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -5357,6 +5365,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -5536,6 +5545,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -5715,6 +5725,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -5894,6 +5905,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -6073,6 +6085,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -6252,6 +6265,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -6455,6 +6469,7 @@
       {
        "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
+       "amountFromBalance": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -6655,6 +6670,9 @@
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       }
+     ],
+     "warnings": [
+      "Dana IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
      ]
     }
    },
@@ -6664,24 +6682,6 @@
  "projection.computeSimulation": {
   "result": {
    "deterministicProjection": {
-    "accountDepletions": [
-     {
-      "category": "401k",
-      "subType": "roth"
-     },
-     {
-      "category": "403b",
-      "subType": "traditional"
-     },
-     {
-      "category": "403b",
-      "subType": "roth"
-     },
-     {
-      "category": "ira",
-      "subType": "traditional"
-     }
-    ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
@@ -6710,6 +6710,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -6814,6 +6815,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -6918,6 +6920,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7022,6 +7025,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7126,6 +7130,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7230,6 +7235,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7334,6 +7340,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7438,6 +7445,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7542,6 +7550,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7646,6 +7655,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -7727,6 +7737,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -7906,6 +7917,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8085,6 +8097,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8264,6 +8277,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8443,6 +8457,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8622,6 +8637,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8801,6 +8817,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -8980,6 +8997,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -9159,6 +9177,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -9338,6 +9357,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -9517,6 +9537,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -9720,6 +9741,7 @@
      {
       "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
+      "amountFromBalance": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -9920,6 +9942,9 @@
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      }
+    ],
+    "warnings": [
+     "Dana IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
     ]
    }
   },
@@ -9944,30 +9969,22 @@
      "name": "Cash"
     }
    ],
-   "dbAssetClasses": [
-    {
-     "name": "US Equities"
-    },
-    {
-     "name": "International Equities"
-    },
-    {
-     "name": "US Bonds"
-    },
-    {
-     "name": "International Bonds"
-    },
-    {
-     "name": "TIPS"
-    },
-    {
-     "name": "Cash"
+   "centred": false,
+   "classFigures": {
+    "published": {
+     "date": "October 31, 2026",
+     "document": "Vanguard's forecasts of asset class performance",
+     "note": "They assume 2.0% inflation; your plan keeps its own rate. How the classes move together is Ledgr's own estimate.",
+     "product": "30-year forecasts (Vanguard Capital Markets Model)",
+     "publisher": "Vanguard",
+     "url": "https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html"
     }
-   ],
+   },
    "hasAssetClassOverrides": false,
    "preset": "default",
-   "presetDescription": "Historical returns, standard vol, hybrid FIRE glide path (90%→50% floor). Vanguard TDF + Kitces.",
-   "presetLabel": "Default",
+   "presetDescription": "Balanced glide path: a mix of asset classes by age.",
+   "presetLabel": "Balanced",
+   "spendingRaiseSet": false,
    "taxMode": "advanced",
    "withdrawalStrategy": "fixed"
   }

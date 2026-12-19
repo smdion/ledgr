@@ -9,9 +9,9 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { RothSplitSide } from "@/lib/config/tax-treatment-buckets";
 
 /**
- * A one-time dollar amount added in a specific year (above $0: lumpSumSchema).
- * NOT sticky-forward — only applied in the exact override year.
- * Bypasses IRS contribution limits (models rollovers, inheritances, etc.).
+ * A one-time dollar amount added in one year only (above $0: lumpSumSchema).
+ * Bypasses IRS contribution limits (inheritances, gifts, etc.). Cash in:
+ * a brokerage lump sum's basis is its amount.
  */
 export type LumpSum = {
   amount: number;
@@ -46,6 +46,31 @@ export type PlannedBrokerageWithdrawal = {
   year: number;
   amount: number;
   label?: string;
+};
+
+/**
+ * After-tax money a working year pays on top of its spending, once (a purchase's cash). Retirement
+ * money pays it: the year draws it, and the tax on that draw (one-time-expenses.ts).
+ */
+export type OneTimeExpense = {
+  year: number;
+  amount: number;
+  label?: string;
+};
+
+/** A year's one-time expenses and their part of its draw: the expense's share of the year's
+ *  after-tax need, applied to the withdrawal, its tax and the need left unmet. */
+export type OneTimeExpenseDraw = {
+  need: number;
+  withdrawal: number;
+  taxCost: number;
+  unmetNeed: number;
+};
+
+/** A one-time expense the run doesn't charge: its year is a retirement year, or outside the
+ *  projection. */
+export type UnchargedOneTimeExpense = OneTimeExpense & {
+  reason: "retirementYear" | "outsideProjection";
 };
 
 /** One draw from the Portfolio brokerages: the amount drawn (at most what

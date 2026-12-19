@@ -1,0 +1,77 @@
+/** A Simulation run's growth at today's age, as the screen shows it: the mix, what a trial draws,
+ *  where the class figures come from, and why the run differs from the Fixed-return plan. */
+import { whyResultsDiffer } from "@/lib/config/display-labels/why-results-differ";
+import {
+  geometricMean,
+  interpolateAllocations,
+} from "@/lib/pure/simulation/random";
+import {
+  returnRateAtAge,
+  returnRatesByAge,
+} from "@/lib/pure/simulation/return-rate-breakpoints";
+import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
+import { classFigures } from "./class-figures";
+import { growthRateSource, type GrowthModel } from "./growth-model";
+import type { AssetClassOverride } from "./household-assumptions";
+import { simulationGrowth } from "./simulation-centre";
+
+type Rates = readonly { label: string; rate: number }[];
+
+/** `assetClasses` as the trials draw them; `returnRates`, the Fixed-return plan's own. */
+export function growthToday(
+  model: GrowthModel,
+  run: {
+    age: number;
+    assetClasses: GrowthModel["assetClasses"];
+    centreRates: Rates | undefined;
+    returnRates: Rates;
+    overrides: readonly AssetClassOverride[] | undefined;
+  },
+) {
+  const { age, assetClasses, centreRates, overrides } = run;
+  const currentAllocation = interpolateAllocations(model.mix, age);
+  // A configured run is never null.
+  const shown = shownReturnStats({
+    age,
+    assetClasses,
+    correlations: model.correlations,
+    glidePath: model.mix,
+    centreRates,
+  });
+  const blendedMedianRate = geometricMean(
+    shown.expectedReturn,
+    shown.volatility,
+  );
+  const fixedRate = returnRateAtAge(returnRatesByAge(run.returnRates), age);
+  const held = classFigures(
+    {
+      ...model,
+      dbAssetClasses: model.dbAssetClasses.filter(
+        (c) => currentAllocation[c.id],
+      ),
+    },
+    overrides,
+  ).classFigures;
+  return {
+    currentAllocation,
+    blendedReturn: shown.expectedReturn,
+    blendedMedianRate,
+    blendedVol: shown.volatility,
+    ...classFigures(model, overrides),
+    /** Null when the two rates are close, or the plan has none today. */
+    whyResultsDiffer:
+      fixedRate === null
+        ? null
+        : whyResultsDiffer({
+            fixed: { rate: fixedRate, source: growthRateSource(model) },
+            simulated: {
+              rate: blendedMedianRate,
+              growth: simulationGrowth(model),
+            },
+            classes: {
+              published: held.published !== null,
+              own: held.own.length > 0,
+            },
+          }),
+  };
+}

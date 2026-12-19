@@ -1,12 +1,11 @@
-/** The toolbar's simulation settings: preset, trials and tax mode. */
+/** The toolbar's simulation settings: trials and tax mode. The Profile settings band shows the
+ *  growth and glide path. */
 import { HelpTip } from "@/components/ui/help-tip";
 import { PillBtn, LabeledPillGroup, LabeledSelect } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 
 export function SimulationSettings({ state }: { state: ProjectionState }) {
   const {
-    simulationPreset,
-    setSimulationPreset,
     simulationTrials,
     setSimulationTrials,
     simulationTaxMode,
@@ -15,54 +14,6 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
   } = state;
   return (
     <>
-      <LabeledSelect
-        label="Preset"
-        value={simulationPreset}
-        onChange={(e) =>
-          setSimulationPreset(e.target.value as typeof simulationPreset)
-        }
-        title="Simulation preset"
-        helpTip={
-          <HelpTip
-            maxWidth={420}
-            lines={[
-              <span key="det">
-                <strong className="text-blue-300">Deterministic</strong> —
-                Single fixed-rate projection using your configured return rates.
-                Shows one possible future, no randomness.
-              </span>,
-              <span key="agg">
-                <strong className="text-red-300">Aggressive</strong> — Full
-                historical returns, 0.9× vol, high equity (95%→35%). Money Guy /
-                Bogleheads &quot;age - 20&quot; bonds rule.
-              </span>,
-              <span key="def">
-                <strong className="text-green-300">Default</strong> — Historical
-                returns, standard vol, hybrid FIRE glide path (90%→50% floor).
-                Vanguard TDF accumulation + Kitces rising equity.
-              </span>,
-              <span key="con">
-                <strong className="text-amber-300">Conservative</strong> —
-                Forward-looking returns (~5% equity), +15% vol, heavy bonds
-                (75%→15%). Vanguard VCMM / JP Morgan LTCMA.
-              </span>,
-              <span key="cus">
-                <strong className="text-purple-300">Custom</strong> — Your own
-                returns, volatility and glide path, with no preset adjustments.
-              </span>,
-            ]}
-          />
-        }
-      >
-        <option value="aggressive">Aggressive</option>
-        <option value="default">Default</option>
-        <option value="conservative">Conservative</option>
-        <option value="custom">Custom</option>
-      </LabeledSelect>
-      <span className="text-caption text-faint basis-full">
-        Sets the Simulation and strategy comparison. The year-by-year
-        projection, Coast FIRE and the glide-path check stay on Default.
-      </span>
       <LabeledSelect
         label="Trials"
         value={simulationTrials}

@@ -56,7 +56,7 @@ const READS: [string, (caller: Caller) => Promise<unknown>][] = [
   ["people.list", (c) => c.people.list()],
   ["paycheck.computeSummary", (c) => c.paycheck.computeSummary()],
   ["contribution.computeSummary", (c) => c.contribution.computeSummary()],
-  ["budget.listProfiles", (c) => c.budget.listProfiles()],
+  ["budget.computeProfileTotals", (c) => c.budget.computeProfileTotals()],
   ["budget.computeActiveSummary", (c) => c.budget.computeActiveSummary()],
   ["savings.computeSummary", (c) => c.savings.computeSummary()],
   ["netWorth.computeSummary", (c) => c.netWorth.computeSummary()],
@@ -217,16 +217,18 @@ describe.skipIf(skipWithoutPostgres)("seeded routers on PostgreSQL", () => {
 
     it("budget.duplicateProfile and deleteProfile commit their transactions", async () => {
       const c = await caller();
-      const before = await c.budget.listProfiles();
+      const before = await c.budget.computeProfileTotals();
       const source = before[0];
       if (!source) return; // a household without a budget has nothing to copy
       const copy = await c.budget.duplicateProfile({
         sourceProfileId: source.id,
         name: "PostgreSQL copy",
       });
-      expect(await c.budget.listProfiles()).toHaveLength(before.length + 1);
+      expect(await c.budget.computeProfileTotals()).toHaveLength(
+        before.length + 1,
+      );
       await c.budget.deleteProfile({ id: copy.id });
-      expect(await c.budget.listProfiles()).toHaveLength(before.length);
+      expect(await c.budget.computeProfileTotals()).toHaveLength(before.length);
     });
 
     it(

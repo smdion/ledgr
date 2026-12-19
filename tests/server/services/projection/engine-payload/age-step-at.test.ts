@@ -1,6 +1,6 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
+import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import type { ProfileSwitch } from "@/lib/pure/engine/types";
 
 // Relocation's move-year switch: the relocation profile as capped by the
@@ -22,8 +22,8 @@ describe("ageStepAt", () => {
     });
   });
 
-  it("none before the first step (today's caps apply)", () => {
-    expect(ageStepAt(steps, 2039)).toBeUndefined();
-    expect(ageStepAt([], 2045)).toBeUndefined();
+  it("throws before the first step: step 0 is the projection's first year", () => {
+    expect(() => ageStepAt(steps, 2039)).toThrow();
+    expect(() => ageStepAt([], 2045)).toThrow();
   });
 });

@@ -167,7 +167,7 @@ describe("chart summaries", () => {
         key,
       ).text,
     ).toBe(
-      "Target mix by age, Age 25 to Age 95. Age 95: US stocks 30%; Bonds 70%; Vanguard target-date stocks 30%.",
+      "Glide path by age, Age 25 to Age 95. Age 95: US stocks 30%; Bonds 70%; Vanguard target-date stocks 30%.",
     );
   });
 
@@ -248,11 +248,11 @@ describe("chart summaries", () => {
         segments,
       ).text,
     ).toBe(
-      "Balance projection, 2030 to 2060. 2060: Roth $250,000.00; Typical outcome $240,000.00; Portfolio withdrawal $40,000.00/yr.",
+      "Balance projection, 2030 to 2060. 2060: Roth $250,000.00; Sim. median $240,000.00; Withdrawal (before tax) $40,000.00/yr.",
     );
   });
 
-  it("yearly income stability, with the Simulation lines", () => {
+  it("yearly stability, with the Simulation lines", () => {
     expect(
       stabilitySummary(
         [
@@ -262,14 +262,12 @@ describe("chart summaries", () => {
         "Budget",
       ).text,
     ).toBe(
-      "Yearly income stability vs Budget, 2040 to 2070. 2070: vs Budget 92.5%; Sim. median 98.1%; Breached floor 4.2% of sims.",
+      "Yearly stability vs Budget, 2040 to 2070. 2070: vs Budget 92.5%; Sim. median 98.1%; Breached floor 4.2% of sims.",
     );
     expect(
       stabilitySummary([{ year: 2040, ratio: 100, mc_breach: 0 }], "Strategy")
         .text,
-    ).toBe(
-      "Yearly income stability vs Strategy, 2040. 2040: vs Strategy 100.0%.",
-    );
+    ).toBe("Yearly stability vs Strategy, 2040. 2040: vs Strategy 100.0%.");
   });
 
   it("withdrawal strategy comparison, by metric", () => {

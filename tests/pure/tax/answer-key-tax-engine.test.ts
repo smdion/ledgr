@@ -5,7 +5,7 @@
  * November review's tax verdicts (`rebuild/annual-tax-verdicts.md` § 3 and
  * "Cases ready to become answer-key tests") and spec
  * (`specs/annual-tax.md`), as collected in the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Tax, Expected failures, and §
+ * (the private answer key, § Tax, Expected failures, and §
  * "Re-run on `24bae33b`").
  *
  * Households: `tests/fixtures/answer-key-household.ts` (invented; flat 0%
@@ -307,13 +307,13 @@ describe("answer key: whose deductions an engine year counts", () => {
     // = 84,388.19, is more than spending 60,000 + tax, so W = RMD and the
     // rest is reinvested. Same-year MAGI 84,388.19: senior 6,000 − 6% ×
     // 9,388.19 = 5,436.71; deductions 23,586.71; TI 60,801.48; tax =
-    // 5,800 + 22% × 10,401.48 = 8,088.33. Today (key): two add-ons, 20,200,
-    // and no senior amount in the first year; TI 64,188.19; tax 5,800 +
-    // 22% × 13,788.19 = 8,833.40. The decided figure needs the same-year
-    // MAGI as well as one return's add-ons.
+    // 5,800 + 22% × 10,401.48 = 8,088.33. Today: A's add-on only, 18,150,
+    // and no senior amount in the first year; TI 66,238.19; tax 5,800 +
+    // 22% × 15,838.19 = 9,284.40. The decided figure needs the same-year
+    // MAGI.
     xfail({
       id: "tax/TWO-65 [TAX-21]",
-      todo: `${ONE_RETURN_DEDUCTIONS} (two people 65+ on a Single return; and same-year MAGI)`,
+      todo: `${SAME_YEAR_MAGI} (two people 65+ on a Single return)`,
       run: year(
         {
           status: "Single",
@@ -325,8 +325,87 @@ describe("answer key: whose deductions an engine year counts", () => {
         2026,
       ),
       expected: { withdrawal: 84_388.19, tax: 8_088.33, deductions: 23_586.71 },
-      today: { withdrawal: 84_388.19, tax: 8_833.4, deductions: 20_200 },
+      today: { withdrawal: 84_388.19, tax: 9_284.4, deductions: 18_150 },
       tolerance: GROSS_UP,
+    });
+  });
+
+  // The 65+ amounts count the people on the return only (IRC 63(f)(1),
+  // 151(d)(5)(C)): a joint return's two spouses, a one-person return's
+  // filer. A parent of 76 (born 1950) lives with them and files their own
+  // return. 2026, A's IRA, spending 60,000 (40,000 Single); nobody has an
+  // RMD, and the first year's senior amount is $0 (no recorded MAGI), so
+  // only the add-ons move. Each W solves W = need + tax(W).
+  const parent = { birthYear: 1950 };
+
+  describe("tax/TXC-PAIR [TAX-21]", () => {
+    // MFJ, A and B born 1960 (66), stored as each other's spouse: 32,200 +
+    // 2 × 1,650 = 35,500; tax = 2,480 + 12% × (W − 60,300) = 0.12W −
+    // 4,756; W = 55,244 / 0.88 = 62,777.27, tax 2,777.27.
+    it("tax/TXC-PAIR [TAX-21] a parent of 76 beside a stored pair: 35,500", () => {
+      cents(
+        year(
+          {
+            status: "MFJ",
+            people: [
+              { birthYear: 1960, spouse: 2 },
+              { birthYear: 1960, spouse: 1 },
+              parent,
+            ],
+            traditionalIra: 2_000_000,
+            spending: 60_000,
+            endYear: 2027,
+          },
+          2026,
+        )(),
+        { withdrawal: 62_777.27, tax: 2_777.27, deductions: 35_500 },
+        GROSS_UP,
+      );
+    });
+  });
+
+  describe("tax/TXC-NOPAIR [TAX-21]", () => {
+    // MFJ, the same three people with no pair stored: the return's spouses
+    // are unknown, so nobody's add-on counts (understated; RULES § Known
+    // Gaps): 32,200; tax = 0.12W − 4,360; W = 55,640 / 0.88 = 63,227.27,
+    // tax 3,227.27.
+    it("tax/TXC-NOPAIR [TAX-21] three people, no pair stored: 32,200", () => {
+      cents(
+        year(
+          {
+            status: "MFJ",
+            people: [{ birthYear: 1960 }, { birthYear: 1960 }, parent],
+            traditionalIra: 2_000_000,
+            spending: 60_000,
+            endYear: 2027,
+          },
+          2026,
+        )(),
+        { withdrawal: 63_227.27, tax: 3_227.27, deductions: 32_200 },
+        GROSS_UP,
+      );
+    });
+  });
+
+  describe("tax/TXC-SINGLE [TAX-21]", () => {
+    // Single, A born 1966 (60) files; the parent doesn't: 16,100; tax =
+    // 1,240 + 12% × (W − 28,500); W = 37,820 / 0.88 = 42,977.27, tax
+    // 2,977.27 (as tax/D7).
+    it("tax/TXC-SINGLE [TAX-21] a Single filer beside a parent of 76: 16,100", () => {
+      cents(
+        year(
+          {
+            status: "Single",
+            people: [{ birthYear: 1966 }, parent],
+            traditionalIra: 1_000_000,
+            spending: 40_000,
+            endYear: 2027,
+          },
+          2026,
+        )(),
+        { withdrawal: 42_977.27, tax: 2_977.27, deductions: 16_100 },
+        GROSS_UP,
+      );
     });
   });
 

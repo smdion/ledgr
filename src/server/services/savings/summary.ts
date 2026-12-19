@@ -11,6 +11,7 @@ import {
 } from "@/lib/pure/savings/efund-expenses";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
+import { loadSavingsFunds } from "@/server/data/savings-funds";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { toNumber } from "@/lib/utils/numbers";
 import type { SavingsInput } from "@/lib/pure/savings/savings.types";
@@ -32,10 +33,7 @@ export async function computeSavingsSummary(
     appSettings,
     settlements,
   ] = await Promise.all([
-    ctx.db
-      .select()
-      .from(schema.savingsGoals)
-      .orderBy(asc(schema.savingsGoals.priority)),
+    loadSavingsFunds(ctx.db),
     ctx.db.select().from(schema.selfLoans),
     getActiveBudgetProfile(ctx.db),
     ctx.db.select().from(schema.budgetItems),

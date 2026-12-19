@@ -54,10 +54,16 @@ const locked = {
   draw: { withdrawal: 0, penaltyFreeAmount: 0, penaltyExposedAmount: 500_000 },
 };
 
+const PEOPLE = [
+  { name: "Pat", birthYear: 1989 },
+  { name: "Sam", birthYear: 1991 },
+];
+
 describe("RetirementBridge", () => {
   it("covered: the years, the verdict, where the money is and when locked money opens", () => {
     render(
       <RetirementBridge
+        people={PEOPLE}
         projection={
           [
             year(2044, [brokerage, locked]),
@@ -77,12 +83,13 @@ describe("RetirementBridge", () => {
     expect(screen.getByText("Tightest: 2044, $240k to spare")).toBeTruthy();
     const tip = screen.getByTestId("tip").textContent;
     expect(tip).toMatch(/Reachable in 2044: Brokerage \$300k/);
-    expect(tip).toMatch(/Opens: Pat 2046/);
+    expect(tip).toMatch(/Opens: Pat in 2046 \(Pat 57, Sam 55\)/);
   });
 
   it("short because money is locked: says so and what helps", () => {
     render(
       <RetirementBridge
+        people={PEOPLE}
         projection={
           [
             year(2044, [locked], {
@@ -104,6 +111,7 @@ describe("RetirementBridge", () => {
   it("nothing to show without the engine's eligibility figures", () => {
     const { container } = render(
       <RetirementBridge
+        people={PEOPLE}
         projection={
           [year(2044, [], { penaltyLockedStillExcluded: undefined })] as never
         }

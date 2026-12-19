@@ -1,7 +1,7 @@
 /** A year's income as the whole tax year later years read, and its record. */
 import { roundToCents } from "../../../utils/math";
 import { taxableSSFor } from "../tax-estimation";
-import { yearlyDraw, yearlyRate } from "../yearly-rate";
+import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { ConversionYear } from "../conversion-income";
 import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -133,7 +133,7 @@ export function irmaaCapTerms(
   const { age, year } = thisYear;
   const on =
     (input.irmaaAwareRothConversions ?? input.enableIrmaaAwareness) &&
-    premiumYearHasEnrollee(input.perPersonBirthYears, age, year);
+    premiumYearHasEnrollee(input, age, year);
   if (!on) return undefined;
   const brackets = thisYear.tables.grownIrmaaBracketsForCap;
   return { brackets, year: irmaaCapYear(ctx, thisYear, flow) };

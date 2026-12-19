@@ -8,7 +8,7 @@
  * syncBudgetToApi, listApiActuals,
  * addColumn/removeColumn with columnMonths,
  * computeActiveSummary with contribution-linked items,
- * listProfiles with weighted columnMonths.
+ * computeProfileTotals with weighted columnMonths.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
@@ -26,7 +26,11 @@ import {
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
-import { BudgetApiError } from "@/lib/budget-api/errors";
+import {
+  BudgetApiError,
+  serviceError,
+  userMessageFor,
+} from "@/lib/budget-api/errors";
 import { budgetRouter } from "@/server/routers/budget";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { settingsRouter } from "@/server/routers/settings";
@@ -626,7 +630,8 @@ describe("budget router — listApiCategories", () => {
         {
           id: "group-2",
           name: "Internal Master Category",
-          hidden: false,
+          hidden: true,
+          isIncome: true,
           categories: [],
         },
       ],
@@ -635,7 +640,7 @@ describe("budget router — listApiCategories", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const result = await caller.budget.listApiCategories();
-      expect(result.groups.length).toBe(1); // Internal excluded
+      expect(result.groups.length).toBe(1); // the hidden income group left out
       expect(result.groups[0]!.name).toBe("Monthly Bills");
       expect(result.groups[0]!.categories[0]!.name).toBe("Rent");
     } finally {
@@ -1275,6 +1280,53 @@ describe("budget router — syncBudgetToApi", () => {
     }
   });
 
+  it("an item linked to a category Actual no longer has stops the push before any write, naming the item", async () => {
+    const { getActiveBudgetApi, getClientForService } =
+      await import("@/lib/budget-api");
+    const write = vi.fn().mockResolvedValue(undefined);
+    const client = goalClient(write);
+    client.prepareGoalWrite
+      .mockImplementationOnce(async (id, _shape, amount) => ({
+        apply: () => write(id, amount),
+      }))
+      .mockRejectedValueOnce(
+        serviceError(
+          "Actual",
+          "An item is linked to a category that no longer exists in Actual.",
+          "orphaned-link",
+        ),
+      );
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      "actual",
+    );
+    (getClientForService as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      client,
+    );
+
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      for (const [i, id] of seed.itemIds.slice(0, 2).entries())
+        await caller.budget.linkToApi({
+          budgetItemId: id,
+          service: "actual",
+          apiCategoryId: `api-cat-${i}`,
+          apiCategoryName: `Cat ${i}`,
+          syncDirection: "push",
+        });
+
+      const err = await caller.budget
+        .syncBudgetToApi()
+        .catch((e: unknown) => e);
+      expect(userMessageFor(err)).toBe(
+        '"Groceries" is linked to a category that no longer exists in Actual. Link it again on the Budget page. Nothing was changed.',
+      );
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      cleanup();
+    }
+  });
+
   it("a write that fails after others landed says how many and still refreshes the cache", async () => {
     const { getActiveBudgetApi, getClientForService, refreshCategoryCache } =
       await import("@/lib/budget-api");
@@ -1688,6 +1740,41 @@ describe("budget router — listApiActuals", () => {
     }
   });
 
+  it("leaves out an item linked to a category the budget app no longer has (absent, never $0)", async () => {
+    const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      "ynab",
+    );
+    (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: {
+        categories: [
+          { id: "cat-kept", budgeted: 300, activity: -120, balance: 180 },
+        ],
+      },
+    });
+
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      for (const [index, apiCategoryId] of ["cat-kept", "cat-gone"].entries()) {
+        await caller.budget.linkToApi({
+          budgetItemId: seed.itemIds[index]!,
+          service: "ynab",
+          apiCategoryId,
+          apiCategoryName: apiCategoryId,
+          syncDirection: "pull",
+        });
+      }
+
+      const result = await caller.budget.listApiActuals();
+      expect(result.actuals.map((a) => a.budgetItemId)).toEqual([
+        seed.itemIds[0]!,
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("returns linked profile info from apiConnections", async () => {
     const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
     (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
@@ -1707,7 +1794,10 @@ describe("budget router — listApiActuals", () => {
       );
 
       const result = await caller.budget.listApiActuals();
-      expect(result.linkedProfileId).toBe(seed.profileId);
+      expect(result.syncedProfile).toEqual({
+        id: seed.profileId,
+        stale: false,
+      });
       expect(result.linkedColumnIndex).toBe(2);
     } finally {
       cleanup();
@@ -1730,7 +1820,7 @@ describe("budget router — addColumn with columnMonths set", () => {
       // Add column — should extend months with 0
       await caller.budget.addColumn({ label: "Extra" });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive);
       expect(main!.columnMonths).toEqual([12, 0]);
     } finally {
@@ -1752,7 +1842,7 @@ describe("budget router — removeColumn with columnMonths set", () => {
       // Remove column 1
       await caller.budget.removeColumn({ colIndex: 1 });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive);
       expect(main!.columnMonths).toEqual([8]);
     } finally {
@@ -1762,10 +1852,10 @@ describe("budget router — removeColumn with columnMonths set", () => {
 });
 
 // ---------------------------------------------------------------------------
-// listProfiles — weighted annual total
+// computeProfileTotals — weighted annual total
 // ---------------------------------------------------------------------------
 
-describe("budget router — listProfiles weighted annual total", () => {
+describe("budget router — computeProfileTotals weighted annual total", () => {
   it("computes weighted annualTotal when columnMonths are set", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -1787,7 +1877,7 @@ describe("budget router — listProfiles weighted annual total", () => {
       // Set months: col0=9, col1=3
       await caller.budget.updateColumnMonths({ columnMonths: [9, 3] });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive)!;
       // col0 total = 2000 + 600 + 200 = 2800, weighted * 9 = 25200
       // col1 total = items * 100 each, weighted * 3
@@ -2076,10 +2166,10 @@ describe("budget router — computeActiveSummary sandbox support", () => {
 // fetchContributionProfile returns null — i.e. NO profile is applied, not
 // "the globally-active one". So Unspent ignored the active Contribution
 // Profile, the active Salary Profile, any Plan pin, and any Plan-level salary
-// override. It is now computed inside budget.listProfiles, which resolves
+// override. It is now computed inside budget.computeProfileTotals, which resolves
 // each profile's own per-column pins.
 // ---------------------------------------------------------------------------
-describe("budget router — listProfiles computes Unspent under the resolved profiles", () => {
+describe("budget router — computeProfileTotals computes Unspent under the resolved profiles", () => {
   /** Household whose ACTIVE Contribution Profile is not the raw job default. */
   async function seedHouseholdWithActiveContribProfile() {
     const ctx = await createTestCaller(adminSession);
@@ -2137,7 +2227,7 @@ describe("budget router — listProfiles computes Unspent under the resolved pro
     const { caller, contribProfileId, cleanup } =
       await seedHouseholdWithActiveContribProfile();
     try {
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive)!;
 
       const reference = await caller.paycheck.computeSummary({
@@ -2158,7 +2248,7 @@ describe("budget router — listProfiles computes Unspent under the resolved pro
   it("matches paycheck.computeSummary with no input, which reads the active Contribution Profile", async () => {
     const { caller, cleanup } = await seedHouseholdWithActiveContribProfile();
     try {
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const main = profiles.find((p) => p.isActive)!;
       const noInput = netMonthlyFrom(await caller.paycheck.computeSummary());
       expect(main.netMonthly).toBeCloseTo(noInput, 6);
@@ -2187,7 +2277,7 @@ describe("budget router — listProfiles computes Unspent under the resolved pro
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedBudgetProfile(db, "No Earners", true);
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       expect(profiles[0]!.netMonthly).toBeNull();
       expect(profiles[0]!.unspentMonthly).toBeNull();
     } finally {
@@ -2524,7 +2614,7 @@ describe("budget router — item/column mutations target explicit profileId", ()
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedStandardDataset(db);
-      const activeProfileId = (await caller.budget.listProfiles()).find(
+      const activeProfileId = (await caller.budget.computeProfileTotals()).find(
         (p) => p.isActive,
       )!.id;
       const viewedProfileId = await seedBudgetProfile(db, "Viewed", false);
@@ -2562,7 +2652,7 @@ describe("budget router — item/column mutations target explicit profileId", ()
         profileId: viewedProfileId,
       });
 
-      const profiles = await caller.budget.listProfiles();
+      const profiles = await caller.budget.computeProfileTotals();
       const viewed = profiles.find((p) => p.id === viewedProfileId)!;
       const active = profiles.find((p) => p.isActive)!;
       expect(viewed.columnLabels).toEqual(["Standard", "Renamed"]);
@@ -2575,7 +2665,7 @@ describe("budget router — item/column mutations target explicit profileId", ()
         colIndex: 1,
         profileId: viewedProfileId,
       });
-      const afterRemove = (await caller.budget.listProfiles()).find(
+      const afterRemove = (await caller.budget.computeProfileTotals()).find(
         (p) => p.id === viewedProfileId,
       )!;
       expect(afterRemove.columnLabels).toEqual(["Standard"]);

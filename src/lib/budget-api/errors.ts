@@ -4,6 +4,15 @@
  * from a server error (may be transient).
  */
 
+import type { BudgetApiService, GoalShape } from "@/lib/config/budget-apps";
+import {
+  credentialsRefusedSentence,
+  orphanedLinkRefusal,
+  type CanTake,
+  type LinkedItem,
+} from "@/lib/config/display-labels";
+import { otherTargetWhy } from "@/lib/config/push-skip-labels";
+
 export type BudgetApiErrorCode =
   | "auth" // 401, 403 — token revoked or wrong scope
   | "rate-limit" // 429 — back off and retry
@@ -21,6 +30,8 @@ export type BudgetApiErrorCode =
   // come back, so it's never retried.
   | "refused-url" // Ledgr refused the address itself (private, local, or
   // a redirect to another host); never retried.
+  | "orphaned-link" // a link names a category missing from the service;
+  // never retried. Its message is the user's sentence (display-labels).
   | "unknown";
 
 export class BudgetApiError extends Error {
@@ -75,7 +86,7 @@ export function externalErrorSentence(e: BudgetApiError): string {
     case "bad-response":
       return `${who} sent something Ledgr doesn't understand${e.field ? ` (${e.field})` : ""}.`;
     case "auth":
-      return `${who} didn't accept Ledgr's credentials — reconnect it in Settings.`;
+      return credentialsRefusedSentence(who);
     case "rate-limit":
       return `${who} asked Ledgr to slow down — try again in a few minutes.`;
     case "network":
@@ -87,6 +98,8 @@ export function externalErrorSentence(e: BudgetApiError): string {
       return `${who} has a setting Ledgr won't overwrite.`;
     case "refused-url":
       // Names the host at most, never the full URL.
+      return e.message;
+    case "orphaned-link":
       return e.message;
     default:
       return `${who} didn't answer properly — try again.`;
@@ -105,6 +118,16 @@ export function serviceError(
   return e;
 }
 
+/** The refusal of a goal write to a category whose target isn't of its shape. */
+export function otherTargetError(
+  service: string,
+  app: BudgetApiService,
+  shape: GoalShape,
+): BudgetApiError {
+  const why = otherTargetWhy(app, shape);
+  return serviceError(service, `Not written: ${why}.`, "conflict");
+}
+
 /** A BudgetApiError with a new message, keeping what it knows. */
 export function retold(from: BudgetApiError, message: string): BudgetApiError {
   const e = new BudgetApiError(
@@ -117,6 +140,19 @@ export function retold(from: BudgetApiError, message: string): BudgetApiError {
   e.field = from.field;
   if (from.responseText !== undefined) e.keepResponseText(from.responseText);
   return e;
+}
+
+/** An orphaned-link refusal retold to name the item whose link it is, for
+ *  its reader (`canTake`); any other error as it was. */
+export function namingLinkedItem(
+  err: unknown,
+  item: LinkedItem,
+  canTake: CanTake,
+): unknown {
+  if (!(err instanceof BudgetApiError) || err.code !== "orphaned-link")
+    return err;
+  const service = err.service ?? "the budget app";
+  return retold(err, orphanedLinkRefusal(service, canTake, item));
 }
 
 /** A write that stopped: `done` tells the user what had changed. Only a
@@ -251,18 +287,26 @@ export function classifyThrown(err: unknown): BudgetApiError {
   return new BudgetApiError(msg, "unknown", null);
 }
 
+/** The longest retryWithBackoff waits before sending again. The wait holds
+ *  the user's request open, so a service that asks for longer gets no retry:
+ *  its rate-limit error, with its Retry-After, goes to the caller. */
+const MAX_RETRY_WAIT_MS = 30_000;
+
 /**
  * Sleep with exponential backoff. Used by retry helpers.
  * attempt=1 → 1s, attempt=2 → 2s, attempt=3 → 4s, ...capped at maxMs.
  */
-export function backoffMs(attempt: number, maxMs: number = 30_000): number {
+export function backoffMs(
+  attempt: number,
+  maxMs: number = MAX_RETRY_WAIT_MS,
+): number {
   return Math.min(maxMs, 1000 * Math.pow(2, attempt - 1));
 }
 
 /**
  * Retry a fetch operation with exponential backoff. Honors Retry-After
- * header on 429 responses. Gives up after maxAttempts and re-throws the
- * last error.
+ * header on 429 responses up to MAX_RETRY_WAIT_MS, and gives up at once on
+ * a longer one. Gives up after maxAttempts and re-throws the last error.
  */
 export async function retryWithBackoff<T>(
   operation: () => Promise<T>,
@@ -277,16 +321,17 @@ export async function retryWithBackoff<T>(
     } catch (err) {
       lastErr = err;
       const apiErr = classifyThrown(err);
-      if (
-        !apiErr.isRetryable ||
-        !canResend(apiErr) ||
-        attempt === maxAttempts
-      ) {
-        throw apiErr;
-      }
       const delayMs = apiErr.retryAfterSeconds
         ? apiErr.retryAfterSeconds * 1000
         : backoffMs(attempt);
+      if (
+        !apiErr.isRetryable ||
+        !canResend(apiErr) ||
+        attempt === maxAttempts ||
+        delayMs > MAX_RETRY_WAIT_MS
+      ) {
+        throw apiErr;
+      }
       await new Promise((r) => setTimeout(r, delayMs));
     }
   }

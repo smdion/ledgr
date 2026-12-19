@@ -1,23 +1,22 @@
 import { eq, asc, desc, and } from "drizzle-orm";
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
+import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import {
   computeMortgageBalance,
-  getActiveMortgageLoan,
   leftOutMortgageNotes,
 } from "@/lib/pure/debts/mortgage-balance";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getLatestSnapshot } from "@/server/data/snapshots";
-import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { getEffectiveOtherAssetsDetailed } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
-import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
-import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
+import { asOfYearRow } from "@/lib/pure/net-worth/as-of-year";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
+import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
 
 export const summaryProcedures = {
   /** Today's net worth and its parts (portfolio, cash, home, mortgage, other assets and liabilities), each with its source. */
@@ -57,8 +56,6 @@ export const summaryProcedures = {
 
       if (snapshotData) {
         portfolioTotal = snapshotData.total;
-
-        // Fetch performance accounts for category lookup
         const perfAccounts = await ctx.db
           .select()
           .from(schema.performanceAccounts);
@@ -97,10 +94,7 @@ export const summaryProcedures = {
         });
       }
 
-      // Current-state values from app_settings (editable, not tied to year-end snapshots)
-      const setting = parseAppSettings(settings);
-      // Resolved once and passed to getEffectiveCash/getEffectiveCreditCardDebt
-      // below instead of each querying it.
+      // Resolved once for the cash and liability reads below.
       const { getActiveBudgetApi } = await import("@/lib/budget-api");
       const activeBudgetApi = await getActiveBudgetApi(ctx.db);
       const [
@@ -137,22 +131,10 @@ export const summaryProcedures = {
         asOf: ctx.scope.asOf,
       });
       const otherLiabilities = otherLiabilitiesParts.total;
-      const homeImprovements = setting("current_home_improvements", 0);
 
-      // Home values: market (estimated) and cost basis (purchase + improvements)
+      // Home value at market (estimated); its cost basis is the year-end row's
       const asOfDate = ctx.scope.asOf;
-      const activeMortgage = getActiveMortgageLoan(mortgageLoans);
-      const homeValueEstimated = activeMortgage
-        ? toNumber(
-            activeMortgage.propertyValueEstimated ??
-              activeMortgage.propertyValuePurchase,
-          )
-        : 0;
-      const homeValuePurchase = activeMortgage
-        ? toNumber(activeMortgage.propertyValuePurchase)
-        : 0;
-      const homeValueConservative = homeValuePurchase + homeImprovements;
-
+      const homeValueEstimated = homeMarketValue(mortgageLoans);
       const mortgageBalance = computeMortgageBalance(
         mortgageLoans,
         extraPayments,
@@ -160,15 +142,12 @@ export const summaryProcedures = {
       );
       const warnings = leftOutMortgageNotes(mortgageLoans);
 
-      // Read computed metrics from buildYearEndHistory (single computation path)
-      const yearEndHistory = await buildYearEndHistory(ctx.db, asOfDate, {
-        budgetProfileId: input?.budgetProfileId,
-        budgetColumn: input?.budgetColumn,
-      });
-      const currentRow =
-        yearEndHistory.find((h) => h.isCurrent) ??
-        yearEndHistory[yearEndHistory.length - 1];
+      // The rows' metrics, and today's FI figures from the same build
+      const yearEnd = await buildYearEnd(ctx.db, asOfDate, input);
+      const { rows: yearEndHistory, fi } = yearEnd;
+      const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
 
+      // Today's figures; absent (null) with no row for today (no portfolio snapshot yet)
       const result = currentRow
         ? {
             netWorthMarket: currentRow.netWorthMarket,
@@ -182,27 +161,12 @@ export const summaryProcedures = {
             aawScoreMarket: currentRow.aawScoreMarket,
             aawScoreCostBasis: currentRow.aawScoreCostBasis,
             fiProgress: currentRow.fiProgress,
-            fiTarget: currentRow.fiTarget,
-            warnings,
+            homeValueConservative: currentRow.houseValueCostBasis,
           }
-        : {
-            netWorthMarket: 0,
-            netWorthCostBasis: 0,
-            netWorth: 0,
-            totalAssets: 0,
-            totalLiabilities: 0,
-            wealthScoreMarket: 0,
-            wealthScoreCostBasis: 0,
-            aawScoreMarket: 0,
-            aawScoreCostBasis: 0,
-            fiProgress: 0,
-            fiTarget: 0,
-            warnings,
-          };
+        : null;
 
       const performanceLastUpdated = currentRow?.perfLastUpdated ?? null;
 
-      // Latest annual performance year (most recent year with data)
       const latestAnnualRow = await ctx.db
         .select({ year: schema.annualPerformance.year })
         .from(schema.annualPerformance)
@@ -215,9 +179,7 @@ export const summaryProcedures = {
       const [finalized] = await ctx.db
         .select({ year: a.year, balance: a.endingBalance })
         .from(a)
-        .where(
-          and(eq(a.category, PERF_CATEGORY_PORTFOLIO), eq(a.isFinalized, true)),
-        )
+        .where(and(eq(a.category, PERF_CATEGORY_ALL), eq(a.isFinalized, true)))
         .orderBy(desc(a.year))
         .limit(1);
       return {
@@ -226,15 +188,16 @@ export const summaryProcedures = {
           ? { year: finalized.year, balance: Number(finalized.balance) }
           : null,
         snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
+        // The year whose dollars fiTarget is in.
+        asOfYear: asOfDate.getFullYear(),
         performanceLastUpdated,
         latestPerformanceYear,
         portfolioTotal,
         portfolioByTaxLocation: currentRow?.portfolioByTaxLocation ?? null,
         portfolioAccounts: portfolioAccountDetails,
         people: people.map((p) => ({ id: p.id, name: p.name })),
-        hasHouse: !!activeMortgage,
+        hasHouse: mortgageLoans.length > 0,
         homeValueEstimated,
-        homeValueConservative,
         mortgageBalance,
         cash,
         cashSource,
@@ -245,13 +208,14 @@ export const summaryProcedures = {
         otherAssetsSyncSource,
         otherLiabilities,
         /** Its parts — the card edits only the typed figure. */
-        otherLiabilitiesParts: {
-          manual: otherLiabilitiesParts.manual,
-          itemized: otherLiabilitiesParts.itemized,
-          creditCardMapped: otherLiabilitiesParts.creditCardMapped,
-        },
-        withdrawalRate: currentRow?.withdrawalRate ?? DEFAULT_WITHDRAWAL_RATE,
-        withdrawalRateIsDefault: currentRow?.withdrawalRateIsDefault ?? true,
+        otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
+        // Needs no snapshot: the FI target's spending over the FI rate
+        fiTarget: fi.fiTarget,
+        fiRate: fi.fiRate,
+        fiRateIsDefault: fi.fiRateIsDefault,
+        /** The target's spending: its mode and notes, never its amounts. */
+        fiSpending: fi.fiSpendingBasis,
+        warnings,
       };
     }),
 };

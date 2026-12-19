@@ -71,7 +71,6 @@ export const retirementSettings = active.retirementSettings;
 export const retirementProfiles = active.retirementProfiles;
 export const retirementProfilePeople = active.retirementProfilePeople;
 export const retirementSalaryOverrides = active.retirementSalaryOverrides;
-export const retirementBudgetOverrides = active.retirementBudgetOverrides;
 export const retirementBudgetChanges = active.retirementBudgetChanges;
 export const projectionOverrides = active.projectionOverrides;
 export const retirementScenarios = active.retirementScenarios;
@@ -106,8 +105,7 @@ export const assetClassBuckets = active.assetClassBuckets;
 export const glidePathAllocations = active.glidePathAllocations;
 export const simulationPresets = active.simulationPresets;
 export const simulationPresetGlidePaths = active.simulationPresetGlidePaths;
-export const simulationPresetReturnOverrides =
-  active.simulationPresetReturnOverrides;
+export const retirementProfileGlidePaths = active.retirementProfileGlidePaths;
 export const simulationUserPresets = active.simulationUserPresets;
 export const contributionProfiles = active.contributionProfiles;
 export const salaryProfiles = active.salaryProfiles;

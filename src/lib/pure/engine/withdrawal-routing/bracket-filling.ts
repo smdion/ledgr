@@ -351,11 +351,10 @@ export function routeWithdrawalsBracketFilling(
     },
   )
     .filter((s) => s.drawn > 0)
-    .map((s) => ({
-      source: s.source,
-      costRate: s.marginalCost,
-      amount: s.drawn,
-      ...(s.includesNiit && { includesNiit: true as const }),
+    .map(({ marginalCost, drawn, part: _part, ...segment }) => ({
+      ...segment,
+      costRate: marginalCost,
+      amount: drawn,
     }));
   const free = freeDrawCapacities(drawState, sources);
 

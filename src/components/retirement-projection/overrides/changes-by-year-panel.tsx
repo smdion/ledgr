@@ -11,10 +11,8 @@ import {
   categoriesWithTaxPreference,
   getDisplayConfig,
 } from "@/lib/config/account-types";
-import {
-  taxTypeLabel,
-  unresolvedLumpSumNote,
-} from "@/lib/config/display-labels";
+import { taxTypeLabel } from "@/lib/config/display-labels";
+import { unresolvedLumpSumNote } from "@/lib/config/display-labels/retirement-projection";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 import { EngineWarnings } from "../engine-warnings";

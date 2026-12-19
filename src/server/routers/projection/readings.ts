@@ -1,0 +1,115 @@
+/**
+ * Readings: each headline built once on the server, for every surface to word (RULES § Single
+ * Computation Path). Under `projection` so every save that invalidates projections refreshes them.
+ */
+import { z } from "zod/v4";
+import { zInt4 } from "@/lib/utils/zod-fields";
+import {
+  createTRPCRouter,
+  portfolioProcedure,
+  protectedProcedure,
+} from "../../trpc";
+import { assetMixReading } from "@/server/services/readings/asset-mix";
+import { budgetReading } from "@/server/services/readings/budget";
+import { coastFireReading } from "@/server/services/readings/coast-fire";
+import { netWorthHistoryReading } from "@/server/services/readings/net-worth";
+import { emergencyFundReading } from "@/server/services/readings/emergency-fund";
+import {
+  MERCHANT_SEARCH_MAX,
+  merchantSearchable,
+} from "@/lib/pure/budget/merchant-spend";
+import { merchantSpendingReading } from "@/server/services/readings/merchant-spending";
+import { nestEggReading } from "@/server/services/readings/nest-egg";
+import { paycheckReading } from "@/server/services/readings/paycheck";
+import { planSettingsReading } from "@/server/services/readings/plan-settings";
+import { planVerdictReading } from "@/server/services/readings/plan-verdict";
+import {
+  savingsRateReading,
+  zSavingsRateInput,
+} from "@/server/services/readings/savings-rate";
+import { withdrawalReading } from "@/server/services/readings/withdrawal";
+import { yearReading } from "@/server/services/readings/year";
+import { coastFireInputSchema } from "./coast-fire";
+import { simulationInputSchema } from "./monte-carlo";
+
+/** The Simulation query's input, less what a peek decides for itself. */
+const planInputSchema = simulationInputSchema.omit({
+  peekOnly: true,
+  forceRefresh: true,
+  runId: true,
+});
+
+export const readingsRouter = createTRPCRouter({
+  readings: createTRPCRouter({
+    /** The Coast FIRE reading; reads a cached Simulation run, never starts one. With no input,
+     *  the server builds the saved plan's. */
+    getCoastFire: protectedProcedure
+      .input(coastFireInputSchema.optional())
+      .query(({ ctx, input }) => coastFireReading(ctx, input)),
+    /** The plan verdict reading: the Projection and the cached Simulation run against the one
+     *  bar; never starts a run. With no input, the server builds the saved plan's. */
+    getPlanVerdict: protectedProcedure
+      .input(planInputSchema.optional())
+      .query(({ ctx, input }) => planVerdictReading(ctx, input)),
+    /** The nest egg at retirement and the end balance, as the hero and the Dashboard show them;
+     *  never starts a run. With no input, the server builds the saved plan's. */
+    getNestEgg: protectedProcedure
+      .input(planInputSchema.optional())
+      .query(({ ctx, input }) => nestEggReading(ctx, input)),
+    /** The settings the fixed-return plan and the Simulation run on; never starts a run. With
+     *  no input, the server builds the saved plan's. */
+    getPlanSettings: protectedProcedure
+      .input(planInputSchema.optional())
+      .query(({ ctx, input }) => planSettingsReading(ctx, input)),
+    /** One year as the Retirement page's chart reads it, in today's and nominal dollars; never
+     *  starts a run. With no plan, the server builds the saved plan's. */
+    getYear: protectedProcedure
+      .input(z.object({ year: zInt4, plan: planInputSchema.optional() }))
+      .query(({ ctx, input }) => yearReading(ctx, input)),
+    /** Spending at one merchant: the synced years, and older years fetched from the budget app
+     *  from `fromYear` for this search alone, never stored. */
+    getMerchantSpending: protectedProcedure
+      .input(
+        z.object({
+          search: z
+            .string()
+            .max(MERCHANT_SEARCH_MAX)
+            .refine(merchantSearchable, {
+              message: "Search for at least two letters or digits.",
+            }),
+          fromYear: z.int().min(1900).max(9999).optional(),
+        }),
+      )
+      .query(({ ctx, input }) => merchantSpendingReading(ctx, input)),
+    /** The withdrawal reading for the saved plan: year 1's withdrawal and the cached
+     *  Simulation's median of it; never starts a run. */
+    getWithdrawal: protectedProcedure.query(({ ctx }) =>
+      withdrawalReading(ctx),
+    ),
+    /** The asset mix against the target, as Benchmarks shows it, with the rebalance check.
+     *  No page reads it: investment saves don't invalidate it. */
+    getAssetMix: portfolioProcedure.query(({ ctx }) =>
+      assetMixReading(ctx.db, ctx.scope.asOf, ctx.scope),
+    ),
+    /** The savings rate reading, with and without the employer match. With no input, the
+     *  saved switches over the active profiles' projected year. */
+    getSavingsRate: protectedProcedure
+      .input(zSavingsRateInput)
+      .query(({ ctx, input }) => savingsRateReading(ctx, input)),
+    /** Each person's paycheck and the household's tax under the active profiles, with each
+     *  person's contributions per account, through payroll and outside it. */
+    getPaycheck: protectedProcedure.query(({ ctx }) => paycheckReading(ctx)),
+    /** Money to reach in an emergency: the emergency fund and its months, the savings goals,
+     *  cash, and Retirement and Portfolio money apart. No page reads it yet. */
+    getEmergencyFund: protectedProcedure.query(({ ctx }) =>
+      emergencyFundReading(ctx),
+    ),
+    /** Net worth at each year end with its changes, as the Trends page's Year-over-Year
+     *  History shows them; `year` picks the year sent in full (default: the latest). */
+    getNetWorthHistory: protectedProcedure
+      .input(z.object({ year: zInt4.optional() }).optional())
+      .query(({ ctx, input }) => netWorthHistoryReading(ctx, input)),
+    /** Today's budget: the active Budget profile at the Budget page's saved column. */
+    getBudget: protectedProcedure.query(({ ctx }) => budgetReading(ctx)),
+  }),
+});

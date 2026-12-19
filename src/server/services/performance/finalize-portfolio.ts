@@ -5,7 +5,7 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import {
   isRollupCategory,
-  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import {
   latestByCategory,
@@ -59,7 +59,7 @@ export async function finalizePortfolio(
   );
   await tx
     .insert(schema.annualPerformance)
-    .values({ year, category: PERF_CATEGORY_PORTFOLIO, ...fields })
+    .values({ year, category: PERF_CATEGORY_ALL, ...fields })
     .onConflictDoUpdate({
       target: [
         schema.annualPerformance.year,

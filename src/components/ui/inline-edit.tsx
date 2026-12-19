@@ -1,16 +1,21 @@
 "use client";
 
 import { useState, useRef, useEffect, type KeyboardEvent } from "react";
+import { toast } from "@/lib/hooks/use-toast";
 
 type InlineEditProps = {
   value: string;
   onSave: (newValue: string) => void;
   /** Format for display (when not editing). Defaults to identity. */
   formatDisplay?: (value: string) => string;
-  /** Parse input before saving (e.g., strip $ and commas). */
+  /** Parse input before saving (e.g., strip $ and commas). A `number` input needs none for
+   *  its sign or digits: the browser gives a valid number or "". */
   parseInput?: (raw: string) => string;
-  /** Input type. Default: 'text' */
-  type?: "text" | "number";
+  /** Input type. Default: 'text'. `dollars` is an amount of 0 or more, saved as typed: one
+   *  finer than a cent, which a money column would round, is refused with a message. */
+  type?: "text" | "number" | "dollars";
+  /** The least number the field takes: a lower one saves nothing. */
+  min?: number;
   /** CSS class for the display span */
   className?: string;
   /** Whether editing is allowed. Default: true */
@@ -36,6 +41,7 @@ export function InlineEdit({
   formatDisplay,
   parseInput,
   type = "text",
+  min = type === "dollars" ? 0 : -Infinity,
   className = "",
   isEditable = true,
   truncate = false,
@@ -48,6 +54,8 @@ export function InlineEdit({
   // An edit ends once, by save or cancel: a blur after Enter or Escape
   // reaches the same render's handlers and must not save (again).
   const ended = useRef(false);
+  // The text the edit opened with: leaving it unchanged saves nothing.
+  const opened = useRef(value);
 
   useEffect(() => {
     if (editing && inputRef.current) {
@@ -68,8 +76,12 @@ export function InlineEdit({
     if (ended.current) return;
     ended.current = true;
     const parsed = parseInput ? parseInput(draft) : draft;
-    if (parsed !== value) {
-      onSave(parsed);
+    const changed = draft !== opened.current && parsed !== value;
+    const number = Number(parsed);
+    if (changed && !(number < min)) {
+      if (type === "dollars" && Number(number.toFixed(2)) !== number)
+        toast.error("Enter at most 2 decimals.");
+      else onSave(parsed);
     }
     setEditing(false);
   };
@@ -103,7 +115,7 @@ export function InlineEdit({
     return (
       <input
         ref={inputRef}
-        type={type}
+        type={type === "text" ? type : "number"}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={save}
@@ -120,6 +132,7 @@ export function InlineEdit({
       type="button"
       onClick={() => {
         ended.current = false;
+        opened.current = value;
         setDraft(value);
         setEditing(true);
       }}

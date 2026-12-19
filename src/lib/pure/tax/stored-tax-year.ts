@@ -45,32 +45,62 @@ export type IrsLimitYears = {
   limitsYear: number;
   /** Each stored year before `limitsYear`, oldest first. */
   earlierLimits?: { year: number; limits: Record<string, number> }[];
+  /** The limits that hold at their stored value (a rate, or an amount or year fixed by law: the
+   *  HSA catch-up); every other limit grows. The server passes the registry's (HELD_LIMIT_KEYS). */
+  held: readonly string[];
 };
 
-/**
- * The IRS limits `year` reads: its stored year's (`storedYearFor`), grown at `limitGrowthRate`
- * from that year, never backward. `year` is the stored year they come from. The engine's caps
- * (yearCapContext) and the pages' year-0 caps (capContributions) both read this.
- */
-export function yearIrsLimits(
+const grows = (caps: IrsLimitYears, key: string) => !caps.held.includes(key);
+
+/** The stored limits `year` reads (`storedYearFor`) and their growth at the rate from that year. */
+function storedLimitsAndGrowth(
   caps: IrsLimitYears,
   year: number,
-  limitGrowthRate: number,
-): { year: number; limits: Record<string, number> } {
+  rate: number,
+) {
   const stored = storedYearFor(
     caps.earlierLimits ?? [],
     { year: caps.limitsYear, limits: caps.limits },
     (entry) => entry.year,
     year,
   );
-  const growth = Math.pow(1 + limitGrowthRate, Math.max(0, year - stored.year));
+  return {
+    stored,
+    growth: Math.pow(1 + rate, Math.max(0, year - stored.year)),
+  };
+}
+
+/** One limit `year` reads, as yearIrsLimits grows it but unrounded; undefined when not stored. */
+export function yearIrsLimit(
+  caps: IrsLimitYears,
+  key: string,
+  year: number,
+  limitGrowthRate: number,
+): number | undefined {
+  const { stored, growth } = storedLimitsAndGrowth(caps, year, limitGrowthRate);
+  const value = stored.limits[key];
+  if (value === undefined) return undefined;
+  return grows(caps, key) ? value * growth : value;
+}
+
+/**
+ * The IRS limits `year` reads: its stored year's (`storedYearFor`), each not `held` grown at
+ * `limitGrowthRate` from that year, never backward. `year` is the stored year they come from.
+ * The engine's caps (yearCapContext) and the pages' year-0 caps (capContributions) read this.
+ */
+export function yearIrsLimits(
+  caps: IrsLimitYears,
+  year: number,
+  limitGrowthRate: number,
+): { year: number; limits: Record<string, number> } {
+  const { stored, growth } = storedLimitsAndGrowth(caps, year, limitGrowthRate);
   if (growth === 1) return stored;
   return {
     year: stored.year,
     limits: Object.fromEntries(
       Object.entries(stored.limits).map(([k, v]) => [
         k,
-        roundToCents(v * growth),
+        grows(caps, k) ? roundToCents(v * growth) : v,
       ]),
     ),
   };

@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   createTestCallerFor,
   seedStandardDataset,
+  seedFirstProfileWithRaise,
   seedContributionProfile,
 } from "../../../../routers/setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -27,21 +28,23 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        retirementAge: 65,
-        endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
-        socialSecurityMonthly: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         filingStatus: "MFJ",
       })
       .run();
+    seedFirstProfileWithRaise(db, null, {
+      retirementAge: 65,
+      endAge: 95,
+      socialSecurityMonthly: "2500",
+      ssStartAge: 67,
+    });
     const joint = db
       .insert(schema.contributionAccounts)
       .values({

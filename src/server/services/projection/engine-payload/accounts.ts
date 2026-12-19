@@ -1,5 +1,6 @@
 /** The engine payload's starting accounts. */
 import type * as schema from "@/lib/db/schema";
+import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
@@ -7,6 +8,7 @@ import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target"
 import {
   findMissingCostBasis,
   missingCostBasisWarning,
+  missingRothBasisNotes,
 } from "@/lib/pure/accounts/basis-consistency";
 import {
   computeTaxBucketBreakdown,
@@ -99,8 +101,6 @@ export function startingAccounts(
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
   } = taxBucketBreakdown;
 
@@ -124,7 +124,7 @@ export function startingAccounts(
     ...readTaxMultiplier(settings.taxMultiplier).notes,
     ...(viewingFallbackProfile
       ? [
-          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one in the Retirement profiles.`,
+          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one on ${RETIREMENT_PROFILE_PLACE}.`,
         ]
       : []),
     ...(rmdTarget.warning ? [rmdTarget.warning] : []),
@@ -194,14 +194,17 @@ export function startingAccounts(
     ruleOf55OverrideByPerson,
     rmdTarget,
   });
+  addAccountNotes(
+    missingRothBasisNotes(
+      individualAccounts.map((ia) => ({ ...ia, balance: ia.startingBalance })),
+    ),
+  );
 
   return {
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     inputWarnings,
     accountNoteAt,

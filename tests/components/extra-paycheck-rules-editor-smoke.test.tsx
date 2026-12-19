@@ -12,7 +12,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  queryCalls,
+  queryOptions,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -49,6 +56,7 @@ const jobs = [
     payPeriod: "biweekly" as const,
     anchorPayDate: "2026-01-09",
     extraPaycheckRouting: priyaRouting,
+    netPay: { perCheck: 3100, missing: null },
   },
   {
     id: 20,
@@ -58,8 +66,15 @@ const jobs = [
     payPeriod: "monthly" as const,
     anchorPayDate: null,
     extraPaycheckRouting: null,
+    netPay: { perCheck: 4200, missing: null },
   },
 ];
+
+/** A job whose net pay per check can't be worked out, and why. */
+const noNetPay = {
+  perCheck: null,
+  missing: "This job has no entry in the active Salary Profile.",
+};
 
 // The two years the savings projection shows.
 const monthDates = Array.from({ length: 24 }, (_, i) => new Date(2026, i, 1));
@@ -78,18 +93,7 @@ afterEach(() => {
 });
 
 const renderEditor = () =>
-  render(
-    <ExtraPaycheckRulesEditor
-      goals={goals}
-      netPayByPersonId={
-        new Map([
-          [1, 3100],
-          [2, 4200],
-        ])
-      }
-      monthDates={monthDates}
-    />,
-  );
+  render(<ExtraPaycheckRulesEditor goals={goals} monthDates={monthDates} />);
 
 /** Priya's rule row: the one naming her first goal. */
 const ruleRow = () => screen.getAllByText("Emergency Fund")[0]!.closest("tr")!;
@@ -106,10 +110,76 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(row).toHaveTextContent("40%");
     expect(row).toHaveTextContent(formatCurrency(3100));
     expect(document.body).toHaveTextContent(/biweekly/i);
+    // The panels' net pay comes with the routing list, asked for there only.
+    expect(queryCalls("savings.extraPaycheckRouting.list")[0]).toEqual({
+      withNetPay: true,
+    });
+    // A pay edit on another page refreshes it: the panel reads it fresh.
+    expect(queryOptions("savings.extraPaycheckRouting.list")[0]).toEqual({
+      staleTime: 0,
+    });
     // Nothing is written on mount (the base net pay is already stored).
     expect(mutationCalls("savings.extraPaycheckRouting.saveGrowth")).toEqual(
       [],
     );
+  });
+
+  it("a failed load says so with a Retry, never 'No jobs found.'", () => {
+    setQuery("savings.extraPaycheckRouting.list", undefined);
+    setQueryState("savings.extraPaycheckRouting.list", {
+      isLoading: false,
+      error: new Error("boom"),
+    });
+    renderEditor();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load extra-paycheck routing. Try again.",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByText("No jobs found.")).toBeNull();
+  });
+
+  it("with no stored base and no paycheck, net per check reads Missing, never $0", () => {
+    const { baseNetPayPerCheck: _base, ...noBase } = priyaRouting;
+    setQuery("savings.extraPaycheckRouting.list", [
+      { ...jobs[0]!, extraPaycheckRouting: noBase, netPay: noNetPay },
+    ]);
+    renderEditor();
+    const row = ruleRow();
+    expect(row).toHaveTextContent("Missing");
+    expect(row).not.toHaveTextContent(formatCurrency(0));
+  });
+
+  it("a second biweekly job reads its own net pay, never its person's other job's", () => {
+    const { baseNetPayPerCheck: _base, ...noBase } = priyaRouting;
+    setQuery("savings.extraPaycheckRouting.list", [
+      jobs[0]!,
+      {
+        ...jobs[0]!,
+        id: 11,
+        employerName: "Lakeside Clinic",
+        extraPaycheckRouting: noBase,
+        netPay: noNetPay,
+      },
+    ]);
+    renderEditor();
+    const second = screen.getByText("Lakeside Clinic").parentElement!;
+    const secondRow = within(second)
+      .getAllByText("Emergency Fund")[0]!
+      .closest("tr")!;
+    expect(secondRow).toHaveTextContent("Missing");
+    expect(secondRow).not.toHaveTextContent(formatCurrency(3100));
+    // With no net pay of its own, a new rule for it can't be saved.
+    fireEvent.click(within(second).getByRole("button", { name: "+ Add rule" }));
+    const form = within(second).getByText(/new rule/i).parentElement!;
+    const [from] = Array.from(
+      form.querySelectorAll('input[type="month"]'),
+    ) as HTMLInputElement[];
+    fireEvent.change(from!, { target: { value: "2027-01" } });
+    const [goal] = within(form).getAllByRole("combobox");
+    fireEvent.change(goal!, { target: { value: "32" } });
+    expect(
+      within(form).getByRole("button", { name: /save rule/i }),
+    ).toBeDisabled();
   });
 
   it("editing the rule's split and saving sends the job's whole rule list", () => {

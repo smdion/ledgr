@@ -1,7 +1,5 @@
 "use client";
 
-import { useHighIncomeHousehold } from "@/lib/hooks/use-high-income-household";
-import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
 import { focusHref } from "@/lib/config/focus-topics";
 import React, { useState, memo } from "react";
 import { trpc } from "@/lib/trpc";
@@ -32,11 +30,10 @@ import {
   getAllCategories,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
-import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
-import {
-  householdSavings,
-  type HouseholdSavings,
-  type SavingsGroup,
+import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
+import type {
+  HouseholdSavings,
+  SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { FundingBar } from "@/components/paycheck/funding-bar";
@@ -69,59 +66,44 @@ function ContributionsCardImpl() {
   };
   const [contributionPeriod, setContributionPeriod] =
     useState<ContributionPeriod>("annual");
-  const highIncome = useHighIncomeLine();
-  const { excludeMatch, includePortfolio } = useSavingsRateOptions(
-    useHighIncomeHousehold().highIncome === true,
-  );
-  const queries = [summary, highIncome];
-  if (queryPending(queries))
+  const { reading } = useSavingsRateReading();
+  const queries = [summary, reading];
+  if (queryPending(queries) || !reading.data)
     return <CardQueryBoundary title="Contributions" query={queries} />;
 
   const people = data?.people.filter((d) => d.accountTypes.length > 0) ?? [];
 
   const jointAts = data?.jointAccountTypes ?? [];
-  // Footer totals: the same calculation as every savings rate
-  // (householdSavings), with and without the match.
-  const savingsOf = (withoutMatch: boolean) =>
-    householdSavings(
-      data?.people.filter((d) => d.result) ?? [],
-      jointAts,
-      viewMode,
-      { excludeMatch: withoutMatch },
-    );
-  const savingsWith = savingsOf(false);
-  const savingsWithout = savingsOf(true);
+  // Footer totals: the savings rate reading's, with and without the match.
+  const { withMatch, withoutMatch, switches } = reading.data;
+  const { excludeMatch, includePortfolio } = switches;
   const groupTotal = (sv: HouseholdSavings, g: SavingsGroup) =>
     sv.groups.find((x) => x.group === g)?.total ?? 0;
   const footer = [
     {
       key: "retirement",
       label: PERF_CATEGORY_RETIREMENT,
-      without: groupTotal(savingsWithout, "retirement"),
-      with: groupTotal(savingsWith, "retirement"),
+      without: groupTotal(withoutMatch.all, "retirement"),
+      with: groupTotal(withMatch.all, "retirement"),
     },
     {
       key: "portfolio",
       label: PERF_CATEGORY_BROKERAGE,
-      without: groupTotal(savingsWithout, "portfolio"),
-      with: groupTotal(savingsWith, "portfolio"),
+      without: groupTotal(withoutMatch.all, "portfolio"),
+      with: groupTotal(withMatch.all, "portfolio"),
     },
     {
       key: "total",
       label: `Total${includePortfolio ? "" : " (retirement only)"}${
         viewMode === "ytd" ? " (YTD)" : viewMode === "blended" ? " (Est.)" : ""
       }`,
-      without: includePortfolio
-        ? savingsWithout.total
-        : groupTotal(savingsWithout, "retirement"),
-      with: includePortfolio
-        ? savingsWith.total
-        : groupTotal(savingsWith, "retirement"),
+      without: withoutMatch.counted.total,
+      with: withMatch.counted.total,
     },
   ];
 
   const avgPeriodsPerYear = householdPeriodsPerYear(
-    people.map((p) => p.periodsPerYear!),
+    people.map((p) => p.checksThisYear),
   );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
@@ -144,7 +126,7 @@ function ContributionsCardImpl() {
         {people.map((p, personIndex) => {
           const mult = getContributionMultiplier(
             contributionPeriod,
-            p.periodsPerYear!,
+            p.checksThisYear,
           );
           return (
             <div

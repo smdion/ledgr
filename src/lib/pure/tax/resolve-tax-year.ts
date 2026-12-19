@@ -14,6 +14,7 @@ import {
 import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
 import {
   ACCOUNT_LIMIT_KEYS,
+  HELD_LIMIT_KEYS,
   requireTaxLimitKey,
 } from "@/lib/config/tax-limit-keys";
 
@@ -94,6 +95,7 @@ export function resolveTaxYear(
         limits: y.limitsMap,
       })),
     }),
+    held: HELD_LIMIT_KEYS,
   };
 
   return {
@@ -226,8 +228,8 @@ function withNewerRequiredLimits(
   return { years, warnings };
 }
 
-/** An account-type IRS limit an earlier year has and the resolved year
- *  lacks reads as a $0 limit in the contribution caps: say which. */
+/** An account-type IRS limit an earlier year has and the resolved year lacks
+ *  leaves the contributions that need it uncapped (`irsLimitOrNull`): say which. */
 export function missingLimitsWarning(
   limits: Record<string, number>,
   allLimits: readonly { taxYear: number; limitType: string }[],
@@ -245,6 +247,6 @@ export function missingLimitsWarning(
     return `${entry.group} ${entry.label.toLowerCase()}`;
   });
   return [
-    `The ${taxYear} tax data has no ${names.join(", ")} limit, so it counts as $0. Add it in Settings → Reference Data.`,
+    `The ${taxYear} tax data has no ${names.join(", ")} limit, so contributions that need it aren't held to an IRS limit. Add it in Settings → Reference Data.`,
   ];
 }

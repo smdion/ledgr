@@ -17,7 +17,7 @@ export type ViewAwareTotals = {
   portfolioWithMatch: number;
   totalWithoutMatch: number;
   totalWithMatch: number;
-  /** The compensation a savings rate divides by (YTD: earned so far). */
+  /** The pay a savings rate divides by (payByView). */
   compensation: number;
 };
 
@@ -122,20 +122,19 @@ export function computeViewAwareTotals(input: {
     portfolioWithoutMatch: number;
     portfolioWithMatch: number;
   };
+  /** Null: no actuals, so every view reads the planned year. All $0 is a real $0. */
   ytdActuals: {
     retirement: number;
     portfolio: number;
     retirementMatch: number;
     portfolioMatch: number;
-  };
-  ytdRatio: number;
-  totalCompensation: number;
-  blendedTotalCompensation?: number;
+  } | null;
+  /** The pay each view's savings rate divides by (payByView). */
+  pay: Record<ViewMode, number>;
 }): Record<ViewMode, ViewAwareTotals> {
-  const { projected, blended, ytdActuals, ytdRatio, totalCompensation } = input;
-  const blendedComp = input.blendedTotalCompensation ?? totalCompensation;
+  const { projected, blended, ytdActuals, pay } = input;
 
-  function buildView(src: typeof projected, comp: number): ViewAwareTotals {
+  function buildView(src: typeof projected, view: ViewMode): ViewAwareTotals {
     const totalWithout = src.retirementWithoutMatch + src.portfolioWithoutMatch;
     const totalWith = src.retirementWithMatch + src.portfolioWithMatch;
     return {
@@ -145,27 +144,21 @@ export function computeViewAwareTotals(input: {
       portfolioWithMatch: src.portfolioWithMatch,
       totalWithoutMatch: totalWithout,
       totalWithMatch: totalWith,
-      compensation: comp,
+      compensation: pay[view],
     };
   }
 
-  const projectionView = buildView(projected, totalCompensation);
+  const projectionView = buildView(projected, "projected");
 
-  const hasActuals =
-    ytdActuals.retirement > 0 ||
-    ytdActuals.portfolio > 0 ||
-    ytdActuals.retirementMatch > 0 ||
-    ytdActuals.portfolioMatch > 0;
-
-  if (!hasActuals) {
+  if (!ytdActuals) {
     return {
       projected: projectionView,
-      blended: projectionView,
-      ytd: projectionView,
+      blended: buildView(projected, "blended"),
+      ytd: buildView(projected, "ytd"),
     };
   }
 
-  const blendedView = buildView(blended, blendedComp);
+  const blendedView = buildView(blended, "blended");
 
   const ytdRetWithout = roundToCents(ytdActuals.retirement);
   const ytdRetWith = roundToCents(
@@ -175,7 +168,6 @@ export function computeViewAwareTotals(input: {
   const ytdPortWith = roundToCents(
     ytdActuals.portfolio + ytdActuals.portfolioMatch,
   );
-  const ytdCompensation = totalCompensation * ytdRatio;
   const ytdView = buildView(
     {
       retirementWithoutMatch: ytdRetWithout,
@@ -183,7 +175,7 @@ export function computeViewAwareTotals(input: {
       portfolioWithoutMatch: ytdPortWithout,
       portfolioWithMatch: ytdPortWith,
     },
-    ytdCompensation > 0 ? ytdCompensation : totalCompensation,
+    "ytd",
   );
 
   return { projected: projectionView, blended: blendedView, ytd: ytdView };

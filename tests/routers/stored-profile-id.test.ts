@@ -63,7 +63,9 @@ describe.each(BAD)(
   (_label, key, value) => {
     it("on the Budget page's profiles, its summary and the milestones, and stays stored", async () => {
       await withHousehold({ [key]: value }, async ({ caller, db }) => {
-        await expect(caller.budget.listProfiles()).resolves.toBeTruthy();
+        await expect(
+          caller.budget.computeProfileTotals(),
+        ).resolves.toBeTruthy();
         await caller.budget.computeActiveSummary();
         await expect(caller.milestones.recordReached()).resolves.toBeDefined();
         const stored = db
@@ -86,7 +88,9 @@ describe("stored active ids that the paths accept", () => {
       store(h, SK_ACTIVE_CONTRIB_PROFILE_ID, id);
       const summary = await h.caller.budget.computeActiveSummary();
       expect(summary?.netMonthlyIncome).toEqual(expect.any(Number));
-      await expect(h.caller.budget.listProfiles()).resolves.toBeTruthy();
+      await expect(
+        h.caller.budget.computeProfileTotals(),
+      ).resolves.toBeTruthy();
       await expect(h.caller.milestones.recordReached()).resolves.toBeDefined();
     } finally {
       h.cleanup();

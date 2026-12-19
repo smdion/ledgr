@@ -1,8 +1,58 @@
 import { describe, it, expect } from "vitest";
 import {
+  accumulationAverageRate,
+  averageRateOverAges,
   redundantReturnRateIds,
   returnRateAtAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
+
+describe("averageRateOverAges", () => {
+  const breakpoints: [number, number][] = [
+    [30, 0.08],
+    [32, 0.06],
+  ];
+
+  it("averages the rate in effect at each age, both ends included", () => {
+    // Ages 30, 31 at 8%; 32, 33 at 6%.
+    expect(averageRateOverAges(breakpoints, 30, 33)).toBeCloseTo(0.07, 10);
+  });
+
+  it("leaves out ages below the first breakpoint", () => {
+    // 28 and 29 have no rate; 30 at 8%, 32 at 6% → (0.08 + 0.08 + 0.06) / 3.
+    expect(averageRateOverAges(breakpoints, 28, 32)).toBeCloseTo(0.22 / 3, 10);
+  });
+
+  it("is null when no age has a rate", () => {
+    expect(averageRateOverAges(breakpoints, 20, 25)).toBeNull();
+    expect(averageRateOverAges([], 30, 40)).toBeNull();
+  });
+
+  it("reads one age when the range is a single year", () => {
+    expect(averageRateOverAges(breakpoints, 32, 32)).toBe(0.06);
+  });
+});
+
+describe("accumulationAverageRate", () => {
+  const rates = [
+    { label: "Age 30", rate: 0.08 },
+    { label: "Age 32", rate: 0.06 },
+  ];
+
+  it("averages each working year: today's age up to, not including, retirement", () => {
+    // 30, 31 at 8%; 32 at 6%. The retirement age, 33, grows nothing.
+    expect(accumulationAverageRate(rates, 30, 33)).toBeCloseTo(0.22 / 3, 10);
+    expect(accumulationAverageRate(rates, 30, 32)).toBe(0.08);
+  });
+
+  it("reads today's rate alone at or past retirement", () => {
+    expect(accumulationAverageRate(rates, 32, 32)).toBe(0.06);
+    expect(accumulationAverageRate(rates, 40, 35)).toBe(0.06);
+  });
+
+  it("is null when no age to retirement has a rate", () => {
+    expect(accumulationAverageRate(rates, 20, 25)).toBeNull();
+  });
+});
 
 describe("redundantReturnRateIds", () => {
   it("returns rows that repeat the previous breakpoint's rate", () => {

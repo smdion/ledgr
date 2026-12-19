@@ -15,7 +15,7 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useLocalStorageSet } from "@/app/(dashboard)/savings/use-local-storage-set";
@@ -28,6 +28,7 @@ import {
   computeDerivedPoolByYear,
   type PoolGrowthEarner,
 } from "@/lib/pure/savings/savings-projection";
+import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
 import { TARGET_MODE_VALUES } from "@/lib/config/enum-values";
 import type { TargetMode } from "@/lib/config/enum-values";
 import { WarningLines } from "@/components/ui/warning-lines";
@@ -48,9 +49,11 @@ import {
   useApiSync,
 } from "@/components/savings/api-sync-section";
 import { ProjectionImpactBar } from "@/components/savings/projection-impact-bar";
+import { syncedBalancesByFund } from "@/components/savings/goal-target-preview";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { useUpdatePlannedTx } from "@/components/savings/use-update-planned-tx";
 import {
+  buildSavingsPool,
   computeMaxMonthlyFunding,
   deriveBudgetMonthlyTotal,
   type CapacityPerson,
@@ -65,16 +68,14 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
-  SK_SAVINGS_PROJECTION_YEARS,
 } from "@/lib/constants/settings-keys";
 
 function isTargetMode(v: unknown): v is TargetMode {
   return TARGET_MODE_VALUES.includes(v as TargetMode);
 }
 
-// Code-split Recharts-heavy children. Loads on page mount instead of
-// bundling into the savings page chunk. ssr:false
-// because Recharts isn't SSR-friendly.
+// Code-split Recharts-heavy children: loads on page mount, outside the savings
+// page chunk; ssr:false because Recharts isn't SSR-friendly.
 const SavingsTrajectoryChart = dynamic(
   () =>
     import("@/components/savings/savings-trajectory-chart").then((m) => ({
@@ -99,10 +100,7 @@ export function SavingsContent() {
     -1,
   );
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
-  const [projectionYears, setProjectionYears] = usePersistedSetting<number>(
-    SK_SAVINGS_PROJECTION_YEARS,
-    3,
-  );
+  const [projectionYears, setProjectionYears] = useSavingsProjectionYears();
   const [activeContributionProfileId] = useActiveContributionProfile();
   // Fetch contribution profiles list for subtitle display.
   const { data: contributionProfilesList } =
@@ -117,7 +115,8 @@ export function SavingsContent() {
   const { data } = summary;
   const { data: reimbursementsData } =
     trpc.savings.listEfundReimbursements.useQuery();
-  const { data: apiBalancesData } = trpc.savings.listApiBalances.useQuery();
+  const apiBalancesQuery = trpc.savings.listApiBalances.useQuery();
+  const apiBalancesData = apiBalancesQuery.data;
   const { data: apiCategoriesData } = trpc.budget.listApiCategories.useQuery();
 
   // Independent Salary Profile axis — the active one.
@@ -158,8 +157,7 @@ export function SavingsContent() {
         )
       : null;
 
-  // Pull In New Pay / Update % use the active budget profile, like every
-  // other number on this page.
+  // Pull In New Pay / Update % read the active budget profile, as the page does.
   const activeProfileId =
     budgetProfilesList?.find((p) => p.isActive)?.id ?? null;
 
@@ -257,6 +255,7 @@ export function SavingsContent() {
   } = data;
 
   // ── Shared derived state ──
+  const pool = buildSavingsPool(rawGoals, maxMonthlyFunding);
   const goalById = new Map(rawGoals.map((g) => [g.id, g]));
   const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
 
@@ -269,25 +268,7 @@ export function SavingsContent() {
     }
   }
 
-  const apiBalanceMap = new Map<
-    number,
-    {
-      balance: number;
-      budgeted: number;
-      activity: number;
-      goalTarget: number | null;
-    }
-  >();
-  if (apiBalancesData?.balances) {
-    for (const b of apiBalancesData.balances) {
-      apiBalanceMap.set(b.goalId, {
-        balance: b.balance,
-        budgeted: b.budgeted,
-        activity: b.activity,
-        goalTarget: b.goalTarget ?? null,
-      });
-    }
-  }
+  const apiBalanceMap = syncedBalancesByFund(apiBalancesQuery);
 
   // ── Budget frequency note for help text ──
   const budgetNote = (() => {
@@ -411,16 +392,6 @@ export function SavingsContent() {
     if (gp) router.push(focusHref({ topic: "savingsGoal", goalId: gp.goalId }));
   };
 
-  // ── Extra paycheck net pay map ──
-  const netPayByPersonId = new Map<number, number>();
-  if (paycheckData) {
-    for (const p of paycheckData.people) {
-      if (p.paycheck) {
-        netPayByPersonId.set(p.person.id, p.paycheck.netPay);
-      }
-    }
-  }
-
   // ── Top-level form handlers ──
   const handleCreateFund = () => {
     if (!newFund.name) return;
@@ -432,7 +403,6 @@ export function SavingsContent() {
         targetMode: newFund.targetMode,
         targetDate: newFund.targetDate || null,
         isActive: true,
-        isEmergencyFund: false,
         priority: rawGoals.length,
       },
       {
@@ -455,7 +425,7 @@ export function SavingsContent() {
   };
   const onGoalUpdateMulti = (
     goalId: number,
-    fields: Record<string, string>,
+    fields: Record<string, string | null>,
   ) => {
     fundCallbacksRef.current?.onGoalUpdateMulti(goalId, fields);
   };
@@ -553,7 +523,7 @@ export function SavingsContent() {
                 </div>
               )}
               <BudgetCapacityBar
-                maxMonthlyFunding={maxMonthlyFunding}
+                pool={pool}
                 totalMonthlyAllocation={totalMonthlyAllocation}
                 projectionYears={projectionYears}
                 setProjectionYears={setProjectionYears}
@@ -628,7 +598,7 @@ export function SavingsContent() {
                                 onClick={() =>
                                   apiSync.buildLockInAllPreview(
                                     rawGoals,
-                                    maxMonthlyFunding,
+                                    pool,
                                     undefined,
                                     activeProfileId ?? undefined,
                                     recalcIncomeParams,
@@ -648,7 +618,7 @@ export function SavingsContent() {
                                 onClick={() =>
                                   apiSync.buildRecalculateAllPreview(
                                     rawGoals,
-                                    maxMonthlyFunding,
+                                    pool,
                                     undefined,
                                     activeProfileId ?? undefined,
                                     recalcIncomeParams,
@@ -673,7 +643,7 @@ export function SavingsContent() {
                                   rawGoals,
                                   apiBalanceMap,
                                   efund?.targetAmount ?? undefined,
-                                  maxMonthlyFunding,
+                                  pool,
                                 )
                               }
                               disabled={apiSync.pushToApiPending}
@@ -691,7 +661,7 @@ export function SavingsContent() {
                       goalProjections={goalProjections}
                       monthDates={monthDates}
                       totalMonthlyAllocation={totalMonthlyAllocation}
-                      maxMonthlyFunding={maxMonthlyFunding}
+                      pool={pool}
                       monthlyPools={monthlyPools}
                       canEdit={canEdit && !savingsAllocationsLocked}
                       onGoalUpdate={onGoalUpdate}
@@ -747,7 +717,6 @@ export function SavingsContent() {
                       goals={rawGoals
                         .filter((g) => g.isActive && !g.parentGoalId)
                         .map((g) => ({ id: g.id, name: g.name }))}
-                      netPayByPersonId={netPayByPersonId}
                       monthDates={monthDates}
                       layout="columns"
                     />
@@ -774,7 +743,7 @@ export function SavingsContent() {
                 onCancel={() => setShowNewFund(false)}
                 isPending={createGoal.isPending}
                 availableParents={rawGoals
-                  .filter((g) => !g.parentGoalId && g.isActive)
+                  .filter(canHoldGoals)
                   .map((g) => ({ id: g.id, name: g.name }))}
               />
             )}
@@ -786,8 +755,7 @@ export function SavingsContent() {
               plannedTransactions={plannedTransactions}
               allocationOverrides={allocationOverrides}
               monthDates={monthDates}
-              totalMonthlyAllocation={totalMonthlyAllocation}
-              maxMonthlyFunding={maxMonthlyFunding}
+              pool={pool}
               goalById={goalById}
               childGoalsByParent={childGoalsByParent}
               apiBalanceMap={apiBalanceMap}

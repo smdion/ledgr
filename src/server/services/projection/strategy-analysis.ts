@@ -1,24 +1,19 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import type { SimulationPresetKey } from "@/lib/constants";
-import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
+import { compareSimulation, type StrategyScope } from "./strategy-compare-run";
 import {
   planEndAge as planEndAgeOf,
   planRetirementAge as planRetirementAgeOf,
 } from "@/lib/pure/household/household-timeline";
-import {
-  COMPARISON_SEED,
-  DEFAULT_SIMULATION,
-  SIMULATION_CONFIDENCE_THRESHOLD,
-} from "@/lib/constants";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { rankStrategyLevers } from "@/lib/pure/retirement/strategy-levers";
 import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
-import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
+import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {
@@ -37,7 +32,7 @@ import {
   buildStrategyParams,
   resolveSsStartAgeBaseline,
 } from "@/lib/pure/retirement/projection-settings";
-import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
+import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -56,37 +51,17 @@ function average(values: readonly number[]): number {
 }
 
 export async function computeStrategyComparison(
-  ctx: { db: Db; scope: RequestScope },
-  input:
-    | {
-        preset?: SimulationPresetKey;
-        selection?: ProfileSelection;
-        snapshotId?: number;
-        forceRefresh?: boolean;
-      }
-    | undefined,
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
+  input: (StrategyScope & { forceRefresh?: boolean }) | undefined,
 ) {
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
   const settingNotes: string[] = [];
-  const saved = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
-  const [
-    { payload },
-    {
-      mcAssetClasses,
-      mcCorrelations,
-      mcGlidePath,
-      effectiveInflationRisk,
-      preset,
-      notConfigured,
-    },
-  ] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input?.selection,
-      snapshotId: input?.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
-  ]);
+  const saved = await resolveProjectionOverrides(ctx, {}, settingNotes);
+  const { payload } = await prepareProjectionRun(ctx, {
+    selection: input?.selection,
+    snapshotId: input?.snapshotId,
+  });
   if (!payload) return { strategies: [], activeStrategy: null };
   if (payload.notConfigured)
     return {
@@ -94,6 +69,16 @@ export async function computeStrategyComparison(
       activeStrategy: null,
       notConfigured: payload.notConfigured,
     };
+  const { growthModel } = payload;
+  const simulation = simulationInputsOf(growthModel);
+  const {
+    mcAssetClasses,
+    mcCorrelations,
+    mcGlidePath,
+    effectiveInflationRisk,
+    preset,
+    notConfigured,
+  } = simulation;
 
   const { settings, distributionTaxRates, baseEngineInput, planRetirementAge } =
     payload;
@@ -102,35 +87,32 @@ export async function computeStrategyComparison(
     ctx.db,
     baseEngineInput,
     mcGlidePath,
-    mcAssetClasses,
-    mcCorrelations,
   );
-  // Without a runnable Simulation the comparison still shows each
-  // strategy, with no Success or Stability, and says why.
+  // No runnable Simulation: strategies show without Success or Stability.
   const hasMcData = notConfigured === null;
 
   const userStrategyParams = buildStrategyParams(settings);
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
 
-  // Resolved once; each candidate overrides only withdrawalStrategy/strategyParams,
-  // so the household's RMD/QCD/routing/order/splits settings apply to all of them
-  // (no client override slot: persisted profile defaults).
+  // Each candidate overrides only withdrawalStrategy/strategyParams, so the household's saved
+  // RMD/QCD/routing/order/splits settings apply to all of them.
   const baseDecumulationDefaults = buildDecumulationDefaults(
-    settings,
+    { ...settings, fiRate: payload.fiRate },
     { withdrawalTaxPreference: {} },
     distributionTaxRates,
     settingNotes,
   );
-  // Every drop named (owner Q-unknown-type): outside the cached result,
-  // whose key can't see a saved setting's dropped name.
-  const notes = setupNotes([baseEngineInput], settingNotes);
+  // Outside the cached result: its key can't see a saved setting's dropped name or which of two
+  // picks on one mix and line it ran, and a cached row can predate asOfYear (the dollars' base).
+  const uncached = {
+    presetLabel: preset.label,
+    notes: setupNotes([baseEngineInput], settingNotes),
+    asOfYear: baseEngineInput.asOfDate.getFullYear(),
+  };
 
-  // Every strategy's lightweight Simulation uses a fixed `COMPARISON_SEED` (common
-  // random numbers for a fair comparison), so no seed needs persisting.
+  // Every strategy's run draws on `COMPARISON_SEED` (common random numbers), so no seed is stored.
   type StrategyComparisonResult = {
-    /** The Simulation preset behind the Success and Stability columns. */
-    presetLabel: string;
-    /** Why those columns are empty (simulationNotConfigured), or null. */
+    /** Why the Success and Stability columns are empty (simulationNotConfigured), or null. */
     notConfigured: SimulationNotConfigured | null;
     strategies: Awaited<ReturnType<typeof buildStrategyResults>>;
     activeStrategy: WithdrawalStrategyType;
@@ -151,13 +133,14 @@ export async function computeStrategyComparison(
     mcCorrelations,
     mcGlidePath,
     inflationRisk: effectiveInflationRisk,
-    returnClampMin: preset!.returnClampMin,
-    returnClampMax: preset!.returnClampMax,
+    returnClampMin: preset.returnClampMin,
+    returnClampMax: preset.returnClampMax,
+    centreRates: simulation.centreRatesFor(mcBaseEngineInput),
   });
   const cached = input?.forceRefresh
     ? null
     : await readProjectionCache<StrategyComparisonResult>(ctx.db, inputHash);
-  if (cached) return { ...cached.result, notes };
+  if (cached) return { ...cached.result, ...uncached };
 
   function buildStrategyResults() {
     return Promise.all(
@@ -197,21 +180,11 @@ export async function computeStrategyComparison(
         let spendingStabilityRate: number | null = null;
         let budgetStabilityRate: number | null = null;
         if (hasMcData) {
-          const mcResult = await runMonteCarloOffThread({
-            engineInput: {
-              ...mcBaseEngineInput,
-              decumulationDefaults,
-              ...saved,
-            },
-            numTrials: 200,
-            seed: COMPARISON_SEED,
-            assetClasses: mcAssetClasses,
-            correlations: mcCorrelations,
-            glidePath: mcGlidePath,
-            inflationRisk: effectiveInflationRisk,
-            returnClampMin: preset!.returnClampMin,
-            returnClampMax: preset!.returnClampMax,
-          });
+          const mcResult = await compareSimulation(
+            { ...mcBaseEngineInput, decumulationDefaults, ...saved },
+            growthModel,
+            ctx.signal,
+          );
           successRate = mcResult.successRate;
           spendingStabilityRate = mcResult.spendingStabilityRate;
           budgetStabilityRate = mcResult.budgetStabilityRate;
@@ -270,44 +243,24 @@ export async function computeStrategyComparison(
   const result: StrategyComparisonResult = {
     strategies: await buildStrategyResults(),
     activeStrategy,
-    presetLabel: preset!.label,
     notConfigured,
     retirementAge: planRetirementAge,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
-  return { ...result, notes };
+  return { ...result, ...uncached };
 }
 
 export async function analyzeStrategy(
-  ctx: { db: Db; scope: RequestScope },
-  input:
-    | {
-        preset?: SimulationPresetKey;
-        selection?: ProfileSelection;
-        snapshotId?: number;
-      }
-    | undefined,
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
+  input: StrategyScope | undefined,
 ) {
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
-  const saved = await resolveProjectionOverrides(ctx.db, {});
-  const [
-    { profiles, data, payload },
-    {
-      mcAssetClasses,
-      mcCorrelations,
-      mcGlidePath,
-      effectiveInflationRisk,
-      preset,
-      notConfigured,
-    },
-  ] = await Promise.all([
-    prepareProjectionRun(ctx, {
-      selection: input?.selection,
-      snapshotId: input?.snapshotId,
-    }),
-    buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
-  ]);
+  const saved = await resolveProjectionOverrides(ctx, {});
+  const { profiles, data, payload } = await prepareProjectionRun(ctx, {
+    selection: input?.selection,
+    snapshotId: input?.snapshotId,
+  });
 
   if (!payload)
     return {
@@ -316,17 +269,20 @@ export async function analyzeStrategy(
       diagnosis: null as string | null,
       strategyLabel: "",
     };
+  const { growthModel } = payload;
 
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;
+  const onSimulationReturns = (plan: typeof payload) =>
+    simulationEngineInput(ctx.db, plan.baseEngineInput, plan.growthModel.mix);
 
-  if (notConfigured)
+  if (growthModel.notConfigured)
     return {
       baseline: null,
       recommendations: [],
       diagnosis: null as string | null,
       strategyLabel: "",
-      notConfigured,
+      notConfigured: growthModel.notConfigured,
     };
 
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
@@ -335,35 +291,21 @@ export async function analyzeStrategy(
   const activeParams = userStrategyParams[activeStrategy] ?? {};
 
   const simulationBaseEngineInput = {
-    ...(await simulationEngineInput(
-      ctx.db,
-      baseEngineInput,
-      mcGlidePath,
-      mcAssetClasses,
-      mcCorrelations,
-    )),
+    ...(await onSimulationReturns(payload)),
     ...saved,
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
     decumulationDefaults: buildDecumulationDefaults(
-      settings,
+      { ...settings, fiRate: payload.fiRate },
       { withdrawalTaxPreference: {} },
       distributionTaxRates,
     ),
   };
 
   // --- Run baseline MC ---
-  const baselineSimulation = await runMonteCarloOffThread({
-    engineInput: simulationBaseEngineInput,
-    numTrials: 200,
-    seed: COMPARISON_SEED,
-    assetClasses: mcAssetClasses,
-    correlations: mcCorrelations,
-    glidePath: mcGlidePath,
-    inflationRisk: effectiveInflationRisk,
-    returnClampMin: preset!.returnClampMin,
-    returnClampMax: preset!.returnClampMax,
-  });
+  const compare = (input: MonteCarloInput["engineInput"], on = growthModel) =>
+    compareSimulation(input, on, ctx.signal);
+  const baselineSimulation = await compare(simulationBaseEngineInput);
   const baseline = {
     successRate: baselineSimulation.successRate,
     stabilityRate: baselineSimulation.budgetStabilityRate,
@@ -501,6 +443,7 @@ export async function analyzeStrategy(
     }
 
     let variantInput = { ...simulationBaseEngineInput };
+    let runsOn = growthModel;
     if (lever.kind === "strategyParam") {
       const tweakedParams = {
         ...userStrategyParams,
@@ -519,19 +462,18 @@ export async function analyzeStrategy(
     } else {
       // Global lever — modify the engine input field directly
       if (lever.field === "retirementAge") {
-        // Everyone works the extra years. The payload is rebuilt with the later
-        // ages, so every window tied to the retirement year moves with it.
+        // Everyone works the extra years. The payload is rebuilt with the later ages, so
+        // every window tied to the retirement year moves with it, the growth line and mix too.
         const shifted = await buildEnginePayload(ctx.db, data, {
           ...profiles,
           asOf: ctx.scope.asOf,
           retirementAgeDelta: rounded - lever.currentValue,
         });
         if (!shifted) continue;
+        runsOn = shifted.growthModel;
         variantInput = {
           ...variantInput,
-          ...shifted.baseEngineInput,
-          returnRates: variantInput.returnRates,
-          stockShareByAge: variantInput.stockShareByAge,
+          ...(await onSimulationReturns(shifted)),
           accumulationOverrides: variantInput.accumulationOverrides,
           decumulationOverrides: variantInput.decumulationOverrides,
           decumulationDefaults: variantInput.decumulationDefaults,
@@ -575,18 +517,7 @@ export async function analyzeStrategy(
       }
     }
 
-    const variantSimulation = await runMonteCarloOffThread({
-      engineInput: variantInput,
-      numTrials: 200,
-      seed: COMPARISON_SEED,
-      assetClasses: mcAssetClasses,
-      correlations: mcCorrelations,
-      glidePath: mcGlidePath,
-      inflationRisk: effectiveInflationRisk,
-      returnClampMin: preset!.returnClampMin,
-      returnClampMax: preset!.returnClampMax,
-    });
-
+    const variantSimulation = await compare(variantInput, runsOn);
     const variantStability = variantSimulation.budgetStabilityRate;
 
     // Format display values

@@ -4,6 +4,7 @@ import { retirementBrokerageBasisRatio } from "../brokerage-basis";
 import { yearTaxRates } from "../bracket-growth";
 import { sumBy } from "../../../utils/math";
 import { countPeople, countReachingAgeRule } from "@/lib/pure/household/age";
+import { countOnReturn } from "../return-people";
 import { decumulationYearConfig } from "./helpers";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
@@ -65,7 +66,7 @@ export function runDecumulationYear(
     worked.setup,
   );
   const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
-  const { owed, qcd, rmdFloor } = rmds;
+  const { owed, qcd, ...floor } = rmds;
   const taxRates = yearTaxRates(
     decumulationDefaults.distributionTaxRates,
     year,
@@ -94,12 +95,7 @@ export function runDecumulationYear(
       ? Math.max(0, retirementPreTax) / setup.retirementBalance
       : 0;
 
-  const personsAge65Plus = countReachingAgeRule(
-    perPersonBirthYears,
-    age,
-    "medicare",
-    year,
-  );
+  const personsAge65Plus = countOnReturn(input, age, "medicare", year);
   const thisYear: DecumulationYear = {
     year,
     age,
@@ -110,14 +106,17 @@ export function runDecumulationYear(
     tables,
     ssIncome,
     personsAge65Plus,
-    personsUnder65: countPeople(perPersonBirthYears) - personsAge65Plus,
+    // IRMAA's 65+ count is the return's; the ACA cliff's under-65 count, the household's.
+    personsUnder65:
+      countPeople(perPersonBirthYears) -
+      countReachingAgeRule(perPersonBirthYears, age, "medicare", year),
     retirementBasisRatio,
     ssIncomeByPerson,
     estTraditionalPortion,
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, rmdFloor });
+  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, ...floor });
   const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };

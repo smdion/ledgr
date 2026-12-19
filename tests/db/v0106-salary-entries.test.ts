@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/migrate/v0106-salary-entries";
 import { STORED_JSON_TAG } from "@/lib/db/migrate/v0106-stored-json";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
+import { installBackupDialect } from "@/lib/db/backup/backup-dialect";
 import {
   ConverterRefusal,
   MigrationRefusal,
@@ -25,6 +26,7 @@ import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transform
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import pgJournal from "../../drizzle/meta/_journal.json";
 import { expectRestoreReplaySafe } from "./converter-replay";
+import { SETTLED_MARKER } from "./filing-status-cases";
 import {
   PROFILES,
   REFUSED,
@@ -103,10 +105,10 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       "postgres",
       undefined,
     );
-    expect(tables["app_settings"]).toEqual([setting]);
+    expect(tables["app_settings"]).toEqual([setting, SETTLED_MARKER]);
   });
 
-  it("a backup naming no dialect (before v0.8.3) converts as the converters read it", () => {
+  it("a backup naming no dialect (before v0.8.3) converts as this install's (SQLite here)", () => {
     const tables = {
       ...backup(PROFILES),
       contribution_accounts: [
@@ -135,7 +137,7 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
     const unnamed = transformFromSource(
       structuredClone(tables),
       { from: BEFORE, to: CURRENT },
-      undefined,
+      installBackupDialect(),
       undefined,
     );
     expect(unnamed.tables).toEqual(named.tables);
@@ -188,6 +190,26 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       expect(e.message).not.toContain("Invented");
     },
   );
+
+  it("sends a backup from before v0.7.6, whose jobs hold the pay schedule, through v0.7.11", () => {
+    const { salary, bonusPercent, bonusMultiplier, monthsInBonusYear } =
+      complete();
+    const e = refusalOf([
+      {
+        id: 1,
+        before: {
+          "10": { salary, bonusPercent, bonusMultiplier, monthsInBonusYear },
+        },
+        after: null,
+      },
+    ]);
+    expect(e.fields).toContain("payPeriod");
+    expect(e.message).toContain(
+      "older than v0.7.6, upgrade that install to v0.7.11",
+    );
+    // A restore shows no other steps for words to point back to.
+    expect(e.message).not.toContain("the same");
+  });
 
   it("throws its declared code", () => {
     expect(() =>

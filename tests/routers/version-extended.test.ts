@@ -290,6 +290,15 @@ describe("version router — seeded data", () => {
       expect(jobsTbl).toBeDefined();
       expect(jobsTbl!.rowCount).toBe(3);
     });
+
+    it("leaves out a table an older version saved that the schema no longer has, so the preview never asks for one", async () => {
+      seedStateVersionTable(db, versionId, "account_holdings", [{ id: 1 }]);
+      const result = await caller.version.getById({ id: versionId });
+      expect(result!.tables.map((t) => t.tableName).sort()).toEqual([
+        "jobs",
+        "people",
+      ]);
+    });
   });
 
   describe("getPreview", () => {
@@ -332,11 +341,12 @@ describe("version router — seeded data", () => {
       expect(result).toEqual({ rows: [], rowCount: 1, withheld: true });
     });
 
-    it("shows a non-admin no access setting (as their export holds none), and an admin every setting", async () => {
+    it("shows a non-admin no access or chat setting (as their export holds none), and an admin every setting", async () => {
       seedStateVersionTable(db, versionId, "app_settings", [
         { id: 1, key: "rbac_admin_group", value: "admins" },
         { id: 2, key: "rbac_group_budget", value: "budgeters" },
         { id: 3, key: "budget_active_column", value: 0 },
+        { id: 4, key: "chat_enabled", value: true },
       ]);
       const holder = createCallerFactory(appRouter)({
         db: rawDb,
@@ -355,7 +365,7 @@ describe("version router — seeded data", () => {
         versionId,
         tableName: "app_settings",
       });
-      expect(all.rowCount).toBe(3);
+      expect(all.rowCount).toBe(4);
     });
 
     it("returns empty for non-existent version", async () => {

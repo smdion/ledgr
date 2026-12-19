@@ -1,0 +1,1 @@
+{"cash":{"amount":0},"checkup":{"fullMonths":6,"minMonths":3},"portfolio":{"byTaxBucket":{"afterTax":100000,"hsa":0,"preTax":0,"taxFree":0},"total":100000},"retirement":{"accessibleNow":0,"byTaxBucket":{"afterTax":0,"hsa":30000,"preTax":900000,"taxFree":80000},"locked":1010000,"notJudged":0,"total":1010000},"savingsGoals":{"totalSaved":0}}

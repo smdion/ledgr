@@ -38,7 +38,7 @@ export function recommendWithdrawalStrategy(
       label: "Guyton-Klinger guardrails",
       rationale:
         "For your 30+ year retirement horizon, Guyton-Klinger guardrails " +
-        "start from the withdrawal rate you choose, then raise spending " +
+        "start from your Retirement budget, then raise spending " +
         "after strong years and cut it after weak ones. That lowers " +
         "sequence-of-returns risk compared to Fixed, at the cost of some " +
         "years with less to spend.",

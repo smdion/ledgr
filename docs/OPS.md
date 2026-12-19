@@ -11,6 +11,7 @@ The supported install is the Docker image with the sample compose file (README �
 3. Check `GET /api/health` reports `ok` and the expected version.
 4. Put a reverse proxy in front for HTTPS and set `NEXTAUTH_URL` and `AUTH_TRUST_HOST=true` (README § Deployment).
 5. A public `DEMO_ONLY` server needs that proxy to supply the client's address (`TRUSTED_PROXY_HEADER`, README): every visitor shares the demo session, so the rate limits key visitors by address, and with `none` they all share one bucket (5 demo profile activations a minute between them).
+6. The Simulation runs its trials on one worker thread per CPU the container can use, at most 8 (`SIMULATION_MAX_WORKERS`). A CPU limit on the container (compose `cpus: 2`) sets that count. The log's `mc_pool_size` line shows it after the first Simulation. Each worker holds its own copy of the engine, about 150 MB once it has run. A worker idle for 15 minutes stops (`SIMULATION_WORKER_IDLE_MS`), and the next Simulation starts it again.
 
 ## Deploy gate
 
@@ -48,6 +49,14 @@ The image has no `pnpm` or scripts: on a Docker install, stop the container and 
 - `GET /api/health` answers `ok` with the version, or `degraded` when the app's server code fails to load; the image's healthcheck calls it.
 - `/api/health/detailed` (gated by `CRON_SECRET`) adds pool stats, integration status and each scheduled job's last result.
 - `LEDGR_ALERT_WEBHOOK_URL`, if set, gets a JSON POST when a scheduled job starts failing, a reminder every 24 h while it still fails, and one post when it recovers (README § Optional — alerts has the fields). Any service that takes a JSON webhook works.
+- Speed logs (JSON lines, `src/lib/perf/`) name procedures by path and never carry an input:
+  - `slow_call`: a tRPC call of 1 s or more (info), or 5 s or more (warn). It holds the path, type, time, HTTP batch size, SQL statements, engine runs and Simulation pool time.
+  - `page_render`: a server page's shell or page prefetch past the same limits, with the procedures it ran and its totals.
+  - `mc_job`: each Simulation pool job, with its queue wait (the hand-off to the worker included) and run time.
+  - `event_loop_lag`: a minute whose 99th-percentile event-loop delay is over 200 ms (warn).
+  - A procedure that calls another logs its own line too, and its counts include the inner call's. Don't sum nested lines.
+  - The counts leave out statements run on a connection of its own: a restore, and building a demo schema.
+- The per-page call timer (`scripts/perf/page-calls.ts`) replays each page's on-load queries (`scripts/perf/page-manifest.ts`), cold and warm, and prints medians per page and call. It runs only on a database named `ledgr_realdata_*` or `ledgr_test*`, because some reads write. Its header lists the options.
 
 ## Release Process
 
@@ -58,6 +67,17 @@ The image has no `pnpm` or scripts: on a Docker install, stop the container and 
 3. Push the branch and open a pull request into `main`; wait for CI.
 4. Merge only with the owner's explicit OK.
 5. On `main`, at the merged commit: `pnpm release X.Y.Z --dry-run`, then `pnpm release X.Y.Z` (`scripts/release.sh`): no soak wait (green CI on the merged commit is the gate); refuses unless `package.json` is already at X.Y.Z (the bump is a commit in the release PR, step 1), checks the CHANGELOG entry, that CI is green for the merged commit (`scripts/ci-gate.ts`, as `pnpm run deploy` does) and docs, tags `vX.Y.Z`, pushes the tag only (never a branch: `main` takes changes through a PR) and creates the GitHub release from the CHANGELOG section.
+
+### Vanguard's return forecasts
+
+Each release checks the Simulation's asset class figures against Vanguard's newest run. Nothing fetches them automatically.
+
+1. Open `https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html`. Select 30 years, then Table.
+2. Read each class's 50th percentile and median volatility. Read the run's date. `src/lib/config/class-forecasts.ts` gives Vanguard's name for each class.
+3. If the run is newer, change the figures and the date in that file and in `reference-data/simulation-presets.json`. A test holds the two equal. Both methodology pages read the first.
+4. Add a migration tag with a converter. It moves only a row that holds the last run's figures and names that run as its source. Do not copy the check on `kind` in `v0113-vanguard-returns.ts`: every shipped row is now compounded.
+5. Change `docs/CALCULATIONS.md` SIM-06 and the answer-key cases `sim/SM5`.
+6. Give the owner the before and after success rates. The owner signs them before the release.
 
 ## Rollback
 

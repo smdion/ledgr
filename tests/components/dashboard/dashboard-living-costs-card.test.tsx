@@ -3,8 +3,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 import {
   holdMutation,
+  queryRefetch,
   resetTrpcMock,
   setQuery,
+  setQueryState,
   type MockOutput,
 } from "../trpc-mock";
 
@@ -120,7 +122,7 @@ beforeEach(() => {
   holdMutation("salaryProfile.setActive");
   holdMutation("contributionProfile.setActive");
   setQuery("budget.computeActiveSummary", budgetQuery.data);
-  setQuery("budget.listProfiles", []);
+  setQuery("budget.listProfileChoices", []);
   setQuery("budget.listApiActuals", undefined);
   // The fixture is a loose record the tests edit in place.
   setQuery(
@@ -133,6 +135,20 @@ beforeEach(() => {
 });
 
 import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
+
+describe("LivingCostsCard load", () => {
+  it("a failed query says so with Retry, never the no-budget hint", () => {
+    setQuery("budget.computeActiveSummary", undefined);
+    setQueryState("budget.computeActiveSummary", { error: new Error("x") });
+    render(<LivingCostsCard />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load Living Costs. Try again.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(queryRefetch("budget.computeActiveSummary")).toHaveBeenCalled();
+    expect(screen.queryByText(/activate a budget profile/)).toBeNull();
+  });
+});
 
 describe("LivingCostsCard math", () => {
   it("Net mode: Housing/Food at Ramsey's low edge, Retirement/Savings/Unallocated correct", () => {
@@ -238,6 +254,29 @@ describe("LivingCostsCard math", () => {
       delete people[0]!.earnings;
       delete people[0]!.bonusDestination;
     }
+  });
+
+  it("names a job whose Savings routing has no saved base pay, never adding it as $0", () => {
+    setQuery("savings.extraPaycheckRouting.list", [
+      {
+        id: 7,
+        personId: 1,
+        personName: "Alex",
+        employerName: "Example Works",
+        payPeriod: "biweekly",
+        anchorPayDate: "2024-01-05",
+        extraPaycheckRouting: {
+          rules: [
+            { from: "2024-01", to: null, splits: [{ goalId: 1, pct: 100 }] },
+          ],
+        },
+      },
+    ] as MockOutput<"savings.extraPaycheckRouting.list">);
+    render(<LivingCostsCard />);
+    expect(
+      screen.getByText(/Extra Paycheck leaves out Example Works: no base pay/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Extra Paycheck")).not.toBeInTheDocument();
   });
 
   it("income includes the bonus (household annual income), in both modes", () => {

@@ -28,8 +28,6 @@ export type MortgageWhatIf = {
   label: string;
   extraMonthlyPrincipal: number;
   extraOneTimePayment?: number;
-  refinanceRate?: number;
-  refinanceTerm?: number;
   loanId?: number;
 };
 
@@ -56,7 +54,10 @@ export type AmortizationEntry = {
 export type MortgageLoanResult = {
   loanId: number;
   name: string;
+  originalBalance: number;
   currentBalance: number;
+  /** The loan's scheduled P&I payment, without extras. */
+  monthlyPI: number;
   payoffPercent: number;
   totalInterestPaid: number;
   totalInterestLife: number;
@@ -82,12 +83,24 @@ export type MortgageLoanResult = {
   endedBalance?: number;
   /** Whether this loan was refinanced into another loan. */
   wasRefinanced?: boolean;
+  /** An active loan's refinance chain and months saved; only when it refinanced a loan. */
+  refinance?: LoanRefinance;
   /** API-synced balance (e.g. from YNAB). When present, overrides the calculated balance. */
   apiBalance?: number;
   /** Date the API balance was last synced. */
   apiBalanceDate?: Date;
   /** Amortization-calculated balance before API override (only set when apiBalance differs). */
   calculatedBalance?: number;
+};
+
+/** An active loan's refinance chain (`refinanceChain`) and the months it saved. */
+export type LoanRefinance = {
+  /** Loan ids, the chain's first (inactive) loan first and this loan last. */
+  chain: number[];
+  /** Months saved by refinancing (rate and term), apart from extra payments. */
+  monthsSavedByRefi: number;
+  /** Months saved against the first loan run to its full term with no extras. */
+  totalMonthsSaved: number;
 };
 
 export type MortgageWhatIfResult = {
@@ -115,10 +128,4 @@ export type MortgageResult = {
   loanHistory: LoanHistoryEntry[];
   whatIfResults: MortgageWhatIfResult[];
   warnings: string[];
-  /** Months saved by refinancing (rate/term benefit), independent of extra payments. */
-  monthsSavedByRefi: number;
-  /** Months saved by extra payments on the active loan (= active loan's monthsAheadOfSchedule). */
-  monthsSavedByExtras: number;
-  /** Total months saved vs. the original loan with no extras and no refinancing. */
-  totalMonthsSaved: number;
 };

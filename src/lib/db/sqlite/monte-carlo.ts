@@ -11,7 +11,11 @@ import {
 import { sql } from "drizzle-orm";
 import { decimalText } from "../sqlite-decimal";
 
-import type { CompositionBucket } from "@/lib/config/enum-values";
+import { retirementProfiles } from "./retirement-profiles";
+import type {
+  CompositionBucket,
+  ReturnFigureKind,
+} from "@/lib/config/enum-values";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 15. Monte Carlo (asset classes + presets + glide paths)
@@ -26,6 +30,13 @@ export const assetClassParams = sqliteTable(
     stdDev: decimalText("std_dev").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    /** The published forecast or series the return and volatility come from; null when they are
+     *  the household's own. */
+    source: text("source"),
+    /** The first and last year a series covers; null for a forecast or the household's own. */
+    firstYear: integer("first_year"),
+    lastYear: integer("last_year"),
+    kind: text("kind").$type<ReturnFigureKind>(),
   },
   (table) => [index("asset_class_params_is_active_idx").on(table.isActive)],
 );
@@ -83,6 +94,34 @@ export const glidePathAllocations = sqliteTable(
   ],
 );
 
+/**
+ * A Retirement Profile's own Custom glide path (`retirement_profiles.glide_path = 'custom'`).
+ * The rows are the mix by age; deleting the profile or an asset class deletes them.
+ */
+export const retirementProfileGlidePaths = sqliteTable(
+  "retirement_profile_glide_paths",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => retirementProfiles.id, { onDelete: "cascade" }),
+    age: integer("age").notNull(),
+    assetClassId: integer("asset_class_id")
+      .notNull()
+      .references(() => assetClassParams.id, { onDelete: "cascade" }),
+    allocation: decimalText("allocation").notNull(),
+  },
+  (table) => [
+    uniqueIndex("retirement_profile_gp_idx").on(
+      table.profileId,
+      table.age,
+      table.assetClassId,
+    ),
+    index("retirement_profile_gp_profile_idx").on(table.profileId),
+    index("retirement_profile_gp_asset_class_idx").on(table.assetClassId),
+  ],
+);
+
 // --- Monte Carlo: Presets (DB-driven, replaces hardcoded MC_PRESETS) ---
 
 export const simulationPresets = sqliteTable(
@@ -91,22 +130,7 @@ export const simulationPresets = sqliteTable(
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
     key: text("key").notNull().unique(), // 'aggressive', 'default', 'conservative'
     label: text("label").notNull(),
-    description: text("description").notNull(),
-    returnMultiplier: decimalText("return_multiplier")
-      .notNull()
-      .default("1.000000"),
-    volMultiplier: decimalText("vol_multiplier").notNull().default("1.000000"),
-    inflationMean: decimalText("inflation_mean").notNull().default("0.025000"),
-    inflationStdDev: decimalText("inflation_std_dev")
-      .notNull()
-      .default("0.012000"),
     defaultTrials: integer("default_trials").notNull().default(5000),
-    returnClampMin: decimalText("return_clamp_min")
-      .notNull()
-      .default("-0.500000"),
-    returnClampMax: decimalText("return_clamp_max")
-      .notNull()
-      .default("1.000000"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
   },
@@ -134,24 +158,6 @@ export const simulationPresetGlidePaths = sqliteTable(
     ),
     index("mc_preset_gp_preset_idx").on(table.presetId),
     index("mc_preset_gp_asset_class_idx").on(table.assetClassId),
-  ],
-);
-
-export const simulationPresetReturnOverrides = sqliteTable(
-  "mc_preset_return_overrides",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    presetId: integer("preset_id")
-      .notNull()
-      .references(() => simulationPresets.id, { onDelete: "cascade" }),
-    assetClassId: integer("asset_class_id")
-      .notNull()
-      .references(() => assetClassParams.id, { onDelete: "cascade" }),
-    meanReturn: decimalText("mean_return").notNull(),
-  },
-  (table) => [
-    uniqueIndex("mc_preset_ro_idx").on(table.presetId, table.assetClassId),
-    index("mc_preset_ro_asset_class_idx").on(table.assetClassId),
   ],
 );
 

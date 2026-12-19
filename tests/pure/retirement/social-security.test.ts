@@ -753,14 +753,14 @@ describe("Social Security in the engine (COLA and its tax)", () => {
     expect(years[10]!.ssIncome).toBeGreaterThan(years[0]!.ssIncome);
   });
 
-  it("follows the inflation rate, not the post-retirement raise", () => {
-    const year = (postRetirementInflationRate: number) =>
+  it("follows the inflation rate, not the Spending raise", () => {
+    const year = (postRetirementRaise: number) =>
       decum(
         household({
           socialSecurityAnnual: 30000,
           ssStartAge: 62,
           inflationRate: 0.02,
-          postRetirementInflationRate,
+          postRetirementRaise,
         }),
       )[5]!.ssIncome;
     expect(year(0.04)).toBe(year(0.02));

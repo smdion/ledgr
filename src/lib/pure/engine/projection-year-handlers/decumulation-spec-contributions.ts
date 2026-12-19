@@ -7,15 +7,14 @@ import {
 } from "../../../config/account-types";
 import {
   asConfigured,
+  configuredMoney,
+  type LimitGrowth,
   partYearOf,
   projectSpecAmount,
 } from "../contribution-projection";
-import {
-  capAfterHeld,
-  capSpecMoney,
-  yearCapContext,
-  type YearCapRun,
-} from "../spec-routing";
+import { yearCapContext, type YearCapRun } from "../spec-routing";
+import { capAfterHeld } from "../spec-caps";
+import { capAtRoom, maximizedMoney, withStoredAmounts } from "../maximize-rows";
 import type { ContributionSpec } from "../types/contribution-spec";
 import { overflowByParent, overflowTotal } from "../overflow-by-parent";
 import { creditOverflow } from "../individual-accounts/overflow-credits";
@@ -40,10 +39,10 @@ export type RetiredMonths = {
 };
 
 /** A continuing row's yearly money in retirement, as configured: with no wages, a row that follows
- *  pay grows with the limits. */
-const retiredYearMoney = (spec: ContributionSpec, lgf: number) =>
+ *  pay grows with its limit. */
+const retiredYearMoney = (spec: ContributionSpec, lgf: LimitGrowth) =>
   projectSpecAmount(asConfigured(spec), {
-    projectedSalary: lgf,
+    projectedSalary: lgf(spec),
     salaryBase: 1,
     limitGrowthFactor: lgf,
   });
@@ -55,25 +54,33 @@ function yearRows(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
   { yearIndex, workPart }: RetiredMonths,
-  lgf: number,
+  lgf: LimitGrowth,
 ) {
+  // Year 0 keeps a maximize row's stored amount; after it the row's money is its room.
+  const atStored = (rows: readonly ContributionSpec[]) =>
+    yearIndex === 0 ? withStoredAmounts(rows) : [...rows];
   if (workPart) {
     const whole = new Map(reported.map((s) => [s.contributionAccountId, s]));
     const { amounts, year: cap } = workPart.capRun;
-    const rows = workPart.specs.map(
-      (s) => whole.get(s.contributionAccountId) ?? s,
+    const rows = atStored(
+      workPart.specs.map((s) => whole.get(s.contributionAccountId) ?? s),
     );
-    const worked = rows.map((s) => projectSpecAmount(asConfigured(s), amounts));
-    const money = rows.map((s, i) =>
-      whole.has(s.contributionAccountId)
-        ? retiredYearMoney(s, lgf)
-        : worked[i]!,
+    const configured = configuredMoney(rows, amounts);
+    const worked = maximizedMoney(rows, configured, cap);
+    const year = { ...cap, wagesByPerson: null };
+    const money = maximizedMoney(
+      rows,
+      rows.map((s, i) =>
+        whole.has(s.contributionAccountId)
+          ? retiredYearMoney(s, lgf)
+          : configured[i]!,
+      ),
+      year,
     );
     // What the work part held, in the money the retired months size the row in.
     const held = workPart.held.map(
       (h, i) => h * safeDivide(money[i]!, worked[i]!, 0),
     );
-    const year = { ...cap, wagesByPerson: null };
     return { rows, money, held, year };
   }
   const { irsLimitCaps, asOfDate } = ctx.input;
@@ -85,7 +92,7 @@ function yearRows(
   };
   const held = reported.map(() => 0);
   const money = reported.map((s) => retiredYearMoney(s, lgf));
-  return { rows: reported, money, held, year };
+  return { rows: atStored(reported), money, held, year };
 }
 
 /** The share of year 0 a spec paid before the plan: its checks paid by the as-of day, else the
@@ -109,12 +116,12 @@ function retiredMoney(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
   months: RetiredMonths,
-  lgf: number,
+  lgf: LimitGrowth,
 ) {
   const { yearIndex, spendingShare: share } = months;
   const year = ctx.input.asOfDate.getFullYear() + yearIndex;
   const rows = yearRows(ctx, reported, months, lgf);
-  const caps = capSpecMoney(rows.rows, rows.money, rows.year).capped;
+  const caps = capAtRoom(rows.rows, rows.money, rows.year).capped;
   const continuing = rows.rows.map((r) =>
     reported.some((s) => s.contributionAccountId === r.contributionAccountId),
   );
@@ -136,7 +143,9 @@ function retiredMoney(
       throw new Error(`${year}: ${spec.name} isn't in the year's rows`);
     const own = caps[i]!.annual - heldBefore[i]!;
     const held = roundToCents(Math.max(0, Math.min(room[i]!, own)));
-    return { held, over: Math.max(0, roundToCents(wanted[i]! - held)) };
+    // A maximize row's money is its room, so its cut is never over (capAtRoom).
+    const over = rows.rows[i]!.maximize ? 0 : wanted[i]! - held;
+    return { held, over: Math.max(0, roundToCents(over)) };
   });
 }
 
@@ -148,7 +157,7 @@ function retiredMoney(
 export function decumulationSpecContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  { lgf, months }: { lgf: number; months: RetiredMonths },
+  { lgf, months }: { lgf: LimitGrowth; months: RetiredMonths },
 ) {
   const byKind = {
     specs: new Map<string, number>(),
@@ -158,7 +167,9 @@ export function decumulationSpecContributions(
     (s) =>
       !isRetirementMoney(s.parentCategory) &&
       s.retirementBehavior === "continues_after_retirement" &&
-      s.method !== "percent_of_salary",
+      // A percent of pay has no pay to apply to; a maximize row's money is its room.
+      (s.method !== "percent_of_salary" ||
+        (s.maximize !== undefined && months.yearIndex > 0)),
   );
   if (specs.length === 0) return { total: 0, byKind };
   const money = retiredMoney(ctx, specs, months, lgf);

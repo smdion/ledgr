@@ -22,9 +22,9 @@ export function buildAccountLabel(params: {
   return `${name} (${params.institution})`;
 }
 
-/** An account's display name: displayName > built from its parts when the
- *  owner is known > the stored accountLabel > built with no owner. Every page
- *  uses this, never an inline `displayName ?? accountLabel`. */
+/** An account's display name: displayName > built from its parts when the owner
+ *  (`partsOwner` first, from ownerFromParts) is known > the stored accountLabel >
+ *  built with no owner. Every page uses this, never `displayName ?? accountLabel`. */
 export function accountDisplayName(
   account: {
     accountType?: string;
@@ -34,17 +34,17 @@ export function accountDisplayName(
     displayName?: string | null;
     accountLabel?: string | null;
     ownershipType?: string | null;
+    partsOwner?: string | null;
   },
   ownerName?: string,
 ): string {
   // Priority 1: user-set friendly name
   if (account.displayName) return account.displayName;
 
-  // Joint accounts always show "Joint" prefix; individual accounts use the
-  // provided ownerName. When ownershipType is absent the caller's ownerName
-  // is used as-is (backward-compat for objects that don't carry the field).
+  // A joint row shows "Joint"; otherwise the caller's ownerName.
   const effectiveOwner =
-    account.ownershipType === "joint" ? JOINT_OWNER_LABEL : ownerName;
+    account.partsOwner ??
+    (account.ownershipType === "joint" ? JOINT_OWNER_LABEL : ownerName);
 
   // Priority 2: the label built from its parts whenever the owner is known
   // (joint, or the caller's owner name), so a person's rename shows at once;

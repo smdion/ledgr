@@ -2,10 +2,12 @@ import { describe, it, expect, afterEach } from "vitest";
 import { formatList } from "@/lib/utils/format-list";
 import {
   stripInstitutionSuffix,
+  shortAccountLabels,
   personDisplayName,
   ownerDisplayName,
   formatCurrency,
   formatPercent,
+  formatPoints,
   formatSuccessPercent,
   successPercentPoints,
   formatDate,
@@ -19,11 +21,13 @@ import {
 } from "@/lib/utils/format";
 import {
   formatSyncResultToast,
+  withKeptTargets,
   withStaleLink,
   withUnreadableItems,
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
-import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
+import { staleSyncLinkNote } from "@/lib/config/display-labels";
+import { canTakeStep } from "@/lib/context/user-context";
 import { setPrivacyMode, isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 /**
@@ -54,6 +58,42 @@ describe("stripInstitutionSuffix", () => {
   it("only strips the trailing group, not inner parens", () => {
     expect(stripInstitutionSuffix("James (Patricia) 401k (Vanguard)")).toBe(
       "James (Patricia) 401k",
+    );
+  });
+});
+
+describe("shortAccountLabels", () => {
+  it("drops the institution when no two names would then read the same", () => {
+    const labels = new Map([
+      [1, "Alice 401k (Fidelity)"],
+      [2, "Bob IRA (Vanguard)"],
+    ]);
+    expect(shortAccountLabels(labels)).toEqual(
+      new Map([
+        [1, "Alice 401k"],
+        [2, "Bob IRA"],
+      ]),
+    );
+  });
+
+  it("keeps the institution on every name that would collide without it", () => {
+    const labels = new Map([
+      [1, "Alice IRA (Fidelity)"],
+      [2, "Alice IRA (Vanguard)"],
+      [3, "Bob HSA (HSA Bank)"],
+    ]);
+    expect(shortAccountLabels(labels)).toEqual(
+      new Map([
+        [1, "Alice IRA (Fidelity)"],
+        [2, "Alice IRA (Vanguard)"],
+        [3, "Bob HSA"],
+      ]),
+    );
+  });
+
+  it("keeps a name that is all institution as it is", () => {
+    expect(shortAccountLabels(new Map([[1, "(Fidelity)"]]))).toEqual(
+      new Map([[1, "(Fidelity)"]]),
     );
   });
 });
@@ -119,6 +159,16 @@ describe("formatPercent", () => {
 
   it("handles negative values", () => {
     expect(formatPercent(-0.1)).toBe("-10%");
+  });
+});
+
+describe("formatPoints", () => {
+  it("writes a gap between shares in points, signed on request", () => {
+    expect(formatPoints(0.3)).toBe("30.0 pts");
+    expect(formatPoints(-0.056)).toBe("5.6 pts");
+    expect(formatPoints(0.3, true)).toBe("+30.0 pts");
+    expect(formatPoints(-0.05, true)).toBe("-5.0 pts");
+    expect(formatPoints(0, true)).toBe("0.0 pts");
   });
 });
 
@@ -352,12 +402,25 @@ describe("accountDisplayName", () => {
 });
 
 describe("withStaleLink", () => {
+  const asAdmin = canTakeStep({ name: "Alex", role: "admin", permissions: [] });
+  const budgetHolder = canTakeStep({
+    name: "Sam",
+    role: "viewer",
+    permissions: ["budget"],
+  });
+
   it("says a sync wrote the active profile when its link names a deleted one", () => {
-    expect(withStaleLink("Pulled 2 items from YNAB", true)).toBe(
-      `Pulled 2 items from YNAB — ${STALE_SYNC_LINK_NOTE}`,
+    expect(withStaleLink("Pulled 2 items from YNAB", true, asAdmin)).toBe(
+      `Pulled 2 items from YNAB — ${staleSyncLinkNote(asAdmin)}`,
     );
-    expect(withStaleLink("Pulled 2 items from YNAB", false)).toBe(
+    expect(withStaleLink("Pulled 2 items from YNAB", false, asAdmin)).toBe(
       "Pulled 2 items from YNAB",
+    );
+  });
+
+  it("tells a budget holder who can't choose the sync profile that an admin can", () => {
+    expect(withStaleLink("Pulled 2 items from YNAB", true, budgetHolder)).toBe(
+      "Pulled 2 items from YNAB — The budget profile linked for sync no longer exists, so sync uses the active profile. An admin can choose a profile in Settings → Integrations.",
     );
   });
 });
@@ -404,13 +467,37 @@ describe("withUnreadableItems", () => {
     );
   });
 
-  it("names the linked items a push left out for an account with no pay period", () => {
+  it("names the linked items a push left out for an account with no pay this year", () => {
     expect(
       withUnreadableItems("Pushed 1 item to YNAB", {
         no_pay_period: ["HSA"],
       }),
     ).toBe(
-      "Pushed 1 item to YNAB — not pushed, its contribution account has no pay period (a missing or ended job): HSA",
+      "Pushed 1 item to YNAB — not pushed, its contribution account has no pay to count this year (no current job or Salary Profile entry, jobs on different pay schedules, or a joint account with no job): HSA",
+    );
+  });
+});
+
+describe("withKeptTargets", () => {
+  it("names the funds a push left out per kind of target, with the step in that app", () => {
+    const kept = [
+      { name: "Emergency Fund", shape: "target-balance" },
+      { name: "Trip", shape: "monthly" },
+      { name: "Roof", shape: "monthly" },
+    ] as const;
+    expect(withKeptTargets("Pushed 1 item to YNAB", kept, "ynab")).toBe(
+      "Pushed 1 item to YNAB — not pushed, its category in YNAB has no balance target (set one there first): Emergency Fund — not pushed, its target in YNAB isn't a plain monthly one (change or remove it there first): Trip, Roof",
+    );
+    expect(
+      withKeptTargets("Pushed 1 item to Actual Budget", kept, "actual"),
+    ).toBe(
+      "Pushed 1 item to Actual Budget — not pushed, its category in Actual Budget has no balance target (remove the #template line from its note first): Emergency Fund — not pushed, its target in Actual Budget isn't a plain monthly one (remove the #template line from its note first): Trip, Roof",
+    );
+  });
+
+  it("adds nothing when every target was written", () => {
+    expect(withKeptTargets("Pushed 1 item to YNAB", [], "ynab")).toBe(
+      "Pushed 1 item to YNAB",
     );
   });
 });

@@ -3,10 +3,18 @@
 import { ScenarioProvider } from "@/lib/context/scenario-context";
 import { ScenarioBar } from "@/components/layout/scenario-bar";
 import { QuickSearch } from "@/components/layout/quick-search";
+import { ChatButton } from "@/components/chat/chat-button";
 import { usePrivacy } from "@/lib/context/privacy-context";
 import { useHouseholdTimeZoneDefault } from "@/app/(dashboard)/use-household-timezone-default";
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+/** `chat`: whether the chat button can show at all (never on a demo-only server). */
+export function DashboardShell({
+  chat,
+  children,
+}: {
+  chat: boolean;
+  children: React.ReactNode;
+}) {
   const { privacy } = usePrivacy();
   useHouseholdTimeZoneDefault();
   return (
@@ -17,7 +25,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         key={privacy ? "private" : "public"}
         className="flex h-full flex-col"
       >
-        <ScenarioBar />
+        {/* The chat button sits at the bar's right end, in the bar's style. */}
+        <div className="flex">
+          <div className="min-w-0 flex-1">
+            <ScenarioBar />
+          </div>
+          {chat && <ChatButton />}
+        </div>
         <QuickSearch />
         {/* pl-12 clears the mobile hamburger and overflow-auto gives the page
             its own scroll region on screen; print drops both. */}

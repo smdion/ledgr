@@ -5,7 +5,7 @@
  * Usage:
  *   const createTestCaller = createTestCallerFor({ budget: budgetRouter });
  *   const { caller, db, cleanup } = await createTestCaller();
- *   const result = await caller.budget.listProfiles();
+ *   const result = await caller.budget.computeProfileTotals();
  *   cleanup();
  */
 // First: a per-process ENCRYPTION_KEY, before any module that imports
@@ -29,6 +29,7 @@ import {
 } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import {
+  SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
@@ -281,13 +282,24 @@ export async function seedRetirementProfile(
   return profile.id;
 }
 
+/** A person's own retirement values, as their per-person row holds them. */
+export type SeededPersonValues = {
+  retirementAge: number;
+  endAge: number;
+  /** Omitted: 2500, the old settings-row default. */
+  socialSecurityMonthly?: string | null;
+  /** Omitted: 67, the old settings-row default. */
+  ssStartAge?: number | null;
+};
+
 /** After settings rows seeded with no profile: the first Retirement profile,
- *  active, holding them, and each person's own row with their settings row's
- *  ages and Social Security and the given raise rate, as an install has them
- *  after tag 0028 (the raise rate's only copy is that row). */
+ *  active, holding them, and each settings row's person their own row with
+ *  `values` (one set for everyone, or by person id) and the given raise rate,
+ *  as an install has them after tag 0037 (those values' only copy is that row). */
 export function seedFirstProfileWithRaise(
   db: BetterSQLite3Database<typeof sqliteSchema>,
-  salaryAnnualIncrease: string,
+  salaryAnnualIncrease: string | null,
+  values: SeededPersonValues | ReadonlyMap<number, SeededPersonValues>,
 ): number {
   const { id: profileId } = db
     .insert(sqliteSchema.retirementProfiles)
@@ -298,18 +310,24 @@ export function seedFirstProfileWithRaise(
   db.insert(sqliteSchema.appSettings)
     .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
     .run();
-  for (const s of db.select().from(sqliteSchema.retirementSettings).all())
+  for (const s of db.select().from(sqliteSchema.retirementSettings).all()) {
+    const own = values instanceof Map ? values.get(s.personId) : values;
+    if (!own) throw new Error(`no values for person ${s.personId}`);
     db.insert(sqliteSchema.retirementProfilePeople)
       .values({
         profileId,
         personId: s.personId,
-        retirementAge: s.retirementAge,
-        endAge: s.endAge,
-        socialSecurityMonthly: s.socialSecurityMonthly,
-        ssStartAge: s.ssStartAge,
+        retirementAge: own.retirementAge,
+        endAge: own.endAge,
+        socialSecurityMonthly:
+          own.socialSecurityMonthly === undefined
+            ? "2500"
+            : own.socialSecurityMonthly,
+        ssStartAge: own.ssStartAge === undefined ? 67 : own.ssStartAge,
         salaryAnnualIncrease,
       })
       .run();
+  }
   return profileId;
 }
 
@@ -325,6 +343,7 @@ export async function seedRetirementProfilePerson(
   overrides: Partial<{
     retirementAge: number;
     endAge: number;
+    socialSecurityMonthly: string | null;
     ssStartAge: number | null;
     ruleOf55Override: boolean | null;
     salaryAnnualIncrease: string | null;
@@ -337,6 +356,7 @@ export async function seedRetirementProfilePerson(
       personId,
       retirementAge: overrides.retirementAge ?? 65,
       endAge: overrides.endAge ?? 95,
+      socialSecurityMonthly: overrides.socialSecurityMonthly ?? null,
       ssStartAge: overrides.ssStartAge ?? null,
       ruleOf55Override: overrides.ruleOf55Override ?? null,
       salaryAnnualIncrease: overrides.salaryAnnualIncrease ?? null,
@@ -354,11 +374,18 @@ export async function seedBudgetProfile(
   name = "Test Budget",
   isActive = true,
 ): Promise<number> {
+  // At most one profile is active: a later one asked as active is seeded
+  // inactive, and the first stays the one every read picks.
+  const held = db
+    .select({ id: sqliteSchema.budgetProfiles.id })
+    .from(sqliteSchema.budgetProfiles)
+    .where(eq(sqliteSchema.budgetProfiles.isActive, true))
+    .get();
   const result = db
     .insert(sqliteSchema.budgetProfiles)
     .values({
       name,
-      isActive,
+      isActive: isActive && held === undefined,
       columnLabels: ["Standard"],
     })
     .returning({ id: sqliteSchema.budgetProfiles.id })
@@ -739,6 +766,37 @@ export function seedContributionProfile(
     .returning({ id: sqliteSchema.contributionProfiles.id })
     .get();
   return result.id;
+}
+
+/** Make an active Contribution Profile that saves `percent` of salary into
+ *  each contribution account seeded so far. Without one, nothing is saved. */
+export function seedActiveContributions(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  percent: string,
+): number {
+  const accounts = db.select().from(sqliteSchema.contributionAccounts).all();
+  const profileId = seedContributionProfile(db, {
+    name: `Saves ${percent}%`,
+    contributionActiveFields: {
+      contributionAccounts: Object.fromEntries(
+        accounts.map((a) => [
+          String(a.id),
+          {
+            contributionMethod: "percent_of_salary",
+            contributionValue: percent,
+          },
+        ]),
+      ),
+    },
+  });
+  db.insert(sqliteSchema.appSettings)
+    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: String(profileId) })
+    .onConflictDoUpdate({
+      target: sqliteSchema.appSettings.key,
+      set: { value: String(profileId) },
+    })
+    .run();
+  return profileId;
 }
 
 /**

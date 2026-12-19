@@ -12,6 +12,7 @@
  */
 import * as fs from "fs";
 import * as path from "path";
+import { median } from "../../scripts/perf/median";
 import { retiree } from "../fixtures/answer-key-simulation";
 import { calculateProjection } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
@@ -24,13 +25,6 @@ const FIRST_START = 1871;
 const LAST_START = 1995;
 const YEARS = 30;
 const START = 1_000_000;
-
-const median = (xs: readonly number[]) => {
-  const s = [...xs].sort((x, y) => x - y);
-  const h = (s.length - 1) / 2;
-  const lo = Math.floor(h);
-  return s[lo]! + (h - lo) * (s[Math.ceil(h)]! - s[lo]!);
-};
 
 /** The export's year-by-year series (spec Appendix A): stock growth `g`
  *  and dividends `d` as shares of the year's equity start, bond return

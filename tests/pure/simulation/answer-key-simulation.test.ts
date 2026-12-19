@@ -1,7 +1,7 @@
 /**
  * Answer key, Simulation: the sampler's parts, percentiles, the plan judge,
  * today's dollars, the shipped presets and "vs budget"
- * (`.scratch/docs/drafts/answer-key.md` § Simulation; rulings in
+ * (the private answer key, § Simulation; rulings in
  * `reviews/2026-11-01/rebuild/simulation-verdicts.md` § "Cases ready to
  * become answer-key tests", worked rules in `reviews/2026-11-01/specs/
  * simulation.md`, cited by SP id). Ids are the verdict's own, prefixed
@@ -29,12 +29,16 @@ import {
   type Retiree,
 } from "../../fixtures/answer-key-simulation";
 import {
+  arithmeticMean,
   blendedReturnStats,
   buildCorrelationMatrix,
   choleskyDecomposition,
   portfolioMedianRate,
   createPRNG,
+  interpolateAllocations,
 } from "@/lib/pure/simulation/random";
+import type { SystemGlidePathKey } from "@/lib/constants/glide-path";
+import { limitedAges, publishedMix } from "@/lib/pure/simulation/published-mix";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { percentile } from "@/lib/pure/simulation/trial-summary";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -67,9 +71,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
 
 const DEFLATE_BY_DATE =
   'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3, with D2)';
-const PRESET_OVERRIDE =
-  'v0.11 Simulation "Conservative has no International Bonds override"';
-const SUCCESS_ITEM = `v0.11 Simulation ""Success" isn't comparable across strategies and is misdescribed" (decision "'vs budget' compares delivered spending")`;
 
 // ---------------------------------------------------------------------------
 // The sampler's parts (random.ts)
@@ -151,7 +152,7 @@ describe("answer key: seeded draws, Cholesky and blend moments", () => {
   });
 
   it("sim/K6 [SIM-18] 60/40 median rate: 7.4145%, not Σ w·G's 7.041%", () => {
-    // Decision F2: the fixed-return line compounds at the mix's median rate.
+    // An uncentred Simulation run compounds at the mix's median rate.
     // K5's moments, mean .08 and variance .0127504, read as a log-normal:
     // s² = ln(1 + .0127504 / 1.08²) = .0108721; m = ln 1.08 − s²/2 =
     // .0769610 − .0054360 = .0715250; e^m − 1 = .074145. The skeptic's 4M
@@ -223,6 +224,132 @@ describe("answer key: the plan judge and today's dollars", () => {
     expect(short.failureYear).toBe(2055);
   });
 
+  // Invented retiree, 65 in 2026: no retirement money, a Retirement budget of 40,000, 30 years,
+  // 3% inflation, Social Security $0. Nothing can be drawn, so 2026 at 65 already finds the
+  // money gone with 40,000 due, under every strategy. A strategy that sizes its withdrawal from
+  // the balance derives a need of 0 from a balance of 0, so the judge asks such a year for the
+  // Retirement budget less Social Security: 40,000 − 0. That agrees with the Fixed-return plan's
+  // own depletion age, 65.
+  describe("sim/K17 [SIM-10] no retirement money runs out at 65 under every strategy", () => {
+    const STRATEGIES = [
+      "fixed",
+      "forgo_inflation_after_loss",
+      "rmd_spending",
+      "guyton_klinger",
+      "spending_decline",
+      "constant_percentage",
+      "endowment",
+      "vanguard_dynamic",
+      "vpw",
+    ] as const;
+    const BALANCE_SIZED = [
+      "constant_percentage",
+      "endowment",
+      "vanguard_dynamic",
+      "vpw",
+    ] as const;
+    type Strategy = (typeof STRATEGIES)[number];
+    const NONE: Retiree = {
+      start: 0,
+      spend: 40_000,
+      years: 30,
+      inflation: 0.03,
+    };
+    const withStrategy = (h: Retiree, strategy: Strategy) => {
+      const base = retiree(h);
+      return {
+        ...base,
+        decumulationDefaults: {
+          ...base.decumulationDefaults,
+          withdrawalStrategy: strategy,
+        },
+      };
+    };
+    const simulate = (h: Retiree, strategy: Strategy) => {
+      const r = calculateMonteCarlo({
+        ...flatSimulation(h, 0.06),
+        engineInput: withStrategy(h, strategy),
+      });
+      return { success: r.successRate, vsStrategy: r.spendingStabilityRate };
+    };
+
+    it("sim/K17 [SIM-10] the plan judge says depleted at 65, as the Fixed-return plan does", () => {
+      expect(
+        calculateProjection(withStrategy(NONE, "fixed")).retirementDepletionAge,
+      ).toBe(65);
+      const verdicts = STRATEGIES.map((strategy) => {
+        const outcome = assessPlan(
+          calculateProjection(withStrategy(NONE, strategy)),
+        );
+        return [
+          strategy,
+          outcome.succeeded
+            ? "held"
+            : `${outcome.failureReason}@${outcome.failureAge}`,
+        ];
+      });
+      expect(Object.fromEntries(verdicts)).toEqual(
+        Object.fromEntries(STRATEGIES.map((s) => [s, "depleted@65"])),
+      );
+    });
+
+    // With Social Security inside Constant Percentage's amount (`ssInAmount`), the amount is
+    // still 4% of a balance of 0, so the year's need reads 0 − 0. The judge still asks for the
+    // budget less Social Security: 40,000, due with no money, so it runs out at 65.
+    it("sim/K17:ss-in-amount [SIM-10] Social Security inside the amount: depleted at 65", () => {
+      const base = withStrategy(NONE, "constant_percentage");
+      const outcome = assessPlan(
+        calculateProjection({
+          ...base,
+          decumulationDefaults: {
+            ...base.decumulationDefaults,
+            strategyParams: {
+              constant_percentage: {
+                withdrawalPercent: 0.04,
+                floorPercent: 0.9,
+                ssInAmount: true,
+              },
+            },
+          },
+        }),
+      );
+      expect(
+        outcome.succeeded
+          ? "held"
+          : `${outcome.failureReason}@${outcome.failureAge}`,
+      ).toBe("depleted@65");
+    });
+
+    // Every trial is the same path (no volatility), and every one fails at 65, so Portfolio
+    // Survival is 0 of 5. A failed trial reads unstable "vs strategy": 0 of 5.
+    it("sim/K17:simulation [SIM-10] a balance-sized strategy's Simulation: Portfolio Survival 0, vs strategy 0", () => {
+      expect(
+        Object.fromEntries(BALANCE_SIZED.map((s) => [s, simulate(NONE, s)])),
+      ).toEqual(
+        Object.fromEntries(
+          BALANCE_SIZED.map((s) => [s, { success: 0, vsStrategy: 0 }]),
+        ),
+      );
+    });
+
+    // With 5,000 at a flat 6%, each balance-sized strategy draws a share of the balance (VPW's
+    // share stops at its cap, at most 20%), so the money never runs out: Portfolio Survival
+    // 5 of 5. Its spending far under the budget is what "vs budget" shows. Fixed draws the
+    // whole 5,000 in 2026 with 40,000 due: 0 of 5.
+    it("sim/K17:5k [SIM-10] with 5,000, the money lasts under a balance-sized strategy and not under Fixed", () => {
+      const small = { ...NONE, start: 5_000 };
+      const strategies = [...BALANCE_SIZED, "fixed" as const];
+      const success = strategies.map((s) => [s, simulate(small, s).success]);
+      expect(Object.fromEntries(success)).toEqual({
+        constant_percentage: 1,
+        endowment: 1,
+        vanguard_dynamic: 1,
+        vpw: 1,
+        fixed: 0,
+      });
+    });
+  });
+
   describe("sim/K11 [SIM-13] today's dollars at the end of the row", () => {
     // SP-27, D3. Retired, Roth 1,000,000, spending 40,000 drawn at the
     // start of the year, 5% return, 3% inflation, no spread, as of
@@ -272,30 +399,68 @@ describe('answer key: "vs budget" compares delivered spending', () => {
     // every retirement year (SIMULATION_SPENDING_STABILITY_THRESHOLD, Ledgr's
     // choice): year 3 is 20,000 / 40,000 = 50% and year 4 is 0%, so no
     // trial is stable: "vs budget" 0 of 5 = 0%, with year 3's ratio 0.5 and
-    // year 4's 0. Today `strategySpending` returns Fixed's target
-    // (`projectedExpenses`, 40,000 every year: `strategy-spending.ts:12-18`,
-    // read at `monte-carlo.ts:483-486`), so every trial reads stable: 100%,
-    // ratios 1.
-    xfail({
-      id: "sim/T5 [SIM-11]",
-      todo: SUCCESS_ITEM,
-      run: () => {
-        const r = calculateMonteCarlo(
-          flatSimulation(
-            { start: 100_000, spend: 40_000, years: 30, inflation: 0 },
-            0,
-          ),
-        );
-        const bands = r.spendingStabilityBands?.budgetRatio;
-        return {
-          vsBudget: r.budgetStabilityRate,
-          year3: bands?.[2]?.p50 ?? Number.NaN,
-          year4: bands?.[3]?.p50 ?? Number.NaN,
-        };
-      },
-      expected: { vsBudget: 0, year3: 0.5, year4: 0 },
-      today: { vsBudget: 1, year3: 1, year4: 1 },
+    // year 4's 0.
+    it("sim/T5 [SIM-11] a trial that runs dry reads what it delivered: 0% vs budget", () => {
+      const r = calculateMonteCarlo(
+        flatSimulation(
+          { start: 100_000, spend: 40_000, years: 30, inflation: 0 },
+          0,
+        ),
+      );
+      const bands = r.spendingStabilityBands?.budgetRatio;
+      expect({
+        vsBudget: r.budgetStabilityRate,
+        year3: bands?.[2]?.p50,
+        year4: bands?.[3]?.p50,
+      }).toEqual({ vsBudget: 0, year3: 0.5, year4: 0 });
     });
+
+    // "vs strategy" compares each year's draw with the strategy's own
+    // target for that year, for every strategy. Invented household:
+    // Spending Decline (its default 2% real decline), Roth 10,000,000,
+    // Retirement budget 40,000, 0% return, no volatility, 0% inflation, 30
+    // years. Its spending falls 2% a year on schedule and the balance never
+    // runs short, so every year draws its own target: "vs strategy" 100%,
+    // year 20's ratio 1.
+    it("sim/T10 [SIM-11] Spending Decline drawing its own schedule reads 100% vs strategy", () => {
+      const sim = flatSimulation(
+        { start: 10_000_000, spend: 40_000, years: 30, inflation: 0 },
+        0,
+      );
+      sim.engineInput.decumulationDefaults.withdrawalStrategy =
+        "spending_decline";
+      const r = calculateMonteCarlo(sim);
+      expect({
+        vsStrategy: r.spendingStabilityRate,
+        year20: r.spendingStabilityBands?.stratRatio[19]?.p50,
+      }).toEqual({ vsStrategy: 1, year20: 1 });
+    });
+
+    // The same household as sim/T10 against its budget, which stays 40,000
+    // (0% inflation, no raise set). Year n spends 40,000 × 0.98^(n − 1):
+    // year 15 is 0.98^14 = 75.36% of it, over the 75% bar; year 16 is
+    // 0.98^15 = 73.86%, under it. So "vs budget" is 100% for 15 years of
+    // retirement and 0% for 16, with "vs strategy" 100% in both.
+    it.each([
+      { years: 15, vsBudget: 1 },
+      { years: 16, vsBudget: 0 },
+    ])(
+      "sim/T11 [SIM-11] Spending Decline over $years years reads $vsBudget vs budget",
+      ({ years, vsBudget }) => {
+        const sim = flatSimulation(
+          { start: 10_000_000, spend: 40_000, years, inflation: 0 },
+          0,
+        );
+        sim.engineInput.decumulationDefaults.withdrawalStrategy =
+          "spending_decline";
+        const r = calculateMonteCarlo(sim);
+        expect({
+          years: r.spendingStabilityBands?.budgetRatio?.length,
+          vsBudget: r.budgetStabilityRate,
+          vsStrategy: r.spendingStabilityRate,
+        }).toEqual({ years, vsBudget, vsStrategy: 1 });
+      },
+    );
 
     // The stability bands are labelled by the years they read: the
     // retirement years that spend, from the first one. Retired in 2020, the
@@ -345,7 +510,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         ...flatSimulation(h, 0),
         engineInput: {
           ...retiree(h),
-          postRetirementInflationRate: 0.02,
+          postRetirementRaise: 0.02,
           socialSecurityEntries: [
             {
               personId: 1,
@@ -443,11 +608,11 @@ describe('answer key: "vs budget" compares delivered spending', () => {
   //         draw 0; 1,000,000 × 2 = 2,000,000.
   //   2027: amount 100,000, draw 50,000; 1,950,000 × 0.6 = 1,170,000.
   //   2028: amount 58,500 (floor 45,000), draw 8,500.
-  // The strategy has no raise, so a year is measured against the first year
-  // that draws (2027: 50,000), kept up with inflation. 2026 drew nothing and
-  // asked nothing: ratio 1. 2027: 1. 2028: 8,500 / 50,000 = 0.17, under 75%:
-  // "vs strategy" 0 of 5 = 0%.
-  it("sim/T8 [SIM-11] a strategy without raises is measured from its first year that draws, not a year Social Security covers", () => {
+  // Every year is measured against the strategy's own target for it. 2026
+  // drew nothing and asked nothing: ratio 1. 2027 drew its 50,000: 1. 2028
+  // drew its 8,500: 1. "vs strategy" 5 of 5 = 100%, as a balance-sized
+  // strategy reads unless its money runs short.
+  it("sim/T8 [SIM-11] a balance-sized strategy is measured against its own amount each year", () => {
     const sim = flatSimulation(
       { start: 1_000_000, spend: 40_000, years: 3, inflation: 0 },
       0,
@@ -488,9 +653,9 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       success: r.successRate,
       vsStrategy: r.spendingStabilityRate,
     }).toEqual({
-      p50: [1, 1, 0.17],
+      p50: [1, 1, 1],
       success: 1,
-      vsStrategy: 0,
+      vsStrategy: 1,
     });
   });
 
@@ -528,99 +693,207 @@ describe('answer key: "vs budget" compares delivered spending', () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: the shipped presets", () => {
-  // K16: under a preset whose return multiplier is 0 (Conservative), a
-  // class with no return override is drawn at its table mean × 0.5
-  // (`presetAssetClasses`, `simulation-preset.ts:139`, the documented
-  // fallback at :117-118). v0.9.9's typed "not configured" states cover a
-  // missing preset, asset classes or glide path, not a missing override,
-  // so nothing tells the household. The verdict's guard: every active
-  // class has an override under such a preset. In the shipped file (v0.9.9) Conservative overrides five of the six active
-  // classes; International Bonds (table 4.5%) has none, so it would draw
-  // at 4.5% × 0.5 = 2.25%, under Conservative's own US Bonds 3.5%. No
-  // glide path weights it today (a data trap).
   const presets = readSimulationPresetsFile();
-  const active = presets.asset_class_params
-    .filter((c) => c.is_active)
-    .map((c) => c.name);
-  const missingOverrides = (key: string) => {
-    const has = new Set(
-      presets.mc_preset_return_overrides
-        .filter((o) => o.preset === key)
-        .map((o) => o.asset_class),
-    );
-    return active.filter((name) => !has.has(name));
-  };
-  const zeroMultiplier = presets.mc_presets
-    .filter((p) => p.is_active && Number(p.return_multiplier) === 0)
-    .map((p) => p.key);
 
-  it.fails(
-    'sim/K16 [SIM-16] — expected failure until v0.11 Simulation "Conservative has no International Bonds override"',
-    () => {
-      expect(zeroMultiplier.length).toBeGreaterThan(0);
-      for (const key of zeroMultiplier)
-        expect(missingOverrides(key)).toEqual([]);
-    },
-  );
-  it(`sim/K16:today [SIM-16] — today's figure, wrong until ${PRESET_OVERRIDE}`, () => {
-    expect(zeroMultiplier).toEqual(["conservative"]);
-    expect(missingOverrides("conservative")).toEqual(["International Bonds"]);
-  });
-
-  describe("sim/SM5 [SIM-06] US Equities from one published series", () => {
-    // Damodaran, "Historical Returns on Stocks, Bonds and Bills: 1928-2025"
-    // (NYU Stern, histretSP), S&P 500 with dividends, nominal, 98 years:
-    // arithmetic mean 11.8547%, sample (n − 1) standard deviation
-    // 19.4034%, stored to 6 decimals as 0.118547 and 0.194034. The presets
-    // scale the row (Conservative's deviation 0.194034 × 1.15 = 0.223139).
-    // Today the row is 0.10 / 0.16, which fits no published window.
-    xfail({
-      id: "sim/SM5 [SIM-06]",
-      todo: 'v0.11.3 Simulation "Re-source mean and volatility from one published series" (decision F1)',
-      run: () => {
-        const row = presets.asset_class_params.find(
-          (c) => c.name === "US Equities",
-        )!;
-        return {
-          mean: Number(row.mean_return),
-          stdDev: Number(row.std_dev),
-        };
+  describe("sim/SM5 [SIM-06] every class from Vanguard's 30-year forecasts", () => {
+    // Vanguard Capital Markets Model, run of October 31, 2026, 30-year table: the 50th
+    // percentile (annualized, so compounded) and the median volatility. The yearly average is
+    // worked by hand from them: A² = (G² + √(G⁴ + 4G²σ²)) / 2 with G = 1 + median, mean A − 1.
+    const FORECASTS = [
+      {
+        id: "sim/SM5-us-stocks [SIM-06] US stocks alone compound at 6.0%",
+        figures: ["US Equities", 0.06, 0.168, 0.072916],
       },
-      expected: { mean: 0.118547, stdDev: 0.194034 },
-      today: { mean: 0.1, stdDev: 0.16 },
-      tolerance: 0.0000005,
+      {
+        id: "sim/SM5-intl-stocks [SIM-06] international stocks alone compound at 7.3%",
+        figures: ["International Equities", 0.073, 0.207, 0.092104],
+      },
+      {
+        id: "sim/SM5-us-bonds [SIM-06] US bonds alone compound at 4.8%",
+        figures: ["US Bonds", 0.048, 0.064, 0.049945],
+      },
+      {
+        id: "sim/SM5-intl-bonds [SIM-06] international bonds alone compound at 4.4%",
+        figures: ["International Bonds", 0.044, 0.054, 0.045392],
+      },
+      {
+        id: "sim/SM5-tips [SIM-06] TIPS alone compound at 3.7%",
+        figures: ["TIPS", 0.037, 0.051, 0.03825],
+      },
+      {
+        id: "sim/SM5-cash [SIM-06] cash alone compounds at 3.3%",
+        figures: ["Cash", 0.033, 0.015, 0.033109],
+      },
+    ] as const;
+
+    for (const { id, figures } of FORECASTS)
+      it(id, () => {
+        const [name, median, volatility, average] = figures;
+        const row = presets.asset_class_params.find((c) => c.name === name)!;
+        expect([row.mean_return, row.std_dev, row.kind]).toEqual([
+          median,
+          volatility,
+          "compounded",
+        ]);
+        expect(row.source).toContain("October 31, 2026");
+        const mean = arithmeticMean(row.mean_return, row.std_dev);
+        expect(mean).toBeCloseTo(average, 6);
+        const alone = [{ id: 1, meanReturn: mean, stdDev: row.std_dev }];
+        expect(portfolioMedianRate(alone, [[1]], { 1: 1 })).toBeCloseTo(
+          median,
+          12,
+        );
+      });
+
+    it("sim/SM5 [SIM-18] 60% US stocks and 40% US bonds compound at 5.8917%, worked by hand", () => {
+      // Mean .6 × .072916 + .4 × .049945 = .063728. With log correlation −.10 the variance is
+      // .36 × .168² + .16 × .064² + 2 × .24 × cov = .101507². The median is
+      // 1.063728 / √(1 + .101507²/1.063728²) − 1 = .058917.
+      const two = [
+        { id: 1, meanReturn: arithmeticMean(0.06, 0.168), stdDev: 0.168 },
+        { id: 2, meanReturn: arithmeticMean(0.048, 0.064), stdDev: 0.064 },
+      ];
+      const correlation = [
+        [1, -0.1],
+        [-0.1, 1],
+      ];
+      expect(
+        portfolioMedianRate(two, correlation, { 1: 0.6, 2: 0.4 }),
+      ).toBeCloseTo(0.058917, 6);
     });
   });
 
-  describe("sim/SM10 [SIM-16] Aggressive's stock share is never below Default's", () => {
-    // Decision F6: at every glide-path age, Aggressive holds at least
-    // Default's stock share (US plus International Equities). The figure
-    // is the largest shortfall, 0 once it holds. Today, from the shipped
-    // glide paths: 65: .60 − .58 = .02; 75: .55 − .43 = .12;
-    // 85: .50 − .35 = .15, so the largest is .15.
-    const STOCK_CLASSES = new Set(["US Equities", "International Equities"]);
-    const stockShare = (preset: string) => {
-      const byAge = new Map<number, number>();
-      for (const g of presets.mc_preset_glide_paths)
-        if (g.preset === preset && STOCK_CLASSES.has(g.asset_class))
-          byAge.set(g.age, (byAge.get(g.age) ?? 0) + Number(g.allocation));
-      return byAge;
+  describe("sim/SM10 [SIM-16] More stocks holds at least Balanced's stock share, and Balanced at least Fewer stocks'", () => {
+    // Decision F6 (Q-GROWTH-SPLIT), read from the mix the run takes: each
+    // class by linear interpolation between the published rows.
+    const classes = presets.asset_class_params.map((c, i) => ({
+      id: i + 1,
+      name: c.name,
+    }));
+    const idOf = (name: string) => classes.find((c) => c.name === name)!.id;
+    const mixAt = (key: SystemGlidePathKey, retireAt: number) => {
+      const glidePath = publishedMix(presets.built_in_mixes, key, retireAt).map(
+        ({ age, shares }) => ({
+          age,
+          allocations: Object.fromEntries(
+            Object.entries(shares).map(([name, s]) => [idOf(name), s]),
+          ),
+        }),
+      );
+      return (age: number) => {
+        const at = interpolateAllocations(glidePath, age);
+        const share = (name: string) => at[idOf(name)] ?? 0;
+        return {
+          us: share("US Equities"),
+          intl: share("International Equities"),
+          stocks: share("US Equities") + share("International Equities"),
+          usBonds: share("US Bonds"),
+          intlBonds: share("International Bonds"),
+          tips: share("TIPS"),
+          cash: share("Cash"),
+        };
+      };
     };
-    xfail({
-      id: "sim/SM10 [SIM-16]",
-      todo: "v0.11.3 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
-      run: () => {
-        const aggressive = stockShare("aggressive");
-        const defaults = stockShare("default");
-        expect([...aggressive.keys()]).toEqual([...defaults.keys()]);
-        const shortfalls = [...defaults].map(
-          ([age, share]) => share - aggressive.get(age)!,
+
+    // Vanguard Target Retirement Funds prospectus, January 28, 2026, "targeted
+    // asset allocation ... as of September 30, 2025": the funds' own printed
+    // weights in percent (US stocks, international stocks, US bonds,
+    // international bonds, short-term TIPS). Years to retirement count from
+    // 2025 to the fund's year; the Income fund is 7 years past it or more.
+    it.each([
+      ["2055 fund and later", 30, [54, 36, 7, 3, 0]],
+      ["Target Retirement Income", -7, [18, 12, 37.2, 16, 16.8]],
+    ])(
+      "sim/PM1 [SIM-35] Balanced holds Vanguard's printed weights: %s",
+      (_, years, printed) => {
+        const at = mixAt("default", 65)(65 - years);
+        const held = [at.us, at.intl, at.usBonds, at.intlBonds, at.tips];
+        held.forEach((share, i) =>
+          // Printed to a tenth of a percent.
+          expect(Math.abs(share * 100 - printed[i]!)).toBeLessThan(0.051),
         );
-        return { largestShortfall: Math.max(0, ...shortfalls) };
+        expect(at.cash).toBe(0);
       },
-      expected: { largestShortfall: 0 },
-      today: { largestShortfall: 0.15 },
-      tolerance: 1e-9,
+    );
+
+    // Balanced, retiring at 65: 90% to 40, 50% at 65 and 30% from 72 as
+    // printed; 60% at 60 is derived. Between: 50 is halfway from 40 to 60, so
+    // 75%; 68 is 3 of 7 years from 65 to 72, so .5 − 3/7 × .2 = .414286.
+    // More stocks: 95% to 45, 60% at 65 and 50% from 72 as printed; 73.5% at
+    // 55 read off the chart; 60 is halfway from 55 to 65, so 66.75%.
+    // Fewer stocks: 100% less the age.
+    it.each([
+      ["default", 25, 0.9],
+      ["default", 40, 0.9],
+      ["default", 50, 0.75],
+      ["default", 60, 0.6],
+      ["default", 65, 0.5],
+      ["default", 68, 0.5 - (3 / 7) * 0.2],
+      ["default", 72, 0.3],
+      ["default", 95, 0.3],
+      ["aggressive", 25, 0.95],
+      ["aggressive", 45, 0.95],
+      ["aggressive", 50, 0.8425],
+      ["aggressive", 55, 0.735],
+      ["aggressive", 60, 0.6675],
+      ["aggressive", 65, 0.6],
+      ["aggressive", 72, 0.5],
+      ["aggressive", 95, 0.5],
+      ["conservative", 30, 0.7],
+      ["conservative", 65, 0.35],
+      ["conservative", 90, 0.1],
+      ["conservative", 100, 0],
+      ["conservative", 110, 0],
+    ] as const)(
+      "sim/PM2 [SIM-35] %s at %d, retiring at 65, holds the published stocks",
+      (key, age, stocks) => {
+        const at = mixAt(key, 65)(age);
+        expect(at.stocks).toBeCloseTo(stocks, 9);
+        // Stocks split 60/40 and ordinary bonds 70/30, US first.
+        expect(at.us).toBeCloseTo(0.6 * stocks, 9);
+        expect(at.usBonds).toBeCloseTo((0.7 / 0.3) * at.intlBonds, 9);
+        const all = at.stocks + at.usBonds + at.intlBonds + at.tips + at.cash;
+        expect(all).toBeCloseTo(1, 9);
+      },
+    );
+
+    // The Vanguard paths move with the retirement date and Bogle's rule goes
+    // by age. Retiring at 55, Balanced is 50% at 55, 30% from 62. The rule
+    // holds 42% at 58 where Balanced holds .5 − 3/7 × .2 = 41.43%, so Fewer
+    // stocks holds Balanced's from 58 until the rule reaches 30% at 70.
+    it("sim/PM3 [SIM-35] retiring at 55, Fewer stocks holds Balanced's stocks from 58 to 69", () => {
+      const fewer = mixAt("conservative", 55);
+      const balanced = mixAt("default", 55);
+      expect(balanced(55).stocks).toBeCloseTo(0.5, 9);
+      expect(balanced(62).stocks).toBeCloseTo(0.3, 9);
+      expect(fewer(57).stocks).toBeCloseTo(0.43, 9);
+      expect(fewer(58).stocks).toBeCloseTo(0.5 - (3 / 7) * 0.2, 9);
+      expect(fewer(62).stocks).toBeCloseTo(0.3, 9);
+      expect(fewer(69).stocks).toBeCloseTo(0.3, 9);
+      expect(fewer(71).stocks).toBeCloseTo(0.29, 9);
+      const held = (retireAt: number, from: number) =>
+        limitedAges(presets.built_in_mixes, "conservative", retireAt, from);
+      expect(held(55, 40)).toEqual({ from: 58, to: 69 });
+      expect(held(55, 64)).toEqual({ from: 64, to: 69 });
+      expect(held(55, 70)).toBeNull();
+      expect(held(62, 40)).toEqual({ from: 69, to: 69 });
+      expect(held(65, 40)).toBeNull();
+      expect(limitedAges(presets.built_in_mixes, "default", 55, 40)).toBeNull();
+    });
+
+    it("sim/SM10:every-age [SIM-05] More stocks > Balanced ≥ Fewer stocks at every age, retiring at any age from 35 to 75", () => {
+      for (let retireAt = 35; retireAt <= 75; retireAt++) {
+        const more = mixAt("aggressive", retireAt);
+        const balanced = mixAt("default", retireAt);
+        const fewer = mixAt("conservative", retireAt);
+        for (let age = 18; age <= 120; age++) {
+          const where = `retiring at ${retireAt}, age ${age}`;
+          const middle = balanced(age).stocks;
+          // The smallest lead is 5 points.
+          expect(more(age).stocks, where).toBeGreaterThan(middle + 0.049);
+          expect(fewer(age).stocks, where).toBeLessThanOrEqual(middle + 1e-9);
+        }
+      }
     });
   });
 });
@@ -679,11 +952,11 @@ describe("answer key: the worst 5% sentence", () => {
 
 describe("answer key: Simulation cases waiting on an item", () => {
   // K7: displayed volatility on the Default preset at 65 (weights
-  // .40/.20/.25/.09/.06) is 9.24% by the blendedReturnStats formula, not
-  // the 11.47% Σ w·s shown; F1 re-sources those rows, so the figure goes
-  // stale. K5 covers the formula on invented rows meanwhile.
+  // .40/.20/.25/.09/.06) by the blendedReturnStats formula, worked by hand
+  // on the shipped rows (US stocks 6.0% compounded / 16.8%). K5 covers the
+  // formula on invented rows meanwhile.
   it.todo(
-    'sim/K7: blocked on v0.11 Simulation "Decided: re-source mean and volatility from one published series" (decision F1)',
+    "sim/K7: blocked on working the Default mix at 65 by hand on the re-sourced rows",
   );
   // K9 (SP-24): three trials, nominal 100 / 200 / 400 at index 4 / 1 / 2,
   // give real 25 / 200 / 200: median 200 (the forbidden median-then-
