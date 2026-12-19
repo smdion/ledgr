@@ -305,9 +305,10 @@ export async function computeContributionSummary(
 
       const household = {
         ...capHousehold,
-        rows: effectiveContributions,
+        ...pass, // the capped rows, and the people with the months their HSA covers
         personId: person.id,
         priorYear: { year: priorYear, limits: priorYearLimitsRecord, people },
+        soFar: contributionActualMap,
       };
       const { perContribData } = perContributionRows(
         rawContribs,
@@ -327,9 +328,8 @@ export async function computeContributionSummary(
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
         const group = contributionGroup(rawContribution, linkedPerfLabel);
-        const { groupKey } = group;
         const entry =
-          categoryMap.get(groupKey) ??
+          categoryMap.get(group.groupKey) ??
           newGroupEntry(group, rawContribution, startsAt);
         // This tax year's money (none from a bonus check the job doesn't pay). Year-End adds the
         // bonus check's only when the year's actuals don't hold it (paid after their date).
@@ -445,7 +445,7 @@ export async function computeContributionSummary(
           entry.nonPayroll += yearEmp;
         }
         if (rawContribution.ownership === "joint") entry.isJoint = true;
-        categoryMap.set(groupKey, entry);
+        categoryMap.set(group.groupKey, entry);
       }
       const endedJobs = jobPay.filter(
         (js) => js.ended && js.job.personId === person.id,

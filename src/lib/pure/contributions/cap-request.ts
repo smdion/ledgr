@@ -212,7 +212,8 @@ export function capForRequest<R extends CapPassRow>(
 }
 
 /** capForRequest, with each row's money this tax year after the cut (rowYearMoney, when asked)
- *  and each job's pay on its checks this year (`share`; `totalComp` less a bonus it doesn't pay). */
+ *  each job's pay on its checks this year (`share`; `totalComp` less a bonus it doesn't pay), and
+ *  the people with the months their HSA covers. */
 export function capForRequestWithYearMoney<R extends CapPassRow>(
   ...request: Parameters<typeof capAtYearRate<R>>
 ) {
@@ -227,7 +228,7 @@ export function capForRequestWithYearMoney<R extends CapPassRow>(
   const day = payCalendarDay(asOf);
   const input = thisYearInput(rows, household, jobs, day, activeJobs, payOf);
   const pass = capPassWithYearMoney(rows, { ...household, ...input });
-  return { ...pass, jobPay: input.jobSalaries };
+  return { ...pass, jobPay: input.jobSalaries, people: input.people };
 }
 
 const overOf = (cap: CappedRowFields["cap"]) => (cap ? cap.overBy : 0);

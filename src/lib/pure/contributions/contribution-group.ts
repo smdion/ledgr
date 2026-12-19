@@ -208,27 +208,29 @@ export function othersOnLimit(
   return cap ? cap.othersShare : 0;
 }
 
-/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`:
- *  money of others that counts toward the limit in every view; only a type's room reads it. */
+/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`: money
+ *  of others that counts toward the limit, this tax year's and so far; only a type's room reads it. */
 export function groupViews(
   sums: ViewSums,
   limit: number,
   salary: number,
   matchCountsTowardLimit: boolean,
-  others = 0,
+  others = { thisYear: 0, soFar: 0 },
 ): Record<ViewMode, AccountViewMetrics> {
   return computeViewAwareAccountMetrics({
     projected: {
       employeeContrib:
-        roundToCents(sums.employee) + roundToCents(sums.bonus) + others,
+        roundToCents(sums.employee) +
+        roundToCents(sums.bonus) +
+        others.thisYear,
       employerMatch: roundToCents(sums.match),
     },
     blended: {
-      employeeContrib: roundToCents(sums.blendedEmployee) + others,
+      employeeContrib: roundToCents(sums.blendedEmployee) + others.thisYear,
       employerMatch: roundToCents(sums.blendedMatch),
     },
     ytdActual: sums.ytd && {
-      contributions: sums.ytd.contributions + others,
+      contributions: sums.ytd.contributions + others.soFar,
       employerMatch: sums.ytd.employerMatch,
     },
     limit,

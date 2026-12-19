@@ -1282,24 +1282,55 @@ describe("contribution router", () => {
 });
 
 describe("computeSummary — married, a Self Only spouse whose partner is on Family", () => {
-  /** Alex (Self Only) and Sam (Family), MFJ, $1,000 a year each into an HSA. */
+  /** An HSA in Performance with `soFar` in this year, `employer` of it employer money. */
+  function hsaWithMoney(db: TestDb, soFar: string, employer: string) {
+    const performanceAccountId = seedPerformanceAccount(db, {
+      accountType: "hsa",
+      accountLabel: "HSA",
+    });
+    db.insert(schema.accountPerformance)
+      .values({
+        year: 2026,
+        institution: "Example Bank",
+        accountLabel: "HSA",
+        beginningBalance: "0",
+        totalContributions: soFar,
+        employerContributions: employer,
+        yearlyGainLoss: "0",
+        endingBalance: soFar,
+        parentCategory: "Retirement",
+        performanceAccountId,
+      })
+      .run();
+    return performanceAccountId;
+  }
+
+  /** Alex (Self Only) and Sam (Family), MFJ, $1,000 a year each into an HSA unless `plans` says
+   *  otherwise. `samSoFar`: Sam's HSA has this much in, $500 of it employer money. */
   async function marriedHsa(
     t: Awaited<ReturnType<typeof createTestCaller>>,
     samBirthDate: string,
+    plans = { alex: "1000", sam: "1000" },
+    samSoFar?: string,
   ) {
     const alex = await seedPerson(t.db, "Alex", "1984-03-02");
     const sam = await seedPerson(t.db, "Sam", samBirthDate);
     const ids = (
       [
-        [alex, "self_only"],
-        [sam, "family"],
+        [alex, "self_only", plans.alex],
+        [sam, "family", plans.sam],
       ] as const
-    ).map(([personId, hsaCoverageType]) =>
-      t.db
+    ).map(([personId, hsaCoverageType, value]) => ({
+      value,
+      ...t.db
         .insert(schema.contributionAccounts)
         .values({
           personId,
           jobId: seedJob(t.db, personId, { annualSalary: "90000" }),
+          performanceAccountId:
+            personId === sam && samSoFar !== undefined
+              ? hsaWithMoney(t.db, samSoFar, "500")
+              : null,
           accountType: "hsa",
           taxTreatment: "tax_free",
           employerMatchType: "none",
@@ -1311,14 +1342,14 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
         })
         .returning({ id: schema.contributionAccounts.id })
         .get(),
-    );
+    }));
     const profileId = seedContributionProfile(t.db, {
       name: "HSA Profile",
       contributionActiveFields: {
         contributionAccounts: Object.fromEntries(
-          ids.map(({ id }) => [
+          ids.map(({ id, value }) => [
             String(id),
-            { contributionValue: "1000", contributionMethod: "fixed_annual" },
+            { contributionValue: value, contributionMethod: "fixed_annual" },
           ]),
         ),
       },
@@ -1375,6 +1406,33 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
       t.cleanup();
     }
   });
+
+  it.each([
+    // Sam plans the whole $8,750 and has $2,000 in, $500 of it from the employer.
+    { birth: "1985-07-20", soFar: "2000", pct: 2000 / 8750, missing: 6750 },
+    // At 57, Sam's own $1,000 catch-up holds the first $1,000 of it.
+    { birth: "1969-07-20", soFar: "2000", pct: 1000 / 8750, missing: 7750 },
+    { birth: "1985-07-20", soFar: "8750", pct: 1, missing: 0 },
+  ])(
+    "counts the spouse's $soFar so far in Year to date, not their planned year (born $birth)",
+    async ({ birth, soFar, pct, missing }) => {
+      // Without the portfolio permission, money so far is what Performance holds.
+      const t = await createTestCaller(viewerSession);
+      try {
+        const plans = { alex: "0", sam: "8750" };
+        const { hsaOf } = await marriedHsa(t, birth, plans, soFar);
+        const { ytd, projected } = hsaOf("alex").views;
+        expect(ytd.employeeContrib).toBe(0);
+        expect(ytd.fundingPct).toBeCloseTo(pct, 10);
+        expect(ytd.fundingMissing).toBe(missing);
+        // Sam's planned year, less what the catch-up holds at 57.
+        const planned = birth.startsWith("1969") ? 7750 : 8750;
+        expect(projected.fundingPct).toBeCloseTo(planned / 8750, 10);
+      } finally {
+        t.cleanup();
+      }
+    },
+  );
 
   it("takes nothing off the other's room for money inside a spouse's own catch-up", async () => {
     const t = await createTestCaller();

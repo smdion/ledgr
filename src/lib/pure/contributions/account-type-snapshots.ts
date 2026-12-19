@@ -8,8 +8,9 @@ import {
 import { contributionCard } from "@/lib/pure/contributions/contribution-card";
 import {
   othersPriorYear,
+  othersSoFar,
   personLimitCoverage,
-  type PriorYearHousehold,
+  type RoomHousehold,
 } from "@/lib/pure/contributions/limit-coverage";
 import { roundToCents } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -36,7 +37,7 @@ export function accountTypeSnapshots(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number | null,
-  household: { rows: readonly ContributionAccountRow[] } & PriorYearHousehold,
+  household: { rows: readonly ContributionAccountRow[] } & RoomHousehold,
 ) {
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
@@ -52,12 +53,13 @@ export function accountTypeSnapshots(
     const owned = household.rows.filter(
       (c) => c.personId === household.personId && c.accountType === categoryKey,
     );
-    const others = othersOnLimit([...typeRows, ...owned]);
+    const thisYear = othersOnLimit([...typeRows, ...owned]);
+    const soFar = othersSoFar(categoryKey, household) ?? thisYear;
     // An ended job's line has no percent of pay to the limit, and nothing left to fix.
     const pay = data.endedJob ? 0 : salary;
     const views = withTypeRoom(
       groupViews(data, limit, pay, matchCounts),
-      groupViews(ofType, limit, pay, matchCounts, others),
+      groupViews(ofType, limit, pay, matchCounts, { thisYear, soFar }),
     );
 
     let priorYearSnapshot: AccountTypeSnapshot["priorYear"];
@@ -123,16 +125,12 @@ export function contributionTotals(
   );
 
   // Year to date and blended totals: the groups' own, by parent category.
-  const catEntries = Array.from(categoryMap.entries());
-  const retCats = catEntries.filter(([, d]) =>
-    isRetirementMoney(d.parentCategory),
-  );
-  const portCats = catEntries.filter(([, d]) =>
-    isPortfolioParent(d.parentCategory),
-  );
-  const soFar = (groups: typeof catEntries) => {
-    const money = groups.reduce<AccountMoney | null>(
-      (sum, [, d]) => addMoney(sum, d.ytd),
+  const groups = Array.from(categoryMap.values());
+  const retCats = groups.filter((d) => isRetirementMoney(d.parentCategory));
+  const portCats = groups.filter((d) => isPortfolioParent(d.parentCategory));
+  const soFar = (entries: GroupEntry[]) => {
+    const money = entries.reduce<AccountMoney | null>(
+      (sum, d) => addMoney(sum, d.ytd),
       null,
     );
     return {
@@ -145,16 +143,16 @@ export function contributionTotals(
   const { employee: ytdActualPortfolio, match: ytdActualPortfolioMatch } =
     soFar(portCats);
   const blendedRetWithoutMatch = roundToCents(
-    retCats.reduce((s, [, d]) => s + d.blendedEmployee, 0),
+    retCats.reduce((s, d) => s + d.blendedEmployee, 0),
   );
   const blendedRetWithMatch = roundToCents(
-    retCats.reduce((s, [, d]) => s + d.blendedEmployee + d.blendedMatch, 0),
+    retCats.reduce((s, d) => s + d.blendedEmployee + d.blendedMatch, 0),
   );
   const blendedPortWithoutMatch = roundToCents(
-    portCats.reduce((s, [, d]) => s + d.blendedEmployee, 0),
+    portCats.reduce((s, d) => s + d.blendedEmployee, 0),
   );
   const blendedPortWithMatch = roundToCents(
-    portCats.reduce((s, [, d]) => s + d.blendedEmployee + d.blendedMatch, 0),
+    portCats.reduce((s, d) => s + d.blendedEmployee + d.blendedMatch, 0),
   );
 
   return {

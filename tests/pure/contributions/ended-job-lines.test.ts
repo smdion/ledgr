@@ -73,10 +73,13 @@ function cards(moneySoFar: Parameters<typeof addEndedJobLines>[3]) {
     () => null,
     {
       filingStatus: "Single",
-      people: [{ id: 1 }],
+      people: [{ id: 1, birthYear: 1984 }],
       rows,
       personId: 1,
       priorYear: { year: 2025, limits: {}, people: [] },
+      taxYear: 2026,
+      limits: {},
+      soFar: new Map(),
     },
   ).accountTypes;
 }
@@ -117,7 +120,8 @@ describe("addEndedJobLines", () => {
   });
 
   it("leaves room for a spouse's money on a shared HSA limit when only the ended job paid one", () => {
-    // $2,000 from the ended job and the spouse's $4,000, under the $8,750 family limit.
+    // Under the $8,750 family limit: $2,000 from the ended job, and the spouse's $4,000 a year,
+    // $1,500 of it in so far.
     const hsa = row(4, 2, {
       accountType: "hsa",
       taxTreatment: "hsa",
@@ -129,9 +133,13 @@ describe("addEndedJobLines", () => {
         othersShare: 4000,
       } as NonNullable<ContributionAccountRow["cap"]>,
     });
+    const spouses = { ...hsa, id: 5, personId: 2, jobId: 3 };
     const categoryMap = new Map<string, ContributionGroupEntry>();
-    const money4 = new Map([[4, money(2000, 0)]]);
-    addEndedJobLines(categoryMap, [hsa], new Set([2]), money4, new Map());
+    const soFarHsa = new Map([
+      [4, money(2000, 0)],
+      [5, money(1300, 200)],
+    ]);
+    addEndedJobLines(categoryMap, [hsa], new Set([2]), soFarHsa, new Map());
     const [line] = accountTypeSnapshots(
       [],
       () => 8750,
@@ -141,13 +149,20 @@ describe("addEndedJobLines", () => {
       () => null,
       {
         filingStatus: "MFJ",
-        people: [{ id: 1 }, { id: 2 }],
-        rows: [hsa],
+        people: [
+          { id: 1, birthYear: 1984 },
+          { id: 2, birthYear: 1985 },
+        ],
+        rows: [hsa, spouses],
         personId: 1,
         priorYear: { year: 2025, limits: {}, people: [] },
+        taxYear: 2026,
+        limits: { hsa_family_limit: 8750 },
+        soFar: soFarHsa,
       },
     ).accountTypes;
-    expect(line!.views.ytd.fundingMissing).toBe(2750);
+    expect(line!.views.ytd.fundingMissing).toBe(5250);
+    expect(line!.views.blended.fundingMissing).toBe(2750);
   });
 
   it("has no line for a share of $0 or none", () => {

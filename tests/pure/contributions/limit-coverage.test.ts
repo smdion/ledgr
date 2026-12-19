@@ -4,6 +4,7 @@ import {
   combinedCoverage,
   limitCoverage,
   othersPriorYear,
+  othersSoFar,
   personLimitCoverage,
   sharesHouseholdLimit,
 } from "@/lib/pure/contributions/limit-coverage";
@@ -171,6 +172,55 @@ describe("personLimitCoverage", () => {
         personId: 1,
       }),
     ).toBeNull();
+  });
+});
+
+describe("othersSoFar", () => {
+  const rows = [
+    { id: 11, ...hsa(1, "self_only") },
+    { id: 12, ...hsa(2, "family") },
+    { id: 13, ...hsa(3, "family") },
+  ];
+  const money = (contributions: number, employerMatch = 0) => ({
+    contributions,
+    employerMatch,
+  });
+  /** Made-up 2026 limits: family 8,000, catch-up 1,200. Person 2 is the other spouse. */
+  const household = (
+    spouse: { birthYear: number | null; coveredMonths?: number },
+    soFar = new Map([
+      [12, money(4000, 1000)],
+      [13, money(3000)],
+    ]),
+  ) => ({
+    rows,
+    filingStatus: "MFJ",
+    personId: 1,
+    taxYear: 2026,
+    limits: { hsa_family_limit: 8000, hsa_catchup_limit: 1200 },
+    people: [
+      { id: 1, spouseId: 2, birthYear: 1984 },
+      { id: 2, spouseId: 1, ...spouse },
+      { id: 3, spouseId: null, birthYear: 1984 },
+    ],
+    soFar,
+  });
+
+  it("is the other spouse's money in, employer money too, and no one else's", () => {
+    expect(othersSoFar("hsa", household({ birthYear: 1985 }))).toBe(5000);
+  });
+
+  it("leaves out their own catch-up, for the months their HSA covers", () => {
+    expect(othersSoFar("hsa", household({ birthYear: 1970 }))).toBe(3800);
+    // January to June: half of the 1,200.
+    const halfYear = { birthYear: 1970, coveredMonths: 0b111111 };
+    expect(othersSoFar("hsa", household(halfYear))).toBe(4400);
+  });
+
+  it("is unknown with no money in anywhere, or with the spouse's age unknown", () => {
+    const nothingIn = household({ birthYear: 1985 }, new Map());
+    expect(othersSoFar("hsa", nothingIn)).toBeNull();
+    expect(othersSoFar("hsa", household({ birthYear: null }))).toBeNull();
   });
 });
 
