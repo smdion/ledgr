@@ -61,6 +61,9 @@ export type BrokerageGoal = {
 // Structured types
 // ---------------------------------------------------------------------------
 
+/** A year with pay, and that pay over the base year's (last-paid-year.ts). */
+export type LastPaidYear = { year: number; growth: number };
+
 export type ProjectionLoopState = {
   // Balance tracking
   balances: TaxBuckets;
@@ -81,6 +84,8 @@ export type ProjectionLoopState = {
    *  `ssInAmount` switch is off; null = the amount is spending. */
   portfolioWithdrawal: number | null;
   projectedSalaryByPerson: Map<number, number>;
+  /** Each person's last paid year so far, and the household's (null). */
+  lastPaidYears: Map<number | null, LastPaidYear>;
 
   // Individual account tracking
   indBalance: Map<string, number>;

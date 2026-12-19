@@ -1543,8 +1543,8 @@
         "computes": "A dollar contribution row's yearly amount: it follows pay, grows with IRS limits, or keeps its dollars",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand passes.",
-        "gaps": "A dollar row set to follow salary follows pay only on an account type whose fixed rows follow pay (the brokerage today); on any other type it grows with IRS limits."
+        "tests": "6 test cases worked out by hand pass.",
+        "gaps": "A dollar row set to follow salary follows pay only on an account type whose fixed rows follow pay (the brokerage today); on any other type it grows with IRS limits. In retirement, a continuing row that follows pay starts from its owner's last paid year's money and grows from there at the limit growth rate (the brokerage has no IRS limit of its own). A split retirement year counts as paid only for an earner with work months in it. A joint row reads the household's last paid year. With no paid year in the plan, the row grows with its limit from its base."
       },
       {
         "id": "ENG-44",
@@ -3368,7 +3368,7 @@
       "text": [
         "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 389 pass and 12 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 394 pass and 12 are known to fail today."
       ]
     },
     {

@@ -19,6 +19,7 @@ import { resolveLumpSums } from "./lump-sum-targets";
 import { unchargedOneTimeExpenses } from "./one-time-expenses";
 import { buildProjectionState } from "./projection-year-handlers/state";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
+import { recordPaidYear } from "./projection-year-handlers/last-paid-year";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
 import { yearShares } from "./projection-year-handlers/stated-need";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
@@ -104,6 +105,7 @@ export function calculateProjection(
   // Main projection loop
   for (let y = 0; y < ctx.yearsToProject; y++) {
     const setup = runPreYearSetup(ctx, state, y);
+    recordPaidYear(ctx, state, setup);
 
     if (setup.isAccumulation) {
       runAccumulationYear(ctx, state, y, setup);

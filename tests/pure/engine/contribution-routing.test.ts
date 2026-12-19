@@ -650,6 +650,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
     const state = {
       contributionSpecs: [spec],
       specToAccount: new Map([[specKeyOf(spec), [indKey(brokerage)]]]),
+      lastPaidYears: new Map(),
       indBalance: new Map([[indKey(brokerage), 1000]]),
     };
     type Step = typeof decumulationPortfolioContributions;
@@ -717,6 +718,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
     const state = {
       contributionSpecs: [spec],
       specToAccount: new Map([[specKeyOf(spec), [indKey(ira)]]]),
+      lastPaidYears: new Map(),
       indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
     };
     type Step = typeof decumulationPortfolioContributions;

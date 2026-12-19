@@ -1457,6 +1457,116 @@ describe("answer key: a retirement year with no work months reports its ramp apa
   });
 });
 
+describe("answer key: a pay-following Portfolio row carries its last paid year's money into retirement (decision Q-PAY-ROW-RETIRE)", () => {
+  // Ann's Portfolio brokerage row: 12,000 a year in 2026 money, following her
+  // pay. Pay rises 10% a year; a row with no pay to follow grows 2% a year.
+  function reported(
+    overrides: Parameters<typeof household>[1],
+    year: number,
+    row: Partial<ContributionSpec> = {},
+  ) {
+    const brokerage = withAccountId({
+      ...acct("Ann brokerage", "brokerage", 0, 1, "afterTax"),
+      parentCategory: "Portfolio",
+    });
+    const spec: ContributionSpec = {
+      category: "brokerage",
+      name: "Ann brokerage",
+      method: "fixed_annual",
+      value: 12_000,
+      salaryFraction: 0,
+      baseAnnual: 12_000,
+      taxTreatment: "after_tax",
+      personId: 1,
+      allocationPriority: 0,
+      parentCategory: "Portfolio",
+      retirementBehavior: "continues_after_retirement",
+      contributionAccountId: 8,
+      account: paysInto(brokerage),
+      ...row,
+    };
+    const ys = years(
+      {
+        currentSalary: 180_000,
+        salaryByPerson: { 1: 60_000, 2: 120_000 },
+        salaryGrowthRate: 0.1,
+        limitGrowthRate: 0.02,
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 40_000,
+        contributionSpecs: [spec],
+        ...overrides,
+      },
+      [acct("Bo IRA", "ira", 1_000_000, 2), brokerage],
+    );
+    return (
+      retiredRow(ys, year).individualAccountBalances.find(
+        (r) => r.name === "Ann brokerage",
+      )?.contribution ?? 0
+    );
+  }
+
+  // Her last paid year, 2027, saves 12,000 × 1.1 = 13,200. 2028 reports
+  // 13,200 × 1.02 = 13,464, and 2029 13,464 × 1.02 = 13,733.28 (from the base,
+  // 2028 would be 12,000 × 1.02² = 12,484.80).
+  it("engine/F11-carried [ENG-43] 13,200 in the last paid year: 13,464 in 2028, 13,733.28 in 2029", () => {
+    cents(
+      { y2028: reported({}, 2028), y2029: reported({}, 2029) },
+      { y2028: 13_464, y2029: 13_733.28 },
+    );
+  });
+
+  // Ann stops after 2027 and the household retires in 2029. Her own last paid
+  // year is 2027: 13,200 × 1.02² = 13,733.28 in 2029. Her tracked pay grows on
+  // to 2028 (12,000 × 1.21 = 14,520), but nobody pays it.
+  it("engine/F11-own-last-year [ENG-43] an earner who stopped earlier carries her own last paid year: 13,733.28", () => {
+    cents(
+      reported(
+        {
+          retirementYear: 2029,
+          workingYearsByPerson: { 1: { start: null, end: 2027 } },
+        },
+        2029,
+      ),
+      13_733.28,
+    );
+  });
+
+  // Both work January–March 2028, the retirement year, at 2028's pay: the row
+  // is 12,000 × 1.1² = 14,520 a year. The work months save 14,520 × 3/12 =
+  // 3,630 and the retired months report 14,520 × 9/12 = 10,890: 14,520 in all.
+  it("engine/F11-split [ENG-43] a split retirement year reports 14,520, its work and retired months at one yearly amount", () => {
+    cents(reported({ retirementYearWorkMonths: { 1: 3, 2: 3 } }, 2028), 14_520);
+  });
+
+  // Only Bo works in 2028, January–June. Ann's job has no end date, but she has
+  // no work months, so her last paid year is 2027: 2029 reports 13,200 × 1.02² =
+  // 13,733.28, whether her months are left out or 0.
+  it("engine/F11-split-other [ENG-43] an earner with no work months in the split year carries the year before: 13,733.28", () => {
+    cents(
+      {
+        leftOut: reported({ retirementYearWorkMonths: { 2: 6 } }, 2029),
+        zero: reported({ retirementYearWorkMonths: { 1: 0, 2: 6 } }, 2029),
+      },
+      { leftOut: 13_733.28, zero: 13_733.28 },
+    );
+  });
+
+  // A joint row (no owner) follows the household's pay: 198,000 ÷ 180,000 =
+  // 1.1 in 2027, so 2028 reports 13,464 too. A row that keeps its dollars
+  // stays at 12,000. Retired since 2013, Ann has no paid year in the plan:
+  // 2028 reports 12,000 × 1.02² = 12,484.80.
+  it("engine/F11-others [ENG-43] a joint row carries 13,464, a fixed-dollar row keeps 12,000, a retired start grows from its base to 12,484.80", () => {
+    cents(
+      {
+        joint: reported({}, 2028, { personId: null }),
+        fixed: reported({}, 2028, { contributionScaling: "fixed_dollars" }),
+        retiredStart: reported({ retirementYear: 2013 }, 2028),
+      },
+      { joint: 13_464, fixed: 12_000, retiredStart: 12_484.8 },
+    );
+  });
+});
+
 describe("answer key: a continuing Portfolio row over its limit in a part year (decision C4)", () => {
   // Bo's Portfolio IRA row continues after retirement: configured 10,000 a
   // year, capped at the 7,000 IRA limit (no catch-up, no limit growth unless

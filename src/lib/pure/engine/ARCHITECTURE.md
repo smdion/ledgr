@@ -19,6 +19,7 @@ projection-year-handlers/    one year of work
   year-phase.ts              the year's phase (UD-02): the one place that decides it; a retirement year's Portfolio-parented balances
   year-salary.ts             a year's salary: its override or raise; the year's pay reads it
   at-work.ts                 who is at work in a year, and the pay left once the people away are out
+  last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
   contribution-slots.ts      the IRS limits per slot, then the slots routed
   rate-ceiling.ts            the retirement-rate ceiling on the spec slots

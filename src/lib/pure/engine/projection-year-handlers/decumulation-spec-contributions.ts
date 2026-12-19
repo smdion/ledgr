@@ -20,6 +20,7 @@ import { overflowByParent, overflowTotal } from "../overflow-by-parent";
 import { creditOverflow } from "../individual-accounts/overflow-credits";
 import { specKeyOf } from "../individual-accounts/ledger";
 import { creditSpecParts } from "../individual-accounts/spec-accounts";
+import { carriedPayGrowth } from "./last-paid-year";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** A split year's work part as its retired months read it: its specs, what it held of each one's
@@ -38,14 +39,22 @@ export type RetiredMonths = {
   workPart?: WorkPartCaps;
 };
 
-/** A continuing row's yearly money in retirement, as configured: with no wages, a row that follows
- *  pay grows with its limit. */
-const retiredYearMoney = (spec: ContributionSpec, lgf: LimitGrowth) =>
-  projectSpecAmount(asConfigured(spec), {
-    projectedSalary: lgf(spec),
-    salaryBase: 1,
-    limitGrowthFactor: lgf,
-  });
+/** A continuing row's yearly money in retirement, as configured: a row that follows pay carries its
+ *  last paid year's money, grown with its limit since (`carriedPayGrowth`). */
+type RetiredYearMoney = (spec: ContributionSpec) => number;
+
+const retiredYearMoney =
+  (
+    ctx: ProjectionContext,
+    state: ProjectionLoopState,
+    lgf: LimitGrowth,
+  ): RetiredYearMoney =>
+  (spec) =>
+    projectSpecAmount(asConfigured(spec), {
+      projectedSalary: carriedPayGrowth(ctx, state, spec, lgf),
+      salaryBase: 1,
+      limitGrowthFactor: lgf,
+    });
 
 /** The year's rows, their yearly money as configured and what the work part held of each: its
  *  rows, each continuing spec whole at its money in retirement (an earner away has theirs zeroed
@@ -54,7 +63,7 @@ function yearRows(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
   { yearIndex, workPart }: RetiredMonths,
-  lgf: LimitGrowth,
+  yearlyMoney: RetiredYearMoney,
 ) {
   // Year 0 keeps a maximize row's stored amount; after it the row's money is its room.
   const atStored = (rows: readonly ContributionSpec[]) =>
@@ -71,9 +80,7 @@ function yearRows(
     const money = maximizedMoney(
       rows,
       rows.map((s, i) =>
-        whole.has(s.contributionAccountId)
-          ? retiredYearMoney(s, lgf)
-          : configured[i]!,
+        whole.has(s.contributionAccountId) ? yearlyMoney(s) : configured[i]!,
       ),
       year,
     );
@@ -91,7 +98,7 @@ function yearRows(
     wagesByPerson: null,
   };
   const held = reported.map(() => 0);
-  const money = reported.map((s) => retiredYearMoney(s, lgf));
+  const money = reported.map(yearlyMoney);
   return { rows: atStored(reported), money, held, year };
 }
 
@@ -116,11 +123,11 @@ function retiredMoney(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
   months: RetiredMonths,
-  lgf: LimitGrowth,
+  yearlyMoney: RetiredYearMoney,
 ) {
   const { yearIndex, spendingShare: share } = months;
   const year = ctx.input.asOfDate.getFullYear() + yearIndex;
-  const rows = yearRows(ctx, reported, months, lgf);
+  const rows = yearRows(ctx, reported, months, yearlyMoney);
   const caps = capAtRoom(rows.rows, rows.money, rows.year).capped;
   const continuing = rows.rows.map((r) =>
     reported.some((s) => s.contributionAccountId === r.contributionAccountId),
@@ -172,7 +179,8 @@ export function decumulationSpecContributions(
         (s.maximize !== undefined && months.yearIndex > 0)),
   );
   if (specs.length === 0) return { total: 0, byKind };
-  const money = retiredMoney(ctx, specs, months, lgf);
+  const yearlyMoney = retiredYearMoney(ctx, state, lgf);
+  const money = retiredMoney(ctx, specs, months, yearlyMoney);
   let total = 0;
   for (const [i, spec] of specs.entries()) {
     const amount = money[i]!.held;
