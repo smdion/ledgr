@@ -139,3 +139,54 @@ describe("House page", () => {
     );
   });
 });
+
+describe("House page with no loan", () => {
+  /** What saving an edit to a year that comes from year-end history sends. */
+  async function savedHistoryYear() {
+    const { caller, db } = page.household();
+    const schema = await import("@/lib/db/schema-sqlite");
+    db.delete(schema.mortgageLoans).run();
+    // The page shows no table for a household with neither loan nor improvement.
+    await caller.assets.addHomeImprovement({
+      year: 2015,
+      description: "New roof",
+      cost: 9000,
+    });
+    db.insert(schema.netWorthAnnual)
+      .values({
+        yearEndDate: "2015-12-31",
+        portfolioTotal: "1000",
+        cash: "0",
+        houseValue: "0",
+        otherAssets: "0",
+        mortgageBalance: "0",
+        otherLiabilities: "0",
+        propertyTaxes: "2750",
+        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      })
+      .onConflictDoNothing()
+      .run();
+    page.fresh();
+    await page.mount();
+    fireEvent.click(screen.getByTitle("Unlock to edit"));
+    fireEvent.click(screen.getByText("$2,750.00"));
+    fireEvent.change(screen.getByLabelText("Tax Amount"), {
+      target: { value: "2800" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    return mutationCalls("assets.upsertPropertyTax");
+  }
+
+  it.fails(
+    "v0.11.4 F2: saves an edit to a year from year-end history",
+    async () => {
+      expect(await savedHistoryYear()).toEqual([
+        expect.objectContaining({ year: 2015, taxAmount: 2800 }),
+      ]);
+    },
+  );
+
+  it("today, wrong until v0.11.4 F2: that Save sends nothing", async () => {
+    expect(await savedHistoryYear()).toEqual([]);
+  });
+});
