@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
+import { SpendingRaiseSection } from "@/components/retirement/sections/spending-raise";
 import { simulationSpendingRaise } from "@/components/retirement-projection/simulation/simulation-raise";
 import {
   inflationRangeText,
@@ -21,7 +21,7 @@ vi.mock("@/components/ui/help-tip", () => ({
 function renderSetting(spendingRaise: string | null) {
   const mutate = vi.fn();
   render(
-    <RaiseAndRateSection
+    <SpendingRaiseSection
       settings={makeSettings({
         spendingRaise,
         withdrawalStrategy: "fixed",

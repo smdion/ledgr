@@ -23,7 +23,6 @@ import type { EngineContributionRate } from "./use-projection-state.types";
 type ProjectionCardProps = {
   people?: { id: number; name: string; birthYear: number }[];
   onContributionRates?: (rates: EngineContributionRate[]) => void;
-  withdrawalRate: number;
   accumulationBudgetProfileId?: number;
   accumulationBudgetColumn?: number;
   accumulationExpenseOverride?: number;
@@ -43,7 +42,6 @@ export function ProjectionCard(props: ProjectionCardProps) {
   const state = useProjectionState({
     people: props.people,
     onContributionRates: props.onContributionRates,
-    withdrawalRate: props.withdrawalRate,
     accumulationBudgetProfileId: props.accumulationBudgetProfileId,
     accumulationBudgetColumn: props.accumulationBudgetColumn,
     accumulationExpenseOverride: props.accumulationExpenseOverride,

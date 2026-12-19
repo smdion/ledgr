@@ -32,7 +32,7 @@ import { IncomeSection } from "@/components/retirement/sections/income";
 import { StrategyParamsSection } from "@/components/retirement/sections/strategy-params";
 import { StrategyPickerSection } from "@/components/retirement/sections/strategy-picker";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
-import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
+import { SpendingRaiseSection } from "@/components/retirement/sections/spending-raise";
 import { FiRateSection } from "@/components/retirement/sections/fi-rate";
 import {
   buildPercentPatch,
@@ -303,7 +303,7 @@ export function RetirementProfileTab({
                 isEditable={editable}
               />
 
-              <RaiseAndRateSection
+              <SpendingRaiseSection
                 settings={settings}
                 upsertSettings={upsertSettingsMutation}
                 isEditable={editable}

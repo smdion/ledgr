@@ -12,8 +12,6 @@ import {
 } from "@/components/ui/edit-lock-toggle";
 import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import { formatPercent } from "@/lib/utils/format";
-import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
 import { StrategyChip } from "@/components/retirement/sections/strategy-picker";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
@@ -21,7 +19,7 @@ import {
   monthlyBenefitLabel,
   rothTargetOf,
 } from "@/components/retirement/sections/helpers";
-import { PercentChip } from "@/components/retirement/sections/percent-chip";
+import { InflationChip } from "@/components/retirement/sections/inflation-chip";
 import { RaiseChip } from "@/components/retirement/sections/raise-control";
 import { PersonAgeChip } from "@/components/retirement/sections/person-age-inputs";
 import {
@@ -30,7 +28,6 @@ import {
   chipSelectCls,
 } from "@/components/retirement/sections/setting-chip";
 import { PROFILE_SETTINGS_TITLE } from "@/lib/config/display-labels/retirement-projection";
-import { INITIAL_RATE_LABEL } from "@/lib/config/display-labels";
 import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
 import type {
   Settings,
@@ -138,7 +135,6 @@ export function ProfileSettingsBand({
   if (settings.profileId == null) return null;
   const profileId = settings.profileId;
   const people = bandPeople(settings, perPersonSettings);
-  const { spendingRule } = runningStrategyConfig(settings.withdrawalStrategy);
   const edit = { settings, upsertSettings, editable };
 
   return (
@@ -198,17 +194,9 @@ export function ProfileSettingsBand({
 
         <StrategyChip {...edit} />
         <RaiseChip {...edit} />
-        {seedsFromBudget(spendingRule) && (
-          <PercentChip
-            label={INITIAL_RATE_LABEL}
-            field="withdrawalRate"
-            min={0}
-            {...edit}
-          />
-        )}
         <CeilingChip {...edit} />
 
-        <PercentChip label="Inflation" field="annualInflation" {...edit} />
+        <InflationChip {...edit} />
         {children?.(editable, profileId)}
 
         {people.map((p) => (

@@ -10,7 +10,6 @@ import {
   glidePathName,
 } from "./retirement-projection";
 import { SIMULATION_BANDS } from "./simulation-runs";
-import { INITIAL_RATE_LABEL } from "./strategy-spending";
 import { ANCHOR_RATE_LABEL, ANCHOR_RATE_TIP } from "./withdrawal";
 
 /** The pick grows at its own yearly rates (Money Guy's), not at its mix's returns. */
@@ -105,10 +104,9 @@ export const MIX_CHIP_LABELS = {
   builtInEditedInSettings: "Built-in mixes are edited in Settings",
 } as const;
 
-/** The panel's row under Guardrails, in place of the rate setting no strategy reads: the range
- *  the runs anchored on (rates are fractions). */
+/** The panel's row under Guardrails: the range the runs anchored on (rates are fractions). */
 export const anchorRateRow = (range: { p25: number; p75: number }) => ({
   label: ANCHOR_RATE_LABEL,
   value: `${formatPercent(range.p25, 1)} – ${formatPercent(range.p75, 1)}`,
-  tip: `${ANCHOR_RATE_TIP} The range is the ${MIDDLE_HALF.toLowerCase()}: runs differ because their balances differ. It is not the ${INITIAL_RATE_LABEL} setting, which no strategy reads.`,
+  tip: `${ANCHOR_RATE_TIP} The range is the ${MIDDLE_HALF.toLowerCase()}: runs differ because their balances differ.`,
 });

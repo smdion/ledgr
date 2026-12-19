@@ -99,7 +99,6 @@ describe("ProfileSettingsBand", () => {
       "Through",
       "Strategy",
       "Spending raise",
-      "Initial Withdrawal Rate",
       "Bracket Ceiling",
       "Inflation",
       "Mix",

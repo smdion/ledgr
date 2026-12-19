@@ -38,7 +38,6 @@ const inputs = (withdrawalStrategy: string) => ({
   currentAllocation: { 1: 1 },
   blendedReturn: 0.08,
   blendedVol: 0.15,
-  withdrawalRate: 0.04,
   inflationRate: 0.025,
   inflationRisk: { stdDev: 0.01 },
   spendingRaiseRate: 0.03,

@@ -50,7 +50,6 @@ function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
           hasAssetClassOverrides: false,
           blendedReturn: 0.07,
           blendedVol: 0.12,
-          withdrawalRate: 0.04,
           withdrawalStrategy: "fixed",
           inflationRisk: { meanRate: 0.025, stdDev: 0.01 },
           assetClasses: [],

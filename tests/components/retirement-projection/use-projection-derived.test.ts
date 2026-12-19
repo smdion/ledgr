@@ -216,7 +216,6 @@ function makeProps(
   overrides: Partial<UseProjectionStateProps> = {},
 ): UseProjectionStateProps {
   return {
-    withdrawalRate: 0.04,
     dollarMode: "nominal",
     ...overrides,
   };

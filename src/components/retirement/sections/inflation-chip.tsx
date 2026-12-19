@@ -9,35 +9,26 @@ import type {
 } from "@/components/retirement/sections/types";
 import { ChipEdit, SettingChip } from "./setting-chip";
 
-/** One percent chip (inflation, withdrawal rate): shows the setting and saves an edit. */
-export function PercentChip({
-  label,
-  field,
+/** The Inflation chip: shows the rate and saves an edit. A negative rate is valid. */
+export function InflationChip({
   settings,
   upsertSettings,
   editable,
-  min,
 }: {
-  label: string;
-  /** A percent setting stored as a decimal fraction (e.g. "0.035"). */
-  field: "annualInflation" | "withdrawalRate";
   settings: Settings;
   upsertSettings: UpsertSettingsMutation;
   editable: boolean;
-  /** The least percent the field takes; none when a negative rate is valid. */
-  min?: number;
 }) {
   return (
-    <SettingChip label={label}>
+    <SettingChip label="Inflation">
       <ChipEdit
-        value={decimalToWhole(settings[field])}
+        value={decimalToWhole(settings.annualInflation)}
         onSave={(v) => {
-          const patch = buildPercentPatch(settings, field, v);
+          const patch = buildPercentPatch(settings, "annualInflation", v);
           if (patch) upsertSettings.mutate(patch);
         }}
         formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
         type="number"
-        min={min}
         isEditable={editable}
       />
     </SettingChip>

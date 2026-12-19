@@ -67,7 +67,6 @@ function stateFor(
   } as unknown as ProjectionFormState;
   const { result: derived } = renderHook(() =>
     useProjectionDerived(form, queries, {
-      withdrawalRate: 0.04,
       people,
       dollarMode: "nominal",
     }),

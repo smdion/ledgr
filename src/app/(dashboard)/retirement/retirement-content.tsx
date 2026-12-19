@@ -317,7 +317,6 @@ export function RetirementContent() {
           <CardBoundary title="Retirement Projection">
             <ProjectionCard
               people={peopleLookup}
-              withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
               parentCategoryFilter={RETIREMENT_PAGE_PARENT}
               contributionProfileId={
                 effectiveContributionProfileId ?? undefined

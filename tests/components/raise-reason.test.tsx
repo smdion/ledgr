@@ -1,7 +1,7 @@
 /** The Spending raise's reason for a strategy that doesn't grow spending by it. */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
+import { SpendingRaiseSection } from "@/components/retirement/sections/spending-raise";
 import { makeSettings } from "./fixtures/retirement-settings";
 
 vi.mock("@/components/ui/help-tip", () => ({
@@ -17,7 +17,7 @@ describe("the raise's reason off a raise strategy", () => {
     "%s says how it grows spending, and that Roth conversion sizing reads the raise",
     (withdrawalStrategy, words) => {
       render(
-        <RaiseAndRateSection
+        <SpendingRaiseSection
           settings={makeSettings({ withdrawalStrategy })}
           upsertSettings={{ mutate: vi.fn() }}
           isEditable

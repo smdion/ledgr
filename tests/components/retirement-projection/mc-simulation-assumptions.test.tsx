@@ -1,9 +1,6 @@
 /**
- * Tests for SimulationAssumptions' withdrawal-rate tooltip branching.
- * Focused on the exact bug class: text must be keyed off the strategy's
- * `spendingRule` year 1 (the real budget-seeded-vs-balance-derived split), so
- * Guyton-Klinger reads as budget-seeded: its spending starts from the
- * Retirement budget and is guardrail-adjusted every year.
+ * SimulationAssumptions: its strategy rows show only what the strategy reads, and its edits
+ * save what was typed.
  */
 import { describe, it, expect, vi } from "vitest";
 import {
@@ -79,7 +76,6 @@ function baseInputs(
     inflationRisk: { stdDev: 0.01 },
     spendingRaiseRate: 0.03,
     spendingRaiseSet: true,
-    withdrawalRate: 0.04,
     taxMode: "simple",
     hasAssetClassOverrides: false,
     classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
@@ -91,9 +87,9 @@ function baseInputs(
   };
 }
 
-describe("SimulationAssumptions — withdrawal rate tooltip", () => {
+describe("SimulationAssumptions — the strategy's rows", () => {
   it.each(["guyton_klinger", "constant_percentage", "rmd_spending", "fixed"])(
-    "%s: the rate's one reason, read by no strategy",
+    "%s: no row for the saved withdrawal rate, which no strategy reads",
     (withdrawalStrategy) => {
       render(
         <SimulationAssumptions
@@ -103,13 +99,23 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
           people={PEOPLE}
         />,
       );
-      expect(
-        screen.getByTitle(
-          /No withdrawal strategy or figure reads this rate\. The FI target and Relocation's targets read your Retirement Profile's FI rate\./,
-        ),
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/Withdrawal Rate/i)).toBeNull();
     },
   );
+
+  it("the strategy's row says where its settings are", () => {
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({ withdrawalStrategy: "constant_percentage" })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(
+      screen.getByTitle(/Its settings are on Profiles → Retirement\.$/),
+    ).toBeInTheDocument();
+  });
 
   it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
     render(
@@ -120,13 +126,12 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
         people={PEOPLE}
       />,
     );
-    expect(screen.getByText("Initial Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
   });
 });
 
 describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
-  it("shows the runs' anchor range as the Anchor rate, in place of the setting", () => {
+  it("shows the runs' anchor range as the Anchor rate", () => {
     render(
       <SimulationAssumptions
         firstBand={FIRST_BAND}
@@ -143,7 +148,6 @@ describe("SimulationAssumptions — the anchor rate under Guardrails", () => {
     expect(
       screen.getByTitle((title) => title.startsWith(ANCHOR_RATE_TIP)),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Initial Withdrawal Rate")).toBeNull();
   });
 });
 

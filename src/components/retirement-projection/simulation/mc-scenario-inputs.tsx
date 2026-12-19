@@ -1,10 +1,7 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import {
-  INITIAL_RATE_ROW,
-  strategyBudgetUse,
-} from "@/lib/config/display-labels";
+import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { rateNumberToStore } from "@/lib/utils/match-rate";
@@ -12,23 +9,18 @@ import { AssumptionRow } from "./assumption-row";
 import { simulationRaiseText } from "./simulation-raise";
 import type { Dispatch, SetStateAction } from "react";
 
-export function withdrawalRateRows(inputs: SimulationInputs) {
+export function strategyRows(inputs: SimulationInputs) {
   const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
   return (
     <>
-      <AssumptionRow
-        {...(inputs.gkAnchorRange
-          ? anchorRateRow(inputs.gkAnchorRange)
-          : {
-              ...INITIAL_RATE_ROW,
-              value: formatPercent(inputs.withdrawalRate, 1),
-            })}
-      />
+      {inputs.gkAnchorRange && (
+        <AssumptionRow {...anchorRateRow(inputs.gkAnchorRange)} />
+      )}
       {!cfg.noSpendingRule && (
         <AssumptionRow
           label="Spending Strategy"
           value={cfg.label}
-          tip={`${cfg.label}: ${cfg.description}. The rate above isn't one of this strategy's settings. Those are on Profiles → Retirement.`}
+          tip={`${cfg.label}: ${cfg.description}. Its settings are on Profiles → Retirement.`}
           highlight
         />
       )}

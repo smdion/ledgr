@@ -59,7 +59,6 @@ export function useProjectionQueries(
   } = form;
 
   const {
-    withdrawalRate: withdrawalRateProp,
     accumulationBudgetProfileId,
     accumulationBudgetColumn,
     accumulationExpenseOverride,
@@ -70,8 +69,6 @@ export function useProjectionQueries(
     parentCategoryFilter,
     dollarMode,
   } = props;
-
-  const withdrawalRate = withdrawalRateProp;
 
   // --- Debounced query inputs ---
   // baseSharedInput: the projection input without the Coast FIRE override,
@@ -592,7 +589,6 @@ export function useProjectionQueries(
   const salaryProfilesQuery = trpc.salaryProfile.list.useQuery();
 
   return {
-    withdrawalRate,
     sharedInput,
     debouncedInput,
     debouncedBaseInput,

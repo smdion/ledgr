@@ -14,13 +14,12 @@ import {
 import { usePortfolioSync } from "@/app/(dashboard)/portfolio/use-portfolio-sync";
 import { BonusTerms } from "@/components/paycheck/bonus-section";
 import { DeductionRow } from "@/components/paycheck/deduction-row";
-import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
 import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
 import { toast } from "@/lib/hooks/use-toast";
 import { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfolio-snapshot-mutations";
 import { mutationCalls, setQuery } from "./trpc-mock";
 import { InlineEdit } from "@/components/ui/inline-edit";
-import { PercentChip } from "@/components/retirement/sections/percent-chip";
+import { InflationChip } from "@/components/retirement/sections/inflation-chip";
 import { IncomeSection } from "@/components/retirement/sections/income";
 import { FiRateSection } from "@/components/retirement/sections/fi-rate";
 import { ContributionCard } from "@/components/contributions/contrib-card";
@@ -127,9 +126,7 @@ const PERCENT_FIELDS: [string, (rate: string, save: Save) => void][] = [
     "Inflation chip",
     (rate, save) => {
       render(
-        <PercentChip
-          label="Inflation"
-          field="annualInflation"
+        <InflationChip
           settings={makeSettings({ annualInflation: rate })}
           upsertSettings={{ mutate: save }}
           editable
@@ -191,23 +188,6 @@ describe("a field with no negative value", () => {
     );
     openAndLeave("4.00%", "-5");
     expect(setFiRate).not.toHaveBeenCalled();
-  });
-
-  it("the Initial Withdrawal Rate refuses a typed -5, and saves 0", () => {
-    const save = saveSpy();
-    render(
-      <RaiseAndRateSection
-        settings={makeSettings()}
-        upsertSettings={{ mutate: save }}
-        isEditable
-      />,
-    );
-    openAndLeave("4.00%", "-5");
-    expect(save).not.toHaveBeenCalled();
-    openAndLeave("4.00%", "0");
-    expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ withdrawalRate: "0" }),
-    );
   });
 
   it("a deduction refuses a typed -5", () => {

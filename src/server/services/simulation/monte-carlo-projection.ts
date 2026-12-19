@@ -24,7 +24,6 @@ import { centreRatesFor } from "./simulation-centre";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
-import { toNumber } from "@/lib/utils/numbers";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
 import {
   prepareEngineInput,
@@ -225,7 +224,6 @@ export async function computeMonteCarloProjection(
       presetDescription: glidePathDescription(model.glidePath),
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
-      withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,

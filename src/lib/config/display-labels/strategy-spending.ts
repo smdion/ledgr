@@ -32,15 +32,6 @@ export const NO_RAISE_WORDS: Record<
 export const STRATEGY_LASTING_NOTE =
   "Strategies that cut spending after losses often last longer, but not in every household.";
 
-/** The rate setting's name on every screen, whatever the strategy. */
-export const INITIAL_RATE_LABEL = "Initial Withdrawal Rate";
-
-/** The Simulation panel's row for it: why no figure reads it, and which rate the FI targets read. */
-export const INITIAL_RATE_ROW = {
-  label: INITIAL_RATE_LABEL,
-  tip: "No withdrawal strategy or figure reads this rate. The FI target and Relocation's targets read your Retirement Profile's FI rate.",
-} as const;
-
 /** The long-horizon tip: what to lower to spend less, by how the strategy reads the budget. */
 export function longHorizonTip(
   years: number,
