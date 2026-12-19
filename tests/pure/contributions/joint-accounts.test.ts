@@ -269,6 +269,29 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card.limit).toBe(8750);
   });
 
+  it("never shows more match received than is available, as a person's card", () => {
+    const entry = newGroupEntry(contributionGroup(a, "Shared"), a, true);
+    const card = jointGroupSnapshot(
+      "k",
+      {
+        entry: { ...entry, employee: 3000, match: 600, matchAvailable: 500 },
+        rows: [a],
+        soFar: live,
+      },
+      () => null,
+      40,
+      limits,
+    );
+    expect([card.employerMatch, card.employerMatchAvailable]).toEqual([
+      600, 600,
+    ]);
+    expect(card.totalContrib).toBe(3600);
+    expect([card.currentPctOfSalary, card.fullMatchPctOfSalary]).toEqual([
+      null,
+      null,
+    ]);
+  });
+
   it("a group of one row reads as that row alone", () => {
     const [card] = snapshots([a], live);
     expect(card!.employeeContrib).toBe(3000);

@@ -64,7 +64,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   blendedMatch: number;
   ytdDataStale: boolean;
   performanceAccountIds: Set<number>;
-  /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed amount. */
+  /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed
+   *  amount, and for a joint group, which has no pay. */
   electedPercent: number | null;
   /** What the bonus check takes for it (bonusCheckContribution). */
   bonus: number;
@@ -111,7 +112,7 @@ export function newGroupEntry(
     blendedMatch: 0,
     ytdDataStale: false,
     performanceAccountIds: new Set<number>(),
-    electedPercent: 0,
+    electedPercent: isJoint ? null : 0,
     bonus: 0,
     fullMatchShareOfPay: null,
   };

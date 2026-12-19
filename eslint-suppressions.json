@@ -3504,7 +3504,7 @@
       "count": 5
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/pure/contributions/accumulation-order.ts": {

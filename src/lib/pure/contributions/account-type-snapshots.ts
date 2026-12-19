@@ -6,14 +6,13 @@ import {
   isPortfolioParent,
   isRetirementMoney,
 } from "@/lib/config/account-types";
-import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { contributionCard } from "@/lib/pure/contributions/contribution-card";
 import {
-  combinedCoverage,
   othersPriorYear,
   personLimitCoverage,
   type PriorYearHousehold,
 } from "@/lib/pure/contributions/limit-coverage";
-import { roundToCents, sumBy } from "@/lib/utils/math";
+import { roundToCents } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
   groupViews,
@@ -44,9 +43,6 @@ export function accountTypeSnapshots(
   for (const [groupKey, data] of Array.from(categoryMap)) {
     const limitCoverage = personLimitCoverage(data.categoryKey, household);
     const limit = resolveContributionLimit(data.categoryKey, limitCoverage);
-    const employerMatch = roundToCents(data.match);
-    const bonusAdd = roundToCents(data.bonus);
-    const totalEmployee = roundToCents(data.employee) + bonusAdd;
     const cfg = categoriesWithIrsLimit().includes(
       data.categoryKey as AccountCategory,
     )
@@ -83,49 +79,14 @@ export function accountTypeSnapshots(
       }
     }
 
-    accountTypes.push({
-      accountType: data.label,
-      groupKey,
-      categoryKey: data.categoryKey,
-      performanceAccountIds: [...data.performanceAccountIds],
-      parentCategory: data.parentCategory,
-      limit,
-      limitCoverage,
-      hsaCoverageType: combinedCoverage(
-        typeRows.map((c) => c.hsaCoverageType ?? null),
-      ),
-      overBy: roundToCents(sumBy(typeRows, (c) => c.cap?.overBy ?? 0)),
-      capMessages: typeRows.map(capMessage).filter((m) => m !== null),
-      employeeContrib: totalEmployee,
-      employerMatch,
-      employerMatchAvailable: Math.max(
-        employerMatch,
-        roundToCents(data.matchAvailable),
-      ),
-      totalContrib: totalEmployee + employerMatch,
-      views,
-      ytdDataStale: data.ytdDataStale,
-      // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
-      // bonus-check money and differs from what the household elects.
-      currentPctOfSalary: data.electedPercent,
-      fullMatchPctOfSalary:
-        data.fullMatchShareOfPay === null
-          ? null
-          : roundToCents(data.fullMatchShareOfPay * 100),
-      tradContrib: roundToCents(data.trad),
-      taxFreeContrib: roundToCents(data.taxFree),
-      afterTaxContrib: roundToCents(data.afterTax),
-      hsaContrib: roundToCents(data.hsa),
-      nonPayrollContrib: roundToCents(data.nonPayroll),
-      payrollDeductedContrib: roundToCents(data.payrollDeducted),
-      bonusContrib: bonusAdd,
-      isJoint: data.isJoint,
-      hasDiscountBar: data.hasDiscountBar,
-      employerMatchLabel: data.employerMatchLabel,
-      targetAnnual: data.targetAnnual,
-      allocationPriority: data.allocationPriority,
-      priorYear: priorYearSnapshot,
-    });
+    accountTypes.push(
+      contributionCard(groupKey, data, typeRows, {
+        limit,
+        limitCoverage,
+        views,
+        priorYear: priorYearSnapshot,
+      }),
+    );
   }
 
   const order = getDefaultAccumulationOrder() as string[];

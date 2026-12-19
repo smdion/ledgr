@@ -257,7 +257,7 @@
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 8,
     "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 215,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 176,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
     "src/lib/pure/contributions/cap-pass.ts": 186,
     "src/lib/pure/contributions/category-totals.ts": 135,
