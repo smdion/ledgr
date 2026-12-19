@@ -136,7 +136,6 @@ export const summaryProcedures = {
         asOfDate,
       );
 
-      // The rows' metrics, and today's FI figures from the same build
       const yearEnd = await buildYearEnd(ctx.db, asOfDate, input);
       const { rows: yearEndHistory, fi, notes: warnings } = yearEnd;
       const currentRow = asOfYearRow(yearEndHistory, asOfDate.getFullYear());
@@ -210,6 +209,7 @@ export const summaryProcedures = {
         /** The target's spending: its mode and notes, never its amounts. */
         fiSpending: fi.fiSpendingBasis,
         warnings,
+        payNotes: yearEnd.payNotes,
       };
     }),
 };

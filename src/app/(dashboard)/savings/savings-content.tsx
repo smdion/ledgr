@@ -13,6 +13,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
@@ -88,9 +89,8 @@ export function SavingsContent() {
   const user = useUser();
   const canEdit = hasPermission(user, "savings");
   const utils = trpc.useUtils();
-  // Same shared lock the Budget page's four profile tabs all use — locking
-  // one surface must lock the other, or a user who locks this data on one
-  // page can still freely edit it on the other with no unlock step.
+  // The Budget page's four profile tabs share this lock, so locking this data
+  // on one page locks it on the other.
   const [savingsAllocationsLocked, toggleSavingsAllocationsLocked] =
     useEditLock(EDIT_LOCK_KEYS.profileEditLocked);
 
@@ -447,7 +447,7 @@ export function SavingsContent() {
     <div className="space-y-6">
       <PageHeader title="Savings" subtitle={pageSubtitle}></PageHeader>
 
-      {/* Warnings */}
+      <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <WarningBox warnings={savings.warnings} />
 
       {/* ── At a Glance ── */}

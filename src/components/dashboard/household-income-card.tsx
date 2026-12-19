@@ -8,6 +8,7 @@ import { useScenario } from "@/lib/context/scenario-context";
 import { sumBy } from "@/lib/utils/math";
 import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { TaxesSummary } from "./taxes-summary";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
@@ -84,8 +85,7 @@ function HouseholdIncomeCardImpl() {
       ? formula
       : null;
   };
-  // The calculator's bonus period (null when there's no bonus date, or it
-  // falls outside the job's checks) against the paydays so far.
+  // The bonus period (null when no check of the year pays it) against the paydays so far.
   const isBonusPaidYtd = (d: (typeof people)[0]) => {
     const p = d.paycheck!.bonusPeriod;
     return p !== null && p <= d.paycheck!.periodsElapsedYtd;
@@ -131,6 +131,7 @@ function HouseholdIncomeCardImpl() {
         value={formatCurrency(totalGrossAnnual)}
         label={`${modeLabel} (salary + bonus${(income?.otherCashPay ?? 0) > 0 ? " + other pay" : ""})`}
       />
+      <StoredDataNotes notes={data?.unknownTypeNotes ?? []} />
       <div className="mt-3">
         <table className="w-full text-sm">
           <tbody>

@@ -3,6 +3,7 @@
 /** Taxes page body: the year's tax line by line, then the Roth IRA check. */
 import { FocusTarget } from "@/components/ui/focus-target";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useTaxesPageSummary } from "@/lib/hooks/use-household-income-summary";
 import { TaxBreakdown } from "@/components/taxes/tax-breakdown";
@@ -22,6 +23,7 @@ export function TaxesContent() {
         title="Taxes this year"
         subtitle="This year's tax on salary and bonus, and whether you can contribute to a Roth IRA directly"
       />
+      <StoredDataNotes notes={data?.unknownTypeNotes ?? []} />
       <FilingStatusConfirm />
       {fullYearNote && (
         <p className="text-caption text-faint -mt-2">{fullYearNote}.</p>

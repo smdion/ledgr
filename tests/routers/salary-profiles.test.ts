@@ -32,7 +32,6 @@ import {
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
-import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { settingsRouter } from "@/server/routers/settings";
@@ -1046,8 +1045,10 @@ describe("salary profile merge helpers", () => {
       // 0 is no longer a sentinel — it's just an id that doesn't exist.
       expect(await fetchSalaryProfile(rawDb, 0)).toBeNull();
 
-      expect((await loadAndApplySalaryProfile(rawDb, null)).size).toBe(0);
-      expect((await loadAndApplySalaryProfile(rawDb, 9999)).size).toBe(0);
+      for (const id of [null, 9999])
+        expect(
+          applySalaryProfileRow(await fetchSalaryProfile(rawDb, id)).size,
+        ).toBe(0);
     } finally {
       cleanup();
     }
@@ -1063,7 +1064,9 @@ describe("salary profile merge helpers", () => {
           "202": entry({ salary: 90000 }),
         },
       });
-      const map = await loadAndApplySalaryProfile(rawDb, profileId);
+      const map = applySalaryProfileRow(
+        await fetchSalaryProfile(rawDb, profileId),
+      );
       expect(map.get(201)?.salary).toBe(200000);
       expect(map.get(202)?.salary).toBe(90000);
       expect(map.has(203)).toBe(false);

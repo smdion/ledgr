@@ -16,10 +16,12 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
+  applySalaryProfileRow,
   mergeSalaryProfileJobFields,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
-import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
+import { fetchSalaryProfile } from "@/server/data/salaries";
+import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
@@ -152,10 +154,10 @@ async function computeYearEndHistory(
   const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
 
   // This year's pay is the active Salary Profile's, whatever profile a page shows.
-  const salaryProfileActiveMap = await loadAndApplySalaryProfile(
-    db,
-    activeProfileIdFrom(settings, "salary"),
-  );
+  const salaryProfileId = activeProfileIdFrom(settings, "salary");
+  const salaryProfile = await fetchSalaryProfile(db, salaryProfileId);
+  const salaryProfileActiveMap = applySalaryProfileRow(salaryProfile);
+  let payNotes: string[] = [];
   const currentYear = asOfDate.getFullYear();
   const yearPay = (job: { id: number }) =>
     thisYearJobPay(job, salaryProfileActiveMap, undefined, currentYear);
@@ -189,8 +191,7 @@ async function computeYearEndHistory(
     return master;
   }
 
-  // Sum employer_contributions per performance category for accounts whose
-  // employer money is a purchase-price discount (e.g. ESPP), not a cash match.
+  // Employer money that is a purchase-price discount (e.g. ESPP), not a cash match.
   function sumDiscountEmployerByCategory(
     rows: typeof accountPerfRows,
   ): Map<string, number> {
@@ -291,6 +292,7 @@ async function computeYearEndHistory(
       salaryProfileActiveMap,
     );
     const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
+    payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
 
     const netWorth =
       portfolioTotal +
@@ -388,8 +390,7 @@ async function computeYearEndHistory(
         const preComputed = perfByCategoryByYear.get(currentYear);
         if (preComputed && Object.keys(preComputed).length > 0)
           return preComputed;
-        // No account rows and no finalized category: the snapshot's balances by
-        // type, with no contribution or gain data (nor employerMatchDiscount).
+        // No account rows, no finalized category: the snapshot's balances by type alone.
         const catMap: Record<string, CategoryPerformance> = {};
         for (const [accountType, amount] of Object.entries(portfolioByType)) {
           const category = accountTypeToPerformanceCategory(accountType);
@@ -408,10 +409,8 @@ async function computeYearEndHistory(
       })(),
       performanceByParentCategory:
         perfByParentCategoryByYear.get(currentYear) ?? {},
-      // The current year reads the latest snapshot's rows.
       portfolioByTaxLocation: portfolioByTaxLocationFrom(snapshotData.accounts),
-      // YTD ratio from the paycheck schedule (salary-weighted across jobs), on the
-      // pay calendar's day performance data was recorded, not today.
+      // Salary-weighted across jobs, on the day performance data was recorded, not today.
       ytdRatio: (() => {
         const asOf = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
         let totalSalary = 0;
@@ -421,8 +420,7 @@ async function computeYearEndHistory(
           const pay = yearPay(job);
           if (job.payPeriod == null || !pay) continue;
           const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
-          // Checks paid out of those this job pays this year (none before its start), so YTD ÷
-          // ratio is this year's own total.
+          // Out of the checks this job pays this year, so YTD ÷ ratio is the year's total.
           const anchor = jobScheduleDates(job).anchorPayDate;
           const paid = checksPaidYtd(
             asOf,
@@ -468,6 +466,8 @@ async function computeYearEndHistory(
     fi: fiFigures(fiBasis),
     /** Each loan the calculated mortgage balances leave out. */
     notes: leftOutMortgageNotes(mortgageLoans),
+    /** Each job whose pay the live row's gross income leaves out. */
+    payNotes,
     openYears: openPastYears(allPerfAccountYears, closed, currentYear),
   };
 }

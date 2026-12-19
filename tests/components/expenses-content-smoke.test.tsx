@@ -87,6 +87,16 @@ describe("ExpensesContent", () => {
     expect(within(table).getByText("$848.65")).toBeTruthy();
   });
 
+  it("shows the paycheck's notes: a job it names is left out of the income", () => {
+    const note = "The job at Quiet Co has no salary";
+    setQuery("paycheck.computeSummary", {
+      people: [],
+      unknownTypeNotes: [note],
+    });
+    mount();
+    expect(screen.getByText(note)).toBeTruthy();
+  });
+
   it("expands a group's categories on its row's click", () => {
     mount();
     const table = screen.getByRole("table");

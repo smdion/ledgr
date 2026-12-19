@@ -175,8 +175,7 @@ export function resolvePersonYearIncome(
 }
 
 /**
- * Synchronous twin of loadAndApplySalaryProfile for batch-fetched contexts —
- * builds the map from an already-fetched row without issuing a query.
+ * A fetched Salary Profile's entries by job id; empty with no profile.
  */
 export function applySalaryProfileRow(
   profile: { salaries: SalaryEntryMap } | null | undefined,

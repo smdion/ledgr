@@ -79,9 +79,7 @@ export function NetWorthContent() {
   const handleSettingUpdate = useCallback(
     (key: string, value: string) => {
       const num = parseFloat(value);
-      if (!isNaN(num)) {
-        upsertSetting.mutate({ key, value: num });
-      }
+      if (!isNaN(num)) upsertSetting.mutate({ key, value: num });
     },
     [upsertSetting],
   );
@@ -91,9 +89,8 @@ export function NetWorthContent() {
     if (!loc) return new Map<string, number>();
     const map = new Map<string, number>();
     for (const bucket of [loc.retirement, loc.portfolio]) {
-      for (const [key, val] of Object.entries(bucket)) {
+      for (const [key, val] of Object.entries(bucket))
         map.set(key, (map.get(key) ?? 0) + val);
-      }
     }
     return map;
   }, [data?.portfolioByTaxLocation]);
@@ -291,7 +288,10 @@ export function NetWorthContent() {
         </>
       )}
 
-      <WarningBox warnings={data.warnings} className="mt-4" />
+      <WarningBox
+        warnings={[...data.warnings, ...data.payNotes]}
+        className="mt-4"
+      />
     </div>
   );
 }

@@ -2,7 +2,6 @@ import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
 import {
   applySalaryProfileRow,
-  type SalaryProfileActiveMap,
   resolveCompensation,
   thisYearBonusGross,
 } from "@/lib/pure/household/compensation";
@@ -15,18 +14,6 @@ import {
   BLANK_SALARY_ENTRY,
   type SalaryEntry,
 } from "@/lib/db/shapes/salary-entry-defaults";
-
-/**
- * Load a Salary Profile's job-targeted active-value map (SalaryProfileActiveMap); empty when the
- * id is null/undefined or the profile doesn't exist.
- */
-export async function loadAndApplySalaryProfile(
-  db: DbOrTx,
-  salaryProfileId: number | undefined | null,
-): Promise<SalaryProfileActiveMap> {
-  const profile = await fetchSalaryProfile(db, salaryProfileId);
-  return applySalaryProfileRow(profile);
-}
 
 /** The Salary Profile `id` names, else the active one; loadEffectiveSalaryProfile
  *  applies it, for callers that aren't showing a profile of their own. */

@@ -68,6 +68,8 @@ export async function netWorthHistory(
     primaryBirthYear,
     /** Each loan the calculated mortgage balances leave out. */
     notes: yearEnd.notes,
+    /** Each job whose pay this year's gross income leaves out. */
+    payNotes: yearEnd.payNotes,
   };
 }
 
@@ -77,7 +79,7 @@ export async function netWorthHistoryReading(
   ctx: Ctx,
   input: { year?: number } | undefined,
 ) {
-  const { years, notes } = await netWorthHistory(ctx, undefined);
+  const { years, notes, payNotes } = await netWorthHistory(ctx, undefined);
   const latest = years.reduce<number | null>(
     (best, y) => (best === null || y.year > best ? y.year : best),
     null,
@@ -86,6 +88,7 @@ export async function netWorthHistoryReading(
   return {
     years,
     notes,
+    payNotes,
     askedYear: asked,
     detailYear: years.some((y) => y.year === asked) ? asked : null,
   };

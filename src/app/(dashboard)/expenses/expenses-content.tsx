@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { ProgressBar } from "@/components/ui/card";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -201,8 +202,6 @@ export function ExpensesContent() {
       priorEnd,
     });
 
-  // ── Derived data ──
-
   // Monthly net income from paycheck
   const monthlyNetIncome = useMemo(() => {
     if (!paycheckData?.people) return 0;
@@ -350,7 +349,7 @@ export function ExpensesContent() {
     <div>
       <PageHeader title="Expenses" />
 
-      {/* ── Summary Bar ── */}
+      <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <CardBoundary title="Expense Summary">
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <SummaryCard

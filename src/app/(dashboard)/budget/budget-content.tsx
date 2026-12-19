@@ -19,6 +19,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
@@ -218,6 +219,7 @@ export function BudgetContent({
     cols,
     columnMonths,
     isWeighted,
+    payNotes,
     payrollBreakdowns,
     matchContribution,
     allColumnResults,
@@ -371,7 +373,7 @@ export function BudgetContent({
                 disabled={!canEdit || updateBatch.isPending}
               />
             </PageHeader>
-            {/* How this budget feeds the retirement projection. */}
+            <StoredDataNotes notes={payNotes} />
             <BudgetRetirementNote />
           </>
         ) : (
@@ -380,9 +382,7 @@ export function BudgetContent({
               title="Profiles"
               subtitle="Each profile is its own world — the header picks which one is active, and a Plan saves a set of them. Pick a profile here to edit it; Make active switches it everywhere."
             />
-            {/* Tabs follow the dependency chain (docs/DESIGN.md "Lever Order"):
-                Salary, Contributions, Budget, Savings; Retirement and What-If
-                consume them, so they come last. */}
+            {/* The dependency chain's order (docs/DESIGN.md "Lever Order"). */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 border-b">
               <Tabs
                 look="underline-xs"

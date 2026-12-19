@@ -25,8 +25,28 @@ export async function loadReadableSalaryProfile(
   return applySalaryProfileRow(profile);
 }
 
-/** loadEffectiveSalaryProfile's map, and a note for each entry of a job in `jobs` the read left
- *  out, and for each job in `counted`, whose pay the page counts, that has no entry. */
+/** A read profile's notes: each entry of a job in `jobs` the read left out, and each job in
+ *  `counted`, whose pay the page counts, that has no entry. */
+export function salaryProfileNotes(
+  profile: Awaited<ReturnType<typeof fetchEffectiveSalaryProfile>>,
+  jobs: readonly NamedJob[],
+  counted: readonly NamedJob[],
+): string[] {
+  const salaryMap = applySalaryProfileRow(profile);
+  const missing = counted.filter(
+    (job) =>
+      !salaryMap.has(job.id) &&
+      !(profile && salaryUnreadable(profile.unreadable, job.id)),
+  );
+  return [
+    ...(profile ? unreadableSalaryNotes(profile, jobs) : []),
+    ...missing.map((job) =>
+      noPayRecordedNote(job.employerName, profile?.name ?? null),
+    ),
+  ];
+}
+
+/** loadEffectiveSalaryProfile's map, with the profile's notes (`salaryProfileNotes`). */
 export async function loadEffectiveSalaryProfileNoted(
   db: DbOrTx,
   salaryProfileId: number | null | undefined,
@@ -34,19 +54,8 @@ export async function loadEffectiveSalaryProfileNoted(
   counted: readonly NamedJob[],
 ) {
   const profile = await fetchEffectiveSalaryProfile(db, salaryProfileId);
-  const salaryMap = applySalaryProfileRow(profile);
-  const missing = counted.filter(
-    (job) =>
-      !salaryMap.has(job.id) &&
-      !(profile && salaryUnreadable(profile.unreadable, job.id)),
-  );
   return {
-    salaryMap,
-    notes: [
-      ...(profile ? unreadableSalaryNotes(profile, jobs) : []),
-      ...missing.map((job) =>
-        noPayRecordedNote(job.employerName, profile?.name ?? null),
-      ),
-    ],
+    salaryMap: applySalaryProfileRow(profile),
+    notes: salaryProfileNotes(profile, jobs, counted),
   };
 }

@@ -12,7 +12,7 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 598,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 838,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 788,
     "src/app/(dashboard)/historical/historical-content.tsx": 884,
     "src/app/(dashboard)/house/house-content.tsx": 725,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
@@ -325,7 +325,7 @@
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 151,
     "src/lib/pure/engine/withdrawal-solver.ts": 117,
     "src/lib/pure/engine/withdrawal-trial.ts": 210,
-    "src/lib/pure/household/compensation.ts": 311,
+    "src/lib/pure/household/compensation.ts": 310,
     "src/lib/pure/household/retirement-profile.ts": 64,
     "src/lib/pure/investments/account-fees.ts": 31,
     "src/lib/pure/investments/finalize-year.ts": 156,
@@ -423,7 +423,7 @@
     "src/server/services/performance/summary.ts": 147,
     "src/server/services/profiles/first-retirement-profile.ts": 77,
     "src/server/services/profiles/retirement-year.ts": 48,
-    "src/server/services/profiles/salary-profile.ts": 161,
+    "src/server/services/profiles/salary-profile.ts": 148,
     "src/server/services/projection/coast-fire.ts": 245,
     "src/server/services/projection/engine-payload/age-steps.ts": 94,
     "src/server/services/projection/engine-payload/build-engine-payload.ts": 720,
@@ -460,7 +460,7 @@
       "BrokerageGoalsSection": 293
     },
     "src/app/(dashboard)/budget/budget-content.tsx": {
-      "BudgetContent": 525
+      "BudgetContent": 524
     },
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": {
       "useBudgetDerivedData": 221
@@ -477,7 +477,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 568
+      "ExpensesContent": 566
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 186,
@@ -510,7 +510,7 @@
       "RetirementContent": 233
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 739
+      "SavingsContent": 738
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 458
@@ -998,7 +998,7 @@
       "createPortfolioSnapshot": 260
     },
     "src/server/services/net-worth/year-end-history.ts": {
-      "computeYearEndHistory": 372
+      "computeYearEndHistory": 370
     },
     "src/server/services/paycheck/job-net-pay.ts": {
       "computeJobNetPayPerCheck": 187

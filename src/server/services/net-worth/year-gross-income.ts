@@ -14,7 +14,7 @@ import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 
 /** `year`'s gross income (`yearGrossIncome`): each person's historical_salaries row for the year,
  *  else (the as-of year only) their current job's pay on the active Salary Profile (`salaries`).
- *  `people`: the household's, read with it. */
+ *  `people`: the household's, read with it. `unpaid`: each counted job with no pay recorded. */
 export async function loadYearGross(
   db: DbOrTx,
   salaries: SalaryProfileActiveMap,
@@ -38,7 +38,10 @@ export async function loadYearGross(
     salaries,
     asOf,
   );
-  return { ...income, people, jobs };
+  const unpaid = income.perPerson.flatMap(({ person, income: pay }) =>
+    pay === null ? [findActiveJob(jobs, person.id, asOf)!] : [],
+  );
+  return { ...income, people, jobs, unpaid };
 }
 
 /** loadYearGross for a save that records it, refused while the total would leave pay out for good:
@@ -63,14 +66,11 @@ export async function loadYearGrossToRecord(
         year,
       ),
     });
-  const unpaid = gross.perPerson.flatMap(({ person, income }) =>
-    income === null ? [findActiveJob(gross.jobs, person.id, asOf)!] : [],
-  );
-  if (gross.anyIncomeRecorded && unpaid.length > 0)
+  if (gross.anyIncomeRecorded && gross.unpaid.length > 0)
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: grossIncomeMissingPayRefusal(
-        unpaid.map((job) => job.employerName),
+        gross.unpaid.map((job) => job.employerName),
         year,
       ),
     });
