@@ -28,7 +28,7 @@ const UNPRICED_TEXT: Record<EndedJobUnpriced, readonly [string, string]> = {
   ],
   "no-salary": [
     "has no salary in the active Salary Profile",
-    "Add its salary on the Paycheck page.",
+    "Add its salary in Profiles → Salary.",
   ],
   "no-job": [
     "has no matching job or person for Paycheck to price it with",

@@ -828,7 +828,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     const { sent, notes } = await wagesBefore(false, false);
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
     expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
-      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.",
+      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.",
     ]);
   });
 
@@ -841,7 +841,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     });
     cents(sent?.[id] ?? Number.NaN, 18_461.54);
     expect(notes.filter((n) => n.includes("TestCo"))).toEqual([
-      "The bonus from TestCo (ended 2026-02-28) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.",
+      "The bonus from TestCo (ended 2026-02-28) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month in Profiles → Salary to count it.",
     ]);
   });
 
@@ -903,7 +903,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       }))!;
       const notes = payload.baseEngineInput.inputWarnings ?? [];
       expect(notes.filter((n) => n.includes("NowCo"))).toEqual([
-        "The job at NowCo has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary on the Paycheck page.",
+        "The job at NowCo has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.",
       ]);
     } finally {
       cleanup();
@@ -959,7 +959,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     ]);
     expect(input.otherWagesByPerson).toBeUndefined();
     expect(notes.filter((n) => n.includes("other pay"))).toEqual([
-      "The job at TestCo has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary on the Paycheck page.",
+      "The job at TestCo has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary in Profiles → Salary.",
     ]);
   });
 

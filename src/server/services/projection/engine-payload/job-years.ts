@@ -75,7 +75,7 @@ export function payloadJobYears<J extends Job>(
     .filter((job) => named(job.id))
     .map(
       (job) =>
-        `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.`,
+        `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.`,
     );
   // A followed job (held now, or next to start) with no pay recorded counts as $0 (`countedPay`).
   const followed = jobs.filter((job) =>
@@ -85,12 +85,12 @@ export function payloadJobYears<J extends Job>(
     .filter((job) => !salaries.has(job.id) && named(job.id))
     .map(
       (job) =>
-        `The job at ${job.employerName} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary on the Paycheck page.`,
+        `The job at ${job.employerName} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.`,
     );
   // A bonus with no month may be paid after the job's last day, so it isn't counted.
   const undated = years.undatedBonusJobs.map(
     (job) =>
-      `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.`,
+      `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month in Profiles → Salary to count it.`,
   );
   const grossOnly = years.grossOnlyJobs.map((job) =>
     unpricedEndedJobNote(
@@ -102,7 +102,7 @@ export function payloadJobYears<J extends Job>(
   const other = followedOtherWages(followed, compOf);
   const unsalaried = other.unsalaried.map(
     (job) =>
-      `The job at ${job.employerName} has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary on the Paycheck page.`,
+      `The job at ${job.employerName} has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary in Profiles → Salary.`,
   );
   const splitMonths = {
     ...years.splitMonths,

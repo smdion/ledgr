@@ -151,7 +151,7 @@ function paycheckTakeHome(
       personId === undefined ? undefined : ctx.personNameOf(personId);
     const whose = name ? `${name}'s pay` : "Pay";
     warnings.push(
-      `${year}: ${whose} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. Complete its Salary Profile entry on the Paycheck page.`,
+      `${year}: ${whose} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. Add the table in Settings → Reference Data, or the pay in Profiles → Salary.`,
     );
     return [];
   });

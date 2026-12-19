@@ -17,7 +17,7 @@ const NOW = new Date("2026-08-14T12:00:00");
 const OLD_END = "2026-05-22";
 const NOT_COUNTED = "so Paycheck and Taxes don't count its pay this year.";
 const NO_TABLE = `The job at Gone Co (ended 2026-05-22) has no withholding table (Tax Brackets) for its W-4 status and step 2(c) box, ${NOT_COUNTED} Add the table in Settings → Reference Data.`;
-const NO_SALARY = `The job at Gone Co (ended 2026-05-22) has no salary in the active Salary Profile, ${NOT_COUNTED} Add its salary on the Paycheck page.`;
+const NO_SALARY = `The job at Gone Co (ended 2026-05-22) has no salary in the active Salary Profile, ${NOT_COUNTED} Add its salary in Profiles → Salary.`;
 
 /** The summary for Alex, whose job at Gone Co ended on OLD_END (with no withholding table for
  *  its W-4, or no Salary Profile entry), with or without a job started after it, on `picked`. */
