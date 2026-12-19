@@ -146,7 +146,6 @@ function person(
       personId: id,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "Single",
     })
     .run();

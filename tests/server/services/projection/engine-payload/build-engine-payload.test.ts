@@ -110,7 +110,6 @@ async function seedRetirementSettings(
       personId,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "MFJ",
       ...overrides,
     })

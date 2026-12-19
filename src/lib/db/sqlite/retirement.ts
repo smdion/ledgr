@@ -10,7 +10,6 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { decimalText } from "../sqlite-decimal";
 
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
 import { people } from "./people";
@@ -34,9 +33,6 @@ export const retirementSettings = sqliteTable(
     annualInflation: decimalText("annual_inflation").notNull(),
     spendingRaise: decimalText("post_retirement_inflation"),
     salaryCap: decimalText("salary_cap"),
-    withdrawalRate: decimalText("withdrawal_rate")
-      .notNull()
-      .default(DEFAULT_WITHDRAWAL_RATE.toString()),
     taxMultiplier: decimalText("tax_multiplier").notNull().default("1.0"),
     grossUpForTaxes: integer("gross_up_for_taxes", { mode: "boolean" })
       .notNull()

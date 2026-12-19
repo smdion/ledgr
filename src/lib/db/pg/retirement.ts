@@ -12,7 +12,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { decimal } from "../pg-decimal";
 import { jsonb } from "../pg-jsonb";
-import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
 import { people } from "./people";
@@ -45,9 +44,6 @@ export const retirementSettings = pgTable(
       scale: 6,
     }),
     salaryCap: decimal("salary_cap", { precision: 14, scale: 2 }),
-    withdrawalRate: decimal("withdrawal_rate", { precision: 8, scale: 6 })
-      .notNull()
-      .default(DEFAULT_WITHDRAWAL_RATE.toString()),
     taxMultiplier: decimal("tax_multiplier", { precision: 8, scale: 6 })
       .notNull()
       .default("1.0"),

@@ -56,7 +56,6 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
           profileId,
           returnAfterRetirement: "0.04",
           annualInflation: "0.03",
-          withdrawalRate: "0.04",
           filingStatus: "MFJ",
         })
         .run();

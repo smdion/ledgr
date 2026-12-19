@@ -68,7 +68,6 @@ const engineData = {
   settings: {
     retirementAge: 65,
     endAge: 90,
-    withdrawalRate: "0.04",
     annualInflation: "0.03",
     withdrawalStrategy: "fixed",
   },

@@ -13,15 +13,18 @@ import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
 
 const KEPT_YEAR = { id: 3, year: 2024, category: "HSA", is_finalized: true };
 const KEPT_PRESET = { id: 2, key: "default", label: "Example", sort_order: 2 };
+const KEPT_SETTINGS = { id: 4, person_id: 1, profile_id: 1 };
 
 const older = (): Record<string, unknown[]> => ({
   annual_performance: [{ ...KEPT_YEAR, is_immutable: true }],
   mc_presets: [{ ...KEPT_PRESET, default_trials: 1000 }],
   retirement_scenarios: [{ id: 2, name: "Example", is_selected: true }],
+  retirement_settings: [{ ...KEPT_SETTINGS, withdrawal_rate: "0.035" }],
 });
 const restored = {
   annual_performance: [KEPT_YEAR],
   mc_presets: [KEPT_PRESET],
+  retirement_settings: [KEPT_SETTINGS],
 };
 
 describe("what v0.11.4's tags drop", () => {
@@ -48,6 +51,28 @@ describe("what v0.11.4's tags drop", () => {
     expect(tables["annual_performance"]).toEqual(restored.annual_performance);
     expect(tables["mc_presets"]).toEqual(restored.mc_presets);
     expect(tables).not.toHaveProperty("retirement_scenarios");
+    expect(tables["retirement_settings"]![0]).not.toHaveProperty(
+      "withdrawal_rate",
+    );
+  });
+
+  it("the withdrawal rate fills an empty FI rate before it goes", () => {
+    const rate = (fi_rate: string | null) => {
+      const { tables } = transformBackupToCurrentSchema(
+        {
+          ...older(),
+          people: [{ id: 1, name: "Alex" }],
+          retirement_profiles: [{ id: 1, name: "Example", fi_rate }],
+        },
+        SQUASHED_LINE_TIP,
+        pgJournal.entries.at(-1)!.tag,
+      );
+      return tables["retirement_profiles"]!.map(
+        (p) => (p as { fi_rate: unknown }).fi_rate,
+      );
+    };
+    expect(rate(null)).toEqual(["0.035"]);
+    expect(rate("0.045")).toEqual(["0.045"]);
   });
 
   it("a dropped table still goes into an upgrade's own backup, where the database holds it", () => {

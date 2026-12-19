@@ -224,7 +224,6 @@ function seedFullProjectionData(
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
-      withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
@@ -457,7 +456,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       });
 
       // The client's routing mode wins over the household setting; the
-      // withdrawal rate always comes from retirement_settings (4%).
+      // withdrawal rate is always the profile's FI rate (the default 4%).
       const retired = rows.filter((r) => r.phase === "decumulation");
       expect(retired.length).toBeGreaterThan(0);
       for (const r of retired) {
@@ -496,7 +495,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           personId,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          withdrawalRate: "0.04",
           taxMultiplier: "1.0",
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
@@ -1777,7 +1775,6 @@ describe("projection router — computeProjection edge cases", () => {
           personId: person1Id,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          withdrawalRate: "0.04",
           taxMultiplier: "1.0",
           grossUpForTaxes: true,
           withdrawalStrategy: "fixed",

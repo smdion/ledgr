@@ -21,9 +21,9 @@ describe("buildPercentPatch", () => {
   it("sends the inflation rate only when it is the edit", () => {
     // A stored rate outside the save range must not refuse another field's save.
     const settings = makeSettings({ annualInflation: "0.3" });
-    const other = buildPercentPatch(settings, "withdrawalRate", "4");
+    const other = buildPercentPatch(settings, "spendingRaise", "4");
     expect(other).not.toHaveProperty("annualInflation");
-    expect(other).toMatchObject({ withdrawalRate: "0.04" });
+    expect(other).toMatchObject({ spendingRaise: "0.04" });
     const edit = buildPercentPatch(settings, "annualInflation", "2.5");
     expect(edit).toMatchObject({ annualInflation: "0.025" });
   });
@@ -35,10 +35,10 @@ describe("buildPercentPatch", () => {
       returnAfterRetirement: "123.5",
       salaryAnnualIncrease: "9",
     });
-    expect(buildPercentPatch(settings, "withdrawalRate", "4")).toEqual({
+    expect(buildPercentPatch(settings, "spendingRaise", "4")).toEqual({
       personId: 1,
       profileId: 1,
-      withdrawalRate: "0.04",
+      spendingRaise: "0.04",
     });
   });
 });

@@ -167,7 +167,7 @@ function makeEngineData(
     dbBudgetOverrides: [],
     primaryPersonId: 1,
     salaryByPerson: { 1: 100000, 2: 90000 },
-    settings: { withdrawalRate: "0.04", retirementAge: 65 },
+    settings: { retirementAge: 65 },
     annualExpenses: 90000,
     decumulationExpenses: 80000,
     budgetProfileSummaries: [],

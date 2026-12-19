@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0003_v0114_drop_default_trials`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0004_v0114_drop_withdrawal_rate`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -14,6 +14,7 @@
 | 0001 | v0114_drop_is_immutable         | yes        | yes    |
 | 0002 | v0114_drop_retirement_scenarios | yes        | yes    |
 | 0003 | v0114_drop_default_trials       | yes        | yes    |
+| 0004 | v0114_drop_withdrawal_rate      | yes        | yes    |
 
 ## Relations
 
@@ -625,7 +626,6 @@ erDiagram
     numeric_8_6 annual_inflation
     numeric_8_6 post_retirement_inflation
     numeric_14_2 salary_cap
-    numeric_8_6 withdrawal_rate
     numeric_8_6 tax_multiplier
     boolean gross_up_for_taxes
     numeric_8_6 roth_bracket_target
@@ -1868,7 +1868,6 @@ erDiagram
 | annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                   |
 | post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
 | salary_cap                               | numeric(14, 2) |          |                     |                                                   |
-| withdrawal_rate                          | numeric(8, 6)  | yes      | `'0.04'`            |                                                   |
 | tax_multiplier                           | numeric(8, 6)  | yes      | `'1.0'`             |                                                   |
 | gross_up_for_taxes                       | boolean        | yes      | `true`              |                                                   |
 | roth_bracket_target                      | numeric(8, 6)  |          | `'0.12'`            |                                                   |

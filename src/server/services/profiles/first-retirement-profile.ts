@@ -4,7 +4,7 @@ import * as schema from "@/lib/db/schema";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
+import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { DbOrTx, Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
 import { missingAgesError } from "@/server/services/profiles/retirement-profile-people";
@@ -22,7 +22,7 @@ type PersonRow = typeof schema.retirementProfilePeople.$inferInsert;
 /**
  * Give an install with saved settings but no Retirement profile its first one, "Current Retirement"
  * (active): each settings row's person a row of their `values` (refused without ages), everyone else
- * one cloned from theirs, the household row's rate its FI rate. No-op once a profile exists or with no settings.
+ * one cloned from theirs, with the default FI rate. No-op once a profile exists or with no settings.
  */
 export async function adoptFirstRetirementProfile(
   db: DbOrTx,
@@ -47,12 +47,11 @@ export async function adoptFirstRetirementProfile(
       .from(schema.people)
       .orderBy(asc(schema.people.id));
     const primary = getPrimaryPerson(people);
-    const pick = pickProfileSettingsRow(settings, null, primary?.id ?? null);
     const [profile] = await tx
       .insert(schema.retirementProfiles)
       .values({
         name: FIRST_RETIREMENT_PROFILE_NAME,
-        fiRate: pick!.withdrawalRate,
+        fiRate: String(DEFAULT_WITHDRAWAL_RATE),
       })
       .returning({ id: schema.retirementProfiles.id });
     const profileId = profile!.id;

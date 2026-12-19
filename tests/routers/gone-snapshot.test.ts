@@ -38,7 +38,6 @@ describe("a projection on a snapshot that no longer exists", () => {
         personId: ids.personId,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
-        withdrawalRate: "0.04",
         filingStatus: "MFJ",
       })
       .run();

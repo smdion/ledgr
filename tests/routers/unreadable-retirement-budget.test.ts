@@ -40,7 +40,6 @@ describe("a Retirement budget saved in a form the run can't read", () => {
         personId: ids.personId,
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
-        withdrawalRate: "0.04",
         filingStatus: "MFJ",
       })
       .run();

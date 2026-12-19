@@ -725,7 +725,7 @@ export const recentlyRetiredProfile: DemoProfile = {
     returnAfterRetirement: "0.05",
     annualInflation: "0.025",
     salaryAnnualIncrease: "0",
-    withdrawalRate: "0.035",
+    fiRate: "0.035",
     withdrawalStrategy: "rmd_spending",
     socialSecurityMonthly: "2000",
     ssStartAge: 70,

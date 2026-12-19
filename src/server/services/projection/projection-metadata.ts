@@ -81,7 +81,6 @@ export function projectionSettings(payload: Payload) {
     profileId: settings.profileId,
     returnAfterRetirement: settings.returnAfterRetirement,
     salaryCap: settings.salaryCap,
-    withdrawalRate: settings.withdrawalRate,
     // The viewed profile's FI rate (the FI target's), as a number.
     fiRate: payload.fiRate,
     taxMultiplier: settings.taxMultiplier,

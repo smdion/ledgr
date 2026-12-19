@@ -1,0 +1,1 @@
+ALTER TABLE `retirement_settings` DROP COLUMN `withdrawal_rate`;

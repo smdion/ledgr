@@ -29,6 +29,13 @@
       "when": 1797700912071,
       "tag": "0003_v0114_drop_default_trials",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797720920376,
+      "tag": "0004_v0114_drop_withdrawal_rate",
+      "breakpoints": true
     }
   ]
 }

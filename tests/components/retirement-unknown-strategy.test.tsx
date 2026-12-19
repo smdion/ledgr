@@ -72,7 +72,6 @@ const settingsWith = (withdrawalStrategy: string) => ({
   salaryAnnualIncrease: "0.03",
   salaryCap: null,
   withdrawalStrategy,
-  withdrawalRate: "0.04",
   filingStatus: null,
   spendingRaise: "0.03",
   socialSecurityMonthly: "2000",

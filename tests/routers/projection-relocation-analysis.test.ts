@@ -135,7 +135,6 @@ async function seedRetirementSettings(
       profileId,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "MFJ",
       ...settings,
     })
@@ -1310,7 +1309,6 @@ describe("projection.computeRelocationAnalysis -- FI rate", () => {
       .returning({ id: schema.retirementProfiles.id })
       .get();
     await seedRetirementSettings(db, personId, {
-      withdrawalRate: "0.04",
       profileId: retirementProfile.id,
     });
     await seedFlatReturnRate(db);
@@ -1329,7 +1327,7 @@ describe("projection.computeRelocationAnalysis -- FI rate", () => {
 
   afterAll(() => cleanup());
 
-  it("reads the profile's FI rate, not its withdrawal rate", async () => {
+  it("reads the profile's FI rate, not the default 4%", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -1337,7 +1335,7 @@ describe("projection.computeRelocationAnalysis -- FI rate", () => {
       relocationBudgetColumn: 0,
     });
     const r = result.result!;
-    // The FI rate 3% (the 4% withdrawal rate is not read): 24,000 / 0.03 = 800,000.
+    // The FI rate 3%: 24,000 / 0.03 = 800,000.
     expect(r.currentFiTarget).toBe(800000);
   });
 });

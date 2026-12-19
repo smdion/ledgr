@@ -17,8 +17,9 @@ import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
-import { zDecimalFor, zNonNegativeDecimalFor } from "@/lib/db/column-bounds";
+import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
+  DEFAULT_WITHDRAWAL_RATE,
   MAX_INFLATION_RATE,
   MAX_POST_RETIREMENT_RAISE,
   MAX_TAX_MULTIPLIER,
@@ -85,9 +86,6 @@ export const retirementSettingsInput = z.object({
    *  stored yet) writes nothing. */
   salaryAnnualIncrease: salaryRaiseInput.nullable().optional(),
   salaryCap: zDecimal.nullable().optional(),
-  withdrawalRate: zNonNegativeDecimalFor(
-    schema.retirementSettings.withdrawalRate,
-  ).optional(),
   taxMultiplier: zDecimal
     .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
       message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,
@@ -219,11 +217,11 @@ async function assertRmdExcessTarget(db: Db, accountId: number) {
     });
 }
 
-/** A profile's first settings row fills its empty FI rate, as the upgrade does. */
-async function fillEmptyFiRate(tx: DbOrTx, profileId: number, rate: string) {
+/** A profile's first settings row fills its empty FI rate with the default. */
+async function fillEmptyFiRate(tx: DbOrTx, profileId: number) {
   await tx
     .update(schema.retirementProfiles)
-    .set({ fiRate: rate })
+    .set({ fiRate: String(DEFAULT_WITHDRAWAL_RATE) })
     .where(
       and(
         eq(schema.retirementProfiles.id, profileId),
@@ -336,7 +334,7 @@ export async function upsertRetirementSettings(
             .returning()
             .then(firstRow);
     if (existing.length === 0 && resolvedProfileId != null)
-      await fillEmptyFiRate(tx, resolvedProfileId, saved!.withdrawalRate);
+      await fillEmptyFiRate(tx, resolvedProfileId);
 
     // A first save makes the first profile, the saver's per-person row from what they sent.
     const sent = {

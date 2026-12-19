@@ -127,7 +127,6 @@ const mockSettings = {
   salaryAnnualIncrease: "0.03",
   salaryCap: null,
   withdrawalStrategy: "fixed",
-  withdrawalRate: "0.04",
   filingStatus: "single",
   spendingRaise: "0.03",
 };

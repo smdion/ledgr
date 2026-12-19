@@ -160,7 +160,6 @@ export function engineDataFor(
       endAge: 64,
       salaryAnnualIncrease: "0.02",
       annualInflation: "0",
-      withdrawalRate: "0.04",
       rmdExcessHandling: "reinvest",
     },
     annualExpenses: 90000,

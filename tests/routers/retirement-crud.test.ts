@@ -93,7 +93,7 @@ describe("retirement.retirementSettings", () => {
   });
 
   describe("rates no plan can have", () => {
-    it.each([{ withdrawalRate: "-0.04" }, { salaryAnnualIncrease: "-1.5" }])(
+    it.each([{ taxMultiplier: "-0.04" }, { salaryAnnualIncrease: "-1.5" }])(
       "refuses %o",
       async (rate) => {
         await expect(
@@ -132,9 +132,9 @@ describe("retirement.retirementSettings", () => {
         ...baseSettings(),
         retirementAge: 60,
         endAge: 90,
-        withdrawalRate: "0.035",
+        taxMultiplier: "1.1",
       });
-      expect(result!.withdrawalRate).toBe("0.035");
+      expect(result!.taxMultiplier).toBe("1.1");
       // Ages live only on the per-person row: a settings save leaves them.
       expect(ownAges()).toEqual([65, 95, null, null]);
     });
@@ -162,10 +162,10 @@ describe("retirement.retirementSettings", () => {
       const { annualInflation: _omitted, ...withoutRate } = baseSettings();
       const saved = await caller.retirement.retirementSettings.upsert({
         ...withoutRate,
-        withdrawalRate: "0.04",
+        taxMultiplier: "1.2",
       });
       expect(saved!.annualInflation).toBe("0.3");
-      expect(saved!.withdrawalRate).toBe("0.04");
+      expect(saved!.taxMultiplier).toBe("1.2");
       await caller.retirement.retirementSettings.upsert(baseSettings());
     });
 
@@ -195,12 +195,12 @@ describe("retirement.retirementSettings", () => {
         .where(eq(sqliteSchema.retirementSettings.personId, personId));
       const saved = await caller.retirement.retirementSettings.upsert({
         personId,
-        withdrawalRate: "0.05",
+        taxMultiplier: "1.3",
       });
       expect(saved).toMatchObject({
         returnAfterRetirement: "0.04",
         annualInflation: "0.5",
-        withdrawalRate: "0.05",
+        taxMultiplier: "1.3",
       });
       await caller.retirement.retirementSettings.upsert(baseSettings());
     });
@@ -303,7 +303,6 @@ describe("retirement.retirementSettings", () => {
         ...baseSettings(),
         spendingRaise: "0.025",
         salaryCap: "200000",
-        withdrawalRate: "0.04",
         taxMultiplier: "1.25",
         grossUpForTaxes: true,
         filingStatus: "MFJ",
@@ -743,7 +742,7 @@ describe("retirement.retirementProfiles", () => {
       endAge: 90,
       returnAfterRetirement: "0.06",
       annualInflation: "0.03",
-      withdrawalRate: "0.035",
+      taxMultiplier: "1.1",
       salaryAnnualIncrease: "0.02",
     });
 
@@ -799,15 +798,15 @@ describe("retirement.retirementProfiles", () => {
   });
 
   it("duplicate clones EACH person's own retirement_settings row, not the primary's row fanned out to everyone", async () => {
-    // personA's row holds the default withdrawal rate, personB's 0.035: each
+    // personA's row holds the default tax multiplier, personB's 1.1: each
     // person's new row keeps their OWN values, never the primary's.
     const settings = await caller.retirement.retirementSettings.list();
     const newRows = settings.filter((s) => s.profileId === secondProfileId);
     expect(newRows).toHaveLength(2);
-    const rateOf = (id: number) =>
-      newRows.find((r) => r.personId === id)!.withdrawalRate;
-    expect(rateOf(personB)).toBe("0.035");
-    expect(rateOf(personA)).not.toBe("0.035");
+    const multiplierOf = (id: number) =>
+      newRows.find((r) => r.personId === id)!.taxMultiplier;
+    expect(multiplierOf(personB)).toBe("1.1");
+    expect(multiplierOf(personA)).not.toBe("1.1");
   });
 
   it("duplicate creates a retirement_profile_people row for every person (completeness invariant), each sourced from their own source row", async () => {

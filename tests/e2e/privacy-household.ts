@@ -171,7 +171,6 @@ function seed(db: Db): void {
       profileId: profile.id,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      withdrawalRate: "0.04",
       filingStatus: "Single",
     })
     .run();

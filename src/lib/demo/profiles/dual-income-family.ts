@@ -472,7 +472,7 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.03",
-    withdrawalRate: "0.038",
+    fiRate: "0.038",
     withdrawalStrategy: "guyton_klinger",
     socialSecurityMonthly: "3200",
     ssStartAge: 67,

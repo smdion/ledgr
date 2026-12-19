@@ -34,7 +34,6 @@ export async function seedRetirementSettings(
     personId,
     returnAfterRetirement: rs.returnAfterRetirement,
     annualInflation: rs.annualInflation,
-    withdrawalRate: rs.withdrawalRate,
     withdrawalStrategy: rs.withdrawalStrategy,
     ...NEW_HOUSEHOLD_ROW,
     householdSize,
@@ -55,7 +54,6 @@ export async function seedRetirementSettings(
           personId: prsPersonId,
           returnAfterRetirement: rs.returnAfterRetirement,
           annualInflation: rs.annualInflation,
-          withdrawalRate: prs.withdrawalRate ?? rs.withdrawalRate,
           withdrawalStrategy: rs.withdrawalStrategy,
           ...NEW_HOUSEHOLD_ROW,
           householdSize,
@@ -64,10 +62,14 @@ export async function seedRetirementSettings(
       }
     }
   }
-  // The first Retirement profile, as a real install gets it; every person's
-  // raise rate is the demo's one rate, on their per-person row.
+  // The first Retirement profile, as a real install gets it, with the demo's FI rate;
+  // every person's raise rate is the demo's one rate, on their per-person row.
   const profileId = await adoptFirstRetirementProfile(db, values);
   if (profileId == null) return;
+  await db
+    .update(schema.retirementProfiles)
+    .set({ fiRate: rs.fiRate })
+    .where(eq(schema.retirementProfiles.id, profileId));
   await db
     .update(schema.retirementProfilePeople)
     .set({ salaryAnnualIncrease: rs.salaryAnnualIncrease })

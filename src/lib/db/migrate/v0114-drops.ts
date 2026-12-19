@@ -10,6 +10,8 @@ export const DROPPED_SCENARIOS_TABLE = "retirement_scenarios";
 const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   annual_performance: ["is_immutable"],
   mc_presets: ["default_trials"],
+  // Tag 0045's converter first copies it to each Retirement Profile's FI rate.
+  retirement_settings: ["withdrawal_rate"],
 };
 
 /** Restore, after every converter has read them: an older backup loses what the tags drop. */

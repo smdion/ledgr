@@ -35,15 +35,18 @@ describe("loadActiveRetirementSettings", () => {
         .get().id;
     firstProfile = profile("First");
     secondProfile = profile("Second");
-    // Each row's withdrawal rate tells it apart.
-    const row = (personId: number, profileId: number, withdrawalRate: string) =>
+    // Each row's return after retirement tells it apart.
+    const row = (
+      personId: number,
+      profileId: number,
+      returnAfterRetirement: string,
+    ) =>
       ctx.db
         .insert(schema.retirementSettings)
         .values({
           personId,
           profileId,
-          withdrawalRate,
-          returnAfterRetirement: "0.05",
+          returnAfterRetirement,
           annualInflation: "0.03",
         })
         .run();
@@ -66,7 +69,7 @@ describe("loadActiveRetirementSettings", () => {
       setting(secondProfile),
       primaryId,
     );
-    expect(row?.withdrawalRate).toBe("0.04");
+    expect(row?.returnAfterRetirement).toBe("0.04");
   });
 
   it("falls back to the lowest profile id when the setting is unset or stale", async () => {
@@ -76,7 +79,7 @@ describe("loadActiveRetirementSettings", () => {
         appSettings,
         primaryId,
       );
-      expect(row?.withdrawalRate).toBe("0.02");
+      expect(row?.returnAfterRetirement).toBe("0.02");
     }
   });
 });
