@@ -2285,17 +2285,6 @@
       "count": 1
     }
   },
-  "src/components/profiles/retirement/retirement-profile-manager.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
-    "ratchet/no-raw-input": {
-      "count": 1
-    }
-  },
   "src/components/profiles/retirement/retirement-profile-tab.tsx": {
     "max-lines-per-function": {
       "count": 1

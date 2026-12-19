@@ -556,16 +556,15 @@ export function BudgetContent({
         )}
 
         {activeTab === "retirement" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-            <RetirementProfileManager
-              viewingProfileId={viewingRetirementProfileId}
-              onViewingProfileChange={setViewingRetirementProfileId}
-            />
+          <RetirementProfileManager
+            viewingProfileId={viewingRetirementProfileId}
+            onViewingProfileChange={setViewingRetirementProfileId}
+          >
             <RetirementProfileTab
               profileId={resolvedViewingRetirementProfileId}
               locked={!editMode}
             />
-          </div>
+          </RetirementProfileManager>
         )}
 
         {syncPreview.open?.direction === "push" && (

@@ -14,7 +14,6 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { Card } from "@/components/ui/card";
 import { RunBadge } from "@/components/retirement/run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
@@ -232,11 +231,13 @@ export function RetirementProfileTab({
 
   return (
     <CardBoundary title="Projection Assumptions">
-      <Card title="Projection Assumptions" className="mb-6">
+      <section>
+        <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
+          Projection Assumptions
+        </h4>
         <div className="space-y-4">
           {/* Two-column layout: Timeline+Income (left) | Retirement budget and strategy (right) */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {/* Left column: Timeline + Income */}
             <div className="bg-surface-sunken space-y-4 rounded-lg p-3">
               <TimelineSection
                 settings={settings}
@@ -273,7 +274,6 @@ export function RetirementProfileTab({
               />
             </div>
 
-            {/* Right column: Retirement budget and strategy */}
             <div className="bg-surface-sunken rounded-lg p-3">
               <div className="mb-2 flex items-center gap-2">
                 <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
@@ -317,7 +317,6 @@ export function RetirementProfileTab({
             </div>
           </div>
 
-          {/* Plan Assumptions */}
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="mb-2 flex items-center gap-2">
               <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
@@ -402,7 +401,7 @@ export function RetirementProfileTab({
           )}
           <GlidePathSection {...data} />
         </div>
-      </Card>
+      </section>
     </CardBoundary>
   );
 }

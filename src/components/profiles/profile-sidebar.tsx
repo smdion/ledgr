@@ -16,9 +16,6 @@ type ProfileListRowProps = {
   /** The profile being viewed/edited, which need not be the active one (`isActive`). */
   isSelected: boolean;
   isActive: boolean;
-  /** Defaults to "ACTIVE"; pass a more specific badge, e.g. Retirement's "Active in this Plan"
-   *  when a session Plan selects this profile. */
-  activeLabel?: string;
   onSelect: () => void;
 
   /** Click-to-edit rename. Omit to render a plain, non-editable name
@@ -44,7 +41,6 @@ export function ProfileListRow({
   name,
   isSelected,
   isActive,
-  activeLabel = "ACTIVE",
   onSelect,
   onRename,
   onActivate,
@@ -96,7 +92,7 @@ export function ProfileListRow({
           )}
           {isActive && (
             <Badge color="green" className="shrink-0">
-              {activeLabel}
+              ACTIVE
             </Badge>
           )}
         </div>
@@ -134,19 +130,16 @@ export function ProfileListRow({
   );
 }
 
-/** Shared "Profiles" header: title + optional create action ("+ New" unless `createLabel` says
- *  what the new profile starts from, as Retirement's "New profile (copy of …)" does). */
+/** Shared "Profiles" header: title, "?" tip and an optional "+ New" action. */
 export function ProfileSidebarHeader({
   title = "Profiles",
   help,
   onCreate,
-  createLabel = "+ New",
 }: {
   title?: string;
   /** The "?" tip: what this kind of profile sets. */
   help?: string;
   onCreate?: () => void;
-  createLabel?: string;
 }) {
   return (
     <div className="mb-2 flex items-center justify-between">
@@ -158,7 +151,7 @@ export function ProfileSidebarHeader({
       </div>
       {onCreate && (
         <TextAction tone="link" onClick={onCreate}>
-          {createLabel}
+          + New
         </TextAction>
       )}
     </div>

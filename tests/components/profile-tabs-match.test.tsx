@@ -12,6 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { UserProvider } from "@/lib/context/user-context";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
@@ -27,6 +28,7 @@ vi.mock("@/components/ui/confirm-dialog", () => ({
 
 import { SalaryProfileManager } from "@/components/profiles/salary/salary-profile-manager";
 import { ContributionProfileManager } from "@/components/profiles/contribution/contribution-profile-manager";
+import { RetirementProfileManager } from "@/components/profiles/retirement/retirement-profile-manager";
 
 const named = [
   { id: 1, name: "Today" },
@@ -53,7 +55,12 @@ beforeEach(() => {
       summary: { annualContributions: 12_000, annualEmployerMatch: 3_000 },
     })),
   );
+  setQuery(
+    "retirement.retirementProfiles.list",
+    named.map((p) => ({ ...p, taxParamsYear: null })),
+  );
   setQuery("settings.appSettings.list", [
+    { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 1 },
     { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 1 },
     { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 1 },
   ]);
@@ -71,6 +78,16 @@ const TABS: [string, ReactElement][] = [
   [
     "Contributions",
     <ContributionProfileManager key="c" canEdit locked={false} />,
+  ],
+  [
+    "Retirement",
+    <RetirementProfileManager
+      key="r"
+      viewingProfileId={null}
+      onViewingProfileChange={vi.fn()}
+    >
+      <p>The assumptions</p>
+    </RetirementProfileManager>,
   ],
 ];
 
