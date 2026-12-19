@@ -53,7 +53,7 @@ import {
   loadEnteredPeriods,
   loadHoldingSplits,
 } from "@/server/data/investments";
-import { getMarkedPrimaryPerson } from "@/server/data/people";
+import { loadMarkedPrimaryPerson } from "@/server/data/people";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { calendarYear } from "@/lib/utils/date";
@@ -148,7 +148,7 @@ export const investmentComparisonRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const [simulation, person] = await Promise.all([
         loadActiveGrowthModel(ctx.db).then(simulationInputsOf),
-        getMarkedPrimaryPerson(ctx.db),
+        loadMarkedPrimaryPerson(ctx.scope),
       ]);
       const none = (notConfigured: YearReturnRangesMissing) => ({
         presetLabel: null,

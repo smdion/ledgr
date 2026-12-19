@@ -16,6 +16,7 @@ import * as sqlite from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { readsOf } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 
 const createTestCaller = createTestCallerFor({});
@@ -71,6 +72,9 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
   });
   afterAll(() => cleanup());
 
+  const planAges = (profileId: number) =>
+    profilePlanAges(appDb, asOf, profileId, readsOf(appDb));
+
   it("gives the payload's first day, current age, retirement year and last year for each profile", async () => {
     const data = await fetchRetirementData(appDb, {});
     for (const id of [first, second]) {
@@ -80,22 +84,18 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
       });
       const { asOfDate, currentAge, projectionEndYear, retirementYear } =
         payload!.baseEngineInput;
-      expect(await profilePlanAges(appDb, asOf, id)).toEqual({
+      expect(await planAges(id)).toEqual({
         asOfDate,
         currentAge,
         projectionEndYear,
         retirementYear,
       });
     }
-    expect((await profilePlanAges(appDb, asOf, second))?.asOfDate).toEqual(
-      new Date(2025, 10, 30),
-    );
-    expect(
-      (await profilePlanAges(appDb, asOf, second))?.projectionEndYear,
-    ).toBe(1970 + 104);
+    expect((await planAges(second))?.asOfDate).toEqual(new Date(2025, 10, 30));
+    expect((await planAges(second))?.projectionEndYear).toBe(1970 + 104);
   });
 
   it("is null for a profile with no settings row, as the payload", async () => {
-    expect(await profilePlanAges(appDb, asOf, empty)).toBeNull();
+    expect(await planAges(empty)).toBeNull();
   });
 });

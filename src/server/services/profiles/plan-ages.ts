@@ -10,6 +10,7 @@ import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
+import type { Reads } from "@/server/data/request-scope";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import {
   activeProfileRows,
@@ -25,10 +26,11 @@ export async function profilePlanAges(
   db: Db,
   asOf: Date,
   profileId: number,
+  reads: Reads,
 ): Promise<PlanYears | null> {
   const [people, profilePeople, settingsRows, snapshot, jobs] =
     await Promise.all([
-      getAllPeople(db),
+      reads.load(getAllPeople),
       db
         .select()
         .from(schema.retirementProfilePeople)
@@ -37,7 +39,7 @@ export async function profilePlanAges(
         .select()
         .from(schema.retirementSettings)
         .where(eq(schema.retirementSettings.profileId, profileId)),
-      getLatestSnapshotHead(db),
+      reads.load(getLatestSnapshotHead),
       db.select().from(schema.jobs),
     ]);
   const primary = getPrimaryPerson(people);

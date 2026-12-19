@@ -9,10 +9,7 @@ import {
   loadCapHousehold,
 } from "@/server/services/contributions/caps";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
-import {
-  averageGrowthRate,
-  loadGrowthModel,
-} from "@/server/services/simulation/growth-model";
+import { loadAverageGrowthRate } from "@/server/services/simulation/growth-model";
 import { asc } from "drizzle-orm";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import * as schema from "@/lib/db/schema";
@@ -115,7 +112,6 @@ export async function computeRelocationAnalysis(
   );
   if (!settings || allBudgetProfiles.length === 0)
     return { result: null, budgetInfo: null };
-  const growthModel = await loadGrowthModel(ctx.db, settings.profileId);
   const fi = await loadFiChoice(ctx.db, ctx.scope.asOf, appSettingsRows);
 
   // Each profile's column totals, linked lines resolved under a scenario's Contribution Profile
@@ -280,8 +276,8 @@ export async function computeRelocationAnalysis(
     plannedYear !== null
       ? age + plannedYear - year
       : householdPersonValues(profileRows).retirementAge;
-  const growth = averageGrowthRate(
-    growthModel,
+  const growth = await loadAverageGrowthRate(
+    ctx.db,
     referenceDate,
     age,
     retirementAge,

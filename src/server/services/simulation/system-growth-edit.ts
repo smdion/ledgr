@@ -36,7 +36,7 @@ import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
-import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { upsertSetting } from "@/server/data/settings";
 import { SK_SIMULATION_CENTRE_ON_RATE_TABLE } from "@/lib/constants/settings-keys";
@@ -228,16 +228,16 @@ export async function getGrowthRates(
   db: Db,
   scope: RequestScope,
 ): Promise<GrowthRates> {
-  const [rows, picks, profileId, assumptions] = await Promise.all([
+  const [rows, picks, profile, assumptions] = await Promise.all([
     storedRates(db),
     profilePicks(db),
-    resolveRetirementProfileId(db),
+    loadActiveRetirementProfile(scope),
     loadHouseholdAssumptions(db),
   ]);
   const plan =
-    rows.length > 0 || profileId === null
+    rows.length > 0 || profile === null
       ? null
-      : await profilePlanAges(db, scope.asOf, profileId);
+      : await profilePlanAges(db, scope.asOf, profile.id, scope);
   const rule = shippedGrowthRates();
   const retirementAge = plan && planRetirementAge(plan);
   const line =

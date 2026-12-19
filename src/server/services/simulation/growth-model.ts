@@ -66,7 +66,14 @@ type AssetClass = {
   stdDev: number;
 };
 
-export type GrowthModel = {
+/** What the Fixed-return plan grows at. */
+type FixedRates = {
+  /** The household's return % table, by age; empty: the shipped rule applies. */
+  returnTable: { age: number; rate: number }[];
+  rule: GrowthRule;
+};
+
+export type GrowthModel = FixedRates & {
   /** The profile read; null when none (a household with no profile). */
   profileId: number | null;
   /** The pick: a stored key this version doesn't know reads as `default`. */
@@ -92,9 +99,6 @@ export type GrowthModel = {
   inflationRisk: { stdDev: number };
   returnClampMin: number;
   returnClampMax: number;
-  /** The household's return % table, by age; empty: the shipped rule applies. */
-  returnTable: { age: number; rate: number }[];
-  rule: GrowthRule;
   /** Why the Simulation can't run on this mix and these classes, or null when it can. */
   notConfigured: SimulationNotConfigured | null;
   /** Stored values this version couldn't read, each reading as its default. */
@@ -142,6 +146,19 @@ async function loadPickMix(
     : loadSystemMix(db, key);
 }
 
+/** The household's return % table, by age, and the shipped rule it stands in for. */
+async function loadFixedRates(db: Db): Promise<FixedRates> {
+  const t = schema.returnRateTable;
+  const rows = await db.select().from(t).orderBy(asc(t.age));
+  return {
+    returnTable: rows.map((r) => ({
+      age: r.age,
+      rate: toNumber(r.rateOfReturn),
+    })),
+    rule: shippedGrowthRates(),
+  };
+}
+
 /**
  * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
  * that names no profile, reads as the default glide path. `previewKey` reads that glide
@@ -154,7 +171,7 @@ export async function loadGrowthModel(
   previewKey?: GlidePathKey,
 ): Promise<GrowthModel> {
   const r = schema.retirementProfiles;
-  const [profile, activeClasses, correlations, assumptions, tableRows] =
+  const [profile, activeClasses, correlations, assumptions, fixedRates] =
     await Promise.all([
       profileId === null
         ? undefined
@@ -168,10 +185,7 @@ export async function loadGrowthModel(
       reads
         ? householdAssumptionsFrom(reads.allAppSettings)
         : loadHouseholdAssumptions(db),
-      db
-        .select()
-        .from(schema.returnRateTable)
-        .orderBy(asc(schema.returnRateTable.age)),
+      loadFixedRates(db),
     ]);
   const {
     savedAssetOverrides,
@@ -194,6 +208,7 @@ export async function loadGrowthModel(
   );
   const mix = glidePathFromRows(mixRows.rows);
   return {
+    ...fixedRates,
     profileId: profile?.id ?? null,
     glidePath: pick.glidePath,
     centreOnRateTable,
@@ -209,11 +224,6 @@ export async function loadGrowthModel(
     inflationRisk: resolveInflationRisk({ saved: savedInflationOverrides }),
     returnClampMin: clamp.returnClampMin,
     returnClampMax: clamp.returnClampMax,
-    returnTable: tableRows.map((t) => ({
-      age: t.age,
-      rate: toNumber(t.rateOfReturn),
-    })),
-    rule: shippedGrowthRates(),
     notConfigured: simulationNotConfigured(
       { found: mixRows.found },
       assetClasses,
@@ -260,12 +270,12 @@ export async function loadActiveMix(db: Db) {
 }
 
 /** Where the fixed rates come from: the typed table, or the rule while the table is empty. */
-export const growthRateSource = (model: GrowthModel): GrowthRateSource =>
+export const growthRateSource = (model: FixedRates): GrowthRateSource =>
   model.returnTable.length > 0 ? "table" : "rule";
 
 /** The fixed rates' breakpoints for this plan: the typed table, or the shipped rule's line
  *  sliding to the plan's retirement age. */
-export const fixedRateLine = (model: GrowthModel, plan: PlanYears) =>
+export const fixedRateLine = (model: FixedRates, plan: PlanYears) =>
   growthRateSource(model) === "table"
     ? model.returnTable
     : ruleLine(model.rule, planRetirementAge(plan));
@@ -277,7 +287,7 @@ const lineFloor = (line: readonly ReturnBand[], plan: PlanAges) =>
 /** The growth rates the Fixed-return plan runs at: the fixed rates' rows from today's age, with
  *  the floor row. The mix never sets them; it sets only the Simulation's draws. */
 export function planGrowthRates(
-  model: GrowthModel,
+  model: FixedRates,
   plan: PlanYears,
 ): { label: string; rate: number }[] {
   const line = fixedRateLine(model, plan);
@@ -289,21 +299,22 @@ export function planGrowthRates(
 
 /** Whether the fixed rates have a row at or below today's age. Without one a projection can't
  *  run. */
-export const hasGrowthRate = (model: GrowthModel, plan: PlanYears) =>
+export const hasGrowthRate = (model: FixedRates, plan: PlanYears) =>
   lineFloor(fixedRateLine(model, plan), plan) !== undefined;
 
 /** Why a projection can't run: the fixed rates have no rate today. */
 const NO_GROWTH_RATE: ProjectionNotConfigured = "no_return_rate";
 
-/** The plan's average growth rate in its working years (accumulationAverageRate), or why there
- *  is none when the projection couldn't run either (hasGrowthRate). The rates are the plan's
- *  (planGrowthRates): the typed table, or the rule's line to this retirement age. */
-export function averageGrowthRate(
-  model: GrowthModel,
+/** The plan's average growth rate in its working years (accumulationAverageRate) from its fixed
+ *  rates (planGrowthRates), never a glide path; or why there is none, when the projection couldn't
+ *  run either (hasGrowthRate). */
+export async function loadAverageGrowthRate(
+  db: Db,
   asOfDate: Date,
   currentAge: number,
   retirementAge: number,
-): { rate: number } | { notConfigured: ProjectionNotConfigured } {
+): Promise<{ rate: number } | { notConfigured: ProjectionNotConfigured }> {
+  const model = await loadFixedRates(db);
   const toAge = Math.max(currentAge, retirementAge);
   const year = (age: number) => asOfDate.getFullYear() + age - currentAge;
   const plan = {

@@ -3,15 +3,17 @@ import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { lockForTransaction } from "@/server/data/lock-row";
+import type { Reads } from "@/server/data/request-scope";
 
 /** Every person, ordered by id. Returns the thenable query builder, for `Promise.all`. */
 export function getAllPeople(db: DbOrTx) {
   return db.select().from(schema.people).orderBy(asc(schema.people.id));
 }
 
-/** The primary person (getPrimaryPerson) only when someone is marked primary, else null. */
-export async function getMarkedPrimaryPerson(db: DbOrTx) {
-  const primary = getPrimaryPerson(await getAllPeople(db));
+/** The primary person (getPrimaryPerson) only when someone is marked primary, else null; through
+ *  the request's shared read of the people. */
+export async function loadMarkedPrimaryPerson(reads: Reads) {
+  const primary = getPrimaryPerson(await reads.load(getAllPeople));
   return primary?.isPrimaryUser ? primary : null;
 }
 

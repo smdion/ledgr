@@ -69,8 +69,8 @@ export async function computeStrategyComparison(
       activeStrategy: null,
       notConfigured: payload.notConfigured,
     };
-  const simulation = simulationInputsOf(payload.growthModel);
-  const centred = payload.growthModel.centreOnRateTable;
+  const { growthModel } = payload;
+  const simulation = simulationInputsOf(growthModel);
   const {
     mcAssetClasses,
     mcCorrelations,
@@ -135,7 +135,7 @@ export async function computeStrategyComparison(
     inflationRisk: effectiveInflationRisk,
     returnClampMin: preset.returnClampMin,
     returnClampMax: preset.returnClampMax,
-    centreOnReturnRates: centred,
+    centreOnReturnRates: growthModel.centreOnRateTable,
   });
   const cached = input?.forceRefresh
     ? null
@@ -182,8 +182,7 @@ export async function computeStrategyComparison(
         if (hasMcData) {
           const mcResult = await compareSimulation(
             { ...mcBaseEngineInput, decumulationDefaults, ...saved },
-            simulation,
-            centred,
+            growthModel,
             ctx.signal,
           );
           successRate = mcResult.successRate;
@@ -271,14 +270,13 @@ export async function analyzeStrategy(
       diagnosis: null as string | null,
       strategyLabel: "",
     };
-  const simulation = simulationInputsOf(payload.growthModel);
-  const { notConfigured } = simulation;
-  const centred = payload.growthModel.centreOnRateTable;
+  const { growthModel } = payload;
+  const { notConfigured } = growthModel;
 
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;
-  const onSimulationReturns = (input: typeof baseEngineInput) =>
-    simulationEngineInput(ctx.db, input, simulation.mcGlidePath);
+  const onSimulationReturns = (plan: typeof payload) =>
+    simulationEngineInput(ctx.db, plan.baseEngineInput, plan.growthModel.mix);
 
   if (notConfigured)
     return {
@@ -295,7 +293,7 @@ export async function analyzeStrategy(
   const activeParams = userStrategyParams[activeStrategy] ?? {};
 
   const simulationBaseEngineInput = {
-    ...(await onSimulationReturns(baseEngineInput)),
+    ...(await onSimulationReturns(payload)),
     ...saved,
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
@@ -307,8 +305,8 @@ export async function analyzeStrategy(
   };
 
   // --- Run baseline MC ---
-  const compare = (engineInput: MonteCarloInput["engineInput"]) =>
-    compareSimulation(engineInput, simulation, centred, ctx.signal);
+  const compare = (input: MonteCarloInput["engineInput"], on = growthModel) =>
+    compareSimulation(input, on, ctx.signal);
   const baselineSimulation = await compare(simulationBaseEngineInput);
   const baseline = {
     successRate: baselineSimulation.successRate,
@@ -447,6 +445,7 @@ export async function analyzeStrategy(
     }
 
     let variantInput = { ...simulationBaseEngineInput };
+    let runsOn = growthModel;
     if (lever.kind === "strategyParam") {
       const tweakedParams = {
         ...userStrategyParams,
@@ -473,9 +472,10 @@ export async function analyzeStrategy(
           retirementAgeDelta: rounded - lever.currentValue,
         });
         if (!shifted) continue;
+        runsOn = shifted.growthModel;
         variantInput = {
           ...variantInput,
-          ...(await onSimulationReturns(shifted.baseEngineInput)),
+          ...(await onSimulationReturns(shifted)),
           accumulationOverrides: variantInput.accumulationOverrides,
           decumulationOverrides: variantInput.decumulationOverrides,
           decumulationDefaults: variantInput.decumulationDefaults,
@@ -519,8 +519,7 @@ export async function analyzeStrategy(
       }
     }
 
-    const variantSimulation = await compare(variantInput);
-
+    const variantSimulation = await compare(variantInput, runsOn);
     const variantStability = variantSimulation.budgetStabilityRate;
 
     // Format display values

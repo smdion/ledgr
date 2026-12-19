@@ -361,7 +361,7 @@
     "src/server/data/budget-profiles.ts": 37,
     "src/server/data/investments.ts": 634,
     "src/server/data/jobs.ts": 17,
-    "src/server/data/retirement-profiles.ts": 19,
+    "src/server/data/retirement-profiles.ts": 18,
     "src/server/data/salaries.ts": 22,
     "src/server/data/snapshots.ts": 103,
     "src/server/routers/assets.ts": 254,
@@ -430,9 +430,9 @@
     "src/server/services/projection/engine-payload/load.ts": 125,
     "src/server/services/projection/engine-payload/profile-switches.ts": 356,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 344,
+    "src/server/services/projection/relocation-analysis.ts": 340,
     "src/server/services/projection/relocation-projection.ts": 346,
-    "src/server/services/projection/strategy-analysis.ts": 562,
+    "src/server/services/projection/strategy-analysis.ts": 561,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 21,
     "src/server/services/simulation/monte-carlo-projection.ts": 267,
@@ -1024,14 +1024,14 @@
       "buildProfileSwitches": 276
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 271
+      "computeRelocationAnalysis": 270
     },
     "src/server/services/projection/relocation-projection.ts": {
       "computeRelocationFiProjection": 313
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 308,
-      "computeStrategyComparison": 201
+      "computeStrategyComparison": 200
     },
     "src/server/services/savings/summary.ts": {
       "computeSavingsSummary": 306

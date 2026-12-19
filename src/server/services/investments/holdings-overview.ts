@@ -31,7 +31,7 @@ import { getSecContact } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
-import { getMarkedPrimaryPerson } from "@/server/data/people";
+import { loadMarkedPrimaryPerson } from "@/server/data/people";
 import { loadActiveMix } from "@/server/services/simulation/growth-model";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
@@ -58,9 +58,9 @@ async function loadBucketLinks(
  * Profile's glide path (the engine's own interpolation). A mix that can't be used gives no
  * target; `glidePath.mixIssue` says why.
  */
-async function targetByAssetClass(db: Db, asOf: Date) {
+async function targetByAssetClass(db: Db, asOf: Date, reads: Reads) {
   const [person, model] = await Promise.all([
-    getMarkedPrimaryPerson(db),
+    loadMarkedPrimaryPerson(reads),
     loadActiveMix(db),
   ]);
   const pick = {
@@ -210,7 +210,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))
       .orderBy(schema.assetClassParams.sortOrder),
-    targetByAssetClass(db, asOf),
+    targetByAssetClass(db, asOf, reads),
   ]);
   const [{ valued: allValued, unvalued: allUnvalued }, links] =
     await Promise.all([valueHoldings(db, holdings, asOf), loadBucketLinks(db)]);

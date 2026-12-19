@@ -137,7 +137,7 @@ export async function getProfileGrowthModel(
       loadGrowthModel(db, profileId),
       customRowsOf(db, profileId),
       loadClassesWithBuckets(db),
-      profilePlanAges(db, ctx.scope.asOf, profileId),
+      profilePlanAges(db, ctx.scope.asOf, profileId, ctx.scope),
     ],
   );
   const custom = wireMix(glidePathFromRows(stored));
