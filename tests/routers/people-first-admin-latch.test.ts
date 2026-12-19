@@ -1,7 +1,8 @@
 /**
  * people.create latches the first-admin gate: adding a person sets
  * onboarding_completed true when it is absent or not a boolean, so deleting
- * every person later doesn't reopen createLocalAdmin. A set flag stays.
+ * every person later doesn't reopen createLocalAdmin. A stored false becomes
+ * true too once someone can sign in.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -46,7 +47,10 @@ describe("people.create: the first-admin latch", () => {
   beforeEach(async () => {
     t = await createTestCaller(adminSession);
   });
-  afterEach(() => t.cleanup());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    t.cleanup();
+  });
 
   it("sets the flag on the first person, and the gate stays closed once they're deleted", async () => {
     expect(await storedFlag()).toBeUndefined();
@@ -69,7 +73,23 @@ describe("people.create: the first-admin latch", () => {
     expect(await storedFlag()).toBe(true);
   });
 
-  it("never changes a set flag: false keeps the gate open", async () => {
+  it.each(["a local admin exists", "Authentik is configured"])(
+    "turns a stored false to true once %s",
+    async (way) => {
+      seedAppSetting(t.db, SK_ONBOARDING_COMPLETED, false);
+      if (way === "Authentik is configured")
+        vi.stubEnv(
+          "AUTH_AUTHENTIK_ISSUER",
+          "https://auth.example.test/o/ledgr/",
+        );
+      else await t.caller.settings.createLocalAdmin(firstAdmin);
+      await addPerson();
+      expect(await storedFlag()).toBe(true);
+    },
+  );
+
+  it("leaves a stored false while nobody could sign in: the gate stays open", async () => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
     seedAppSetting(t.db, SK_ONBOARDING_COMPLETED, false);
     await addPerson();
     expect(await storedFlag()).toBe(false);

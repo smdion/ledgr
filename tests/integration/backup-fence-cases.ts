@@ -847,6 +847,33 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
+  it("a stored false that Authentik closes stays through a backup with no flag and nobody in it, with no settle", async () => {
+    const issuer = process.env.AUTH_AUTHENTIK_ISSUER;
+    const { db, done } = await fresh();
+    try {
+      const { schema, exportBackup, importBackup } = await app();
+      const { firstRunState } = await import("@/server/data/first-run");
+      await db.delete(schema.localAdmins);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      );
+      await db
+        .insert(schema.appSettings)
+        .values({ key: "onboarding_completed", value: false });
+      process.env.AUTH_AUTHENTIK_ISSUER = "https://auth.example.test/o/ledgr/";
+      for (const by of [admin, notAdmin]) {
+        await importBackup(db, backup, by);
+        expect(await firstRunState(db as never)).toEqual({
+          adminNeeded: false,
+        });
+      }
+    } finally {
+      if (issuer === undefined) delete process.env.AUTH_AUTHENTIK_ISSUER;
+      else process.env.AUTH_AUTHENTIK_ISSUER = issuer;
+      await done();
+    }
+  });
+
   it("settings kept from today take fresh ids, so a backup from another install whose ids overlap still imports", async () => {
     const { db, done } = await fresh();
     try {

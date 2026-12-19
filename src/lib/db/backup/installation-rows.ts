@@ -110,10 +110,10 @@ function onboardingFlagIn(settings: Row[]): boolean | null {
   return null;
 }
 
-/** A true onboarding flag row when onboarding keeps the first-admin gate
- *  closed today but wouldn't with the backup's rows; else null. A gate today's
- *  flag closes stays closed only by the backup's flag, not by its people. */
-async function finishedOnboarding(
+/** Today's onboarding answer as a flag row, when the backup's rows would lose it; else null.
+ *  True: the first-admin gate is closed today (a true flag isn't replaced by the backup's
+ *  people). False: kept, since configured Authentik closes it and no flag would not. */
+async function keptOnboardingFlag(
   settings: Row[],
   tables: Record<string, unknown[]>,
   today: (name: string) => Promise<Row[]>,
@@ -121,13 +121,17 @@ async function finishedOnboarding(
 ): Promise<Row | null> {
   const flag = onboardingFlagIn(settings);
   const people = flag === null && (await today("people")).length > 0;
-  if (!onboardingClosesGate(flag, people)) return null;
+  const closed = onboardingClosesGate(flag, people);
+  if (flag === null && !closed) return null;
   const theirFlag = onboardingFlagIn(rowsOf(tables["app_settings"]));
   const theirPeople = flag !== true && rowsOf(tables["people"]).length > 0;
   if (onboardingClosesGate(theirFlag, theirPeople)) return null;
   // The backup's form: JSON text for a SQLite source, parsed for PostgreSQL's.
   const asText = sourceDialect === "sqlite";
-  return { key: SK_ONBOARDING_COMPLETED, value: asText ? "true" : true };
+  return {
+    key: SK_ONBOARDING_COMPLETED,
+    value: asText ? String(closed) : closed,
+  };
 }
 
 /** The backup's settings with today's `kept` rows in place of theirs by key,
@@ -186,13 +190,13 @@ export async function withInstallationRows(
     : [];
   // A gate onboarding closes today stays closed for every caller, the CLI
   // included, which settles no gate: it never reopens through a backup.
-  const finished = await finishedOnboarding(
+  const onboarding = await keptOnboardingFlag(
     settings,
     tables,
     today,
     by.sourceDialect,
   );
-  if (finished) kept.push(finished);
+  if (onboarding) kept.push(onboarding);
   out["app_settings"] = withTodaySettings(
     rowsOf(tables["app_settings"]).filter(
       (r) => !(keepAccess && isAdminSettingKey(r.key)),

@@ -92,6 +92,42 @@ describe("settleFirstRunGate", () => {
     }));
 });
 
+describe("a stored false, once Authentik is configured", () => {
+  const firstAdmin = {
+    name: "First Admin",
+    email: "admin@example.test",
+    password: "Gate-test-pass-1",
+  };
+
+  it("offers no first admin and refuses the create; without Authentik it is offered again", () =>
+    withCtx(async (ctx) => {
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
+      await settleFirstRunGate(ctx.rawDb, "reset");
+      expect(onboardingFlag(ctx)).toBe(false);
+
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
+      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
+        adminNeeded: false,
+      });
+      await expect(
+        ctx.caller.settings.createLocalAdmin(firstAdmin),
+      ).rejects.toThrow(/onboarding is complete/);
+
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
+      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
+        adminNeeded: true,
+      });
+    }));
+
+  it("leaves a fresh install (no flag, nobody added) offering its first admin", () =>
+    withCtx(async (ctx) => {
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
+      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
+        adminNeeded: true,
+      });
+    }));
+});
+
 describe("after Reset all data", () => {
   it("is closed while the local admin survives the reset", () =>
     withCtx(async (ctx) => {
