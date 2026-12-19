@@ -74,19 +74,19 @@ export const PLAN_SETTINGS_MEANINGS = {
   returnNow: {
     label: "Return rate now",
     means:
-      "The fixed-return plan's yearly return, nominal, from the return table at the primary person's age: the plan's first year. Left out when the table has no row there.",
+      "The fixed-return plan's yearly return, nominal, from the growth rate table at the primary person's age: the plan's first year. Left out when the table has no row there.",
     calculation: "ENG-06",
   },
   returnAfterStart: {
     label: "Return rate in retirement",
     means:
-      "The fixed-return plan's yearly return, nominal, from the return table at the primary person's age, the year after withdrawals start: its last row at or before that age. Left out when the table has none.",
+      "The fixed-return plan's yearly return, nominal, from the growth rate table at the primary person's age, the year after withdrawals start: its last row at or before that age. Left out when the table has none.",
     calculation: "ENG-06",
   },
   returnTableRow: {
     label: "Return rate from this age",
     means:
-      "One row of the return table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
+      "One row of the growth rate table: the yearly return, nominal, from the row's age until the next row's. Rows before today's age are left out, except the one in force today.",
     calculation: "ENG-06",
   },
   firstYearRate: {
