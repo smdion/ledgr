@@ -162,8 +162,6 @@ export function contributionTotals(
     retirementWithMatch,
     portfolioWithoutMatch,
     portfolioWithMatch,
-    /** Whether any row has actuals: with none, the year to date reads the planned year. */
-    hasActuals: catEntries.some(([, d]) => d.ytd !== null),
     ytdActualRetirement,
     ytdActualPortfolio,
     ytdActualRetirementMatch,

@@ -79,6 +79,7 @@ import { addEndedJobLines } from "@/lib/pure/contributions/ended-job-lines";
 import {
   addMoney,
   hasMoney,
+  nothingSoFar,
 } from "@/lib/pure/contributions/account-money-shares";
 
 const NO_PAY: ReturnType<typeof personPay> = {
@@ -248,6 +249,7 @@ export async function computeContributionSummary(
     perfActualMap,
   );
 
+  const startsAt = nothingSoFar(contributionActualMap);
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
   const activeJobs = filterActiveJobs(effectiveJobs, asOfDate); // the engine's job list
   const results: PersonSnapshot[] = await Promise.all(
@@ -326,7 +328,8 @@ export async function computeContributionSummary(
         const group = contributionGroup(rawContribution, linkedPerfLabel);
         const { groupKey } = group;
         const entry =
-          categoryMap.get(groupKey) ?? newGroupEntry(group, rawContribution);
+          categoryMap.get(groupKey) ??
+          newGroupEntry(group, rawContribution, startsAt);
         // This tax year's money (none from a bonus check the job doesn't pay). Year-End adds the
         // bonus check's only when the year's actuals don't hold it (paid after their date).
         const money = yearMoney.get(rawContribution.id)!;
@@ -474,7 +477,6 @@ export async function computeContributionSummary(
         retirementWithMatch,
         portfolioWithoutMatch,
         portfolioWithMatch,
-        hasActuals,
         ytdActualRetirement,
         ytdActualPortfolio,
         ytdActualRetirementMatch,
@@ -498,14 +500,12 @@ export async function computeContributionSummary(
           portfolioWithoutMatch: blendedPortWithoutMatch,
           portfolioWithMatch: blendedPortWithMatch,
         },
-        ytdActuals: hasActuals
-          ? {
-              retirement: ytdActualRetirement,
-              portfolio: ytdActualPortfolio,
-              retirementMatch: ytdActualRetirementMatch,
-              portfolioMatch: ytdActualPortfolioMatch,
-            }
-          : null,
+        ytdActuals: startsAt && {
+          retirement: ytdActualRetirement,
+          portfolio: ytdActualPortfolio,
+          retirementMatch: ytdActualRetirementMatch,
+          portfolioMatch: ytdActualPortfolioMatch,
+        },
         pay: payByView(
           {
             yearPay: yearCompensation,
@@ -513,8 +513,7 @@ export async function computeContributionSummary(
             checks: checks.total,
           },
           endedPay.ofPerson(person.id),
-          // With no card of their own, they read as the household's other cards do.
-          accountTypes.length > 0 ? hasActuals : contributionActualMap.size > 0,
+          startsAt !== null,
         ),
       });
 

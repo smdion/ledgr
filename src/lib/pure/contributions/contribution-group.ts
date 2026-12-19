@@ -62,8 +62,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
-  /** The rows' shares of their accounts' money so far. Null when none of a person's has one; for a
-   *  joint group, when no row of the household does (jointAccountRows). */
+  /** The rows' shares of their accounts' money so far: $0 for a row with none (nothingSoFar), and
+   *  null when no row of the household has one. */
   ytd: AccountMoney | null;
   blendedEmployee: number;
   blendedMatch: number;
@@ -92,13 +92,15 @@ export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
-/** A group's entry before any money: its target, priority and labels are its first row's. */
+/** A group's entry before its rows' money (`ytd`: nothingSoFar's): its target, priority and labels
+ *  are its first row's. */
 export function newGroupEntry(
   group: ContributionGroup,
   row: Pick<
     ContributionAccountRow,
     "accountType" | "subType" | "targetAnnual" | "allocationPriority"
   >,
+  ytd: AccountMoney | null,
   isJoint = false,
 ): ContributionGroupEntry {
   const display = getDisplayConfig(row.accountType, row.subType);
@@ -122,7 +124,7 @@ export function newGroupEntry(
     allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
-    ytd: null,
+    ytd,
     blendedEmployee: 0,
     blendedMatch: 0,
     ytdDataStale: false,

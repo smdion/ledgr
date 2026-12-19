@@ -245,7 +245,8 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
   });
 
   it("a card's limit coverage is its rows' combined: Family if any row's is", () => {
-    const entry = newGroupEntry(contributionGroup(a, "Shared HSA"), a, true);
+    const group = contributionGroup(a, "Shared HSA");
+    const entry = newGroupEntry(group, a, null, true);
     const self = row(8, 100, {
       accountType: "hsa",
       hsaCoverageType: "self_only",
@@ -263,7 +264,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
   });
 
   it("never shows more match received than is available, as a person's card", () => {
-    const entry = newGroupEntry(contributionGroup(a, "Shared"), a, true);
+    const entry = newGroupEntry(contributionGroup(a, "Shared"), a, null, true);
     const card = jointGroupSnapshot(
       "k",
       {

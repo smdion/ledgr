@@ -910,6 +910,39 @@ describe("a joint row with no figures yet", () => {
   });
 });
 
+describe("a person's own row with no figures yet", () => {
+  it.each([
+    // $3,000 over Ana's $23,076.92, then over that and Ben's $11,538.46.
+    { who: "Dee, with no check paid yet", name: "Dee" as const, rate: 13 },
+    { who: "Ben, with 5 checks paid", name: "Ben" as const, rate: 8.67 },
+  ])(
+    "has no money so far when none of theirs has any: $who",
+    async ({ name, rate }) => {
+      const nothingIn = { ...payroll(name, "5"), untracked: true as const };
+      const h = await household([payroll("Ana", "5"), nothingIn]);
+      expect([h.of(name, "ytd"), h.personTotal(name, "ytd")]).toEqual([
+        [0, 0],
+        0,
+      ]);
+      expect(h.noPayYet(name, "ytd")).toBe(name === "Dee");
+      expect(h.of(name, "blended")).toEqual(h.of(name, "projected"));
+      expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+    },
+  );
+
+  it("has $0 so far beside another of theirs, so the lines add up to the total", async () => {
+    const h = await household([
+      payroll("Ana", "5"),
+      { ...own("Ana", { parentCategory: "Retirement" }), untracked: true },
+    ]);
+    expect(h.lines("Ana").map((l) => [l.planned, l.soFar])).toEqual([
+      [6000, 3000],
+      [6000, 0],
+    ]);
+    expect([h.personTotal("Ana", "ytd"), h.rate("ytd")]).toEqual([3000, 13]);
+  });
+});
+
 describe("an account with an inactive Performance row", () => {
   it.each([
     {

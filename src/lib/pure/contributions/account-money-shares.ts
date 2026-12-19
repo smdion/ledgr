@@ -21,6 +21,14 @@ export function addMoney(
   };
 }
 
+/** What a card with no figures has so far, given every row's share: $0 beside any money so far.
+ *  Null when the household has none: then every card shows its planned year. */
+export function nothingSoFar(
+  shares: ReadonlyMap<number, AccountMoney>,
+): AccountMoney | null {
+  return shares.size > 0 ? { contributions: 0, employerMatch: 0 } : null;
+}
+
 /** A card that shows money: a person's or a joint one. */
 export type ShownCard = NonNullable<RowCard["card"]>;
 

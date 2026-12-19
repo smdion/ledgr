@@ -23,7 +23,7 @@ describe("contributionCard", () => {
     { whose: "a joint", isJoint: true },
   ])("$whose card never shows more match than is available", ({ isJoint }) => {
     const entry = {
-      ...newGroupEntry(contributionGroup(plan, null), plan, isJoint),
+      ...newGroupEntry(contributionGroup(plan, null), plan, null, isJoint),
       employee: 3000.004,
       bonus: 500,
       match: 600,

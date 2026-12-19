@@ -58,7 +58,7 @@ function cards(moneySoFar: Parameters<typeof addEndedJobLines>[3]) {
   const categoryMap = new Map<string, ContributionGroupEntry>();
   const group = contributionGroup(current, null);
   categoryMap.set(group.groupKey, {
-    ...newGroupEntry(group, current),
+    ...newGroupEntry(group, current, null),
     employee: 6000,
     ytd: money(2000, 0),
     blendedEmployee: 6000,

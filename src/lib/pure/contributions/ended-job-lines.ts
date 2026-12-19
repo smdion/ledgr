@@ -30,7 +30,7 @@ export function addEndedJobLines(
     );
     const key = `endedJob:${group.groupKey}`;
     const entry = categoryMap.get(key) ?? {
-      ...newGroupEntry(group, row),
+      ...newGroupEntry(group, row, null),
       label: endedJobLineLabel(group.label),
       targetAnnual: null,
       electedPercent: null,

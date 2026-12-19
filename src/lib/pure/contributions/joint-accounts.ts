@@ -17,7 +17,11 @@ import type { PayCalendarDay } from "@/lib/utils/date";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { AccountTypeSnapshot } from "@/lib/pure/contributions/summary.types";
 import { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
-import { addMoney, type AccountMoney } from "./account-money-shares";
+import {
+  addMoney,
+  nothingSoFar,
+  type AccountMoney,
+} from "./account-money-shares";
 
 /** The household's joint rows, one card per group (contributionGroup's
  *  groupKey, as a person's rows are grouped into their entries). */
@@ -39,12 +43,7 @@ export function jointAccountRows(
     rows.map((r) => groupableMatchRow(r.row, r.annual, r.salary, null)),
     limitsRecord,
   );
-  // A card with no figures has $0 so far beside any money so far. With none in the household,
-  // every card shows its planned year.
-  const nothingSoFar =
-    contributionActualMap.size > 0
-      ? { contributions: 0, employerMatch: 0 }
-      : null;
+  const startsAt = nothingSoFar(contributionActualMap);
   const groups = new Map<string, JointGroup>();
   for (const { row: c, annual, periodsPerYear } of rows) {
     // computeGroupedEmployerMatch sets every row it is given.
@@ -54,7 +53,7 @@ export function jointAccountRows(
       : null;
     const group = contributionGroup(c, linkedPerfLabel);
     const g = groups.get(group.groupKey) ?? {
-      entry: { ...newGroupEntry(group, c, true), ytd: nothingSoFar },
+      entry: newGroupEntry(group, c, startsAt, true),
       rows: [],
     };
     groups.set(group.groupKey, g);

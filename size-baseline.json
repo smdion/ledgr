@@ -258,7 +258,7 @@
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 8,
     "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 176,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 174,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
     "src/lib/pure/contributions/cap-pass.ts": 186,
     "src/lib/pure/contributions/category-totals.ts": 135,
@@ -269,7 +269,7 @@
     "src/lib/pure/contributions/contribution-rows.ts": 105,
     "src/lib/pure/contributions/display-specs.ts": 123,
     "src/lib/pure/contributions/irs-limits.ts": 193,
-    "src/lib/pure/contributions/joint-accounts.ts": 100,
+    "src/lib/pure/contributions/joint-accounts.ts": 99,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
     "src/lib/pure/contributions/person-snapshot.ts": 202,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
@@ -408,7 +408,7 @@
     "src/server/services/contributions/live-data.ts": 73,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 284,
-    "src/server/services/contributions/summary.ts": 581,
+    "src/server/services/contributions/summary.ts": 580,
     "src/server/services/debts/other-liabilities.ts": 52,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -983,8 +983,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 477,
-      "computeContributionSummary.results.map()": 287
+      "computeContributionSummary": 475,
+      "computeContributionSummary.results.map()": 284
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 407
