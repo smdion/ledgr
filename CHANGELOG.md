@@ -18,7 +18,7 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 
 ### Upgrading
 
-**Before you upgrade:** back up the database itself. On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file. Ledgr also writes a backup on start, before it changes anything. On PostgreSQL that one is a JSON file, which you can't restore while Ledgr is stopped, so don't rely on it to go back. Tags 0037, 0038, 0043 and 0044 remove stored columns or tables, so v0.11.2 can't run on an upgraded database. To go back, stop Ledgr, restore that dump or copy, then start v0.11.2 (see Rollback in `docs/OPS.md`). Going back to the v0.11.2 image also brings back the Node.js flaw above.
+**Before you upgrade:** back up the database itself. On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it. Ledgr also writes a backup on start, before it changes anything. On PostgreSQL that one is a JSON file, not a database dump, and the Docker image has no tool to restore it while Ledgr is stopped. Don't rely on it to go back. Tags 0037, 0038, 0043 and 0044 remove stored columns or tables, so v0.11.2 can't run on an upgraded database. To go back, stop Ledgr, restore that dump or copy, then start v0.11.2 (see Rollback in `docs/OPS.md`). On SQLite, first remove any `-wal` or `-shm` file the upgraded database left. Going back to the v0.11.2 image also brings back the Node.js flaw above.
 
 **After you upgrade, check these:**
 
