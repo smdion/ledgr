@@ -113,7 +113,7 @@ export function BudgetDetailPanel({
   return (
     <div
       data-reading="budget"
-      className="border-t pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-4"
+      className="border-t pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4"
     >
       {canEdit && showModeManager && (
         <BudgetModeManager

@@ -448,7 +448,7 @@ export function BudgetContent({
 
             <ExtraPaycheckBudgetNote />
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
               <BudgetProfileList
                 profiles={allProfiles ?? []}
                 displayProfileId={displayProfileId}
