@@ -94,6 +94,20 @@ describe("PoolDistributionEditor", () => {
     expect(screen.getByText("$300.00")).toBeInTheDocument();
   });
 
+  it("opens the pool with its cents, so an edit keeps them", () => {
+    render(
+      <PoolDistributionEditor
+        pool={500.45}
+        funds={funds}
+        onChange={vi.fn()}
+        onPoolChange={vi.fn()}
+        poolEditable
+      />,
+    );
+    fireEvent.click(screen.getByText("$500.45/mo"));
+    expect(screen.getByDisplayValue("500.45")).toBeInTheDocument();
+  });
+
   it("commits an edited pool amount when poolEditable, via onPoolChange", () => {
     const onPoolChange = vi.fn();
     render(

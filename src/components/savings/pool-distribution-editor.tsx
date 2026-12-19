@@ -3,7 +3,7 @@
 import React, { useCallback } from "react";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
-import { sumBy, safeDivide } from "@/lib/utils/math";
+import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 
 export interface FundAllocation {
@@ -20,10 +20,6 @@ interface PoolDistributionEditorProps {
   onChange: (funds: FundAllocation[]) => void;
   onPoolChange?: (pool: number) => void;
   poolEditable?: boolean;
-}
-
-function roundToCents(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 type EditField =
@@ -141,7 +137,7 @@ export function PoolDistributionEditor({
           <button
             onClick={
               poolEditable
-                ? () => startEdit({ kind: "pool" }, Math.round(pool))
+                ? () => startEdit({ kind: "pool" }, roundToCents(pool))
                 : undefined
             }
             className={`text-primary text-lg font-semibold tabular-nums ${
@@ -268,7 +264,7 @@ export function PoolDistributionEditor({
                     onClick={() =>
                       startEdit(
                         { kind: "amount", goalId: fund.goalId },
-                        Math.round(fund.amount * 100) / 100,
+                        roundToCents(fund.amount),
                       )
                     }
                     className="text-primary cursor-pointer text-sm font-semibold tabular-nums hover:text-blue-500"

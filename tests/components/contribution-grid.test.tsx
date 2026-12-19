@@ -28,9 +28,9 @@ function goal(goalId: number, name: string, monthly: number): GoalProjection {
   };
 }
 
-/** Vacation is $300, or a % goal at `vacationPercent` of what the $200 car leaves. */
-function mount(vacationPercent: string | null = null) {
-  const vacation = vacationPercent === null ? 300 : 180;
+/** Vacation is `dollars`, or a % goal at `vacationPercent` of what the $200 car leaves. */
+function mount(vacationPercent: string | null = null, dollars = 300) {
+  const vacation = vacationPercent === null ? dollars : 180;
   const row = (id: number, percent: string | null, monthly: number) => ({
     id,
     isActive: true,
@@ -90,6 +90,15 @@ describe("ContributionGrid", () => {
       monthlyContribution: "400.00",
       allocationPercent: null,
     });
+  });
+
+  it("opens an amount with its cents, so an edit keeps them", () => {
+    mount(null, 300.45);
+    const [vacation] = screen.getAllByTitle(
+      "Click to change default monthly contribution",
+    );
+    fireEvent.click(vacation!);
+    expect(screen.getByDisplayValue("300.45")).toBeTruthy();
   });
 
   it("keeps a % goal a % goal: its dollars become a percent of what the $ goals leave", () => {
