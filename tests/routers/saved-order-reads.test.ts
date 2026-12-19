@@ -28,7 +28,7 @@ const createTestCaller = createTestCallerFor({
 
 vi.mock("@/server/services/investments/market-prices", () => ({
   readLatestMarketCloses: vi.fn(async () => new Map()),
-  readBenchmarkMonthlyPrices: vi.fn(() => null),
+  readBenchmarkMonthlyPrices: vi.fn(async () => new Map()),
 }));
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;

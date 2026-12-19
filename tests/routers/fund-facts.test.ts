@@ -18,7 +18,7 @@ vi.mock("@/server/services/investments/market-prices", () => ({
           .map((t) => [t, { date: "2026-10-09", close: 50 }]),
       ),
   ),
-  readBenchmarkMonthlyPrices: vi.fn(() => null),
+  readBenchmarkMonthlyPrices: vi.fn(async () => new Map()),
 }));
 const syncCalls = vi.hoisted(() => ({ ids: [] as number[][] }));
 vi.mock("@/server/services/investments/sec-facts", () => ({

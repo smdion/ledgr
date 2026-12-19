@@ -10,6 +10,7 @@ import * as schema from "@/lib/db/schema";
 import {
   BENCHMARKS,
   BUCKET_INDEX_PROXIES,
+  benchmarkTickers,
   resolveBenchmark,
 } from "@/lib/config/benchmarks";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
@@ -70,6 +71,7 @@ async function matchedMixBenchmark(
   db: Db,
   rows: readonly (typeof schema.accountPerformance.$inferSelect)[],
   years: readonly YearlyResult[],
+  prices: ReadonlyMap<string, MonthlyPrices>,
   scope: RequestScope,
 ) {
   const [{ positions }, entered] = await Promise.all([
@@ -108,14 +110,10 @@ async function matchedMixBenchmark(
       ),
     ]),
   );
-  const fromYear = years[0]!.year;
   const proxyPrices = Object.fromEntries(
     COMPOSITION_BUCKET_VALUES.map((b) => {
       const proxy = BUCKET_INDEX_PROXIES[b];
-      return [
-        b,
-        proxy ? readBenchmarkMonthlyPrices(proxy.ticker, fromYear) : null,
-      ];
+      return [b, (proxy && prices.get(proxy.ticker)) ?? null];
     }),
   ) as Record<CompositionBucket, MonthlyPrices | null>;
   const levels = matchedMixLevels({
@@ -207,9 +205,17 @@ export const investmentComparisonRouter = createTRPCRouter({
       const currentYear = ctx.scope.asOf.getFullYear();
 
       const [retirementYear, tiingoKey] = await Promise.all([
-        householdWithdrawalsStart(ctx.db, ctx.scope.asOf),
+        householdWithdrawalsStart(ctx.db, ctx.scope.asOf, ctx.scope),
         getTiingoApiKey(ctx.db),
       ]);
+      const prices: ReadonlyMap<string, MonthlyPrices> =
+        years.length > 0
+          ? await readBenchmarkMonthlyPrices(
+              ctx.db,
+              benchmarkTickers(retirementYear),
+              years[0]!.year,
+            )
+          : new Map();
       const benchmarks = BENCHMARKS.map((def) => {
         const b = resolveBenchmark(def, retirementYear) ?? {
           key: def.key,
@@ -217,22 +223,18 @@ export const investmentComparisonRouter = createTRPCRouter({
           ticker: "",
           description: def.description,
         };
-        const prices =
-          years.length > 0 && b.ticker
-            ? readBenchmarkMonthlyPrices(b.ticker, years[0]!.year)
-            : null;
         return {
           key: b.key,
           label: b.label,
           ticker: b.ticker,
           description: b.description,
-          ...runBenchmark(years, prices),
+          ...runBenchmark(years, prices.get(b.ticker) ?? null),
         };
       });
 
       const matched =
         years.length > 0
-          ? await matchedMixBenchmark(ctx.db, rows, years, ctx.scope)
+          ? await matchedMixBenchmark(ctx.db, rows, years, prices, ctx.scope)
           : null;
       if (matched) benchmarks.push(matched);
 
@@ -254,7 +256,7 @@ export const investmentComparisonRouter = createTRPCRouter({
         })),
         yourWindow: windowReturn(years, years.at(-1)?.end ?? 0, yourMonths),
         benchmarks,
-        // A saved key whose prices the refresh hasn't fetched yet needs no connect prompt.
+        // A saved key whose closes the refresh hasn't stored yet needs no connect prompt.
         pricesConnected:
           tiingoKey !== null || benchmarks.some((b) => b.available),
         // A verdict needs known holdings over at least 3 years (methodology

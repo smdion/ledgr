@@ -221,7 +221,7 @@ describe("market closes off the request path (PH14)", () => {
     tiingoCalls.mockClear();
     vi.setSystemTime(later(200));
     await getDailyMarketCloses(ctx.rawDb, "EXNEW", "2026-10-20", "2026-10-30");
-    // Monday's close posts; the next refresh asks only from the last stored.
+    // Monday's close posts; the next refresh asks from 10 days before the last stored.
     TODAY_CLOSE.value = "2026-11-02";
     vi.setSystemTime(later(200 + 31 * 60));
     const series = await getDailyMarketCloses(
@@ -231,7 +231,7 @@ describe("market closes off the request path (PH14)", () => {
       "2026-11-02",
     );
     expect(tiingoCalls).toHaveBeenCalledTimes(2);
-    expect(tiingoCalls.mock.calls[1]![0]).toContain("startDate=2026-10-30");
+    expect(tiingoCalls.mock.calls[1]![0]).toContain("startDate=2026-10-20");
     expect([...series!.keys()]).toEqual([
       "2026-10-28",
       "2026-10-29",

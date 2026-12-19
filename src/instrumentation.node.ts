@@ -88,8 +88,8 @@ function startBackgroundWork() {
     taxDataInterval = setInterval(runTaxDataWeeklyCheck, 60 * 60 * 1000);
   }, 90_000 + taxDataJitterMs);
 
-  // Market prices: pages read only stored closes and fetched benchmark prices, so they
-  // are fetched here every half hour: a close while it is missing, a benchmark every 12 h.
+  // Market prices: pages read only stored closes, so the missing ones are asked for here
+  // every half hour.
   setTimeout(() => {
     runMarketCloseRefresh();
     marketCloseInterval = setInterval(runMarketCloseRefresh, 30 * 60 * 1000);

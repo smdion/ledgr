@@ -4939,7 +4939,7 @@
   },
   "src/server/services/investments/market-prices.ts": {
     "ratchet/no-clock-read": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

@@ -23,7 +23,7 @@ const closesRead = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("@/server/services/investments/market-prices", () => ({
   readLatestMarketCloses: async () => new Map(),
-  readBenchmarkMonthlyPrices: () => null,
+  readBenchmarkMonthlyPrices: async () => new Map(),
   readDailyMarketCloses: async (_db: unknown, ticker: string) => {
     closesRead.count += 1;
     return ticker === "VTI"
