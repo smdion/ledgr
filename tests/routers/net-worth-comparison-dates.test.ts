@@ -119,10 +119,27 @@ describe("net worth compared at two dates", () => {
     });
     const { years } = await ctx.caller.netWorth.listHistory({});
     const row = years.find((y) => y.year === year - 1);
-    expect(from.netWorth! - from.portfolioTotal).toBe(
+    expect(from.netWorth! - from.portfolioTotal!).toBe(
       row!.netWorth - row!.portfolioTotal,
     );
     expect(from.balancesFrom).toEqual({ from: "yearEnd", year: year - 1 });
+  });
+
+  it("with no snapshot at all, investments are not recorded, never $0", async () => {
+    const bare = await createTestCaller();
+    try {
+      const result = await bare.caller.netWorth.computeComparison({
+        dateFrom: `${year - 1}-12-31`,
+      });
+      expect(result.to).toMatchObject({
+        portfolioTotal: null,
+        cash: 0,
+        netWorth: null,
+      });
+      expect(result.absoluteChange).toBeNull();
+    } finally {
+      bare.cleanup();
+    }
   });
 
   it("with no end date, compares with the household's today", async () => {

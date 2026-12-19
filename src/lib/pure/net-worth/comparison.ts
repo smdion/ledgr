@@ -1,4 +1,4 @@
-/** Net worth at two dates, and the change between them. A balance not recorded
+/** Net worth at two dates, and the change between them. A figure not recorded
  *  by a date is null there, and so are that date's net worth and the change. */
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { safeDivide, sumBy } from "@/lib/utils/math";
@@ -37,7 +37,7 @@ type ComparisonInputs = {
 type SnapshotFigures = {
   total: number;
   byTaxType: Record<string, number>;
-  snapshotDate: string | null;
+  snapshotDate: string;
 };
 
 /** The balances beside the investments at one date. All come from one day, so
@@ -91,21 +91,22 @@ function balancesAt(date: string, inputs: ComparisonInputs) {
   };
 }
 
-/** Net worth at one date: the snapshot's investments and `balancesAt`. */
+/** Net worth at one date: the snapshot's investments and `balancesAt`. With no
+ *  snapshot, the investments are not recorded. */
 export function comparisonPoint(
   date: string,
-  snapshot: SnapshotFigures,
+  snapshot: SnapshotFigures | undefined,
   inputs: ComparisonInputs,
 ) {
   const balances = balancesAt(date, inputs);
   return {
     date,
-    snapshotDate: snapshot.snapshotDate,
-    portfolioTotal: snapshot.total,
-    portfolioByTaxType: snapshot.byTaxType,
+    snapshotDate: snapshot?.snapshotDate ?? null,
+    portfolioTotal: snapshot?.total ?? null,
+    portfolioByTaxType: snapshot?.byTaxType ?? {},
     ...balances,
     netWorth:
-      balances.balancesFrom === null
+      snapshot === undefined || balances.balancesFrom === null
         ? null
         : snapshot.total +
           balances.homeValue +

@@ -136,6 +136,31 @@ describe("comparisonPoint", () => {
 });
 
 describe("compareNetWorth", () => {
+  it("with no snapshot at all, investments, net worth and the change are not recorded, never $0", () => {
+    const point = (date: string) =>
+      comparisonPoint(
+        date,
+        undefined,
+        inputs({ yearEnds: [yearEnd(2024, "0")] }),
+      );
+    const result = compareNetWorth(point("2025-06-01"), point("2026-03-07"));
+    expect(result.to).toMatchObject({
+      snapshotDate: null,
+      portfolioTotal: null,
+      cash: 30_000,
+      netWorth: null,
+    });
+    expect(result.absoluteChange).toBeNull();
+    expect(result.percentChange).toBeNull();
+    expect(result.categories[0]).toEqual({
+      label: "Investment Portfolio",
+      from: null,
+      to: null,
+      delta: null,
+    });
+    expect(result.portfolioBreakdown).toEqual([]);
+  });
+
   it("gives the change, its share, and each category's and tax type's", () => {
     const yearEnds = [yearEnd(2024, "0")];
     const result = compareNetWorth(

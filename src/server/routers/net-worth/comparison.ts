@@ -65,13 +65,11 @@ export const comparisonProcedures = {
 
       async function pointAt(date: string) {
         const [nearest] = nearestToYearEnd(date, allSnapshots);
-        const accounts = nearest
-          ? await getSnapshotRows(ctx.db, nearest.id)
-          : [];
-        const snapshot = {
+        const accounts = nearest && (await getSnapshotRows(ctx.db, nearest.id));
+        const snapshot = accounts && {
           total: accounts.reduce((s, a) => s + toNumber(a.amount), 0),
           byTaxType: portfolioByTaxTypeFrom(accounts),
-          snapshotDate: nearest?.snapshotDate ?? null,
+          snapshotDate: nearest.snapshotDate,
         };
         return comparisonPoint(date, snapshot, {
           mortgageLoans,
