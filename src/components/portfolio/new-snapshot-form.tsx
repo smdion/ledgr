@@ -12,6 +12,7 @@ import {
   personDisplayName,
 } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import { calendarYear } from "@/lib/utils/date";
 import { useToday } from "@/lib/hooks/use-today";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
@@ -22,6 +23,7 @@ import {
   clearDraft,
   readDraft,
   reconcileDraft,
+  withoutFill,
   writeDraft,
   type AccountRow,
   type SnapshotDraft,
@@ -68,9 +70,7 @@ function groupFormRows(
       const perfName = accountDisplayName(
         pa ?? {
           displayName: null,
-          // null, not a hand-built fallback string — lets accountDisplayName
-          // fall through to its casing-aware construction instead of
-          // returning a raw lowercase DB key verbatim.
+          // null, so accountDisplayName builds the name with its own casing.
           accountLabel: null,
           accountType: row.accountType,
           institution: row.institution,
@@ -189,9 +189,7 @@ export function NewSnapshotForm({
           label: a.label ?? null,
           taxType: a.taxType,
           ownerPersonId: a.ownerPersonId,
-          // A closed account's balance is always recorded as $0 by the
-          // server (see resolveSnapshotAccountAmounts) — show it that way
-          // here too rather than a stale amount the save won't match.
+          // The server saves a closed account as $0 (resolveSnapshotAccountAmounts).
           amount: isClosedAccount ? "0" : a.amount,
           previousAmount: isClosedAccount ? 0 : parseFloat(a.amount),
           performanceAccountId: a.performanceAccountId ?? null,
@@ -201,9 +199,8 @@ export function NewSnapshotForm({
     );
   }, [latestSnap, perfAccounts]);
 
-  // Once latest snapshot data loads, pre-fill rows (only once). If a local
-  // draft exists for this date AND the date isn't already a saved
-  // snapshot, surface a resume prompt rather than restoring it silently.
+  // Fill the rows once, when the data loads. A local draft for this date is
+  // offered, not restored, unless the date already has a saved snapshot.
   useEffect(() => {
     if (didInit.current || loadingLatest || loadingPerfAccounts) return;
     didInit.current = true;
@@ -239,8 +236,9 @@ export function NewSnapshotForm({
     setNotes("");
   }, [snapshotDate, buildInitialRows]);
 
-  // Autosave the working state, debounced. Keyed by date so a date change
-  // starts a fresh draft slot.
+  // SimpleFIN knows only today's balances, so an earlier year's date drops its fill.
+  const pastYear = calendarYear(snapshotDate) < calendarYear(today);
+  // Autosave, debounced and keyed by date: a date change starts a new draft.
   useEffect(() => {
     if (!didInit.current || !rows || pendingDraft) return;
     const t = setTimeout(() => {
@@ -250,7 +248,7 @@ export function NewSnapshotForm({
         notes,
         sourceSnapshotId: latestSnap?.snapshot.id ?? null,
         savedAt,
-        rows: rows.map((r) => ({
+        rows: (pastYear ? withoutFill(rows) : rows).map((r) => ({
           performanceAccountId: r.performanceAccountId,
           institution: r.institution,
           accountType: r.accountType,
@@ -259,12 +257,13 @@ export function NewSnapshotForm({
           label: r.label,
           ownerPersonId: r.ownerPersonId,
           amount: r.amount,
+          filled: r.filled,
         })),
       });
       setDraftSavedAt(savedAt);
     }, 800);
     return () => clearTimeout(t);
-  }, [rows, notes, snapshotDate, latestSnap, pendingDraft]);
+  }, [rows, pastYear, notes, snapshotDate, latestSnap, pendingDraft]);
 
   const updateRow = useCallback(
     (key: string, field: keyof AccountRow, value: string | number) => {
@@ -278,10 +277,7 @@ export function NewSnapshotForm({
     [],
   );
 
-  /**
-   * Prefill from SimpleFIN: each linked sub-account's live balance. Amounts
-   * already typed in this form keep the edit.
-   */
+  /** Each linked sub-account's live balance; a typed amount stays. */
   const fillFromSimplefin = () => {
     if (!rows || !suggestions) return;
     const byKey = new Map(suggestions.amounts.map((s) => [s.key, s.amount]));
@@ -306,9 +302,10 @@ export function NewSnapshotForm({
     );
   };
 
+  const currentRows = pastYear ? withoutFill(rows ?? []) : (rows ?? []);
   const handleSave = () => {
     if (!rows) return;
-    const accounts = rows
+    const accounts = currentRows
       .filter((r) => r.institution.trim() !== "")
       .map((r) => ({
         institution: r.institution,
@@ -328,7 +325,6 @@ export function NewSnapshotForm({
     });
   };
 
-  const currentRows = rows ?? [];
   const newTotal = currentRows.reduce(
     (s, r) => s + (parseFloat(r.amount) || 0),
     0,
@@ -373,7 +369,7 @@ export function NewSnapshotForm({
         </div>
       )}
 
-      {suggestions && suggestions.amounts.length > 0 && (
+      {!pastYear && suggestions && suggestions.amounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded bg-blue-50 p-2 text-xs text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
           <span>
             {filled
