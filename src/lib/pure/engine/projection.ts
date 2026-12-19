@@ -65,7 +65,7 @@ export function calculateProjection(
     !input.decumulationDefaults.withdrawalSplits
   ) {
     warnings.push(
-      `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. Configure splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`,
+      `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`,
     );
   }
 
