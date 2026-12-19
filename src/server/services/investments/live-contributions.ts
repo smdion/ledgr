@@ -3,7 +3,7 @@
  * last fill (or the paycheck estimate), and the plan from the latest posted transaction to today.
  * Read by the Contributions page's Actual YTD / Year-End Estimate views and per-account status.
  */
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { addDays, payCalendarDayOf } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -31,6 +31,8 @@ import type { Db } from "@/lib/db";
 type LiveContribution = {
   performanceAccountId: number;
   label: string;
+  /** Its Performance rows this year are all inactive: the recorded money alone, nothing since. */
+  recordedOnly: boolean;
   recorded: { employee: number; employer: number };
   /** Seen since the last fill (or estimated from the paycheck setup). */
   pending: { employee: number; employer: number };
@@ -58,14 +60,10 @@ export async function loadLiveContributions(
         performanceAccountId: schema.accountPerformance.performanceAccountId,
         totalContributions: schema.accountPerformance.totalContributions,
         employerContributions: schema.accountPerformance.employerContributions,
+        isActive: schema.accountPerformance.isActive,
       })
       .from(schema.accountPerformance)
-      .where(
-        and(
-          eq(schema.accountPerformance.year, year),
-          eq(schema.accountPerformance.isActive, true),
-        ),
-      ),
+      .where(eq(schema.accountPerformance.year, year)),
     loadPerformanceSuggestions(db, year, asOf, reads),
     loadTrackedAccountNames(reads),
     loadFeedContext(db),
@@ -126,7 +124,7 @@ export async function loadLiveContributions(
     ),
   );
   const ids = new Set([
-    ...rows.map((r) => r.performanceAccountId),
+    ...rows.filter((r) => r.isActive).map((r) => r.performanceAccountId),
     ...mix.keys(),
   ]);
   return [...ids].map((id) => {
@@ -138,16 +136,18 @@ export async function loadLiveContributions(
     const estimated = mine.some((p) => p.estimate !== null);
     const posted = lastPosted.get(id);
     const then = posted ? mixAt.get(posted)?.get(id) : undefined;
+    const mineRows = rows.filter((r) => r.performanceAccountId === id);
+    const recordedOnly =
+      mineRows.length > 0 && mineRows.every((r) => !r.isActive);
     // A paycheck estimate already runs to today: nothing in between.
     const unposted =
-      m && then && !estimated
+      m && then && !estimated && !recordedOnly
         ? Math.max(0, then.remainingThisYear - m.remainingThisYear)
         : 0;
     const employerShare = yearly > 0 ? m!.employer / yearly : 0;
     const feedIds = context.feeds
       .filter((f) => f.performanceAccountId === id)
       .map((f) => f.id);
-    const mineRows = rows.filter((r) => r.performanceAccountId === id);
     const recordedTotal = mineRows.reduce(
       (t, r) => t + toNumber(r.totalContributions),
       0,
@@ -159,6 +159,7 @@ export async function loadLiveContributions(
     return {
       performanceAccountId: id,
       label: names.get(id) ?? "",
+      recordedOnly,
       recorded: {
         employee: roundToCents(recordedTotal - recordedEmployer),
         employer: roundToCents(recordedEmployer),

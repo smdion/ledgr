@@ -28,6 +28,7 @@ import { readsOf } from "@/server/data/request-scope";
 import {
   liveYearToDate,
   loadLiveContributions,
+  toPaceInput,
 } from "@/server/services/investments/live-contributions";
 
 const createTestCaller = createTestCallerFor({
@@ -46,6 +47,8 @@ type Payer = keyof typeof EARNERS;
 const EARNERS = {
   Ana: { annualSalary: "120000" },
   Ben: { annualSalary: "60000" },
+  /** Paid Mar 6, the day before Ledgr's clock. */
+  Eve: { annualSalary: "120000", anchorPayDate: "2026-01-09" },
   Cal: { annualSalary: "60000", endDate: "2026-02-13" },
   Dee: {
     annualSalary: "60000",
@@ -117,12 +120,14 @@ afterEach(() => {
 
 /** The earners the rows name, and one shared brokerage every row pays into: $3,000 in so far,
  *  $600 of it employer money. `synced`: a SimpleFIN feed saw $1,000 more since the last
- *  update. Ledgr's clock reads Mar 7, 2026. `session`: who reads the page. `unrecorded`: who
- *  also holds a job since Feb 16 with no salary in the Salary Profile. */
+ *  update. Ledgr's clock reads Mar 7, 2026. `session`: who reads the page. */
 async function household(
   rows: Row[],
   synced = false,
   session = adminSession,
+  /** Each account's Performance rows this year. "both": a second, inactive one holds $1,000 more. */
+  performanceRows: "active" | "inactive" | "both" = "active",
+  /** Who also holds a job since Feb 16 with no salary in the Salary Profile. */
   unrecorded?: Payer,
 ) {
   const t = await createTestCaller(session);
@@ -167,20 +172,30 @@ async function household(
       ownershipType: "joint",
       parentCategory: "Portfolio",
     });
-    db.insert(sqliteSchema.accountPerformance)
-      .values({
-        year: 2026,
-        institution: "Example Bank",
-        accountLabel,
-        beginningBalance: "10000",
-        totalContributions,
-        employerContributions: "600",
-        yearlyGainLoss: "0",
-        endingBalance: "13000",
-        parentCategory: "Portfolio",
-        performanceAccountId: id,
-      })
-      .run();
+    const performanceRow = {
+      year: 2026,
+      institution: "Example Bank",
+      accountLabel,
+      beginningBalance: "10000",
+      totalContributions,
+      employerContributions: "600",
+      yearlyGainLoss: "0",
+      endingBalance: "13000",
+      parentCategory: "Portfolio" as const,
+      performanceAccountId: id,
+      isActive: performanceRows !== "inactive",
+    };
+    db.insert(sqliteSchema.accountPerformance).values(performanceRow).run();
+    if (performanceRows === "both")
+      db.insert(sqliteSchema.accountPerformance)
+        .values({
+          ...performanceRow,
+          accountLabel: `${accountLabel} (closed)`,
+          totalContributions: "1000",
+          employerContributions: "0",
+          isActive: false,
+        })
+        .run();
     return id;
   };
   const performanceAccountId = trackedAccount("Shared", "3000");
@@ -253,9 +268,10 @@ async function household(
     new Date(),
     readsOf(t.rawDb),
   );
-  const account = liveYearToDate(
-    live.find((c) => c.performanceAccountId === performanceAccountId)!,
-  );
+  const liveAccount = live.find(
+    (c) => c.performanceAccountId === performanceAccountId,
+  )!;
+  const account = liveYearToDate(liveAccount);
   type View = "ytd" | "blended";
   const personOf = (name: string) =>
     summary.people.find((p) => p.person.name === name)!;
@@ -294,6 +310,8 @@ async function household(
       personOf(name).salary,
       personOf(name).totalCompensation,
     ],
+    /** What the Dashboard's savings pace reads as recorded for the shared account. */
+    paceRecorded: toPaceInput(liveAccount).recorded,
     of: (name: string, view: View) =>
       dollars(personOf(name).accountTypes, view),
     /** Each of a person's lines, employer money included. */
@@ -647,7 +665,7 @@ describe("the share of Ben's old job", () => {
 
   it("keeps its line and pay when his current job has no pay recorded", async () => {
     const old = { ...payroll("Cal", "5"), ownAccount: true as const };
-    const h = await household([old], false, adminSession, "Cal");
+    const h = await household([old], false, adminSession, "active", "Cal");
     expect(h.pay("Cal")).toEqual([null, null]);
     expect(h.lines("Cal")).toEqual([
       { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
@@ -776,6 +794,70 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       live: jointOf(permitted),
     }).toEqual({ stored, live });
   });
+});
+
+describe("an account with an inactive Performance row", () => {
+  it.each([
+    {
+      who: "a joint row alone, and an active row beside the inactive one",
+      performanceRows: "both" as const,
+      rows: [joint("500")],
+      jointCard: { ytd: [3400, 600], yearEnd: [8400, 600] },
+      household: [4000, 9000],
+      live: { contributions: 3400, employerMatch: 600 },
+    },
+    {
+      who: "a joint row alone",
+      rows: [joint("500")],
+      jointCard: { ytd: [2400, 600], yearEnd: [7400, 600] },
+      household: [3000, 8000],
+    },
+    {
+      who: "a joint row beside Ana's payroll row",
+      rows: [payroll("Ana", "5"), joint("500")],
+      jointCard: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: [3000, 12846.15],
+    },
+    {
+      // Updated Mar 1. The estimate adds Eve's Mar 6 check, $230.77, and her 21 to come, $4,846.15.
+      who: "a joint row beside Eve's payroll row, with a feed and a check since the last update",
+      synced: true,
+      rows: [payroll("Eve", "5"), joint("500")],
+      jointCard: { ytd: [0, 0], yearEnd: [5000, 0] },
+      household: [3000, 13076.92],
+    },
+  ])(
+    "$who: every viewer reads the money in it, not the planned year",
+    async ({
+      rows,
+      synced = false,
+      performanceRows = "inactive" as const,
+      jointCard,
+      household: totals,
+      live = { contributions: 2400, employerMatch: 600 },
+    }) => {
+      const read = async (session: typeof adminSession) => {
+        const h = await household(rows, synced, session, performanceRows);
+        return {
+          joint: { ytd: h.joint("ytd"), yearEnd: h.joint("blended") },
+          household: [h.total("ytd"), h.total("blended")],
+          live: h.account,
+          paceRecorded: h.paceRecorded,
+        };
+      };
+      const expected = {
+        joint: jointCard,
+        household: totals,
+        live,
+        paceRecorded: live.contributions + live.employerMatch,
+      };
+      const portfolio = createViewerSessionWithPermissions(["portfolio"]);
+      expect({
+        withPortfolio: await read(portfolio),
+        without: await read(viewerSession),
+      }).toEqual({ withPortfolio: expected, without: expected });
+    },
+  );
 });
 
 describe("a shared account's money so far", () => {

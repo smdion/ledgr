@@ -34,7 +34,6 @@ export function jointAccountRows(
   jobs: Parameters<typeof jointRowAmounts>[1],
   perfLabelMap: Map<number, string>,
   asOfDate: PayCalendarDay,
-  accountsWithFigures: ReadonlySet<number>,
   contributionActualMap: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
   householdAge: number,
@@ -77,10 +76,7 @@ export function jointAccountRows(
     // share of its account's money (splitYtdActuals); Year-End adds the rest on its own schedule.
     const accountId = c.performanceAccountId;
     if (accountId != null) e.performanceAccountIds.add(accountId);
-    const actual =
-      accountId != null && accountsWithFigures.has(accountId)
-        ? contributionActualMap.get(c.id)
-        : undefined;
+    const actual = contributionActualMap.get(c.id);
     if (accountId == null || !actual) {
       addSoFar(g, { contributions: annual, employerMatch: matchAnnual });
       continue;

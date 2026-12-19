@@ -147,14 +147,17 @@ export async function computeContributionSummary(
     number,
     { contributions: number; employerMatch: number }
   >();
-  // Portfolio permission: actuals are live through today (investments/live-contributions), no gap fill.
-  const live = ctx.scope.can("portfolio")
-    ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
-    : null;
+  // Portfolio permission: actuals are live through today (investments/live-contributions), no gap
+  // fill. Without it, and for a `recordedOnly` account, they are the stored ones.
+  const live = (
+    ctx.scope.can("portfolio")
+      ? await loadLiveContributions(ctx.db, ctx.scope.asOf, ctx.scope)
+      : []
+  ).filter((c) => !c.recordedOnly);
   const liveThroughToday = new Set<number>();
   // The day each live account's latest contribution arrived: a month paid into is done (monthsDoneYtd).
   const contributedThrough = new Map(
-    (live ?? [])
+    live
       .filter((c) => c.latestContributionDay !== null)
       .map((c) => [c.performanceAccountId, c.latestContributionDay!]),
   );
@@ -162,20 +165,15 @@ export async function computeContributionSummary(
   for (const row of currentYearPerfActuals) {
     const total = toNumber(row.totalContributions);
     const match = toNumber(row.employerContributions);
-    const employeeOnly = total - match;
-    const existing = perfActualMap.get(row.performanceAccountId);
-    if (existing) {
-      existing.contributions += employeeOnly;
-      existing.employerMatch += match;
-    } else {
-      perfActualMap.set(row.performanceAccountId, {
-        contributions: employeeOnly,
-        employerMatch: match,
-      });
-    }
+    const before = perfActualMap.get(row.performanceAccountId);
+    const money = { contributions: total - match, employerMatch: match };
+    perfActualMap.set(
+      row.performanceAccountId,
+      before ? addMoney(before, money)! : money,
+    );
   }
 
-  for (const c of live ?? []) {
+  for (const c of live) {
     const ytd = liveYearToDate(c);
     if (!hasMoney(ytd)) continue;
     perfActualMap.set(c.performanceAccountId, ytd);
@@ -554,7 +552,6 @@ export async function computeContributionSummary(
     effectiveJobs,
     perfLabelMap,
     asOfDate,
-    live ? liveThroughToday : new Set(perfActualMap.keys()),
     contributionActualMap,
     contributedThrough,
     householdAge,
