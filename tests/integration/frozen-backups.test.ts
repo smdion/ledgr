@@ -31,11 +31,8 @@ import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { createTestCaller } from "../routers/setup-app";
 import { flatten, numberTree } from "../baseline/numbers";
-import {
-  exportBackup,
-  importBackup,
-  type BackupData,
-} from "@/lib/db/backup/version-logic";
+import { exportBackup, importBackup } from "@/lib/db/backup/version-logic";
+import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { KNOWN_SCHEMA_VERSIONS } from "@/lib/db/backup/backup-transforms";
 import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
 

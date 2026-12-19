@@ -28,8 +28,8 @@ import {
   exportBackup,
   importBackup,
   restoreVersion,
-  type BackupData,
 } from "@/lib/db/backup/version-logic";
+import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 
 type TestCtx = Awaited<ReturnType<typeof createTestCaller>>;

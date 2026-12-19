@@ -124,7 +124,7 @@
       "count": 6
     }
   },
-  "src/lib/db/backup/version-logic.ts": {
+  "src/lib/db/backup/backup-writer.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     }

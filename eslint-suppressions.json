@@ -3128,9 +3128,14 @@
       "count": 1
     }
   },
+  "src/lib/db/backup/backup-writer.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 4
+    }
+  },
   "src/lib/db/backup/version-logic.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 7
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
