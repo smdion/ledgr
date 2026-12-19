@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "asset_class_params": [
     {
       "name": "US Equities",
@@ -824,6 +824,80 @@
       "age": 85,
       "asset_class": "Cash",
       "allocation": 0.22
+    }
+  ],
+  "built_in_mixes": [
+    {
+      "preset": "aggressive",
+      "shortName": "Vanguard's mix",
+      "source": {
+        "publisher": "Vanguard",
+        "product": "Target Retirement Growth Trusts",
+        "document": "Expanding the Target Retirement lineup with a growth-oriented glide path",
+        "date": "October 30, 2026",
+        "url": "https://workplace.vanguard.com/insights-and-research/perspective/expanding-the-target-retirement-lineup-with-a-growth-oriented-glide-path.html",
+        "note": "Vanguard prints the share of stocks at 45, 65 and 72, for retiring at 65. Ledgr read the 73.5% at 55, and the small share of TIPS, off Vanguard's chart."
+      },
+      "path": {
+        "clock": "yearsToRetirement",
+        "points": [
+          { "at": -7, "stocks": 0.5, "tips": 0.06 },
+          { "at": 0, "stocks": 0.6, "tips": 0.032 },
+          { "at": 5, "stocks": 0.6675, "tips": 0 },
+          { "at": 10, "stocks": 0.735, "tips": 0 },
+          { "at": 20, "stocks": 0.95, "tips": 0 }
+        ],
+        "stockSplit": { "US Equities": 0.6, "International Equities": 0.4 },
+        "bondSplit": { "US Bonds": 0.7, "International Bonds": 0.3 },
+        "tipsClass": "TIPS"
+      }
+    },
+    {
+      "preset": "default",
+      "shortName": "Vanguard's mix",
+      "source": {
+        "publisher": "Vanguard",
+        "product": "Target Retirement Funds",
+        "document": "Vanguard Target Retirement Funds prospectus",
+        "date": "January 28, 2026",
+        "url": "https://personal.vanguard.com/pub/Pdf/p308.pdf",
+        "note": "These are Vanguard's standard funds, not its Growth trusts."
+      },
+      "path": {
+        "clock": "yearsToRetirement",
+        "points": [
+          { "at": -7, "stocks": 0.3, "tips": 0.168 },
+          { "at": 0, "stocks": 0.5, "tips": 0.08 },
+          { "at": 5, "stocks": 0.6, "tips": 0 },
+          { "at": 25, "stocks": 0.9, "tips": 0 }
+        ],
+        "stockSplit": { "US Equities": 0.6, "International Equities": 0.4 },
+        "bondSplit": { "US Bonds": 0.7, "International Bonds": 0.3 },
+        "tipsClass": "TIPS"
+      }
+    },
+    {
+      "preset": "conservative",
+      "shortName": "Bogle's rule",
+      "source": {
+        "publisher": "John C. Bogle",
+        "product": "\"your age in bonds\" rule",
+        "document": "Common Sense on Mutual Funds, Updated 10th Anniversary Edition",
+        "date": "January 2010",
+        "url": "https://www.wiley-vch.de/en/areas-interest/finance-economics-law/common-sense-on-mutual-funds-978-0-470-13813-7",
+        "note": "This is a rough guide, not a fund: the share in bonds equals your age. Ledgr never lets it hold more stocks than Balanced. Bogle gave no split between US and international, so Ledgr uses Vanguard's."
+      },
+      "path": {
+        "clock": "age",
+        "points": [
+          { "at": 0, "stocks": 1, "tips": 0 },
+          { "at": 100, "stocks": 0, "tips": 0 }
+        ],
+        "stockSplit": { "US Equities": 0.6, "International Equities": 0.4 },
+        "bondSplit": { "US Bonds": 0.7, "International Bonds": 0.3 },
+        "tipsClass": "TIPS",
+        "atMost": "default"
+      }
     }
   ]
 }

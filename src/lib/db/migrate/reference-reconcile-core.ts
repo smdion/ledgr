@@ -6,6 +6,8 @@
 import * as withholdingTables from "../../pure/tax/withholding-tables";
 import { checkShippedClass } from "./shipped-asset-class";
 import type { ShippedAssetClass } from "./shipped-asset-class";
+import { checkBuiltInMixes } from "./shipped-built-in-mixes";
+import type { BuiltInMix } from "../../config/published-mix";
 export type RefDialect = "pg" | "sqlite";
 type Rows = Record<string, unknown>[];
 /** One statement with `?` placeholders; the driver sends back its rows. */
@@ -542,10 +544,10 @@ export function reconcileReferenceRowsSync(
 export const SIMULATION_PRESETS_FILE = "reference-data/simulation-presets.json";
 
 /** Highest presets file format this code reads. */
-export const SIMULATION_PRESETS_FORMAT_VERSION = 1;
+export const SIMULATION_PRESETS_FORMAT_VERSION = 2;
 
-/** The shipped Simulation presets, their asset classes and bucket-to-class map, one array per
- *  table; rows refer to each other by asset class `name` and preset `key`, never by id. */
+/** The shipped Simulation presets, one array per table, and the built-in mixes as published, which
+ *  no table holds. Rows refer to each other by class `name` and preset `key`, never by id. */
 export type SimulationPresetsFile = {
   formatVersion: number;
   asset_class_params: ShippedAssetClass[];
@@ -568,10 +570,10 @@ export type SimulationPresetsFile = {
     asset_class: string;
     allocation: number;
   }[];
+  built_in_mixes: BuiltInMix[];
 };
 
-/** The tables the preset seed fills, parents first; it writes only when
- *  all are empty. */
+/** The tables the preset seed fills, parents first; it writes only when all are empty. */
 export const SIMULATION_PRESET_TABLES = [
   "asset_class_params",
   "asset_class_correlations",
@@ -580,11 +582,8 @@ export const SIMULATION_PRESET_TABLES = [
   "mc_preset_glide_paths",
 ] as const;
 
-/** How far a glide-path age's weights may sum from 100%. */
-export const GLIDE_PATH_SUM_TOLERANCE = 1e-6;
-
 /** Parse the presets file; throws on an unreadable format, a non-finite figure, a correlation
- *  outside [-1, 1], a glide-path age not summing to 100%, or a reference to a missing row. */
+ *  outside [-1, 1], a mix that isn't whole, or a reference to a missing row. */
 export function parseSimulationPresets(text: string): SimulationPresetsFile {
   const f = JSON.parse(text) as SimulationPresetsFile;
   const fail = (why: string) => {
@@ -594,7 +593,7 @@ export function parseSimulationPresets(text: string): SimulationPresetsFile {
     throw new Error(
       `simulation presets format ${f.formatVersion} is newer than this app reads (${SIMULATION_PRESETS_FORMAT_VERSION})`,
     );
-  for (const t of SIMULATION_PRESET_TABLES)
+  for (const t of [...SIMULATION_PRESET_TABLES, "built_in_mixes"] as const)
     if (!Array.isArray(f[t])) fail(`${t} is missing`);
   const classes = new Set(f.asset_class_params.map((c) => c.name));
   const presets = new Set(f.mc_presets.map((p) => p.key));
@@ -618,8 +617,8 @@ export function parseSimulationPresets(text: string): SimulationPresetsFile {
     sums.set(k, (sums.get(k) ?? 0) + r.allocation);
   }
   for (const [k, sum] of sums)
-    if (Math.abs(sum - 1) > GLIDE_PATH_SUM_TOLERANCE)
-      fail(`glide path ${k} sums to ${sum}, not 1`);
+    if (Math.abs(sum - 1) > 1e-6) fail(`glide path ${k} sums to ${sum}, not 1`);
+  checkBuiltInMixes(f.built_in_mixes, presets, classes, fail);
   return f;
 }
 

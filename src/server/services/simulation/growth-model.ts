@@ -14,7 +14,10 @@ import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
+import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
+import type { Reads } from "@/server/data/request-scope";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import {
   planEndAge,
   planRetirementAge,
@@ -243,29 +246,29 @@ export async function loadActiveGrowthModel(db: Db): Promise<GrowthModel> {
 }
 
 /** The active Retirement Profile (id and name) and its glide path alone: its pick, name, mix,
- *  why the mix can't run and the note on a pick this version can't read. For a reader that
- *  needs no rates or class figures (Benchmarks' target). */
-export async function loadActiveMix(db: Db) {
-  const r = schema.retirementProfiles;
-  const a = schema.assetClassParams;
-  const [profileId, active] = await Promise.all([
-    resolveRetirementProfileId(db),
-    db.select({ id: a.id }).from(a).where(eq(a.isActive, true)),
+ *  why the mix can't run, the note on a pick this version can't read, and the plan's retirement
+ *  age. For a reader that needs no rates or class figures (Benchmarks' target). */
+export async function loadActiveMix(
+  db: Db,
+  asOf: Date,
+  reads: Reads,
+  activeClasses: readonly { id: number }[],
+) {
+  const profile = await loadActiveRetirementProfile(reads);
+  const { glidePath, pickNote } = readPick(profile ?? undefined);
+  const [mixRows, plan] = await Promise.all([
+    loadPickMix(db, glidePath, profile?.id ?? null),
+    profile && profilePlanAges(db, asOf, profile.id, reads),
   ]);
-  const profile =
-    profileId === null
-      ? undefined
-      : await db.select().from(r).where(eq(r.id, profileId)).then(firstRow);
-  const { glidePath, pickNote } = readPick(profile);
-  const mixRows = await loadPickMix(db, glidePath, profile?.id ?? null);
   const mix = glidePathFromRows(mixRows.rows);
   return {
-    profile: profile ? { id: profile.id, name: profile.name } : null,
+    profile: profile && { id: profile.id, name: profile.name },
     glidePath,
     label: SIMULATION_PRESET_LABELS[glidePath],
     mix,
-    mixIssue: mixIssueOf(mix, new Set(active.map((c) => c.id))),
+    mixIssue: mixIssueOf(mix, new Set(activeClasses.map((c) => c.id))),
     pickNote,
+    retirementAge: plan && planRetirementAge(plan),
   };
 }
 

@@ -1813,7 +1813,7 @@
         "computes": "Asset mix at an age, between glide-path points",
         "authority": "Ledgr's own rule (preset data)",
         "status": "Ledgr's own rule",
-        "tests": "2 test cases worked out by hand pass.",
+        "tests": "1 test case worked out by hand passes.",
         "gaps": "—"
       },
       {
@@ -1912,7 +1912,7 @@
         "computes": "A Retirement Profile's growth model turned into the Simulation's inputs: its glide path's mix, with the household-wide class figures, correlations, inflation spread and clamp",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "1 test case worked out by hand passes.",
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "With the household's centring setting on (SIM-28), the table sets the centre of a typical run. The class means shape only the swing (each class's log-volatility depends on its mean), alongside the volatilities, correlations and the mix. The Simulation describes every glide path, Custom included, the same way: as a mix of asset classes by age"
       },
       {
@@ -2049,6 +2049,15 @@
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "None known"
+      },
+      {
+        "id": "SIM-35",
+        "section": "Simulation",
+        "computes": "The three published mixes by age, for a plan's retirement age: the published line of stocks and TIPS, split between US and international, and the ages Fewer stocks is held to Balanced's stocks. Benchmarks' dashed line reads Balanced's stocks",
+        "authority": "Balanced: Vanguard Target Retirement Funds prospectus, January 28, 2026, target weights as of September 30, 2025. More stocks: Vanguard, \"Expanding the Target Retirement lineup with a growth-oriented glide path\", October 30, 2026. Fewer stocks: John C. Bogle, Common Sense on Mutual Funds, Updated 10th Anniversary Edition (2010), bonds equal to age; the limit at Balanced's stocks is Ledgr's own rule",
+        "status": "Unverified",
+        "tests": "1 test case worked out by hand passes.",
+        "gaps": "The 73.5% of stocks at 55 in More stocks, and its share of TIPS, are read off Vanguard's chart, which prints only 95%, 60% and 50%. The wording of Bogle's rule was read in a reader's excerpt of the book, not in the book. He gave no split between US and international, so Vanguard's is used"
       },
       {
         "id": "SIM-34",
@@ -2450,7 +2459,7 @@
         "id": "HH-44",
         "section": "Household math",
         "computes": "Glide-path check: stock share near 110 − age",
-        "authority": "Rule of thumb; Vanguard Target Retirement stock shares (not fetched)",
+        "authority": "Rule of thumb",
         "status": "Unverified",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
         "gaps": "Reads the Custom glide path only"
@@ -3345,14 +3354,14 @@
     {
       "heading": null,
       "text": [
-        "Ledgr lists 301 calculations, with what decides the right answer and which tests there are. This sums up that list."
+        "Ledgr lists 302 calculations, with what decides the right answer and which tests there are. This sums up that list."
       ]
     },
     {
       "heading": "Tested against outside sources",
       "text": [
-        "- 99 calculations follow a law or publication that was read and checked against the rule. 7 more cite a source that is not checked yet.",
-        "- 88 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 588 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
+        "- 99 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
+        "- 89 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 589 pass and 14 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },
@@ -3361,7 +3370,7 @@
       "text": [
         "- 157 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 77 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 390 pass and 12 are known to fail today."
+        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 388 pass and 12 are known to fail today."
       ]
     },
     {

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The target mix by age, stacked by asset class, with Vanguard Target Retirement's stock share
- * (shifted to the retirement age) dashed on top and markers at today and at retirement.
+ * The target mix by age, stacked by asset class, with the stock share of Vanguard's target-date
+ * funds dashed on top when given, and markers at today and at retirement.
  */
 import {
   Area,
@@ -21,7 +21,6 @@ import { glidePathSummary } from "./glide-path-chart.summary";
 import { formatPercent } from "@/lib/utils/format";
 import {
   glidePathSeries,
-  vanguardStockShare,
   type GlidePathPoint,
 } from "@/lib/pure/simulation/glide-path-chart";
 
@@ -40,12 +39,15 @@ export function GlidePathChart({
   classes,
   age,
   retirementAge,
+  vanguardStocks,
 }: {
   path: GlidePathPoint[];
   /** Stack order, bottom first: stocks, then bonds, then cash. */
   classes: GlidePathClass[];
   age: number | null;
   retirementAge: number | null;
+  /** The line's stock share at each age from 0; null draws none. */
+  vanguardStocks: readonly number[] | null;
 }) {
   const series = glidePathSeries(path, START_AGE, END_AGE);
   if (series.length === 0 || classes.length === 0) return null;
@@ -58,10 +60,7 @@ export function GlidePathChart({
         (p.shares[c.assetClassId] ?? 0) * 100,
       ]),
     ),
-    vanguard:
-      retirementAge !== null
-        ? vanguardStockShare(p.age, retirementAge) * 100
-        : null,
+    vanguard: vanguardStocks && vanguardStocks[p.age]! * 100,
   }));
 
   return (
@@ -159,7 +158,7 @@ export function GlidePathChart({
               isAnimationActive={false}
             />
           ))}
-          {retirementAge !== null && (
+          {vanguardStocks && (
             <Line
               type="linear"
               dataKey="vanguard"
@@ -207,7 +206,7 @@ export function GlidePathChart({
             {c.name}
           </li>
         ))}
-        {retirementAge !== null && (
+        {vanguardStocks && (
           <li className="flex items-center gap-1">
             <span
               className="inline-block w-4 border-t-2 border-dashed"

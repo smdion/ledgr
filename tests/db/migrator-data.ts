@@ -26,6 +26,7 @@ export function linkMigratorData(repo: string, dir: string): void {
     JSON.stringify({
       formatVersion: SIMULATION_PRESETS_FORMAT_VERSION,
       ...Object.fromEntries(SIMULATION_PRESET_TABLES.map((t) => [t, []])),
+      built_in_mixes: [],
     }),
   );
 }

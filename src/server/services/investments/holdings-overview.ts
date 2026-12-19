@@ -24,6 +24,11 @@ import {
   interpolateAllocations,
   portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
+import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
+import {
+  LAST_MIX_AGE,
+  publishedStockShare,
+} from "@/lib/pure/simulation/published-mix";
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { readLatestMarketCloses } from "@/server/services/investments/market-prices";
@@ -53,16 +58,32 @@ async function loadBucketLinks(
   return new Map(rows.map((r) => [r.bucket, r.assetClassId]));
 }
 
+/** The share of stocks Vanguard's standard target-date funds hold at each age (0 on), for the plan's
+ *  retirement age, to draw beside the glide path. Null with no plan. */
+function vanguardStockLine(retirementAge: number | null): number[] | null {
+  if (retirementAge === null) return null;
+  const mixes = readSimulationPresetsFile().built_in_mixes;
+  return Array.from({ length: LAST_MIX_AGE + 1 }, (_, age) =>
+    publishedStockShare(mixes, "default", retirementAge, age),
+  );
+}
+
 /**
  * Target allocation by asset class for the primary person's age: the active Retirement
  * Profile's glide path (the engine's own interpolation). A mix that can't be used gives no
  * target; `glidePath.mixIssue` says why.
  */
-async function targetByAssetClass(db: Db, asOf: Date, reads: Reads) {
+async function targetByAssetClass(
+  db: Db,
+  asOf: Date,
+  reads: Reads,
+  activeClasses: readonly { id: number; name: string }[],
+) {
   const [person, model] = await Promise.all([
     loadMarkedPrimaryPerson(reads),
-    loadActiveMix(db),
+    loadActiveMix(db, asOf, reads, activeClasses),
   ]);
+  const { retirementAge } = model;
   const pick = {
     key: model.glidePath,
     label: model.label,
@@ -73,11 +94,16 @@ async function targetByAssetClass(db: Db, asOf: Date, reads: Reads) {
   const usable = model.mixIssue === "none" ? model.mix : [];
   const age = person ? ageOnDate(person.dateOfBirth, asOf) : null;
   return {
-    age,
     target: age === null ? {} : interpolateAllocations(usable, age),
-    /** The glide path the target comes from (for charting); empty when it can't be used. */
-    glidePath: usable,
     pick,
+    chart: {
+      age,
+      /** The glide path the target comes from; empty when it can't be used. */
+      glidePath: usable,
+      /** The plan's retirement age under the active profile; null with no plan. */
+      retirementAge,
+      vanguardStocks: vanguardStockLine(retirementAge),
+    },
   };
 }
 
@@ -196,7 +222,7 @@ async function mixMedianRate(
 /** Holdings valued today, with each fund's facts; allocation vs target; blended cost. */
 export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
   const year = asOf.getFullYear();
-  const [holdings, accounts, sec, assetClasses, target] = await Promise.all([
+  const [holdings, accounts, sec, assetClasses] = await Promise.all([
     loadLatestHoldings(db),
     loadAccounts(db, reads),
     getSecContact(db),
@@ -210,10 +236,13 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))
       .orderBy(schema.assetClassParams.sortOrder),
-    targetByAssetClass(db, asOf, reads),
   ]);
-  const [{ valued: allValued, unvalued: allUnvalued }, links] =
-    await Promise.all([valueHoldings(db, holdings, asOf), loadBucketLinks(db)]);
+  const [{ valued: allValued, unvalued: allUnvalued }, links, target] =
+    await Promise.all([
+      valueHoldings(db, holdings, asOf),
+      loadBucketLinks(db),
+      targetByAssetClass(db, asOf, reads, assetClasses),
+    ]);
   // Only SimpleFIN accounts linked to a Ledgr account count: an unlinked feed
   // would count the same money twice. Their dollars are reported so the page
   // can say what's left out.
@@ -241,8 +270,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
 
   return {
     secConnected: sec !== null,
-    age: target.age,
-    glidePath: target.glidePath,
+    ...target.chart,
     /** The active Retirement Profile's glide path the targets come from. */
     targetGlidePath: target.pick,
     /** SimpleFIN accounts with holdings that aren't linked to a Ledgr

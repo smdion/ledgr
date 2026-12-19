@@ -21,7 +21,6 @@ import {
 import type { MixLine } from "@/lib/pure/investments/asset-mix-reading";
 import { TickerLink } from "./ticker-link";
 import { GlidePathChart, type GlidePathClass } from "./glide-path-chart";
-import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { paysMedical } from "@/lib/config/account-types";
 import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
@@ -455,27 +454,22 @@ function glidePathClasses(data: Overview): GlidePathClass[] {
 }
 
 function GlidePathCard({ data }: { data: Overview }) {
-  const projection = useDashboardProjection();
-  const retirementAge =
-    projection.data && "settings" in projection.data
-      ? Number(projection.data.settings.retirementAge) || null
-      : null;
   if (data.glidePath.length === 0) return null;
   return (
     <Card title={`${data.targetGlidePath.label} glide path`}>
       <p className="text-caption text-faint mb-2">
         Your active retirement profile&apos;s mix by age, which your mix is
-        compared with. Your stocks are the bottom two bands — compare the top of
-        them (where the blues meet the green) with the dashed line:
-        Vanguard&apos;s target-date stock share, shifted to your retirement age.
-        Above the line, you hold more stock than Vanguard would; below it, less.{" "}
+        compared with. Stocks are the bottom two bands.{" "}
+        {data.vanguardStocks &&
+          "The dashed line is the share of stocks Vanguard's standard target-date funds hold, for your retirement age. Where the stocks rise above it, the mix holds more stocks than those funds; below it, fewer. "}
         <GlidePathEditLink glidePath={data.targetGlidePath.key} />
       </p>
       <GlidePathChart
         path={data.glidePath}
         classes={glidePathClasses(data)}
         age={data.age}
-        retirementAge={retirementAge}
+        retirementAge={data.retirementAge}
+        vanguardStocks={data.vanguardStocks}
       />
     </Card>
   );

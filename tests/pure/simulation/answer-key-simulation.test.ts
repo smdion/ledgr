@@ -36,7 +36,8 @@ import {
   createPRNG,
   interpolateAllocations,
 } from "@/lib/pure/simulation/random";
-import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
+import type { SystemGlidePathKey } from "@/lib/constants/glide-path";
+import { limitedAges, publishedMix } from "@/lib/pure/simulation/published-mix";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { percentile } from "@/lib/pure/simulation/trial-summary";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -715,62 +716,135 @@ describe("answer key: the shipped presets", () => {
   });
 
   describe("sim/SM10 [SIM-16] More stocks holds at least Balanced's stock share, and Balanced at least Fewer stocks'", () => {
-    // Decision F6 (Q-GROWTH-SPLIT): at every age, More stocks (`aggressive`)
-    // holds at least Balanced's (`default`) stock share (US plus
-    // International Equities), and Balanced at least Fewer stocks'
-    // (`conservative`). From the shipped glide paths, More stocks less
-    // Balanced: 25: .95 − .90; 35: .92 − .87; 45: .85 − .77; 55: .73 − .63;
-    // 65: .62 − .60; 75: .57 − .55; 85: .52 − .50. The smallest gap is .02.
-    const STOCK_CLASSES = new Set(["US Equities", "International Equities"]);
-    const stockShare = (preset: string) => {
-      const byAge = new Map<number, number>();
-      for (const g of presets.mc_preset_glide_paths)
-        if (g.preset === preset && STOCK_CLASSES.has(g.asset_class))
-          byAge.set(g.age, (byAge.get(g.age) ?? 0) + Number(g.allocation));
-      return byAge;
-    };
-    it("sim/SM10 [SIM-16] at each shipped age, More stocks leads Balanced by at least .02", () => {
-      const more = stockShare("aggressive");
-      const balanced = stockShare("default");
-      expect([...more.keys()]).toEqual([...balanced.keys()]);
-      const gaps = [...balanced].map(([age, share]) => more.get(age)! - share);
-      expect(Math.min(...gaps)).toBeCloseTo(0.02, 9);
-    });
-    // Between two shipped ages the run reads the glide path by linear
-    // interpolation of each class, so each gap is a straight line between
-    // its ends. Age 68 is 0.3 of the way from 65 to 75: Balanced .60 + .3 ×
-    // (.55 − .60) = .585, More stocks .62 + .3 × (.57 − .62) = .605. Age 60
-    // is halfway from 55 to 65: Balanced .615, More stocks .675.
-    const classIndex = new Map(
-      presets.asset_class_params.map((c, i) => [c.name, i]),
-    );
-    const stockIds = [...STOCK_CLASSES].map((name) => classIndex.get(name)!);
-    const interpolatedShare = (preset: string, age: number) => {
-      const glidePath = glidePathFromRows(
-        presets.mc_preset_glide_paths
-          .filter((g) => g.preset === preset)
-          .map((g) => ({
-            age: g.age,
-            assetClassId: classIndex.get(g.asset_class)!,
-            allocation: g.allocation,
-          })),
+    // Decision F6 (Q-GROWTH-SPLIT), read from the mix the run takes: each
+    // class by linear interpolation between the published rows.
+    const classes = presets.asset_class_params.map((c, i) => ({
+      id: i + 1,
+      name: c.name,
+    }));
+    const idOf = (name: string) => classes.find((c) => c.name === name)!.id;
+    const mixAt = (key: SystemGlidePathKey, retireAt: number) => {
+      const glidePath = publishedMix(presets.built_in_mixes, key, retireAt).map(
+        ({ age, shares }) => ({
+          age,
+          allocations: Object.fromEntries(
+            Object.entries(shares).map(([name, s]) => [idOf(name), s]),
+          ),
+        }),
       );
-      const at = interpolateAllocations(glidePath, age);
-      return stockIds.reduce((sum, id) => sum + (at[id] ?? 0), 0);
+      return (age: number) => {
+        const at = interpolateAllocations(glidePath, age);
+        const share = (name: string) => at[idOf(name)] ?? 0;
+        return {
+          us: share("US Equities"),
+          intl: share("International Equities"),
+          stocks: share("US Equities") + share("International Equities"),
+          usBonds: share("US Bonds"),
+          intlBonds: share("International Bonds"),
+          tips: share("TIPS"),
+          cash: share("Cash"),
+        };
+      };
     };
-    it("sim/SM10:between [SIM-05] ages 68 and 60, interpolated as the run reads them", () => {
-      expect(interpolatedShare("default", 68)).toBeCloseTo(0.585, 9);
-      expect(interpolatedShare("aggressive", 68)).toBeCloseTo(0.605, 9);
-      expect(interpolatedShare("default", 60)).toBeCloseTo(0.615, 9);
-      expect(interpolatedShare("aggressive", 60)).toBeCloseTo(0.675, 9);
+
+    // Vanguard Target Retirement Funds prospectus, January 28, 2026, "targeted
+    // asset allocation ... as of September 30, 2025": the funds' own printed
+    // weights in percent (US stocks, international stocks, US bonds,
+    // international bonds, short-term TIPS). Years to retirement count from
+    // 2025 to the fund's year; the Income fund is 7 years past it or more.
+    it.each([
+      ["2055 fund and later", 30, [54, 36, 7, 3, 0]],
+      ["Target Retirement Income", -7, [18, 12, 37.2, 16, 16.8]],
+    ])(
+      "sim/PM1 [SIM-35] Balanced holds Vanguard's printed weights: %s",
+      (_, years, printed) => {
+        const at = mixAt("default", 65)(65 - years);
+        const held = [at.us, at.intl, at.usBonds, at.intlBonds, at.tips];
+        held.forEach((share, i) =>
+          // Printed to a tenth of a percent.
+          expect(Math.abs(share * 100 - printed[i]!)).toBeLessThan(0.051),
+        );
+        expect(at.cash).toBe(0);
+      },
+    );
+
+    // Balanced, retiring at 65: 90% to 40, 50% at 65 and 30% from 72 as
+    // printed; 60% at 60 is derived. Between: 50 is halfway from 40 to 60, so
+    // 75%; 68 is 3 of 7 years from 65 to 72, so .5 − 3/7 × .2 = .414286.
+    // More stocks: 95% to 45, 60% at 65 and 50% from 72 as printed; 73.5% at
+    // 55 read off the chart; 60 is halfway from 55 to 65, so 66.75%.
+    // Fewer stocks: 100% less the age.
+    it.each([
+      ["default", 25, 0.9],
+      ["default", 40, 0.9],
+      ["default", 50, 0.75],
+      ["default", 60, 0.6],
+      ["default", 65, 0.5],
+      ["default", 68, 0.5 - (3 / 7) * 0.2],
+      ["default", 72, 0.3],
+      ["default", 95, 0.3],
+      ["aggressive", 25, 0.95],
+      ["aggressive", 45, 0.95],
+      ["aggressive", 50, 0.8425],
+      ["aggressive", 55, 0.735],
+      ["aggressive", 60, 0.6675],
+      ["aggressive", 65, 0.6],
+      ["aggressive", 72, 0.5],
+      ["aggressive", 95, 0.5],
+      ["conservative", 30, 0.7],
+      ["conservative", 65, 0.35],
+      ["conservative", 90, 0.1],
+      ["conservative", 100, 0],
+      ["conservative", 110, 0],
+    ] as const)(
+      "sim/PM2 [SIM-35] %s at %d, retiring at 65, holds the published stocks",
+      (key, age, stocks) => {
+        const at = mixAt(key, 65)(age);
+        expect(at.stocks).toBeCloseTo(stocks, 9);
+        // Stocks split 60/40 and ordinary bonds 70/30, US first.
+        expect(at.us).toBeCloseTo(0.6 * stocks, 9);
+        expect(at.usBonds).toBeCloseTo((0.7 / 0.3) * at.intlBonds, 9);
+        const all = at.stocks + at.usBonds + at.intlBonds + at.tips + at.cash;
+        expect(all).toBeCloseTo(1, 9);
+      },
+    );
+
+    // The Vanguard paths move with the retirement date and Bogle's rule goes
+    // by age. Retiring at 55, Balanced is 50% at 55, 30% from 62. The rule
+    // holds 42% at 58 where Balanced holds .5 − 3/7 × .2 = 41.43%, so Fewer
+    // stocks holds Balanced's from 58 until the rule reaches 30% at 70.
+    it("sim/PM3 [SIM-35] retiring at 55, Fewer stocks holds Balanced's stocks from 58 to 69", () => {
+      const fewer = mixAt("conservative", 55);
+      const balanced = mixAt("default", 55);
+      expect(balanced(55).stocks).toBeCloseTo(0.5, 9);
+      expect(balanced(62).stocks).toBeCloseTo(0.3, 9);
+      expect(fewer(57).stocks).toBeCloseTo(0.43, 9);
+      expect(fewer(58).stocks).toBeCloseTo(0.5 - (3 / 7) * 0.2, 9);
+      expect(fewer(62).stocks).toBeCloseTo(0.3, 9);
+      expect(fewer(69).stocks).toBeCloseTo(0.3, 9);
+      expect(fewer(71).stocks).toBeCloseTo(0.29, 9);
+      const held = (retireAt: number, from: number) =>
+        limitedAges(presets.built_in_mixes, "conservative", retireAt, from);
+      expect(held(55, 40)).toEqual({ from: 58, to: 69 });
+      expect(held(55, 64)).toEqual({ from: 64, to: 69 });
+      expect(held(55, 70)).toBeNull();
+      expect(held(62, 40)).toEqual({ from: 69, to: 69 });
+      expect(held(65, 40)).toBeNull();
+      expect(limitedAges(presets.built_in_mixes, "default", 55, 40)).toBeNull();
     });
-    it("sim/SM10:every-age [SIM-05] More stocks ≥ Balanced ≥ Fewer stocks at every age the run can reach", () => {
-      for (let age = 18; age <= 110; age++) {
-        const more = interpolatedShare("aggressive", age);
-        const balanced = interpolatedShare("default", age);
-        const fewer = interpolatedShare("conservative", age);
-        expect(more, `age ${age}`).toBeGreaterThanOrEqual(balanced - 1e-9);
-        expect(balanced, `age ${age}`).toBeGreaterThanOrEqual(fewer - 1e-9);
+
+    it("sim/SM10:every-age [SIM-05] More stocks > Balanced ≥ Fewer stocks at every age, retiring at any age from 35 to 75", () => {
+      for (let retireAt = 35; retireAt <= 75; retireAt++) {
+        const more = mixAt("aggressive", retireAt);
+        const balanced = mixAt("default", retireAt);
+        const fewer = mixAt("conservative", retireAt);
+        for (let age = 18; age <= 120; age++) {
+          const where = `retiring at ${retireAt}, age ${age}`;
+          const middle = balanced(age).stocks;
+          // The smallest lead is 5 points.
+          expect(more(age).stocks, where).toBeGreaterThan(middle + 0.049);
+          expect(fewer(age).stocks, where).toBeLessThanOrEqual(middle + 1e-9);
+        }
       }
     });
   });
