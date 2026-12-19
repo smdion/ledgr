@@ -118,7 +118,7 @@ export function routeWaterfall(
     // Apply tax split within account
     const rothFrac = getRothFraction(category, config.taxSplits);
     let rothContrib = roundToCents(employeeContrib * rothFrac);
-    let tradContrib = roundToCents(employeeContrib - rothContrib);
+    let traditionalAmount = roundToCents(employeeContrib - rothContrib);
 
     // Check cross-account tax-type caps
     let cappedByTaxType = false;
@@ -128,7 +128,7 @@ export function routeWaterfall(
       const excess = roundToCents(rothContrib - allowed);
       rothContrib = allowed;
       // Excess Roth shifts to Traditional within same account
-      tradContrib = roundToCents(tradContrib + excess);
+      traditionalAmount = roundToCents(traditionalAmount + excess);
       cappedByTaxType = true;
       warnings.push(
         `Roth cap ($${rothCap.toLocaleString()}) hit — ` +
@@ -136,10 +136,10 @@ export function routeWaterfall(
       );
     }
     const tradCap = config.taxTypeCaps.traditional;
-    if (tradCap !== null && totalTradUsed + tradContrib > tradCap) {
+    if (tradCap !== null && totalTradUsed + traditionalAmount > tradCap) {
       const allowed = roundToCents(Math.max(0, tradCap - totalTradUsed));
-      const excess = roundToCents(tradContrib - allowed);
-      tradContrib = allowed;
+      const excess = roundToCents(traditionalAmount - allowed);
+      traditionalAmount = allowed;
       // Excess Traditional shifts to Roth within same account
       rothContrib = roundToCents(rothContrib + excess);
       cappedByTaxType = true;
@@ -150,10 +150,10 @@ export function routeWaterfall(
     }
 
     // Recalculate total after tax-type cap adjustments
-    employeeContrib = roundToCents(rothContrib + tradContrib);
+    employeeContrib = roundToCents(rothContrib + traditionalAmount);
 
     totalRothUsed += rothContrib;
-    totalTradUsed += tradContrib;
+    totalTradUsed += traditionalAmount;
 
     const cappedByAccount = accountCap !== null && accountCap < irsLimit;
 
@@ -164,7 +164,7 @@ export function routeWaterfall(
       employerMatch: employerMatch[category],
       employeeContrib,
       rothContrib,
-      traditionalContrib: tradContrib,
+      traditionalContrib: traditionalAmount,
       remainingSpace: isOverflowTarget(category)
         ? 0
         : roundToCents(room - employeeContrib),
@@ -342,7 +342,7 @@ export function routePercentage(
 
     const rothFrac = getRothFraction(a.category, config.taxSplits);
     let rothContrib = roundToCents(a.allocated * rothFrac);
-    let tradContrib = roundToCents(a.allocated - rothContrib);
+    let traditionalAmount = roundToCents(a.allocated - rothContrib);
 
     // Check cross-account tax-type caps
     let cappedByTaxType = false;
@@ -351,29 +351,29 @@ export function routePercentage(
       const allowed = roundToCents(Math.max(0, rothCap - totalRothUsed));
       const excess = roundToCents(rothContrib - allowed);
       rothContrib = allowed;
-      tradContrib = roundToCents(tradContrib + excess);
+      traditionalAmount = roundToCents(traditionalAmount + excess);
       cappedByTaxType = true;
     }
     const tradCap = config.taxTypeCaps.traditional;
-    if (tradCap !== null && totalTradUsed + tradContrib > tradCap) {
+    if (tradCap !== null && totalTradUsed + traditionalAmount > tradCap) {
       const allowed = roundToCents(Math.max(0, tradCap - totalTradUsed));
-      const excess = roundToCents(tradContrib - allowed);
-      tradContrib = allowed;
+      const excess = roundToCents(traditionalAmount - allowed);
+      traditionalAmount = allowed;
       rothContrib = roundToCents(rothContrib + excess);
       cappedByTaxType = true;
     }
 
     totalRothUsed += rothContrib;
-    totalTradUsed += tradContrib;
+    totalTradUsed += traditionalAmount;
 
     return {
       category: a.category,
       irsLimit,
       effectiveLimit,
       employerMatch: employerMatch[a.category],
-      employeeContrib: roundToCents(rothContrib + tradContrib),
+      employeeContrib: roundToCents(rothContrib + traditionalAmount),
       rothContrib,
-      traditionalContrib: tradContrib,
+      traditionalContrib: traditionalAmount,
       remainingSpace: remainingRoom(
         {
           category: a.category,

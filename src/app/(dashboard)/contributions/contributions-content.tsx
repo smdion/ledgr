@@ -481,6 +481,7 @@ export function ContributionsContent() {
             <AccountsTableHead />
             <tbody>
               {person.accountTypes.map((a) => {
+                const { preTax, taxFree } = a.taxSides[viewMode];
                 const utilPercent = a.views[viewMode].fundingPct * 100;
                 const barColor =
                   utilPercent >= 95
@@ -504,20 +505,12 @@ export function ContributionsContent() {
                             }}
                           />
                           <span>{a.accountType}</span>
-                          {a.tradContrib > 0 && a.taxFreeContrib > 0 && (
+                          {preTax > 0 && taxFree > 0 && (
                             <span className="text-muted text-xs">
                               T:
-                              {formatPercent(
-                                a.tradContrib /
-                                  (a.tradContrib + a.taxFreeContrib),
-                                0,
-                              )}
+                              {formatPercent(preTax / (preTax + taxFree), 0)}
                               /R:
-                              {formatPercent(
-                                a.taxFreeContrib /
-                                  (a.tradContrib + a.taxFreeContrib),
-                                0,
-                              )}
+                              {formatPercent(taxFree / (preTax + taxFree), 0)}
                             </span>
                           )}
                         </span>

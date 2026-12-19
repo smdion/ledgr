@@ -291,8 +291,8 @@ describe("contribution router", () => {
       expect(acctType).toBeDefined();
       expect(acctType!.employeeContrib).toBe(12000);
       expect(acctType!.parentCategory).toBe("Retirement");
-      expect(acctType!.tradContrib).toBe(12000);
-      expect(acctType!.taxFreeContrib).toBe(0);
+      expect(acctType!.taxSides.projected.preTax).toBe(12000);
+      expect(acctType!.taxSides.projected.taxFree).toBe(0);
     });
 
     it("computes IRS limit and funding percentage", async () => {
@@ -409,7 +409,7 @@ describe("contribution router", () => {
       });
     });
 
-    it("classifies Roth contribution as taxFreeContrib", async () => {
+    it("counts a Roth contribution on the tax-free side", async () => {
       const result = await computeSummary();
       const person = result.people.find((p) => p.person.id === personId);
       const acctType = person!.accountTypes.find(
@@ -417,8 +417,8 @@ describe("contribution router", () => {
       );
       expect(acctType).toBeDefined();
       // 5% of 80000 = 4000
-      expect(acctType!.taxFreeContrib).toBe(4000);
-      expect(acctType!.tradContrib).toBe(0);
+      expect(acctType!.taxSides.projected.taxFree).toBe(4000);
+      expect(acctType!.taxSides.projected.preTax).toBe(0);
     });
   });
 
@@ -511,7 +511,7 @@ describe("contribution router", () => {
       expect(iraAcct!.employeeContrib).toBe(7000);
       // 2026 IRA limit = 7500
       expect(iraAcct!.limit).toBe(7500);
-      expect(iraAcct!.taxFreeContrib).toBe(7000);
+      expect(iraAcct!.taxSides.projected.taxFree).toBe(7000);
     });
 
     it("includes IRA in perContribData", async () => {
@@ -1202,8 +1202,8 @@ describe("contribution router", () => {
       // They should be grouped into a single entry
       expect(acctTypes401k.length).toBe(1);
       expect(acctTypes401k[0]!.employeeContrib).toBe(8000);
-      expect(acctTypes401k[0]!.tradContrib).toBe(5000);
-      expect(acctTypes401k[0]!.taxFreeContrib).toBe(3000);
+      expect(acctTypes401k[0]!.taxSides.projected.preTax).toBe(5000);
+      expect(acctTypes401k[0]!.taxSides.projected.taxFree).toBe(3000);
     });
   });
 

@@ -51,10 +51,6 @@ export function contributionCard(
       e.fullMatchShareOfPay === null
         ? null
         : roundToCents(e.fullMatchShareOfPay * 100),
-    tradContrib: roundToCents(e.preTax),
-    taxFreeContrib: roundToCents(e.taxFree),
-    afterTaxContrib: roundToCents(e.afterTax),
-    hsaContrib: roundToCents(e.hsa),
     taxSides: taxSidesByView(e),
     nonPayrollContrib: roundToCents(e.nonPayroll),
     payrollDeductedContrib: roundToCents(e.payrollDeducted),

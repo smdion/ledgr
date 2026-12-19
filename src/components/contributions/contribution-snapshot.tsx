@@ -248,6 +248,8 @@ export function ContributionSnapshot() {
                     return null;
                   }
 
+                  const own = at.views[viewMode].employeeContrib;
+                  const { preTax, taxFree } = at.taxSides[viewMode];
                   // Compute match percentage of the limit for the funding bar
                   const matchPercentOfLimit =
                     hasLimit &&
@@ -268,9 +270,7 @@ export function ContributionSnapshot() {
                       <div className="flex items-baseline justify-between text-sm">
                         <div>
                           <span className="font-medium">
-                            {formatCurrency(
-                              at.views[viewMode].employeeContrib * mult,
-                            )}
+                            {formatCurrency(own * mult)}
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint ml-1 text-xs">
@@ -401,20 +401,18 @@ export function ContributionSnapshot() {
                             </p>
                           )}
                           {/* Trad/Roth split */}
-                          {(at.tradContrib > 0 || at.taxFreeContrib > 0) &&
-                            at.tradContrib !== at.employeeContrib &&
-                            at.taxFreeContrib !== at.employeeContrib && (
+                          {(preTax > 0 || taxFree > 0) &&
+                            preTax !== own &&
+                            taxFree !== own && (
                               <div className="text-caption text-faint mt-0.5 flex gap-2">
-                                {at.tradContrib > 0 && (
+                                {preTax > 0 && (
                                   <span>
-                                    Pre-Tax:{" "}
-                                    {formatCurrency(at.tradContrib * mult)}
+                                    Pre-Tax: {formatCurrency(preTax * mult)}
                                   </span>
                                 )}
-                                {at.taxFreeContrib > 0 && (
+                                {taxFree > 0 && (
                                   <span>
-                                    Tax-Free:{" "}
-                                    {formatCurrency(at.taxFreeContrib * mult)}
+                                    Tax-Free: {formatCurrency(taxFree * mult)}
                                   </span>
                                 )}
                               </div>

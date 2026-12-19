@@ -146,6 +146,8 @@ function ContributionsCardImpl() {
               <div className="space-y-2.5">
                 {p.accountTypes.map((at) => {
                   const hasLimit = at.limit > 0;
+                  const own = at.views[viewMode].employeeContrib;
+                  const { preTax, taxFree } = at.taxSides[viewMode];
                   const isKnownCategory = (
                     getAllCategories() as string[]
                   ).includes(at.categoryKey);
@@ -173,9 +175,7 @@ function ContributionsCardImpl() {
                         </span>
                         <div className="text-right">
                           <span className="text-primary font-medium">
-                            {formatCurrency(
-                              at.views[viewMode].employeeContrib * mult,
-                            )}
+                            {formatCurrency(own * mult)}
                           </span>
                           {at.currentPctOfSalary !== null && (
                             <span className="text-faint text-caption ml-1">
@@ -274,20 +274,20 @@ function ContributionsCardImpl() {
                             </p>
                           )}
                           {/* Trad/Roth split */}
-                          {(at.tradContrib > 0 || at.taxFreeContrib > 0) &&
-                            at.tradContrib !== at.employeeContrib &&
-                            at.taxFreeContrib !== at.employeeContrib && (
+                          {(preTax > 0 || taxFree > 0) &&
+                            preTax !== own &&
+                            taxFree !== own && (
                               <div className="text-caption text-faint mt-0.5 flex gap-2">
-                                {at.tradContrib > 0 && (
+                                {preTax > 0 && (
                                   <span>
                                     {taxTypeLabel("preTax")}:{" "}
-                                    {formatCurrency(at.tradContrib * mult)}
+                                    {formatCurrency(preTax * mult)}
                                   </span>
                                 )}
-                                {at.taxFreeContrib > 0 && (
+                                {taxFree > 0 && (
                                   <span>
                                     {taxTypeLabel("taxFree")}:{" "}
-                                    {formatCurrency(at.taxFreeContrib * mult)}
+                                    {formatCurrency(taxFree * mult)}
                                   </span>
                                 )}
                               </div>

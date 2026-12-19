@@ -104,10 +104,6 @@ const acct401k = {
   ytdDataStale: false,
   currentPctOfSalary: 10,
   taxSides: taxSidesOf({ preTax: 10000 }),
-  tradContrib: 10000,
-  taxFreeContrib: 0,
-  afterTaxContrib: 0,
-  hsaContrib: 0,
   bonusContrib: 0,
   isJoint: false,
   hasDiscountBar: false,
@@ -131,10 +127,6 @@ const acctEspp = {
   ytdDataStale: false,
   currentPctOfSalary: null,
   taxSides: taxSidesOf({ afterTax: 5000 }),
-  tradContrib: 0,
-  taxFreeContrib: 0,
-  afterTaxContrib: 5000,
-  hsaContrib: 0,
   bonusContrib: 0,
   isJoint: false,
   hasDiscountBar: true,
@@ -290,6 +282,40 @@ describe("ContributionsCard smoke", () => {
       "+$150.00 Joint Match",
     );
     expect(screen.getByTitle("You: $2,400.00")).toBeInTheDocument();
+  });
+
+  it.each([
+    { mode: "projected", lines: ["Traditional: $6,000.00", "Roth: $4,000.00"] },
+    { mode: "blended", lines: ["Traditional: $5,500.00", "Roth: $1,500.00"] },
+    // All of the money so far is pre-tax: one side, so no split.
+    { mode: "ytd", lines: [] },
+  ])("splits a card by the tax side of its $mode money", ({ mode, lines }) => {
+    const mixed = {
+      ...acct401k,
+      views: {
+        projected: view(10000, 0, 23500),
+        blended: view(7000, 0, 23500),
+        ytd: view(2400, 0, 23500),
+      },
+      taxSides: {
+        projected: taxSidesOf({ preTax: 6000, taxFree: 4000 }).projected,
+        blended: taxSidesOf({ preTax: 5500, taxFree: 1500 }).blended,
+        ytd: taxSidesOf({ preTax: 2400 }).ytd,
+      },
+    };
+    contribQueryIs({
+      data: {
+        ...mockData,
+        people: [{ ...mockData.people[0]!, accountTypes: [mixed] }],
+      },
+      isLoading: false,
+      error: null,
+    });
+    shownView.mode = mode;
+    render(<ContributionsCard />);
+    shownView.mode = "projected";
+    const shown = screen.queryAllByText(/^(Traditional|Roth): \$/);
+    expect(shown.map((line) => line.textContent)).toEqual(lines);
   });
 
   it("shows the 'Over' badge when funding exceeds the over-limit threshold", () => {

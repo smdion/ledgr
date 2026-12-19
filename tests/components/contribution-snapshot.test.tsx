@@ -74,8 +74,6 @@ function makeAccountType(overrides: Partial<Record<string, unknown>> = {}) {
     employeeContrib: 5000,
     employerMatch: 1000,
     totalContrib: 6000,
-    tradContrib: 5000,
-    taxFreeContrib: 0,
     taxSides: taxSidesOf({ preTax: 5000 }),
     views: {
       projected: {
@@ -319,10 +317,6 @@ describe("ContributionSnapshot", () => {
             employeeContrib: 2000,
             employerMatch: 0,
             totalContrib: 2000,
-            afterTaxContrib: 2000,
-            tradContrib: 0,
-            taxFreeContrib: 0,
-            hsaContrib: 0,
             taxSides: taxSidesOf({ afterTax: 2000 }),
             views: Object.fromEntries(
               ["projected", "blended", "ytd"].map((v) => [
@@ -337,6 +331,40 @@ describe("ContributionSnapshot", () => {
     render(<ContributionSnapshot />);
     expect(screen.getByText("brokerage")).toBeInTheDocument();
     expect(screen.getByText(/\(Joint\)/)).toBeInTheDocument();
+  });
+
+  it("splits a card by the tax side of the money in the view", () => {
+    // The plan is $5,000, all of it pre-tax. So far $1,500 of $2,000 is.
+    const [person] = makeData().people;
+    const card = makeAccountType();
+    const soFar = { ...card.views.projected, employeeContrib: 2000 };
+    const mixed = makeAccountType({
+      views: { ...card.views, ytd: soFar },
+      taxSides: {
+        ...card.taxSides,
+        ytd: taxSidesOf({ preTax: 1500, taxFree: 500 }).ytd,
+      },
+    });
+    const totals = person!.totals.views.projected;
+    summary(
+      makeData({
+        people: [
+          {
+            ...person,
+            accountTypes: [mixed],
+            totals: { views: { projected: totals, ytd: totals } },
+          },
+        ],
+      }),
+    );
+    const { unmount } = render(<ContributionSnapshot />);
+    expect(screen.queryByText(/^Pre-Tax:/)).not.toBeInTheDocument();
+    unmount();
+    shownView.mode = "ytd";
+    render(<ContributionSnapshot />);
+    shownView.mode = "projected";
+    expect(screen.getByText(/^Pre-Tax:/)).toHaveTextContent(/\$1,500\.00$/);
+    expect(screen.getByText(/^Tax-Free:/)).toHaveTextContent(/\$500\.00$/);
   });
 
   it("says how far over its limit a type is, not one of the type's cards", () => {

@@ -187,7 +187,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card!.accountType).toBe("Shared Brokerage");
     expect(card!.employeeContrib).toBe(5000);
     expect(card!.totalContrib).toBe(5000);
-    expect(card!.afterTaxContrib).toBe(5000);
+    expect(card!.taxSides.projected.afterTax).toBe(5000);
     expect(card!.nonPayrollContrib).toBe(5000);
     expect(card!.views.projected.employeeContrib).toBe(5000);
     expect(card!.performanceAccountIds).toEqual([7]);
@@ -311,7 +311,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     const out = snapshots([hsa(4, 1000), hsa(5, 500)]);
     expect(out).toHaveLength(1);
     expect(out[0]!.employeeContrib).toBe(1500);
-    expect(out[0]!.hsaContrib).toBe(1500);
+    expect(out[0]!.taxSides.projected.hsa).toBe(1500);
     expect(out[0]!.limitCoverage).toBe("family");
   });
 });

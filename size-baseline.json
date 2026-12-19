@@ -11,7 +11,7 @@
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
     "src/app/(dashboard)/budget/budget-content.tsx": 598,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
-    "src/app/(dashboard)/contributions/contributions-content.tsx": 838,
+    "src/app/(dashboard)/contributions/contributions-content.tsx": 831,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 788,
     "src/app/(dashboard)/historical/historical-content.tsx": 881,
     "src/app/(dashboard)/house/house-content.tsx": 725,
@@ -48,7 +48,7 @@
     "src/components/contributions/contribution-accounts-card.tsx": 641,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 648,
     "src/components/contributions/contribution-accounts.tsx": 415,
-    "src/components/contributions/contribution-snapshot.tsx": 564,
+    "src/components/contributions/contribution-snapshot.tsx": 562,
     "src/components/contributions/contributions-section.tsx": 414,
     "src/components/dashboard/contributions-card.tsx": 480,
     "src/components/dashboard/linked-balance-card.tsx": 428,
@@ -276,7 +276,7 @@
     "src/lib/pure/contributions/profile-fields.ts": 45,
     "src/lib/pure/contributions/roth-ira.ts": 168,
     "src/lib/pure/contributions/savings-rate.ts": 132,
-    "src/lib/pure/contributions/summary.types.ts": 104,
+    "src/lib/pure/contributions/summary.types.ts": 97,
     "src/lib/pure/contributions/view-metrics.ts": 182,
     "src/lib/pure/contributions/ytd-actuals.ts": 75,
     "src/lib/pure/debts/debt-balance.ts": 28,
@@ -470,9 +470,9 @@
       "useBudgetPageState": 200
     },
     "src/app/(dashboard)/contributions/contributions-content.tsx": {
-      "ContributionsContent": 775,
-      "ContributionsContent.map()": 206,
-      "ContributionsContent.map().map()": 160
+      "ContributionsContent": 768,
+      "ContributionsContent.map()": 199,
+      "ContributionsContent.map().map()": 153
     },
     "src/app/(dashboard)/data-browser/data-browser-content.tsx": {
       "DataBrowserContent": 250
@@ -560,9 +560,9 @@
       "ContributionAccountsSettings": 383
     },
     "src/components/contributions/contribution-snapshot.tsx": {
-      "ContributionSnapshot": 524,
-      "ContributionSnapshot.map()": 368,
-      "ContributionSnapshot.map().map()": 312
+      "ContributionSnapshot": 522,
+      "ContributionSnapshot.map()": 366,
+      "ContributionSnapshot.map().map()": 310
     },
     "src/components/contributions/contributions-section.tsx": {
       "ContributionsSection": 381,

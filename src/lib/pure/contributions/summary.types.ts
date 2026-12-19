@@ -32,13 +32,6 @@ export type AccountTypeSnapshot = {
   /** The percent of pay (whole number) that gets the full employer match;
    *  null when the match doesn't depend on the contribution rate. */
   fullMatchPctOfSalary: number | null;
-  /** Pre-tax (Traditional) only: not afterTaxContrib or hsaContrib. */
-  tradContrib: number;
-  taxFreeContrib: number; // Roth
-  /** Taxable/brokerage contributions (taxTreatment: "after_tax"). */
-  afterTaxContrib: number;
-  /** HSA contributions (taxTreatment: "hsa"), never folded into tradContrib. */
-  hsaContrib: number;
   taxSides: Record<ViewMode, TaxSideMoney>; // each view's own money by tax side
   /** Contributions not deducted from the paycheck (IRA, manually-funded brokerage/HSA), as
    *  buildContribAccounts' isPayrollDeducted. Not tax treatment: a Roth 401k is not here. */
