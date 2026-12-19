@@ -36,6 +36,7 @@ import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { publishedLimit } from "./built-in-mix";
 import { growthModelView, loadGrowthModel } from "./growth-model";
+import { pickOwnRates } from "./pick-own-rates";
 
 /** What a read needs of the request: its database and scope. */
 type Ctx = { db: Db; scope: RequestScope };
@@ -156,6 +157,7 @@ export async function getProfileGrowthModel(
       model.source && mixFrom !== "profile"
         ? publishedLimit(mixFrom, plan)
         : null,
+    ownRates: pickOwnRates(model, plan),
     stocksNowPercent: plan
       ? computeCurrentStockAllocationPercent(
           { mix: model.mix, classBucketRows },

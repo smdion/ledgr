@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Benchmarks → what you hold now, how it's split, how that compares with
- * your target, and what it costs. Holdings from SimpleFIN, priced at
- * today's close (Tiingo); fund facts from SEC filings or your own entries.
+ * Benchmarks → what you hold now, how it's split, how that compares with your target, and what it
+ * costs. SimpleFIN holdings at today's close (Tiingo); fund facts from SEC filings or your entries.
  */
 import { FocusTarget } from "@/components/ui/focus-target";
 import { FULL_SHARE, NEGLIGIBLE_SHARE } from "@/lib/constants";
@@ -41,6 +40,7 @@ import {
 } from "@/lib/pure/investments/fund-facts";
 import { CHART_COLORS } from "@/lib/utils/colors";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
+import { glidePathName } from "@/lib/config/display-labels/glide-path-names";
 import {
   COMPOSITION_BUCKET_VALUES,
   isStockBucket,
@@ -301,7 +301,7 @@ function AllocationCard({ data }: { data: Overview }) {
       <p data-reading="assetMix" className="text-caption text-faint mb-3">
         What your funds hold, added up across accounts
         {hasTarget && data.age !== null
-          ? `, next to your ${data.targetGlidePath.label} glide path for age ${data.age}`
+          ? `, next to your ${glidePathName(data.targetGlidePath.key)} for age ${data.age}`
           : ""}
         . Percentages are of the {formatPercent(mix.totals.knownShare, 0)} of
         your money whose mix is known.{" "}
@@ -455,7 +455,7 @@ function glidePathClasses(data: Overview): GlidePathClass[] {
 function GlidePathCard({ data }: { data: Overview }) {
   if (data.glidePath.length === 0) return null;
   return (
-    <Card title={`${data.targetGlidePath.label} glide path`}>
+    <Card title={glidePathName(data.targetGlidePath.key)}>
       <p className="text-caption text-faint mb-2">
         Your active retirement profile&apos;s mix by age, which your mix is
         compared with. Stocks are the bottom two bands.{" "}

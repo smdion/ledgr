@@ -101,6 +101,28 @@ const limitedAgesSchema = z
 /** A stored rate as read, never refused. */
 const storedRateSchema = z.object({ age: z.number(), rate: z.string() });
 
+/** A pick that grows at published yearly rates of its own (Money Guy), as fractions. `today` is null
+ *  with no plan; `mixRates`, what the pick's mix alone would compound at, is null when it can't run.
+ *  `onForecasts`: every asset class holds the published forecast. */
+const ownRatesSchema = z.object({
+  source: mixSourceSchema,
+  startAge: z.number(),
+  startRate: z.number(),
+  endRate: z.number(),
+  today: z
+    .object({
+      age: z.number(),
+      retirementAge: z.number(),
+      rate: z.number(),
+      mixRates: z
+        .object({ now: z.number(), atRetirement: z.number() })
+        .nullable(),
+    })
+    .nullable(),
+  onForecasts: z.boolean(),
+});
+export type PickOwnRates = z.infer<typeof ownRatesSchema>;
+
 // ── The profile's growth model ──
 
 export const profileGrowthModelInputSchema = z.object({
@@ -118,6 +140,8 @@ export const profileGrowthModelSchema = z.object({
   customRows: z.array(storedRowSchema).nullable(),
   source: mixSourceSchema.nullable(),
   limitedAges: limitedAgesSchema,
+  /** Absent on a pick that grows at its mix's own returns. */
+  ownRates: ownRatesSchema.optional(),
   stocksNowPercent: z.number().nullable(),
   mixIssue: mixIssueSchema,
   rates: z.object({

@@ -1,8 +1,6 @@
 "use client";
 
-/** Hero KPI cards — MC-adaptive 5-card grid. Unified card chrome across
- *  all metrics so the row reads as a single design language. Uses the same
- *  visual pattern as the MC summary bar in projection-mc-results.tsx. */
+/** The hero figures: five cards in one look, the Simulation's once it has run. */
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import {
   baselineNestEgg,
@@ -20,7 +18,10 @@ import { KpiCard, KpiSkeleton } from "./kpi-card";
 import { CompactRing, PortfolioSurvivalCard } from "./portfolio-survival-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { FIXED_RETURN_PLAN } from "@/lib/config/display-labels/retirement-projection";
+import {
+  FIXED_RETURN_PLAN,
+  glidePathName,
+} from "@/lib/config/display-labels/retirement-projection";
 
 export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   // The plan verdict: the main view's Portfolio Survival and Funding Duration word it.
@@ -86,8 +87,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
     : null;
-  // The nest egg reading words the main view (useNestEgg). Elsewhere: a person filter shows the
-  // baseline, since the Simulation is the whole household's.
+  // useNestEgg words the main view. A person filter shows the baseline: one person has no run.
   const ownNestEgg = simulatedOrBaseline({
     bands: simulationBands,
     baseline: nestEgg,
@@ -98,7 +98,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
   const simInputs = viewSimulation.inputs;
   const presetNote =
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
-      ? ` · ${simInputs.presetLabel} glide path`
+      ? ` · ${glidePathName(simInputs.preset)}`
       : "";
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;

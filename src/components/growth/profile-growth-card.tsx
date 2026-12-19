@@ -1,7 +1,10 @@
 "use client";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
+import {
+  SIMULATION_PRESET_LABELS,
+  glidePathName,
+} from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
@@ -10,6 +13,7 @@ import { RunBadge } from "@/components/retirement/run-badge";
 import { BuiltInMixAbout } from "./built-in-mix-about";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
 import type { MixSaveRows } from "./growth-draft";
+import { OwnRatesAbout } from "./own-rates-about";
 
 export type ProfileGrowthCardProps = {
   model: ProfileGrowthModel;
@@ -22,8 +26,9 @@ export type ProfileGrowthCardProps = {
   onSaveCustom: (rows: MixSaveRows) => void | Promise<unknown>;
 };
 
-/** A Retirement profile's Mix section: it picks one of the four mixes and edits only Custom's
- *  rows; the three built-in mixes are edited in Settings. The mix drives only the Simulation. */
+/** A Retirement profile's Mix section: it picks one of the five mixes and edits only Custom's
+ *  rows. The three built-in mixes are edited in Settings, and Money Guy has nothing to edit. The
+ *  mix drives only the Simulation. */
 export function ProfileGrowthCard({
   model,
   settingsHref,
@@ -33,6 +38,7 @@ export function ProfileGrowthCard({
   onSaveCustom,
 }: ProfileGrowthCardProps) {
   const isCustom = model.glidePath === "custom";
+  const { ownRates } = model;
   return (
     <section
       id={GROWTH_CARD_ANCHOR}
@@ -57,7 +63,7 @@ export function ProfileGrowthCard({
           }))}
           onChange={onPick}
         />
-        {!isCustom && (
+        {!isCustom && !ownRates && (
           <a
             href={settingsHref}
             className="text-caption text-muted ml-2 underline"
@@ -77,16 +83,24 @@ export function ProfileGrowthCard({
         />
       ) : (
         <GlidePathMixEditor
-          title={`${SIMULATION_PRESET_LABELS[model.glidePath]} glide path`}
+          title={glidePathName(model.glidePath)}
           assetClasses={model.assetClasses}
           rows={model.rows}
           about={
-            model.rows.length > 0 && (
-              <BuiltInMixAbout
-                source={model.source}
-                limitedAges={model.limitedAges}
-              />
-            )
+            <>
+              {ownRates && (
+                <OwnRatesAbout
+                  ownRates={ownRates}
+                  typedTable={model.rates.rateSource === "table"}
+                />
+              )}
+              {model.rows.length > 0 && (
+                <BuiltInMixAbout
+                  source={model.source}
+                  limitedAges={model.limitedAges}
+                />
+              )}
+            </>
           }
           editable={false}
           pending={pending}

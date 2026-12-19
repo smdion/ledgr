@@ -14,8 +14,9 @@ export function ReturnSamplingText() {
         By default a typical run compounds at the glide path&apos;s own median
         rate. When the Simulation is centred on the growth rate table, each
         year&apos;s blended return is scaled so that a typical run compounds at
-        the table&apos;s rate, as the fixed-return plan does. The fixed-return
-        plan always grows at the table.
+        the table&apos;s rate, as the fixed-return plan does. On the Money Guy
+        mix it is always scaled this way, to Money Guy&apos;s own yearly rates.
+        The fixed-return plan always grows at the table.
       </p>
     </>
   );

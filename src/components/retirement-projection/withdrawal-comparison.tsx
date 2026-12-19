@@ -90,7 +90,7 @@ export function WithdrawalComparisonCard({
     >
       {presetLabel && (
         <p className="text-caption text-faint mb-1">
-          Success and stability use the {presetLabel} glide path, the one the
+          Success and stability use the {presetLabel} mix, the one the
           Simulation runs on.
         </p>
       )}

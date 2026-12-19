@@ -11,22 +11,14 @@ import { STRESS_GROWTH_SHIFT } from "@/lib/config/rosy-assumptions";
 import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { YEAR_WITHDRAWAL_LABEL } from "./withdrawal";
 import type { BudgetUse } from "@/lib/config/withdrawal-strategies";
+import { SIMULATION_PRESET_LABELS } from "./glide-path-names";
 import { RAISE_WORDS } from "./spending-raise";
 import { NO_RAISE_WORDS } from "./strategy-spending";
 import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 
+export { SIMULATION_PRESET_LABELS, glidePathName } from "./glide-path-names";
 export { RAISE_WORDS, spendingRaiseText } from "./spending-raise";
-
-/** Each glide path's name, by its stored key: the three built-in ones say what they hold.
- *  Every surface reads these, never the name a preset's row stores. */
-export const SIMULATION_PRESET_LABELS = {
-  aggressive: "More stocks",
-  default: "Balanced",
-  conservative: "Fewer stocks",
-  moneyGuy: "Money Guy",
-  custom: "Custom",
-} as const satisfies Record<SimulationPresetKey, string>;
 
 /** A mix's stock share at the household's age, 0–100 from the mix's data. */
 export const stocksNowText = (stockPercent: number) =>

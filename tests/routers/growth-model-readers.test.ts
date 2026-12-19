@@ -10,6 +10,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
+import { growthModelRouter } from "@/server/routers/growth-model";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -21,6 +22,7 @@ import {
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 
 const createTestCaller = createTestCallerFor({
+  growthModel: growthModelRouter,
   projection: projectionRouter,
   retirement: retirementRouter,
 });
@@ -348,6 +350,32 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         expect(balanced.presetLabel).toBe("Balanced");
         expect(moneyGuy.presetLabel).toBe("Money Guy");
         expect(moneyGuy.strategies).toEqual(balanced.strategies);
+      });
+    });
+
+    it("the profile's screen gets the rates, and what Balanced alone would grow at", async () => {
+      await onEachTable(async (table) => {
+        const screenOf = async (glidePath: "default" | "moneyGuy") => {
+          pick(glidePath);
+          return caller.growthModel.get({
+            retirementProfileId: moderateProfile,
+          });
+        };
+        pick("default");
+        const balanced = await simulate(moderateProfile);
+        expect((await screenOf("default")).ownRates).toBeUndefined();
+        const { ownRates } = await screenOf("moneyGuy");
+        const today = ownRates!.today!;
+        expect(today.retirementAge, table).toBe(65);
+        // 10% at 20, sliding evenly to 5.5% at 65.
+        expect(today.rate).toBeCloseTo(
+          0.1 - (0.045 * (today.age - 20)) / (65 - 20),
+          6,
+        );
+        expect(today.mixRates!.now).toBeCloseTo(
+          balanced.simulationInputs!.blendedMedianRate,
+          9,
+        );
       });
     });
 

@@ -235,10 +235,10 @@ export async function computeMonteCarloProjection(
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,
-      /** The trials centre on the plan's growth rates (the household's setting), or draw from the mix. */
+      /** The trials centre on yearly rates, the pick's own or the plan's, or draw from the mix. */
       centred: centreRates !== undefined,
       presetLabel: model.label,
-      presetDescription: glidePathDescription(model.label),
+      presetDescription: glidePathDescription(model.glidePath),
       blendedReturn: shown.expectedReturn,
       blendedMedianRate: geometricMean(shown.expectedReturn, shown.volatility),
       blendedVol: shown.volatility,

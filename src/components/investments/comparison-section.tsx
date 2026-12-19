@@ -305,7 +305,7 @@ export function ComparisonSection() {
             {plan.presetLabel && (
               <th
                 className="py-1 text-right font-medium"
-                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} glide path), at your age that year. It uses that glide path's mix and today's assumptions, not your actual holdings then.`}
+                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} mix), at your age that year. It uses that mix and today's assumptions, not your actual holdings then.`}
               >
                 Plan&apos;s range
               </th>

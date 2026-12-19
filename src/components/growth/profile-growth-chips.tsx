@@ -53,7 +53,7 @@ function ChipSelect<K extends string>({
 }
 
 /** The Profile settings band's Mix chip: the glide path with its stock share today. Editing, it
- *  is a picker of the four mixes, which saves as the profile's growth card does; locked, it is
+ *  is a picker of the five mixes, which saves as the profile's growth card does; locked, it is
  *  text. Custom's rows are edited only in the profile. The page reads the growth model. */
 export function ProfileGrowthChips({
   retirementProfileId,

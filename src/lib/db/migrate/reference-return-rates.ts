@@ -13,9 +13,10 @@ export const RETURN_RATES_FILE = "reference-data/return-rates.json";
 /** The rule file format this code reads. */
 const RETURN_RATES_FORMAT_VERSION = 2;
 
-/** The rule (`GrowthRule`, lib/pure/simulation/growth-rule.ts) with who publishes it, and
- *  where: the screen names and links them. */
+/** The rule (`GrowthRule`, lib/pure/simulation/growth-rule.ts) with who publishes it, where, and
+ *  the day it was read off a page that shows no date: the screen says them. */
 export type ReturnRatesFile = {
+  readOn: string;
   source: string;
   sourceName: string;
   sourceUrl: string;
@@ -37,13 +38,15 @@ export function parseReturnRates(text: string): ReturnRatesFile {
   const version = file["formatVersion"];
   if (version !== RETURN_RATES_FORMAT_VERSION)
     return fail(`format ${String(version)} is not one this app reads`);
-  const { source, sourceName, sourceUrl, startAge, startRate, endRate } = file;
+  const { readOn, source, sourceName, sourceUrl } = file;
+  const { startAge, startRate, endRate } = file;
   if (
+    typeof readOn !== "string" ||
     typeof source !== "string" ||
     typeof sourceName !== "string" ||
     typeof sourceUrl !== "string"
   )
-    return fail("holds no source, sourceName or sourceUrl");
+    return fail("holds no readOn, source, sourceName or sourceUrl");
   if (
     typeof startAge !== "number" ||
     !Number.isInteger(startAge) ||
@@ -52,7 +55,15 @@ export function parseReturnRates(text: string): ReturnRatesFile {
     return fail("holds a start age that is not a whole number from 0");
   if (!isRate(startRate) || !isRate(endRate))
     return fail("holds a rate outside 0 to 1");
-  return { source, sourceName, sourceUrl, startAge, startRate, endRate };
+  return {
+    readOn,
+    source,
+    sourceName,
+    sourceUrl,
+    startAge,
+    startRate,
+    endRate,
+  };
 }
 
 /** The shipped rule, read from disk (the Docker image copies `reference-data/`). */

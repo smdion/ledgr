@@ -1,6 +1,6 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { GlidePathTable } from "./mc-glide-path";
-import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
+import { glidePathName } from "@/lib/config/display-labels/retirement-projection";
 import { glidePathMixHref } from "@/lib/config/growth-links";
 
 export type GlidePathSectionProps = {
@@ -14,7 +14,7 @@ export function GlidePathSection({ inputs }: GlidePathSectionProps) {
     <div>
       <div className="mb-1 flex items-center justify-between">
         <div className="text-label text-muted font-medium">
-          {SIMULATION_PRESET_LABELS[inputs.preset]} glide path (the mix by age)
+          {glidePathName(inputs.preset)}: the mix by age
         </div>
         <a
           href={glidePathMixHref(inputs.preset)}

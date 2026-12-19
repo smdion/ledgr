@@ -27,7 +27,12 @@ describe("the shipped growth rule", () => {
 });
 
 describe("reading the rule file", () => {
-  const named = { source: "invented", sourceName: "A", sourceUrl: "https://a" };
+  const named = {
+    readOn: "January 1, 2026",
+    source: "invented",
+    sourceName: "A",
+    sourceUrl: "https://a",
+  };
   const rule = { startAge: 20, startRate: 0.1, endRate: 0.055 };
   const file = (fields: Record<string, unknown>, formatVersion: unknown = 2) =>
     JSON.stringify({ formatVersion, ...named, ...rule, ...fields });
@@ -39,6 +44,7 @@ describe("reading the rule file", () => {
   it.each([
     ["not JSON", "nope"],
     ["no source link", file({ sourceUrl: undefined })],
+    ["no day it was read", file({ readOn: undefined })],
     ["the older table format", file({}, 1)],
     ["a newer format", file({}, 3)],
     ["a start age below 0", file({ startAge: -1 })],

@@ -121,13 +121,13 @@ export const PLAN_SETTINGS_MEANINGS = {
   glidePath: {
     label: "Glide path",
     means:
-      "The active Retirement Profile's glide path: the mix by age the Simulation runs on. Custom is the profile's own mix. Every glide path runs the household's one set of asset-class figures.",
+      "The active Retirement Profile's glide path: the mix by age the Simulation runs on. Custom is the profile's own mix. Money Guy holds Balanced's mix, which sets only its swings. Every glide path runs the household's one set of asset-class figures.",
     calculation: "SIM-16",
   },
   simulationCentre: {
     label: "Simulation centre",
     means:
-      "What a typical Simulation run compounds at: by default the glide path's own median rate; when the Simulation is centred, the growth rate table's rate at each age, the rate the Fixed-return plan grows at.",
+      "What a typical Simulation run compounds at: by default the glide path's own median rate; when the Simulation is centred, the growth rate table's rate at each age, the rate the Fixed-return plan grows at. On the Money Guy glide path it is always Money Guy's own published yearly rates, which are not a forecast.",
     calculation: "SIM-31",
   },
   mixWeight: {
@@ -180,9 +180,15 @@ export const PLAN_SETTINGS_MEANINGS = {
   },
 } satisfies Record<string, Meaning>;
 
-/** What the Simulation centres on, by the household's setting. */
-export const simulationCentreLabel = (centred: boolean) =>
-  centred ? "Your growth rate table" : "Your glide path's own returns";
+/** What the Simulation centres on: the glide path's own yearly rates, else by the household's
+ *  setting. */
+export const simulationCentreLabel = (s: {
+  centred: boolean;
+  ownRates?: true;
+}) => {
+  if (s.ownRates) return "Money Guy's yearly rates";
+  return s.centred ? "Your growth rate table" : "Your glide path's own returns";
+};
 
 const YEAR_ONE: Record<SpendingRule["yearOne"], string> = {
   budget: "The first year spends the Retirement budget.",

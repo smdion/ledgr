@@ -12,8 +12,10 @@ import {
   GROWTH_RATE_TODAY,
   glidePathDescription,
   growthRateToday,
+  yourRateNote,
 } from "@/lib/config/display-labels/simulation";
 import {
+  glidePathName,
   glidePathStocksText,
   SIMULATION_PRESET_LABELS,
   unresolvedLumpSumNote,
@@ -167,6 +169,7 @@ describe("efundNeededLabel", () => {
 describe("the Simulation's blended return says it is today's", () => {
   it("reads one label and meaning on the row, the tile and the chat", () => {
     const row = blendedReturnRow({
+      preset: "default",
       blendedMedianRate: 0.07,
       centred: true,
     });
@@ -235,11 +238,24 @@ describe("glide path names", () => {
 
 describe("glidePathDescription", () => {
   it("says only that a glide path is a mix, for a system glide path and Custom alike", () => {
-    expect(glidePathDescription("Balanced")).toBe(
+    expect(glidePathDescription("default")).toBe(
       "Balanced glide path: a mix of asset classes by age.",
     );
-    expect(glidePathDescription("Custom")).toBe(
+    expect(glidePathDescription("custom")).toBe(
       "Custom glide path: a mix of asset classes by age.",
     );
+  });
+
+  it("Money Guy names Balanced's mix, its own rates and where its swings come from", () => {
+    expect(glidePathName("moneyGuy")).toBe("Money Guy (Balanced glide path)");
+    expect(glidePathDescription("moneyGuy")).toBe(
+      "Money Guy (Balanced glide path): a typical run grows at Money Guy's yearly rates, and the swings come from that mix.",
+    );
+    const tip = (preset: "default" | "moneyGuy") =>
+      blendedReturnRow({ preset, blendedMedianRate: 0.07, centred: true }).tip;
+    expect(tip("moneyGuy")).toContain("Centred on Money Guy's yearly rates");
+    expect(tip("default")).toContain("Centred on your return table");
+    expect(yourRateNote("moneyGuy")).toContain("Money Guy's yearly rates");
+    expect(yourRateNote("default")).toContain("from your investment mix");
   });
 });

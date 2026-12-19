@@ -2,7 +2,7 @@ import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
 import {
   growthRateToday,
-  YOUR_RATE_NOTE,
+  yourRateNote,
 } from "@/lib/config/display-labels/simulation";
 import { SIMULATION_BANDS } from "@/lib/config/display-labels/simulation-runs";
 
@@ -74,7 +74,7 @@ export function AssumptionsOverview({
           SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
             .name
         }
-        . {YOUR_RATE_NOTE}
+        . {yourRateNote(inputs.preset)}
       </div>
 
       {activeOverrides.length > 0 && (

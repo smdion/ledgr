@@ -201,7 +201,7 @@ function simulationAnswer(f: F, s: NonNullable<Reading["simulation"]>): Answer {
     leads: false,
     figures: [
       f.text("glidePath", ledgr(s.glidePathLabel)),
-      f.text("simulationCentre", ledgr(simulationCentreLabel(s.centred))),
+      f.text("simulationCentre", ledgr(simulationCentreLabel(s))),
       ...s.mix.map((c) =>
         f.rate("mixWeight", c.weight, { row: untrusted(c.name, LABEL_LIMIT) }),
       ),

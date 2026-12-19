@@ -294,7 +294,10 @@ describe("ProjectionHeroKpis", () => {
     const ranOn = (computedAt: string) => ({
       ...s,
       mcQuery: { data: { result: run }, error: null },
-      viewSimulation: { ...shown(run), inputs: { computedAt } },
+      viewSimulation: {
+        ...shown(run),
+        inputs: { computedAt, preset: "default" },
+      },
       simulationLoading: false,
     });
     const ran = ranOn(RAN_AT);
@@ -540,9 +543,9 @@ describe("ProjectionHeroKpis", () => {
 
   // The range names the glide path of the run it comes from, never the main run's:
   // Coast FIRE's own runs carry no inputs.
-  const mainPreset = { preset: "aggressive", presetLabel: "Aggressive" };
+  const mainPreset = { preset: "aggressive" };
   it.each([
-    ["baseline", mainPreset, /Aggressive glide path/],
+    ["baseline", mainPreset, /More stocks glide path/],
     ["coastFire", undefined, null],
   ])(
     "the %s view's range names only its own run's glide path",

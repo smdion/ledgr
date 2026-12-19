@@ -4,10 +4,12 @@
 import { getDisplayConfig } from "@/lib/config/account-types";
 import { taxTreatmentToShortLabel } from "@/lib/config/display-labels/tax-treatments";
 import { parseReturnFilingStatus } from "@/lib/config/filing-status";
+import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
 import {
   runningStrategyConfig,
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import {
@@ -70,7 +72,9 @@ export type PlanSettingsPeek = {
   inputs: {
     /** The name of the profile's glide path the Simulation runs on. */
     presetLabel: string;
-    /** The trials centre on the growth rate table (the household's setting). */
+    preset: GlidePathKey;
+    /** The trials centre on yearly rates: the pick's own, or the growth rate table's (the
+     *  household's setting). */
     centred: boolean;
     assetClasses: readonly { id: number; name: string }[];
     currentAllocation: Readonly<Record<number, number>>;
@@ -111,6 +115,10 @@ function simulationOf(
   return {
     glidePathLabel: inputs.presetLabel,
     centred: inputs.centred,
+    /** The centre is the glide path's own yearly rates (Money Guy's); absent on the others. */
+    ...(GLIDE_PATH_PICKS[inputs.preset].growsAt === "rule" && {
+      ownRates: true as const,
+    }),
     mix,
     blendedReturn: inputs.blendedReturn,
     blendedVolatility: inputs.blendedVol,

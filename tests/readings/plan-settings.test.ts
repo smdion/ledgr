@@ -71,6 +71,7 @@ const baseline = {
 const peek: PlanSettingsPeek = {
   inputs: {
     presetLabel: "Conservative",
+    preset: "conservative",
     centred: false,
     assetClasses: [
       { id: 1, name: "Stocks" },
@@ -156,6 +157,17 @@ describe("plan_settings meets the reading contract", () => {
       { display: "40%", row: { untrusted: "Bonds" } },
     ]);
     expect(k["planSettings.inflationSpread"]?.[0]?.display).toBe("1.0%");
+  });
+
+  it("names what the Simulation centres on: Money Guy's own rates, or the household's table", async () => {
+    const centreOn = async (preset: "conservative" | "moneyGuy") => {
+      const inputs = { ...peek.inputs!, preset, centred: true };
+      const reading = planSettingsReadingOf(baseline, { ...peek, inputs });
+      const k = byKey(await envelopeFor(reading));
+      return k["planSettings.simulationCentre"]?.[0]?.display;
+    };
+    expect(await centreOn("moneyGuy")).toBe("Money Guy's yearly rates");
+    expect(await centreOn("conservative")).toBe("Your growth rate table");
   });
 
   it("carries when Retirement money runs out, each account emptied and year 1's budget", async () => {
