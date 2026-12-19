@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import { openTestSqlite } from "../helpers/db-harness";
 import {
   parseSimulationPresets,
+  SEEDED_PRESET_TABLES,
   seedSimulationPresetsSync,
   SIMULATION_PRESET_TABLES,
 } from "@/lib/db/migrate/reference-reconcile-core";
@@ -44,7 +45,7 @@ describe("seeding the shipped presets", () => {
   it("a fresh database holds exactly the file", () => {
     const db = openTestSqlite();
     const file = readSimulationPresetsFile();
-    for (const t of SIMULATION_PRESET_TABLES)
+    for (const t of SEEDED_PRESET_TABLES)
       expect(count(db, t), t).toBe(file[t].length);
     // A built-in's published mix is read from the file; only a household's own version is stored.
     expect(count(db, "mc_preset_glide_paths")).toBe(0);
@@ -124,7 +125,7 @@ describe("seeding the shipped presets", () => {
     const file = readSimulationPresetsFile();
     emptyPresetTables(db);
     expect(seed(db)).toBe(
-      SIMULATION_PRESET_TABLES.reduce((n, t) => n + file[t].length, 0),
+      SEEDED_PRESET_TABLES.reduce((n, t) => n + file[t].length, 0),
     );
     expect(count(db, "mc_presets")).toBe(file.mc_presets.length);
   });

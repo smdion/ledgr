@@ -8,9 +8,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
+  SEEDED_PRESET_TABLES,
   SIMULATION_PRESETS_FILE,
   SIMULATION_PRESETS_FORMAT_VERSION,
-  SIMULATION_PRESET_TABLES,
 } from "@/lib/db/migrate/reference-reconcile-core";
 
 export function linkMigratorData(repo: string, dir: string): void {
@@ -25,7 +25,7 @@ export function linkMigratorData(repo: string, dir: string): void {
     presets,
     JSON.stringify({
       formatVersion: SIMULATION_PRESETS_FORMAT_VERSION,
-      ...Object.fromEntries(SIMULATION_PRESET_TABLES.map((t) => [t, []])),
+      ...Object.fromEntries(SEEDED_PRESET_TABLES.map((t) => [t, []])),
       built_in_mixes: [],
     }),
   );

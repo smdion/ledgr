@@ -18,7 +18,10 @@ import { seedStandardDataset, seedPerson } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import { SIMULATION_PRESET_TABLES } from "@/lib/db/migrate/reference-reconcile-core";
+import {
+  SEEDED_PRESET_TABLES,
+  SIMULATION_PRESET_TABLES,
+} from "@/lib/db/migrate/reference-reconcile-core";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import {
   createVersion,
@@ -245,8 +248,9 @@ describe("Backup Round-Trip (real version-logic)", () => {
     await importBackup(b.rawDb, backup, asAdmin);
     const after = await snapshotTables(b.rawDb);
     const shipped = readSimulationPresetsFile();
-    for (const t of SIMULATION_PRESET_TABLES)
+    for (const t of SEEDED_PRESET_TABLES)
       expect(after[t], t).toHaveLength(shipped[t].length);
+    expect(after["mc_preset_glide_paths"]).toEqual([]);
   });
 
   it("import replaces existing data rather than merging into it", async () => {

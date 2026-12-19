@@ -546,8 +546,9 @@ export const SIMULATION_PRESETS_FILE = "reference-data/simulation-presets.json";
 /** Highest presets file format this code reads. */
 export const SIMULATION_PRESETS_FORMAT_VERSION = 2;
 
-/** The shipped Simulation presets, one array per table, and the built-in mixes as published, which
- *  no table holds. Rows refer to each other by class `name` and preset `key`, never by id. */
+/** The shipped Simulation presets, their asset classes and bucket-to-class map, one array per
+ *  table, and the built-in mixes as published, which no table holds. Rows refer to each other by
+ *  asset class `name` and preset `key`, never by id. */
 export type SimulationPresetsFile = {
   formatVersion: number;
   asset_class_params: ShippedAssetClass[];
@@ -564,26 +565,26 @@ export type SimulationPresetsFile = {
     sort_order: number;
     is_active: boolean;
   }[];
-  mc_preset_glide_paths: {
-    preset: string;
-    age: number;
-    asset_class: string;
-    allocation: number;
-  }[];
   built_in_mixes: BuiltInMix[];
 };
 
-/** The tables the preset seed fills, parents first; it writes only when all are empty. */
-export const SIMULATION_PRESET_TABLES = [
+/** The tables the preset seed fills, parents first. */
+export const SEEDED_PRESET_TABLES = [
   "asset_class_params",
   "asset_class_correlations",
   "asset_class_buckets",
   "mc_presets",
+] as const;
+
+/** The tables that must all be empty for the preset seed to write. A household's own version of a
+ *  built-in mix is the last one's rows; the seed writes none. */
+export const SIMULATION_PRESET_TABLES = [
+  ...SEEDED_PRESET_TABLES,
   "mc_preset_glide_paths",
 ] as const;
 
 /** Parse the presets file; throws on an unreadable format, a non-finite figure, a correlation
- *  outside [-1, 1], a mix that isn't whole, or a reference to a missing row. */
+ *  outside [-1, 1], a built-in mix that isn't whole, or a reference to a missing row. */
 export function parseSimulationPresets(text: string): SimulationPresetsFile {
   const f = JSON.parse(text) as SimulationPresetsFile;
   const fail = (why: string) => {
@@ -593,31 +594,22 @@ export function parseSimulationPresets(text: string): SimulationPresetsFile {
     throw new Error(
       `simulation presets format ${f.formatVersion} is newer than this app reads (${SIMULATION_PRESETS_FORMAT_VERSION})`,
     );
-  for (const t of [...SIMULATION_PRESET_TABLES, "built_in_mixes"] as const)
+  for (const t of [...SEEDED_PRESET_TABLES, "built_in_mixes"] as const)
     if (!Array.isArray(f[t])) fail(`${t} is missing`);
   const classes = new Set(f.asset_class_params.map((c) => c.name));
-  const presets = new Set(f.mc_presets.map((p) => p.key));
-  for (const t of SIMULATION_PRESET_TABLES)
+  for (const t of SEEDED_PRESET_TABLES)
     for (const row of f[t] as Record<string, unknown>[])
       for (const [col, v] of Object.entries(row)) {
         if (typeof v === "number" && !Number.isFinite(v))
           fail(`${t}.${col} is not a finite number`);
         if (col === "asset_class" || col === "class_a" || col === "class_b")
           if (!classes.has(String(v))) fail(`unknown asset class ${v}`);
-        if (col === "preset" && !presets.has(String(v)))
-          fail(`unknown preset ${v}`);
       }
   for (const c of f.asset_class_params) checkShippedClass(c, fail);
   for (const r of f.asset_class_correlations)
     if (!(Math.abs(r.correlation) <= 1))
       fail(`correlation ${r.class_a}/${r.class_b} is outside [-1, 1]`);
-  const sums = new Map<string, number>();
-  for (const r of f.mc_preset_glide_paths) {
-    const k = `${r.preset} at ${r.age}`;
-    sums.set(k, (sums.get(k) ?? 0) + r.allocation);
-  }
-  for (const [k, sum] of sums)
-    if (Math.abs(sum - 1) > 1e-6) fail(`glide path ${k} sums to ${sum}, not 1`);
+  const presets = new Set(f.mc_presets.map((p) => p.key));
   checkBuiltInMixes(f.built_in_mixes, presets, classes, fail);
   return f;
 }
@@ -681,16 +673,6 @@ function* presetSeedSteps(
       default_trials: p.default_trials,
       sort_order: p.sort_order,
       is_active: bool(p.is_active),
-    });
-    inserted++;
-  }
-  const presetId = idsBy(yield query("SELECT id, key FROM mc_presets"), "key");
-  for (const r of file.mc_preset_glide_paths) {
-    yield insert("mc_preset_glide_paths", {
-      preset_id: presetId.get(r.preset),
-      age: r.age,
-      asset_class_id: classId.get(r.asset_class),
-      allocation: dec(r.allocation),
     });
     inserted++;
   }
