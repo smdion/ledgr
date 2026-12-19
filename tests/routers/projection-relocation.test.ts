@@ -908,19 +908,76 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       ).toBeGreaterThan(50000);
     });
 
-    it("a purchase dated in a retirement year isn't in the projection's balances, with a reason", async () => {
-      const { without, withPurchase, at } = await runs((y) => ({
-        purchase: cash,
+    it("a purchase dated in a retirement year can fail the move: the working years stay, the verdict reads it", async () => {
+      const { without, withPurchase } = await runs((y) => ({
+        purchase: (year) => ({ ...cash(year), purchasePrice: 5_000_000 }),
         at: y.at(-1)! + 1,
+        moveAt: y[3]!,
       }));
       expect(withPurchase.projectionRows).toEqual(without.projectionRows);
-      expect(withPurchase.reasons).toContainEqual({
-        kind: "large-purchase-left-out",
-        names: ["House"],
-        year: at,
-        net: -50000,
-        why: "retirementYear",
-      });
+      expect(withPurchase.reasons).toEqual([]);
+      expect([without.isViableNow, withPurchase.isViableNow]).toEqual([
+        true,
+        false,
+      ]);
+      expect(without.blended!.succeeds).toBe(true);
+      expect(withPurchase.blended!.succeeds).toBe(false);
+      expect(withPurchase.earliestRelocateYear).toBeNull();
+    });
+
+    it("a loan taken while working is charged once a year: in the budget while working, then as an expense", async () => {
+      const spy = vi.spyOn(engine, "calculateProjection");
+      try {
+        // $60,000 over 40 years at 0% is $125 a month, and $75 of upkeep: $2,400 a year.
+        const { at, years } = await runs((y) => ({
+          purchase: (year) => ({
+            ...cash(year),
+            purchasePrice: 60_000,
+            downPaymentPercent: 0,
+            loanRate: 0,
+            loanTermYears: 40,
+            ongoingMonthlyCost: 75,
+          }),
+          at: y[2]!,
+        }));
+        const [input] = spy.mock.calls.find(
+          ([i]) => (i.oneTimeExpenses ?? []).length > 0,
+        )!;
+        const lastWorking = years.at(-1)!;
+        expect(input.budgetOverrides.map((o) => o.year)).toEqual(
+          years.filter((y) => y >= at),
+        );
+        const charged = input.oneTimeExpenses!.map((e) => [e.year, e.amount]);
+        expect(charged[0]).toEqual([lastWorking + 1, 2400]);
+        // The loan's 40th year is at + 39; after it, only $900 of upkeep a year.
+        expect(charged).toEqual(
+          Array.from(
+            { length: input.projectionEndYear - lastWorking },
+            (_, i) => {
+              const year = lastWorking + 1 + i;
+              return [year, year < at + 40 ? 2400 : 900];
+            },
+          ),
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("a purchase past the projection's last year isn't in its balances, with a reason", async () => {
+      const { without, withPurchase, at } = await runs(() => ({
+        purchase: cash,
+        at: 2100,
+      }));
+      expect(withPurchase.projectionRows).toEqual(without.projectionRows);
+      expect(withPurchase.reasons).toEqual([
+        {
+          kind: "large-purchase-left-out",
+          names: ["House"],
+          year: at,
+          net: -50000,
+        },
+      ]);
     });
   });
 

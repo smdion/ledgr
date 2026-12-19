@@ -16,7 +16,7 @@ import { makeIndKey } from "../individual-accounts/ledger";
 import { hasRealAccount } from "../../accounts/account-part";
 import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
-import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
+import { firstYearShare } from "./stated-need";
 import type { BrokerageGoal, ProjectionContext } from "./types";
 import { workingYearsOf } from "./at-work";
 import { hasPerPersonSalary } from "./other-wages";
@@ -96,7 +96,7 @@ export function buildProjectionContext(
     input.projectionEndYear - input.asOfDate.getFullYear() + 1,
   );
 
-  const firstYearFraction = planMonthsLeft(input.asOfDate) / MONTHS_PER_YEAR;
+  const firstYearFraction = firstYearShare(input);
 
   const rmdStartAge =
     input.birthYear != null ? getRmdStartAge(input.birthYear) : null;

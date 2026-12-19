@@ -5,7 +5,20 @@
  */
 import { roundToCents } from "../../../utils/math";
 import { MONTHS_PER_YEAR } from "../../../constants";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
+import type { ProjectionInput } from "../types/projection-result";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
+import { isWorkingYear } from "./year-phase";
+
+/** The run's dates a year's share reads. */
+type RunDates = Pick<
+  ProjectionInput,
+  "asOfDate" | "retirementYear" | "retirementYearWorkMonths"
+>;
+
+/** Year 0's share of its year: its months left in the plan. */
+export const firstYearShare = ({ asOfDate }: Pick<RunDates, "asOfDate">) =>
+  planMonthsLeft(asOfDate) / MONTHS_PER_YEAR;
 
 /** The share of its year a retirement year has in the plan (UD-01), what it grows for: year 0 its
  *  months left, every other year all of it. */
@@ -20,7 +33,7 @@ export const yearPlanShare = (
 const splitYearWorkMonths = (
   isAccumulation: boolean,
   yearIndex: number,
-  { input }: Pick<ProjectionContext, "input">,
+  { input }: { input: RunDates },
 ) =>
   !isAccumulation &&
   input.asOfDate.getFullYear() + yearIndex === input.retirementYear
@@ -33,7 +46,7 @@ const splitYearWorkMonths = (
 export const yearSpendingShare = (
   isAccumulation: boolean,
   yearIndex: number,
-  ctx: Pick<ProjectionContext, "firstYearFraction" | "input">,
+  ctx: Pick<ProjectionContext, "firstYearFraction"> & { input: RunDates },
 ) => {
   const planShare = yearPlanShare(isAccumulation, yearIndex, ctx);
   const work = splitYearWorkMonths(isAccumulation, yearIndex, ctx);
@@ -42,6 +55,16 @@ export const yearSpendingShare = (
   const worked = Math.max(0, ...Object.values(work));
   return (planMonths - worked) / MONTHS_PER_YEAR;
 };
+
+/** The share of `year` a run is retired in, for a cost a caller dates itself: 0 in a working
+ *  year, else the share the engine's own spending covers. */
+export const retiredShareOfYear = (input: RunDates, year: number) =>
+  isWorkingYear(input, year)
+    ? 0
+    : yearSpendingShare(false, year - input.asOfDate.getFullYear(), {
+        firstYearFraction: firstYearShare(input),
+        input,
+      });
 
 /** A year's shares, as pre-year setup records them: `spendingShare`, `planShare`, `workShare`, a
  *  retirement year's work months, its months in the plan not retired (UD-02), 0 in any other year

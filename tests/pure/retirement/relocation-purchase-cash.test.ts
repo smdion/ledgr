@@ -1,14 +1,14 @@
-/** A relocation's large purchases' cash in the FI projection (relocation-purchase-cash.ts). */
+/** A relocation's large purchases' money in the FI projection (relocation-purchase-cash.ts). */
 import { describe, expect, it } from "vitest";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
-import type { LargePurchaseLeftOut } from "@/lib/config/relocation-reasons";
 import {
   purchaseCash,
   purchaseImpactByYear,
 } from "@/lib/pure/retirement/relocation-purchase-cash";
 
 const purchases = [
-  // 2030: a $60,000 house, 20% down ($12,000), and a car's $8,000 cash: $20,000 out.
+  // 2030: a $60,000 house, 20% down ($12,000), and a car's $8,000 cash: $20,000 out. The loan:
+  // $48,000 at 6% ÷ 12 over 360 months is $287.78 a month, $3,453.36 a year, 2030 to 2059.
   {
     name: "House",
     purchaseYear: 2030,
@@ -38,28 +38,34 @@ const purchases = [
   // 2070: past the projection's last year.
   { name: "Hut", purchaseYear: 2070, purchasePrice: 500 },
 ];
-const run = { retirementYear: 2040, projectionEndYear: 2065 };
-const leftOut = (
-  names: string[],
-  year: number,
-  net: number,
-  why: LargePurchaseLeftOut,
-) => ({ kind: "large-purchase-left-out", names, year, net, why });
+const run = {
+  asOfDate: new Date(2029, 0, 1),
+  retirementYear: 2040,
+  projectionEndYear: 2065,
+};
+const leftOut = (names: string[], year: number, net: number) => ({
+  kind: "large-purchase-left-out",
+  names,
+  year,
+  net,
+});
 
 describe("purchaseCash", () => {
   const saved = [{ year: 2031, contributionRate: 0.1 }];
   const cash = purchaseCash(purchases, run);
   const flows = cash.from(2029, saved);
+  const expenseIn = (year: number) =>
+    flows.oneTimeExpenses!.filter((e) => e.year === year);
 
-  it("a working year's net outlay is a one-time expense, named by its purchases", () => {
-    expect(flows.oneTimeExpenses).toEqual([
+  it("a working year's net outlay is a one-time expense, its loan payments left to the budget", () => {
+    expect(flows.oneTimeExpenses!.filter((e) => e.year < 2040)).toEqual([
       { year: 2030, amount: 20000, label: "House, Car" },
     ]);
   });
 
-  it("a working year's net gain is a lump sum into retirement money, among the saved overrides by year", () => {
+  it("a year's net gain is a lump sum into retirement money, among the saved overrides by year", () => {
     expect(flows.accumulationOverrides.map((o) => o.year)).toEqual([
-      2031, 2032,
+      2031, 2032, 2041,
     ]);
     expect(flows.accumulationOverrides[1]!.lumpSums).toEqual([
       expect.objectContaining({
@@ -68,6 +74,29 @@ describe("purchaseCash", () => {
         label: "Condo",
       }),
     ]);
+  });
+
+  it("a retirement year's purchase is charged with the payments of a loan taken while working", () => {
+    // 40,000 + 3,453.36.
+    expect(expenseIn(2040)).toEqual([
+      { year: 2040, amount: 43453.36, label: "House, Boat" },
+    ]);
+  });
+
+  it("a retirement year's sale pays that year's loan payments before its gain goes in", () => {
+    // 100,000 − 75,000 − 3,453.36.
+    expect(expenseIn(2041)).toEqual([]);
+    expect(flows.accumulationOverrides[2]!.lumpSums).toEqual([
+      expect.objectContaining({ amount: 21546.64, label: "House, Cabin" }),
+    ]);
+  });
+
+  it("the loan's payments are charged each retirement year through its last, and none after", () => {
+    const payments = flows.oneTimeExpenses!.filter((e) => e.year > 2041);
+    expect(payments.map((e) => e.year)).toEqual(
+      Array.from({ length: 18 }, (_, i) => 2042 + i),
+    );
+    expect(new Set(payments.map((e) => e.amount))).toEqual(new Set([3453.36]));
   });
 
   it("a year whose sale pays its outlay exactly moves nothing", () => {
@@ -89,35 +118,81 @@ describe("purchaseCash", () => {
     expect(even.leftOut(2029)).toEqual([]);
   });
 
-  it("a retirement year's or a later year's cash is left out, either way, with a reason", () => {
-    expect(cash.leftOut(2029)).toEqual([
-      leftOut(["Boat"], 2040, -40000, "retirementYear"),
-      leftOut(["Cabin"], 2041, 25000, "retirementYear"),
-      leftOut(["Hut"], 2070, -500, "retirementYear"),
-    ]);
-  });
-
-  it("a working year past the projection's last year is named as that", () => {
-    const short = purchaseCash(purchases, {
-      retirementYear: 2080,
-      projectionEndYear: 2065,
-    });
-    expect(short.leftOut(2069)).toEqual([
-      leftOut(["Hut"], 2070, -500, "outsideProjection"),
-    ]);
+  it("only a purchase past the projection's last year is left out, with a reason", () => {
+    expect(cash.leftOut(2029)).toEqual([leftOut(["Hut"], 2070, -500)]);
   });
 
   it("names every purchase of a left-out year", () => {
     const two = purchaseCash(
       [
-        { name: "Boat", purchaseYear: 2040, purchasePrice: 1000 },
-        { name: "Dock", purchaseYear: 2040, purchasePrice: 500 },
+        { name: "Boat", purchaseYear: 2070, purchasePrice: 1000 },
+        { name: "Dock", purchaseYear: 2070, purchasePrice: 500 },
       ],
       run,
     );
-    expect(two.leftOut(2029)).toEqual([
-      leftOut(["Boat", "Dock"], 2040, -1500, "retirementYear"),
-    ]);
+    expect(two.leftOut(2029)).toEqual([leftOut(["Boat", "Dock"], 2070, -1500)]);
+  });
+});
+
+describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
+  // Bought in 2024 with nothing down: $72,000 over 10 years at 0% is $600 a month through 2033,
+  // and $100 a month of upkeep that never ends.
+  const van = [
+    {
+      name: "Van",
+      purchaseYear: 2024,
+      purchasePrice: 72000,
+      downPaymentPercent: 0,
+      loanRate: 0,
+      loanTermYears: 10,
+      ongoingMonthlyCost: 100,
+    },
+  ];
+  const amounts = (dates: {
+    asOfDate: Date;
+    retirementYear: number;
+    retirementYearWorkMonths?: Record<number, number>;
+  }) =>
+    Object.fromEntries(
+      purchaseCash(van, { ...dates, projectionEndYear: 2034 })
+        .from(dates.asOfDate.getFullYear(), [])
+        .oneTimeExpenses!.map((e) => [e.year, e.amount]),
+    );
+
+  it("already retired: year 0 is charged for its months left, and upkeep outlasts the loan", () => {
+    // 700 × 3 months left = 2,100; whole years 8,400; 2034 only the upkeep, 1,200.
+    expect(
+      amounts({ asOfDate: new Date(2026, 9, 7), retirementYear: 2026 }),
+    ).toEqual({
+      2026: 2100,
+      2027: 8400,
+      2028: 8400,
+      2029: 8400,
+      2030: 8400,
+      2031: 8400,
+      2032: 8400,
+      2033: 8400,
+      2034: 1200,
+    });
+  });
+
+  it("a year retired partway is charged after its last earner's work months", () => {
+    // The last earner works 9 months of 2032: 700 × 3 = 2,100.
+    const charged = amounts({
+      asOfDate: new Date(2026, 9, 7),
+      retirementYear: 2032,
+      retirementYearWorkMonths: { 1: 6, 2: 9 },
+    });
+    expect(charged).toEqual({ 2032: 2100, 2033: 8400, 2034: 1200 });
+  });
+
+  it("a retirement year worked to its end is charged nothing", () => {
+    const charged = amounts({
+      asOfDate: new Date(2026, 9, 7),
+      retirementYear: 2032,
+      retirementYearWorkMonths: { 1: 12 },
+    });
+    expect(charged).toEqual({ 2033: 8400, 2034: 1200 });
   });
 });
 
