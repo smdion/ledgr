@@ -135,7 +135,7 @@ describe.each([
   it("the readings and the Simulation's inputs read the held rate", async () => {
     const reading = await ctx.caller.projection.readings.getPlanSettings({});
     expect(reading.fixed?.inflation).toBe(rate);
-    expect(reading.simulation?.inflation ?? rate).toBe(rate);
+    expect(reading.simulation?.inflation).toBe(rate);
     expect(reading.notes).toContain(NOTE);
   });
 

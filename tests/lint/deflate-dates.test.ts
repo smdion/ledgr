@@ -2,7 +2,8 @@
  * A balance put in Today's $ says it closes its year: `deflate(balance, year, "end")`
  * (`yearsToFigure`, lib/pure/simulation/dollars.ts). Left out, the figure reads as a flow, up to a
  * year's inflation too high, and nothing else fails. So every call whose value is named as a
- * balance says "end" or is listed below with its reason.
+ * balance says "end" or is listed below with its reason. A balance under another name (`val`,
+ * `gap`) is not seen here: review finds it.
  */
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
@@ -36,7 +37,7 @@ function sourceFiles(dir: string): string[] {
 /** Each deflate call's arguments, split at its own commas. */
 function deflateCalls(code: string): string[][] {
   return [
-    ...code.matchAll(/\b(?:deflate|toDisplay)\((?!value|v\b|amount:)/g),
+    ...code.matchAll(/\b(?:deflate|toDisplay|fmt)\((?!value|v\b|amount:)/g),
   ].map((match) => {
     const args = [""];
     let depth = 0;
@@ -57,7 +58,10 @@ function deflateCalls(code: string): string[][] {
 describe("a balance in Today's $ is dated at its year's close", () => {
   const undated = sourceFiles(SRC).flatMap((file) =>
     deflateCalls(fs.readFileSync(file, "utf8"))
-      .filter(([value, , at]) => NAMES_A_BALANCE.test(value!) && at !== '"end"')
+      .filter(
+        ([value, year, at]) =>
+          year !== undefined && NAMES_A_BALANCE.test(value!) && at !== '"end"',
+      )
       .map(([value]) => `${path.relative(SRC, file)}: ${value}`),
   );
 
