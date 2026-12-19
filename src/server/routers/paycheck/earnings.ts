@@ -9,6 +9,7 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writes";
 
 // Other pay on a job's checks — structural only (the per-check amount is
@@ -60,7 +61,7 @@ export const earningsProcedures = {
           .set(data)
           .where(eq(schema.paycheckEarnings.id, id))
           .returning()
-          .then(firstRow),
+          .then(writtenRow("Other pay")),
       ),
     // Also drops its amount from every Salary Profile, so no profile keeps
     // an amount for a deleted line.

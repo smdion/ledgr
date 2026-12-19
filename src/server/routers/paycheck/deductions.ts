@@ -10,6 +10,7 @@ import {
 import * as schema from "@/lib/db/schema";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 
 // No amountPerPeriod: a deduction is structural; its dollar amount is always a
 // Contribution Profile's active-field entry. See applyDeductionActiveFields.
@@ -75,7 +76,7 @@ export const deductionsProcedures = {
           .set(data)
           .where(eq(schema.paycheckDeductions.id, id))
           .returning()
-          .then(firstRow),
+          .then(writtenRow("Deduction")),
       ),
     /** Delete a deduction and its entry in every Contribution Profile. */
     delete: adminProcedure

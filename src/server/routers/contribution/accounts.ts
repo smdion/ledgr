@@ -41,6 +41,7 @@ import {
   refreshEntryRates,
 } from "@/server/services/contributions/match-writes";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
 
@@ -255,8 +256,8 @@ export const contributionAccountsProcedures = {
             .set(resolvedData)
             .where(eq(schema.contributionAccounts.id, id))
             .returning()
-            .then(firstRow);
-          if (updated) await refreshEntryRates(tx, id, stored, updated);
+            .then(writtenRow("Contribution account"));
+          await refreshEntryRates(tx, id, stored, updated);
           return updated;
         });
       }),
@@ -284,7 +285,7 @@ export const contributionAccountsProcedures = {
           .set({ isActive: input.isActive })
           .where(eq(schema.contributionAccounts.id, input.id))
           .returning()
-          .then(firstRow);
+          .then(writtenRow("Contribution account"));
       }),
     /**
      * Record last year's contribution (stamped last year); refused for a type that can't hold one.
@@ -325,7 +326,7 @@ export const contributionAccountsProcedures = {
           })
           .where(eq(schema.contributionAccounts.id, input.id))
           .returning()
-          .then(firstRow);
+          .then(writtenRow("Contribution account"));
       }),
     /**
      * Delete a contribution account and its entry in every Contribution Profile.
