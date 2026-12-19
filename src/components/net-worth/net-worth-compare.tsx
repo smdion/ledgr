@@ -4,10 +4,11 @@ import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
+import { ComparePoint, CompareRow } from "./net-worth-compare-parts";
 
 type PresetKey = "1m" | "3m" | "6m" | "ytd" | "1y" | "yoy" | "custom";
 
@@ -228,21 +229,7 @@ export function NetWorthCompare({
         <div className="space-y-5">
           {/* Summary row */}
           <div className="grid grid-cols-3 gap-4">
-            {/* From date */}
-            <div className="text-center">
-              <p className="text-muted mb-1 text-xs">
-                {formatDate(data.from.date, "medium")}
-              </p>
-              <p className="text-primary text-lg font-semibold">
-                {formatCurrency(data.from.netWorth)}
-              </p>
-              {data.from.snapshotDate &&
-                data.from.snapshotDate !== data.from.date && (
-                  <p className="text-caption text-faint">
-                    Snapshot: {formatDate(data.from.snapshotDate, "medium")}
-                  </p>
-                )}
-            </div>
+            <ComparePoint point={data.from} />
 
             {/* Change */}
             <div className="flex flex-col items-center justify-center text-center">
@@ -260,21 +247,7 @@ export function NetWorthCompare({
               </p>
             </div>
 
-            {/* To date */}
-            <div className="text-center">
-              <p className="text-muted mb-1 text-xs">
-                {formatDate(data.to.date, "medium")}
-              </p>
-              <p className="text-primary text-lg font-semibold">
-                {formatCurrency(data.to.netWorth)}
-              </p>
-              {data.to.snapshotDate &&
-                data.to.snapshotDate !== data.to.date && (
-                  <p className="text-caption text-faint">
-                    Snapshot: {formatDate(data.to.snapshotDate, "medium")}
-                  </p>
-                )}
-            </div>
+            <ComparePoint point={data.to} />
           </div>
 
           {/* Category breakdown */}
@@ -286,57 +259,17 @@ export function NetWorthCompare({
               {data.categories
                 .filter((c) => c.from !== 0 || c.to !== 0 || c.delta !== 0)
                 .map((cat) => (
-                  <div
-                    key={cat.label}
-                    className="flex items-center justify-between py-1 text-sm"
-                  >
-                    <span className="text-muted">{cat.label}</span>
-                    <div className="flex items-center gap-4">
-                      <span className="text-faint w-24 text-right text-xs">
-                        {formatCurrency(cat.from)}
-                      </span>
-                      <span className="text-faint text-xs">-&gt;</span>
-                      <span className="text-faint w-24 text-right text-xs">
-                        {formatCurrency(cat.to)}
-                      </span>
-                      <span
-                        className={`w-24 text-right font-medium ${
-                          cat.delta > 0
-                            ? "text-green-600"
-                            : cat.delta < 0
-                              ? "text-red-600"
-                              : "text-faint"
-                        }`}
-                      >
-                        {cat.delta > 0 ? "+" : ""}
-                        {formatCurrency(cat.delta)}
-                      </span>
-                    </div>
-                  </div>
+                  <CompareRow key={cat.label} row={cat} kind="category" />
                 ))}
-              {/* Total row */}
-              <div className="flex items-center justify-between border-t py-1 text-sm font-semibold">
-                <span className="text-primary">Net Worth</span>
-                <div className="flex items-center gap-4">
-                  <span className="text-muted w-24 text-right text-xs">
-                    {formatCurrency(data.from.netWorth)}
-                  </span>
-                  <span className="text-faint text-xs">-&gt;</span>
-                  <span className="text-muted w-24 text-right text-xs">
-                    {formatCurrency(data.to.netWorth)}
-                  </span>
-                  <span
-                    className={`w-24 text-right ${
-                      data.absoluteChange >= 0
-                        ? "text-green-600"
-                        : "text-red-600"
-                    }`}
-                  >
-                    {data.absoluteChange >= 0 ? "+" : ""}
-                    {formatCurrency(data.absoluteChange)}
-                  </span>
-                </div>
-              </div>
+              <CompareRow
+                row={{
+                  label: "Net Worth",
+                  from: data.from.netWorth,
+                  to: data.to.netWorth,
+                  delta: data.absoluteChange,
+                }}
+                kind="total"
+              />
             </div>
           </div>
 
@@ -348,33 +281,7 @@ export function NetWorthCompare({
               </p>
               <div className="space-y-1">
                 {data.portfolioBreakdown.map((pb) => (
-                  <div
-                    key={pb.label}
-                    className="flex items-center justify-between py-0.5 text-sm"
-                  >
-                    <span className="text-muted text-xs">{pb.label}</span>
-                    <div className="flex items-center gap-4">
-                      <span className="text-faint w-24 text-right text-xs">
-                        {formatCurrency(pb.from)}
-                      </span>
-                      <span className="text-faint text-xs">-&gt;</span>
-                      <span className="text-faint w-24 text-right text-xs">
-                        {formatCurrency(pb.to)}
-                      </span>
-                      <span
-                        className={`w-24 text-right text-xs font-medium ${
-                          pb.delta > 0
-                            ? "text-green-600"
-                            : pb.delta < 0
-                              ? "text-red-600"
-                              : "text-faint"
-                        }`}
-                      >
-                        {pb.delta > 0 ? "+" : ""}
-                        {formatCurrency(pb.delta)}
-                      </span>
-                    </div>
-                  </div>
+                  <CompareRow key={pb.label} row={pb} kind="taxType" />
                 ))}
               </div>
             </div>
