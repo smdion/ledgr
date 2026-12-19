@@ -74,7 +74,11 @@ vi.mock("@/lib/hooks/use-contribution-summary-input", () => ({
   useContributionSummaryInput: () => ({}),
 }));
 vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
-  usePlanEngineInput: () => ({ input: { selection: {} }, ready: true }),
+  usePlanEngineInput: () => ({
+    input: { selection: {} },
+    ready: true,
+    gate: [],
+  }),
 }));
 
 vi.mock("@/lib/hooks/use-high-income-line", () => ({

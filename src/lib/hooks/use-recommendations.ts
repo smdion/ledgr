@@ -32,7 +32,12 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 
-export function useRecommendations(): ReturnType<typeof useMilestones> & {
+export function useRecommendations(): Omit<
+  ReturnType<typeof useMilestones>,
+  "error"
+> & {
+  /** The first failed query's error, whatever its type. */
+  error: unknown;
   recommendations: Recommendation[];
   dismissed: Recommendation[];
 } {
@@ -82,18 +87,30 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
   ];
   // Ranked after dismissals: a dismissed FOO step leaves the next one first.
   const { shown, dismissed } = applyDismissals(all, dismissals, today);
+  // A failed contributions, plan or income query shows its error. The Roth and investing
+  // reads report no error.
+  const failed = [contribs, plan, income, ...planInput.gate].filter(
+    (q) => q.error,
+  );
+  const error = milestones.error ?? failed[0]?.error ?? null;
   return {
     ...milestones,
+    error,
+    refetch: () => {
+      milestones.refetch();
+      for (const q of failed) void q.refetch();
+    },
     // Wait for the data-source checks too, or "Nothing to do" flashes
     // before the "Keep data current" items arrive.
     isLoading:
-      milestones.isLoading ||
-      !data.loaded ||
-      roth.isLoading ||
-      cash.isLoading ||
-      contribs.isLoading ||
-      !planInput.ready ||
-      plan.isLoading,
+      !error &&
+      (milestones.isLoading ||
+        !data.loaded ||
+        roth.isLoading ||
+        cash.isLoading ||
+        contribs.isLoading ||
+        !planInput.ready ||
+        plan.isLoading),
     recommendations: rankRecommendations(shown),
     dismissed,
   };
