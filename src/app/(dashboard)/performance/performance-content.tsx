@@ -10,6 +10,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
+import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import {
   accountDisplayName,
   formatCurrency,
@@ -80,8 +81,7 @@ export function PerformanceContent() {
   const [showUpdatePerformance, setShowUpdatePerformance] = useState(false);
   const [showUpdateBasis, setShowUpdateBasis] = useState(false);
   const [tableLocked, setTableLocked] = useState(true);
-  // Basis columns are hidden by default — most views don't need them, and
-  // they add width to every row.
+  // Hidden by default: most views don't need basis columns, which add width.
   const [showBasisColumn, setShowBasisColumn] = usePersistedSetting<boolean>(
     "performance_show_basis_column",
     false,
@@ -93,8 +93,7 @@ export function PerformanceContent() {
     false,
   );
 
-  // ── Custom account/year filtering (opt-in, separate from CategoryTabs).
-  // Persisted as string-encoded scalars: usePersistedSetting can't hold Sets.
+  // Custom account/year filter, as strings: usePersistedSetting can't hold Sets.
   const [useCustomFilter, setUseCustomFilter] = usePersistedSetting<boolean>(
     "performance_use_custom_filter",
     false,
@@ -128,8 +127,9 @@ export function PerformanceContent() {
     field: string;
     value: string;
   } | null>(null);
+  const invalidateYearEnd = useInvalidateYearEnd();
   const finalizeYear = trpc.performance.finalizeYear.useMutation({
-    onSuccess: () => utils.performance.computeSummary.invalidate(),
+    onSuccess: invalidateYearEnd,
   });
 
   const {
@@ -759,7 +759,7 @@ export function PerformanceContent() {
           onClose={() => setPastEdit(null)}
           onSaved={() => {
             setPastEdit(null);
-            utils.performance.computeSummary.invalidate();
+            void invalidateYearEnd();
           }}
         />
       )}

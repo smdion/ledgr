@@ -49,6 +49,7 @@ import {
   PayCells,
   type PayEditing,
 } from "@/components/historical/pay-cells";
+import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
@@ -91,12 +92,8 @@ export function HistoricalContent() {
   const targeting = useYearEndTargetingInput();
   const summary = trpc.historical.computeSummary.useQuery(targeting);
   const { data } = summary;
-  const utils = trpc.useUtils();
 
-  const invalidateAll = () => {
-    utils.historical.invalidate();
-    utils.netWorth.invalidate();
-  };
+  const invalidateAll = useInvalidateYearEnd();
 
   const updateMutation = trpc.historical.update.useMutation({
     onSuccess: invalidateAll,
