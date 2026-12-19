@@ -11,10 +11,7 @@ import {
   applyAssetClassOverrides,
   loadHouseholdAssumptions,
 } from "@/server/services/simulation/household-assumptions";
-import {
-  assertActiveAssetClasses,
-  dbAssetClassesOf,
-} from "./asset-class-overrides";
+import { assertActiveAssetClasses } from "./asset-class-overrides";
 import {
   calculateMonteCarlo,
   simulationNotConfigured,
@@ -236,7 +233,6 @@ export async function computeMonteCarloProjection(
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
-      dbAssetClasses: dbAssetClassesOf(model.dbAssetClasses),
       currentAllocation: currentAllocation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,

@@ -98,9 +98,10 @@ export const COMPOSITION_BUCKET_VALUES = [
 ] as const;
 export type CompositionBucket = (typeof COMPOSITION_BUCKET_VALUES)[number];
 
-/** What an asset class's stored mean is: the arithmetic mean of yearly
- *  returns, which the Simulation's sampler reads (`logNormalParams`). */
-export const RETURN_FIGURE_KIND_VALUES = ["arithmetic"] as const;
+/** What an asset class's stored return is: the arithmetic mean of yearly returns, which the
+ *  sampler takes, or the rate it compounds at, as forecasts are published
+ *  (`applyAssetClassOverrides` converts it). */
+export const RETURN_FIGURE_KIND_VALUES = ["arithmetic", "compounded"] as const;
 export type ReturnFigureKind = (typeof RETURN_FIGURE_KIND_VALUES)[number];
 /** The stock buckets — what "stock share" means wherever a mix is compared
  *  with a stock/bond split (e.g. Vanguard's target-date glide path). */

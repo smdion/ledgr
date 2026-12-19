@@ -52,9 +52,6 @@ function baseInputs(
     inflationRate: 0.025,
     salary: 150000,
     assetClasses: [{ id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 }],
-    dbAssetClasses: [
-      { id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 },
-    ],
     currentAllocation: { 1: 1 },
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],

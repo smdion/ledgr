@@ -1783,11 +1783,11 @@
       {
         "id": "SIM-02",
         "section": "Simulation",
-        "computes": "Log-normal parameters from a stored mean and deviation",
-        "authority": "Log-normal moments (NIST Handbook 1.3.6.6.9)",
+        "computes": "Log-normal parameters from an arithmetic mean and deviation, and the mean that compounds at a stated rate",
+        "authority": "Log-normal moments (NIST Handbook 1.3.6.6.9).",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "none known: each stored mean records its kind"
+        "gaps": "none known: each stored return records its kind"
       },
       {
         "id": "SIM-03",

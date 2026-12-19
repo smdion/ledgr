@@ -51,7 +51,9 @@ import {
   applyAssetClassOverrides,
   householdAssumptionsFrom,
   loadHouseholdAssumptions,
+  storedAssetClass,
   type AssetClassOverride,
+  type StoredAssetClass,
 } from "./household-assumptions";
 
 /** The app settings the request has already read (the engine payload's name), so the model reads
@@ -94,9 +96,9 @@ export type GrowthModel = FixedRates & {
   /** Where a built-in's published mix comes from; null for the household's own numbers. */
   source: MixSource | null;
   /** Active asset classes as stored. */
-  dbAssetClasses: AssetClass[];
+  dbAssetClasses: StoredAssetClass[];
   savedAssetOverrides: AssetClassOverride[];
-  /** Active asset classes with the household's saved changes on top. */
+  /** Active asset classes as the engine draws them, the household's saved changes on top. */
   assetClasses: AssetClass[];
   correlations: { classAId: number; classBId: number; correlation: number }[];
   savedInflationOverrides: { stdDev?: number } | null;
@@ -200,12 +202,7 @@ export async function loadGrowthModel(
     retirementAge,
     activeClasses,
   );
-  const dbAssetClasses = activeClasses.map((ac) => ({
-    id: ac.id,
-    name: ac.name,
-    meanReturn: toNumber(ac.meanReturn),
-    stdDev: toNumber(ac.stdDev),
-  }));
+  const dbAssetClasses = activeClasses.map(storedAssetClass);
   const assetClasses = applyAssetClassOverrides(
     dbAssetClasses,
     savedAssetOverrides,

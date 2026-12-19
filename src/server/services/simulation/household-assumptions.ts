@@ -19,6 +19,9 @@ import type { Db } from "@/lib/db";
 import { readStoredSetting } from "@/lib/db/stored-setting";
 import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import type { SavedInflationOverrides } from "@/lib/pure/simulation/inflation-risk";
+import { arithmeticMean } from "@/lib/pure/simulation/random";
+import type { ReturnFigureKind } from "@/lib/config/enum-values";
+import { toNumber } from "@/lib/utils/numbers";
 
 const SK_SIMULATION_ASSET_CLASS_OVERRIDES = "mc_asset_class_overrides";
 const SK_SIMULATION_INFLATION_OVERRIDES = "mc_inflation_overrides";
@@ -111,23 +114,51 @@ export async function loadHouseholdAssumptions(
   return householdAssumptionsFrom(rows);
 }
 
-/** A class's return and spread with the household's saved changes, then the run's, on top. */
-export function applyAssetClassOverrides<
-  T extends { id: number; name: string; meanReturn: number; stdDev: number },
->(
-  base: readonly T[],
-  saved: readonly AssetClassOverride[],
+/** An asset class as stored: its return is the mean its `kind` names, so it isn't the engine's
+ *  `meanReturn` until applyAssetClassOverrides converts it. */
+export type StoredAssetClass = {
+  id: number;
+  name: string;
+  storedReturn: number;
+  stdDev: number;
+  kind: ReturnFigureKind;
+};
+
+/** A stored row as a class. A row with no kind holds an arithmetic mean. */
+export const storedAssetClass = (
+  row: Pick<
+    typeof schema.assetClassParams.$inferSelect,
+    "id" | "name" | "meanReturn" | "stdDev" | "kind"
+  >,
+): StoredAssetClass => ({
+  id: row.id,
+  name: row.name,
+  storedReturn: toNumber(row.meanReturn),
+  stdDev: toNumber(row.stdDev),
+  kind: row.kind ?? "arithmetic",
+});
+
+/** The engine's classes: each stored class with the household's saved changes, then the run's,
+ *  on top. A compounded return becomes an arithmetic mean here, at the volatility in effect. */
+export function applyAssetClassOverrides(
+  base: readonly StoredAssetClass[],
+  saved: readonly AssetClassOverride[] = [],
   run: readonly AssetClassOverride[] = [],
 ) {
   const byId = new Map(saved.map((o) => [o.id, o]));
   for (const o of run) byId.set(o.id, o);
   return base.map((ac) => {
     const own = byId.get(ac.id);
+    const stdDev = own?.stdDev ?? ac.stdDev;
+    const stored =
+      ac.kind === "compounded"
+        ? arithmeticMean(ac.storedReturn, stdDev)
+        : ac.storedReturn;
     return {
       id: ac.id,
       name: ac.name,
-      meanReturn: own?.meanReturn ?? ac.meanReturn,
-      stdDev: own?.stdDev ?? ac.stdDev,
+      meanReturn: own?.meanReturn ?? stored,
+      stdDev,
     };
   });
 }

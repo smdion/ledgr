@@ -86,6 +86,16 @@ export function geometricMean(meanReturn: number, stdDev: number): number {
   return Math.exp(m) - 1;
 }
 
+/**
+ * The arithmetic mean whose log-normal return compounds at `compounded`: geometricMean's inverse.
+ * With G = 1 + compounded and A = 1 + mean, G = A² / √(A² + σ²), a quadratic in A².
+ */
+export function arithmeticMean(compounded: number, stdDev: number): number {
+  const g2 = (1 + compounded) * (1 + compounded);
+  const root = Math.sqrt(g2 * g2 + 4 * g2 * stdDev * stdDev);
+  return Math.sqrt((g2 + root) / 2) - 1;
+}
+
 /** The figures a class needs for a weighted blend. */
 export type WeightedAssetClass = {
   id: number;

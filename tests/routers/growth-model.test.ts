@@ -233,7 +233,7 @@ describe("growth model", () => {
     for (const id of [onModerate, onCustom]) {
       const m = await modelOf(id);
       expect(m.assetClasses.find((c) => c.id === stocks)!.meanReturn).toBe(0.1);
-      expect(m.dbAssetClasses.find((c) => c.id === stocks)!.meanReturn).toBe(
+      expect(m.dbAssetClasses.find((c) => c.id === stocks)!.storedReturn).toBe(
         0.09,
       );
       expect(m.inflationRisk.stdDev).toBe(0.02);

@@ -13,19 +13,3 @@ export function assertActiveAssetClasses(
         "One of the asset classes you changed is no longer active — reload and try again.",
     });
 }
-
-/** The asset classes as the database holds them, before any preset or change. */
-export const dbAssetClassesOf = (
-  base: readonly {
-    id: number;
-    name: string;
-    meanReturn: number;
-    stdDev: number;
-  }[],
-) =>
-  base.map(({ id, name, meanReturn, stdDev }) => ({
-    id,
-    name,
-    meanReturn,
-    stdDev,
-  }));

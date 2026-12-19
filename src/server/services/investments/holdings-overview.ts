@@ -40,6 +40,10 @@ import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { loadMarkedPrimaryPerson } from "@/server/data/people";
 import { loadActiveMix } from "@/server/services/simulation/growth-model";
+import {
+  applyAssetClassOverrides,
+  storedAssetClass,
+} from "@/server/services/simulation/household-assumptions";
 import type { Db } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
@@ -206,16 +210,12 @@ function uninvestedCash(
  *  weighted by the money in it; what the compounded fund cost grows at. Null: no money. */
 async function mixMedianRate(
   db: Db,
-  rows: readonly { id: number; meanReturn: string; stdDev: string }[],
+  rows: readonly Parameters<typeof storedAssetClass>[0][],
   byClass: ReadonlyMap<number, number>,
 ) {
   const classTotal = sumBy([...byClass.values()], (v) => v);
   if (classTotal <= 0) return null;
-  const classes = rows.map((a) => ({
-    id: a.id,
-    meanReturn: Number(a.meanReturn),
-    stdDev: Number(a.stdDev),
-  }));
+  const classes = applyAssetClassOverrides(rows.map(storedAssetClass));
   const correlations = await listCorrelationPairs(db);
   return portfolioMedianRate(
     classes,
@@ -239,6 +239,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
         name: schema.assetClassParams.name,
         meanReturn: schema.assetClassParams.meanReturn,
         stdDev: schema.assetClassParams.stdDev,
+        kind: schema.assetClassParams.kind,
       })
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))

@@ -28281,26 +28281,6 @@
     }
    ],
    "centred": false,
-   "dbAssetClasses": [
-    {
-     "name": "US Equities"
-    },
-    {
-     "name": "International Equities"
-    },
-    {
-     "name": "US Bonds"
-    },
-    {
-     "name": "International Bonds"
-    },
-    {
-     "name": "TIPS"
-    },
-    {
-     "name": "Cash"
-    }
-   ],
    "hasAssetClassOverrides": false,
    "preset": "default",
    "presetDescription": "Balanced glide path: a mix of asset classes by age.",

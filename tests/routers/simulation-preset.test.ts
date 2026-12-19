@@ -13,6 +13,7 @@ import { applyAssetClassOverrides } from "@/server/services/simulation/household
 import { loadGrowthModel } from "@/server/services/simulation/growth-model";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
+import { geometricMean } from "@/lib/pure/simulation/random";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 
 const createTestCaller = createTestCallerFor({});
@@ -21,9 +22,9 @@ describe("glide paths by key", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   let stocks: number;
   let bonds: number;
-  const classes = () => [
-    { id: stocks, name: "Stocks", meanReturn: 0.1, stdDev: 0.2 },
-    { id: bonds, name: "Bonds", meanReturn: 0.04, stdDev: 0.05 },
+  const classes = (kind: "arithmetic" | "compounded" = "arithmetic") => [
+    { id: stocks, name: "Stocks", storedReturn: 0.1, stdDev: 0.2, kind },
+    { id: bonds, name: "Bonds", storedReturn: 0.04, stdDev: 0.05, kind },
   ];
 
   beforeAll(async () => {
@@ -118,7 +119,21 @@ describe("glide paths by key", () => {
     ]);
     expect(s!.meanReturn).toBe(0.09);
     expect(b!.meanReturn).toBe(0.03);
-    expect(applyAssetClassOverrides(classes(), [])[0]!.meanReturn).toBe(0.1);
+    expect(applyAssetClassOverrides(classes())[0]!.meanReturn).toBe(0.1);
+  });
+
+  it("a compounded return reaches the engine as the mean that compounds at it, at the volatility in effect", () => {
+    const compounds = (c: { meanReturn: number; stdDev: number }) =>
+      geometricMean(c.meanReturn, c.stdDev);
+    const [plain] = applyAssetClassOverrides(classes("compounded"));
+    expect(plain!.meanReturn).toBeGreaterThan(0.1);
+    expect(compounds(plain!)).toBeCloseTo(0.1, 12);
+    const [wider] = applyAssetClassOverrides(classes("compounded"), [
+      { id: stocks, stdDev: 0.3 },
+    ]);
+    expect(wider!.stdDev).toBe(0.3);
+    expect(wider!.meanReturn).toBeGreaterThan(plain!.meanReturn);
+    expect(compounds(wider!)).toBeCloseTo(0.1, 12);
   });
 
   it("the glide-path check reads the profile's mix (Moderate with no profile), not the retired table", async () => {
