@@ -1865,11 +1865,6 @@
       "count": 4
     }
   },
-  "src/components/retirement-projection/simulation/mc-asset-classes.tsx": {
-    "ratchet/no-raw-input": {
-      "count": 2
-    }
-  },
   "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": {
     "ratchet/no-raw-button": {
       "count": 1

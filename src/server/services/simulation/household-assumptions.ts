@@ -19,7 +19,7 @@ import type { Db } from "@/lib/db";
 import { readStoredSetting } from "@/lib/db/stored-setting";
 import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import type { SavedInflationOverrides } from "@/lib/pure/simulation/inflation-risk";
-import { arithmeticMean } from "@/lib/pure/simulation/random";
+import { arithmeticMean, geometricMean } from "@/lib/pure/simulation/random";
 import type { ReturnFigureKind } from "@/lib/config/enum-values";
 import { toNumber } from "@/lib/utils/numbers";
 
@@ -37,6 +37,7 @@ const savedInflation = z.looseObject({ stdDev: z.number() });
 const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
   z.looseObject({
     id: z.number(),
+    compoundedReturn: z.number().optional(),
     meanReturn: z.number().optional(),
     stdDev: z.number().optional(),
   }),
@@ -138,6 +139,13 @@ export const storedAssetClass = (
   kind: row.kind ?? "arithmetic",
 });
 
+/** An engine class with the rate it compounds at: the return a screen shows, as forecasts state it. */
+export const withCompoundedReturn = <
+  T extends { meanReturn: number; stdDev: number },
+>(
+  c: T,
+) => ({ ...c, compoundedReturn: geometricMean(c.meanReturn, c.stdDev) });
+
 /** The engine's classes: each stored class with the household's saved changes, then the run's,
  *  on top. A compounded return becomes an arithmetic mean here, at the volatility in effect. */
 export function applyAssetClassOverrides(
@@ -150,14 +158,18 @@ export function applyAssetClassOverrides(
   return base.map((ac) => {
     const own = byId.get(ac.id);
     const stdDev = own?.stdDev ?? ac.stdDev;
-    const stored =
-      ac.kind === "compounded"
-        ? arithmeticMean(ac.storedReturn, stdDev)
-        : ac.storedReturn;
+    const compounded =
+      own?.compoundedReturn ??
+      (ac.kind === "compounded" && own?.meanReturn === undefined
+        ? ac.storedReturn
+        : undefined);
     return {
       id: ac.id,
       name: ac.name,
-      meanReturn: own?.meanReturn ?? stored,
+      meanReturn:
+        compounded === undefined
+          ? (own?.meanReturn ?? ac.storedReturn)
+          : arithmeticMean(compounded, stdDev),
       stdDev,
     };
   });

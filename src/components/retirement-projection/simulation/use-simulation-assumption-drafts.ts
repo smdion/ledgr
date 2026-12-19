@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils/format";
-import { rateNumberToStore } from "@/lib/utils/match-rate";
+import { appliedOverrides } from "./asset-class-drafts";
 import type {
   AssetClassOverride,
   SimulationInputs,
@@ -28,15 +28,10 @@ export function useSimulationAssumptionDrafts(
   const [draftClampMin, setDraftClampMin] = useState("");
   const [draftClampMax, setDraftClampMax] = useState("");
 
+  // The drafts hold only what is typed; a box with no draft shows the figure in effect.
   const startEditing = () => {
-    const returns: Record<number, string> = {};
-    const vols: Record<number, string> = {};
-    for (const ac of inputs.assetClasses) {
-      returns[ac.id] = (ac.meanReturn * 100).toFixed(1);
-      vols[ac.id] = (ac.stdDev * 100).toFixed(1);
-    }
-    setDraftReturns(returns);
-    setDraftVols(vols);
+    setDraftReturns({});
+    setDraftVols({});
     setEditing(true);
   };
 
@@ -46,25 +41,14 @@ export function useSimulationAssumptionDrafts(
 
   const applyEdits = () => {
     if (!onAssetClassOverridesChange) return;
-    const overrides: AssetClassOverride[] = [];
-    for (const ac of inputs.assetClasses) {
-      const newReturn = rateNumberToStore(
-        parseFloat(draftReturns[ac.id] ?? ""),
-      );
-      const newVol = rateNumberToStore(parseFloat(draftVols[ac.id] ?? ""));
-      const hasReturnChange =
-        !isNaN(newReturn) && Math.abs(newReturn - ac.meanReturn) > 0.0001;
-      const hasVolChange =
-        !isNaN(newVol) && Math.abs(newVol - ac.stdDev) > 0.0001;
-      if (hasReturnChange || hasVolChange) {
-        overrides.push({
-          id: ac.id,
-          meanReturn: hasReturnChange ? newReturn : undefined,
-          stdDev: hasVolChange ? newVol : undefined,
-        });
-      }
-    }
-    onAssetClassOverridesChange(overrides);
+    onAssetClassOverridesChange(
+      appliedOverrides(
+        inputs.assetClasses,
+        assetClassOverrides ?? [],
+        draftReturns,
+        draftVols,
+      ),
+    );
     setEditing(false);
   };
 

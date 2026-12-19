@@ -165,7 +165,7 @@
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 304,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
-    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 128,
+    "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 116,
     "src/components/retirement-projection/simulation/mc-assumptions-overview.tsx": 92,
     "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": 40,
     "src/components/retirement-projection/simulation/mc-bounds.tsx": 176,
@@ -178,7 +178,7 @@
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 139,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 29,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
-    "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 124,
+    "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 108,
     "src/components/retirement-projection/spending-stability-chart.tsx": 493,
     "src/components/retirement-projection/strategy-analyzer.tsx": 161,
     "src/components/retirement-projection/table/account-notes.ts": 200,
@@ -435,7 +435,7 @@
     "src/server/services/projection/strategy-analysis.ts": 561,
     "src/server/services/savings/summary.ts": 327,
     "src/server/services/simulation/mc-inputs.ts": 21,
-    "src/server/services/simulation/monte-carlo-projection.ts": 263,
+    "src/server/services/simulation/monte-carlo-projection.ts": 261,
     "src/server/services/simulation/simulation-engine-input.ts": 18,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -1037,7 +1037,7 @@
       "computeSavingsSummary": 306
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 220
+      "computeMonteCarloProjection": 216
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

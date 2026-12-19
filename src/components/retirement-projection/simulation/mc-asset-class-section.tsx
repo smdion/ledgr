@@ -41,7 +41,7 @@ export function AssetClassSection({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <div className="text-label text-muted font-medium">
-          Asset Classes (Return / Volatility)
+          Asset Classes (Compounded Return / Volatility)
           {hasOverrides && (
             <span className="ml-1 text-amber-600">(your own values)</span>
           )}

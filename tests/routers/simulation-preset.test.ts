@@ -14,6 +14,7 @@ import { loadGrowthModel } from "@/server/services/simulation/growth-model";
 import { simulationInputsOf } from "@/server/services/simulation/mc-inputs";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import { geometricMean } from "@/lib/pure/simulation/random";
+import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 
 const createTestCaller = createTestCallerFor({});
@@ -134,6 +135,24 @@ describe("glide paths by key", () => {
     expect(wider!.stdDev).toBe(0.3);
     expect(wider!.meanReturn).toBeGreaterThan(plain!.meanReturn);
     expect(compounds(wider!)).toBeCloseTo(0.1, 12);
+  });
+
+  it("a saved return is the rate the class compounds at, or the average an older version saved", () => {
+    for (const kind of ["arithmetic", "compounded"] as const) {
+      const run = (own: { compoundedReturn?: number; meanReturn?: number }) =>
+        applyAssetClassOverrides(classes(kind), [{ id: stocks, ...own }])[0]!;
+      const typed = run({ compoundedReturn: 0.07 });
+      expect(geometricMean(typed.meanReturn, typed.stdDev)).toBeCloseTo(
+        0.07,
+        12,
+      );
+      expect(run({ meanReturn: 0.07 }).meanReturn).toBe(0.07);
+    }
+  });
+
+  it("a save refuses one class with both returns", () => {
+    const both = { id: 1, compoundedReturn: 0.06, meanReturn: 0.07 };
+    expect(assetClassOverrideSchema.safeParse(both).success).toBe(false);
   });
 
   it("the glide-path check reads the profile's mix (Moderate with no profile), not the retired table", async () => {

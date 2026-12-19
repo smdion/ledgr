@@ -18,7 +18,10 @@ import { InflationRiskRow } from "@/components/retirement-projection/simulation/
 import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
 import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
 import { ANCHOR_RATE_TIP } from "@/lib/config/display-labels/withdrawal";
-import type { SimulationInputs } from "@/components/retirement-projection/simulation/mc-simulation-types";
+import type {
+  AssetClassOverride,
+  SimulationInputs,
+} from "@/components/retirement-projection/simulation/mc-simulation-types";
 
 // HelpTip needs a Radix TooltipProvider ancestor this component doesn't
 // supply on its own — stub it to render `text` as a queryable title, same
@@ -51,7 +54,15 @@ function baseInputs(
     annualExpenses: 60000,
     inflationRate: 0.025,
     salary: 150000,
-    assetClasses: [{ id: 1, name: "US Stock", meanReturn: 0.08, stdDev: 0.15 }],
+    assetClasses: [
+      {
+        id: 1,
+        name: "US Stock",
+        meanReturn: 0.08,
+        compoundedReturn: 0.0697,
+        stdDev: 0.15,
+      },
+    ],
     currentAllocation: { 1: 1 },
     glidePathAges: [45],
     glidePath: [{ age: 45, allocations: { 1: 1 } }],
@@ -236,7 +247,100 @@ describe("Simulation settings save a typed percent from its digits", () => {
     act(() => result.current.setDraftVols({ 1: "39.3" }));
     act(() => result.current.applyEdits());
     expect(onChange).toHaveBeenCalledWith([
-      { id: 1, meanReturn: 0.011, stdDev: 0.393 },
+      { id: 1, compoundedReturn: 0.011, stdDev: 0.393 },
     ]);
+  });
+});
+
+describe("what Apply keeps of the saved asset class changes", () => {
+  const twoClasses = () =>
+    baseInputs({
+      assetClasses: [
+        {
+          id: 1,
+          name: "US Stock",
+          meanReturn: 0.1,
+          compoundedReturn: 0.0847,
+          stdDev: 0.18,
+        },
+        {
+          id: 2,
+          name: "Cash",
+          meanReturn: 0.0331,
+          compoundedReturn: 0.033,
+          stdDev: 0.015,
+        },
+      ],
+    });
+  // The average return an older version saved on stocks.
+  const SAVED = [{ id: 1, meanReturn: 0.1 }];
+
+  /** Opens the editor, types, applies; returns what was saved. */
+  const applied = (
+    type: (d: ReturnType<typeof useSimulationAssumptionDrafts>) => void,
+  ) => {
+    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const { result } = renderHook(() =>
+      useSimulationAssumptionDrafts(twoClasses(), onChange, SAVED),
+    );
+    act(() => result.current.startEditing());
+    act(() => type(result.current));
+    act(() => result.current.applyEdits());
+    return onChange.mock.calls[0]![0];
+  };
+
+  it("an untouched Apply keeps the saved average, not its rounded compounded text", () => {
+    expect(applied(() => undefined)).toEqual(SAVED);
+  });
+
+  it("the same number typed another way, or cleared text, saves nothing new", () => {
+    expect(
+      applied((d) => d.setDraftReturns((r) => ({ ...r, 2: "3.30", 1: "" }))),
+    ).toEqual(SAVED);
+  });
+
+  it("figures that arrive between Edit and Apply are not saved as typed", () => {
+    const onChange = vi.fn<(overrides: AssetClassOverride[]) => void>();
+    const { result, rerender } = renderHook(
+      ({ inputs }) => useSimulationAssumptionDrafts(inputs, onChange, []),
+      { initialProps: { inputs: twoClasses() } },
+    );
+    act(() => result.current.startEditing());
+    const { assetClasses } = twoClasses();
+    rerender({
+      inputs: baseInputs({
+        assetClasses: assetClasses.map((c) => ({
+          ...c,
+          compoundedReturn: 0.05,
+          stdDev: 0.1,
+        })),
+      }),
+    });
+    act(() => result.current.applyEdits());
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it("a change to one class keeps the other's", () => {
+    expect(applied((d) => d.setDraftVols((v) => ({ ...v, 2: "2.0" })))).toEqual(
+      [...SAVED, { id: 2, stdDev: 0.02 }],
+    );
+  });
+
+  it("a return typed as shown is saved when the volatility changes with it", () => {
+    expect(
+      applied((d) => {
+        d.setDraftReturns({ 1: "8.5" });
+        d.setDraftVols({ 1: "20" });
+      }),
+    ).toEqual([{ id: 1, compoundedReturn: 0.085, stdDev: 0.2 }]);
+  });
+
+  it("a typed return replaces the saved average; a typed volatility keeps it", () => {
+    expect(
+      applied((d) => d.setDraftReturns((r) => ({ ...r, 1: "6.0" }))),
+    ).toEqual([{ id: 1, compoundedReturn: 0.06 }]);
+    expect(
+      applied((d) => d.setDraftVols((v) => ({ ...v, 1: "17.0" }))),
+    ).toEqual([{ id: 1, meanReturn: 0.1, stdDev: 0.17 }]);
   });
 });

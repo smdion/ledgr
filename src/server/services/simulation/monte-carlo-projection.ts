@@ -10,6 +10,8 @@ import type { accumulationOverrideArraySchema } from "@/server/services/projecti
 import {
   applyAssetClassOverrides,
   loadHouseholdAssumptions,
+  withCompoundedReturn,
+  type AssetClassOverride,
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
 import {
@@ -48,11 +50,7 @@ export async function computeMonteCarloProjection(
     seed?: number;
     taxMode: "simple" | "advanced";
     selection?: ProfileSelection;
-    assetClassOverrides?: {
-      id: number;
-      meanReturn?: number;
-      stdDev?: number;
-    }[];
+    assetClassOverrides?: AssetClassOverride[];
     decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.output<typeof decumulationOverrideArraySchema>;
@@ -232,7 +230,7 @@ export async function computeMonteCarloProjection(
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
       salary: totalCompensation,
-      assetClasses: mcAssetClasses,
+      assetClasses: mcAssetClasses.map(withCompoundedReturn),
       currentAllocation: currentAllocation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
