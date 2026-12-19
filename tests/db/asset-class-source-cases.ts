@@ -25,51 +25,6 @@ export const shippedBeforeTag = () =>
     is_active: true,
   }));
 
-/** One statement per class and preset row of the old shipped set and one mix row, ids
- *  numbered from 1 in file order, in either dialect's placeholders. */
-export function insertsBeforeTag(
-  file: SimulationPresetsFile,
-  dialect: "pg" | "sqlite",
-): { sql: string; params: unknown[] }[] {
-  const old = { classes: shippedBeforeTag(), presets: file.mc_presets };
-  const at = (n: number) =>
-    Array.from({ length: n }, (_, i) =>
-      dialect === "pg" ? `$${i + 1}` : "?",
-    ).join(", ");
-  const bool = (b: boolean) => (dialect === "pg" ? b : b ? 1 : 0);
-  return [
-    ...old.classes.map((c, i) => ({
-      sql: `INSERT INTO asset_class_params (id, name, mean_return, std_dev, sort_order, is_active) VALUES (${at(6)})`,
-      params: [
-        i + 1,
-        c.name,
-        c.mean_return.toFixed(6),
-        c.std_dev.toFixed(6),
-        c.sort_order,
-        bool(c.is_active),
-      ],
-    })),
-    // Before tag 0043 a preset row also needs its description; the dropped figures took defaults.
-    ...old.presets.map((p, i) => ({
-      sql: `INSERT INTO mc_presets (id, key, label, description, default_trials, sort_order, is_active) VALUES (${at(7)})`,
-      params: [
-        i + 1,
-        p.key,
-        p.label,
-        "",
-        p.default_trials,
-        p.sort_order,
-        bool(p.is_active),
-      ],
-    })),
-    // One built-in holds the household's own version, which no later tag takes away.
-    {
-      sql: `INSERT INTO mc_preset_glide_paths (preset_id, age, asset_class_id, allocation) VALUES (${at(4)})`,
-      params: [1, 40, 1, "1.000000"],
-    },
-  ];
-}
-
 /** What an upgraded install's class rows must read: the shipped file's
  *  figures, source, years and kind, by name. */
 export function shippedView(file: SimulationPresetsFile) {

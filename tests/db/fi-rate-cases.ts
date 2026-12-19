@@ -26,7 +26,3 @@ export const SETTINGS = [
 
 /** Each profile's FI rate after the tag, as numbers; null reads the default. */
 export const AFTER = [0.035, 0.045, null];
-
-/** The insert's columns besides the ids and the rate. */
-export const SETTINGS_COLUMNS = "return_after_retirement, annual_inflation";
-export const SETTINGS_VALUES = "'0.05', '0.03'";

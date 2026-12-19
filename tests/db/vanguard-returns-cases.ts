@@ -60,19 +60,3 @@ export const editedRows = (): ClassRow[] => [
   ),
   row(7, "Invented Real Estate", "0.070000", "0.180000", { source: null }),
 ];
-
-/** One insert per row, in either dialect's placeholders. */
-export const insertsOf = (
-  rows: readonly ClassRow[],
-  dialect: "pg" | "sqlite",
-) =>
-  rows.map((r) => {
-    const columns = Object.keys(r);
-    const at = columns.map((_, i) => (dialect === "pg" ? `$${i + 1}` : "?"));
-    return {
-      sql: `INSERT INTO asset_class_params (${columns.join(", ")}) VALUES (${at.join(", ")})`,
-      params: Object.values(r).map((v) =>
-        typeof v === "boolean" && dialect === "sqlite" ? Number(v) : v,
-      ),
-    };
-  });

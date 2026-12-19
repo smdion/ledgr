@@ -2,8 +2,6 @@
  *  install has stay as stored, entries for job ids it lacks go. */
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 
-export const PERSON = { id: 61, name: "Invented Earner" };
-
 export const JOBS = [
   {
     id: 71,

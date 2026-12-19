@@ -19,19 +19,6 @@ export const WHATIF = {
   sort_order: 3,
 };
 
-/** The columns the tag drops. */
-export const DROPPED_COLUMNS = ["refinance_rate", "refinance_term"];
-
-/** The columns the table keeps, in table order. */
-export const KEPT_COLUMNS = [
-  "id",
-  "loan_id",
-  "label",
-  "extra_monthly_principal",
-  "extra_one_time_payment",
-  "sort_order",
-];
-
 /** The what-if row as the tag leaves it. */
 export const KEPT_ROW = {
   id: 7,
@@ -41,13 +28,3 @@ export const KEPT_ROW = {
   extra_one_time_payment: "1000.00",
   sort_order: 3,
 };
-
-/** The insert of the what-if row, in a dialect's placeholders. */
-export function insertWhatIf(dialect: "sqlite" | "pg") {
-  const columns = Object.keys(WHATIF);
-  const marks = columns.map((_, i) => (dialect === "pg" ? `$${i + 1}` : "?"));
-  return {
-    sql: `INSERT INTO ${TABLE} (${columns.join(", ")}) VALUES (${marks.join(", ")})`,
-    params: Object.values(WHATIF),
-  };
-}

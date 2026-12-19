@@ -3,7 +3,6 @@
  * before the tag, and as the tag stores it. Profile 1 exists in the tests' totals; 999 does not.
  * Amounts are invented.
  */
-export { YEAR_ADJUSTMENT_BUDGET_TAG as TAG } from "@/lib/db/migrate/v0113-year-adjustment-budget";
 
 /** [kind, stored before the tag, stored after it]. */
 export const ADJUSTMENTS: [

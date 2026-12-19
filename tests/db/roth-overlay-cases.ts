@@ -2,8 +2,6 @@
  *  before the switch existed keeps the overlay on, an empty target reads
  *  the 12% it always read, and a row with a switch is left as stored. */
 
-export const PERSON = { id: 62, name: "Invented Saver" };
-
 export type RothOverlayCase = {
   readonly id: number;
   /** As stored before the tag (no switch) or after it (`overlay` set). */
