@@ -183,6 +183,17 @@ describe("SalaryProfileManager smoke", () => {
     );
   });
 
+  it("the create panel's submit (Enter, or Create) creates the profile", () => {
+    renderManager();
+    fireEvent.click(screen.getByRole("button", { name: "+ New" }));
+    const name = screen.getByLabelText("Name");
+    fireEvent.change(name, { target: { value: "Promotion" } });
+    fireEvent.submit(name.closest("form")!);
+    expect(mutationCalls("salaryProfile.create")).toEqual([
+      { name: "Promotion", description: undefined },
+    ]);
+  });
+
   it("locked: read-only, no salary inputs", () => {
     renderManager(true);
     expect(screen.getByText("Priya")).toBeInTheDocument();
