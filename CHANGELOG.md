@@ -15,6 +15,7 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 ### Security
 
 - **The image runs Node.js 26.15.1, which fixes CVE-2026-143945 (critical).** In every earlier Node.js 26, malformed JSON sent to the server can crash it, and can let an attacker run code, with no sign-in. The v0.11.2 image is affected. If you run Ledgr without Docker, update Node.js to 26.15.1 and restart Ledgr.
+- **The login page no longer offers to create the first admin account once Authentik is set up.** On some installs it still could, to someone who wasn't signed in.
 
 ### Upgrading
 
@@ -230,6 +231,7 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
   - The growth and inflation warnings no longer stay hidden when no salary raise is saved.
 - **The Strategy Guide's stability notes describe today's measures.** It said Spending Decline always reads 0% stability, and three other strategies 3–5%. Each note now says what moves that strategy's "vs budget".
 - **The strategy-gap warning is gone.** "vs strategy" now counts only years the money falls short, so it had nothing left to warn about.
+- **Retirement says why its two results differ.** A line under them gives the yearly growth of the Fixed-return plan and of a typical Simulation run, and where each comes from. It shows when the two are at least half a point apart.
 - **Coast FIRE says which answer you see.** Until its Simulation runs, the dashboard and Contributions mark the answer as the Fixed-return plan's. If you are already retired, it says whether the plan passes.
 - **Years in the plan show everyone's age,** such as "2033 (Alex 46, Sam 42)".
 - **Each person sets their own end age and Social Security start age** on Retirement and in Profiles. One control set the same age for everyone before.
