@@ -25,6 +25,7 @@ import {
   interpolateAllocations,
 } from "@/lib/pure/simulation/random";
 import { shownReturnStats } from "@/lib/pure/simulation/shown-return";
+import { centreRatesFor } from "./simulation-centre";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { sumBy } from "@/lib/utils/math";
@@ -126,14 +127,13 @@ export async function computeMonteCarloProjection(
 
   const { returnClampMin, returnClampMax } = model;
 
-  // The trials draw from the mix's own returns, or centre on the growth rate table when
-  // the household's setting is on. The run's fixed-return line always grows at the table.
-  const centred = model.centreOnRateTable;
+  // The run's fixed-return line always grows at the plan's own rates, whatever the trials do.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
     mcGlidePath,
   );
+  const centreRates = centreRatesFor(model)(mcEngineInput);
 
   // Cache key covers every trial input plus an explicit client seed's value: the same
   // explicit seed hits cache, and an unseeded request reuses the seed already minted.
@@ -146,7 +146,7 @@ export async function computeMonteCarloProjection(
     inflationRisk: effectiveInflationRisk,
     returnClampMin,
     returnClampMax,
-    centreOnReturnRates: centred,
+    centreRates,
     explicitSeed: input.seed ?? null,
   });
   // peekOnly always reads the cache, even with forceRefresh: it never runs trials.
@@ -185,7 +185,7 @@ export async function computeMonteCarloProjection(
         inflationRisk: effectiveInflationRisk,
         returnClampMin,
         returnClampMax,
-        centreOnReturnRates: centred,
+        centreRates,
       },
       input,
     ));
@@ -198,8 +198,7 @@ export async function computeMonteCarloProjection(
     assetClasses: mcAssetClasses,
     correlations: mcCorrelations,
     glidePath: mcGlidePath,
-    returnRates: mcEngineInput.returnRates,
-    centred,
+    centreRates,
   });
 
   return {
@@ -236,8 +235,8 @@ export async function computeMonteCarloProjection(
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: model.glidePath,
-      /** The trials centre on the growth rate table (the household's setting), or draw from the mix. */
-      centred,
+      /** The trials centre on the plan's growth rates (the household's setting), or draw from the mix. */
+      centred: centreRates !== undefined,
       presetLabel: model.label,
       presetDescription: glidePathDescription(model.label),
       blendedReturn: shown.expectedReturn,

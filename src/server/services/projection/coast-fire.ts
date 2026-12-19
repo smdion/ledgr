@@ -92,7 +92,7 @@ export async function computeCoastFireSimulation(
     mcGlidePath,
   );
   const inflationRisk = simulation.effectiveInflationRisk;
-
+  const centreRates = simulation.centreRatesFor(engineInput);
   // The probe seed is fixed, so the search is a pure function of these inputs.
   const inputHash = hashEngineInput("coastFireMc", {
     engineInput,
@@ -103,7 +103,7 @@ export async function computeCoastFireSimulation(
     returnClampMin,
     returnClampMax,
     inflationRisk,
-    centreOnReturnRates: payload.growthModel.centreOnRateTable,
+    centreRates,
   });
   // peekOnly always reads the real cache, as the Simulation's run does.
   const cached =
@@ -139,7 +139,7 @@ export async function computeCoastFireSimulation(
       correlations: mcCorrelations,
       glidePath: mcGlidePath,
       inflationRisk,
-      centreOnReturnRates: payload.growthModel.centreOnRateTable,
+      centreRates,
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     CONFIDENCE,

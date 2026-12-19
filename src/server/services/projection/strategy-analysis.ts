@@ -94,9 +94,8 @@ export async function computeStrategyComparison(
   const userStrategyParams = buildStrategyParams(settings);
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
 
-  // Resolved once; each candidate overrides only withdrawalStrategy/strategyParams,
-  // so the household's RMD/QCD/routing/order/splits settings apply to all of them
-  // (no client override slot: persisted profile defaults).
+  // Each candidate overrides only withdrawalStrategy/strategyParams, so the household's saved
+  // RMD/QCD/routing/order/splits settings apply to all of them.
   const baseDecumulationDefaults = buildDecumulationDefaults(
     { ...settings, fiRate: payload.fiRate },
     { withdrawalTaxPreference: {} },
@@ -135,7 +134,7 @@ export async function computeStrategyComparison(
     inflationRisk: effectiveInflationRisk,
     returnClampMin: preset.returnClampMin,
     returnClampMax: preset.returnClampMax,
-    centreOnReturnRates: growthModel.centreOnRateTable,
+    centreRates: simulation.centreRatesFor(mcBaseEngineInput),
   });
   const cached = input?.forceRefresh
     ? null
@@ -271,20 +270,19 @@ export async function analyzeStrategy(
       strategyLabel: "",
     };
   const { growthModel } = payload;
-  const { notConfigured } = growthModel;
 
   const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
     payload;
   const onSimulationReturns = (plan: typeof payload) =>
     simulationEngineInput(ctx.db, plan.baseEngineInput, plan.growthModel.mix);
 
-  if (notConfigured)
+  if (growthModel.notConfigured)
     return {
       baseline: null,
       recommendations: [],
       diagnosis: null as string | null,
       strategyLabel: "",
-      notConfigured,
+      notConfigured: growthModel.notConfigured,
     };
 
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);

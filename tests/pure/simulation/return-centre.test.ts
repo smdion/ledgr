@@ -336,7 +336,7 @@ describe("the three shipped glide paths, centred", () => {
   }
 });
 
-describe("the flag on the Simulation's input", () => {
+describe("the centre line on the Simulation's input", () => {
   const horizon = trinityHorizon(30);
   const engineInput = makeTrinityInput({
     currentAge: 35,
@@ -347,24 +347,32 @@ describe("the flag on the Simulation's input", () => {
     })),
   });
   const base = makeMCInput(engineInput, { numTrials: 30 });
-  const draws = (centre: boolean | undefined) =>
-    runTrials(
-      trialSetup({ ...base, centreOnReturnRates: centre }, []),
-      undefined,
-    ).returnsByYear;
+  const centreRates = engineInput.returnRates;
+  const draws = (rates: typeof centreRates | undefined) =>
+    runTrials(trialSetup({ ...base, centreRates: rates }, []), undefined)
+      .returnsByYear;
 
-  it("absent and false are the uncentred run, draw for draw", () => {
-    expect(draws(undefined)).toEqual(draws(false));
+  it("absent is the uncentred run, and a line moves the draws", () => {
     expect(trialSetup(base, []).returnScales).toBeUndefined();
-    expect(
-      calculateMonteCarlo({ ...base, centreOnReturnRates: false }).successRate,
-    ).toBe(calculateMonteCarlo(base).successRate);
+    expect(draws(undefined)).not.toEqual(draws(centreRates));
+  });
+
+  it("centres on the line it is given, not on the plan's own rates", () => {
+    const given = trialSetup(
+      { ...base, centreRates: [{ label: "Age 35", rate: 0.03 }] },
+      [],
+    );
+    const own = trialSetup({ ...base, centreRates }, []);
+    expect(own.returnScales![0]! / given.returnScales![0]!).toBeCloseTo(
+      (1 + tableAt(35)) / 1.03,
+      12,
+    );
   });
 
   it("centred, every unclamped draw sits at ln k from the uncentred one", () => {
-    const setup = trialSetup({ ...base, centreOnReturnRates: true }, []);
+    const setup = trialSetup({ ...base, centreRates }, []);
     const plain = draws(undefined);
-    const centred = draws(true);
+    const centred = draws(centreRates);
     expect(setup.returnScales).toHaveLength(plain.length);
     plain.forEach((year, yi) =>
       year.forEach((raw, t) => {
@@ -377,17 +385,16 @@ describe("the flag on the Simulation's input", () => {
     );
   });
 
-  it("a table at or below -100% puts every year on the clamp floor", () => {
-    const low = makeMCInput(
-      makeTrinityInput({
-        currentAge: 35,
-        ...horizon,
-        returnRates: [{ label: "Age 35", rate: -1.5 }],
-      }),
-      { numTrials: 5 },
-    );
+  it("a line at or below -100% puts every year on the clamp floor", () => {
     const years = runTrials(
-      trialSetup({ ...low, centreOnReturnRates: true }, []),
+      trialSetup(
+        {
+          ...base,
+          numTrials: 5,
+          centreRates: [{ label: "Age 35", rate: -1.5 }],
+        },
+        [],
+      ),
       undefined,
     ).returnsByYear;
     for (const year of years) for (const r of year) expect(r).toBe(-0.5);
@@ -395,10 +402,9 @@ describe("the flag on the Simulation's input", () => {
 
   it("the bands' assumptions carry the centred mean and deviation", () => {
     const plain = calculateMonteCarlo(base).percentileBands[0]!.assumptions!;
-    const centred = calculateMonteCarlo({ ...base, centreOnReturnRates: true })
+    const centred = calculateMonteCarlo({ ...base, centreRates })
       .percentileBands[0]!.assumptions!;
-    const k = trialSetup({ ...base, centreOnReturnRates: true }, [])
-      .returnScales![0]!;
+    const k = trialSetup({ ...base, centreRates }, []).returnScales![0]!;
     expect(centred.volatility).toBeCloseTo(k * plain.volatility, 12);
     expect(1 + centred.expectedReturn).toBeCloseTo(
       k * (1 + plain.expectedReturn),
@@ -414,10 +420,10 @@ describe("the flag on the Simulation's input", () => {
         stdDev: c.stdDev * 1.15,
       })),
     });
-    const a = calculateMonteCarlo({ ...base, centreOnReturnRates: true })
-      .percentileBands[0]!.assumptions!;
-    const b = calculateMonteCarlo({ ...wide, centreOnReturnRates: true })
-      .percentileBands[0]!.assumptions!;
+    const a = calculateMonteCarlo({ ...base, centreRates }).percentileBands[0]!
+      .assumptions!;
+    const b = calculateMonteCarlo({ ...wide, centreRates }).percentileBands[0]!
+      .assumptions!;
     expect(b.volatility).toBeGreaterThan(a.volatility);
     const gb = geometricMean(b.expectedReturn, b.volatility);
     const ga = geometricMean(a.expectedReturn, a.volatility);

@@ -13,6 +13,7 @@ import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stoc
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { centreRatesFor } from "@/server/services/simulation/simulation-centre";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 
 const createTestCaller = createTestCallerFor({
@@ -233,6 +234,36 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       own.result!.deterministicProjection.projectionByYear,
     );
     db.delete(schema.appSettings).where(eq(schema.appSettings.key, key)).run();
+  });
+
+  it("with the switch on, a run centres on its own plan's rates, a later retirement's included", async () => {
+    const key = "simulation_centre_on_rate_table";
+    const typed = db.select().from(schema.returnRateTable).all();
+    const payloadFor = async (retirementAgeDelta: number) =>
+      (await buildEnginePayload(rawDb, await fetchRetirementData(rawDb, {}), {
+        asOf: new Date(),
+        retirementProfileId: moderateProfile,
+        retirementAgeDelta,
+      }))!;
+    const firstRate = async (delta: number) => {
+      const { growthModel, baseEngineInput } = await payloadFor(delta);
+      const rates = centreRatesFor(growthModel)(baseEngineInput);
+      expect(rates).toEqual(baseEngineInput.returnRates);
+      return rates![0]!.rate;
+    };
+    db.insert(schema.appSettings).values({ key, value: true }).run();
+    try {
+      // The typed table doesn't follow the retirement age; the rule's line does.
+      expect(await firstRate(2)).toBe(await firstRate(0));
+      db.delete(schema.returnRateTable).run();
+      expect(await firstRate(2)).toBeGreaterThan(await firstRate(0));
+    } finally {
+      db.delete(schema.returnRateTable).run();
+      db.insert(schema.returnRateTable).values(typed).run();
+      db.delete(schema.appSettings)
+        .where(eq(schema.appSettings.key, key))
+        .run();
+    }
   });
 
   it("a stored pick this version doesn't know reads as Moderate, with a note naming it", async () => {

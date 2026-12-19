@@ -97,8 +97,8 @@ export async function computeCoastFireProbe(
     mcGlidePath,
   );
   const inflationRisk = simulation.effectiveInflationRisk;
-  // As the Coast FIRE search runs: the mix's own returns, or centred on the growth rate table.
-  const centreOnReturnRates = payload.growthModel.centreOnRateTable;
+  // As the Coast FIRE search runs: centred on these rates, or on the mix's own returns.
+  const centreRates = simulation.centreRatesFor(engineInput);
 
   const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
 
@@ -113,7 +113,7 @@ export async function computeCoastFireProbe(
     returnClampMin,
     returnClampMax,
     inflationRisk,
-    centreOnReturnRates,
+    centreRates,
     probeAge: input.probeAge,
   });
   const cached = await readProjectionCache<CoastFireProbeResult>(
@@ -145,7 +145,7 @@ export async function computeCoastFireProbe(
       correlations: mcCorrelations,
       glidePath: mcGlidePath,
       inflationRisk,
-      centreOnReturnRates,
+      centreRates,
     },
     { priority: "coastFire", runId: input.runId, signal: ctx.signal },
   );

@@ -22,11 +22,7 @@ const args = { age: 35, assetClasses, correlations, glidePath };
 
 describe("shownReturnStats", () => {
   it("shows the mix's own stats when not centred", () => {
-    const own = shownReturnStats({
-      ...args,
-      returnRates: table,
-      centred: false,
-    });
+    const own = shownReturnStats(args);
     expect(own).toEqual(
       blendedReturnStats(
         assetClasses,
@@ -42,11 +38,7 @@ describe("shownReturnStats", () => {
   });
 
   it("moves the mix to the table's level when centred", () => {
-    const shown = shownReturnStats({
-      ...args,
-      returnRates: table,
-      centred: true,
-    });
+    const shown = shownReturnStats({ ...args, centreRates: table });
     expect(geometricMean(shown.expectedReturn, shown.volatility)).toBeCloseTo(
       0.06,
       6,

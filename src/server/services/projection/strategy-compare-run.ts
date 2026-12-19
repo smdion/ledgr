@@ -31,7 +31,7 @@ export function compareSimulation(
       inflationRisk: simulation.effectiveInflationRisk,
       returnClampMin: simulation.preset.returnClampMin,
       returnClampMax: simulation.preset.returnClampMax,
-      centreOnReturnRates: growthModel.centreOnRateTable,
+      centreRates: simulation.centreRatesFor(engineInput),
     },
     { priority: "comparison", signal },
   );

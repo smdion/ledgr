@@ -1,7 +1,7 @@
 /**
- * Centring the Simulation on the household's return table: each year's blended gross return is
- * scaled by k = (1 + table rate) / (1 + the mix's median compounding rate), so a typical run
- * compounds at the table's rate. Log-volatility and correlations are unchanged.
+ * Centring the Simulation on a line of yearly rates: each year's blended gross return is
+ * scaled by k = (1 + the line's rate) / (1 + the mix's median compounding rate), so a typical
+ * run compounds at the line's rate. Log-volatility and correlations are unchanged.
  */
 import { planEndAge } from "@/lib/pure/household/household-timeline";
 import type { MonteCarloInput, TrialSetup } from "./monte-carlo.types";
@@ -62,8 +62,8 @@ export function planReturnScales(
   input: MonteCarloInput,
   correlationMatrix: number[][],
 ): number[] | undefined {
-  if (!input.centreOnReturnRates) return undefined;
-  const { engineInput } = input;
+  const { engineInput, centreRates } = input;
+  if (!centreRates) return undefined;
   const startAge = engineInput.currentAge;
   return centredReturnScales({
     ages: Array.from(
@@ -73,7 +73,7 @@ export function planReturnScales(
     assetClasses: input.assetClasses,
     correlationMatrix,
     glidePath: input.glidePath,
-    returnRates: engineInput.returnRates,
+    returnRates: centreRates,
   });
 }
 
