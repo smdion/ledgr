@@ -83,6 +83,7 @@ Each release checks the Simulation's asset class figures against Vanguard's newe
 
 - **No migration in the release:** retag the previous image as `latest` and restart. `deploy.sh` keeps the current and the previous version's tag and prunes only older tags, dangling images and build cache; old images are also pruned on a schedule, so if it's gone, rebuild that version from its git tag.
 - **With a migration:** stop the app, restore the pre-deploy dump, deploy the previous version from its tag, start. Never roll back the image alone: the old code would meet a schema it doesn't know.
+- **PostgreSQL, with only the backup Ledgr wrote on start:** that file is JSON, not a database dump. `pg_restore` can't read it, and the Docker image has no tool to restore it while Ledgr is stopped. Do not roll back on it: stay on the new version, and keep the file. Make a `pg_dump -Fc` dump before the next upgrade.
 - Never import the backup an older image writes at startup after rolling back with it; use the dump or a Versions-page export.
 
 ## Migration squashes
