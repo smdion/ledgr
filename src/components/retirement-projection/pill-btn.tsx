@@ -63,7 +63,7 @@ function PillGroup({
 }) {
   return (
     <div
-      className={`bg-surface-primary/60 inline-flex rounded-md border ${size === "lg" ? "gap-0.5 p-1" : "p-0.5"}`}
+      className={`bg-surface-primary/60 inline-flex max-w-full flex-wrap rounded-md border ${size === "lg" ? "gap-0.5 p-1" : "p-0.5"}`}
     >
       {children}
     </div>
@@ -100,7 +100,7 @@ export function LabeledPillGroup({
   size?: "sm" | "lg";
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <span
         className={`font-medium whitespace-nowrap uppercase ${size === "lg" ? "text-caption text-secondary" : "text-caption text-faint"}`}
       >
