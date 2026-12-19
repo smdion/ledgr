@@ -75,6 +75,13 @@ export const grossIncomeMissingPayRefusal = (
 ) =>
   `${year}'s gross income would leave out pay that isn't recorded: ${employers.join(", ")}. Add the salary in Profiles → Salary, or record it for ${year} on the Historical page, then finalize.`;
 
+/** The Historical page's card for the pay of past years that have no year-end row yet. */
+export const OPEN_YEAR_PAY = {
+  title: "Pay for years not finalized yet",
+  help: "Finalizing a year records everyone's pay for it. Double-click a cell to enter it: the salary first, then any bonus. Without one, the bonus counts as $0. Enter a $0 salary for someone who had no pay.",
+  columns: ["salary", "bonus"],
+} as const;
+
 /** Savings allocations refused while the income pool (pay less the budget)
  *  can't be worked out: no budget, or no current job's paycheck. */
 export const NO_INCOME_POOL_REFUSAL =

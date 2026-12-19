@@ -121,7 +121,7 @@ describe("a job held now with no pay recorded", () => {
     household(async ({ caller }) => {
       const summary = await caller.historical.computeSummary();
       const row = summary.history.find((h) => h.year === thisYear)!;
-      expect(row.salaries).toEqual({ Alex: 100_000 });
+      expect(row.salaryDetails.Alex?.base).toBe(100_000);
       expect(Object.keys(row.salaryDetails)).toEqual(["Alex"]);
       expect(row.grossIncome).toBe(100_000);
       expect(quietNotes(summary.payNotes)).toEqual(NAMED);
@@ -207,7 +207,8 @@ describe("a job whose entered salary is $0", () => {
         view!.salaryDetails.find((d) => d.personId === samId)!.effectiveSalary,
       ).toBe(0);
       expect(
-        historical.history.find((h) => h.year === thisYear)!.salaries.Sam,
+        historical.history.find((h) => h.year === thisYear)!.salaryDetails.Sam
+          ?.base,
       ).toBe(0);
       for (const notes of [
         contribution.unknownTypeNotes,

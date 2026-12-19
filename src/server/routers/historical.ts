@@ -28,13 +28,17 @@ export const historicalRouter = createTRPCRouter({
   computeSummary: protectedProcedure
     .input(zYearEndTargeting)
     .query(async ({ ctx, input }) => {
-      const [{ years, notes, warnings }, people, jobs, historicalSalaryRows] =
-        await Promise.all([
-          loadYearAssets(ctx.db, ctx.scope.asOf, input),
-          getAllPeople(ctx.db),
-          ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
-          ctx.db.select().from(schema.historicalSalaries),
-        ]);
+      const [
+        { years, openYears, notes, warnings },
+        people,
+        jobs,
+        historicalSalaryRows,
+      ] = await Promise.all([
+        loadYearAssets(ctx.db, ctx.scope.asOf, input),
+        getAllPeople(ctx.db),
+        ctx.db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
+        ctx.db.select().from(schema.historicalSalaries),
+      ]);
 
       const currentYear = ctx.scope.asOf.getFullYear();
       // A person's recorded row for the year stands in for their job's pay, so it needs no note.
@@ -51,7 +55,6 @@ export const historicalRouter = createTRPCRouter({
 
       // Past years come only from historical_salaries; the current year is
       // each person's income as finalizing records it (`yearGrossIncome`).
-      const salaryByYear = new Map<number, Map<string, number>>();
       const salaryDetailsByYear = new Map<
         number,
         Map<string, { base: number; bonus: number; total: number }>
@@ -65,10 +68,8 @@ export const historicalRouter = createTRPCRouter({
         base: number,
         bonus: number,
       ) => {
-        if (!salaryByYear.has(year)) salaryByYear.set(year, new Map());
         if (!salaryDetailsByYear.has(year))
           salaryDetailsByYear.set(year, new Map());
-        salaryByYear.get(year)!.set(name, base);
         salaryDetailsByYear
           .get(year)!
           .set(name, { base, bonus, total: base + bonus });
@@ -97,37 +98,28 @@ export const historicalRouter = createTRPCRouter({
           setSalary(currentYear, person.name, income.salary, income.bonus);
 
       // Merge all data into year-end rows
-      const history = years.map(({ row, assets }) => {
-        const salaries: Record<string, number> = {};
-        const yearSalaries = salaryByYear.get(row.year);
-        if (yearSalaries) {
-          for (const [name, salary] of Array.from(yearSalaries.entries())) {
-            salaries[name] = salary;
-          }
-        }
+      const detailsOf = (year: number) =>
+        Object.fromEntries(salaryDetailsByYear.get(year) ?? []);
+      const history = years.map(({ row, assets }) => ({
+        ...row,
+        homeImprovementItems: assets.homeImprovementItems,
+        otherAssets: assets.otherAssets,
+        otherAssetItems: assets.otherAssetItems,
+        salaryDetails: detailsOf(row.year),
+      }));
 
-        const salaryDetails: Record<
-          string,
-          { base: number; bonus: number; total: number }
-        > = {};
-        const yearDetails = salaryDetailsByYear.get(row.year);
-        if (yearDetails) {
-          for (const [name, details] of Array.from(yearDetails.entries())) {
-            salaryDetails[name] = details;
-          }
-        }
-
-        return {
-          ...row,
-          homeImprovementItems: assets.homeImprovementItems,
-          otherAssets: assets.otherAssets,
-          otherAssetItems: assets.otherAssetItems,
-          salaries,
-          salaryDetails,
-        };
-      });
-
-      return { history, personIdByName, notes, payNotes, warnings };
+      return {
+        history,
+        /** Past years nobody has finalized, so with no row above, and the pay recorded for them. */
+        openYears: openYears.map((year) => ({
+          year,
+          salaryDetails: detailsOf(year),
+        })),
+        personIdByName,
+        notes,
+        payNotes,
+        warnings,
+      };
     }),
 
   /** Update editable fields on a net_worth_annual row (income/tax + otherLiabilities only). */
