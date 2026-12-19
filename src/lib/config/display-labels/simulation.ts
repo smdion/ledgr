@@ -20,14 +20,14 @@ const growsAtOwnRates = (preset: SimulationPresetKey) =>
 export const yourRateNote = (preset: SimulationPresetKey) =>
   growsAtOwnRates(preset)
     ? "Your rate is the growth rate table by age. A typical Simulation run grows at Money Guy's yearly rates, whatever that table holds."
-    : "Your rate is the return-rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
+    : "Your rate is the growth rate table by age. The Simulation draws each year's return from your investment mix, so its median can differ.";
 
 /** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
  *  plan settings show: today's, at the current age, not a rate for the whole plan. */
 export const GROWTH_RATE_TODAY = {
   label: "Growth rate today",
   means:
-    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your return table's level when the Simulation is centred on it, or to Money Guy's rates on the Money Guy mix. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
+    "Today's growth rate, not a rate for the whole plan. It is the average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path, and moved to your growth rate table's level when the Simulation is centred on it, or to Money Guy's rates on the Money Guy mix. It changes as the glide path shifts with age. A typical run compounds below it, because yearly swings cost growth.",
 } as const;
 /** The same label inside a sentence or under a figure. */
 export const growthRateToday = () => GROWTH_RATE_TODAY.label.toLowerCase();
@@ -69,7 +69,7 @@ const centredText = (run: { preset: SimulationPresetKey; centred: boolean }) =>
     : ` Centred on ${
         growsAtOwnRates(run.preset)
           ? "Money Guy's yearly rates, so a typical run compounds at them."
-          : "your return table, so a typical run compounds at its rate, as the fixed-return plan does."
+          : "your growth rate table, so a typical run compounds at its rate, as the fixed-return plan does."
       } Every asset class moves by the same amount, which changes with age.`;
 
 /** The Simulation card's growth tile: the rate a typical run compounds at today, its two lines

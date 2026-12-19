@@ -254,8 +254,10 @@ describe("glidePathDescription", () => {
     const tip = (preset: "default" | "moneyGuy") =>
       blendedReturnRow({ preset, blendedMedianRate: 0.07, centred: true }).tip;
     expect(tip("moneyGuy")).toContain("Centred on Money Guy's yearly rates");
-    expect(tip("default")).toContain("Centred on your return table");
+    expect(tip("default")).toContain("Centred on your growth rate table");
     expect(yourRateNote("moneyGuy")).toContain("Money Guy's yearly rates");
     expect(yourRateNote("default")).toContain("from your investment mix");
+    for (const preset of ["moneyGuy", "default"] as const)
+      expect(yourRateNote(preset)).toContain("the growth rate table by age");
   });
 });
