@@ -14,6 +14,8 @@
  * Also covers the T3 DEMO_ONLY-guard gap for these same two routes (see
  * "T3 — DEMO_ONLY guard" below).
  */
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const ORIGINAL_ENV = { ...process.env };
@@ -491,6 +493,61 @@ describe("/api/versions/import: a household-only export", () => {
     expect(vi.mocked(importBackup).mock.calls[0]![1]).toMatchObject({
       householdOnly: true,
     });
+  });
+});
+
+describe("/api/versions/import: memory during the import", () => {
+  it("holds neither the upload nor its text once the backup is read", async () => {
+    process.env.ALLOW_DEV_MODE = "true";
+    vi.stubEnv("NODE_ENV", "development");
+    setFlagsFromString("--expose-gc");
+    const collect = runInNewContext("gc") as () => void;
+    const { POST } = await import("@/app/api/versions/import/route");
+    const { importBackup } = await import("@/lib/db/backup/version-logic");
+    const held = () => {
+      collect();
+      const { heapUsed, external } = process.memoryUsage();
+      return (heapUsed + external) / 1024 ** 2;
+    };
+    // 40 MB of text whose parsed backup is tiny: what is held is the upload. Streamed, as a
+    // browser's arrives: a Request made from a FormData holds that FormData itself.
+    const uploadRequest = () => {
+      const bytes = (text: string) => new TextEncoder().encode(text);
+      const backup = { schemaVersion: "1", exportedAt: "x", tables: {} };
+      const boundary = "x".repeat(30); // Node's parser refuses one under 27
+      const megabyte = bytes(" ".repeat(1024 ** 2));
+      const parts = [
+        bytes(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="b.json"\r\n\r\n`,
+        ),
+        ...Array.from({ length: 40 }, () => megabyte),
+        bytes(`${JSON.stringify(backup)}\r\n--${boundary}--\r\n`),
+      ];
+      return new Request("http://localhost/api/versions/import", {
+        method: "POST",
+        body: new ReadableStream<Uint8Array>({
+          pull(controller) {
+            const part = parts.shift();
+            if (part) controller.enqueue(part);
+            else controller.close();
+          },
+        }),
+        headers: {
+          "content-type": `multipart/form-data; boundary=${boundary}`,
+        },
+        duplex: "half",
+      } as RequestInit);
+    };
+    const before = held();
+    let during = Infinity;
+    vi.mocked(importBackup).mockImplementationOnce(async () => {
+      // The request's own streams finish first.
+      await new Promise((resolve) => setImmediate(resolve));
+      during = held();
+      return { restoredTables: 0, restoredRows: 0 } as never;
+    });
+    expect((await POST(uploadRequest())).status).toBe(200);
+    expect(during - before).toBeLessThan(10);
   });
 });
 

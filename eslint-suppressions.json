@@ -534,7 +534,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/demo/page.tsx": {

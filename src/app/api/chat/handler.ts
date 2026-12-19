@@ -6,6 +6,7 @@ import {
   CHAT_STREAM_TYPE,
   type ChatStreamEvent,
 } from "@/lib/config/chat-stream";
+import { MAX_JSON_BODY_BYTES, withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Context } from "@/server/trpc";
@@ -125,7 +126,10 @@ export function createChatRoute<Block extends ReplyBlock>(
     if (!userId) return refuse(401, "Sign in to use the chat.");
     if (ctx.demoSchema)
       return refuse(409, "The chat is off while a demo profile is active.");
-    const [body] = await Promise.allSettled([request.json()]);
+    const tooLarge = new RangeError("The request is too large");
+    const [body] = await Promise.allSettled([
+      withBodyLimit(request, MAX_JSON_BODY_BYTES, tooLarge).json(),
+    ]);
     const parsed = threadSchema.safeParse(
       body.status === "fulfilled" ? body.value : undefined,
     );

@@ -5,6 +5,7 @@ import { auth } from "@/server/auth";
 import { getSessionUserLabel } from "@/server/trpc";
 import { versionRouteCaller } from "@/server/services/versions/route-gate";
 import { importBackup, type BackupData } from "@/lib/db/backup/version-logic";
+import { withBodyLimit } from "@/lib/http/body-limit";
 import { log } from "@/lib/logger";
 import { dataWrite } from "@/server/data/data-write";
 import { settleFirstRunGate } from "@/server/data/first-run";
@@ -53,36 +54,59 @@ function validateImportDepthAndSize(value: unknown, depth = 0): string | null {
   return null;
 }
 
-/** The request's form, read through a counter that fails the read once the
- *  body passes `limit` bytes (`size.over` then says why). */
-function formWithin(
-  request: Request,
-  limit: number,
-  size: { over: boolean },
-): Promise<FormData> {
-  if (!request.body) return request.formData();
-  let read = 0;
-  const counted = request.body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        read += chunk.byteLength;
-        size.over = read > limit;
-        if (size.over) controller.error(new RangeError("body too large"));
-        else controller.enqueue(chunk);
-      },
-    }),
-  );
-  const contentType = request.headers.get("content-type") ?? "";
-  return new Response(counted, {
-    headers: { "content-type": contentType },
-  }).formData();
+/** An upload this route refuses, with the answer's status and message. */
+class UploadRefusal extends Error {
+  constructor(
+    readonly status: 400 | 413,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
-const tooLarge = () =>
-  NextResponse.json({ error: "File too large (max 50MB)" }, { status: 413 });
+const tooLarge = () => new UploadRefusal(413, "File too large (max 50MB)");
+
+/** The uploaded file's text, refused past the size limit before it's all held. */
+async function uploadedText(request: Request): Promise<string> {
+  if (Number(request.headers.get("content-length")) > MAX_REQUEST_SIZE)
+    throw tooLarge();
+  const form = await withBodyLimit(
+    request,
+    MAX_REQUEST_SIZE,
+    tooLarge(),
+  ).formData();
+  const file = form.get("file");
+  if (!file || !(file instanceof File))
+    throw new UploadRefusal(400, "No file uploaded");
+  if (file.size > MAX_FILE_SIZE) throw tooLarge();
+  return file.text();
+}
+
+function parsedJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new UploadRefusal(400, "Invalid JSON file");
+  }
+}
+
+/** The uploaded backup, checked. Its own function, so the form, the file and the text are
+ *  free again once it returns: only the backup is held through the import. */
+async function readBackup(request: Request): Promise<BackupData> {
+  const result = backupDataSchema.safeParse(
+    parsedJson(await uploadedText(request)),
+  );
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => i.message).join("; ");
+    throw new UploadRefusal(400, `Invalid backup format: ${issues}`);
+  }
+  // Depth and string sizes, beyond what Zod checks
+  const problem = validateImportDepthAndSize(result.data.tables);
+  if (problem) throw new UploadRefusal(400, `Invalid backup data: ${problem}`);
+  return result.data;
+}
 
 export async function POST(request: Request) {
-  const size = { over: false };
   if (process.env.DEMO_ONLY === "true") {
     return new Response("Forbidden: demo mode is read-only", { status: 403 });
   }
@@ -91,45 +115,7 @@ export async function POST(request: Request) {
     const caller = await versionRouteCaller("import", auth);
     if (caller instanceof Response) return caller;
 
-    // Parse multipart form data, refused past the size limit before it's all held
-    if (Number(request.headers.get("content-length")) > MAX_REQUEST_SIZE)
-      return tooLarge();
-    const formData = await formWithin(request, MAX_REQUEST_SIZE, size);
-    const file = formData.get("file");
-
-    if (!file || !(file instanceof File)) {
-      return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
-    }
-
-    if (file.size > MAX_FILE_SIZE) return tooLarge();
-
-    const text = await file.text();
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON file" }, { status: 400 });
-    }
-
-    // Validate structure with Zod
-    const result = backupDataSchema.safeParse(parsed);
-    if (!result.success) {
-      const issues = result.error.issues.map((i) => i.message).join("; ");
-      return NextResponse.json(
-        { error: `Invalid backup format: ${issues}` },
-        { status: 400 },
-      );
-    }
-    const backup: BackupData = result.data;
-
-    // Validate depth and string sizes beyond what Zod checks
-    const validationErr = validateImportDepthAndSize(backup.tables);
-    if (validationErr) {
-      return NextResponse.json(
-        { error: `Invalid backup data: ${validationErr}` },
-        { status: 400 },
-      );
-    }
+    const backup = await readBackup(request);
 
     // Anyone but an admin leaves logins, access and chat settings and credentials as they are.
     const importResult = await dataWrite(async () => {
@@ -149,7 +135,11 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof BackupRefusal)
       return NextResponse.json({ error: error.message }, { status: 400 });
-    if (size.over) return tooLarge();
+    if (error instanceof UploadRefusal)
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     log("error", "import_failed", {
       error: error instanceof Error ? error.message : String(error),
     });
