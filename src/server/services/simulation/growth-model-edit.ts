@@ -33,6 +33,7 @@ import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import { publishedLimit } from "./built-in-mix";
 import { growthModelView, loadGrowthModel } from "./growth-model";
 
 /** What a read needs of the request: its database and scope. */
@@ -148,6 +149,11 @@ export async function getProfileGrowthModel(
     assetClasses: editorClasses(classes, rows, custom),
     rows,
     customRows: custom.length > 0 ? custom : null,
+    source: model.source,
+    limitedAges:
+      model.source && model.glidePath !== "custom"
+        ? publishedLimit(model.glidePath, plan)
+        : null,
     stocksNowPercent: plan
       ? computeCurrentStockAllocationPercent(
           { mix: model.mix, classBucketRows },

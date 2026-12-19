@@ -6,11 +6,16 @@ import type { SystemGlidePathKey } from "@/lib/constants/glide-path";
 import type { DbOrTx } from "@/lib/db";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import * as schema from "@/lib/db/schema";
+import {
+  planRetirementAge,
+  type PlanYears,
+} from "@/lib/pure/household/household-timeline";
 import { mixIssueOf, type MixIssue } from "@/lib/pure/simulation/growth-model";
 import type { MixSource } from "@/lib/config/published-mix";
 import {
   ASSUMED_RETIREMENT_AGE,
   builtInMixOf,
+  limitedAges,
   publishedMix,
 } from "@/lib/pure/simulation/published-mix";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
@@ -60,6 +65,21 @@ export function publishedRows(
     mixIssue: missing.length > 0 ? "gone_class" : "none",
   };
 }
+
+/** The ages from today on (every age, with no plan) at which a published built-in holds its limit's
+ *  stocks and not its own rule's (Fewer stocks, held at or under Balanced); null: never. */
+export const publishedLimit = (
+  key: SystemGlidePathKey,
+  plan: PlanYears | null,
+) =>
+  plan
+    ? limitedAges(
+        publishedMixes(),
+        key,
+        planRetirementAge(plan),
+        plan.currentAge,
+      )
+    : limitedAges(publishedMixes(), key, ASSUMED_RETIREMENT_AGE, 0);
 
 /** The household's own rows for a built-in, or none while it holds the published mix; `found` is
  *  false when the built-in's row is missing. */

@@ -5,6 +5,7 @@
  *  why), and a saved one re-reads them. */
 import { trpc, type RouterInputs } from "@/lib/trpc";
 import { useOptimisticMutation } from "@/lib/hooks/use-optimistic-mutation";
+import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import { definedFields } from "@/lib/utils/defined-fields";
 import type { UpsertSettingsMutation } from "@/components/retirement/sections/types";
 
@@ -15,11 +16,11 @@ export function useSettingsSave(
   onSaved: () => void,
 ): UpsertSettingsMutation {
   const utils = trpc.useUtils();
+  const refreshPlan = useRefreshRetirementPlan();
   const metadata = utils.projection.getProjectionMetadata;
   const upsert = trpc.retirement.retirementSettings.upsert.useMutation({
     onSuccess: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
+      void refreshPlan();
       onSaved();
     },
   });

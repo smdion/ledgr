@@ -41,7 +41,12 @@ import { loadActiveRetirementProfile } from "@/server/data/active-retirement-pro
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { upsertSetting } from "@/server/data/settings";
 import { SK_SIMULATION_CENTRE_ON_RATE_TABLE } from "@/lib/constants/settings-keys";
-import { ownVersionRows, publishedMixes, publishedRows } from "./built-in-mix";
+import {
+  ownVersionRows,
+  publishedLimit,
+  publishedMixes,
+  publishedRows,
+} from "./built-in-mix";
 import { readPick } from "./growth-model";
 import { loadHouseholdAssumptions } from "./household-assumptions";
 import {
@@ -77,17 +82,20 @@ async function systemView(
   const { mix: own } = await ownVersionRows(db, key);
   const isOwnVersion = own.length > 0;
   const published = publishedRows(key, retirementAge, activeOf(classes));
+  const { shortName, source } = builtInMixOf(publishedMixes(), key);
   const rows = wireMix(isOwnVersion ? own : published.mix);
   return {
     key,
     assetClasses: editorClasses(classes, rows),
     rows,
-    shippedRows: wireMix(published.mix),
     mixIssue: isOwnVersion
       ? mixIssueOf(own, activeIdsOf(classes))
       : published.mixIssue,
     usedBy,
-    isShipped: !isOwnVersion,
+    isOwnVersion,
+    published: { shortName, source },
+    retirementAge,
+    limitedAges: isOwnVersion ? null : publishedLimit(key, plan),
     revision: revisionOf(wireMix(own)),
   };
 }

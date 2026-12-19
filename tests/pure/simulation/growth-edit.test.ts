@@ -3,7 +3,6 @@ import {
   distinctRates,
   ratesWithoutAges,
   refusedMixClasses,
-  sameMixRows,
   storedMixRows,
   wireMix,
 } from "@/lib/pure/simulation/growth-edit";
@@ -39,15 +38,6 @@ describe("growth model edits", () => {
     expect(
       refusedMixClasses([row(50, [1, 0.5], [2, 0.4], [9, 0.1])], active),
     ).toBe("Age 50 names an asset class that doesn't exist or is turned off");
-  });
-
-  it("sameMixRows compares at the stored precision; a left-out class is 0%", () => {
-    const a = [row(40, [1, 0.6], [2, 0.4])];
-    expect(sameMixRows(a, [row(40, [2, 0.4], [1, 0.6000001])])).toBe(true);
-    expect(sameMixRows(a, [row(40, [1, 0.6], [2, 0.4], [3, 0])])).toBe(true);
-    expect(sameMixRows(a, [row(40, [1, 0.5], [2, 0.5])])).toBe(false);
-    expect(sameMixRows(a, [row(41, [1, 0.6], [2, 0.4])])).toBe(false);
-    expect(sameMixRows(a, [...a, row(60, [1, 0.5], [2, 0.5])])).toBe(false);
   });
 
   it("distinctRates sorts by age and drops a row that repeats the rate before it", () => {

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FormInput } from "@/components/forms";
+import { BUILT_IN_MIX_TEXT } from "@/lib/config/display-labels/growth";
 import { formatPercent } from "@/lib/utils/format";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
-import { EditBar, ResetToShipped, profileCount } from "./edit-controls";
+import { EditBar, GoBackToSource, profileCount } from "./edit-controls";
 import {
   mixDraft,
   mixDraftRows,
@@ -20,9 +21,13 @@ export type GlidePathMixEditorProps = {
   editable: boolean;
   /** Profiles that read this mix, for a system glide path. */
   usedBy?: number;
-  /** Where "Reset to default" goes; absent for a profile's own Custom. */
-  onReset?: () => void;
-  isShipped?: boolean;
+  /** What the mix is based on, under the title. */
+  about?: ReactNode;
+  /** What a save changes, shown while editing. */
+  editNote?: string;
+  /** The way back from the household's own version of a system glide path: the published mix's
+   *  name ("Vanguard's mix") and the action; absent when there is nothing to go back from. */
+  goBack?: { to: string; onGoBack: () => void };
   /** The editor stays open until the returned save settles, so a failed save keeps the typing. */
   onSave: (rows: MixSaveRows) => void | Promise<unknown>;
   pending: boolean;
@@ -45,8 +50,9 @@ export function GlidePathMixEditor({
   rows,
   editable,
   usedBy,
-  onReset,
-  isShipped,
+  about,
+  editNote,
+  goBack,
   onSave,
   pending,
 }: GlidePathMixEditorProps) {
@@ -104,6 +110,10 @@ export function GlidePathMixEditor({
           />
         </div>
       </div>
+      {about}
+      {editing && editNote && (
+        <p className="text-caption text-amber-700">{editNote}</p>
+      )}
       <div className="overflow-x-auto">
         <table className="text-label w-full border-collapse">
           <thead>
@@ -157,16 +167,16 @@ export function GlidePathMixEditor({
           {problem}
         </p>
       )}
-      {onReset && usedBy !== undefined && editable && !draft && (
+      {goBack && usedBy !== undefined && editable && !draft && (
         <div className="mt-1">
-          <ResetToShipped
+          <GoBackToSource
             what={title}
-            label="Reset to default"
-            to="Ledgr's default"
+            label={BUILT_IN_MIX_TEXT.goBackTo(goBack.to)}
+            to={goBack.to}
             usedBy={usedBy}
-            disabled={(isShipped ?? false) || pending}
+            disabled={pending}
             pending={pending}
-            onReset={onReset}
+            onReset={goBack.onGoBack}
           />
         </div>
       )}

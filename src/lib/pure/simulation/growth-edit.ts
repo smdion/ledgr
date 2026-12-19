@@ -1,7 +1,7 @@
 /**
- * The pure parts of editing a growth model: a mix as the wire carries it and as stored, whether
- * two mixes are the same, the classes a save must list, the rate rows a save keeps, and the rates
- * shown before any person has an age. `services/simulation/growth-model-edit.ts` uses them.
+ * The pure parts of editing a growth model: a mix as the wire carries it and as stored, the
+ * classes a save must list, the rate rows a save keeps, and the rates shown before any person has
+ * an age. `services/simulation/growth-model-edit.ts` uses them.
  */
 import type { GrowthRatesView } from "./growth-model";
 import type { GlidePathEntry } from "./random";
@@ -38,30 +38,6 @@ export function storedMixRows(rows: readonly WireMixRow[]) {
       allocation: storedText(a.share),
     })),
   );
-}
-
-/** A class's share at an age, at the column's precision; a class the age leaves out holds 0%. */
-function shareAt(row: WireMixRow | undefined, id: number): string {
-  const held = row?.allocations.find((a) => a.assetClassId === id);
-  return storedText(held ? held.share : 0);
-}
-
-/** Whether two glide paths hold the same shares at the same ages, to the stored precision. */
-export function sameMixRows(
-  a: readonly WireMixRow[],
-  b: readonly WireMixRow[],
-): boolean {
-  const ages = new Set([...a, ...b].map((r) => r.age));
-  if (a.length !== b.length || ages.size !== a.length) return false;
-  const ids = new Set(
-    [...a, ...b].flatMap((r) => r.allocations.map((x) => x.assetClassId)),
-  );
-  for (const age of ages) {
-    const x = a.find((r) => r.age === age);
-    const y = b.find((r) => r.age === age);
-    for (const id of ids) if (shareAt(x, id) !== shareAt(y, id)) return false;
-  }
-  return true;
 }
 
 /** Rate rows as a save keeps them: by age, without a row that repeats the rate before it. */

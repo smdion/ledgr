@@ -12,7 +12,7 @@ import { formatPercent } from "@/lib/utils/format";
 import { RATE_8_6, percentForForm, rateToStore } from "@/lib/utils/match-rate";
 import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 import type { GrowthRates } from "@/lib/config/growth-model.schema";
-import { ResetToShipped, profileCount } from "./edit-controls";
+import { GoBackToSource, profileCount } from "./edit-controls";
 
 /** Display-only cap for the bar and the last breakpoint's open-ended range: a breakpoint's
  *  rate keeps applying past it. */
@@ -141,7 +141,7 @@ export function GrowthRatesSettings({
       </p>
       {editable && rates.source === "table" && (
         <div className="mt-2">
-          <ResetToShipped
+          <GoBackToSource
             what="the growth rates"
             label="Use Money Guy rule"
             to="the Money Guy rule"

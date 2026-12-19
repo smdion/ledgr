@@ -76,6 +76,7 @@ describe("a built-in glide path follows the plan's retirement age", () => {
     try {
       const id = await seedPlan(db, "default", people);
       const model = await caller.growthModel.get({ retirementProfileId: id });
+      expect(model.source?.product).toBe("Target Retirement Funds");
       expect(stocksAt(model, retiresAt)).toBeCloseTo(0.5, 9);
       expect(stocksAt(model, retiresAt + 7)).toBeCloseTo(0.3, 9);
     } finally {
@@ -95,19 +96,34 @@ describe("a built-in glide path follows the plan's retirement age", () => {
         seedJob(db, personId);
       const model = await caller.growthModel.get({ retirementProfileId: id });
       expect(stocksAt(model, 64)).toBeCloseTo(0.5, 9);
+      const [, balanced] = await caller.systemGlidePaths.list();
+      expect(balanced!.retirementAge).toBe(64);
     } finally {
       cleanup();
     }
   });
 
-  it("Fewer stocks holds Balanced's stocks where its own rule would hold more", async () => {
+  it("Fewer stocks names the ages it holds Balanced's stocks, from today on; its own version has none", async () => {
     const { caller, db, cleanup } = await createTestCaller();
     try {
       const id = await seedPlan(db, "conservative", [
         { born: 1985, retiresAt: 55 },
       ]);
-      const model = await caller.growthModel.get({ retirementProfileId: id });
+      const read = () => caller.growthModel.get({ retirementProfileId: id });
+      const model = await read();
+      expect(model.limitedAges).toEqual({ from: 58, to: 69 });
       expect(stocksAt(model, 60)).toBeCloseTo(0.5 - (5 / 7) * 0.2, 9);
+      const [, , fewer] = await caller.systemGlidePaths.list();
+      expect(fewer).toMatchObject({
+        retirementAge: 55,
+        limitedAges: { from: 58, to: 69 },
+      });
+      await caller.systemGlidePaths.save({
+        key: "conservative",
+        rows: fewer!.rows,
+        expectedRevision: fewer!.revision,
+      });
+      expect(await read()).toMatchObject({ source: null, limitedAges: null });
     } finally {
       cleanup();
     }

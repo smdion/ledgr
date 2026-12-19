@@ -64,9 +64,9 @@ export function EditBar({
   );
 }
 
-/** A reset to Ledgr's default (`to` names it), asking first and naming how many profiles it
- *  reaches. Confirm waits while a save is pending. */
-export function ResetToShipped({
+/** A way back from a household's own numbers to the source Ledgr reads without them (`to` names
+ *  it), asking first and naming how many profiles it reaches. Confirm waits while a save is pending. */
+export function GoBackToSource({
   what,
   label,
   to,

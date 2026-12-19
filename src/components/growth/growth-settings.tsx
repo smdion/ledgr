@@ -2,6 +2,7 @@
 
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
+import { useRefreshMix } from "@/lib/hooks/use-refresh-mix";
 import {
   SettingsQueryBoundary,
   queryPending,
@@ -15,33 +16,16 @@ export function GrowthSettings() {
   const utils = trpc.useUtils();
   const ratesQuery = trpc.growthRates.get.useQuery();
   const pathsQuery = trpc.systemGlidePaths.list.useQuery();
-  const afterRates = () =>
-    Promise.all([
-      utils.growthRates.get.invalidate(),
-      utils.growthModel.get.invalidate(),
-      utils.projection.invalidate(),
-    ]);
-  const afterPaths = () =>
-    Promise.all([
-      utils.systemGlidePaths.list.invalidate(),
-      utils.growthModel.get.invalidate(),
-      utils.projection.invalidate(),
-    ]);
-  const saveRates = trpc.growthRates.save.useMutation({
-    onSuccess: afterRates,
-  });
-  const resetRates = trpc.growthRates.reset.useMutation({
-    onSuccess: afterRates,
-  });
+  const refreshMix = useRefreshMix();
+  const onSuccess = () =>
+    Promise.all([refreshMix(), utils.projection.invalidate()]);
+  const saveRates = trpc.growthRates.save.useMutation({ onSuccess });
+  const resetRates = trpc.growthRates.reset.useMutation({ onSuccess });
   const centre = trpc.growthRates.setSimulationCentre.useMutation({
-    onSuccess: afterRates,
+    onSuccess,
   });
-  const savePath = trpc.systemGlidePaths.save.useMutation({
-    onSuccess: afterPaths,
-  });
-  const resetPath = trpc.systemGlidePaths.reset.useMutation({
-    onSuccess: afterPaths,
-  });
+  const savePath = trpc.systemGlidePaths.save.useMutation({ onSuccess });
+  const resetPath = trpc.systemGlidePaths.reset.useMutation({ onSuccess });
 
   if (queryPending([ratesQuery, pathsQuery]))
     return <SettingsQueryBoundary query={[ratesQuery, pathsQuery]} />;

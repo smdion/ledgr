@@ -344,6 +344,8 @@ describe("RetirementProfileTab smoke", () => {
       assetClasses: [],
       rows: [],
       customRows: [],
+      source: null,
+      limitedAges: null,
       stocksNowPercent: null,
       mixIssue: "none",
       rates: {
@@ -376,6 +378,8 @@ describe("RetirementProfileTab smoke", () => {
       assetClasses: [],
       rows: [],
       customRows: [],
+      source: null,
+      limitedAges: null,
       stocksNowPercent: null,
       mixIssue: "none",
       rates: {

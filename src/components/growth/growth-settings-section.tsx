@@ -1,13 +1,17 @@
 "use client";
 
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import { SIMULATION_CENTRE_LABELS } from "@/lib/config/display-labels/growth";
+import {
+  BUILT_IN_MIX_TEXT,
+  SIMULATION_CENTRE_LABELS,
+} from "@/lib/config/display-labels/growth";
 import { Toggle } from "@/components/ui/toggle";
 import { HelpTip } from "@/components/ui/help-tip";
 import type {
   GrowthRates,
   SystemGlidePath,
 } from "@/lib/config/growth-model.schema";
+import { BuiltInMixAbout } from "./built-in-mix-about";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
 import { GrowthRatesSettings } from "./growth-rates-settings";
 import type { MixSaveRows } from "./growth-draft";
@@ -67,10 +71,26 @@ export function GrowthSettingsSection({
           rows={path.rows}
           editable={admin}
           usedBy={path.usedBy}
-          isShipped={path.isShipped}
+          about={
+            <BuiltInMixAbout
+              source={path.isOwnVersion ? null : path.published.source}
+              limitedAges={path.limitedAges}
+              shownFor={BUILT_IN_MIX_TEXT.shownFor(path.retirementAge)}
+            />
+          }
+          editNote={
+            path.isOwnVersion ? undefined : BUILT_IN_MIX_TEXT.savingYourOwn
+          }
+          goBack={
+            path.isOwnVersion
+              ? {
+                  to: path.published.shortName,
+                  onGoBack: () => onResetGlidePath(path.key),
+                }
+              : undefined
+          }
           pending={pending}
           onSave={(rows) => onSaveGlidePath(path.key, rows)}
-          onReset={() => onResetGlidePath(path.key)}
         />
       ))}
     </div>

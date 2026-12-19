@@ -7,6 +7,7 @@ import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import { GROWTH_CARD_ANCHOR } from "@/lib/config/growth-links";
 import { MIX_CHIP_LABELS } from "@/lib/config/display-labels/simulation";
 import { RunBadge } from "@/components/retirement/run-badge";
+import { BuiltInMixAbout } from "./built-in-mix-about";
 import { GlidePathMixEditor } from "./glide-path-mix-editor";
 import type { MixSaveRows } from "./growth-draft";
 
@@ -79,6 +80,14 @@ export function ProfileGrowthCard({
           title={`${SIMULATION_PRESET_LABELS[model.glidePath]} glide path`}
           assetClasses={model.assetClasses}
           rows={model.rows}
+          about={
+            model.rows.length > 0 && (
+              <BuiltInMixAbout
+                source={model.source}
+                limitedAges={model.limitedAges}
+              />
+            )
+          }
           editable={false}
           pending={pending}
           onSave={onSaveCustom}

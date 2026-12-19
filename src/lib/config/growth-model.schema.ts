@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { SYSTEM_GLIDE_PATH_KEYS } from "@/lib/constants/glide-path";
 import { GROWTH_RATE_SOURCES } from "@/lib/constants/growth-choice";
+import type { MixSource } from "./published-mix";
 import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 
 /** A profile's pick: one of the three system glide paths or Custom. The stored keys are
@@ -82,6 +83,21 @@ const storedRowSchema = z.object({
  *  off 100%), `gone_class` (a row names a deleted class). Read once, so no screen re-derives it. */
 const mixIssueSchema = z.enum(["none", "no_rows", "off_100", "gone_class"]);
 
+/** Where a published mix comes from (MixSource). */
+const mixSourceSchema = z.object({
+  publisher: z.string(),
+  product: z.string(),
+  document: z.string(),
+  date: z.string(),
+  url: z.string().nullable(),
+  note: z.string().nullable(),
+}) satisfies z.ZodType<MixSource>;
+
+/** The ages a published mix holds its limit's stocks (Fewer stocks at Balanced's); null: none. */
+const limitedAgesSchema = z
+  .object({ from: z.number(), to: z.number() })
+  .nullable();
+
 /** A stored rate as read, never refused. */
 const storedRateSchema = z.object({ age: z.number(), rate: z.string() });
 
@@ -92,14 +108,16 @@ export const profileGrowthModelInputSchema = z.object({
 });
 
 /** Output of growthModel.get and the profile writes. `rows`: the mix in effect; `customRows`: the
- *  profile's own rows (null: none); `stocksNowPercent`: the mix's stock share today (null: no age
- *  or no class mapped); `rates.points`: the fixed rates' breakpoints. */
+ *  profile's own rows; `source`: the published mix it follows (null: the household's own numbers);
+ *  `stocksNowPercent`: the mix's stock share today (null: no age or no class mapped). */
 export const profileGrowthModelSchema = z.object({
   retirementProfileId: zId,
   glidePath: glidePathKeySchema,
   assetClasses: z.array(growthAssetClassSchema),
   rows: z.array(storedRowSchema),
   customRows: z.array(storedRowSchema).nullable(),
+  source: mixSourceSchema.nullable(),
+  limitedAges: limitedAgesSchema,
   stocksNowPercent: z.number().nullable(),
   mixIssue: mixIssueSchema,
   rates: z.object({
@@ -131,16 +149,19 @@ export const saveCustomGlidePathInputSchema = z.object({
 
 // ── The three system glide paths ──
 
-/** Output of systemGlidePaths.list, .save and .reset. `usedBy` counts the profiles on it;
- *  `isShipped` is true while its rows equal the shipped ones, which `shippedRows` holds. */
+/** Output of systemGlidePaths.list, .save and .reset. `isOwnVersion`: the household saved its own
+ *  rows, the same for every profile. Otherwise `rows` is the published mix for the active profile,
+ *  retiring at `retirementAge` (null: no plan, so the age the documents assume). */
 export const systemGlidePathSchema = z.object({
   key: systemGlidePathKeySchema,
   assetClasses: z.array(growthAssetClassSchema),
   rows: z.array(storedRowSchema),
-  shippedRows: z.array(storedRowSchema),
   mixIssue: mixIssueSchema,
   usedBy: z.number().int().min(0),
-  isShipped: z.boolean(),
+  isOwnVersion: z.boolean(),
+  published: z.object({ shortName: z.string(), source: mixSourceSchema }),
+  retirementAge: z.number().nullable(),
+  limitedAges: limitedAgesSchema,
   revision: z.string(),
 });
 export type SystemGlidePath = z.infer<typeof systemGlidePathSchema>;
@@ -152,8 +173,8 @@ export const saveSystemGlidePathInputSchema = z.object({
   expectedRevision: z.string().optional(),
 });
 
-/** Input of systemGlidePaths.reset: restores the shipped rows, refused when one names a
- *  class that was deleted. */
+/** Input of systemGlidePaths.reset: drops the household's own rows, so the published mix applies
+ *  again; refused when it names a class that is gone or turned off. */
 export const resetSystemGlidePathInputSchema = z.object({
   key: systemGlidePathKeySchema,
   expectedRevision: z.string().optional(),

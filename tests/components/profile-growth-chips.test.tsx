@@ -31,6 +31,8 @@ const model: ProfileGrowthModel = {
   assetClasses: [],
   rows: [],
   customRows: null,
+  source: null,
+  limitedAges: null,
   stocksNowPercent: 62.6,
   mixIssue: "none",
   rates: {

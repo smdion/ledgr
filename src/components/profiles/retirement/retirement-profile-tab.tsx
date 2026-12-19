@@ -43,6 +43,7 @@ import { buildSettingsPatch } from "@/components/retirement/sections/settings-pa
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
+import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import { useRetirementBudget } from "./use-retirement-budget";
 import { useSettingsSave } from "./use-settings-save";
 import { FiTargetSection } from "./fi-target-section";
@@ -70,7 +71,7 @@ export function RetirementProfileTab({
     irsLimitGrowthRow && Number.isFinite(Number(irsLimitGrowthRow.value))
       ? Number(irsLimitGrowthRow.value)
       : IRS_LIMIT_GROWTH_RATE;
-  const utils = trpc.useUtils();
+  const refreshPlan = useRefreshRetirementPlan();
   const [contributionProfileId, setContributionProfileId] =
     useActiveContributionProfile();
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -132,8 +133,7 @@ export function RetirementProfileTab({
 
   const afterPersonWrite = {
     onSuccess: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
+      void refreshPlan();
       notifyRecalcQueued();
     },
   };

@@ -10,6 +10,7 @@ import {
   EDIT_LOCK_KEYS,
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
+import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import { formatPercent } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
@@ -118,24 +119,20 @@ export function ProfileSettingsBand({
   admin,
   children,
 }: Props) {
-  const utils = trpc.useUtils();
+  const refreshPlan = useRefreshRetirementPlan();
   const [locked, toggleLock] = useEditLock(EDIT_LOCK_KEYS.profileEditLocked);
   const editable = admin && !locked;
 
-  const invalidate = () => {
-    utils.retirement.invalidate();
-    utils.projection.invalidate();
-  };
   const upsertSettingsRaw =
     trpc.retirement.retirementSettings.upsert.useMutation({
-      onSuccess: invalidate,
+      onSuccess: refreshPlan,
     });
   // tRPC infers the strategy enum union and omits null from optional strategy fields;
   // buildSettingsPatch mirrors the raw DB shape (string / string|null), as in retirement-profile-tab.tsx.
   const upsertSettings = upsertSettingsRaw as unknown as UpsertSettingsMutation; // eslint-disable-line no-restricted-syntax
   const upsertPerson =
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation({
-      onSuccess: invalidate,
+      onSuccess: refreshPlan,
     });
 
   if (settings.profileId == null) return null;

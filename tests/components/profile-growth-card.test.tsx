@@ -20,6 +20,15 @@ const model: ProfileGrowthModel = {
     },
   ],
   customRows: null,
+  source: {
+    publisher: "Vanguard",
+    product: "Invented Funds",
+    document: "Invented prospectus",
+    date: "January 1, 2026",
+    url: "https://example.test/prospectus",
+    note: null,
+  },
+  limitedAges: null,
   stocksNowPercent: 90,
   mixIssue: "none",
   rates: {
@@ -45,6 +54,12 @@ describe("ProfileGrowthCard", () => {
     );
     expect(screen.getByText("Balanced")).toBeTruthy();
     expect(screen.getByText("Balanced glide path")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Invented prospectus" }).parentElement,
+    ).toHaveTextContent(
+      "Source: Vanguard, Invented Funds. Invented prospectus, January 1, 2026.",
+    );
+    expect(screen.queryByText(/^Your own version/)).toBeNull();
     expect(screen.queryByText("Save")).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Growth" })).toBeNull();
     // A built-in mix is picked here and edited only in Settings.

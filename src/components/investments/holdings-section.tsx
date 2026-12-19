@@ -21,6 +21,7 @@ import {
 import type { MixLine } from "@/lib/pure/investments/asset-mix-reading";
 import { TickerLink } from "./ticker-link";
 import { GlidePathChart, type GlidePathClass } from "./glide-path-chart";
+import { PublishedSource } from "@/components/growth/published-source";
 import { paysMedical } from "@/lib/config/account-types";
 import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
@@ -432,10 +433,8 @@ function AllocationCard({ data }: { data: Overview }) {
   );
 }
 
-/** Asset classes in stacking order (stocks at the bottom), each colored
- *  like its first fund category on the mix card. */
+/** Asset classes in config order, so stocks stack at the bottom, each in its first bucket's color. */
 function glidePathClasses(data: Overview): GlidePathClass[] {
-  // Config order (stocks first, so they stack at the bottom).
   const rank = (b: CompositionBucket | undefined) =>
     b === undefined
       ? COMPOSITION_BUCKET_VALUES.length
@@ -464,6 +463,7 @@ function GlidePathCard({ data }: { data: Overview }) {
           "The dashed line is the share of stocks Vanguard's standard target-date funds hold, for your retirement age. Where the stocks rise above it, the mix holds more stocks than those funds; below it, fewer. "}
         <GlidePathEditLink glidePath={data.targetGlidePath.key} />
       </p>
+      <PublishedSource source={data.targetGlidePath.source} />
       <GlidePathChart
         path={data.glidePath}
         classes={glidePathClasses(data)}

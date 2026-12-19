@@ -197,7 +197,7 @@
     "src/components/retirement-projection/use-projection-queries.ts": 691,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 284,
-    "src/components/retirement/profile-settings-band.tsx": 252,
+    "src/components/retirement/profile-settings-band.tsx": 249,
     "src/components/retirement/sections/taxes.tsx": 395,
     "src/components/savings/api-sync-section.tsx": 575,
     "src/components/savings/contribution-grid.tsx": 469,
@@ -710,7 +710,7 @@
       "PortfolioQuickLook": 296
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-      "RetirementProfileTab": 355
+      "RetirementProfileTab": 354
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
       "SavingsAllocationTable": 259

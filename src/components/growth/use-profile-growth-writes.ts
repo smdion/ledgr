@@ -1,6 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
+import { useRefreshMix } from "@/lib/hooks/use-refresh-mix";
 import type { ProfileGrowthModel } from "@/lib/config/growth-model.schema";
 import type { MixSaveRows } from "./growth-draft";
 
@@ -9,13 +10,9 @@ import type { MixSaveRows } from "./growth-draft";
  *  Profile settings band both save through this, so they save alike. */
 export function useProfileGrowthWrites(retirementProfileId: number) {
   const utils = trpc.useUtils();
+  const refreshMix = useRefreshMix();
   const afterWrite = () =>
-    Promise.all([
-      utils.growthModel.get.invalidate(),
-      utils.growthRates.get.invalidate(),
-      utils.systemGlidePaths.list.invalidate(),
-      utils.projection.invalidate(),
-    ]);
+    Promise.all([refreshMix(), utils.projection.invalidate()]);
   const pick = trpc.growthModel.setGlidePath.useMutation({
     onSuccess: afterWrite,
   });

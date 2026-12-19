@@ -4,7 +4,10 @@ import { GlidePathMixEditor } from "@/components/growth/glide-path-mix-editor";
 import { GrowthRatesSettings } from "@/components/growth/growth-rates-settings";
 import { GrowthSettingsSection } from "@/components/growth/growth-settings-section";
 import { mixDraft, mixDraftRows } from "@/components/growth/growth-draft";
-import type { GrowthRates } from "@/lib/config/growth-model.schema";
+import type {
+  GrowthRates,
+  SystemGlidePath,
+} from "@/lib/config/growth-model.schema";
 
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text: string }) => <span>{text}</span>,
@@ -80,8 +83,6 @@ describe("GlidePathMixEditor", () => {
         rows={rows}
         editable
         usedBy={2}
-        isShipped={false}
-        onReset={vi.fn()}
         onSave={onSave}
         pending={false}
       />,
@@ -99,50 +100,135 @@ describe("GlidePathMixEditor", () => {
     );
   });
 
-  it("asks before it resets and says how many profiles it reaches", () => {
-    const onReset = vi.fn();
+  it("asks before it goes back, and says to what and for how many profiles", () => {
+    const onGoBack = vi.fn();
     render(
       <GlidePathMixEditor
-        title="Moderate glide path"
+        title="Balanced glide path"
         assetClasses={assetClasses}
         rows={rows}
         editable
         usedBy={2}
-        isShipped={false}
-        onReset={onReset}
+        goBack={{ to: "Vanguard's mix", onGoBack }}
         onSave={vi.fn()}
         pending={false}
       />,
     );
-    fireEvent.click(screen.getByText("Reset to default"));
-    expect(onReset).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Go back to Vanguard's mix"));
+    expect(onGoBack).not.toHaveBeenCalled();
     expect(
       screen.getByText(
-        "Put Moderate glide path back to Ledgr's default for 2 profiles?",
+        "Put Balanced glide path back to Vanguard's mix for 2 profiles?",
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByText("Confirm"));
-    expect(onReset).toHaveBeenCalledOnce();
+    expect(onGoBack).toHaveBeenCalledOnce();
   });
 
-  it("offers no reset without a profile count, and holds Confirm while a save is pending", () => {
+  it("offers no way back without a profile count, and holds Confirm while a save is pending", () => {
     const props = {
-      title: "Moderate glide path",
+      title: "Balanced glide path",
       assetClasses,
       rows,
       editable: true,
-      isShipped: false,
-      onReset: vi.fn(),
+      goBack: { to: "Vanguard's mix", onGoBack: vi.fn() },
       onSave: vi.fn(),
     };
     const { rerender } = render(
       <GlidePathMixEditor {...props} pending={false} />,
     );
-    expect(screen.queryByText("Reset to default")).toBeNull();
+    expect(screen.queryByText(/Go back/)).toBeNull();
     rerender(<GlidePathMixEditor {...props} usedBy={1} pending={false} />);
-    fireEvent.click(screen.getByText("Reset to default"));
+    fireEvent.click(screen.getByText("Go back to Vanguard's mix"));
     rerender(<GlidePathMixEditor {...props} usedBy={1} pending />);
     expect(screen.getByText("Confirm").closest("button")).toBeDisabled();
+  });
+});
+
+describe("the built-in mixes in Settings", () => {
+  const source = {
+    publisher: "John C. Bogle",
+    product: "invented rule",
+    document: "Example Book",
+    date: "January 2010",
+    url: "https://example.test/book",
+    note: "A rough guide.",
+  };
+  const fewer: SystemGlidePath = {
+    key: "conservative",
+    assetClasses,
+    rows,
+    mixIssue: "none",
+    usedBy: 2,
+    isOwnVersion: false,
+    published: { shortName: "Bogle's rule", source },
+    retirementAge: 55,
+    limitedAges: { from: 58, to: 69 },
+    revision: "r",
+  };
+  const rates: GrowthRates = {
+    source: "rule",
+    line: [],
+    retirementAge: 55,
+    rule: {
+      name: "Wealth Multiplier",
+      url: "https://example.test/",
+      startAge: 20,
+      startRate: "0.100000",
+      endRate: "0.055000",
+    },
+    usedBy: 2,
+    centreSimulation: false,
+    revision: "r",
+  };
+  const show = (path: SystemGlidePath) => {
+    const onResetGlidePath = vi.fn();
+    render(
+      <GrowthSettingsSection
+        rates={rates}
+        glidePaths={[path]}
+        admin
+        pending={false}
+        onSaveRates={() => Promise.resolve()}
+        onResetRates={vi.fn()}
+        onCentreSimulation={vi.fn()}
+        onSaveGlidePath={vi.fn()}
+        onResetGlidePath={onResetGlidePath}
+      />,
+    );
+    return onResetGlidePath;
+  };
+
+  it("names the source with its date and link, whose line it shows and where the limit applies", () => {
+    show(fewer);
+    const link = screen.getByRole("link", { name: "Example Book" });
+    expect(link).toHaveAttribute("href", "https://example.test/book");
+    expect(link.parentElement).toHaveTextContent(
+      "Source: John C. Bogle, invented rule. Example Book, January 2010. A rough guide.",
+    );
+    expect(
+      screen.getByText(/^Shown for your active profile/),
+    ).toHaveTextContent(
+      "Shown for your active profile, retiring at 55. Each profile's mix follows its own retirement age.",
+    );
+    expect(screen.getByText(/^From age 58 to 69/)).toHaveTextContent(
+      "From age 58 to 69, Bogle's rule would hold more stocks than Balanced, so this mix holds the same share of stocks as Balanced.",
+    );
+    expect(screen.queryByText(/Go back/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Edit Fewer stocks glide path"));
+    expect(
+      screen.getByText(/^Saving makes this your own version/),
+    ).toBeTruthy();
+  });
+
+  it("the household's own version names no source and goes back to the rule by its name", () => {
+    const goBack = show({ ...fewer, isOwnVersion: true, limitedAges: null });
+    expect(screen.getByText(/^Your own version/)).toBeTruthy();
+    expect(screen.queryByText(/Source:/)).toBeNull();
+    expect(screen.queryByText(/retiring at 55\. Each/)).toBeNull();
+    fireEvent.click(screen.getByText("Go back to Bogle's rule"));
+    fireEvent.click(screen.getByText("Confirm"));
+    expect(goBack).toHaveBeenCalledWith("conservative");
   });
 });
 

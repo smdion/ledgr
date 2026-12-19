@@ -200,10 +200,25 @@ describe("the published mixes, on the shipped classes", () => {
   });
   afterAll(() => ctx.cleanup());
 
-  it("with no plan, each built-in reads the age the documents assume", async () => {
+  it("each built-in names its source; with no plan it reads the age the documents assume", async () => {
     const list = await ctx.caller.systemGlidePaths.list();
+    expect(
+      list.map((p) => [
+        p.published.shortName,
+        p.published.source.publisher,
+        p.published.source.date,
+      ]),
+    ).toEqual([
+      ["Vanguard's mix", "Vanguard", "October 30, 2026"],
+      ["Vanguard's mix", "Vanguard", "January 28, 2026"],
+      ["Bogle's rule", "John C. Bogle", "January 2010"],
+    ]);
     for (const p of list)
-      expect(p).toMatchObject({ isShipped: true, mixIssue: "none" });
+      expect(p).toMatchObject({
+        isOwnVersion: false,
+        mixIssue: "none",
+        retirementAge: null,
+      });
     const stocksAt = (path: (typeof list)[number], age: number) =>
       path.rows
         .find((r) => r.age === age)!
@@ -239,7 +254,7 @@ describe("the published mixes, on the shipped classes", () => {
         },
       ],
     });
-    expect(edited.isShipped).toBe(false);
+    expect(edited).toMatchObject({ isOwnVersion: true, limitedAges: null });
     expect(edited.rows).toHaveLength(1);
     expect(stored()).toHaveLength(active.length);
     const reset = await ctx.caller.systemGlidePaths.reset({
@@ -257,6 +272,6 @@ describe("the published mixes, on the shipped classes", () => {
       rows: reset.rows,
       expectedRevision: reset.revision,
     });
-    expect(again.isShipped).toBe(false);
+    expect(again.isOwnVersion).toBe(true);
   });
 });

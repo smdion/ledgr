@@ -75,21 +75,22 @@ export function MethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">The glide paths</h4>
         <p>
-          A glide path is only a mix of asset classes by age. Each one reads the
-          same class figures (the table below) and sets no return, volatility or
-          inflation figure of its own.
+          A glide path is only a mix of asset classes by age, with no return
+          figures of its own. Settings links each built-in one&apos;s source:
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            <strong>{presets.aggressive}</strong> — the most stocks in the
-            working years, moving toward bonds after 55.
+            <strong>{presets.aggressive}</strong> — Vanguard&apos;s Target
+            Retirement Growth Trusts.
           </li>
           <li>
-            <strong>{presets.default}</strong> — target-date pacing while you
-            work, then half in stocks or more in retirement.
+            <strong>{presets.default}</strong> — Vanguard&apos;s standard Target
+            Retirement Funds. Both follow your retirement age.
           </li>
           <li>
-            <strong>{presets.conservative}</strong> — the fewest stocks.
+            <strong>{presets.conservative}</strong> — John C. Bogle&apos;s rough
+            guide that your share in bonds equals your age, but never with more
+            stocks than {presets.default}.
           </li>
         </ul>
 
@@ -153,11 +154,10 @@ export function MethodologyContent() {
           Glide path interpolation
         </h4>
         <p>
-          The glide path defines target allocations at key ages (e.g., 90%
-          equity at 25, 50% at 85). Between waypoints, allocations are linearly
-          interpolated. Each year of the simulation, the portfolio is rebalanced
-          to the target allocation for that age. All asset classes must sum to
-          100% at every age.
+          The glide path defines target allocations at key ages. Between them,
+          allocations are linearly interpolated. Each year of the simulation,
+          the portfolio is rebalanced to the target allocation for that age. All
+          asset classes must sum to 100% at every age.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">

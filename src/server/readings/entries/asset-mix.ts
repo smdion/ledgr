@@ -251,7 +251,7 @@ function pageSaysOf(r: AssetMixReading, f: F) {
 function assetMixParts(r: AssetMixReading, f: F): EnvelopeParts {
   const empty = r.verdict.kind === "noHoldings";
   const pageSays = pageSaysOf(r, f);
-  const { profile, pickNote } = r.target.glidePath;
+  const { profile, pickNote, source } = r.target.glidePath;
   // Ledgr's words name a class "asset class N" and the profile by role; typed names go out as
   // untrusted notes only.
   return {
@@ -268,6 +268,11 @@ function assetMixParts(r: AssetMixReading, f: F): EnvelopeParts {
       ...(profile
         ? [
             `The glide path is from the Retirement Profile named: ${profile.name}`,
+          ]
+        : []),
+      ...(source
+        ? [
+            `The glide path is based on ${source.publisher}, ${source.product}: ${source.document}, ${source.date}.`,
           ]
         : []),
       ...(pickNote === null ? [] : [pickNote]),

@@ -82,6 +82,8 @@ describe("growth model contract", () => {
       assetClasses: [{ id: 1, name: "Stocks", isActive: true }],
       rows: [{ age: 130, allocations: [{ assetClassId: 9, share: 1.2 }] }],
       customRows: null,
+      source: null,
+      limitedAges: null,
       stocksNowPercent: null,
       mixIssue: "off_100",
       rates: {
