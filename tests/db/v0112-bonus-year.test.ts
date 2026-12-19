@@ -12,8 +12,7 @@ import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { complete } from "./salary-entries-cases";
 

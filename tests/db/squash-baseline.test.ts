@@ -1,114 +1,91 @@
 /**
- * The squashed baseline (0000_v9_initial_schema — the v0.8 line, squashed in
- * v0.9.0) must produce a usable fresh database on its own — including the
- * hand-edited profile seed carried forward from 0008_kill_live_sentinel
- * through the v0.8.0 and v0.9.0 squashes. Without that seed a
- * fresh install has no active Salary or Contribution profile and the
- * router layer falls over.
+ * The squashed baseline alone makes a usable fresh SQLite database, with its
+ * hand-written profile seed: without one active Salary and one active
+ * Contribution profile a fresh install's pages fail.
  */
 import { describe, it, expect } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "fs";
 import * as path from "path";
+import {
+  MIGRATION_CONVERTERS,
+  runConverterSqlite,
+} from "@/lib/db/migrate/migration-converters";
 
-function migratedDb() {
+const FOLDER = path.join(process.cwd(), "drizzle-sqlite");
+const statements = fs
+  .readFileSync(path.join(FOLDER, "0000_v0114_initial_schema.sql"), "utf8")
+  .split("--> statement-breakpoint")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+function baselineDb() {
   const db = new Database(":memory:");
-  db.pragma("foreign_keys = OFF");
-  const sql = fs.readFileSync(
-    path.join(process.cwd(), "drizzle-sqlite", "0000_v9_initial_schema.sql"),
-    "utf8",
-  );
-  for (const stmt of sql.split("--> statement-breakpoint")) {
-    const t = stmt.trim();
-    if (t) db.exec(t);
-  }
+  for (const stmt of statements) db.exec(stmt);
   return db;
 }
+const count = (db: Database.Database, table: string) =>
+  (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
 
-describe("v0.9.0 squashed baseline (SQLite)", () => {
+describe("the squashed baseline (SQLite)", () => {
   it("creates every schema table in one migration", () => {
-    const db = migratedDb();
-    const n = db
+    const { n } = baselineDb()
       .prepare(
-        "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__drizzle%'",
+        "SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
       )
       .get() as { n: number };
     const snapshot = JSON.parse(
-      fs.readFileSync(
-        path.join(
-          process.cwd(),
-          "drizzle-sqlite",
-          "meta",
-          "0000_snapshot.json",
-        ),
-        "utf8",
-      ),
+      fs.readFileSync(path.join(FOLDER, "meta", "0000_snapshot.json"), "utf8"),
     ) as { tables: Record<string, unknown> };
-    expect(n.n).toBe(Object.keys(snapshot.tables).length);
+    expect(n).toBe(Object.keys(snapshot.tables).length);
   });
 
-  it("seeds exactly one active Salary profile and one active Contribution profile", () => {
-    const db = migratedDb();
-    const sp = db
-      .prepare("SELECT count(*) AS n FROM salary_profiles")
-      .get() as { n: number };
-    const cp = db
-      .prepare("SELECT count(*) AS n FROM contribution_profiles")
-      .get() as { n: number };
-    const active = db
-      .prepare(
-        "SELECT key, value FROM app_settings WHERE key IN ('active_salary_profile_id', 'active_contrib_profile_id') ORDER BY key",
-      )
-      .all() as { key: string; value: string }[];
-    expect(sp.n).toBe(1);
-    expect(cp.n).toBe(1);
-    expect(active.map((r) => r.key)).toEqual([
-      "active_contrib_profile_id",
-      "active_salary_profile_id",
+  it("seeds one active Salary and one active Contribution profile, and a second pass adds none", () => {
+    const db = baselineDb();
+    for (const stmt of statements.filter((s) => s.includes("INSERT INTO")))
+      db.exec(stmt);
+    expect(count(db, "salary_profiles")).toBe(1);
+    expect(count(db, "contribution_profiles")).toBe(1);
+    expect(
+      db.prepare("SELECT key, value FROM app_settings ORDER BY key").all(),
+    ).toEqual([
+      { key: "active_contrib_profile_id", value: "1" },
+      { key: "active_salary_profile_id", value: "1" },
+      { key: "tax_filing_status_upgrade", value: '"settled"' },
     ]);
-    // Each points at a real row id, not null/0.
-    for (const r of active) {
-      expect(r.value).not.toBeNull();
-      expect(JSON.parse(r.value)).toBeGreaterThanOrEqual(1);
-    }
   });
 
-  it("keeps the partial unique index on jobs.is_speculative (one speculative job per person)", () => {
-    const db = migratedDb();
-    const idx = db
-      .prepare(
-        "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='jobs' AND sql LIKE '%UNIQUE%' AND sql LIKE '%is_speculative%'",
-      )
-      .get() as { sql: string } | undefined;
-    expect(idx?.sql).toBeTruthy();
-    expect(idx!.sql).toMatch(/person_id/);
-    expect(idx!.sql).toMatch(/WHERE\s+.*is_speculative/i);
-  });
-
-  it("re-applying the baseline is idempotent (squash-recovery replay leaves seed counts unchanged)", () => {
-    const db = migratedDb();
-    const sql = fs.readFileSync(
-      path.join(process.cwd(), "drizzle-sqlite", "0000_v9_initial_schema.sql"),
-      "utf8",
-    );
-    for (const stmt of sql.split("--> statement-breakpoint")) {
-      const t = stmt.trim();
-      if (!t) continue;
-      try {
-        db.exec(t);
-      } catch (err) {
-        // CREATE TABLE / INDEX "already exists" is expected on replay
-        if (!/already exists|duplicate/i.test((err as Error).message))
-          throw err;
+  // A fresh install skips the squashed tags' converters, so the seed must
+  // hold whatever they would write: else its own backup, which every
+  // converter reads on restore, comes back changed.
+  it("leaves every registered converter nothing to write", () => {
+    const db = baselineDb();
+    for (const tag of Object.keys(MIGRATION_CONVERTERS))
+      for (const phase of ["beforeSql", "afterSql"] as const) {
+        const run = runConverterSqlite(
+          db,
+          MIGRATION_CONVERTERS,
+          tag,
+          phase,
+          new Date("2026-06-15T12:00:00Z"),
+        );
+        const { updates = 0, inserts = 0, deletes = 0 } = run ?? {};
+        expect([tag, updates + inserts + deletes]).toEqual([tag, 0]);
       }
-    }
-    const sp = db
-      .prepare("SELECT count(*) AS n FROM salary_profiles")
-      .get() as { n: number };
-    const cp = db
-      .prepare("SELECT count(*) AS n FROM contribution_profiles")
-      .get() as { n: number };
-    expect(sp.n).toBe(1);
-    expect(cp.n).toBe(1);
+  });
+
+  it("keeps one speculative job per person (a partial unique index)", () => {
+    const db = baselineDb();
+    db.exec(
+      "INSERT INTO people (id, name, date_of_birth) VALUES (1, 'Alex', '1980-06-15')",
+    );
+    const add = (speculative: number) =>
+      db.exec(
+        `INSERT INTO jobs (person_id, employer_name, start_date, is_speculative) VALUES (1, 'Example Co', '2020-01-01', ${speculative})`,
+      );
+    add(0);
+    add(0);
+    add(1);
+    expect(() => add(1)).toThrow(/UNIQUE/);
   });
 });

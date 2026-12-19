@@ -6,59 +6,11 @@
 
 ## Schema version
 
-**Schema version: `0048_v0113_vanguard_returns`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0000_v0114_initial_schema`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                                   | PostgreSQL | SQLite |
-| ---- | -------------------------------------- | ---------- | ------ |
-| 0000 | v9_initial_schema                      | yes        | yes    |
-| 0001 | v090_tax_data_origin                   | yes        | yes    |
-| 0002 | v090_tax_data_updates                  | yes        | yes    |
-| 0003 | v090_utility_feed                      | yes        | yes    |
-| 0004 | v090_debts                             | yes        | yes    |
-| 0005 | v092_filing_status_auto                | yes        | yes    |
-| 0006 | v095_milestones                        | yes        | yes    |
-| 0007 | v095_redact_change_log                 | yes        | yes    |
-| 0008 | v095_irmaa_budget                      | yes        | yes    |
-| 0009 | v095_holding_reports                   | yes        | yes    |
-| 0010 | v095_market_closes                     | yes        | yes    |
-| 0011 | v096_budget_mortgage_link              | yes        | yes    |
-| 0012 | v096_gap_year_settings                 | yes        | yes    |
-| 0013 | v097_loan_feed                         | yes        | yes    |
-| 0014 | v0102_display_name_custom              | yes        | yes    |
-| 0015 | v0102_dead_data                        | yes        | yes    |
-| 0016 | v0102_match_rate                       | yes        | yes    |
-| 0017 | v0102_match_value                      | yes        | yes    |
-| 0018 | v0106_money                            | yes        | yes    |
-| 0019 | v0106_credentials                      | yes        | yes    |
-| 0020 | v0106_stored_json                      | yes        | yes    |
-| 0021 | v0110_job_entries                      | yes        | yes    |
-| 0022 | v0111_roth_overlay                     | yes        | yes    |
-| 0023 | v0111_lump_sum_targets                 | yes        | yes    |
-| 0024 | v0111_spouse_link                      | yes        | yes    |
-| 0025 | v0112_limit_value                      | yes        | yes    |
-| 0026 | v0112_retirement_one_source            | yes        | yes    |
-| 0027 | v0112_first_retirement_profile         | yes        | yes    |
-| 0028 | v0112_retirement_raise_rate            | yes        | yes    |
-| 0029 | v0112_bonus_year                       | yes        | yes    |
-| 0030 | v0112_retirement_budget                | yes        | yes    |
-| 0031 | v0112_budget_changes                   | yes        | yes    |
-| 0032 | v0112_part_d                           | yes        | yes    |
-| 0033 | v0113_year_adjustment_budget           | yes        | yes    |
-| 0034 | v0113_sqlite_json_quote                | yes        | yes    |
-| 0035 | v0113_growth_model                     | yes        | yes    |
-| 0036 | v0113_first_admin_latch                | yes        | yes    |
-| 0037 | v0113_retirement_person_values         | yes        | yes    |
-| 0038 | v0113_drop_retirement_budget_overrides | yes        | yes    |
-| 0039 | v0113_one_active_budget_profile        | yes        | yes    |
-| 0040 | v0113_filing_status                    | yes        | yes    |
-| 0041 | v0113_more_stocks_mix                  | yes        | yes    |
-| 0042 | v0113_asset_class_source               | yes        | yes    |
-| 0043 | v0113_drop_preset_tweaks               | yes        | yes    |
-| 0044 | v0113_drop_whatif_refinance            | yes        | yes    |
-| 0045 | v0113_fi_rate                          | yes        | yes    |
-| 0046 | v0113_fi_spending                      | yes        | yes    |
-| 0047 | v0113_published_mixes                  | yes        | yes    |
-| 0048 | v0113_vanguard_returns                 | yes        | yes    |
+| Tag  | Name                 | PostgreSQL | SQLite |
+| ---- | -------------------- | ---------- | ------ |
+| 0000 | v0114_initial_schema | yes        | yes    |
 
 ## Relations
 

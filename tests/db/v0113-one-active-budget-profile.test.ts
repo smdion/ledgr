@@ -10,8 +10,7 @@ import {
 } from "@/lib/db/migrate/v0113-one-active-budget-profile";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import { asBool } from "@/lib/db/migrate/converter-rows";
 import {

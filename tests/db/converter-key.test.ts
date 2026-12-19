@@ -18,6 +18,7 @@ import {
   isEncryptedEnvelope,
 } from "@/lib/crypto-envelope";
 import { encrypts, renames } from "./converter-list-cases";
+import { addInventedDrop, INVENTED_TAG } from "./invented-tag";
 import { linkMigratorData } from "./migrator-data";
 
 const hook = vi.hoisted(() => ({
@@ -31,7 +32,7 @@ vi.mock("@/lib/db/migrate/migration-converters", async (importOriginal) => ({
 import { convertBackup } from "@/lib/db/migrate/migration-converters";
 import { runSQLite } from "../../db-migrate";
 
-const TAG = "0015_v0102_dead_data";
+const TAG = INVENTED_TAG;
 const MALFORMED = "invented-short-key";
 
 describe("a converter's encryption key", () => {
@@ -50,6 +51,7 @@ describe("a converter's encryption key", () => {
       path.join(dir, "drizzle-sqlite"),
       { recursive: true },
     );
+    addInventedDrop(path.join(dir, "drizzle-sqlite"));
     linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
@@ -62,7 +64,7 @@ describe("a converter's encryption key", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  /** An install at 0014 (0015 and later pending) holding `secret` in a
+  /** An install at the shipped journal (the invented tag pending) holding `secret` in a
    *  `secret_a` setting and an `invented_b` setting. */
   function installBehind(secret: string) {
     const shipped = fs.readFileSync(journalPath(), "utf8");

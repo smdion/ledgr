@@ -8,8 +8,7 @@ import { VANGUARD_RETURNS_CONVERTER } from "@/lib/db/migrate/v0113-vanguard-retu
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   shippedBeforeTag,

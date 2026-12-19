@@ -27,9 +27,10 @@ import {
   runConverterSqlite,
 } from "@/lib/db/migrate/migration-converters";
 import { runSQLite } from "../../db-migrate";
+import { addInventedDrop, INVENTED_DROP, INVENTED_TAG } from "./invented-tag";
 import { linkMigratorData } from "./migrator-data";
 
-const TAG = "0015_v0102_dead_data";
+const TAG = INVENTED_TAG;
 
 /** Marks every invented setting, and records what it saw. */
 function marker(runs: DataConverter["runs"], seen: ConverterTables[]) {
@@ -252,6 +253,7 @@ describe("the hook in the real SQLite migrator", () => {
       path.join(dir, "drizzle-sqlite"),
       { recursive: true },
     );
+    addInventedDrop(path.join(dir, "drizzle-sqlite"));
     linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
@@ -264,7 +266,8 @@ describe("the hook in the real SQLite migrator", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  /** An install at 0014 (0015 and later pending), with invented settings. */
+  /** An install at the shipped journal (the invented tag pending), with
+   *  invented settings. */
   function installBehind(): string {
     const shipped = fs.readFileSync(journalPath(), "utf8");
     const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
@@ -298,12 +301,9 @@ describe("the hook in the real SQLite migrator", () => {
     const after: ConverterTables[] = [];
     const before: ConverterTables[] = [];
     hook.converters[TAG] = marker("afterSql", after);
-    hook.converters["0014_v0102_display_name_custom"] = marker(
-      "beforeSql",
-      before,
-    );
+    hook.converters["0000_v0114_initial_schema"] = marker("beforeSql", before);
     runSQLite();
-    expect(before).toEqual([]); // 0014 was already applied
+    expect(before).toEqual([]); // the baseline was already applied
     expect(after).toHaveLength(1);
     expect(Object.keys(after[0]!).sort()).toEqual([
       "app_settings",
@@ -329,9 +329,7 @@ describe("the hook in the real SQLite migrator", () => {
     const seen: ConverterTables[] = [];
     hook.converters[TAG] = marker("beforeSql", seen);
     runSQLite();
-    expect(seen[0]!["holding_observations"]?.[0]).toHaveProperty(
-      "performance_account_id",
-    );
+    expect(seen[0]!["holding_observations"]?.[0]).toHaveProperty(INVENTED_DROP);
   });
 
   it("runs in the squash replay, and not on a later start", () => {
@@ -375,8 +373,11 @@ describe("the hook in the real SQLite migrator", () => {
       }
     ).n;
     db.close();
-    expect(cols).toContain("performance_account_id"); // 0015 not applied
-    expect(recorded).toBe(15);
+    expect(cols).toContain(INVENTED_DROP); // the tag not applied
+    const { entries } = JSON.parse(fs.readFileSync(journalPath(), "utf8")) as {
+      entries: unknown[];
+    };
+    expect(recorded).toBe(entries.length - 1);
     expect(settings()).toEqual([
       { key: "invented_a", value: '"x"' },
       { key: "kept_b", value: '"y"' },

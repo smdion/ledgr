@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { KNOWN_SCHEMA_VERSIONS } from "@/lib/db/backup/backup-transforms";
+import { V09_LINE_TAGS } from "@/lib/db/migrate/squashed-lines";
 import v0100 from "../fixtures/known-schema-versions-v0.10.0.json";
 
 const journalTags = (dir: string): string[] =>
@@ -22,8 +23,8 @@ describe("KNOWN_SCHEMA_VERSIONS from the journal", () => {
     expect(KNOWN_SCHEMA_VERSIONS.slice(0, v0100.length)).toEqual(v0100);
   });
 
-  it("ends with the PostgreSQL journal's tags, in journal order", () => {
-    const tags = journalTags("drizzle");
+  it("ends with the squashed v0.9 line, then the journal's tags, in order", () => {
+    const tags = [...V09_LINE_TAGS, ...journalTags("drizzle")];
     expect(KNOWN_SCHEMA_VERSIONS.slice(-tags.length)).toEqual(tags);
   });
 

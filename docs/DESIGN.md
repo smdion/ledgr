@@ -19,7 +19,7 @@
 - **<!-- AUTO-GEN:pages -->36<!-- /AUTO-GEN --> pages** — Dashboard, Paycheck, Budget, Savings, Portfolio, Performance, Brokerage, Benchmarks, Net Worth, Historical, Mortgage, Liabilities, Assets, Retirement (+ methodology pages), Tax Buckets, Taxes, Milestones, Recommendations, Profiles, Tools (ESPP, Relocation), Settings, Versions and more.
 - **Calculators** in `lib/pure/<area>/` — paycheck, tax, budget, contribution, mortgage, net worth, savings, emergency fund, brokerage goals, Monte Carlo simulation, relocation, Coast FIRE, Social Security, Simple tax mode, the plan judge (`assessPlan`) and more.
 - **The projection engine** — `lib/pure/engine/`, <!-- AUTO-GEN:engineModules -->48<!-- /AUTO-GEN --> modules; map in `engine/ARCHITECTURE.md`.
-- **<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary tRPC routers + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers**, <!-- AUTO-GEN:tables -->84<!-- /AUTO-GEN -->+ tables, <!-- AUTO-GEN:migrations -->49<!-- /AUTO-GEN --> migrations (PG + SQLite).
+- **<!-- AUTO-GEN:primaryRouters -->31<!-- /AUTO-GEN --> primary tRPC routers + <!-- AUTO-GEN:settingsSubRouters -->4<!-- /AUTO-GEN --> settings sub-routers**, <!-- AUTO-GEN:tables -->84<!-- /AUTO-GEN -->+ tables, <!-- AUTO-GEN:migrations -->1<!-- /AUTO-GEN --> migrations (PG + SQLite).
 - **Integrations** — YNAB and Actual Budget (two-way budget sync, cash, assets, savings categories), SimpleFIN (balances, holdings, transactions), Tiingo prices, SEC fund facts. Budget-linked data spans cash, portfolio accounts, the mortgage (property value and loan balance), other assets and liabilities, budget categories and sinking funds. All of it flows into net worth, historical and finalize-year figures.
 
 Two patterns shape everything (rules in RULES.md): account-type behavior is **declared in config** (`ACCOUNT_TYPE_CONFIG` — a new account type is meant to be one entry; see RULES.md § Known Gaps), and the engine is **one pure module per concern** behind an orchestrator.
@@ -78,7 +78,7 @@ Key concept → directory map:
 | Domain components                  | `src/components/{paycheck,budget,savings,net-worth,performance,debts,settings,profiles,contributions}/` — paycheck (<!-- AUTO-GEN:paycheckComponents -->16<!-- /AUTO-GEN -->), budget (<!-- AUTO-GEN:budgetComponents -->22<!-- /AUTO-GEN -->), savings (<!-- AUTO-GEN:savingsComponents -->30<!-- /AUTO-GEN -->), net-worth (<!-- AUTO-GEN:networthComponents -->15<!-- /AUTO-GEN -->), performance (<!-- AUTO-GEN:performanceComponents -->21<!-- /AUTO-GEN -->), debts (<!-- AUTO-GEN:mortgageComponents -->14<!-- /AUTO-GEN -->), settings (<!-- AUTO-GEN:settingsComponents -->35<!-- /AUTO-GEN -->); profiles (the Profiles page: contribution, salary, retirement, savings and What-If parts), contributions (contribution accounts and cards) |
 | Dashboard cards                    | `src/components/dashboard/` (<!-- AUTO-GEN:dashboardCards -->20<!-- /AUTO-GEN --> cards)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Budget API clients                 | `src/lib/budget-api/` (YNAB + Actual)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Migrations                         | `drizzle/` + `drizzle-sqlite/` (<!-- AUTO-GEN:migrations -->49<!-- /AUTO-GEN --> squashed baseline per release; PG in `drizzle/`, SQLite in `drizzle-sqlite/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Migrations                         | `drizzle/` + `drizzle-sqlite/` (<!-- AUTO-GEN:migrations -->1<!-- /AUTO-GEN --> squashed baseline per release; PG in `drizzle/`, SQLite in `drizzle-sqlite/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Scripts                            | `scripts/` (seed, validate, verify-docs, release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Tests                              | `tests/` (Vitest)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Docs                               | `docs/RULES.md`, `docs/DESIGN.md`, `docs/TESTING.md`, `docs/OPS.md`, [`docs/CALCULATIONS.md`](CALCULATIONS.md) (every calculation: function, authority, tests)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -971,9 +971,9 @@ restored (`backup-transforms.ts` → `transformBackupToCurrentSchema`, e.g.
 install's own version too, which reads as the journal head; the registered
 converters all run there in one
 loop, in registry order, which is journal order, and a tag stays registered
-after a squash drops it from the journal: a squash carries every converter
-forward, or its baseline refuses installs older than the newest converter's
-tag). `db-migrate.ts` imports the converter from
+after a squash drops it from the journal. Since the v0.11.4 squash those
+converters run on a restore only: the baseline refuses installs older than the
+newest converter's tag). `db-migrate.ts` imports the converter from
 `src/` (esbuild bundles it into `db-migrate.js`, so the image needs neither
 `src/` nor the Next build): **one copy** serves both paths, as the
 reference-data reconcile, the demo-schema stamp and the versioned table list
@@ -1011,7 +1011,9 @@ journal knows (a hand edit) on a database provably before the entry (it
 still holds a column the entry drops, or lacks every column later entries
 add) refuses the replay, naming the column; past the entry the skip is a
 warning. Any other error stops the replay. A dropped migration table on an
-existing install replays as a cleared journal.
+existing install reads as a cleared record. The journal is then replayed only
+when the schema is past the baseline's; at the baseline's the start is refused,
+because an install of an older release can hold the same schema.
 
 **What a converter may decide by.** A converter reruns on every squash
 replay and every restore, with no signal of what it is past, so each one is
@@ -1068,9 +1070,10 @@ SQLite and PostgreSQL).
   database still has it (`preUpgradeBackupTables` in `db-migrate.ts`). A
   restore of that backup then feeds the table to the converters that read
   it, then strips it. SQLite's backup copies the whole file.
-  A squash keeps such a drop in its own journal entry, after every tag
-  whose converters read the table. Folded into the baseline, the drop
-  would make the baseline refuse installs older than the drop tag.
+  A squash can fold such a drop into its baseline only when the baseline
+  refuses every install that hasn't recorded the drop tag. The v0.11.4
+  baseline does: it takes only installs that recorded all of v0.11.3's tags
+  ([OPS.md](OPS.md) § Migration squashes), so it folds in tags 0031 and 0038.
   The tag logs one line per phase with the counts.
 - **Refusing the start:** rows a converter can't convert without changing
   what they read as make it throw `ConverterRefusal` with a code it

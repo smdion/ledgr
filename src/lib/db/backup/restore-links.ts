@@ -8,14 +8,15 @@ import { isRow, jsonArray, type Row } from "../migrate/converter-rows";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { getDisplayConfig } from "@/lib/config/account-types";
 import { log } from "@/lib/logger";
-import pgJournal from "../../../../drizzle/meta/_journal.json";
+import { TAGS_SINCE_V09 } from "./schema-tags";
 
 type Tables = Record<string, unknown[]>;
 
-const tags = pgJournal.entries.map((e) => e.tag);
 /** The tags from the credentials tag on: a backup at one of them holds
  *  typed mapping ids and links already. */
-const SINCE_LINKS = new Set(tags.slice(tags.indexOf(CREDENTIALS_TAG)));
+const SINCE_LINKS = new Set(
+  TAGS_SINCE_V09.slice(TAGS_SINCE_V09.indexOf(CREDENTIALS_TAG)),
+);
 
 const rows = (tables: Tables, name: string): Row[] =>
   (tables[name] ?? []).filter(isRow);

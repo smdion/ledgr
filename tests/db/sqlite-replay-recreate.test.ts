@@ -1,16 +1,13 @@
 /**
  * A replayed SQLite table recreate drops only what its own journal entry
- * drops. Through the real migrator (runSQLite):
- * - a database holding a holding_observations column this journal doesn't
- *   know (a newer release's, or one added by hand) keeps it and its value
- *   when the journal is replayed, cleared or longer than this one; one
- *   whose journal records all of this one and more is refused first;
- * - every legitimate replay is unchanged: each recreate in the journal,
- *   replayed from the entry before it and from every later entry, keeps
- *   every value of every column it keeps, drops only its own columns and,
- *   from before its entry, is never skipped;
- * - a recreate skipped over a column no snapshot knows is refused when the
- *   database is provably before its entry, and warned about past it.
+ * drops. Through the real migrator (runSQLite), on a journal with an
+ * invented recreate of `holding_observations` and a later tag that adds a
+ * column to it (the shipped journal has no recreate):
+ * - replayed from before the recreate it runs and drops its own column;
+ *   from past it the table is untouched; every other value is kept;
+ * - a column no snapshot knows (a newer release's, or a hand edit) is kept
+ *   with its value from past the recreate, with a warning, and refuses the
+ *   replay from provably before it.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
@@ -21,127 +18,165 @@ import { tmpdir } from "node:os";
 import {
   refuseUnknownColumnSkip,
   runSQLite,
-  snapshotColumns,
   type RecreateShape,
 } from "../../db-migrate";
-import { sampleJournalPoints } from "../helpers/journal-sample";
-import { JSON_COLUMNS_AT_TAG } from "@/lib/db/migrate/v0113-sqlite-json-quote";
+import { addInventedTag, withoutColumn } from "./invented-tag";
+import { linkMigratorData } from "./migrator-data";
 
+const REPO = process.cwd();
 const FOLDER = "drizzle-sqlite";
-const journal = JSON.parse(
-  fs.readFileSync(path.join(FOLDER, "meta", "_journal.json"), "utf8"),
-) as { entries: { idx: number; tag: string }[] };
-const sqlOf = (tag: string) =>
-  fs.readFileSync(path.join(FOLDER, `${tag}.sql`), "utf8");
-const allHashes = journal.entries.map((e) =>
-  crypto.createHash("sha256").update(sqlOf(e.tag)).digest("hex"),
-);
-const latestIdx = journal.entries.at(-1)!.idx;
+const TABLE = "holding_observations";
+const DROPPED = "avg_cost_per_share";
+const ADDED = "invented_later";
+const RECREATE_TAG = "9998_invented_recreate";
+const ADD_TAG = "9999_invented_add";
 
 let dir: string;
-let dbPath: string;
 const env = { ...process.env };
+
+const journal = () =>
+  JSON.parse(
+    fs.readFileSync(path.join(FOLDER, "meta", "_journal.json"), "utf8"),
+  ) as { entries: { idx: number; tag: string }[] };
+const hashes = () =>
+  journal().entries.map((e) =>
+    crypto
+      .createHash("sha256")
+      .update(fs.readFileSync(path.join(FOLDER, `${e.tag}.sql`), "utf8"))
+      .digest("hex"),
+  );
+
+/** The recreate as drizzle-kit writes one: the table without `DROPPED`,
+ *  its rows copied, and its indexes again. */
+function recreateSql(): string {
+  const db = new Database(process.env.SQLITE_PATH!);
+  const create = (
+    db
+      .prepare(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
+      )
+      .get(TABLE) as { sql: string }
+  ).sql;
+  const indexes = (
+    db
+      .prepare(
+        "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL",
+      )
+      .all(TABLE) as { sql: string }[]
+  ).map((r) => r.sql);
+  const kept = (
+    db.prepare(`PRAGMA table_info("${TABLE}")`).all() as { name: string }[]
+  )
+    .map((c) => `\`${c.name}\``)
+    .filter((c) => c !== `\`${DROPPED}\``)
+    .join(", ");
+  db.close();
+  const lines = create.split("\n").filter((l) => !l.includes(`\`${DROPPED}\``));
+  return [
+    lines
+      .join("\n")
+      .replace(
+        /^CREATE TABLE [`"]?holding_observations[`"]?/,
+        () => `CREATE TABLE \`__new_${TABLE}\``,
+      ),
+    `INSERT INTO \`__new_${TABLE}\` (${kept}) SELECT ${kept} FROM \`${TABLE}\`;`,
+    `DROP TABLE \`${TABLE}\`;`,
+    `ALTER TABLE \`__new_${TABLE}\` RENAME TO \`${TABLE}\`;`,
+    ...indexes,
+  ].join("\n--> statement-breakpoint\n");
+}
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(tmpdir(), "ledgr-replay-recreate-"));
-  dbPath = path.join(dir, "ledgr.db");
-  process.env.SQLITE_PATH = dbPath;
+  fs.cpSync(path.join(REPO, FOLDER), path.join(dir, FOLDER), {
+    recursive: true,
+  });
+  linkMigratorData(REPO, dir);
+  process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
   process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
   delete process.env.LEDGR_SKIP_PREMIGRATION_BACKUP;
+  process.chdir(dir);
+  runSQLite();
 });
 afterEach(() => {
+  process.chdir(REPO);
   process.env = { ...env };
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A database at journal entry `idx` (every file up to it run), with
- *  `recorded` as its migration table's rows. */
-function atEntry(idx: number, recorded: string[]): Database.Database {
-  const db = new Database(dbPath);
-  for (const e of journal.entries)
-    if (e.idx <= idx)
-      for (const stmt of sqlOf(e.tag).split("--> statement-breakpoint"))
-        if (stmt.trim()) db.exec(stmt);
-  db.exec(
-    "CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL, created_at NUMERIC)",
-  );
-  for (const hash of recorded)
-    db.prepare(
-      "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
-    ).run(hash, "0");
-  return db;
-}
-
-type Column = { name: string; type: string; pk: number; notnull: number };
-/** Columns a later tag drops with a plain DROP COLUMN, not a recreate:
- *  every replay ends without them. */
-const DROPPED_LATER: Readonly<Record<string, readonly string[]>> = {
-  retirement_settings: [
-    "raises_during_retirement",
-    "rule_of_55_override",
-    "salary_annual_increase",
-    "retirement_age",
-    "end_age",
-    "social_security_monthly",
-    "ss_start_age",
-  ],
+const HOLDING = {
+  id: 1,
+  shares: "12.50000000",
+  source: "simplefin",
+  as_of: "2026-10-30",
 };
 
-const columnsOf = (db: Database.Database, table: string) =>
-  db.prepare(`PRAGMA table_info("${table}")`).all() as Column[];
-const keysOf = (db: Database.Database, table: string) =>
-  db
-    .prepare(
-      'SELECT "table" AS parent, "from", "to" FROM pragma_foreign_key_list(?)',
-    )
-    .all(table) as { parent: string; from: string; to: string }[];
-
-/** The value every row this test writes holds in `table.column`: never a
- *  column default, and a foreign key holds its parent row's key. */
-function valueOf(
-  db: Database.Database,
-  table: string,
-  column: string,
-): unknown {
-  const key = keysOf(db, table).find((k) => k.from === column);
-  if (key) return valueOf(db, key.parent, key.to);
-  const col = columnsOf(db, table).find((c) => c.name === column)!;
-  if (col.pk && /INT/i.test(col.type)) return 1;
-  if (/INT/i.test(col.type)) return 2;
-  if (/REAL/i.test(col.type)) return 2.5;
-  const text = `v:${table}.${column}`;
-  // A JSON column holds JSON text: the JSON-quote tag would quote bare text.
-  return JSON_COLUMNS_AT_TAG[table]?.includes(column)
-    ? JSON.stringify(text)
-    : text;
-}
-
-/** One row in `table` with valueOf in every column, its parents first. */
-function fill(db: Database.Database, table: string, done = new Set<string>()) {
-  if (done.has(table)) return;
-  done.add(table);
-  for (const k of keysOf(db, table)) fill(db, k.parent, done);
-  const cols = columnsOf(db, table).map((c) => c.name);
+/** The two invented tags, the install at the entry named, one holding in
+ *  it, and a record that forces a replay: one hash doesn't match. */
+function installAt(at: "before" | "recreate" | "latest", handColumn = false) {
+  const shipped = journal().entries.length;
+  addInventedTag(
+    FOLDER,
+    recreateSql(),
+    withoutColumn(TABLE, DROPPED),
+    RECREATE_TAG,
+  );
+  if (at === "recreate") runSQLite();
+  addInventedTag(
+    FOLDER,
+    `ALTER TABLE \`${TABLE}\` ADD \`${ADDED}\` text;`,
+    (tables) => {
+      for (const t of Object.values(tables))
+        if (t.name === TABLE)
+          t.columns[ADDED] = {
+            name: ADDED,
+            type: "text",
+            primaryKey: false,
+            notNull: false,
+            autoincrement: false,
+          };
+    },
+    ADD_TAG,
+  );
+  if (at === "latest") runSQLite();
+  const db = new Database(process.env.SQLITE_PATH!);
+  db.exec(`
+    INSERT INTO simplefin_accounts (id, external_account_id, org_name, account_name, last_balance)
+      VALUES (3, 'ACT-INVENTED', 'Example Brokerage', 'Example IRA', '1000');
+    INSERT INTO securities (id, name, kind) VALUES (7, 'Example Fund', 'fund');
+    INSERT INTO ${TABLE} (id, simplefin_account_id, security_id, as_of, shares, source)
+      VALUES (1, 3, 7, '${HOLDING.as_of}', '${HOLDING.shares}', '${HOLDING.source}');
+  `);
+  if (at === "before") db.exec(`UPDATE ${TABLE} SET ${DROPPED} = '80.00'`);
+  if (at === "latest") db.exec(`UPDATE ${TABLE} SET ${ADDED} = 'kept'`);
+  if (handColumn)
+    db.exec(
+      `ALTER TABLE ${TABLE} ADD COLUMN hand_col TEXT; UPDATE ${TABLE} SET hand_col = 'KEEP-ME';`,
+    );
   db.prepare(
-    `INSERT OR IGNORE INTO "${table}" (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
-  ).run(...cols.map((c) => valueOf(db, table, c)));
+    "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('an-edited-tag', 1)",
+  ).run();
+  // As many rows as entries, the last ones not this journal's.
+  db.prepare(
+    "DELETE FROM __drizzle_migrations WHERE id NOT IN (SELECT id FROM __drizzle_migrations ORDER BY id LIMIT ?) AND hash <> 'an-edited-tag'",
+  ).run(shipped);
+  db.close();
 }
 
-const rowOf = (table: string) => {
-  const db = new Database(dbPath, { readonly: true });
+const state = () => {
+  const db = new Database(process.env.SQLITE_PATH!, { readonly: true });
   try {
     return {
-      row: db.prepare(`SELECT * FROM "${table}"`).all() as Record<
+      rows: db.prepare(`SELECT * FROM ${TABLE}`).all() as Record<
         string,
         unknown
       >[],
       hashes: (
         db
           .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
-          .all() as {
-          hash: string;
-        }[]
+          .all() as { hash: string }[]
       ).map((r) => r.hash),
+      broken: db.pragma("foreign_key_check"),
     };
   } finally {
     db.close();
@@ -158,189 +193,75 @@ function logged(run: () => void): Record<string, unknown>[] {
     spy.mockRestore();
   }
 }
+const skipped = (events: Record<string, unknown>[]) =>
+  events.filter((e) => e.event === "squash_recreate_skipped");
 
-// The suites through the real migrator run it in this process; on a busy
-// runner a test takes well past vitest's 15 s.
-describe("a holding_observations column this journal doesn't know", () => {
-  /** A database at the latest entry, then a column a newer
-   *  release (or a hand edit) added, holding a value. */
-  function probe(recorded: string[]) {
-    const db = atEntry(latestIdx, recorded);
-    db.pragma("foreign_keys = OFF");
-    fill(db, "holding_observations");
-    db.exec("ALTER TABLE holding_observations ADD COLUMN future_col TEXT");
-    db.exec("UPDATE holding_observations SET future_col = 'KEEP-ME'");
-    db.close();
-  }
-
+// Each test runs the real migrator in this process; on a busy runner that
+// takes well past vitest's 15 s.
+describe("a recreate in a replay", () => {
   it.each([
-    ["a cleared journal", [] as string[]],
-    [
-      "a longer journal that doesn't record all of this one",
-      [...allHashes.slice(0, -1), "an-edited-0015", "a-newer-release"],
-    ],
-  ])(
-    "%s: the replay keeps the column and its value, and says so",
-    (_shape, recorded) => {
-      probe(recorded);
+    ["before", 0],
+    ["recreate", 0],
+    ["latest", 1],
+  ] as const)(
+    "from the %s entry keeps the holding and ends at the latest schema",
+    (at, skips) => {
+      installAt(at);
       const events = logged(() => runSQLite());
       expect(events.map((e) => e.event)).toContain(
         "sqlite_squash_upgrade_complete",
       );
-      expect(events).toContainEqual(
-        expect.objectContaining({
-          event: "squash_recreate_skipped",
-          table: "holding_observations",
-          reason: "would drop future_col",
-        }),
+      expect(skipped(events)).toHaveLength(skips);
+      const after = state();
+      expect(after.hashes).toEqual(hashes());
+      expect(after.rows).toEqual([expect.objectContaining(HOLDING)]);
+      expect(after.rows[0]).not.toHaveProperty(DROPPED);
+      expect(after.rows[0]).toHaveProperty(
+        ADDED,
+        at === "latest" ? "kept" : null,
       );
-      const after = rowOf("holding_observations");
-      expect(after.row).toHaveLength(1);
-      expect(after.row[0]).toMatchObject({
-        future_col: "KEEP-ME",
-        shares: "v:holding_observations.shares",
-      });
-      expect(after.hashes).toEqual(allHashes);
+      expect(after.broken).toEqual([]);
     },
   );
 
-  it("a journal that records all of this one and more (an image rollback) is refused with nothing changed", () => {
-    const recorded = [...allHashes, "a-newer-release"];
-    probe(recorded);
-    expect(() => runSQLite()).toThrow(
-      "This database was upgraded by a newer Ledgr: it records 1 migration(s) this release doesn't have. Restore the pre-upgrade backup, or run the newer image. Nothing has been changed.",
-    );
-    const after = rowOf("holding_observations");
-    expect(after.row[0]).toMatchObject({ future_col: "KEEP-ME" });
-    expect(after.hashes).toEqual(recorded);
-    expect(fs.existsSync(process.env.LEDGR_BACKUP_DIR!)).toBe(false);
-  });
-}, 120_000);
-
-// Each recreate in the journal, found from the SQL, with the columns its
-// own entry drops.
-const recreates = journal.entries.flatMap((e) =>
-  [...sqlOf(e.tag).matchAll(/CREATE TABLE `__new_([^`]+)`/g)].map((m) => {
-    const table = m[1]!;
-    const kept = snapshotColumns(FOLDER, e.idx).get(table)!;
-    return {
-      tag: e.tag,
-      idx: e.idx,
-      table,
-      drops: snapshotColumns(FOLDER, e.idx - 1)
-        .get(table)!
-        .filter((c) => !kept.includes(c)),
-    };
-  }),
-);
-
-describe("every legitimate recreate replay is unchanged", () => {
-  it("the journal has the recreates this test is about", () => {
-    expect(recreates.map((r) => `${r.tag}:${r.table}`)).toEqual([
-      "0005_v092_filing_status_auto:retirement_settings",
-      "0015_v0102_dead_data:holding_observations",
-    ]);
-  });
-
-  const cases = recreates.flatMap((r) =>
-    sampleJournalPoints(
-      journal.entries
-        .filter((e) => e.idx >= r.idx - 1)
-        .map((e) => [r.tag, r.table, e.tag, r, e.idx] as const),
-      `${r.tag} recreate replay`,
-    ),
-  );
-  it.each(cases)(
-    "%s (%s) replayed on a cleared journal at %s keeps every value it keeps",
-    (_tag, table, _at, recreate, at) => {
-      const db = atEntry(at, []);
-      db.pragma("foreign_keys = OFF");
-      fill(db, table);
-      const before = db.prepare(`SELECT * FROM "${table}"`).get() as Record<
-        string,
-        unknown
-      >;
-      db.close();
-      const events = logged(() => runSQLite());
-      // From before its entry the recreate itself runs, never skipped.
-      if (at < recreate.idx)
-        expect(events).not.toContainEqual(
-          expect.objectContaining({ event: "squash_recreate_skipped", table }),
-        );
-      const after = rowOf(table);
-      expect(after.hashes).toEqual(allHashes);
-      expect(after.row).toHaveLength(1);
-      const row = after.row[0]!;
-      // Before the recreate it runs and drops its own columns; past it the
-      // table is untouched. Every other column keeps its value.
-      const dropped = [
-        ...(at < recreate.idx ? recreate.drops : []),
-        ...(DROPPED_LATER[table] ?? []),
-      ];
-      for (const c of dropped) expect(row).not.toHaveProperty(c);
-      const kept = Object.fromEntries(
-        Object.entries(before).filter(([c]) => !dropped.includes(c)),
-      );
-      expect(row).toMatchObject(kept);
-      const db2 = new Database(dbPath, { readonly: true });
-      expect(db2.pragma("foreign_key_check")).toEqual([]);
-      // 0005's own change: filing_status takes null (the Auto status).
-      if (table === "retirement_settings")
-        expect(columnsOf(db2, table)).toContainEqual(
-          expect.objectContaining({ name: "filing_status", notnull: 0 }),
-        );
-      db2.close();
-    },
-  );
-}, 120_000);
-
-describe("a recreate skipped over a hand-added column", () => {
-  const entryOf = (tag: string) =>
-    journal.entries.find((e) => e.tag.startsWith(tag))!.idx;
-
-  /** A database at `idx` on a cleared journal with a column no snapshot
-   *  knows added to `table`. */
-  function handAdded(idx: number, table: string) {
-    const db = atEntry(idx, []);
-    db.pragma("foreign_keys = OFF");
-    fill(db, table);
-    db.exec(`ALTER TABLE "${table}" ADD COLUMN hand_col TEXT`);
-    db.close();
-  }
-
-  it.each([
-    ["the baseline", 0, "retirement_settings", "0005_v092_filing_status_auto"],
-    [
-      "0004",
-      entryOf("0004"),
-      "retirement_settings",
-      "0005_v092_filing_status_auto",
-    ],
-    ["0014", entryOf("0014"), "holding_observations", "0015_v0102_dead_data"],
-  ] as const)(
-    "before its entry (%s, %s) is refused, naming the column, with nothing changed",
-    (_at, idx, table, tag) => {
-      handAdded(idx, table);
-      const before = rowOf(table);
-      expect(() => runSQLite()).toThrow(
-        `Table ${table} has column(s) no Ledgr release made (hand_col), and this database is before ${tag}, whose change to ${table} can't be applied over them. Remove the column(s) or restore a backup, then start again. Nothing has been changed.`,
-      );
-      expect(rowOf(table)).toEqual(before);
-    },
-  );
-
-  it("past its entry it is skipped with a warning naming the column", () => {
-    handAdded(entryOf("0014"), "retirement_settings");
+  it("past it, a column no snapshot knows is kept with its value, with a warning", () => {
+    installAt("latest", true);
     const events = logged(() => runSQLite());
-    expect(events).toContainEqual(
+    expect(skipped(events)).toEqual([
       expect.objectContaining({
         level: "warn",
-        event: "squash_recreate_skipped",
-        table: "retirement_settings",
+        table: TABLE,
         unknownColumns: ["hand_col"],
       }),
+    ]);
+    const after = state();
+    expect(after.rows).toEqual([
+      expect.objectContaining({ ...HOLDING, hand_col: "KEEP-ME" }),
+    ]);
+    expect(after.hashes).toEqual(hashes());
+  });
+
+  it("a row the recreate can't copy stops the replay, with nothing changed", () => {
+    installAt("before");
+    const file = path.join(FOLDER, `${RECREATE_TAG}.sql`);
+    fs.writeFileSync(
+      file,
+      fs
+        .readFileSync(file, "utf8")
+        .replace(/(SELECT .*)`shares`/, (_, head: string) => `${head}NULL`),
     );
-    expect(rowOf("retirement_settings").hashes).toEqual(allHashes);
+    const before = state();
+    expect(() => runSQLite()).toThrow(/NOT NULL constraint failed/);
+    expect(state()).toEqual(before);
+  });
+
+  it("before it, a column no snapshot knows refuses the replay, with nothing changed", () => {
+    installAt("before", true);
+    const before = state();
+    expect(() => runSQLite()).toThrow(
+      `Table ${TABLE} has column(s) no Ledgr release made (hand_col), and this database is before ${RECREATE_TAG}, whose change to ${TABLE} can't be applied over them. Remove the column(s) or restore a backup, then start again. Nothing has been changed.`,
+    );
+    expect(state()).toEqual(before);
   });
 }, 120_000);
 

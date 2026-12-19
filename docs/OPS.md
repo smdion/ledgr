@@ -94,22 +94,31 @@ tag) — never from a schema that includes the new release's changes, whose
 `ADD COLUMN`s a replay against an existing table would silently skip. The
 new release's own migrations stay incremental after the baseline. Rules:
 
-- Carry the baseline's hand-edited section forward (the profile seed) and
-  no data statements from the squashed migrations.
+- Carry the baseline's hand-written seed forward. It also holds every row the
+  squashed converters write on a fresh install (`squash-baseline.test.ts`
+  checks that they have nothing left to write). Carry no other data
+  statement. The seed writes only where no person exists.
 - The generated snapshot must equal the old line's last snapshot apart from
   `id`/`prevId`; `drizzle-kit check` and `generate` report no changes.
-- Installs older than the squashed line's last release are **refused**
-  (`assertSupportedUpgradePath`: every table and column of the baseline's
-  snapshot, checked before any backup or change — not swallowed). They
-  update to that release first.
-- The squash replay is one transaction ending in a check that every table
-  and column of the latest snapshot exists; a failure stops startup with
-  nothing changed.
-- Keep every old tag and hash (backups name them). The current line's tags
-  and file hashes are read from the journal, which the squash replaces, so
-  first freeze the outgoing line's tags into `V08_SCHEMA_TAGS`
-  (`backup-transforms.ts`) and its hashes into `PRE_V09_MIGRATION_HASHES`
-  (`db-migrate.ts`); the two journal-pin tests fail otherwise.
+- Only an install that recorded every migration of the squashed line, by file
+  hash, is upgraded (`installState` in `db-migrate.ts`). Any other is
+  **refused** before any backup or change. Its message names the way out:
+  start the line's last release once, then this one. Shape can't decide: the
+  line's last tags can convert data and change no column.
+- The upgrade is one transaction. It replays the baseline, skipping what
+  already exists, and checks the schema. It then applies the new release's
+  migrations strictly and checks again. A failure stops startup with nothing
+  changed, the old record included.
+- Keep every old tag and hash (backups name them). Before the journal goes,
+  freeze the outgoing line in `src/lib/db/migrate/` (v0.11.4's is
+  `v09-line-migrations.json`) and add it to `squashed-lines.ts`. Its tags
+  stay in order before the journal's (`schema-tags.ts`).
+- Keep every converter registered: a restore runs them all.
+- The same release drops a table or column of the baseline. The last release
+  then refuses the upgraded database instead of replaying its old line on it.
 - Verify on a restored prod dump, a fresh install from the new chain and one
-  from the old chain (`pg_dump -s`, by name), both dialects, plus a refused
-  older install.
+  from the old chain (`pg_dump -s`, by name, and the rows), both dialects,
+  plus a refused older install.
+
+To go back to v0.11.3 from v0.11.4, restore the database first. v0.11.3
+refuses a v0.11.4 database, and its message names v0.8.15 by mistake.

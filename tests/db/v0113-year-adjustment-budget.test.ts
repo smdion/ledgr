@@ -11,8 +11,7 @@ import {
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { relocationScenarioFieldsSchema } from "@/lib/db/shapes/relocation-scenario";
-import pgJournal from "../../drizzle/meta/_journal.json";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { pgJournal, sqliteJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
 import {
   ADJUSTMENTS,

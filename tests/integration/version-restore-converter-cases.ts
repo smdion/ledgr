@@ -10,7 +10,7 @@
 import { it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import type { FenceDb } from "./backup-fence-cases";
-import pgJournal from "../../drizzle/meta/_journal.json";
+import { pgJournal } from "../helpers/release-journals";
 
 const LUMP_SUM = {
   amount: 1000,

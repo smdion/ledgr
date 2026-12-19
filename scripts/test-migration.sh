@@ -22,7 +22,7 @@
 #     SQL_TAG_ROW_COUNTS, read by scripts/migration-row-counts.ts), each
 #     printed before → after.
 #
-# The source must be v0.8.14 or later (v0.9.0 refuses older databases).
+# The source must be v0.11.3 or later (v0.11.4 refuses older databases).
 #
 # Usage:
 #   ENCRYPTION_KEY=... ./scripts/test-migration.sh [--allow-nothing-pending] <source> [target-database-url]

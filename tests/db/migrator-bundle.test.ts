@@ -72,6 +72,8 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0113-more-stocks-mix.ts",
         "src/lib/db/migrate/v0113-asset-class-source.ts",
         "src/lib/db/migrate/sql-row-counts.ts",
+        "src/lib/db/migrate/squashed-lines.ts",
+        "src/lib/db/migrate/v09-line-migrations.json",
         "src/lib/db/migrate/v0113-drop-preset-tweaks.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",
         "src/lib/db/migrate/v0113-published-mixes.ts",

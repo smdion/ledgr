@@ -22,6 +22,7 @@ import {
   expectSqliteReplaySafe,
 } from "./converter-replay";
 import { appends, counts, over, purges, renames } from "./converter-list-cases";
+import { addInventedDrop, INVENTED_TAG } from "./invented-tag";
 import { linkMigratorData } from "./migrator-data";
 
 const hook = vi.hoisted(() => ({
@@ -40,7 +41,7 @@ import {
 } from "@/lib/db/migrate/migration-converters";
 import { runSQLite } from "../../db-migrate";
 
-const TAG = "0015_v0102_dead_data";
+const TAG = INVENTED_TAG;
 
 const settingsDb = () => {
   const db = new Database(":memory:");
@@ -357,6 +358,7 @@ describe("a converter list in the real SQLite migrator", () => {
       path.join(dir, "drizzle-sqlite"),
       { recursive: true },
     );
+    addInventedDrop(path.join(dir, "drizzle-sqlite"));
     linkMigratorData(REPO, dir);
     process.env.SQLITE_PATH = path.join(dir, "ledgr.db");
     process.env.LEDGR_BACKUP_DIR = path.join(dir, "backups");
@@ -369,7 +371,8 @@ describe("a converter list in the real SQLite migrator", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  /** An install at 0014 (0015 and later pending), with invented settings. */
+  /** An install at the shipped journal (the invented tag pending), with
+   *  invented settings. */
   function installBehind() {
     const shipped = fs.readFileSync(journalPath(), "utf8");
     const journal = JSON.parse(shipped) as { entries: { tag: string }[] };

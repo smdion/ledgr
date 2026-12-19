@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import type { DataConverter } from "@/lib/db/migrate/migration-converters";
 import { MigrationRefusal } from "@/lib/db/migrate/converter-refusal";
 import { encrypts, refuses, renames } from "./converter-list-cases";
+import { addInventedDrop, INVENTED_DROP, INVENTED_TAG } from "./invented-tag";
 
 const hook = vi.hoisted(() => ({
   converters: {} as Record<string, DataConverter | DataConverter[]>,
@@ -36,7 +37,7 @@ vi.mock("@/lib/db/migrate/migration-converters", async (importOriginal) => ({
 import { migratePostgresSchema, runPostgres } from "../../db-migrate";
 
 const REPO = process.cwd();
-const TAG = "0015_v0102_dead_data";
+const TAG = INVENTED_TAG;
 const SECRET = "invented-secret-value";
 
 describe.skipIf(skipWithoutPostgres)(
@@ -54,6 +55,7 @@ describe.skipIf(skipWithoutPostgres)(
       fs.cpSync(path.join(REPO, "drizzle"), path.join(dir, "drizzle"), {
         recursive: true,
       });
+      addInventedDrop(path.join(dir, "drizzle"));
       for (const data of ["tax-data", "reference-data"])
         fs.symlinkSync(path.join(REPO, data), path.join(dir, data));
       process.chdir(dir);
@@ -87,10 +89,10 @@ describe.skipIf(skipWithoutPostgres)(
       ).rows.map((r) => r.name),
     });
 
-    /** An empty database migrated to just before 0015 (the schema step
-     *  alone, as install-before.ts says why), holding invented settings;
-     *  the journal is then the shipped one. Returns the number of tags it
-     *  recorded. */
+    /** An empty database migrated to just before the invented tag (the
+     *  schema step alone: the reference data is written for the newest
+     *  schema), holding invented settings; the tag is then pending.
+     *  Returns the number of tags it recorded. */
     async function installBehind(): Promise<number> {
       await dropAllSchemas(client);
       const shipped = fs.readFileSync(journalPath(), "utf8");
@@ -106,34 +108,20 @@ describe.skipIf(skipWithoutPostgres)(
       return journal.entries.length;
     }
 
-    it("a cleared journal before 0005 with a hand-added retirement_settings column replays 0005 and keeps the column", async () => {
-      await dropAllSchemas(client);
-      const shipped = fs.readFileSync(journalPath(), "utf8");
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag.startsWith("0005")),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      await migratePostgresSchema();
-      fs.writeFileSync(journalPath(), shipped);
+    it("a replay over a hand-added column makes the tag's change and keeps the column", async () => {
+      const applied = await installBehind();
       await client.query(
-        "ALTER TABLE retirement_settings ADD COLUMN hand_col text",
+        "ALTER TABLE holding_observations ADD COLUMN hand_col text",
       );
-      await client.query("DELETE FROM drizzle.__drizzle_migrations");
+      // Two rows, as the journal has, the second not one of its own.
+      await client.query(
+        "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('an-edited-tag', 1)",
+      );
       await runPostgres();
-      const columns = (
-        await client.query<{ name: string; nullable: string }>(
-          "SELECT column_name AS name, is_nullable AS nullable FROM information_schema.columns WHERE table_name = 'retirement_settings'",
-        )
-      ).rows;
-      expect(columns).toContainEqual({ name: "hand_col", nullable: "YES" });
-      expect(columns).toContainEqual({
-        name: "filing_status",
-        nullable: "YES",
-      });
-      expect((await state()).recorded).toBe(
-        (JSON.parse(shipped) as { entries: unknown[] }).entries.length,
-      );
+      const after = await state();
+      expect(after.cols).toContain("hand_col");
+      expect(after.cols).not.toContain(INVENTED_DROP);
+      expect(after.recorded).toBe(applied + 1);
     });
 
     it("a dropped migration table is a cleared journal: the first start replays", async () => {
@@ -184,7 +172,7 @@ describe.skipIf(skipWithoutPostgres)(
       const after = await state();
       expect(after).toEqual(before);
       expect(after.recorded).toBe(applied);
-      expect(after.cols).toContain("performance_account_id"); // 0015 not applied
+      expect(after.cols).toContain(INVENTED_DROP); // the tag not applied
     });
 
     it("a converter asking for a missing ENCRYPTION_KEY refuses, and everything rolls back", async () => {
