@@ -578,13 +578,12 @@ describe("settings.rbacGroups.get", () => {
     }
   });
 
-  it("default groups follow the 'ledgr-<permission>' convention", async () => {
-    const result = await caller.settings.rbacGroups.get();
-    for (const perm of result.permissions) {
-      if (!perm.isCustom) {
-        expect(perm.group).toBe(`ledgr-${perm.permission}`);
-      }
-    }
+  it("shows the default group sign-in grants each permission by", async () => {
+    const { permissions } = await caller.settings.rbacGroups.get();
+    const groupOf = (name: string) =>
+      permissions.find((p) => p.permission === name)?.group;
+    expect(groupOf("budget")).toBe("ledgr-budget");
+    expect(groupOf("contributionProfile")).toBe("ledgr-contribution-profile");
   });
 
   it("reflects a custom adminGroup when the app setting is present", async () => {
@@ -713,6 +712,138 @@ describe("settings.updateDataFreshness", () => {
 // SCENARIOS — additional coverage
 // ─────────────────────────────────────────────────────────────────────────────
 
+describe("settings.rbacGroups.save", () => {
+  type SignedInBy = (typeof adminSession)["user"]["signedInBy"];
+  const inGroups = (...authentikGroups: string[]): SignedInBy => ({
+    authentikGroups,
+  });
+
+  async function signedIn(
+    signedInBy: SignedInBy,
+    run: (
+      ctx: Awaited<ReturnType<typeof createTestCaller>>,
+      stored: () => Promise<Record<string, unknown>>,
+    ) => Promise<void>,
+  ) {
+    const ctx = await createTestCaller({
+      ...adminSession,
+      user: { ...adminSession.user, signedInBy },
+    });
+    const stored = async () =>
+      Object.fromEntries(
+        (await ctx.caller.settings.appSettings.list())
+          .filter((r) => r.key.startsWith("rbac_"))
+          .map((r) => [r.key, r.value]),
+      );
+    try {
+      await run(ctx, stored);
+    } finally {
+      ctx.cleanup();
+    }
+  }
+
+  it("stores trimmed names, and no row for a default or a blank one", () =>
+    signedIn("local", async (ctx, stored) => {
+      await ctx.caller.settings.rbacGroups.save({
+        adminGroup: " owners ",
+        groups: { budget: "budgeters", savings: "savers" },
+      });
+      expect(await stored()).toEqual({
+        rbac_admin_group: "owners",
+        rbac_group_budget: "budgeters",
+        rbac_group_savings: "savers",
+      });
+      await ctx.caller.settings.rbacGroups.save({
+        adminGroup: "",
+        groups: { budget: "ledgr-budget" },
+      });
+      // Savings wasn't sent, so it stays.
+      expect(await stored()).toEqual({ rbac_group_savings: "savers" });
+    }));
+
+  it("refuses an Authentik admin an admin group they aren't in, and stores nothing", () =>
+    signedIn(inGroups("ledgr-admin"), async (ctx, stored) => {
+      await expect(
+        ctx.caller.settings.rbacGroups.save({
+          adminGroup: "ledgr-admn",
+          groups: { budget: "budgeters" },
+        }),
+      ).rejects.toThrow(/weren't in the Authentik group "ledgr-admn"/);
+      expect(await stored()).toEqual({});
+    }));
+
+  it("takes one they are in", () =>
+    signedIn(inGroups("ledgr-admin", "owners"), async (ctx, stored) => {
+      await ctx.caller.settings.rbacGroups.save({
+        adminGroup: "owners",
+        groups: {},
+      });
+      expect(await stored()).toEqual({ rbac_admin_group: "owners" });
+    }));
+
+  it("checks a reset to the default the same way", () =>
+    signedIn(inGroups("owners"), async (ctx) => {
+      seedAppSetting(ctx.db, "rbac_admin_group", "owners");
+      await expect(
+        ctx.caller.settings.rbacGroups.save({ adminGroup: "", groups: {} }),
+      ).rejects.toThrow(/weren't in the Authentik group "ledgr-admin"/);
+    }));
+
+  it.each([
+    ["a token that kept no groups", { authentikGroups: null }],
+    ["a session that doesn't say how it signed in", undefined],
+  ])("refuses a new admin group from %s, but still saves the others", (_, by) =>
+    signedIn(by, async (ctx, stored) => {
+      await expect(
+        ctx.caller.settings.rbacGroups.save({
+          adminGroup: "owners",
+          groups: {},
+        }),
+      ).rejects.toThrow(/doesn't have your Authentik groups/);
+      await ctx.caller.settings.rbacGroups.save({
+        adminGroup: "ledgr-admin",
+        groups: { budget: "budgeters" },
+      });
+      expect(await stored()).toEqual({ rbac_group_budget: "budgeters" });
+    }),
+  );
+
+  it("refuses a permission the admin group, which would make its members admins", () =>
+    signedIn("local", async (ctx, stored) => {
+      for (const input of [
+        { adminGroup: "family", groups: { budget: "family" } },
+        { adminGroup: "ledgr-sync", groups: {} },
+      ])
+        await expect(
+          ctx.caller.settings.rbacGroups.save(input),
+        ).rejects.toThrow(/is the Admin group/);
+      expect(await stored()).toEqual({});
+    }));
+
+  it("is the only writer: the generic setting write refuses the keys", () =>
+    signedIn("local", async (ctx) => {
+      for (const key of ["rbac_admin_group", "rbac_group_budget"]) {
+        await expect(
+          ctx.caller.settings.appSettings.upsert({ key, value: "typo" }),
+        ).rejects.toThrow(/RBAC Groups/);
+        await expect(
+          ctx.caller.settings.appSettings.delete({ key }),
+        ).rejects.toThrow(/RBAC Groups/);
+      }
+    }));
+
+  it("refuses someone who isn't an admin", async () => {
+    const ctx = await createTestCaller(viewerSession);
+    try {
+      await expect(
+        ctx.caller.settings.rbacGroups.save({ adminGroup: "x", groups: {} }),
+      ).rejects.toThrow();
+    } finally {
+      ctx.cleanup();
+    }
+  });
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // APP SETTINGS — non-admin filtering
 // ─────────────────────────────────────────────────────────────────────────────
@@ -722,15 +853,8 @@ describe("settings.appSettings non-admin filtering", () => {
     // Use a shared DB: seed data, then create both admin and viewer callers on same DB
     const ctx = await createTestCaller(adminSession);
     try {
-      // Seed RBAC settings via admin
-      await ctx.caller.settings.appSettings.upsert({
-        key: "rbac_admin_group",
-        value: "custom-admin",
-      });
-      await ctx.caller.settings.appSettings.upsert({
-        key: "rbac_group_scenario",
-        value: "custom-scenario",
-      });
+      seedAppSetting(ctx.db, "rbac_admin_group", "custom-admin");
+      seedAppSetting(ctx.db, "rbac_group_scenario", "custom-scenario");
       await ctx.caller.settings.appSettings.upsert({
         key: "normal_setting",
         value: "visible",

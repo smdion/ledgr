@@ -123,7 +123,11 @@ export default async function DashboardLayout({
           }}
         >
           <HydrationBoundary state={shellState}>
-            <DashboardLayoutClient user={user} isDemoOnly={isDemoOnly}>
+            {/* Not the whole session user: it carries an admin's Authentik groups. */}
+            <DashboardLayoutClient
+              user={{ name: user.name, role: user.role }}
+              isDemoOnly={isDemoOnly}
+            >
               <DashboardShell chat={!isDemoOnly}>{children}</DashboardShell>
             </DashboardLayoutClient>
           </HydrationBoundary>

@@ -17,10 +17,7 @@ import {
   targetRows,
   type TargetRows,
 } from "./connection-links";
-import {
-  RBAC_ADMIN_GROUP_KEY,
-  RBAC_SETTINGS_PREFIX,
-} from "@/lib/config/permissions";
+import { isAccessSettingKey } from "@/lib/config/permissions";
 
 type Row = Record<string, unknown>;
 
@@ -52,14 +49,6 @@ export const INSTALLATION_COLUMNS: ColumnLists = {
     ],
   },
 };
-
-/** An app_settings key that grants access: the Authentik group mapping. */
-export function isAccessSettingKey(key: unknown): boolean {
-  return (
-    typeof key === "string" &&
-    (key === RBAC_ADMIN_GROUP_KEY || key.startsWith(RBAC_SETTINGS_PREFIX))
-  );
-}
 
 /** A setting only an admin changes: access, or the chat's (usage included).
  *  A restore keeps today's for a non-admin; their export leaves it out. */

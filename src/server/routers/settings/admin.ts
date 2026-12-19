@@ -40,8 +40,12 @@ import {
 } from "@/lib/pure/advice/milestones/milestones";
 import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
-import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
-import { PERMISSIONS } from "@/lib/config/permissions";
+import {
+  isAccessSettingKey,
+  PERMISSIONS,
+  readGroupMapping,
+} from "@/lib/config/permissions";
+import { saveGroupMapping } from "@/server/services/access/rbac-groups";
 import { settingValue } from "./_shared";
 import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
@@ -82,6 +86,7 @@ const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
 };
 
 const planName = z.string().trim().min(1).max(100);
+const groupName = z.string().trim().max(200);
 
 /** A Plan holds one profile of every kind. */
 const planProfileIdsInput = z.object({
@@ -179,10 +184,7 @@ export const adminProcedures = {
       const isAdmin = ctx.session.user.role === "admin";
       return readableSettingRows(stored).filter(
         (r) =>
-          r.key !== SK_CHAT_USAGE &&
-          (isAdmin ||
-            (!r.key.startsWith(RBAC_SETTINGS_PREFIX) &&
-              r.key !== RBAC_ADMIN_GROUP_KEY)),
+          r.key !== SK_CHAT_USAGE && (isAdmin || !isAccessSettingKey(r.key)),
       );
     }),
     /** Save one setting (time zone, structured shape and glide-path asset classes checked); null deletes it for the default. */
@@ -228,31 +230,21 @@ export const adminProcedures = {
   // ══ RBAC GROUP MAPPING ══
   rbacGroups: createTRPCRouter({
     /** Get current RBAC group mapping (DB overrides merged with defaults). */
-    get: adminProcedure.query(async ({ ctx }) => {
-      const settings = await ctx.db.select().from(schema.appSettings);
-      const map = new Map(settings.map((s) => [s.key, s.value]));
-
-      const storedAdminGroup = map.get(RBAC_ADMIN_GROUP_KEY);
-      const adminGroup =
-        (typeof storedAdminGroup === "string" ? storedAdminGroup : null) ||
-        "ledgr-admin";
-
-      const permissions = PERMISSIONS.map((perm) => {
-        const override = map.get(`${RBAC_SETTINGS_PREFIX}${perm}`);
-        return {
-          permission: perm,
-          group:
-            (typeof override === "string" ? override : null) || `ledgr-${perm}`,
-          isCustom: typeof override === "string",
-        };
-      });
-
-      return {
-        adminGroup,
-        isAdminCustom: typeof map.get(RBAC_ADMIN_GROUP_KEY) === "string",
-        permissions,
-      };
-    }),
+    get: adminProcedure.query(async ({ ctx }) =>
+      readGroupMapping(await ctx.db.select().from(schema.appSettings)),
+    ),
+    /** Save the group names; a blank one is the default. Refuses an admin group an Authentik admin isn't in. */
+    save: adminProcedure
+      .input(
+        z.object({
+          adminGroup: groupName,
+          groups: z.partialRecord(z.enum(PERMISSIONS), groupName),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        await saveGroupMapping(ctx.db, ctx.session.user, input);
+        return { ok: true };
+      }),
   }),
 
   // ══ PLANS (a named set of profiles — see server/services/profiles/plans.ts) ══

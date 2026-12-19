@@ -4530,7 +4530,7 @@
   },
   "src/server/auth.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 6
+      "count": 5
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

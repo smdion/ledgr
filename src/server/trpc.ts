@@ -56,6 +56,7 @@ function devSession(role: "admin" | "viewer"): Session {
       email: "admin@dev.local",
       role,
       permissions: [],
+      signedInBy: "local",
     },
     expires: "2099-12-31T23:59:59.999Z",
   };
@@ -72,7 +73,6 @@ const demoOnlySession: Session = {
   expires: "2099-12-31T23:59:59.999Z",
 };
 
-// Block dangerous combination: ALLOW_DEV_MODE should never be set in production
 if (
   process.env.NODE_ENV === "production" &&
   process.env.ALLOW_DEV_MODE === "true"

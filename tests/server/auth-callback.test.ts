@@ -155,6 +155,27 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
       expect(result!.authMethod).toBe("oidc");
     });
 
+    it.each([
+      ["keeps an admin's groups", ["ledgr-admin", "owners"], true],
+      [
+        "keeps none past the size a cookie can hold",
+        [
+          "ledgr-admin",
+          ...Array.from({ length: 60 }, (_, i) => `é${i}`.repeat(9)),
+        ],
+        false,
+      ],
+      ["keeps none for a viewer", ["owners"], false],
+    ])("%s", async (_, groups, kept) => {
+      const result = await assignRoleAndPermissions(
+        token,
+        { id: "auth:1", groups },
+        { provider: "authentik" },
+        mockGroups,
+      );
+      expect(result!.adminGroups).toEqual(kept ? groups : undefined);
+    });
+
     it("assigns viewer role with mapped permissions for non-admin users", async () => {
       const result = await assignRoleAndPermissions(
         token,
@@ -288,6 +309,26 @@ describe("assignRoleAndPermissions (M18 / auth.ts contract)", () => {
 import { afterEach } from "vitest";
 
 describe("the session callback", () => {
+  it.each([
+    ["a local admin", { authMethod: "local" }, "local"],
+    [
+      "an Authentik admin",
+      { authMethod: "oidc", adminGroups: ["owners"] },
+      { authentikGroups: ["owners"] },
+    ],
+    [
+      "an Authentik token with no groups kept",
+      { authMethod: "oidc" },
+      { authentikGroups: null },
+    ],
+  ])("says how %s signed in", (_, token, signedInBy) => {
+    const session = nextAuthConfig.current!.callbacks.session({
+      session: { user: {} },
+      token: { sub: "7", role: "admin", ...token },
+    });
+    expect(session.user).toMatchObject({ signedInBy });
+  });
+
   it("gives the session the token's subject as the user id", () => {
     const session = nextAuthConfig.current!.callbacks.session({
       session: { user: { name: "A", email: "a@a.com" } },

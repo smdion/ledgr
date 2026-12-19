@@ -7,16 +7,7 @@ import { authConfig, capSessionAge } from "./auth.config";
 import { isDevelopmentBuild } from "./auth-mode";
 import { log } from "@/lib/logger";
 import { authorizeLocalAdmin } from "./local-admin-login";
-import {
-  PERMISSIONS,
-  RBAC_ADMIN_GROUP_KEY,
-  RBAC_SETTINGS_PREFIX,
-  type Permission,
-} from "@/lib/config/permissions";
-export {
-  RBAC_ADMIN_GROUP_KEY,
-  RBAC_SETTINGS_PREFIX,
-} from "@/lib/config/permissions";
+import { readGroupMapping, type Permission } from "@/lib/config/permissions";
 
 /*
  * NextAuth v5 is a beta (pinned exact in package.json; its API is not stable).
@@ -24,21 +15,14 @@ export {
  * and the middleware; keep it pinned exact until a stable v5 ships.
  */
 
-/** Default Authentik group names per permission. */
-const DEFAULT_PERMISSION_GROUPS: Record<Permission, string> = {
-  scenario: "ledgr-scenario",
-  portfolio: "ledgr-portfolio",
-  performance: "ledgr-performance",
-  budget: "ledgr-budget",
-  savings: "ledgr-savings",
-  brokerage: "ledgr-brokerage",
-  version: "ledgr-version",
-  contributionProfile: "ledgr-contribution-profile",
-  sync: "ledgr-sync",
-};
-
-/** Default admin group name. */
-const DEFAULT_ADMIN_GROUP = "ledgr-admin";
+/** What sign-in looks groups up in: the admin group, and each group's permission. */
+function groupLookup(rows: Parameters<typeof readGroupMapping>[0]) {
+  const { adminGroup, permissions } = readGroupMapping(rows);
+  const groupToPermission: Record<string, Permission> = {};
+  for (const { group, permission } of permissions)
+    groupToPermission[group] = permission;
+  return { adminGroup, groupToPermission };
+}
 
 /**
  * Build the group→permission mapping from app_settings overrides (rbac_admin_group,
@@ -49,36 +33,23 @@ export async function loadPermissionGroups(): Promise<{
   groupToPermission: Record<string, Permission>;
 }> {
   try {
-    const settings = await db.select().from(appSettings);
-    const map = new Map(settings.map((s) => [s.key, s.value]));
-
-    const adminGroup =
-      (typeof map.get(RBAC_ADMIN_GROUP_KEY) === "string"
-        ? (map.get(RBAC_ADMIN_GROUP_KEY) as string)
-        : null) || DEFAULT_ADMIN_GROUP;
-
-    const groupToPermission: Record<string, Permission> = {};
-    for (const perm of PERMISSIONS) {
-      const override = map.get(`${RBAC_SETTINGS_PREFIX}${perm}`);
-      const groupName =
-        (typeof override === "string" ? override : null) ||
-        DEFAULT_PERMISSION_GROUPS[perm];
-      groupToPermission[groupName] = perm;
-    }
-
-    return { adminGroup, groupToPermission };
+    return groupLookup(await db.select().from(appSettings));
   } catch (err) {
     // DB unavailable (e.g. during build) — use defaults
     log("warn", "rbac_db_unavailable", {
       error: err instanceof Error ? err.message : String(err),
       message: "Falling back to default RBAC groups",
     });
-    const groupToPermission: Record<string, Permission> = {};
-    for (const perm of PERMISSIONS) {
-      groupToPermission[DEFAULT_PERMISSION_GROUPS[perm]] = perm;
-    }
-    return { adminGroup: DEFAULT_ADMIN_GROUP, groupToPermission };
+    return groupLookup([]);
   }
+}
+
+/** The groups an Authentik admin's token keeps, so a change of the admin group can be
+ *  checked against them. None past this size: the cookie must fit a request's headers. */
+const MAX_KEPT_GROUPS_BYTES = 2_000;
+function keptGroups(groups: string[]): string[] | undefined {
+  const size = Buffer.byteLength(JSON.stringify(groups));
+  return size <= MAX_KEPT_GROUPS_BYTES ? groups : undefined;
 }
 
 declare module "next-auth" {
@@ -89,6 +60,9 @@ declare module "next-auth" {
       email: string;
       role: "admin" | "viewer";
       permissions: Permission[];
+      /** How they signed in. An Authentik admin's groups are as sent at sign-in; null
+       *  when the token holds none. Absent: not known, so nothing is allowed by it. */
+      signedInBy?: "local" | { authentikGroups: string[] | null };
     };
   }
 }
@@ -98,6 +72,7 @@ declare module "next-auth" {
     role: "admin" | "viewer";
     permissions: Permission[];
     authMethod?: "local" | "oidc";
+    adminGroups?: string[];
   }
 }
 
@@ -160,6 +135,7 @@ export async function assignRoleAndPermissions(
     if (Array.isArray(groups) && groups.includes(adminGroup)) {
       token.role = "admin";
       token.permissions = [];
+      token.adminGroups = keptGroups(groups);
     } else {
       token.role = "viewer";
       token.permissions = groups
@@ -217,6 +193,13 @@ const fullAuthConfig: NextAuthConfig = {
         // A token from an older version may carry no permissions.
         session.user.permissions =
           (token.permissions as Permission[] | undefined) ?? [];
+        if (token.authMethod === "local") session.user.signedInBy = "local";
+        if (token.authMethod === "oidc")
+          session.user.signedInBy = {
+            authentikGroups: Array.isArray(token.adminGroups)
+              ? token.adminGroups
+              : null,
+          };
       }
       return session;
     },

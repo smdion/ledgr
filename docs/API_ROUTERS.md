@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**430 procedures across 33 routers.**
+**431 procedures across 33 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -468,6 +468,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `settings.ltcgBrackets.resetToShipped`       | mutation | `adminProcedure`     | `settings/tax-limits.ts`    | Hand a shipped figure back to the tax-data file: the reconcile puts the shipped value back now (and keeps it current from then on).                         |
 | `settings.ltcgBrackets.update`               | mutation | `adminProcedure`     | `settings/tax-limits.ts`    | Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone.                                                     |
 | `settings.rbacGroups.get`                    | query    | `adminProcedure`     | `settings/admin.ts`         | Get current RBAC group mapping (DB overrides merged with defaults).                                                                                         |
+| `settings.rbacGroups.save`                   | mutation | `adminProcedure`     | `settings/admin.ts`         | Save the group names; a blank one is the default. Refuses an admin group an Authentik admin isn't in.                                                       |
 | `settings.scenarios.activate`                | mutation | `protectedProcedure` | `settings/admin.ts`         | Make this Plan's profiles the active ones, household-wide (applyPlan).                                                                                      |
 | `settings.scenarios.create`                  | mutation | `scenarioProcedure`  | `settings/admin.ts`         | Save a set of profiles as a Plan — all four kinds, by name.                                                                                                 |
 | `settings.scenarios.delete`                  | mutation | `scenarioProcedure`  | `settings/admin.ts`         |                                                                                                                                                             |
