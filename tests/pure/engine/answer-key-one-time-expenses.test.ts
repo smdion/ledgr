@@ -7,7 +7,7 @@ import { assert, describe, it } from "vitest";
 import { cents, runOneYear } from "../../fixtures/answer-key";
 import { engineHousehold } from "../../fixtures/answer-key-household";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import { household } from "../fixtures/two-person-household";
+import { acct, household } from "../fixtures/two-person-household";
 
 /** Two brackets, 10% to `top` then 30%, and no standard deduction. */
 function bands(top: number) {
@@ -64,6 +64,65 @@ describe("answer key: a gap year's purchase costs what it adds to the draw", () 
       { withdrawal: alone.withdrawal, taxCost: alone.taxCost },
       0.02,
     );
+  });
+});
+
+describe("answer key: a purchase in a part year 0 is the year's income once", () => {
+  // MFJ, Ann 78 and Bo 65, as of March 7: year 0 has 10 months left. Ann works at
+  // 120,000 through 2027, and spending is inside pay. A 60,000 purchase in 2026 is
+  // drawn from her 1,000,000 Traditional IRA. Brackets 10% to 100,000, then 30%:
+  // the wages are past 100,000, so it is 60,000 ÷ 0.7 = 85,714.29 (the year's RMD,
+  // 41,493.78, is inside it). It happens once, so 2026's MAGI is 120,000 +
+  // 85,714.29 = 205,714.29, under MFJ's first IRMAA tier (218,000): no surcharge in
+  // 2028. Scaled to a whole year (× 12/10) it would read 222,857.14, and both pay.
+  it("engine/OTE-working-year0-irmaa [ENG-44] 2028's IRMAA reads the purchase's draw once: 0", () => {
+    const input = household(
+      [acct("Traditional IRA", "ira", 1_000_000, 1)],
+      {
+        retirementYear: 2028,
+        currentSalary: 120_000,
+        oneTimeExpenses: [{ year: 2026, amount: 60_000 }],
+      },
+      bands(100_000),
+    );
+    const row = runOneYear(input, 2028);
+    assert(row.phase === "decumulation", "2028 is a retirement year");
+    cents({ irmaa: row.irmaaCost }, { irmaa: 0 });
+  });
+
+  // MFJ, as of March 7. Person 1, born 1951, has stopped working and owns a
+  // 1,230,000 Traditional IRA: the RMD is 1,230,000 ÷ 24.6 = 50,000. Person 2, born
+  // 1960, earns 100,000 through 2027. Spending is far past the pay, and the household
+  // chose not to draw for it, so the RMD's money all goes to spending. At a flat 10%,
+  // a 56,250 purchase adds 62,500. Both happen once: 2026's MAGI is 100,000 + 50,000
+  // + 62,500 = 212,500, under 218,000. With the RMD scaled (× 12/10 = 60,000) it
+  // would read 222,500, and both would pay in 2028.
+  it("engine/OTE-no-draw-year0-irmaa [ENG-44] the RMD beside a purchase is read once too: 0", () => {
+    const input = engineHousehold({
+      status: "MFJ",
+      people: [
+        { birthYear: 1951, job: { salary: 0, lastYear: 2020 } },
+        { birthYear: 1960, job: { salary: 100_000, lastYear: 2027 } },
+      ],
+      traditionalIra: 1_230_000,
+      spending: 240_000,
+      endYear: 2030,
+    });
+    const row = runOneYear(
+      {
+        ...input,
+        asOfDate: new Date("2026-03-07"),
+        gapYearDraws: false,
+        oneTimeExpenses: [{ year: 2026, amount: 56_250 }],
+        decumulationDefaults: {
+          ...input.decumulationDefaults,
+          ...bands(10_000_000),
+        },
+      },
+      2028,
+    );
+    assert(row.phase === "decumulation", "2028 is a retirement year");
+    cents({ irmaa: row.irmaaCost }, { irmaa: 0 });
   });
 });
 

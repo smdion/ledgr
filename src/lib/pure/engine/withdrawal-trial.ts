@@ -147,8 +147,7 @@ function evaluateCost(
     solverYear.parts,
     { slots: routeResult.slots, eligibility, pins: input.rmdPins, year },
   );
-  // Routing read the caller's taxable SS (bracket caps only); the cost uses this
-  // trial's own share, stacked on the wages, as the year's settlement prices it.
+  // Routing's caps read the caller's taxable SS; the cost prices this trial's own, as the year does.
   const cost = stackedDrawCost({
     price: (besideDraw) =>
       computeTaxFromSlots({
@@ -169,6 +168,7 @@ function evaluateCost(
   });
   const { taxableSS } = cost;
   return {
+    priced: cost.priced,
     taxCost: cost.taxCost,
     taxableSS,
     penaltyCost: cost.penaltyCost,

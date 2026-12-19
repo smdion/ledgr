@@ -4,6 +4,7 @@
 import { roundToCents, sumBy } from "../../utils/math";
 import { RESIDUAL_TOLERANCE } from "./gross-up-search";
 import type { EngineYearProjection, ProjectionInput } from "./types";
+import type { DrawIncome, SolverFigures } from "./types/withdrawal-solver";
 import type {
   OneTimeExpenseDraw,
   UnchargedOneTimeExpense,
@@ -16,6 +17,21 @@ export function oneTimeExpenseOf(
 ): number {
   const due = (input.oneTimeExpenses ?? []).filter((e) => e.year === year);
   return roundToCents(sumBy(due, (e) => Math.max(0, e.amount)));
+}
+
+/** What an expense adds to the draw's income, by stream: the whole sizing's less the spending's
+ *  own (`alone`; null: the spending draws nothing that repeats through the year). */
+export function incomeBeyond(
+  { priced: whole }: Pick<SolverFigures, "priced">,
+  alone: Pick<SolverFigures, "priced"> | null,
+): DrawIncome {
+  const beyond = (stream: keyof SolverFigures["priced"]) =>
+    alone ? whole[stream] - alone.priced[stream] : whole[stream];
+  return {
+    traditionalDraws: beyond("totalTraditionalWithdrawal"),
+    rothTaxableGrowth: beyond("rothTaxableGrowth"),
+    realizedGains: beyond("brokerageGainsPortion"),
+  };
 }
 
 /**

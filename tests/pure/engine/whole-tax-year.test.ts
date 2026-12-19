@@ -103,6 +103,30 @@ describe("wholeTaxYear", () => {
     expect(whole?.socialSecurity).toEqual({ gross: 24_000, taxable: 4_000 });
   });
 
+  it("a one-time expense's part of each stream is whole: the rest is a rate", () => {
+    // A quarter. Draws: (30,000 − 10,000) ÷ 0.25 + 10,000 = 90,000. Gains: (4,000 − 3,000) ÷ 0.25
+    // + 3,000 = 7,000. Roth growth: (700 − 200) ÷ 0.25 + 200 = 2,200.
+    const year = income({
+      traditionalDraws: 30_000,
+      realizedGains: 4_000,
+      rothTaxableGrowth: 700,
+    });
+    const oneTime = {
+      traditionalDraws: 10_000,
+      realizedGains: 3_000,
+      rothTaxableGrowth: 200,
+    };
+    expect(wholeTaxYear(year, { ...QUARTER, oneTime }, "MFJ")).toMatchObject({
+      traditionalDraws: 90_000,
+      realizedGains: 7_000,
+      rothTaxableGrowth: 2_200,
+    });
+    // With no months in the plan, the expense's draw is still the year's income.
+    expect(wholeTaxYear(year, { share: 0, ...NO_RMD, oneTime }, "MFJ")).toBe(
+      year,
+    );
+  });
+
   it("a year with no months in the plan has no whole year: none", () => {
     const year = income({ traditionalDraws: 41_493.78 });
     expect(wholeTaxYear(year, { share: 0, ...NO_RMD }, "MFJ")).toBeUndefined();
