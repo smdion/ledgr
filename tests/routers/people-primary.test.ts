@@ -101,12 +101,14 @@ describe("one primary person", () => {
   });
 
   it("a save of no stored person clears no one", async () => {
-    await t.caller.people.update({
-      id: 9999,
-      name: "Nobody",
-      dateOfBirth: "1990-02-10",
-      isPrimaryUser: true,
-    });
+    await expect(
+      t.caller.people.update({
+        id: 9999,
+        name: "Nobody",
+        dateOfBirth: "1990-02-10",
+        isPrimaryUser: true,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await primaries()).toEqual(["Ann"]);
   });
 

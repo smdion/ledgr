@@ -12,7 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastContainer } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/hooks/use-toast";
-import { friendlyMutationError } from "@/lib/utils/mutation-error";
+import { friendlyMutationError, isGoneError } from "@/lib/utils/mutation-error";
 import { demoSessionEndedMessage } from "@/lib/utils/demo-session";
 import { DemoSessionEndedNotice } from "@/components/layout/demo-session-ended";
 
@@ -43,12 +43,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
           },
         }),
         mutationCache: new MutationCache({
-          onError: (error) => {
+          onError: (error, _variables, _result, _mutation, { client }) => {
             const ended = demoSessionEndedMessage(error);
             if (ended) return setDemoEnded(ended);
             // Keep the raw error in the console for field diagnosis; the
             // toast gets the friendly version (or nothing, for aborts).
             console.warn("mutation failed", error);
+            if (isGoneError(error)) void client.invalidateQueries();
             const msg = friendlyMutationError(error);
             if (msg) toast.error(msg);
           },

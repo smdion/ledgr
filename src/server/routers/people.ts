@@ -22,7 +22,7 @@ import { lockFirstRetirementProfile } from "@/server/services/profiles/first-ret
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
-import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { latchOnboardingFlag } from "@/server/data/first-run";
 
 // --- Zod schemas ---
@@ -103,9 +103,8 @@ export const peopleProcedures = {
             .set(data)
             .where(eq(schema.people.id, id))
             .returning()
-            .then(firstRow);
-          if (data.isPrimaryUser && person)
-            await clearOtherPrimaryPeople(tx, person.id);
+            .then(writtenRow("Person"));
+          if (data.isPrimaryUser) await clearOtherPrimaryPeople(tx, person.id);
           return person;
         }),
       ),

@@ -7,6 +7,7 @@ import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
 import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
+import { writtenRow } from "@/server/data/written-row";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
@@ -74,7 +75,7 @@ export const jobsProcedures = {
           .set(data)
           .where(eq(schema.jobs.id, id))
           .returning()
-          .then(firstRow);
+          .then(writtenRow("Job"));
         await materializeExtraPaycheckSavings(ctx.db, ctx.scope.asOf);
         await materializeBudgetIncomeAdjustments(ctx.db, ctx.scope.asOf);
         return result;

@@ -18,6 +18,7 @@ import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { writtenRow } from "@/server/data/written-row";
 
 /** Positive decimal amount — brokerage goal targets must be > 0. */
 const zPositiveDecimal = zDecimal.refine((v) => Number(v) > 0);
@@ -74,7 +75,9 @@ export const brokerageRouter = createTRPCRouter({
       await ctx.db
         .update(schema.brokerageGoals)
         .set(updates)
-        .where(eq(schema.brokerageGoals.id, id));
+        .where(eq(schema.brokerageGoals.id, id))
+        .returning()
+        .then(writtenRow("Brokerage goal"));
       return { ok: true };
     }),
 

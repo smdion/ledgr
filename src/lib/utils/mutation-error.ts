@@ -44,6 +44,10 @@ function shapeOf(error: unknown): TrpcClientErrorShape {
   return (error ?? {}) as TrpcClientErrorShape;
 }
 
+/** Whether a save was refused because its item is gone: the page still shows it. */
+export const isGoneError = (error: unknown) =>
+  shapeOf(error).data?.code === "NOT_FOUND";
+
 /**
  * The one failure rule for loads and saves: the sentence the
  * server wrote for the user when it wrote one, a failed service's

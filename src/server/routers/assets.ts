@@ -11,6 +11,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { withHistoryYears } from "@/lib/pure/net-worth/property-tax-list";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { writtenRow } from "@/server/data/written-row";
 import { computeAssetSummary } from "@/server/services/net-worth/year-assets";
 
 export const assetsRouter = createTRPCRouter({
@@ -60,8 +61,6 @@ export const assetsRouter = createTRPCRouter({
       return { ok: true };
     }),
 
-  // --- Home Improvement Items ---
-
   addHomeImprovement: adminProcedure
     .input(
       z.object({
@@ -100,7 +99,9 @@ export const assetsRouter = createTRPCRouter({
         await ctx.db
           .update(schema.homeImprovementItems)
           .set(updates)
-          .where(eq(schema.homeImprovementItems.id, input.id));
+          .where(eq(schema.homeImprovementItems.id, input.id))
+          .returning()
+          .then(writtenRow("Home improvement"));
       }
       return { ok: true };
     }),
@@ -113,8 +114,6 @@ export const assetsRouter = createTRPCRouter({
         .where(eq(schema.homeImprovementItems.id, input.id));
       return { ok: true };
     }),
-
-  // --- Other Asset Items ---
 
   /** Set an other asset's value for a year, keyed by name and year. */
   upsertOtherAsset: adminProcedure
