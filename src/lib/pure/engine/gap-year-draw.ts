@@ -5,10 +5,11 @@
  */
 import type { GapYearDraw } from "./types/gap-year-draw";
 import type { OneTimeExpenseDraw } from "./types/year-overrides";
+import type { IncomeBeside } from "./draw-cost";
 import { oneTimeExpenseDraw } from "./one-time-expenses";
 import type { WorkingYearRmd } from "./types/rmd";
 import type { GapYearNeed } from "./gap-year-need";
-import { roundToCents } from "../../utils/math";
+import { roundToCents, sumBy } from "../../utils/math";
 import { SHORTFALL_MATERIALITY } from "../../constants";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { scopedBalances } from "./balance-utils";
@@ -98,8 +99,6 @@ export function runGapYearDraw(
   const need = sized.need < shortfallFloor(sized.need) ? 0 : sized.need;
   // A one-time expense is always paid: the no-draw choice cuts the gap year's spending only.
   const { expense } = sized;
-  const drawNeedAfterTax =
-    drawsNeed || expense === 0 ? need + expense : expense;
   if (!rmds && expense === 0 && (need === 0 || !drawsNeed)) {
     const noDraw = {
       need,
@@ -128,13 +127,12 @@ export function runGapYearDraw(
     : payAlone;
   // The year's facts as the draw reads them, after the QCD and the Portfolio parts' RMD.
   const drawYear = gapDrawYear(ctx, state, sized, config);
-  const taxEstimate = estimateYearDraw(ctx, state, drawYear, {
-    afterTaxNeed: drawNeedAfterTax,
-    pay,
-    ssSurplus: 0,
-    rmdFloor: rmds?.rmdFloor ?? [],
-    rmdPins: rmds?.rmdPins,
-  });
+  const { drawNeedAfterTax, taxEstimate, spendingAlone } = sizeGapDraw(
+    ctx,
+    state,
+    drawYear,
+    { need, expense, drawsNeed, pay, rmds },
+  );
   const targetWithdrawal =
     drawsNeed || expense > 0 ? taxEstimate.targetWithdrawal : 0;
   const drawNeed = { targetWithdrawal, taxEstimate, pay, ssSurplus: 0 };
@@ -164,13 +162,12 @@ export function runGapYearDraw(
     );
   floorParts(ctx, state);
 
-  // What the draw delivers pays the one-time expense first, then the spending need.
+  // What the draw delivers pays the spending need first, then the one-time expense.
   const { totalWithdrawal } = taken.rmd;
   const expensePart = oneTimeExpenseDraw(expense, {
-    need: drawNeedAfterTax,
+    spending: spendingAlone,
     targetWithdrawal,
     withdrawal: totalWithdrawal,
-    taxCost: settled.totalCost,
     delivered: totalWithdrawal - settled.totalCost,
   });
   const withdrawal = totalWithdrawal - expensePart.withdrawal;
@@ -236,6 +233,54 @@ function workingYearRmds(
   );
   const floor = yearRmdFloor(ctx, state, { age, nonRetirement }, owed, qcd);
   return { owed, qcd, ...floor };
+}
+
+/** The year's draw sized for its spending and its expense together, and what the spending asks
+ *  for alone: a second sizing, only in a year with both. */
+function sizeGapDraw(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  drawYear: DrawYear,
+  year: {
+    need: number;
+    expense: number;
+    drawsNeed: boolean;
+    pay: IncomeBeside;
+    rmds: ReturnType<typeof workingYearRmds>;
+  },
+) {
+  const { need, expense, drawsNeed, pay, rmds } = year;
+  const rmdFloor = rmds?.rmdFloor ?? [];
+  const estimateFor = (afterTaxNeed: number, fixedGrossWithdrawal?: number) =>
+    estimateYearDraw(ctx, state, drawYear, {
+      afterTaxNeed,
+      fixedGrossWithdrawal,
+      pay,
+      ssSurplus: 0,
+      rmdFloor,
+      rmdPins: rmds?.rmdPins,
+    });
+  // Beside an expense, a household that doesn't draw spends only what its RMDs deliver.
+  const rmdDelivers = () => {
+    const rmd = sumBy(rmdFloor, (s) => s.traditionalWithdrawal);
+    const alone = estimateFor(0, rmd);
+    const cost = alone.estimatedTax + alone.estimatedPenalty;
+    return Math.max(0, alone.targetWithdrawal - cost);
+  };
+  const spendingNeed =
+    drawsNeed || expense === 0 || need === 0
+      ? need
+      : roundToCents(Math.min(need, rmdDelivers()));
+  const drawNeedAfterTax = spendingNeed + expense;
+  const taxEstimate = estimateFor(drawNeedAfterTax);
+  const spendingAlone =
+    expense > 0 && spendingNeed > 0
+      ? {
+          targetWithdrawal: estimateFor(spendingNeed).targetWithdrawal,
+          delivered: spendingNeed,
+        }
+      : { targetWithdrawal: 0, delivered: 0 };
+  return { drawNeedAfterTax, taxEstimate, spendingAlone };
 }
 
 /** The year's facts as its draw reads them: the year's routing settings,

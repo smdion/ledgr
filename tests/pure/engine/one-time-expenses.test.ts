@@ -178,57 +178,67 @@ it("a retirement year doesn't charge a one-time expense, and the run names it", 
 });
 
 describe("the expense's part of a year's draw", () => {
-  it("is its share of the need, of the withdrawal the need asked for and of that withdrawal's tax", () => {
-    // Need $40,000 of which $10,000 is the expense: a quarter. The draw asked $50,000 and an
-    // RMD forced $60,000 out; the forced $10,000 and its tax stay the year's. Tax $10,000 on
-    // $60,000, so the asked $50,000's part is 10,000 × 50/60 = 8,333.33; a quarter, 2,083.33.
+  // Spending of $30,000 asks for $34,000 alone; with a $10,000 expense the draw asks $47,500.
+  const spending = { targetWithdrawal: 34000, delivered: 30000 };
+
+  it("is what the draw asks beyond the spending's own withdrawal, and that part's cost", () => {
+    // 47,500 − 34,000 = 13,500 withdrawn for 10,000 delivered: 3,500 of cost.
     expect(
       oneTimeExpenseDraw(10000, {
-        need: 40000,
-        targetWithdrawal: 50000,
+        spending,
+        targetWithdrawal: 47500,
+        withdrawal: 47500,
+        delivered: 40000,
+      }),
+    ).toEqual({ need: 10000, withdrawal: 13500, taxCost: 3500, unmetNeed: 0 });
+  });
+
+  it("leaves an RMD's forced excess to the year", () => {
+    // The RMD forced $60,000 out: the $12,500 past the $47,500 asked isn't the expense's.
+    expect(
+      oneTimeExpenseDraw(10000, {
+        spending,
+        targetWithdrawal: 47500,
         withdrawal: 60000,
-        taxCost: 10000,
-        delivered: 50000,
+        delivered: 49000,
+      }),
+    ).toEqual({ need: 10000, withdrawal: 13500, taxCost: 3500, unmetNeed: 0 });
+  });
+
+  it("is paid after the year's spending", () => {
+    // $36,000 came out and delivered $31,500: $30,000 is the spending's, $1,500 the expense's.
+    expect(
+      oneTimeExpenseDraw(10000, {
+        spending,
+        targetWithdrawal: 36000,
+        withdrawal: 36000,
+        delivered: 31500,
       }),
     ).toEqual({
       need: 10000,
-      withdrawal: 12500,
-      taxCost: 2083.33,
-      unmetNeed: 0,
+      withdrawal: 2000,
+      taxCost: 500,
+      unmetNeed: 8500,
     });
   });
 
-  it("with no forced excess, takes its share of all the tax", () => {
+  it("a draw short of the spending pays none of it", () => {
     expect(
       oneTimeExpenseDraw(10000, {
-        need: 40000,
-        targetWithdrawal: 50000,
-        withdrawal: 50000,
-        taxCost: 10000,
-        delivered: 40000,
-      }),
-    ).toEqual({ need: 10000, withdrawal: 12500, taxCost: 2500, unmetNeed: 0 });
-  });
-
-  it("is paid first from what the draw delivers", () => {
-    expect(
-      oneTimeExpenseDraw(10000, {
-        need: 40000,
+        spending: { targetWithdrawal: 4000, delivered: 30000 },
         targetWithdrawal: 4000,
         withdrawal: 4000,
-        taxCost: 0,
         delivered: 4000,
-      }).unmetNeed,
-    ).toBe(6000);
+      }),
+    ).toEqual({ need: 10000, withdrawal: 0, taxCost: 0, unmetNeed: 10000 });
   });
 
   it("an empty draw pays none of it", () => {
     expect(
       oneTimeExpenseDraw(10000, {
-        need: 10000,
+        spending: { targetWithdrawal: 0, delivered: 0 },
         targetWithdrawal: 0,
         withdrawal: 0,
-        taxCost: 0,
         delivered: 0,
       }),
     ).toEqual({ need: 10000, withdrawal: 0, taxCost: 0, unmetNeed: 10000 });

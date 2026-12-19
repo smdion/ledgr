@@ -58,8 +58,8 @@ export type OneTimeExpense = {
   label?: string;
 };
 
-/** A year's one-time expenses and their part of its draw: the expense's share of the year's
- *  after-tax need, applied to the withdrawal, its tax and the need left unmet. */
+/** A year's one-time expenses and their part of its draw: the withdrawal and cost beyond what the
+ *  year's spending asks for alone, and what the draw left of them unpaid after that spending. */
 export type OneTimeExpenseDraw = {
   need: number;
   withdrawal: number;

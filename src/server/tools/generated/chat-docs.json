@@ -1552,8 +1552,8 @@
         "computes": "A one-time expense: after-tax money a working year pays once from retirement money, and the draw that pays it",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
-        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
-        "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. A household that doesn't draw in gap years still pays it; only the spending is cut. What the draw delivers after tax pays the expense first; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is its share of the year's after-tax need, applied to the withdrawal the need asked for and to that withdrawal's part of the tax. An RMD's forced excess and its tax stay the year's. The asked withdrawal's tax is its share of the draw's tax by gross, an average rate, not the tax at the margin. A retirement year doesn't charge it, and neither does a year outside the projection: the run lists each one with its reason. A retirement year's draw also feeds recurring measures (the sustainable withdrawal, the spending stability reading, the part-year tax year), which would read a one-time expense as recurring spending"
+        "tests": "2 test cases worked out by hand pass.",
+        "gaps": "A working year draws it beside its gap-year spending need and its RMDs, in one draw that the solver sizes, routes and taxes (ENG-15). It is never part of the gap year's spending need, so the gap year's Portfolio saving never gives way to it. A household that doesn't draw in gap years still pays it; only the spending is cut, to what its RMDs deliver. What the draw delivers after tax pays the year's spending first, then the expense; unmet expense money fails the plan, as an unmet gap-year need does. The row's expense part is what it adds: the withdrawal beyond the one the spending asks for alone (a second sizing), less what it was paid, is its cost, so its tax is the tax at the margin. An RMD's forced excess and its tax stay the year's. A retirement year doesn't charge it, and neither does a year outside the projection: the run lists each one with its reason. A retirement year's draw also feeds recurring measures (the sustainable withdrawal, the spending stability reading, the part-year tax year), which would read a one-time expense as recurring spending"
       },
       {
         "id": "ENG-45",
@@ -3368,7 +3368,7 @@
       "text": [
         "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
         "- 38 more are plain arithmetic on the other figures, such as a total.",
-        "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 393 pass and 12 are known to fail today."
+        "- 77 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 395 pass and 12 are known to fail today."
       ]
     },
     {

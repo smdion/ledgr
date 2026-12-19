@@ -1,7 +1,8 @@
 /** One-time expenses: after-tax money a working year pays once from retirement money, drawn
  *  beside its gap-year spending need and RMDs (gap-year-draw.ts). A retirement year, or a year
  *  outside the projection, doesn't charge one: the run lists it as uncharged. */
-import { roundToCents, safeDivide, sumBy } from "../../utils/math";
+import { roundToCents, sumBy } from "../../utils/math";
+import { RESIDUAL_TOLERANCE } from "./gross-up-search";
 import type { EngineYearProjection, ProjectionInput } from "./types";
 import type {
   OneTimeExpenseDraw,
@@ -18,28 +19,33 @@ export function oneTimeExpenseOf(
 }
 
 /**
- * The expense's share of the after-tax need, applied to the withdrawal the need asked for and to
- * that withdrawal's part of the tax, by gross (an RMD's forced excess and its tax stay the year's).
- * What the draw delivers after tax pays the expense first; the rest is the expense's unmet need.
+ * The expense's part of the year's draw: what the draw asks beyond the spending's own (an RMD's
+ * forced excess stays the year's), and what it delivers past that spending. So spending is paid
+ * first, and the expense's cost is its withdrawal less what it was paid.
  */
 export function oneTimeExpenseDraw(
   expense: number,
   draw: {
-    need: number;
+    /** The withdrawal the year's spending asks for alone, and what it delivers after tax. */
+    spending: { targetWithdrawal: number; delivered: number };
+    /** The year's whole draw: what it asked for, took and delivered after its whole cost. */
     targetWithdrawal: number;
     withdrawal: number;
-    taxCost: number;
     delivered: number;
   },
 ): OneTimeExpenseDraw {
-  const share = safeDivide(expense, draw.need, 0);
+  if (expense === 0)
+    return { need: 0, withdrawal: 0, taxCost: 0, unmetNeed: 0 };
   const asked = Math.min(draw.withdrawal, draw.targetWithdrawal);
-  const askedTax = draw.taxCost * safeDivide(asked, draw.withdrawal, 0);
-  const paid = Math.min(expense, Math.max(0, draw.delivered));
+  const withdrawal = Math.max(0, asked - draw.spending.targetWithdrawal);
+  const left = Math.max(0, draw.delivered - draw.spending.delivered);
+  // Within the cent the gross-up's search stops at, a need is met.
+  const met = roundToCents(expense - left) <= RESIDUAL_TOLERANCE;
+  const paid = met ? expense : left;
   return {
     need: expense,
-    withdrawal: roundToCents(asked * share),
-    taxCost: roundToCents(askedTax * share),
+    withdrawal: roundToCents(withdrawal),
+    taxCost: roundToCents(Math.max(0, withdrawal - paid)),
     unmetNeed: roundToCents(expense - paid),
   };
 }
