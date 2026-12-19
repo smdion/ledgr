@@ -76,7 +76,7 @@ describe("one summary and one high-income line per request", () => {
     const batch: Caller = createCallerFactory(appRouter)({
       db: harness.rawDb,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
       reads: createReadMemo({ freeze: true }),
     });
     expect(await page(batch)).toEqual(alone);
@@ -88,7 +88,7 @@ describe("one summary and one high-income line per request", () => {
     const batch: Caller = createCallerFactory(appRouter)({
       db: harness.rawDb,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
       reads: createReadMemo({ freeze: true }),
     });
     const before = builds();

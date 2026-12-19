@@ -65,7 +65,7 @@ describe.each(KEYS)("one memo for a whole batch: %s", (key) => {
     const batch: Caller = createCallerFactory(appRouter)({
       db: harness.rawDb,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
       reads: createReadMemo({ freeze: true }),
     });
     const together = await Promise.all(

@@ -88,7 +88,7 @@ describe("RequestScope", () => {
     const caller = createCallerFactory(probeRouter)({
       db: harness.rawDb,
       session: null,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-01T12:00:00Z"));
@@ -106,7 +106,11 @@ describe("RequestScope", () => {
   });
 
   it("hands each call its caller's abort signal on ctx, so a long run can stop", async () => {
-    const ctx = { db: harness.rawDb, session: null, demoSchema: null };
+    const ctx = {
+      db: harness.rawDb,
+      session: null,
+      source: { kind: "household" as const },
+    };
     const controller = new AbortController();
     const caller = createCallerFactory(probeRouter)(ctx, {
       signal: controller.signal,
@@ -129,7 +133,7 @@ describe("RequestScope", () => {
       createCallerFactory(probeRouter)({
         db: harness.rawDb,
         session,
-        demoSchema: null,
+        source: { kind: "household" },
       }).can();
     expect(await can(adminSession)).toEqual({
       portfolio: true,
@@ -335,7 +339,7 @@ describe("RequestScope", () => {
         const ctx = {
           db: t.rawDb,
           session: adminSession,
-          demoSchema: null,
+          source: { kind: "household" as const },
           reads: createReadMemo({ freeze: true }),
         };
         const app = createCallerFactory(appRouter)(ctx);
@@ -360,7 +364,7 @@ describe("RequestScope", () => {
         const probe = createCallerFactory(probeRouter)({
           db: t.rawDb,
           session: adminSession,
-          demoSchema: null,
+          source: { kind: "household" },
           reads: createReadMemo(),
         });
         expect(await probe.readWriteRead()).toEqual({
@@ -376,7 +380,7 @@ describe("RequestScope", () => {
       const caller = createCallerFactory(probeRouter)({
         db: harness.rawDb,
         session: null,
-        demoSchema: null,
+        source: { kind: "household" },
         reads: createReadMemo(),
       });
       vi.useFakeTimers();

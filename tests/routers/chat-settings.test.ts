@@ -12,7 +12,8 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { encryptStringWithKey } from "@/lib/crypto-envelope";
 import { encryptJson } from "@/lib/crypto";
-import { createTestCallerFor, viewerSession } from "./setup";
+import { adminSession, createTestCallerFor, viewerSession } from "./setup";
+import { createCallerFactory } from "@/server/trpc";
 import * as schema from "@/lib/db/schema";
 import { chatRouter } from "@/server/routers/chat";
 import { settingsRouter } from "@/server/routers/settings";
@@ -71,6 +72,13 @@ const KEY = "sk-invented-chat-key-0001";
 describe("chat settings", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   const caller = () => ctx.caller;
+  /** The chat over the same database, for a demo server's request. */
+  const onDemoServer = () =>
+    createCallerFactory(chatRouter)({
+      db: ctx.rawDb,
+      session: adminSession,
+      source: { kind: "none" },
+    });
   const keyRow = async () =>
     (
       await ctx.rawDb
@@ -143,17 +151,10 @@ describe("chat settings", () => {
   });
 
   it("is hidden on a demo server, with the key kept", async () => {
-    const saved = process.env.DEMO_ONLY;
-    process.env.DEMO_ONLY = "true";
-    try {
-      expect(await caller().chat.getStatus()).toEqual({
-        credentials: "ok",
-        available: false,
-      });
-    } finally {
-      if (saved === undefined) delete process.env.DEMO_ONLY;
-      else process.env.DEMO_ONLY = saved;
-    }
+    expect(await onDemoServer().getStatus()).toEqual({
+      credentials: "ok",
+      available: false,
+    });
     expect((await caller().chat.getStatus()).available).toBe(true);
   });
 
@@ -275,20 +276,9 @@ describe("chat settings", () => {
   });
 
   it("asks Anthropic for no list on a demo server", async () => {
-    const saved = process.env.DEMO_ONLY;
-    process.env.DEMO_ONLY = "true";
     const calls = api.calls;
-    try {
-      const { listModels } = caller().chat;
-      await listModels().then(
-        (got) => expect(got).toEqual({ models: null }),
-        () => {},
-      );
-      expect(api.calls).toBe(calls);
-    } finally {
-      if (saved === undefined) delete process.env.DEMO_ONLY;
-      else process.env.DEMO_ONLY = saved;
-    }
+    expect(await onDemoServer().listModels()).toEqual({ models: null });
+    expect(api.calls).toBe(calls);
   });
 
   it("only an admin saves or removes the key; a viewer reads the status", async () => {

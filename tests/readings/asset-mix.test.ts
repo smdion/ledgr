@@ -177,7 +177,7 @@ describe("asset_mix meets the reading contract", () => {
     const { rawDb, cleanup } = await createTestCaller(viewerSession);
     cleanups.push(cleanup);
     const [outcome] = await chatTools.run(
-      { db: rawDb, session: viewerSession, demoSchema: null },
+      { db: rawDb, session: viewerSession, source: { kind: "household" } },
       [{ name: "asset_mix", input: {} }],
     );
     expect(outcome).toMatchObject({ ok: false });

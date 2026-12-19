@@ -351,7 +351,7 @@ describe("version router — seeded data", () => {
       const holder = createCallerFactory(appRouter)({
         db: rawDb,
         session: createViewerSessionWithPermissions(["version"]),
-        demoSchema: null,
+        source: { kind: "household" },
       });
       const shown = await holder.version.getPreview({
         versionId,

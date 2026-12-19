@@ -193,7 +193,7 @@ async function openTestCaller<TCaller>(
   const caller = callerFactory({
     db: rawDb,
     session,
-    demoSchema: null,
+    source: { kind: "household" },
   });
 
   // logMutation (trpc.ts) writes through the top-level db: into this one.
@@ -226,7 +226,11 @@ async function createPostgresTestCaller<TCaller>(
   const db = drizzle(sqlite, { schema: sqliteSchema });
   // eslint-disable-next-line no-restricted-syntax -- the app's db type; node-postgres drizzle with the PostgreSQL schema
   const rawDb = pgTest.db as unknown as DbType;
-  const caller = callerFactory({ db: rawDb, session, demoSchema: null });
+  const caller = callerFactory({
+    db: rawDb,
+    session,
+    source: { kind: "household" },
+  });
   setTopLevelTestDb(rawDb, pgTest.pool);
   const cleanup = () => {
     releaseTopLevelTestDb(rawDb);

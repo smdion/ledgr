@@ -124,7 +124,7 @@ export function createChatRoute<Block extends ReplyBlock>(
     const ctx = await deps.context();
     const userId = ctx.session?.user.id;
     if (!userId) return refuse(401, "Sign in to use the chat.");
-    if (ctx.demoSchema)
+    if (ctx.source.kind !== "household")
       return refuse(409, "The chat is off while a demo profile is active.");
     const tooLarge = new RangeError("The request is too large");
     const [body] = await Promise.allSettled([

@@ -43,8 +43,9 @@ const LAYERS = {
   // held to the tools' rules.
   tools: "^src/server/(tools|chat|readings)/",
   serverCore: "^src/server/(trpc|auth|auth\\.config|trpc-server)\\.ts$",
-  // Sign-in helpers below the server core: the environment and local admins.
-  serverAuth: "^src/server/(auth-mode|local-admin-login)\\.ts$",
+  // Request helpers below the server core: the environment, local admins and
+  // whose data a request reads.
+  serverAuth: "^src/server/(auth-mode|local-admin-login|data-source)\\.ts$",
   apiRoutes: "^src/app/api/",
   serverPages: serverPageFiles().map((f) => `^${escape(f)}$`),
   // Client components under app/ (every app file that isn't a server page
@@ -314,7 +315,7 @@ const config = {
       to: {
         path: `^src/server/|${L.infra}`,
         pathNot:
-          "^src/server/((trpc-server|auth)\\.ts$|data/database-status\\.ts$)",
+          "^src/server/((trpc-server|auth|data-source)\\.ts$|data/database-status\\.ts$)",
       },
     },
     {

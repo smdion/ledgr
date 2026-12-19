@@ -23,6 +23,11 @@ import pg from "pg";
 import type { Session } from "next-auth";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { ReadMemo } from "@/server/data/request-scope";
+import {
+  DEMO_PROFILE_SLUGS,
+  demoSchemaName,
+  type DemoProfileSlug,
+} from "@/lib/demo/slugs";
 import { runMigrator } from "./fresh-install-cases";
 
 // Not imported from ./setup: that module loads the db module (as SQLite)
@@ -43,6 +48,15 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
   let admin: pg.Client;
   let schemaName: string;
 
+  /** The demo profile whose schema `demoSchema` is. */
+  function profileOf(demoSchema: string): DemoProfileSlug {
+    const slug = DEMO_PROFILE_SLUGS.find(
+      (s) => demoSchemaName(s) === demoSchema,
+    );
+    if (!slug) throw new Error(`Not a demo schema: ${demoSchema}`);
+    return slug;
+  }
+
   /** A caller with `demoSchema` active. Imported only after DATABASE_URL
    *  points at the test database: the db module picks its dialect when it's
    *  first imported. */
@@ -53,7 +67,10 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     return createCallerFactory(appRouter)({
       db,
       session: adminSession,
-      demoSchema,
+      source:
+        demoSchema === null
+          ? { kind: process.env.DEMO_ONLY === "true" ? "none" : "household" }
+          : { kind: "demo", profile: profileOf(demoSchema) },
       reads,
     });
   }
@@ -97,16 +114,12 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     const { createCallerFactory, createContext } =
       await import("@/server/trpc");
     const { auth } = await import("@/server/auth");
-    const { DEMO_PROFILE_SLUGS, demoSchemaName } =
-      await import("@/lib/demo/slugs");
-    const slug = DEMO_PROFILE_SLUGS.find(
-      (s) => demoSchemaName(s) === schemaName,
-    );
     // eslint-disable-next-line no-restricted-syntax -- NextAuth's auth has overloads; the app calls it with no arguments
     const signedIn = auth as unknown as { mockResolvedValue(s: Session): void };
     signedIn.mockResolvedValue(adminSession);
     const restoreCookies = vi.mocked(cookies).getMockImplementation();
-    const store = { get: () => ({ name: "demo_active_profile", value: slug }) };
+    const value = profileOf(schemaName);
+    const store = { get: () => ({ name: "demo_active_profile", value }) };
     vi.mocked(cookies).mockResolvedValue(
       // eslint-disable-next-line no-restricted-syntax -- a partial cookie store stands in for Next's request-scoped one
       store as unknown as Awaited<ReturnType<typeof cookies>>,

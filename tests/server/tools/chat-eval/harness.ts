@@ -16,6 +16,10 @@ export async function openCase(evalCase: EvalCase) {
   if (retirementMoney === undefined) await HOUSEHOLDS[household](db);
   else await couple(db, {}, retirementMoney);
   await evalCase.before?.(caller);
-  const ctx: Context = { db: rawDb, session: viewerSession, demoSchema: null };
+  const ctx: Context = {
+    db: rawDb,
+    session: viewerSession,
+    source: { kind: "household" },
+  };
   return { ctx, db, page: caller, cleanup };
 }

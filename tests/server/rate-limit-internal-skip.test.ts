@@ -35,7 +35,7 @@ function fakeCtx(): Context {
       },
       expires: "2099-12-31T23:59:59.999Z",
     },
-    demoSchema: null,
+    source: { kind: "household" },
   };
 }
 
@@ -62,7 +62,7 @@ describe("authenticatedRateLimitMiddleware — internal skip", () => {
     const ctxNoSession: Context = {
       db: {} as Context["db"],
       session: null,
-      demoSchema: null,
+      source: { kind: "household" },
     };
     const caller = createCallerFactory(testRouter)(internalCtx(ctxNoSession));
     await expect(caller.ping()).rejects.toThrow();

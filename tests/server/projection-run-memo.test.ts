@@ -110,7 +110,7 @@ function seeded(key: string) {
     createCallerFactory(appRouter)({
       db: state.harness!.rawDb,
       session: adminSession,
-      demoSchema: null,
+      source: { kind: "household" },
       reads: createReadMemo({ freeze: true }),
     });
   return { state, batchCaller };

@@ -40,7 +40,11 @@ afterEach(() => {
 async function household() {
   const { db, rawDb, cleanup } = await createTestCaller(viewerSession);
   cleanups.push(cleanup);
-  const ctx: Context = { db: rawDb, session: viewerSession, demoSchema: null };
+  const ctx: Context = {
+    db: rawDb,
+    session: viewerSession,
+    source: { kind: "household" },
+  };
   return { db, ctx };
 }
 

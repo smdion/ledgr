@@ -127,7 +127,7 @@ async function route(
   model: ChatModel,
   options: {
     session?: Context["session"];
-    demoSchema?: string | null;
+    source?: Context["source"];
     setUp?: boolean;
     allowed?: boolean;
     toolCallCap?: number;
@@ -155,7 +155,7 @@ async function route(
     context: async () => ({
       db: rawDb,
       session: options.session === undefined ? viewerSession : options.session,
-      demoSchema: options.demoSchema ?? null,
+      source: options.source ?? { kind: "household" },
     }),
     loadSetup: async () => (options.setUp === false ? null : setup),
   });
@@ -193,7 +193,7 @@ describe("POST /api/chat refuses, before counting a question", () => {
     createContext.mockResolvedValueOnce({
       db: rawDb,
       session: viewerSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     const response = await POST(
       new Request("http://localhost/api/chat", {
@@ -208,7 +208,9 @@ describe("POST /api/chat refuses, before counting a question", () => {
     const { model } = scriptedModel();
     const signedOut = await route(model, { session: null });
     expect((await signedOut.ask(question)).status).toBe(401);
-    const demo = await route(model, { demoSchema: "demo_alex" });
+    const demo = await route(model, {
+      source: { kind: "demo", profile: "single-income" },
+    });
     expect((await demo.ask(question)).status).toBe(409);
     expect(signedOut.takeQuestion).not.toHaveBeenCalled();
     expect(demo.takeQuestion).not.toHaveBeenCalled();
@@ -238,7 +240,7 @@ describe("POST /api/chat refuses, before counting a question", () => {
       context: async () => ({
         db: {} as Context["db"], // never read: the body is refused first
         session: viewerSession,
-        demoSchema: null,
+        source: { kind: "household" },
       }),
       loadSetup,
     });
@@ -722,7 +724,7 @@ describe("POST /api/chat with the household's stored setup", () => {
     createContext.mockResolvedValue({
       db: rawDb,
       session: viewerSession,
-      demoSchema: null,
+      source: { kind: "household" },
     });
     const post = async () => {
       const response = await POST(

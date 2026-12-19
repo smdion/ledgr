@@ -22,7 +22,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
-function visitor(demoSchema: string | null): Context {
+const CHOSEN: Context["source"] = { kind: "demo", profile: "single-income" };
+
+function visitor(source: Context["source"]): Context {
   return {
     db: {} as Context["db"],
     session: {
@@ -35,11 +37,11 @@ function visitor(demoSchema: string | null): Context {
       },
       expires: "2099-12-31T23:59:59.999Z",
     },
-    demoSchema,
+    source,
   };
 }
 
-async function callerFor(demoSchema: string | null) {
+async function callerFor(source: Context["source"]) {
   const { createTRPCRouter, createCallerFactory, protectedProcedure } =
     await import("@/server/trpc");
   const router = createTRPCRouter({
@@ -50,14 +52,14 @@ async function callerFor(demoSchema: string | null) {
       listProfiles: protectedProcedure.query(() => "profiles"),
     }),
   });
-  return createCallerFactory(router)(visitor(demoSchema));
+  return createCallerFactory(router)(visitor(source));
 }
 
 describe("the DEMO_ONLY guard", () => {
   it("refuses a read with no demo profile chosen, as an ended demo session", async () => {
     process.env.DEMO_ONLY = "true";
     const { DemoSessionEnded } = await import("@/lib/demo/session-ended");
-    const caller = await callerFor(null);
+    const caller = await callerFor({ kind: "none" });
     const refusal = await caller.household.read().catch((e: unknown) => e);
     expect(refusal).toMatchObject({ code: "PRECONDITION_FAILED" });
     expect((refusal as { cause?: unknown }).cause).toBeInstanceOf(
@@ -68,7 +70,7 @@ describe("the DEMO_ONLY guard", () => {
   it("doesn't log the refusal as a server error (a public demo sees many)", async () => {
     process.env.DEMO_ONLY = "true";
     log.mockClear();
-    const caller = await callerFor(null);
+    const caller = await callerFor({ kind: "none" });
     await caller.household.read().catch(() => undefined);
     expect(log).not.toHaveBeenCalledWith(
       "error",
@@ -79,19 +81,19 @@ describe("the DEMO_ONLY guard", () => {
 
   it("lets demo.* through with no demo profile (the picker)", async () => {
     process.env.DEMO_ONLY = "true";
-    const caller = await callerFor(null);
+    const caller = await callerFor({ kind: "none" });
     await expect(caller.demo.listProfiles()).resolves.toBe("profiles");
   });
 
   it("lets a read through once a demo profile is chosen", async () => {
     process.env.DEMO_ONLY = "true";
-    const caller = await callerFor("demo_single_income");
+    const caller = await callerFor(CHOSEN);
     await expect(caller.household.read()).resolves.toBe("household data");
   });
 
   it("leaves a server that isn't DEMO_ONLY alone", async () => {
     delete process.env.DEMO_ONLY;
-    const caller = await callerFor(null);
+    const caller = await callerFor({ kind: "household" });
     await expect(caller.household.read()).resolves.toBe("household data");
   });
 });

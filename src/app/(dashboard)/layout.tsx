@@ -12,8 +12,8 @@ import { PrivacyProvider } from "@/lib/context/privacy-context";
 import { PRIVACY_COOKIE } from "@/lib/utils/privacy-mode";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { getDemoProfile } from "@/lib/demo";
-import { DEMO_COOKIE } from "@/lib/demo/slugs";
 import { databaseStatus } from "@/server/data/database-status";
+import { requestDataSource } from "@/server/data-source";
 import { devBypass } from "@/server/auth-mode";
 import { prefetchForShell } from "@/server/trpc-server";
 
@@ -87,16 +87,12 @@ export default async function DashboardLayout({
     );
   }
 
-  // Check for active demo mode
-  const cookieStore = await cookies();
-  const demoSlug = cookieStore.get(DEMO_COOKIE)?.value;
-  const demoProfile = demoSlug ? getDemoProfile(demoSlug) : null;
-  const privacy = cookieStore.get(PRIVACY_COOKIE)?.value === "1";
-
-  // In demo-only mode, require a demo profile to be active
-  if (isDemoOnly && !demoProfile) {
-    redirect("/demo");
-  }
+  const source = await requestDataSource();
+  // A demo-only server with no demo profile chosen has nothing to show.
+  if (source.kind === "none") redirect("/demo");
+  const demoProfile =
+    source.kind === "demo" ? getDemoProfile(source.profile) : null;
+  const privacy = (await cookies()).get(PRIVACY_COOKIE)?.value === "1";
 
   // Above the shell, so the shell and the page render the shell's queries
   // from the same data on the server and in the browser (prefetchForShell).
