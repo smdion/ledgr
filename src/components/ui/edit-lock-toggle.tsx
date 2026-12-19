@@ -11,18 +11,21 @@ export function EditLockToggle({
   locked,
   onToggle,
   disabled,
+  className = "",
 }: {
   locked: boolean;
   onToggle: () => void;
   /** Pass `!canEdit`: renders a static lock with a tooltip explaining why, not the toggle. */
   disabled?: boolean;
+  /** Placement classes from the parent. */
+  className?: string;
 }) {
   if (disabled) {
     return (
       <span
         title="Only admins can edit — you can still view everything"
         aria-label="Only admins can edit"
-        className="text-faint"
+        className={`text-faint shrink-0 ${className}`}
       >
         <Lock className="h-3.5 w-3.5" />
       </span>
@@ -36,7 +39,7 @@ export function EditLockToggle({
       onClick={onToggle}
       title={locked ? "Unlock to edit" : "Lock editing"}
       aria-label={locked ? "Unlock to edit" : "Lock editing"}
-      className={`text-caption inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors ${
+      className={`text-caption inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 whitespace-nowrap transition-colors ${className} ${
         locked
           ? "text-faint hover:text-primary"
           : "bg-amber-50 text-amber-700 hover:text-amber-900 dark:bg-amber-900/20 dark:text-amber-400"

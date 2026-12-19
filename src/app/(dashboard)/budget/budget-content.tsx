@@ -383,7 +383,7 @@ export function BudgetContent({
             {/* Tabs follow the dependency chain (docs/DESIGN.md "Lever Order"):
                 Salary, Contributions, Budget, Savings; Retirement and What-If
                 consume them, so they come last. */}
-            <div className="mb-4 flex items-center justify-between border-b">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 border-b">
               <Tabs
                 look="underline-xs"
                 value={profileTab}
@@ -392,10 +392,10 @@ export function BudgetContent({
                   (t) => t.key !== "savings" || hasPermission(user, "savings"),
                 ).map((t) => ({ value: t.key, label: t.label }))}
               />
-              {/* One padlock locks every profile tab (EDIT_LOCK_KEYS.profileEditLocked); on
-                  Retirement, the growth card's scenario gate (an admin's too) opens it. */}
+              {/* One padlock locks every profile tab (EDIT_LOCK_KEYS.profileEditLocked). */}
               {activeTab !== "whatif" && activeTab !== "plans" && (
                 <EditLockToggle
+                  className="ml-auto"
                   locked={!editMode}
                   onToggle={toggleEditMode}
                   disabled={
