@@ -1,6 +1,6 @@
 /** The salary profile tables' shared parts: row, picker, cells, totals, sections. */
 import { type RouterOutputs } from "@/lib/trpc";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash } from "@/lib/utils/format";
 import { ExtraPaycheckDestinationToggle } from "@/components/savings/extra-paycheck-rules-editor";
 import { PayScheduleSection } from "@/components/paycheck/pay-schedule-section";
 import { TaxWithholdingSection } from "@/components/paycheck/tax-withholding-section";
@@ -17,10 +17,11 @@ export type Detail = NonNullable<
   RouterOutputs["salaryProfile"]["getById"]
 >["salaryDetails"][number];
 
-/**
- * Re-target a row at another of its jobOptions (no second round trip); returns
- * the row unchanged if the id isn't one of this person's jobs.
- */
+/** A row's salary plus bonus; null with no pay recorded for its job. */
+export const totalPay = ({ effectiveSalary: pay, estimatedBonus }: Detail) =>
+  pay === null || estimatedBonus === null ? null : pay + estimatedBonus;
+
+/** Re-target a row at another of its jobOptions; unchanged for an id not among them. */
 export function detailForJob(sd: Detail, jobId: number): Detail {
   const opt = sd.jobOptions.find((jo) => jo.id === jobId);
   if (!opt) return sd;
@@ -119,8 +120,7 @@ export function rowClass(rowIndex: number) {
   }`;
 }
 
-/** Household total this profile produces — matches the server's combinedIncome. */
-export function TotalsFooter({ combinedIncome }: { combinedIncome: number }) {
+export function TotalsFooter(props: { combinedIncome: number | null }) {
   return (
     <tfoot>
       <tr className="border-strong border-t-2">
@@ -131,7 +131,7 @@ export function TotalsFooter({ combinedIncome }: { combinedIncome: number }) {
           Household income under this profile
         </td>
         <td className="text-primary py-2 pr-4 pl-3 text-right font-semibold tabular-nums">
-          {formatCurrency(combinedIncome)}
+          {currencyOrDash(props.combinedIncome)}
         </td>
       </tr>
     </tfoot>
@@ -210,7 +210,7 @@ export function EntrySections({
               onUpdateJob={onUpdate}
               editable={editable}
               showAll={showsAllBonusTerms(sd)}
-              formulaBonus={sd.formulaBonus}
+              formulaBonus={sd.formulaBonus ?? undefined}
             />
           </div>
         </div>

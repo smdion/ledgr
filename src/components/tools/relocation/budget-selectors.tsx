@@ -8,7 +8,7 @@ import { useId, type ChangeEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
 import { INCOMPLETE_CONTRIBUTIONS_TIP } from "@/lib/config/display-labels/relocation";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type {
@@ -274,7 +274,7 @@ export function RelocationBudgetSelectors({
             {currentContribProfile && (
               <div className="text-caption text-faint mt-1 flex gap-3">
                 <span>
-                  Salary: {formatCurrency(currentContribProfile.combinedSalary)}
+                  Salary: {currencyOrDash(currentContribProfile.combinedSalary)}
                 </span>
                 <span>
                   Contributions:{" "}
@@ -324,7 +324,7 @@ export function RelocationBudgetSelectors({
               <div className="text-caption text-faint mt-1 flex gap-3">
                 <span>
                   Salary:{" "}
-                  {formatCurrency(relocationContribProfile.combinedSalary)}
+                  {currencyOrDash(relocationContribProfile.combinedSalary)}
                 </span>
                 <span>
                   Contributions:{" "}

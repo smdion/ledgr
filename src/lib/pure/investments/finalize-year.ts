@@ -108,7 +108,7 @@ export function nextYearAnnualRow(
 }
 
 /** The household's gross income (salary + bonus) for the year, whether anyone's
- *  income for it was recorded, and each person's (`resolvePersonYearIncome`). */
+ *  income for it was recorded, and each person's (`resolvePersonYearIncome`; null adds nothing). */
 export function yearGrossIncome<P extends { id: number }>(
   year: number,
   currentYear: number,
@@ -132,10 +132,10 @@ export function yearGrossIncome<P extends { id: number }>(
     ),
   }));
   const grossIncome = perPerson.reduce(
-    (sum, { income }) => sum + (income.salary + income.bonus),
+    (sum, { income }) => (income ? sum + (income.salary + income.bonus) : sum),
     0,
   );
-  const anyIncomeRecorded = perPerson.some(({ income }) => income.recorded);
+  const anyIncomeRecorded = perPerson.some(({ income }) => income?.recorded);
   return { grossIncome, anyIncomeRecorded, perPerson };
 }
 

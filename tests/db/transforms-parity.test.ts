@@ -137,11 +137,7 @@ describe("salary.ts — PG string mode", () => {
       emptyMap,
     );
 
-    expect(typeof result.salary).toBe("number");
-    expect(typeof result.bonus).toBe("number");
-    expect(result.salary).toBe(85000);
-    expect(result.bonus).toBe(5000);
-    expect(result.recorded).toBe(true);
+    expect(result).toEqual({ salary: 85000, bonus: 5000, recorded: true });
   });
 
   it("resolvePersonYearIncome handles a null decimal without producing NaN", () => {
@@ -152,8 +148,7 @@ describe("salary.ts — PG string mode", () => {
       null,
       new Map(),
     );
-    expect(typeof result.bonus).toBe("number");
-    expect(result.bonus).toBe(0);
+    expect(result).toEqual({ salary: 72000, bonus: 0, recorded: true });
   });
 });
 

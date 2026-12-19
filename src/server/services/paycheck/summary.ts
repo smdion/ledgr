@@ -116,7 +116,7 @@ export async function computePaycheckSummary(
         return {
           person,
           job: jobForClient,
-          salary: 0,
+          salary: salaryProfileActiveMap.get(activeJob.id)?.salary ?? null,
           paycheck: null,
           ...endedOnly(activeJob.id),
           rawDeductions: [],

@@ -165,6 +165,16 @@ export function findActiveJob<T extends JobLike & { id: number }>(
     .sort(startedFirst)[0];
 }
 
+/** Each person's one counted job on `asOf` (findActiveJob), the one started first leading. */
+export function countedJobs<T extends JobLike & { id: number }>(
+  jobs: readonly T[],
+  asOf: Date,
+): T[] {
+  return filterActiveJobs(jobs, asOf).filter(
+    (job) => findActiveJob(jobs, job.personId, asOf)?.id === job.id,
+  );
+}
+
 /** A job's What-If tweak: the person's current job's only (findActiveJob, as Paycheck reads it);
  *  every other job keeps its Salary Profile pay. */
 export function whatIfForJob<T extends JobLike & { id: number }, W>(

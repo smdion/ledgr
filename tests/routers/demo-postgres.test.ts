@@ -125,7 +125,7 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
           await callerFor(demo)
         ).contribution.computeSummary();
         expect(
-          summary.people.filter((p) => p.salary > 0),
+          summary.people.filter((p) => p.salary !== null && p.salary > 0),
           profile.slug,
         ).toEqual([]);
         continue;
@@ -141,7 +141,9 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
       const summary = await (
         await callerFor(demo)
       ).contribution.computeSummary({ contributionProfileId });
-      const earners = summary.people.filter((p) => p.salary > 0);
+      const earners = summary.people.filter(
+        (p) => p.salary !== null && p.salary > 0,
+      );
       const { rate } = householdSavings(
         earners,
         summary.jointAccountTypes,

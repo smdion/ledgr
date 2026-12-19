@@ -80,7 +80,7 @@ export const PERSON_MEANINGS = {
   salary: {
     label: "Salary",
     means:
-      "Yearly salary under the active Salary Profile. Zero with no current job (see the upcoming job's start).",
+      "Yearly salary under the active Salary Profile. Zero with no current job (see the upcoming job's start). Absent: the current job has no salary recorded, and a note names it.",
     calculation: "PAY-27",
   },
   payFrequency: {

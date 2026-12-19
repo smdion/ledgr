@@ -854,8 +854,11 @@ independently of the other.
 **One definition of compensation.** `resolveCompensation()` in
 `lib/pure/household/compensation.ts` is the single place salary-plus-bonus is computed
 under a profile entry, and `resolveProfile`, `build-engine-payload`, and the
-`salaryProfile.getById` editor preview all go through it. They previously
-re-derived it separately and disagreed. Do not add a fourth derivation.
+`salaryProfile.getById` editor preview all go through it. Do not add another
+derivation. It returns null for a job with no entry: no pay is recorded, which is
+not $0. A page shows that pay as missing. A calculation counts it as $0 through
+`countedPay`, and the page that shows the result names the job
+(`loadEffectiveSalaryProfileNoted`, `payloadJobYears`).
 `mergeSalaryProfileJobFields()` is the equivalent single place for merging
 the other (non-comp) fields onto a job object — every router that needs
 `payPeriod`/`w4FilingStatus`/etc. on a job calls this rather than

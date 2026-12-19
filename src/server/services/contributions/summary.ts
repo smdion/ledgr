@@ -187,8 +187,7 @@ export async function computeContributionSummary(
     new Map(perfAccounts.map((p) => [p.id, accountDisplayName(p)])),
   );
 
-  // Salaries come from the What-If sandbox first; the Salary Profile (no salaryProfileId = the
-  // active one) fills the gaps. The Contribution Profile sets account/job fields only.
+  // Salaries: the What-If sandbox first, then the Salary Profile (no id: the active one).
   const effectiveSalaryMap = applySandboxSalaryEntries(
     input?.sandboxSalaryEntries,
     new Map(),
@@ -198,6 +197,7 @@ export async function computeContributionSummary(
       ctx.db,
       input?.salaryProfileId,
       allJobs,
+      filterActiveJobs(allJobs, ctx.scope.asOf),
     );
   const profileResult = await loadAndApplyProfileNoted(
     ctx.db,
@@ -255,10 +255,10 @@ export async function computeContributionSummary(
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const currentJob = findActiveJob(effectiveJobs, person.id, asOfDate);
-      // No current job, or none for it in the active Salary Profile: no pay and no checks, and
-      // only ended jobs' lines.
+      // No current job: no pay. No pay recorded: missing, not $0. Both: only ended jobs' lines.
       const payPeriod = currentJob?.payPeriod;
       const activeJob = currentJob && payPeriod ? currentJob : null;
+      const payMissing = currentJob && !activeJob;
       const { dbSalary, pay, salary, totalCompensation } = activeJob
         ? personPay(
             salaryProfileActiveMap,
@@ -522,8 +522,8 @@ export async function computeContributionSummary(
 
       return {
         person,
-        salary,
-        totalCompensation: yearCompensation,
+        salary: payMissing ? null : salary,
+        totalCompensation: payMissing ? null : yearCompensation,
         bonusGross: roundToCents(totalCompensation - dbSalary),
         periodsPerYear,
         checksThisYear: checks.total,

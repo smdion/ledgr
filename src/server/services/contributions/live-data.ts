@@ -4,6 +4,7 @@ import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { contributionsByType } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import {
   mergeSalaryProfileJobFields,
+  NO_YEAR_PAY,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -47,15 +48,10 @@ export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
   // This year's pay: its set bonus when there is one.
   const year = asOf.getFullYear();
   const jobSalaries = activeJobs.map((j) => {
-    const pay = thisYearJobPay(j, salaryProfileActiveMap, undefined, year);
-    return {
-      job: { id: j.id },
-      salary: pay.salary,
-      bonusGross: pay.bonusGross,
-      baseSalary: pay.salary,
-      totalComp: pay.totalComp,
-      personId: j.personId,
-    };
+    const { salary, bonusGross, totalComp } =
+      thisYearJobPay(j, salaryProfileActiveMap, undefined, year) ?? NO_YEAR_PAY;
+    const job = { id: j.id, personId: j.personId };
+    return { job, salary, bonusGross, baseSalary: salary, totalComp };
   });
 
   const peopleMap = new Map(allPeople.map((p) => [p.id, p]));
@@ -68,13 +64,7 @@ export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
   return {
     contribs,
     jobs: activeJobs,
-    jobSalaries: jobSalaries.map((js) => ({
-      job: { id: js.job.id, personId: js.personId },
-      salary: js.salary,
-      bonusGross: js.bonusGross,
-      baseSalary: js.baseSalary,
-      totalComp: js.totalComp,
-    })),
+    jobSalaries,
     rawContribRows: allContributions, // All accounts (active + inactive/stubbed) for profile editor
     peopleMap,
     perfAccountMap,

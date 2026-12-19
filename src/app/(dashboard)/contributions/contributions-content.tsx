@@ -114,7 +114,7 @@ export function ContributionsContent() {
   const { people: activePeople, avgPeriodsPerYear } = shownPeople(
     people,
     viewMode,
-    (p) => p.salary > 0,
+    (p) => !!p.salary,
   );
 
   // Household totals and rates: the savings rate reading's (joint accounts per view; YTD
@@ -477,7 +477,7 @@ export function ContributionsContent() {
         <Card
           key={person.person.id}
           title={`${activePeople.length > 1 ? person.person.name : "Breakdown"}${
-            person.salary > 0 ? ` — ${formatCurrency(person.salary)}/yr` : ""
+            person.salary ? ` — ${formatCurrency(person.salary)}/yr` : ""
           }`}
           className="mb-6"
         >

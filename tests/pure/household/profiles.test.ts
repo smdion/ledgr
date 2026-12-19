@@ -10,6 +10,7 @@ import {
   canDeleteSalaryProfile,
   canDeleteRetirementProfile,
   canRemoveColumn,
+  countedJobs,
   findActiveJob,
   otherCurrentJobs,
   filterActiveJobs,
@@ -273,6 +274,33 @@ describe("findActiveJob", () => {
     const picked = findActiveJob(jobs, 1, TODAY)!;
     expect(otherCurrentJobs(jobs, picked, TODAY)).toEqual(["Beacon"]);
     expect(otherCurrentJobs(jobs.slice(0, 1), picked, TODAY)).toEqual([]);
+  });
+});
+
+describe("countedJobs", () => {
+  it("takes each person's one current job: the one started first, never an ended or speculative one", () => {
+    const held = (
+      id: number,
+      personId: number,
+      startDate: string,
+      rest: { endDate?: string; isSpeculative?: boolean } = {},
+    ) => ({
+      id,
+      personId,
+      startDate,
+      endDate: rest.endDate ?? null,
+      isSpeculative: rest.isSpeculative ?? false,
+    });
+    const jobs = [
+      held(1, 1, "2022-01-01"),
+      held(2, 1, "2020-01-01"),
+      held(3, 2, "2021-01-01"),
+      held(4, 2, "2015-01-01", { endDate: "2020-12-31" }),
+      held(5, 3, "2019-01-01", { isSpeculative: true }),
+    ];
+    expect(countedJobs(jobs, new Date(2026, 5, 1)).map((j) => j.id)).toEqual([
+      2, 3,
+    ]);
   });
 });
 

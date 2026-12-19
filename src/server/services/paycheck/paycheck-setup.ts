@@ -18,13 +18,14 @@ import {
   loadPageContributionAccounts,
 } from "@/server/services/contributions/unknown-type-notes";
 import * as schema from "@/lib/db/schema";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
 import {
   applyContribActiveFields,
   buildSandboxContribRow,
   loadAndApplyContribProfile,
 } from "@/server/services/contributions/profile";
 import { getAllPeople } from "@/server/data/people";
+import { countedJobs } from "@/lib/pure/household/profiles";
 import {
   applySandboxSalaryEntries,
   resolveCompensation,
@@ -109,9 +110,8 @@ export async function loadPaycheckData(
   ]);
   const allContributions = contributionAccounts.known;
 
-  // Same resolver as the retirement engine: a picked year, never another
-  // year's limits; with none picked, the as-of year's. A year with no
-  // withholding tables yet reads the newest earlier year's, named in a note.
+  // Same resolver as the engine: the picked year's limits, else the as-of year's. A year with
+  // no withholding tables yet reads the newest earlier year's, named in a note.
   const taxRows = {
     vintage: allTaxParams,
     contributionLimits: allLimitRows,
@@ -150,16 +150,18 @@ export async function loadPaycheckData(
   const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
   const limitsMap = new Map<string, number>(Object.entries(limitsRecord));
 
-  // Salaries: the What-If sandbox first, then the Salary Profile (no salaryProfileId = the
-  // active one). The Contribution Profile sets no salary, only account/job fields.
+  // Salaries: the What-If sandbox first, then the Salary Profile (no id: the active one).
   const effectiveSalaryMap = applySandboxSalaryEntries(
     input?.sandboxSalaryEntries,
     new Map(),
   );
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-    ctx.db,
-    input?.salaryProfileId,
-  );
+  const { salaryMap: salaryProfileActiveMap, notes: salaryNotes } =
+    await loadEffectiveSalaryProfileNoted(
+      ctx.db,
+      input?.salaryProfileId,
+      allJobs,
+      countedJobs(allJobs, asOfDate),
+    );
   const profileResult = await loadAndApplyContribProfile(
     ctx.db,
     input?.contributionProfileId,
@@ -168,11 +170,9 @@ export async function loadPaycheckData(
     salaryProfileActiveMap,
     allDeductions,
   );
-  // Accounts with no active value under this profile (applyContribActiveFields excludes
-  // them) are surfaced per person, so a card never shows a quietly shrunk total.
+  // Accounts with no active value here are excluded, and each person's card says so.
   const accountActiveFields = profileResult.contribActiveFields;
-  // The What-If tab's sandbox edits apply last, through the same merge
-  // function: one more layer, never a second resolution path.
+  // The What-If tab's sandbox edits apply last, through the same merge function.
   const sandboxed = applyContribActiveFields(
     profileResult.contribs,
     input?.sandboxContribActiveFields ?? {},
@@ -186,6 +186,7 @@ export async function loadPaycheckData(
   }
   const effectiveJobs = profileResult.jobs;
   contributionAccounts.notes.push(
+    ...salaryNotes,
     ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
   );
   // The IRS-limit cap pass: every figure below reads the capped value. A
@@ -265,6 +266,7 @@ export function jobPaycheckSetup(
     job.id,
     (opts.asOf ?? asOfDate).getFullYear(),
   );
+  if (!comp) return null;
   const salary = opts.sandbox
     ? applyActiveSalary(person.id, comp.salary, effectiveSalaryMap)
     : comp.salary;

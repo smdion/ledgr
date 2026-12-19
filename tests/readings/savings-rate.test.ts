@@ -191,7 +191,7 @@ describe("the savings rate reading", () => {
       "projected",
       false,
       true,
-      (p) => p.salary > 0,
+      (p) => p.salary !== null && p.salary > 0,
     );
     expect(reading.withMatch.all.total - payAboveZero.total).toBeCloseTo(
       3000,

@@ -161,6 +161,10 @@ export function formatCurrency(value: number, decimals: 0 | 2 = 2): string {
   return formatUsd(value, decimals);
 }
 
+/** A dollar amount, or a dash for one that isn't recorded (null), never $0. */
+export const currencyOrDash = (value: number | null) =>
+  value === null ? "—" : formatCurrency(value);
+
 /** A savings rate, at the precision it's judged at (SAVINGS_RATE_DECIMALS). */
 export function formatSavingsRate(value: number): string {
   return `${roundedPercentPoints(value, SAVINGS_RATE_DECIMALS).toFixed(SAVINGS_RATE_DECIMALS)}%`;

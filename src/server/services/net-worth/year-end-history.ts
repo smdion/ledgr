@@ -38,7 +38,7 @@ import {
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
-import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
+import { countedJobs } from "@/lib/pure/household/profiles";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import type { Db } from "@/lib/db";
@@ -145,9 +145,9 @@ async function computeYearEndHistory(
     activeSalaryProfileId !== null
       ? await loadAndApplySalaryProfile(db, activeSalaryProfileId)
       : new Map();
-  const year = asOfDate.getFullYear();
-  const payOf = (job: { id: number }) =>
-    thisYearJobPay(job, salaryProfileActiveMap, undefined, year).totalComp;
+  const currentYear = asOfDate.getFullYear();
+  const yearPay = (job: { id: number }) =>
+    thisYearJobPay(job, salaryProfileActiveMap, undefined, currentYear);
 
   // Cumulative home improvements by year from the items (the stored column is per-year).
   const { homeImprovementsCumulativeByYear, propTaxByYear } = homeFiguresByYear(
@@ -251,7 +251,6 @@ async function computeYearEndHistory(
 
   // Today's live row, when the year isn't finalized; with no portfolio
   // snapshot there is none (today's figures are absent, not $0).
-  const currentYear = asOfDate.getFullYear();
   const hasCurrentYear = history.some((h) => h.year === currentYear);
   if (!hasCurrentYear && snapshotData) {
     const portfolioTotal = snapshotData.total;
@@ -280,10 +279,8 @@ async function computeYearEndHistory(
     const houseValue = homeMarketValue(mortgageLoans);
 
     // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
-    const countedJobs = mergeSalaryProfileJobFields(
-      filterActiveJobs(jobs, asOfDate).filter(
-        (j) => findActiveJob(jobs, j.personId, asOfDate)?.id === j.id,
-      ),
+    const paidJobs = mergeSalaryProfileJobFields(
+      countedJobs(jobs, asOfDate),
       salaryProfileActiveMap,
     );
     const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
@@ -453,9 +450,10 @@ async function computeYearEndHistory(
         const asOf = payCalendarDay(perfStamp ? new Date(perfStamp) : asOfDate);
         let totalSalary = 0;
         let weightedRatio = 0;
-        for (const job of countedJobs) {
-          // No readable Salary Profile entry (or an unknown pay period): no schedule, so left out.
-          if (job.payPeriod == null) continue;
+        for (const job of paidJobs) {
+          // No pay recorded (or an unknown pay period): no schedule, so left out.
+          const pay = yearPay(job);
+          if (job.payPeriod == null || !pay) continue;
           const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
           // Checks paid out of those this job pays this year (none before its start), so YTD ÷
           // ratio is this year's own total.
@@ -471,9 +469,8 @@ async function computeYearEndHistory(
             ppy -
             periodsBeforeStart(asOf, job.payPeriod, anchor, job.startDate);
           const ratio = safeDivide(paid, thisYear, 0);
-          const salary = payOf(job);
-          weightedRatio += ratio * salary;
-          totalSalary += salary;
+          weightedRatio += ratio * pay.totalComp;
+          totalSalary += pay.totalComp;
         }
         return safeDivide(weightedRatio, totalSalary, 0);
       })(),

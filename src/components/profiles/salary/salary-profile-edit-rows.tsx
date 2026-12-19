@@ -1,14 +1,9 @@
 import React from "react";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
-import {
-  Detail,
-  SalaryCell,
-  TABLE_COLUMNS,
-  rowClass,
-  JobPicker,
-  EntrySections,
-} from "./salary-profile-entry";
+import { Detail, SalaryCell, TABLE_COLUMNS } from "./salary-profile-entry";
+import { totalPay, rowClass, JobPicker } from "./salary-profile-entry";
+import { EntrySections } from "./salary-profile-entry";
 
 export type SalaryEditRowsProps = {
   addEntry: (jobId: number | null) => void;
@@ -72,12 +67,12 @@ export function SalaryEditRows({
               />
             </td>
             <td className="text-secondary px-3 py-1.5 text-right tabular-nums">
-              {formatCurrency(sd.estimatedBonus)}
+              {currencyOrDash(sd.estimatedBonus)}
             </td>
             <td className="py-1.5 pr-4 pl-3 text-right">
               <div className="flex items-center justify-end gap-2">
                 <span className="text-secondary font-medium tabular-nums">
-                  {formatCurrency(sd.effectiveSalary + sd.estimatedBonus)}
+                  {currencyOrDash(totalPay(sd))}
                 </span>
                 <button
                   type="button"

@@ -18,7 +18,7 @@ import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { budgetSummaries } from "@/server/services/projection/engine-payload/display";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
 import { fetchContributionProfile } from "@/server/services/contributions/profile";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
@@ -158,17 +158,18 @@ export async function computeRelocationAnalysis(
       if (isRetirementMoney(a.parentCategory)) portfolioTotal += a.amount;
   }
 
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-    ctx.db,
-    input.salaryProfileId,
-  );
-  const activeJobs = mergeSalaryProfileJobFields(
-    filterActiveJobs(allJobs, referenceDate),
-    salaryProfileActiveMap,
-  );
+  const heldJobs = filterActiveJobs(allJobs, referenceDate);
+  const { salaryMap, notes: salaryNotes } =
+    await loadEffectiveSalaryProfileNoted(
+      ctx.db,
+      input.salaryProfileId,
+      heldJobs,
+      heldJobs,
+    );
+  const activeJobs = mergeSalaryProfileJobFields(heldJobs, salaryMap);
   const jobSalaries = activeJobs.map((j) => ({
     job: j,
-    ...projectedJobPay(salaryProfileActiveMap, j.id, year),
+    ...projectedJobPay(salaryMap, j.id, year),
     resolvedBonusOverride: null,
   }));
   const activeContributions = allContributions.filter(
@@ -182,11 +183,7 @@ export async function computeRelocationAnalysis(
   const computeContributionTotals = (
     contribs: (ContribRowWithActiveFields & CapPassed)[],
     salaries: typeof jobSalaries,
-    jobsForPeriods: {
-      id: number;
-      personId: number;
-      payPeriod: string | undefined;
-    }[],
+    jobsForPeriods: Parameters<typeof aggregateContributionsByCategory>[1],
     limits: Readonly<Record<string, number>>,
   ) => {
     const r = aggregateContributionsByCategory(
@@ -233,7 +230,7 @@ export async function computeRelocationAnalysis(
       activeContributions,
       activeJobs,
       jobSalaries,
-      salaryProfileActiveMap,
+      salaryMap,
     );
 
     const totals = computeContributionTotals(
@@ -244,6 +241,7 @@ export async function computeRelocationAnalysis(
     );
     return {
       combinedSalary: sumBy(resolved.jobSalaries, (js) => js.salary),
+      shownSalary: resolved.combinedSalary, // null: a job has no pay recorded
       annualContributions: totals.totalContributions,
       employerMatch: totals.totalEmployerMatch,
       incompleteAccountIds: totals.incompleteIds,
@@ -301,7 +299,7 @@ export async function computeRelocationAnalysis(
     asOfDate: referenceDate,
     fiSpending: fi.spending,
   });
-  const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;
+  const warnings = [...salaryNotes, raise.note ?? [], ...typed.notes].flat();
   result.reasons.push(...typed.reasons, ...adjusted.reasons);
   return {
     result: { ...result, warnings },
@@ -314,7 +312,7 @@ export async function computeRelocationAnalysis(
         currentContributionData.annualContributions,
       ),
       employerMatch: roundToCents(currentContributionData.employerMatch),
-      combinedSalary: roundToCents(currentContributionData.combinedSalary),
+      combinedSalary: currentContributionData.shownSalary,
       incompleteAccountIds: currentContributionData.incompleteAccountIds,
       notes: currentContributionData.notes,
     },
@@ -323,7 +321,7 @@ export async function computeRelocationAnalysis(
         relocContributionData.annualContributions,
       ),
       employerMatch: roundToCents(relocContributionData.employerMatch),
-      combinedSalary: roundToCents(relocContributionData.combinedSalary),
+      combinedSalary: relocContributionData.shownSalary,
       incompleteAccountIds: relocContributionData.incompleteAccountIds,
       notes: relocContributionData.notes,
     },

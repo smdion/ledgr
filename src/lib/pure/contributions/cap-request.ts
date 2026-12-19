@@ -24,6 +24,7 @@ import {
 import {
   type SalaryProfileActiveMap,
   type SalaryActiveMap,
+  NO_YEAR_PAY,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import {
@@ -163,13 +164,9 @@ function requestJobs(
   );
   const payOf = (job: CapJob): JobYearPay => {
     const whatIf = whatIfForJob(job, jobs, asOf, salaryActiveMap);
-    const pay = thisYearJobPay(
-      job,
-      salaryProfileActiveMap,
-      whatIf,
-      household.taxYear,
-    );
-    const { salary, bonusGross, totalComp } = pay;
+    const { salary, bonusGross, totalComp } =
+      thisYearJobPay(job, salaryProfileActiveMap, whatIf, household.taxYear) ??
+      NO_YEAR_PAY;
     return { job, salary, bonusGross, totalComp };
   };
   return { asOf, activeJobs, payOf };

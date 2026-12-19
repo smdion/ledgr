@@ -18,6 +18,7 @@ import {
   applyActiveBonusTerms,
   applyActiveSalary,
   contributionPay,
+  countedPay,
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
@@ -40,7 +41,9 @@ export function personPay(
   person: { id: number },
   year: number,
 ) {
-  const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id, year);
+  const comp = countedPay(
+    resolveCompensation(salaryProfileActiveMap, activeJob.id, year),
+  );
   const personEntry = effectiveSalaryMap.get(person.id);
   const dbSalary = applyActiveSalary(
     person.id,
@@ -48,12 +51,9 @@ export function personPay(
     effectiveSalaryMap,
   );
   const bonusTerms = applyActiveBonusTerms(personEntry, comp.terms);
-  // Base salary, and this year's bonus (the pinned one when set).
   const pay = contributionPay(dbSalary, bonusTerms, comp.bonusOverride);
-  const salary = pay.salary;
   const totalCompensation = dbSalary + pay.bonusGross;
-
-  return { dbSalary, pay, salary, totalCompensation };
+  return { dbSalary, pay, salary: pay.salary, totalCompensation };
 }
 
 export function contributionAccountsFor<R extends ContributionAccountRow>({

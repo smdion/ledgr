@@ -1,5 +1,8 @@
 /** A year's gross income, as finalizing records it and the live year-end row shows it. */
+import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
+import { grossIncomeMissingPayRefusal } from "@/lib/config/display-labels/pay";
+import { findActiveJob } from "@/lib/pure/household/profiles";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
@@ -31,5 +34,26 @@ export async function loadYearGross(
     salaries,
     asOf,
   );
-  return { ...income, people };
+  return { ...income, people, jobs };
+}
+
+/** loadYearGross for a save that records it: refused, naming each job, while some pay is
+ *  recorded but a counted job's isn't, since the total would leave that job out for good. */
+export async function loadYearGrossToRecord(
+  ...request: Parameters<typeof loadYearGross>
+) {
+  const gross = await loadYearGross(...request);
+  const [, , asOf, year = asOf.getFullYear()] = request;
+  const unpaid = gross.perPerson.flatMap(({ person, income }) =>
+    income === null ? [findActiveJob(gross.jobs, person.id, asOf)!] : [],
+  );
+  if (gross.anyIncomeRecorded && unpaid.length > 0)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: grossIncomeMissingPayRefusal(
+        unpaid.map((job) => job.employerName),
+        year,
+      ),
+    });
+  return gross;
 }

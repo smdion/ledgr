@@ -5048,7 +5048,7 @@
   },
   "src/server/services/profiles/salary-profile.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 1
     }
   },
   "src/server/services/projection/coast-fire-probe.ts": {

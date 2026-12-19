@@ -44,12 +44,12 @@ import {
 } from "@/components/historical/cells";
 import type { HIItem, OAItem } from "@/components/historical/cells";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
   withNetWorthChanges,
   type NetWorthChange,
 } from "@/lib/pure/net-worth/year-end-change";
 
-// All possible portfolio breakdown columns from config
 const ALL_portfolioBreakdownCols = getAllCategories().map((cat) => ({
   key: cat,
   label: ACCOUNT_TYPE_CONFIG[cat].displayLabel,
@@ -167,7 +167,7 @@ export function HistoricalContent() {
           {showJobHistory ? "Hide" : "Show"} Job History
         </button>
       </PageHeader>
-
+      <StoredDataNotes notes={data.payNotes} />
       {showJobHistory && (
         <Card title="Job History" className="mb-6">
           <JobsSettings />

@@ -10,6 +10,7 @@ import { fetchSalaryProfile } from "@/server/data/salaries";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
 import { activeProfileId } from "@/server/data/active-profile";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
+import { sumBy } from "@/lib/utils/math";
 import {
   BLANK_SALARY_ENTRY,
   type SalaryEntry,
@@ -73,22 +74,19 @@ export async function loadSalaryProfileDetail(
     };
   };
 
-  /** Full per-job detail for the selected job AND every other job in the row's
-   *  job picker, so the client can switch jobs with no second round trip. */
+  /** One job's detail: the selected job's and every other's in the row's picker. */
   const jobDetail = (job: (typeof allJobs)[number]) => {
     const entry = salaries[String(job.id)] ?? null;
     const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
-    const { terms, bonusOverride } = comp;
+    const bonusOverride = comp && comp.bonusOverride;
     return {
       id: job.id,
       employerName: job.employerName,
       startDate: job.startDate,
       endDate: job.endDate,
-      /** Whether this profile has a complete entry for this job: no entry
-       *  means $0 and no bonus, not a fallback to another value. */
+      /** Whether this profile has a complete entry for this job (none: no pay recorded). */
       hasEntry: entry !== null,
-      /** The entry's fields, or BLANK_SALARY_ENTRY's as an editor starting point
-       *  only (a job with no entry resolves to $0/incomplete everywhere else). */
+      /** The entry's fields, or BLANK_SALARY_ENTRY's as an editor starting point only. */
       ...entryFields(entry),
       bonusOverride, // this year's set bonus, else null
       /** This job's other-pay lines with their per-check amount in this
@@ -99,11 +97,12 @@ export async function loadSalaryProfileDetail(
           ...e,
           amount: entry?.otherEarnings?.[String(e.id)] ?? 0,
         })),
-      /** Its salary and this year's bonus (the set one when there is one). */
-      effectiveSalary: comp.salary,
-      estimatedBonus: thisYearBonusGross(comp.salary, terms, bonusOverride),
+      /** Its salary and this year's bonus (the set one if any), null with no entry. */
+      effectiveSalary: comp && comp.salary,
+      estimatedBonus:
+        comp && thisYearBonusGross(comp.salary, comp.terms, bonusOverride),
       /** The formula's bonus, ignoring this year's actual. */
-      formulaBonus: comp.bonus,
+      formulaBonus: comp && comp.bonus,
     };
   };
 
@@ -118,8 +117,7 @@ export async function loadSalaryProfileDetail(
       (jo, i) => !personJobs[i]!.isSpeculative && jo.hasEntry,
     );
     const activeOption = jobOptions.find(
-      (jo, i) =>
-        personJobs[i]!.endDate === null && !personJobs[i]!.isSpeculative,
+      (jo, i) => !personJobs[i]!.isSpeculative && jo.endDate === null,
     );
     const selected = withEntry ?? activeOption ?? null;
     return {
@@ -137,17 +135,19 @@ export async function loadSalaryProfileDetail(
       bonusOverride: selected?.bonusOverride ?? null,
       earningRows: selected?.earningRows ?? [],
       /** What this profile actually produces for this person. */
-      effectiveSalary: selected?.effectiveSalary ?? 0,
-      estimatedBonus: selected?.estimatedBonus ?? 0,
-      formulaBonus: selected?.formulaBonus ?? 0,
+      effectiveSalary: selected?.effectiveSalary ?? null,
+      estimatedBonus: selected?.estimatedBonus ?? null,
+      formulaBonus: selected?.formulaBonus ?? null,
     };
   });
 
-  /** Household income this profile produces: everyone's salary + bonus. */
-  const combinedIncome = salaryDetails.reduce(
-    (sum, sd) => sum + sd.effectiveSalary + sd.estimatedBonus,
-    0,
+  /** The pay this profile has, salary + bonus; null when it has none. */
+  const paid = salaryDetails.flatMap(({ effectiveSalary, estimatedBonus }) =>
+    effectiveSalary === null || estimatedBonus === null
+      ? []
+      : [effectiveSalary + estimatedBonus],
   );
+  const combinedIncome = paid.length > 0 ? sumBy(paid, (pay) => pay) : null;
 
   return {
     ...profile,

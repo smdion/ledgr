@@ -60,6 +60,21 @@ export const NET_PAY_REFUSALS = {
     `No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at ${employer}.`,
 };
 
+/** A job held now with no entry in the Salary Profile a page reads (null: there is no profile). */
+export const noPayRecordedNote = (employer: string, profile: string | null) =>
+  `The job at ${employer} has no salary in ${profile === null ? "a Salary Profile" : `the Salary Profile "${profile}"`}, so its pay counts as $0 here. Add its salary in Profiles → Salary.`;
+
+/** A bonus typed for this year on the Historical page while the job's salary isn't known. */
+export const bonusNeedsSalaryRefusal = (employer: string) =>
+  `The job at ${employer} has no salary recorded for this year. Enter the salary first, then the bonus.`;
+
+/** Finalizing a year whose gross income would leave out a job with no pay recorded. */
+export const grossIncomeMissingPayRefusal = (
+  employers: readonly string[],
+  year: number,
+) =>
+  `${year}'s gross income would leave out pay that isn't recorded: ${employers.join(", ")}. Add the salary in Profiles → Salary, or record it for ${year} on the Historical page, then finalize.`;
+
 /** Savings allocations refused while the income pool (pay less the budget)
  *  can't be worked out: no budget, or no current job's paycheck. */
 export const NO_INCOME_POOL_REFUSAL =

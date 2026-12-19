@@ -137,7 +137,7 @@ describe("combinedIncome agrees with resolveProfile's totalComp", () => {
       const expected = ENTRY_SALARY * (1 + BONUS_PERCENT);
       expect(view!.combinedIncome).toBeCloseTo(expected, 6);
       // 165,000, not the 150,000 the old resolveProfile would have produced
-      // for the entry alone (and $0 for the job with no entry).
+      // for the entry alone (and no pay for the job with no entry).
       expect(
         view!.salaryDetails.find((d) => d.personId === withEntry)!
           .estimatedBonus,
@@ -145,7 +145,7 @@ describe("combinedIncome agrees with resolveProfile's totalComp", () => {
       expect(
         view!.salaryDetails.find((d) => d.personId === withoutEntry)!
           .effectiveSalary,
-      ).toBe(0);
+      ).toBeNull();
     } finally {
       cleanup();
     }
@@ -183,20 +183,16 @@ describe("combinedIncome agrees with resolveProfile's totalComp", () => {
     }
   });
 
-  it("agrees when the profile has no entries at all", async () => {
-    const { caller, db, rawDb, cleanup } = await createTestCaller(adminSession);
+  it("has no income when the profile has no entries at all", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const personId = await seedPerson(db, "NoEntry");
       seedJob(db, personId, { annualSalary: String(LIVE_SALARY) });
       const profileId = activateProfile(db, "Nothing", {});
 
       const view = await caller.salaryProfile.getById({ id: profileId });
-      expect(view!.combinedIncome).toBeCloseTo(
-        await resolvedTotalComp(rawDb),
-        6,
-      );
-      // No entry means $0 — a job has no live salary to fall back to.
-      expect(view!.combinedIncome).toBe(0);
+      // No entry means no pay recorded: a job has no live salary to fall back to.
+      expect(view!.combinedIncome).toBeNull();
     } finally {
       cleanup();
     }

@@ -20,6 +20,7 @@ import {
   seedJob,
   seedFirstProfileWithRaise,
   seedPerformanceAccount,
+  seedSalaryProfile,
   seedSnapshot,
   viewerSession,
 } from "./setup";
@@ -478,6 +479,26 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     assert("currentContribProfile" in result);
     expect(result.currentContribProfile!.combinedSalary).toBe(210_000);
     expect(result.relocationContribProfile!.combinedSalary).toBe(210_000);
+  });
+
+  it("a job with no pay recorded: each side's salary is missing, and a note names the job", async () => {
+    const empty = seedSalaryProfile(db, { name: "Blank", salaries: {} });
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      salaryProfileId: empty,
+    });
+    assert("currentContribProfile" in result);
+    for (const side of [
+      result.currentContribProfile,
+      result.relocationContribProfile,
+    ])
+      expect(side!.combinedSalary).toBeNull();
+    const note =
+      'The job at TestCo has no salary in the Salary Profile "Blank", so its pay counts as $0 here. Add its salary in Profiles → Salary.';
+    expect(result.result!.warnings.filter((w) => w === note)).toHaveLength(1);
   });
 
   it("budgetInfo holds each scenario's profile summaries and nothing else", async () => {

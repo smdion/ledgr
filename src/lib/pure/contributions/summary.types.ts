@@ -80,9 +80,9 @@ export type PerContributionData = {
 
 export type PersonSnapshot = {
   person: { id: number; name: string };
-  salary: number;
+  salary: number | null; // null, as totalCompensation: the person's job has no pay recorded
   /** This tax year's pay: the job's salary and bonus on its checks this year (payByView's `yearPay`). */
-  totalCompensation: number;
+  totalCompensation: number | null;
   bonusGross: number;
   periodsPerYear: number;
   checksThisYear: number; // the checks the job pays this tax year: the per-paycheck divisor

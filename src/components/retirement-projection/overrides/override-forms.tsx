@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
 
 /** Simple single-value form used by most override types. */
 export function SimpleNumberForm({
@@ -121,7 +121,7 @@ export function SalaryOverrideForm({
   contributionProfiles: {
     id: number;
     name: string;
-    summary?: { combinedSalary: number };
+    summary?: { combinedSalary: number | null };
   }[];
   personId: number;
   initialValue?: string;
@@ -138,7 +138,7 @@ export function SalaryOverrideForm({
   const resolvedSalary =
     source === "profile" && selectedProfile?.summary
       ? selectedProfile.summary.combinedSalary
-      : parseFloat(customValue) || 0;
+      : parseFloat(customValue) || null;
 
   return (
     <div className="space-y-2">
@@ -170,7 +170,7 @@ export function SalaryOverrideForm({
                 <option key={cp.id} value={String(cp.id)}>
                   {cp.name}
                   {cp.summary
-                    ? ` (${formatCurrency(cp.summary.combinedSalary)}/yr)`
+                    ? ` (${currencyOrDash(cp.summary.combinedSalary)}/yr)`
                     : ""}
                 </option>
               ))}
@@ -202,7 +202,7 @@ export function SalaryOverrideForm({
         <button
           type="button"
           onClick={() => {
-            if (resolvedSalary <= 0) return;
+            if (resolvedSalary === null || resolvedSalary <= 0) return;
             const profileNote =
               source === "profile" && selectedProfile
                 ? `Profile: ${selectedProfile.name}${notes ? ` — ${notes}` : ""}`
@@ -221,7 +221,7 @@ export function SalaryOverrideForm({
       {source === "profile" && selectedProfile?.summary && (
         <p className="text-caption text-faint">
           Switches to {selectedProfile.name} contribution structure with{" "}
-          {formatCurrency(selectedProfile.summary.combinedSalary)}/yr salary. To
+          {currencyOrDash(selectedProfile.summary.combinedSalary)}/yr salary. To
           edit salary independently, use &quot;Custom salary amount&quot;
           instead.
         </p>

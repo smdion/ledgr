@@ -250,7 +250,10 @@ describe("contribution router", () => {
       vi.spyOn(console, "log").mockImplementation(() => {});
       const result = await computeSummary({ salaryProfileId });
       vi.restoreAllMocks();
-      expect(result.unknownTypeNotes).toEqual([
+      // Once, and never also as a job with no entry. (The other people's jobs have none here.)
+      expect(
+        result.unknownTypeNotes.filter((n) => n.includes("Odd Entry Co")),
+      ).toEqual([
         expect.stringContaining(
           'salary for Odd Entry Co in Salary Profile "Odd entries"',
         ),

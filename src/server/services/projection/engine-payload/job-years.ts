@@ -36,13 +36,9 @@ export function payloadJobYears<J extends Job>(
   // check (`jobEarningLines`, as Paycheck reads it) and pay calendar.
   const compOf = (id: number) => {
     const entry = salaries.get(id);
-    if (!entry) return undefined;
-    const { salary, bonusGross } = thisYearJobPay(
-      { id },
-      salaries,
-      undefined,
-      asOf.getFullYear(),
-    );
+    const pay = thisYearJobPay({ id }, salaries, undefined, asOf.getFullYear());
+    if (!entry || !pay) return undefined;
+    const { salary, bonusGross } = pay;
     const earnings = jobEarningLines(data.allEarnings, id, entry);
     return { salary, bonusGross, earnings, calendar: entry };
   };
@@ -81,7 +77,7 @@ export function payloadJobYears<J extends Job>(
       (job) =>
         `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.`,
     );
-  // A followed job (held now, or next to start) with no entry is paid $0 (`resolveCompensation`).
+  // A followed job (held now, or next to start) with no pay recorded counts as $0 (`countedPay`).
   const followed = jobs.filter((job) =>
     activeJobs.some((a) => a.id === job.id),
   );

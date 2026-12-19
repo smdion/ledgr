@@ -40,7 +40,7 @@ import {
   nextYearAccountRow,
   nextYearAnnualRow,
 } from "@/lib/pure/investments/finalize-year";
-import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
+import { loadYearGrossToRecord } from "@/server/services/net-worth/year-gross-income";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { loadFiBasis } from "@/server/services/net-worth/fi-basis";
@@ -295,12 +295,9 @@ export async function finalizePerformanceYear(
             await tx.select().from(schema.jobs),
           )
         : new Map();
-    const { grossIncome, anyIncomeRecorded, people } = await loadYearGross(
-      tx,
-      salaryProfileActiveMap,
-      ctx.scope.asOf,
-      year,
-    );
+    const asOf = ctx.scope.asOf;
+    const { grossIncome, anyIncomeRecorded, people } =
+      await loadYearGrossToRecord(tx, salaryProfileActiveMap, asOf, year);
 
     if (people.length > 0 && !anyIncomeRecorded) {
       throw new TRPCError({

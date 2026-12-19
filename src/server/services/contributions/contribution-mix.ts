@@ -25,6 +25,7 @@ import {
 import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
+  NO_YEAR_PAY,
   contributionPay,
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
@@ -106,7 +107,7 @@ export async function loadContributionMix(
       c.jobId != null && job ? resolveCompensation(active, job.id, year) : null;
     const pay = comp
       ? contributionPay(comp.salary, comp.terms, comp.bonusOverride)
-      : { salary: 0, bonusGross: 0 };
+      : NO_YEAR_PAY;
     const salary = pay.salary;
     // The year's amount, bonus check included (annualContributionWithBonus),
     // and the share of it the regular paychecks carry.

@@ -316,7 +316,7 @@ export function usePaycheckPersonViews({
         return {
           person: d.person,
           job: d.job!,
-          salary: d.salary,
+          salary: d.salary!,
           resolvedBonusTerms:
             "resolvedBonusTerms" in d
               ? d.resolvedBonusTerms

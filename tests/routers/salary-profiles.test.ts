@@ -188,7 +188,7 @@ describe("salaryProfile router", () => {
       }
     });
 
-    it("reports $0/no entry for a job the profile doesn't mention", async () => {
+    it("reports no pay for a job the profile doesn't mention", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {
         const personId = await seedPerson(db, "Alex");
@@ -201,8 +201,9 @@ describe("salaryProfile router", () => {
         const result = await caller.salaryProfile.getById({ id: profileId });
         const sd = result!.salaryDetails[0]!;
         expect(sd.hasEntry).toBe(false);
+        // `salary` is the blank entry an editor starts from; the job's pay is missing.
         expect(sd.salary).toBe(0);
-        expect(sd.effectiveSalary).toBe(0);
+        expect(sd.effectiveSalary).toBeNull();
       } finally {
         cleanup();
       }
@@ -1073,9 +1074,8 @@ describe("salary profile merge helpers", () => {
 });
 
 describe("resolveCompensation — the single definition of pay under a profile", () => {
-  it("no entry: salary and bonus are both zero", () => {
-    const c = resolveCompensation(new Map(), 1, 2026);
-    expect(c).toMatchObject({ salary: 0, bonus: 0, totalComp: 0 });
+  it("no entry: no pay recorded, not $0", () => {
+    expect(resolveCompensation(new Map(), 1, 2026)).toBeNull();
   });
 
   it("a complete entry resolves salary and bonus together", () => {
@@ -1092,7 +1092,7 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 200000, bonusPercent: 0.25, bonusMultiplier: 2 })],
     ]);
-    expect(resolveCompensation(map, 1, 2026).totalComp).toBe(
+    expect(resolveCompensation(map, 1, 2026)?.totalComp).toBe(
       200000 + 200000 * 0.25 * 2,
     );
   });
@@ -1101,14 +1101,11 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 100000, bonusPercent: 0.1, monthsInBonusYear: 6 })],
     ]);
-    expect(resolveCompensation(map, 1, 2026).bonus).toBe(5000);
+    expect(resolveCompensation(map, 1, 2026)?.bonus).toBe(5000);
   });
 
   it("an entry for a DIFFERENT job never applies", () => {
     const map = new Map([[11, entry({ salary: 90000 })]]);
-    expect(resolveCompensation(map, 1, 2026)).toMatchObject({
-      salary: 0,
-      bonus: 0,
-    });
+    expect(resolveCompensation(map, 1, 2026)).toBeNull();
   });
 });

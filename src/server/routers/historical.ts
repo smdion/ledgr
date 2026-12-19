@@ -14,7 +14,9 @@ import { getAllPeople } from "@/server/data/people";
 import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
 import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
-import { findActiveJob } from "@/lib/pure/household/profiles";
+import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
+import { bonusNeedsSalaryRefusal } from "@/lib/config/display-labels/pay";
+import { countedJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 
@@ -35,10 +37,17 @@ export const historicalRouter = createTRPCRouter({
         ]);
 
       const currentYear = ctx.scope.asOf.getFullYear();
-      const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-        ctx.db,
-        null,
+      // A person's recorded row for the year stands in for their job's pay, so it needs no note.
+      const recorded = new Set(
+        historicalSalaryRows
+          .filter((row) => row.year === currentYear)
+          .map((row) => row.personId),
       );
+      const counted = countedJobs(jobs, ctx.scope.asOf).filter(
+        (job) => !recorded.has(job.personId),
+      );
+      const { salaryMap: salaryProfileActiveMap, notes: payNotes } =
+        await loadEffectiveSalaryProfileNoted(ctx.db, null, counted, counted);
 
       // Past years come only from historical_salaries; the current year is
       // each person's income as finalizing records it (`yearGrossIncome`).
@@ -84,7 +93,8 @@ export const historicalRouter = createTRPCRouter({
         ctx.scope.asOf,
       );
       for (const { person, income } of perPerson)
-        setSalary(currentYear, person.name, income.salary, income.bonus);
+        if (income)
+          setSalary(currentYear, person.name, income.salary, income.bonus);
 
       // Merge all data into year-end rows
       const history = years.map(({ row, assets }) => {
@@ -118,7 +128,7 @@ export const historicalRouter = createTRPCRouter({
         };
       });
 
-      return { history, personIdByName, notes };
+      return { history, personIdByName, notes, payNotes };
     }),
 
   /** Update editable fields on a net_worth_annual row (income/tax + otherLiabilities only). */
@@ -212,8 +222,14 @@ export const historicalRouter = createTRPCRouter({
           activeJob?.id,
           salaryProfileActiveMap,
         );
-        fallbackSalary = comp.salary;
-        fallbackBonus = comp.bonus;
+        if (comp) {
+          fallbackSalary = comp.salary;
+          fallbackBonus = comp.bonus;
+        } else if (input.salary === undefined && activeJob)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: bonusNeedsSalaryRefusal(activeJob.employerName),
+          });
       }
 
       const salary = (input.salary ?? fallbackSalary).toFixed(2);

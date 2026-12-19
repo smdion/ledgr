@@ -117,8 +117,14 @@ afterEach(() => {
 
 /** The earners the rows name, and one shared brokerage every row pays into: $3,000 in so far,
  *  $600 of it employer money. `synced`: a SimpleFIN feed saw $1,000 more since the last
- *  update. Ledgr's clock reads Mar 7, 2026. `session`: who reads the page. */
-async function household(rows: Row[], synced = false, session = adminSession) {
+ *  update. Ledgr's clock reads Mar 7, 2026. `session`: who reads the page. `unrecorded`: who
+ *  also holds a job since Feb 16 with no salary in the Salary Profile. */
+async function household(
+  rows: Row[],
+  synced = false,
+  session = adminSession,
+  unrecorded?: Payer,
+) {
   const t = await createTestCaller(session);
   open.push(t);
   const { db } = t;
@@ -148,6 +154,10 @@ async function household(rows: Row[], synced = false, session = adminSession) {
         ...EARNERS[payer],
       }),
     });
+    if (payer === unrecorded)
+      db.insert(sqliteSchema.jobs)
+        .values({ personId, employerName: "Quiet Co", ...NEW_JOB })
+        .run();
   }
   const trackedAccount = (accountLabel: string, totalContributions: string) => {
     const id = seedPerformanceAccount(db, {
@@ -279,6 +289,11 @@ async function household(rows: Row[], synced = false, session = adminSession) {
     );
   return {
     account,
+    /** A person's pay on their card: the salary and this year's pay. */
+    pay: (name: string) => [
+      personOf(name).salary,
+      personOf(name).totalCompensation,
+    ],
     of: (name: string, view: View) =>
       dollars(personOf(name).accountTypes, view),
     /** Each of a person's lines, employer money included. */
@@ -621,6 +636,16 @@ describe("the share of Ben's old job", () => {
     // Beside Ana: $4,500 over $30,000, and $9,346.15 over $126,923.08.
     const both = await household([payroll("Ana", "5"), old]);
     expect([both.rate("ytd"), both.rate("blended")]).toEqual([15, 7.36]);
+  });
+
+  it("keeps its line and pay when his current job has no pay recorded", async () => {
+    const old = { ...payroll("Cal", "5"), ownAccount: true as const };
+    const h = await household([old], false, adminSession, "Cal");
+    expect(h.pay("Cal")).toEqual([null, null]);
+    expect(h.lines("Cal")).toEqual([
+      { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
+    ]);
+    expect([h.rate("ytd"), h.personRate("Cal", "ytd")]).toEqual([21.67, 21.67]);
   });
 
   it("brings its whole pay, with the share on his row and the line of its own", async () => {

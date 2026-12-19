@@ -16,14 +16,13 @@ import {
   mergeSalaryProfileJobFields,
 } from "@/lib/pure/household/compensation";
 import type { Db } from "@/lib/db";
+import { sumBy } from "@/lib/utils/math";
 import { entryWithMergedRate } from "@/lib/pure/contributions/employer-match";
 import { readStoredMatchType } from "@/lib/db/stored-match-type";
 import { activeProfileId } from "@/server/data/active-profile";
 
-/**
- * Resolve a profile against live data (`liveJobSalaries` already reflects the active
- * Salary Profile); generic so callers get their own row types back with fields applied.
- */
+/** Resolve a profile against live data (`liveJobSalaries` already reflects the active
+ *  Salary Profile); generic so callers get their own row types back with fields applied. */
 export function resolveProfile<
   C extends typeof schema.contributionAccounts.$inferSelect,
   J extends { id: number; personId: number },
@@ -54,8 +53,7 @@ export function resolveProfile<
       .contributionAccounts,
   );
 
-  // Jobs carry no Contribution-Profile-owned fields; pay schedule comes from the resolved
-  // Salary Profile entry, the same axis as salary.
+  // Pay schedule comes from the Salary Profile entry, as salary does.
   const patchedJobs = mergeSalaryProfileJobFields(
     liveJobs,
     salaryProfileActiveMap,
@@ -67,11 +65,12 @@ export function resolveProfile<
     payPeriod: j.payPeriod,
   }));
 
-  const jobSalaries = liveJobSalaries.map((js) => ({
-    ...js,
-    salary: js.baseSalary,
-  }));
-  const combinedSalary = jobSalaries.reduce((sum, js) => sum + js.salary, 0);
+  const onBase = (js: S) => ({ ...js, salary: js.baseSalary });
+  const jobSalaries = liveJobSalaries.map(onBase);
+  // Null while a job has no pay recorded: a sum of the rest would read as the household's.
+  const combinedSalary = liveJobs.every((j) => salaryProfileActiveMap.has(j.id))
+    ? sumBy(jobSalaries, (js) => js.salary)
+    : null;
 
   return {
     activeContribs,

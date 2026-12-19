@@ -163,7 +163,9 @@ export async function computeJobNetPayPerCheck(
   // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
   const salaryEntry = salaryProfileActiveMap.get(job.id);
-  if (!salaryEntry) return { refusal: NET_PAY_REFUSALS.noSalaryEntry };
+  const year = asOfDate.getFullYear();
+  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
+  if (!salaryEntry || !comp) return { refusal: NET_PAY_REFUSALS.noSalaryEntry };
   const resolvedJob = mergeSalaryProfileJobFields(
     [job],
     salaryProfileActiveMap,
@@ -180,10 +182,7 @@ export async function computeJobNetPayPerCheck(
   if (!bracketRow)
     return { refusal: NET_PAY_REFUSALS.noBrackets(job.employerName) };
 
-  const year = asOfDate.getFullYear();
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
-  const currentSalary = comp.salary;
-  const bonusTerms = comp.terms;
+  const { salary: currentSalary, terms: bonusTerms } = comp;
   const basis = jobCheckBasis(resolvedJob, asOfDate);
   const taxBrackets = buildBracketInput(bracketRow, limitsMap, {
     brackets: allBrackets,

@@ -12,6 +12,7 @@ import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-pr
 import {
   type SalaryOverrideEntry,
   type SalaryActiveMap,
+  NO_YEAR_PAY,
   applySandboxSalaryEntries,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
@@ -108,13 +109,12 @@ export async function resolveLinkedBudgetItemAmounts<
   const activeJobs = filterActiveJobs(profileResult.jobs, scope.asOf);
 
   // Base salary only (a bonus check isn't monthly cash flow); What-If: current job only.
-  const salaryOf = (j: (typeof activeJobs)[number]) =>
-    thisYearJobPay(
-      j,
-      salaryProfileActiveMap,
-      whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap),
-      scope.asOf.getFullYear(),
-    ).salary;
+  const salaryOf = (j: (typeof activeJobs)[number]) => {
+    const whatIf = whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap);
+    const year = scope.asOf.getFullYear();
+    const pay = thisYearJobPay(j, salaryProfileActiveMap, whatIf, year);
+    return (pay ?? NO_YEAR_PAY).salary;
+  };
 
   for (const c of activeContributions) {
     if (!linkedContributionIds.has(c.id)) continue;

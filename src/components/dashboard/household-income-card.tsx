@@ -3,7 +3,7 @@
 import React, { memo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils/format";
+import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import { useScenario } from "@/lib/context/scenario-context";
 import { sumBy } from "@/lib/utils/math";
 import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
@@ -145,7 +145,7 @@ function HouseholdIncomeCardImpl() {
                         ? formatCurrency(regular(d).gross)
                         : isBlended && ba
                           ? formatCurrency(ba.gross)
-                          : formatCurrency(d.salary)}
+                          : currencyOrDash(d.salary)}
                     </td>
                   </tr>
                   {bonusGrossFor(d) > 0 && (

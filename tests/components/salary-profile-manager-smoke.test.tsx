@@ -108,7 +108,7 @@ function detail(id: number): ProfileDetail {
     notes: [],
     salaryDetails,
     combinedIncome: salaryDetails.reduce(
-      (s, d) => s + d.effectiveSalary + d.estimatedBonus,
+      (s, d) => s + (d.effectiveSalary ?? 0) + (d.estimatedBonus ?? 0),
       0,
     ),
   };

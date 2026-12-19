@@ -176,7 +176,7 @@ function paycheckParts(r: Reading, f: F): EnvelopeParts {
   const person = (p: Person) => {
     const own = contributions.people.find((c) => c.personId === p.person.id);
     return f.within("person", untrusted(p.person.name, LABEL_LIMIT), () => [
-      f.money("salary", p.salary),
+      ...(p.salary === null ? [] : [f.money("salary", p.salary)]),
       ...(p.paycheck ? perCheck(f, p.paycheck, p.budgetPerMonth) : []),
       ...year(f, p),
       ...(own ? personContributions(f, own) : []),
