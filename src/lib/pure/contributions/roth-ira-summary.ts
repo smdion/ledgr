@@ -105,22 +105,32 @@ export function rothIraSummary(args: {
   };
 }
 
-/** A person's money this year into IRAs other than a Roth IRA (Worksheet
- *  2-2 line 9): their non-Roth IRA rows' money after the IRS-limit caps. */
-export function otherIraMoney(
+/** A person's IRA money this year, after the IRS-limit caps. */
+export type IraMoney = {
+  /** Into IRAs other than a Roth IRA (Worksheet 2-2 line 9). */
+  amount: number;
+  /** Into Roth IRAs. */
+  roth: number;
+};
+
+export function iraMoney(
   rows: readonly (Pick<
     PaycheckContributionRow,
     "accountType" | "taxTreatment"
   > & {
     cap?: { cappedAnnual: number };
   })[],
-): number {
-  return sumBy(
-    rows.flatMap((r) =>
-      isRothIncomeLimited(r.accountType) && !isTaxFree(r.taxTreatment) && r.cap
-        ? [r.cap.cappedAnnual]
-        : [],
-    ),
-    (amount) => amount,
-  );
+): IraMoney {
+  const moneyOf = (isRoth: boolean) =>
+    sumBy(
+      rows.flatMap((r) =>
+        isRothIncomeLimited(r.accountType) &&
+        isTaxFree(r.taxTreatment) === isRoth &&
+        r.cap
+          ? [r.cap.cappedAnnual]
+          : [],
+      ),
+      (amount) => amount,
+    );
+  return { amount: moneyOf(false), roth: moneyOf(true) };
 }

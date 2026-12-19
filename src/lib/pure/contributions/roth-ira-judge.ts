@@ -10,6 +10,16 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 
 type RothIraVerdict = "direct" | "tooClose" | "backdoor";
 
+/** A person whose IRA limit for the year isn't known: their own room can't be told, but a spouse's
+ *  pay still counts for the other's, less the IRA money they put in (IRC 219(c)). */
+type UnsizedPerson = {
+  personId: number;
+  compensation: number;
+  iraLimit: null;
+  /** This year's money into every IRA, Roth or not. */
+  iraContributions: number;
+};
+
 type RothIraPersonInput = {
   personId: number;
   name: string;
@@ -75,7 +85,7 @@ export function judgeRothIra(args: {
   marginOverride: number | null;
   /** The two spouses whose combined compensation funds a spousal IRA (returnSpouses); none: []. */
   spouses: readonly number[];
-  people: RothIraPersonInput[];
+  people: (RothIraPersonInput | UnsizedPerson)[];
 }): RothIraResult | null {
   const { magi, phaseOut } = args;
   if (!phaseOut || phaseOut.end <= phaseOut.start) return null;
@@ -88,13 +98,19 @@ export function judgeRothIra(args: {
         : "tooClose";
   // IRA money can't exceed compensation; married filing jointly, the spouse with less pay
   // may use the couple's combined compensation less the other's (IRC 219(c)).
-  const isSpouse = (p: RothIraPersonInput) => args.spouses.includes(p.personId);
+  const isSpouse = (p: { personId: number }) =>
+    args.spouses.includes(p.personId);
   const spouses = args.people.filter(isSpouse);
   const maxDirect = new Map<number, number>();
   let compensationLeft = sumBy(spouses, (p) => Math.max(0, p.compensation));
   for (const p of [...args.people].sort(
     (a, b) => b.compensation - a.compensation,
   )) {
+    if (p.iraLimit === null) {
+      if (isSpouse(p))
+        compensationLeft = Math.max(0, compensationLeft - p.iraContributions);
+      continue;
+    }
     const own = Math.max(0, p.compensation);
     const lower =
       isSpouse(p) && spouses.some((o) => o.compensation > p.compensation);
@@ -118,10 +134,16 @@ export function judgeRothIra(args: {
     margin,
     distanceToStart: phaseOut.start - magi,
     verdict,
-    people: args.people.map((p) => ({
-      personId: p.personId,
-      name: p.name,
-      maxDirect: maxDirect.get(p.personId)!,
-    })),
+    people: args.people.flatMap((p) =>
+      p.iraLimit === null
+        ? []
+        : [
+            {
+              personId: p.personId,
+              name: p.name,
+              maxDirect: maxDirect.get(p.personId)!,
+            },
+          ],
+    ),
   };
 }

@@ -273,7 +273,7 @@
     "src/lib/pure/contributions/person-snapshot.ts": 202,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
     "src/lib/pure/contributions/profile-fields.ts": 45,
-    "src/lib/pure/contributions/roth-ira.ts": 172,
+    "src/lib/pure/contributions/roth-ira.ts": 168,
     "src/lib/pure/contributions/savings-rate.ts": 140,
     "src/lib/pure/contributions/summary.types.ts": 104,
     "src/lib/pure/contributions/view-metrics.ts": 182,

@@ -5,7 +5,10 @@
  */
 import { isRothIncomeLimited, isTaxFree } from "@/lib/config/account-types";
 import type { RothIraRoute } from "@/lib/config/enum-values";
-import type { RothIraSummary } from "@/lib/pure/contributions/roth-ira-summary";
+import type {
+  IraMoney,
+  RothIraSummary,
+} from "@/lib/pure/contributions/roth-ira-summary";
 import {
   judgeRothIra,
   type RothIraResult,
@@ -53,8 +56,9 @@ export function buildRothIraView(args: {
   preTaxIraByPerson: readonly { personId: number; amount: number }[];
   /** Each person's traditional-IRA deposit waiting to be converted. */
   pendingConversionByPerson?: readonly { personId: number; amount: number }[];
-  /** Each person's money this year into IRAs other than a Roth IRA: one entry per person. */
-  otherIraByPerson: readonly { personId: number; amount: number }[];
+  /** Each person's money this year into IRAs other than a Roth IRA, and into Roth ones (iraMoney):
+   *  one entry per person. */
+  otherIraByPerson: readonly ({ personId: number } & IraMoney)[];
   marginOverride: number | null;
 }): RothIraView {
   const parts: RothIraMagiParts = {
@@ -62,10 +66,10 @@ export function buildRothIraView(args: {
     investmentIncome: args.investmentIncome,
   };
   const magi = rothIraMagi(parts);
-  const otherIraOf = (personId: number) => {
+  const iraMoneyOf = (personId: number) => {
     const entry = args.otherIraByPerson.find((o) => o.personId === personId);
     if (!entry) throw new Error(`Roth IRA: no line 9 for person ${personId}`);
-    return entry.amount;
+    return entry;
   };
   const rawPreTax = new Map(
     args.preTaxIraByPerson.map((p) => [p.personId, p.amount]),
@@ -97,20 +101,12 @@ export function buildRothIraView(args: {
       phaseOut: args.rothIra.phaseOut,
       marginOverride: args.marginOverride,
       spouses: args.rothIra.spouses,
-      people: args.rothIra.people.flatMap((p) =>
-        p.iraLimit === null
-          ? []
-          : [
-              {
-                personId: p.personId,
-                name: p.name,
-                compensation: p.compensation,
-                iraLimit: p.iraLimit,
-                iraRoom: p.iraRoom,
-                otherIraContributions: otherIraOf(p.personId),
-              },
-            ],
-      ),
+      people: args.rothIra.people.map((p) => {
+        const { amount, roth } = iraMoneyOf(p.personId);
+        return p.iraLimit === null
+          ? { ...p, iraLimit: p.iraLimit, iraContributions: amount + roth }
+          : { ...p, iraLimit: p.iraLimit, otherIraContributions: amount };
+      }),
     }),
     pendingConversion: args.rothIra.people.flatMap((p) => {
       const amount = pendingOf(p.personId);

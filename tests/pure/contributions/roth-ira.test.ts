@@ -12,7 +12,7 @@ import {
   preTaxIraByPerson,
 } from "@/lib/pure/contributions/roth-ira-pro-rata";
 import {
-  otherIraMoney,
+  iraMoney,
   rothIraSummary,
 } from "@/lib/pure/contributions/roth-ira-summary";
 import {
@@ -296,7 +296,10 @@ describe("buildRothIraView", () => {
       wageAgi: 189_000,
       investmentIncome: 16_000,
       preTaxIraByPerson: [{ personId: 1, amount: 1234 }],
-      otherIraByPerson: [{ personId: 1, amount: 0 }],
+      otherIraByPerson: [
+        { personId: 1, amount: 0, roth: 0 },
+        { personId: 2, amount: 0, roth: 0 },
+      ],
       marginOverride: null,
     });
     expect(v.magi).toBe(205_000);
@@ -323,7 +326,7 @@ describe("buildRothIraView", () => {
         wageAgi: 150_000,
         investmentIncome: 0,
         preTaxIraByPerson: [],
-        otherIraByPerson: [{ personId: 1, amount: 5000 }],
+        otherIraByPerson: [{ personId: 1, amount: 5000, roth: 0 }],
         marginOverride: null,
       }).judgement!.people[0]!.maxDirect,
     ).toBe(2000);
@@ -364,17 +367,73 @@ describe("buildRothIraView", () => {
   });
 });
 
-describe("otherIraMoney", () => {
-  it("sums the capped money of non-Roth IRA rows; Roth IRA and 401(k) rows don't count", () => {
+describe("a spouse whose IRA limit isn't known", () => {
+  /** Pat, 55 with no catch-up limit stored, earns `pay` and puts in $5,000 of Roth IRA money and
+   *  $1,000 of traditional. Sam has no pay and no IRA. The most Sam can put in a Roth IRA. */
+  const samsRoom = (pay: number, spouses: number[]) => {
+    const person = {
+      hasEmployerPlan: false,
+      iraRoom: null,
+      rothRoute: null,
+    };
+    const { judgement } = buildRothIraView({
+      rothIra: {
+        filingStatus: "MFJ",
+        phaseOut: MFJ,
+        spouses,
+        people: [
+          {
+            ...person,
+            personId: 1,
+            name: "Pat",
+            compensation: pay,
+            iraLimit: null,
+          },
+          {
+            ...person,
+            personId: 2,
+            name: "Sam",
+            compensation: 0,
+            iraLimit: 7500,
+          },
+        ],
+      },
+      wageAgi: pay,
+      investmentIncome: 0,
+      preTaxIraByPerson: [],
+      otherIraByPerson: [
+        { personId: 1, amount: 1000, roth: 5000 },
+        { personId: 2, amount: 0, roth: 0 },
+      ],
+      marginOverride: null,
+    });
+    return judgement!.people;
+  };
+
+  it("still brings their pay to the couple's, less the IRA money they put in (219(c))", () => {
+    expect(samsRoom(150_000, [1, 2])).toEqual([
+      { personId: 2, name: "Sam", maxDirect: 7500 },
+    ]);
+    // $9,000 of pay less Pat's $6,000.
+    expect(samsRoom(9000, [1, 2])[0]!.maxDirect).toBe(3000);
+  });
+
+  it("brings nothing to someone who isn't their spouse on the return", () => {
+    expect(samsRoom(150_000, [])[0]!.maxDirect).toBe(0);
+  });
+});
+
+describe("iraMoney", () => {
+  it("sums the capped money of IRA rows, Roth apart from the rest; 401(k) rows don't count", () => {
     const cap = (cappedAnnual: number) => ({ cappedAnnual });
     expect(
-      otherIraMoney([
+      iraMoney([
         { accountType: "ira", taxTreatment: "pre_tax", cap: cap(2000) },
         { accountType: "ira", taxTreatment: "after_tax", cap: cap(500) },
         { accountType: "ira", taxTreatment: "tax_free", cap: cap(7000) },
         { accountType: "401k", taxTreatment: "pre_tax", cap: cap(9000) },
       ]),
-    ).toBe(2500);
+    ).toEqual({ amount: 2500, roth: 7000 });
   });
 });
 
@@ -512,7 +571,7 @@ describe("pro-rata materiality", () => {
       wageAgi: 220_000,
       investmentIncome: 0,
       preTaxIraByPerson: [{ personId: 1, amount }],
-      otherIraByPerson: [{ personId: 1, amount: 0 }],
+      otherIraByPerson: [{ personId: 1, amount: 0, roth: 0 }],
       marginOverride: null,
     });
   it("leftover cents aren't a pro-rata blocker; a real balance is", () => {
@@ -566,7 +625,7 @@ describe("Roth IRA route", () => {
         wageAgi: verdictMagi,
         investmentIncome: 0,
         preTaxIraByPerson: [],
-        otherIraByPerson: [{ personId: 1, amount: 0 }],
+        otherIraByPerson: [{ personId: 1, amount: 0, roth: 0 }],
         marginOverride: null,
       });
     expect(backdoorPlanned(v(150_000, "direct"))).toBe(false);

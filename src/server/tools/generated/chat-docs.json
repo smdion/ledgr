@@ -704,10 +704,10 @@
         "id": "LIM-13",
         "section": "Limits",
         "computes": "Verdict: contribute directly, too close to call, or backdoor",
-        "authority": "Pub 590-A (2025) Worksheet 2-2; margin is Ledgr's own rule",
+        "authority": "Pub 590-A (2025) Worksheet 2-2; IRC § 219(c); margin is Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "6 test cases worked out by hand pass.",
-        "gaps": "A second current job's pay is left out of modified adjusted gross income; a Taxes note names it"
+        "gaps": "A second current job's pay is left out of modified adjusted gross income; a Taxes note names it. A spouse whose IRA limit isn't stored has no amount of their own here. Their pay still counts for the other spouse's room, less the IRA money they put in, which isn't held to the IRS limit"
       },
       {
         "id": "LIM-14",

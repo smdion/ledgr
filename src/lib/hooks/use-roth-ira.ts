@@ -14,7 +14,7 @@ import {
   buildRothIraView,
   type RothIraView,
 } from "@/lib/pure/contributions/roth-ira";
-import { otherIraMoney } from "@/lib/pure/contributions/roth-ira-summary";
+import { iraMoney } from "@/lib/pure/contributions/roth-ira-summary";
 import type { RouterOutputs } from "@/lib/trpc";
 
 type RothIraInputs = RouterOutputs["investments"]["getRothIraInputs"];
@@ -58,7 +58,7 @@ export function useRothIra(summary: PaycheckSummaryQuery): {
           pendingConversionByPerson: inputs.data.pendingConversionByPerson,
           otherIraByPerson: data.people.map((r) => ({
             personId: r.person.id,
-            amount: otherIraMoney(r.rawContribs),
+            ...iraMoney(r.rawContribs),
           })),
           marginOverride: marginSetting,
         })
