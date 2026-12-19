@@ -29,11 +29,10 @@ vi.mock("@/server/auth", () => ({
 }));
 
 // Mock the db module — we provide our own SQLite db via context.
-// The change_log middleware in trpc.ts (logMutation) writes through the
-// top-level db import, not ctx.db, so the mocked `db` forwards to the db of
-// the suite's latest createTestCaller (setTopLevelTestDb): an audit row a
-// mutation writes, or should not write, is visible in the test's database.
-// With no test db open it is a no-op insert chain.
+// Code that uses the top-level db import, not ctx.db, reaches the db of the
+// suite's latest createTestCaller (setTopLevelTestDb), so what it writes is
+// visible in the test's database. With no test db open it is a no-op insert
+// chain.
 const topLevelDb = vi.hoisted(() => {
   const noopChain: Record<string, unknown> = {
     values: () => noopChain,

@@ -271,6 +271,27 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
     },
   );
 
+  it.skipIf(process.env.DEMO_ONLY === "true")(
+    "an edit with a demo active is logged in the demo, not in the household's change log",
+    async () => {
+      const logged = async (schema: string) => {
+        const { rows } = await admin.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM "${schema}".change_log WHERE table_name = 'settings.appSettings.upsert'`,
+        );
+        return rows[0]!.n;
+      };
+      const before = {
+        demo: await logged(schemaName),
+        household: await logged("public"),
+      };
+      await (
+        await callerFor(schemaName)
+      ).settings.appSettings.upsert({ key: "chat_enabled", value: true });
+      expect(await logged(schemaName)).toBe(before.demo + 1);
+      expect(await logged("public")).toBe(before.household);
+    },
+  );
+
   it.runIf(process.env.DEMO_ONLY === "true")(
     "savings.recalculateAllocation is refused on the public demo",
     async () => {

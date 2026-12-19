@@ -196,7 +196,7 @@ async function openTestCaller<TCaller>(
     source: { kind: "household" },
   });
 
-  // logMutation (trpc.ts) writes through the top-level db: into this one.
+  // Code that uses the top-level db reaches this one.
   setTopLevelTestDb(db);
 
   const cleanup = () => {

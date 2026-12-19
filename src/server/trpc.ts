@@ -144,25 +144,25 @@ export function internalCtx(ctx: Context): Context {
   return { ...ctx, internal: true };
 }
 
-// ── Shared change_log middleware (fire-and-forget, never blocks) ──
+// ── change_log, in the data the call changed (fire-and-forget, never blocks) ──
 
 /** Extract display label from OIDC/local session user. */
 export function getSessionUserLabel(session: Session): string {
   return session.user.name ?? session.user.email ?? "unknown"; // OIDC may send neither
 }
 
-function logMutation(session: Session, path: string, rawInput: unknown) {
+function logMutation(ctx: Context, path: string, rawInput: unknown) {
   const input = rawInput as Record<string, unknown> | undefined;
-  const recordId = typeof input?.id === "number" ? input.id : 0;
-  db.insert(schema.changeLog)
+  ctx.db
+    .insert(schema.changeLog)
     .values({
       tableName: path,
-      recordId,
+      recordId: typeof input?.id === "number" ? input.id : 0,
       fieldName: "*",
       oldValue: null,
       // Credentials never reach the audit log (redact-secrets.ts).
       newValue: input == null ? null : redactSecrets(input),
-      changedBy: getSessionUserLabel(session),
+      changedBy: getSessionUserLabel(requireSession(ctx)),
     })
     .catch((err: unknown) => {
       // Log audit errors but never break mutations
@@ -459,7 +459,7 @@ export const adminProcedure = rateLimitedAuthedBase
     }
     const result = await next({ ctx: { ...ctx, session } });
     if (type === "mutation" && result.ok)
-      logMutation(session, path, await getRawInput().catch(() => undefined));
+      logMutation(ctx, path, await getRawInput().catch(() => undefined));
     return result;
   });
 
@@ -477,7 +477,7 @@ function withPermission(permission: Permission) {
       }
       const result = await next({ ctx: { ...ctx, session } });
       if (type === "mutation" && result.ok)
-        logMutation(session, path, await getRawInput().catch(() => undefined));
+        logMutation(ctx, path, await getRawInput().catch(() => undefined));
       return result;
     });
 }
