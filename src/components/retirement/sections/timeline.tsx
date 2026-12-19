@@ -8,6 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Toggle } from "@/components/ui/toggle";
+import { WITHDRAWALS_START_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { planYear } from "@/lib/utils/plan-year";
 import { PersonAgeInputs } from "./person-age-inputs";
 import type { Settings, PerPersonSettings, IsEditable } from "./types";
@@ -92,7 +93,7 @@ export function TimelineSection({
               </div>
             ))}
             <div>
-              <span className="text-muted">Withdrawals start</span>
+              <span className="text-muted">{WITHDRAWALS_START_LABEL}</span>
               <div className="font-medium text-blue-600">
                 <span title={withdrawalsTitle}>{settings.retirementYear}</span>
                 <span className="text-caption text-faint ml-1 font-normal">

@@ -7,6 +7,7 @@ import { GROWTH_RATE_TODAY } from "@/lib/config/display-labels/simulation";
 import {
   FIRST_YEAR_RATE_LABEL,
   FIRST_YEAR_RATE_TIP,
+  WITHDRAWALS_START_LABEL,
 } from "@/lib/config/display-labels/withdrawal";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type { Meaning } from "@/server/tools/figures";
@@ -27,7 +28,7 @@ const budgetYearOne = (dollars: string): Meaning => ({
 
 export const PLAN_SETTINGS_MEANINGS = {
   withdrawalsStart: {
-    label: "Withdrawals start",
+    label: WITHDRAWALS_START_LABEL,
     means:
       "The first year of withdrawals: the year the last person with a job retires. Not each person's own retirement year.",
     calculation: "ENG-04",

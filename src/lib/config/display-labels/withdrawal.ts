@@ -1,5 +1,9 @@
 // The withdrawal reading's words.
 
+/** The plan's first year of withdrawals: the Retirement timeline, the printed report and the
+ *  plan settings reading. */
+export const WITHDRAWALS_START_LABEL = "Withdrawals start";
+
 /** The name of year 1's withdrawal from retirement accounts: the Dashboard row, Compare
  *  Plans and the withdrawal reading all read it. */
 export const SUSTAINABLE_WITHDRAWAL_LABEL =

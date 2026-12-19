@@ -1,7 +1,7 @@
-/** Print-only, read-only assumptions section of the advisor report. Reads the `engineSettings`
- *  echo from `projection.computeProjection`, so it shows exactly what drove the numbers above it. */
+/** The printed report's assumptions, read from `projection.computeProjection`'s `engineSettings`. */
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { fiTargetText, filingStatusLabel } from "@/lib/config/display-labels";
+import { WITHDRAWALS_START_LABEL } from "@/lib/config/display-labels/withdrawal";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import {
   RAISE_WORDS,
@@ -151,7 +151,7 @@ export function ReportAssumptionsSummary({
 
       <Section title="Timeline">
         <Row
-          label="Withdrawals start"
+          label={WITHDRAWALS_START_LABEL}
           value={retirementYear != null ? String(retirementYear) : "—"}
         />
         <Row
