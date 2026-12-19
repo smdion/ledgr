@@ -2,6 +2,7 @@ import { formatCurrency, formatDate } from "@/lib/utils/format";
 import {
   comparisonBalancesNote,
   NOT_RECORDED_LABEL,
+  taxTypeLabel,
 } from "@/lib/config/display-labels";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -75,7 +76,9 @@ export function CompareRow({
   else if (delta !== null && delta < 0) tone = "text-red-600";
   return (
     <div className={`flex flex-wrap items-center gap-x-4 ${look.row}`}>
-      <span className={`${look.label} flex-1`}>{row.label}</span>
+      <span className={`${look.label} flex-1`}>
+        {kind === "taxType" ? taxTypeLabel(row.label) : row.label}
+      </span>
       <div className="order-last flex w-full items-center justify-end gap-4 sm:order-none sm:w-auto">
         <span className={`${look.amount} min-w-24 text-right text-xs`}>
           {money(row.from)}

@@ -53,6 +53,8 @@ describe("NetWorthCompare", () => {
     expect(screen.getByText("$0.00")).toBeTruthy();
     expect(screen.getByText("-$500.00")).toBeTruthy();
     expect(screen.getByText("+$20,500.00")).toBeTruthy();
+    expect(screen.getByText("Traditional")).toBeTruthy();
+    expect(screen.queryByText("preTax")).toBeNull();
   });
 
   it("asks for today with no end date", () => {
