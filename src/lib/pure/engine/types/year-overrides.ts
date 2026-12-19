@@ -49,7 +49,7 @@ export type PlannedBrokerageWithdrawal = {
 };
 
 /**
- * After-tax money a working year pays on top of its spending, once (a purchase's cash). Retirement
+ * After-tax money a year pays on top of its spending, once (a purchase's cash). Retirement
  * money pays it: the year draws it, and the tax on that draw (one-time-expenses.ts).
  */
 export type OneTimeExpense = {
@@ -65,12 +65,15 @@ export type OneTimeExpenseDraw = {
   withdrawal: number;
   taxCost: number;
   unmetNeed: number;
+  /** What Social Security past a retirement year's spending paid of it; 0 in a working year. */
+  fromSocialSecurity: number;
+  /** A retirement year short only of this expense: its spending is met. Absent otherwise. */
+  aloneUnmet?: true;
 };
 
-/** A one-time expense the run doesn't charge: its year is a retirement year, or outside the
- *  projection. */
+/** A one-time expense the run doesn't charge: its year is outside the projection. */
 export type UnchargedOneTimeExpense = OneTimeExpense & {
-  reason: "retirementYear" | "outsideProjection";
+  reason: "outsideProjection";
 };
 
 /** One draw from the Portfolio brokerages: the amount drawn (at most what

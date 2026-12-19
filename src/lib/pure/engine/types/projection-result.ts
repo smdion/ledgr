@@ -431,8 +431,8 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Early-withdrawal penalty charged this year; nonzero only when penalized money was drawn.
    *  Not in `taxCost` (`ComputeTaxFromSlotsResult`). */
   penaltyCost?: number;
-  /** What the withdrawals delivered to spend after tax and penalty (totalWithdrawal − taxCost −
-   *  penaltyCost); compare with `afterTaxNeed`. */
+  /** What the withdrawals delivered to spend (totalWithdrawal − taxCost − penaltyCost, less what
+   *  they paid of a one-time expense); compare with `afterTaxNeed`. */
   deliveredAfterTax?: number;
   /** Retirement money (HSA aside) still locked by early-withdrawal rules and not opted into a
    *  penalized draw. Undefined without per-account tracking. */

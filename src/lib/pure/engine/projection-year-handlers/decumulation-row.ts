@@ -46,7 +46,7 @@ export function decumulationYearRow(
   const { year, age, config, eligibility } = thisYear;
   const { ssIncome, ssIncomeByPerson, estTraditionalPortion } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
-  const { afterTaxNeed, targetWithdrawal, pay } = flow.need;
+  const { afterTaxNeed, targetWithdrawal, pay } = flow.need.recurring;
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
@@ -82,7 +82,7 @@ export function decumulationYearRow(
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
-    grossedUpNeed: flow.need.taxEstimate.grossedUpNeed,
+    grossedUpNeed: flow.need.recurring.taxEstimate.grossedUpNeed,
     config,
     slots,
     totalWithdrawal,

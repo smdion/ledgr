@@ -4,7 +4,10 @@
  */
 import { assert, describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
-import { oneTimeExpenseDraw } from "@/lib/pure/engine/one-time-expenses";
+import {
+  NO_EXPENSE,
+  oneTimeExpenseDraw,
+} from "@/lib/pure/engine/one-time-expenses";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
@@ -45,6 +48,7 @@ describe("a working year's one-time expense", () => {
       withdrawal: 25000,
       taxCost: 0,
       unmetNeed: 0,
+      fromSocialSecurity: 0,
     });
     expect(withExpense.gapDraw).toBeUndefined();
     expect(
@@ -114,6 +118,7 @@ describe("a gap year's one-time expense", () => {
       withdrawal: 10000,
       taxCost: 0,
       unmetNeed: 0,
+      fromSocialSecurity: 0,
     });
   });
 
@@ -132,6 +137,7 @@ describe("a gap year's one-time expense", () => {
       withdrawal: 10000,
       taxCost: 0,
       unmetNeed: 0,
+      fromSocialSecurity: 0,
     });
     expect(assessPlan(calculateProjection(input)).succeeded).toBe(true);
   });
@@ -157,24 +163,24 @@ it("in a working year whose RMD forces out more than the draw asked, the expense
     withdrawal: 1282.05,
     taxCost: 282.05,
     unmetNeed: 0,
+    fromSocialSecurity: 0,
   });
 });
 
-it("a retirement year doesn't charge a one-time expense, and the run names it", () => {
-  // Ann is retired (household()): the year's draw is its spending's alone.
+it("a retirement year charges a one-time expense, and only that year's recurring figures stay", () => {
+  // Ann is retired (household()). The year before is the same run; the purchase's year keeps its
+  // own target, need and spending, and draws more.
   const accounts = [acct("Ann IRA", "ira", 900000, 1)];
-  const without = calculateProjection(household(accounts));
-  const result = calculateProjection(
-    household(accounts, { oneTimeExpenses: house(2027, 15000) }),
-  );
-  expect(result.projectionByYear).toEqual(without.projectionByYear);
-  expect(
-    retired(household(accounts, { oneTimeExpenses: house(2027, 15000) }), 2027)
-      .oneTimeExpense,
-  ).toBeUndefined();
-  expect(result.unchargedOneTimeExpenses).toEqual([
-    { ...house(2027, 15000)[0], reason: "retirementYear" },
-  ]);
+  const input = household(accounts, { oneTimeExpenses: house(2027, 15000) });
+  expect(rowOf(input, 2026)).toEqual(rowOf(household(accounts), 2026));
+  const without = retired(household(accounts), 2027);
+  const row = retired(input, 2027);
+  expect(row.oneTimeExpense).toMatchObject({ need: 15000, unmetNeed: 0 });
+  expect(row.targetWithdrawal).toBe(without.targetWithdrawal);
+  expect(row.afterTaxNeed).toBe(without.afterTaxNeed);
+  expect(row.spending).toBeCloseTo(without.spending, 1);
+  expect(row.retirementBalance).toBeLessThan(without.retirementBalance - 15000);
+  expect(calculateProjection(input).unchargedOneTimeExpenses).toBeUndefined();
 });
 
 describe("the expense's part of a year's draw", () => {
@@ -190,7 +196,12 @@ describe("the expense's part of a year's draw", () => {
         withdrawal: 47500,
         delivered: 40000,
       }),
-    ).toEqual({ need: 10000, withdrawal: 13500, taxCost: 3500, unmetNeed: 0 });
+    ).toEqual({
+      ...NO_EXPENSE,
+      need: 10000,
+      withdrawal: 13500,
+      taxCost: 3500,
+    });
   });
 
   it("leaves an RMD's forced excess to the year", () => {
@@ -202,7 +213,12 @@ describe("the expense's part of a year's draw", () => {
         withdrawal: 60000,
         delivered: 49000,
       }),
-    ).toEqual({ need: 10000, withdrawal: 13500, taxCost: 3500, unmetNeed: 0 });
+    ).toEqual({
+      ...NO_EXPENSE,
+      need: 10000,
+      withdrawal: 13500,
+      taxCost: 3500,
+    });
   });
 
   it("is paid after the year's spending", () => {
@@ -219,6 +235,7 @@ describe("the expense's part of a year's draw", () => {
       withdrawal: 2000,
       taxCost: 500,
       unmetNeed: 8500,
+      fromSocialSecurity: 0,
     });
   });
 
@@ -230,7 +247,7 @@ describe("the expense's part of a year's draw", () => {
         withdrawal: 4000,
         delivered: 4000,
       }),
-    ).toEqual({ need: 10000, withdrawal: 0, taxCost: 0, unmetNeed: 10000 });
+    ).toEqual({ ...NO_EXPENSE, need: 10000, unmetNeed: 10000 });
   });
 
   it("an empty draw pays none of it", () => {
@@ -241,7 +258,7 @@ describe("the expense's part of a year's draw", () => {
         withdrawal: 0,
         delivered: 0,
       }),
-    ).toEqual({ need: 10000, withdrawal: 0, taxCost: 0, unmetNeed: 10000 });
+    ).toEqual({ ...NO_EXPENSE, need: 10000, unmetNeed: 10000 });
   });
 });
 

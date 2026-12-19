@@ -18,7 +18,7 @@ import { irmaaCapTerms } from "./whole-tax-year";
 import type { ConversionTaxTerms } from "../conversion-tax";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
-import type { yearNeed } from "./year-need";
+import type { yearDrawNeed } from "./expense-need";
 import type { priceYearTax, takeYearDraw } from "./draw-flow";
 import type {
   DecumulationYear,
@@ -29,7 +29,7 @@ import type {
 /** What a decumulation year's stages have settled so far, by stage (the draw's route,
  *  RMD and accounts, `takeYearDraw`); each later stage takes the ones it reads (`Pick`). */
 export type DecumulationFlow = ReturnType<typeof takeYearDraw> & {
-  need: ReturnType<typeof yearNeed>;
+  need: ReturnType<typeof yearDrawNeed>;
   priced: ReturnType<typeof priceYearTax>;
   parts: ReturnType<typeof pricedYearParts>;
   conversion: ReturnType<typeof yearRothConversion>;
@@ -42,7 +42,8 @@ export function pricedYearParts(
   flow: Pick<DecumulationFlow, "need" | "rmd" | "priced">,
 ) {
   const { taxFromSlots, cost } = flow.priced;
-  const { ssSurplus, taxEstimate, afterTaxNeed } = flow.need;
+  const { ssSurplus, recurring, expenseCost } = flow.need;
+  const { taxEstimate, afterTaxNeed } = recurring;
   const { rmdOverrodeRouting } = flow.rmd;
   const brokerageGainsPortion = taxFromSlots.brokerageGainsPortion;
   // This year's ordinary income, wages and non-qualified Roth growth included: the gains stack on it.
@@ -55,18 +56,17 @@ export function pricedYearParts(
   const surplusCredit = (tax: number) => surplusCreditFor(ssSurplus, tax);
 
   let { grossUpFactor } = taxEstimate;
-  // grossUpFactor after the RMD (diagnostics): an RMD can add Traditional
-  // tax the estimate didn't see. Penalty cost counts too (RMD dollars carry
-  // none). Nothing is grossed up when the strategy fixed the withdrawal.
+  // grossUpFactor after the RMD (diagnostics): an RMD can add tax the estimate didn't see. Penalty
+  // counts too, a one-time expense's cost doesn't. A withdrawal-sized year grosses up nothing.
   if (
     rmdOverrodeRouting &&
     afterTaxNeed > 0 &&
     state.portfolioWithdrawal === null
   ) {
-    const postRmdTotalCost = roundToCents(cost.incomeTax + penaltyCost);
+    const yearCost = cost.incomeTax + penaltyCost;
+    const postRmdTotalCost = roundToCents(yearCost - expenseCost);
     const postRmdEffRate = postRmdTotalCost / (afterTaxNeed + postRmdTotalCost);
-    // Not safeDivide: the guard is `< 1`, and a rate above 1 (over-withheld)
-    // is a distinct case from a zero denominator.
+    // Not safeDivide: the guard is `< 1`, and a rate above 1 (over-withheld) isn't a zero divisor.
     grossUpFactor =
       postRmdEffRate < 1 ? 1 / (1 - postRmdEffRate) : grossUpFactor;
   }
@@ -148,7 +148,7 @@ export function yearRothConversion(
     indKey,
   );
   const { totalTraditionalWithdrawal } = flow.rmd;
-  const { targetWithdrawal, pay } = flow.need;
+  const { targetWithdrawal, pay } = flow.need.recurring;
   const { resolvedConversionTarget } = flow.route;
   const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
   const share = thisYear.setup.spendingShare; // none past mid-December in year 0

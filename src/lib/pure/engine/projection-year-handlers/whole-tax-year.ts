@@ -41,6 +41,7 @@ type PricedFlow = {
     taxableSS: number;
   };
   parts: { brokerageGainsPortion: number };
+  need: { oneTime: { income: DrawIncome } | null };
 };
 
 /** A conversion and the year's taxable benefits with it (performRothConversion's). */
@@ -53,7 +54,7 @@ type Converted = {
  *  benefits it makes taxable: what its MAGI readings and the year's history read. */
 export function pricedYearIncome(
   thisYear: Pick<DecumulationYear, "ssIncome">,
-  flow: PricedFlow,
+  flow: Omit<PricedFlow, "need">,
   conversion: Converted,
 ): YearIncome {
   return {
@@ -75,9 +76,10 @@ export function pricedYearIncome(
  *  it is: the routed draw's top-up and the Portfolio-parented parts' RMD. */
 const retiredPart = (
   { setup }: Pick<DecumulationYear, "setup">,
-  flow: Pick<PricedFlow, "rmd" | "priced">,
+  flow: Pick<PricedFlow, "rmd" | "priced" | "need">,
   saleGains: number,
 ): YearPart => ({
+  oneTime: flow.need.oneTime?.income,
   share: setup.workShare > 0 ? 1 : setup.planShare,
   rmdAdded: flow.rmd.rmdAdded,
   portfolioRmd: flow.priced.cost.pay.portfolioRmd,
@@ -91,7 +93,7 @@ export function recordRetiredTaxYear(
   ctx: Pick<ProjectionContext, "input">,
   state: Pick<ProjectionLoopState, "taxYears">,
   thisYear: Pick<DecumulationYear, "year" | "setup">,
-  flow: Pick<PricedFlow, "rmd" | "priced"> & {
+  flow: Pick<PricedFlow, "rmd" | "priced" | "need"> & {
     repriced: { income: YearIncome; saleGains: number };
   },
 ) {

@@ -1,6 +1,6 @@
-/** One-time expenses: after-tax money a working year pays once from retirement money, drawn
- *  beside its gap-year spending need and RMDs (gap-year-draw.ts). A retirement year, or a year
- *  outside the projection, doesn't charge one: the run lists it as uncharged. */
+/** One-time expenses: after-tax money a year pays once from retirement money, drawn beside its
+ *  spending and RMDs (a working year: gap-year-draw.ts; a retirement year: expense-need.ts). The
+ *  run lists one dated outside the projection as uncharged. */
 import { roundToCents, sumBy } from "../../utils/math";
 import { RESIDUAL_TOLERANCE } from "./gross-up-search";
 import type { EngineYearProjection, ProjectionInput } from "./types";
@@ -9,6 +9,15 @@ import type {
   OneTimeExpenseDraw,
   UnchargedOneTimeExpense,
 } from "./types/year-overrides";
+
+/** The expense's part of a year with none. */
+export const NO_EXPENSE: OneTimeExpenseDraw = {
+  need: 0,
+  withdrawal: 0,
+  taxCost: 0,
+  unmetNeed: 0,
+  fromSocialSecurity: 0,
+};
 
 /** The year's one-time expenses, summed; $0 in a year with none. */
 export function oneTimeExpenseOf(
@@ -50,8 +59,7 @@ export function oneTimeExpenseDraw(
     delivered: number;
   },
 ): OneTimeExpenseDraw {
-  if (expense === 0)
-    return { need: 0, withdrawal: 0, taxCost: 0, unmetNeed: 0 };
+  if (expense === 0) return NO_EXPENSE;
   const asked = Math.min(draw.withdrawal, draw.targetWithdrawal);
   const withdrawal = Math.max(0, asked - draw.spending.targetWithdrawal);
   const left = Math.max(0, draw.delivered - draw.spending.delivered);
@@ -63,24 +71,17 @@ export function oneTimeExpenseDraw(
     withdrawal: roundToCents(withdrawal),
     taxCost: roundToCents(Math.max(0, withdrawal - paid)),
     unmetNeed: roundToCents(expense - paid),
+    fromSocialSecurity: 0,
   };
 }
 
-/** The one-time expenses no year charged, each with its reason: its year is a retirement year,
- *  or outside the projection. */
+/** The one-time expenses no year charged: each is dated outside the projection. */
 export function unchargedOneTimeExpenses(
   input: Pick<ProjectionInput, "oneTimeExpenses">,
   years: readonly EngineYearProjection[],
 ): UnchargedOneTimeExpense[] {
-  const charged = new Set(
-    years.filter((y) => y.oneTimeExpense).map((y) => y.year),
-  );
+  const projected = new Set(years.map((y) => y.year));
   return (input.oneTimeExpenses ?? [])
-    .filter((e) => e.amount > 0 && !charged.has(e.year))
-    .map((e) => ({
-      ...e,
-      reason: years.some((y) => y.year === e.year)
-        ? "retirementYear"
-        : "outsideProjection",
-    }));
+    .filter((e) => e.amount > 0 && !projected.has(e.year))
+    .map((e) => ({ ...e, reason: "outsideProjection" }));
 }

@@ -58,7 +58,12 @@ describe("answer key: a gap year's purchase costs what it adds to the draw", () 
     assert(alone.withdrawal > 10_000, "the spending's draw fills the 10% band");
     const { gap, expense } = run([{ year: 2026, amount: 21_000 }]);
     assert(expense, "2026 charges the purchase");
-    cents(expense, { withdrawal: 30_000, taxCost: 9_000, unmetNeed: 0 }, 0.02);
+    const { withdrawal, taxCost, unmetNeed } = expense;
+    cents(
+      { withdrawal, taxCost, unmetNeed },
+      { withdrawal: 30_000, taxCost: 9_000, unmetNeed: 0 },
+      0.02,
+    );
     cents(
       { withdrawal: gap.withdrawal, taxCost: gap.taxCost },
       { withdrawal: alone.withdrawal, taxCost: alone.taxCost },
@@ -163,8 +168,9 @@ describe("answer key: a purchase beside an RMD, in a household that doesn't draw
     assert(alone.spendingCut > 10_000, "the pay is far short of spending");
     const row = run([{ year: 2026, amount: 5_000 }]);
     assert(row.oneTimeExpense, "2026 charges the purchase");
+    const { withdrawal, taxCost, unmetNeed } = row.oneTimeExpense;
     cents(
-      row.oneTimeExpense,
+      { withdrawal, taxCost, unmetNeed },
       { withdrawal: 5_555.56, taxCost: 555.56, unmetNeed: 0 },
       0.02,
     );

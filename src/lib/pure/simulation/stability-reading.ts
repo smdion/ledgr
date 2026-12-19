@@ -33,9 +33,10 @@ export function yearRatio(spending: number, budget: number) {
 export function stabilityReading(years: readonly EngineYearProjection[]) {
   return spendingYears(years).map((y) => ({
     row: y,
-    /** The plan judge fails the year (`unmetNeedMaterial`): the deepest cut reads it as 0;
-     *  "vs budget" reads what it delivered. */
-    unfunded: y.unmetNeedMaterial === true,
+    /** The plan judge fails the year's spending: the deepest cut reads it as 0; "vs budget" reads
+     *  what it delivered. A year short of only its one-time expense is funded. */
+    unfunded:
+      y.unmetNeedMaterial === true && y.oneTimeExpense?.aloneUnmet !== true,
     /** What the year delivered to spend, and the year's budget. */
     spending: yearlyRate(deliveredSpending(y), y.proRateFraction),
     budget: yearlyRate(y.budgetOnlyExpenses, y.proRateFraction),

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
+import { NO_EXPENSE } from "@/lib/pure/engine/one-time-expenses";
 import { yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import {
   stabilityReading,
@@ -82,6 +83,19 @@ describe("stabilityReading", () => {
       ),
       6,
     );
+  });
+
+  it("a year short only of its one-time expense is funded: its spending was met", () => {
+    const row = run().projectionByYear[1]!;
+    const oneTimeExpense = { ...NO_EXPENSE, need: 5_000, unmetNeed: 5_000 };
+    const short = { ...row, unmetNeedMaterial: true, oneTimeExpense };
+    const alone = { ...oneTimeExpense, aloneUnmet: true as const };
+    const [both, onlyExpense] = stabilityReading([
+      short,
+      { ...short, oneTimeExpense: alone },
+    ]);
+    expect(both!.unfunded).toBe(true);
+    expect(onlyExpense!.unfunded).toBe(false);
   });
 
   it("a December year 0 has no share and isn't read: the first reading is 2027", () => {

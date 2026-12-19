@@ -17,7 +17,7 @@ import { yearRmdAndQcd } from "./year-rmd-qcd";
 import { reinvestYearSurplus, settleYearTax } from "./tax-settlement";
 import { fundingShortfallForYear } from "./funding-shortfall";
 import { takeYearDraw } from "./draw-flow";
-import { yearNeed } from "./year-need";
+import { yearDrawNeed } from "./expense-need";
 import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { yearCliffChecks } from "./year-cliffs";
@@ -116,7 +116,7 @@ export function runDecumulationYear(
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, ...floor });
+  const need = yearDrawNeed(ctx, state, thisYear, { irmaa, pay, ...floor });
   const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };
