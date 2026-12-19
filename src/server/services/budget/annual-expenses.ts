@@ -9,9 +9,8 @@ import { resolveBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 
 /**
- * Optional override of which budget profile/column to read — lets a caller ask
- * "what would annual expenses be under profile X, column Y" instead of always
- * reading the globally-active profile + `budget_active_column` setting.
+ * Which budget profile and column to read, in place of the active profile and
+ * the `budget_active_column` setting.
  */
 export type BudgetTargeting = {
   budgetProfileId?: number | null;
@@ -40,7 +39,8 @@ export async function getAnnualExpensesFromBudget(
   const items = await db
     .select()
     .from(schema.budgetItems)
-    .where(eq(schema.budgetItems.profileId, profile.id));
+    .where(eq(schema.budgetItems.profileId, profile.id))
+    .orderBy(schema.budgetItems.id);
 
   const resolvedItems = await resolveLinkedBudgetItemAmounts(
     { db, scope: { asOf } },

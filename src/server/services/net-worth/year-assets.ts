@@ -5,6 +5,8 @@ import { asc } from "drizzle-orm";
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getHomeImprovements } from "@/server/data/home-improvements";
 import {
   resolveYearAssets,
   resolveCarryForwardAssetValue,
@@ -33,14 +35,8 @@ export async function loadYearAssets(
 ) {
   const [yearEndHistory, homeImprovements, otherAssets, noteRows] =
     await Promise.all([
-      buildYearEndHistory(db, asOf, {
-        budgetProfileId: targeting?.budgetProfileId,
-        budgetColumn: targeting?.budgetColumn,
-      }),
-      db
-        .select()
-        .from(schema.homeImprovementItems)
-        .orderBy(asc(schema.homeImprovementItems.year)),
+      buildYearEndHistory(db, asOf, targeting),
+      getHomeImprovements(db),
       db
         .select()
         .from(schema.otherAssetItems)
@@ -78,11 +74,8 @@ export async function computeAssetSummary(
   ] = await Promise.all([
     loadYearAssets(ctx.db, ctx.scope.asOf, input),
     ctx.db.select().from(schema.apiConnections),
-    ctx.db.select().from(schema.mortgageLoans),
-    ctx.db
-      .select()
-      .from(schema.mortgageExtraPayments)
-      .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
+    getMortgageLoans(ctx.db),
+    getExtraPayments(ctx.db),
     ctx.db.select().from(schema.appSettings),
   ]);
 

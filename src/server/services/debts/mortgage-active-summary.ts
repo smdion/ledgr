@@ -2,6 +2,7 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import {
   buildMortgageInputs,
@@ -19,14 +20,8 @@ export async function computeMortgageActiveSummary(ctx: {
   scope: RequestScope;
 }) {
   const [loans, extraPayments, whatIfRows] = await Promise.all([
-    ctx.db
-      .select()
-      .from(schema.mortgageLoans)
-      .orderBy(asc(schema.mortgageLoans.id)),
-    ctx.db
-      .select()
-      .from(schema.mortgageExtraPayments)
-      .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
+    getMortgageLoans(ctx.db),
+    getExtraPayments(ctx.db),
     ctx.db
       .select()
       .from(schema.mortgageWhatIfScenarios)

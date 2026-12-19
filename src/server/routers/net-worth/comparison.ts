@@ -2,6 +2,8 @@ import { asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getHomeImprovements } from "@/server/data/home-improvements";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import {
   compareNetWorth,
@@ -15,10 +17,8 @@ import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 
 export const comparisonProcedures = {
-  /**
-   * Compare net worth at two dates. Investments come from the nearest snapshot.
-   * Every other balance is today's, or the last year-end's for a past date.
-   */
+  /** Compare net worth at two dates. Investments come from the nearest snapshot.
+   *  Every other balance is today's, or the last year-end's for a past date. */
   computeComparison: protectedProcedure
     .input(
       z.object({
@@ -39,17 +39,14 @@ export const comparisonProcedures = {
         homeImprovementItems,
         yearEnds,
       ] = await Promise.all([
-        ctx.db.select().from(schema.mortgageLoans),
-        ctx.db
-          .select()
-          .from(schema.mortgageExtraPayments)
-          .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
+        getMortgageLoans(ctx.db),
+        getExtraPayments(ctx.db),
         ctx.db.select().from(schema.appSettings),
         ctx.db
           .select()
           .from(schema.portfolioSnapshots)
           .orderBy(asc(schema.portfolioSnapshots.snapshotDate)),
-        ctx.db.select().from(schema.homeImprovementItems),
+        getHomeImprovements(ctx.db),
         ctx.db
           .select()
           .from(schema.netWorthAnnual)

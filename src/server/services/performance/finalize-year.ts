@@ -3,6 +3,8 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
 import { asc, desc, eq, gte, lt, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getHomeImprovements } from "@/server/data/home-improvements";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
@@ -239,12 +241,9 @@ export async function finalizePerformanceYear(
     ] = [
       // One query at a time on the transaction's connection.
       await tx.select().from(schema.appSettings),
-      await tx.select().from(schema.mortgageLoans),
-      await tx
-        .select()
-        .from(schema.mortgageExtraPayments)
-        .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
-      await tx.select().from(schema.homeImprovementItems),
+      await getMortgageLoans(tx),
+      await getExtraPayments(tx),
+      await getHomeImprovements(tx),
       await tx
         .select()
         .from(schema.propertyTaxes)
@@ -268,7 +267,6 @@ export async function finalizePerformanceYear(
     const otherLiabilities = liabilities.total;
     refuseMissingMapped(year, missingAccounts, liabilities.creditCardMissing);
 
-    // Compute cumulative home improvements from items table (not app_settings scalar)
     const homeImprovements = computeHomeImpCumulative(homeImpItems, year);
 
     const propertyTaxes = propTaxRows.reduce(

@@ -239,11 +239,6 @@
       "count": 2
     }
   },
-  "src/server/services/net-worth/year-end-history.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/server/services/performance/performance-edit.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2

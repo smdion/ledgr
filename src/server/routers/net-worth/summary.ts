@@ -1,6 +1,7 @@
-import { eq, asc, desc, and } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import {
@@ -32,11 +33,8 @@ export const summaryProcedures = {
         apiConnections,
       ] = await Promise.all([
         getAllPeople(ctx.db),
-        ctx.db.select().from(schema.mortgageLoans),
-        ctx.db
-          .select()
-          .from(schema.mortgageExtraPayments)
-          .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
+        getMortgageLoans(ctx.db),
+        getExtraPayments(ctx.db),
         ctx.db.select().from(schema.appSettings),
         getLatestSnapshot(ctx.db),
         ctx.db.select().from(schema.apiConnections),

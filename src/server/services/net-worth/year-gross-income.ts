@@ -5,6 +5,7 @@ import { grossIncomeMissingPayRefusal } from "@/lib/config/display-labels/pay";
 import { findActiveJob } from "@/lib/pure/household/profiles";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { getAllPeople } from "@/server/data/people";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 
@@ -22,8 +23,8 @@ export async function loadYearGross(
     .select()
     .from(schema.historicalSalaries)
     .where(eq(schema.historicalSalaries.year, year));
-  const people = await db.select().from(schema.people);
-  const jobs = await db.select().from(schema.jobs);
+  const people = await getAllPeople(db);
+  const jobs = await db.select().from(schema.jobs).orderBy(schema.jobs.id);
   const byPerson = new Map(rows.map((r) => [r.personId, r]));
   const income = yearGrossIncome(
     year,

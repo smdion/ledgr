@@ -4,6 +4,8 @@ import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
+import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
+import { getHomeImprovements } from "@/server/data/home-improvements";
 import { safeDivide } from "@/lib/utils/math";
 import {
   parseLocalDateOnly,
@@ -118,23 +120,32 @@ async function computeYearEndHistory(
       .select()
       .from(schema.netWorthAnnual)
       .orderBy(asc(schema.netWorthAnnual.yearEndDate)),
-    db.select().from(schema.performanceAccounts),
-    db.select().from(schema.accountPerformance),
-    db.select().from(schema.annualPerformance),
-    db.select().from(schema.mortgageLoans),
     db
       .select()
-      .from(schema.mortgageExtraPayments)
-      .orderBy(asc(schema.mortgageExtraPayments.paymentDate)),
-    db.select().from(schema.appSettings),
-    db.select().from(schema.jobs).orderBy(asc(schema.jobs.startDate)),
+      .from(schema.performanceAccounts)
+      .orderBy(asc(schema.performanceAccounts.id)),
+    db
+      .select()
+      .from(schema.accountPerformance)
+      .orderBy(asc(schema.accountPerformance.id)),
+    db
+      .select()
+      .from(schema.annualPerformance)
+      .orderBy(asc(schema.annualPerformance.id)),
+    getMortgageLoans(db),
+    getExtraPayments(db),
+    db.select().from(schema.appSettings).orderBy(asc(schema.appSettings.key)),
+    db
+      .select()
+      .from(schema.jobs)
+      .orderBy(asc(schema.jobs.startDate), asc(schema.jobs.id)),
     getLatestSnapshot(db),
-    db.select().from(schema.propertyTaxes),
-    getAllPeople(db),
     db
       .select()
-      .from(schema.homeImprovementItems)
-      .orderBy(asc(schema.homeImprovementItems.year)),
+      .from(schema.propertyTaxes)
+      .orderBy(asc(schema.propertyTaxes.id)),
+    getAllPeople(db),
+    getHomeImprovements(db),
   ]);
   const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
 
@@ -385,45 +396,8 @@ async function computeYearEndHistory(
         const preComputed = perfByCategoryByYear.get(currentYear);
         if (preComputed && Object.keys(preComputed).length > 0)
           return preComputed;
-        // Build from current year account_performance rows if available
-        if (currentYearAccountPerf.length > 0) {
-          const catMap: Record<string, CategoryPerformance> = {};
-          for (const account of currentYearAccountPerf) {
-            const master = resolveHistoryMaster(account);
-            const category = accountTypeToPerformanceCategory(
-              master?.accountType ?? null,
-            );
-            const existing = catMap[category] ?? {
-              endingBalance: 0,
-              contributions: 0,
-              employerMatch: 0,
-              gainLoss: 0,
-              distributions: 0,
-              employerMatchDiscount: 0,
-            };
-            existing.endingBalance += toNumber(account.endingBalance);
-            existing.contributions += toNumber(account.totalContributions);
-            existing.employerMatch += toNumber(account.employerContributions);
-            existing.gainLoss += toNumber(account.yearlyGainLoss);
-            existing.distributions += toNumber(account.distributions);
-            // This catMap is a separate, throwaway object that never merges
-            // into perfByCategoryByYear — safe to compute inline here too.
-            if (
-              isDiscountBasisEmployerContribution(
-                master.accountType,
-                master.subType,
-              )
-            ) {
-              existing.employerMatchDiscount += toNumber(
-                account.employerContributions,
-              );
-            }
-            catMap[category] = existing;
-          }
-          return catMap;
-        }
-        // Else the snapshot's balances by type: no contribution or gain data, so
-        // no employerMatchDiscount either.
+        // No account rows and no finalized category: the snapshot's balances by
+        // type, with no contribution or gain data (nor employerMatchDiscount).
         const catMap: Record<string, CategoryPerformance> = {};
         for (const [accountType, amount] of Object.entries(portfolioByType)) {
           const category = accountTypeToPerformanceCategory(accountType);
