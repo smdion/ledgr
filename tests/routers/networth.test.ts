@@ -291,7 +291,8 @@ describe("netWorth router", () => {
       });
       expect(result.from.portfolioTotal).toBeCloseTo(120000, 0);
       expect(result.to.portfolioTotal).toBeCloseTo(150000, 0);
-      expect(result.absoluteChange).toBeGreaterThan(0);
+      // No year-end is stored, so neither past date has a net worth.
+      expect(result.absoluteChange).toBeNull();
     });
 
     it("includes portfolio breakdown by tax type", async () => {
@@ -319,15 +320,6 @@ describe("netWorth router", () => {
       );
       expect(portfolio).toBeDefined();
       expect(portfolio!.delta).toBeCloseTo(30000, 0);
-    });
-
-    it("includes limitations array", async () => {
-      const result = await caller.netWorth.computeComparison({
-        dateFrom: "2024-06-01",
-        dateTo: "2025-01-20",
-      });
-      expect(Array.isArray(result.limitations)).toBe(true);
-      expect(result.limitations.length).toBeGreaterThan(0);
     });
   });
 

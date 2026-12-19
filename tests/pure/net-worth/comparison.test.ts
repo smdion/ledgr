@@ -1,35 +1,152 @@
 /**
  * Net worth at two dates (lib/pure/net-worth/comparison.ts), on an invented
- * household. Each expected figure is added by hand.
+ * household with a home and a loan. Each expected figure is added by hand.
  */
 import { describe, expect, it } from "vitest";
-import { compareNetWorth } from "@/lib/pure/net-worth/comparison";
+import {
+  compareNetWorth,
+  comparisonPoint,
+} from "@/lib/pure/net-worth/comparison";
 
-const from = {
-  date: "2025-06-01",
+type Inputs = Parameters<typeof comparisonPoint>[2];
+
+const snapshot = {
+  total: 100_000,
+  byTaxType: { preTax: 100_000 },
   snapshotDate: "2025-06-01",
-  portfolioTotal: 100_000,
-  portfolioByTaxType: { preTax: 100_000 },
-  homeValue: 0,
-  cash: 10_000,
-  otherAssets: 5_000,
-  mortgageBalance: 0,
-  otherLiabilities: 2_000,
-  netWorth: 113_000,
 };
+
+const yearEnd = (year: number, houseValue: string, mortgageBalance = "0") => ({
+  yearEndDate: `${year}-12-31`,
+  cash: "10000",
+  houseValue,
+  otherAssets: "5000",
+  otherLiabilities: "2000",
+  mortgageBalance,
+});
+
+// Interest-free, so each month's payment is all principal.
+const loan: Inputs["mortgageLoans"][number] = {
+  id: 1,
+  name: "Home loan",
+  isActive: true,
+  refinancedFromId: null,
+  paidOffDate: null,
+  principalAndInterest: "1000",
+  interestRate: "0",
+  termYears: 30,
+  originalLoanAmount: "360000",
+  firstPaymentDate: "2025-03-01",
+  apiBalance: null,
+  apiBalanceDate: null,
+  propertyValuePurchase: "400000",
+  propertyValueEstimated: "500000",
+};
+
+const inputs = (over: Partial<Inputs> = {}): Inputs => ({
+  mortgageLoans: [],
+  extraPayments: [],
+  homeImprovementItems: [],
+  yearEnds: [],
+  todayBalances: { cash: 30_000, otherAssets: 9_000, otherLiabilities: 4_000 },
+  useMarketValue: true,
+  asOf: new Date(2026, 2, 7),
+  today: "2026-03-07",
+  ...over,
+});
+
+describe("comparisonPoint", () => {
+  it("values the home at cost with that year-end's improvements", () => {
+    const point = comparisonPoint(
+      "2025-06-01",
+      snapshot,
+      inputs({
+        mortgageLoans: [{ ...loan, firstPaymentDate: "2020-01-01" }],
+        yearEnds: [yearEnd(2024, "450000")],
+        homeImprovementItems: [
+          { year: 2023, cost: "15000" },
+          { year: 2025, cost: "8000" },
+        ],
+        useMarketValue: false,
+      }),
+    );
+    expect(point.homeValue).toBe(415_000);
+  });
+
+  it("reads the year-end's own mortgage for a date before the loans", () => {
+    const point = comparisonPoint(
+      "2024-06-01",
+      snapshot,
+      inputs({
+        mortgageLoans: [loan],
+        yearEnds: [yearEnd(2023, "300000", "180000")],
+      }),
+    );
+    expect(point.mortgageBalance).toBe(180_000);
+    // 100,000 + 300,000 + 10,000 + 5,000 − 180,000 − 2,000
+    expect(point.netWorth).toBe(233_000);
+  });
+
+  it("leaves out a home bought since the year-end, and its mortgage", () => {
+    const point = comparisonPoint(
+      "2025-06-01",
+      snapshot,
+      inputs({ mortgageLoans: [loan], yearEnds: [yearEnd(2024, "0")] }),
+    );
+    expect(point).toMatchObject({
+      homeValue: 0,
+      mortgageBalance: 0,
+      netWorth: 113_000,
+      balancesFrom: { from: "yearEnd", year: 2024 },
+    });
+  });
+
+  it("counts a loan paid off from cash since the year-end once", () => {
+    const point = comparisonPoint(
+      "2025-06-01",
+      snapshot,
+      inputs({
+        mortgageLoans: [
+          {
+            ...loan,
+            firstPaymentDate: "2023-01-01",
+            paidOffDate: "2025-04-01",
+          },
+        ],
+        yearEnds: [yearEnd(2024, "450000")],
+      }),
+    );
+    // 24 payments of 1,000 by the end of 2024
+    expect(point.mortgageBalance).toBe(336_000);
+    // 100,000 + 450,000 + 10,000 + 5,000 − 336,000 − 2,000
+    expect(point.netWorth).toBe(227_000);
+  });
+
+  it("records no balance before the first year-end, the mortgage included", () => {
+    const loans = inputs({ mortgageLoans: [loan] });
+    expect(comparisonPoint("2025-06-01", snapshot, loans)).toMatchObject({
+      portfolioTotal: 100_000,
+      homeValue: null,
+      cash: null,
+      mortgageBalance: null,
+      netWorth: null,
+      balancesFrom: null,
+    });
+  });
+});
 
 describe("compareNetWorth", () => {
   it("gives the change, its share, and each category's and tax type's", () => {
-    const result = compareNetWorth(from, {
-      ...from,
-      date: "2026-03-07",
-      portfolioTotal: 120_000,
-      portfolioByTaxType: { taxFree: 120_000 },
-      cash: 30_000,
-      otherAssets: 9_000,
-      otherLiabilities: 4_000,
-      netWorth: 155_000,
-    });
+    const yearEnds = [yearEnd(2024, "0")];
+    const result = compareNetWorth(
+      comparisonPoint("2025-06-01", snapshot, inputs({ yearEnds })),
+      comparisonPoint(
+        "2026-03-07",
+        { ...snapshot, total: 120_000, byTaxType: { taxFree: 120_000 } },
+        inputs({ yearEnds }),
+      ),
+    );
+    // 113,000 then; 120,000 + 30,000 + 9,000 − 4,000 = 155,000 today
     expect(result.absoluteChange).toBe(42_000);
     expect(result.percentChange).toBeCloseTo(42 / 113, 10);
     const deltas = result.categories.map((c) => [c.label, c.delta]);

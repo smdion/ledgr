@@ -2273,7 +2273,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Today's cost basis counts every item dated in or before the as-of year, so an item dated after it is left out. A home whose market value is $0 has a cost basis of $0. every past row takes the current loan's purchase price, so a household's earlier home reads at the wrong price."
+        "gaps": "Today's cost basis counts every item dated in or before the as-of year, so an item dated after it is left out. A home whose market value is $0 has a cost basis of $0. every past row takes the current loan's purchase price, so a household's earlier home reads at the wrong price. The comparison counts improvements to the year each date reads"
       },
       {
         "id": "HH-24",
@@ -2729,10 +2729,10 @@
         "id": "HH-75",
         "section": "Household math",
         "computes": "Net worth at two dates, and the change between them",
-        "authority": "Arithmetic",
-        "status": "Arithmetic",
+        "authority": "Ledgr's own rule",
+        "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Both dates read today's home value, cash, other assets and other liabilities. Investments come from the nearest snapshot, however far from the date"
+        "gaps": "A past date reads the last year-end's home value, cash, mortgage, other assets and other liabilities, so a change during the year shows only at the next year-end. The mortgage is the one the year-end history shows for that year. With no year-end by that date they are not recorded, and neither is its net worth. Investments come from the nearest snapshot, however far from the date. So money moved between cash and investments since that year-end can count twice, or not at all."
       }
     ],
     "notModelled": [
@@ -3366,8 +3366,8 @@
     {
       "heading": "Ledgr’s own rules",
       "text": [
-        "- 157 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
-        "- 39 more are plain arithmetic on the other figures, such as a total.",
+        "- 158 calculations are Ledgr’s own rule, where no law sets the answer, such as the order of steps in each projected year.",
+        "- 38 more are plain arithmetic on the other figures, such as a total.",
         "- 76 of these have test cases worked out by hand from the written rule, not by running Ledgr. Of those cases, 389 pass and 12 are known to fail today."
       ]
     },

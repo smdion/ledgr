@@ -41,6 +41,28 @@ export function wealthScoreTier(aawScore: number): {
 export const FI_TARGET_NOT_RECORDED_LABEL =
   "Today's target: not recorded at finalize";
 
+/** In place of an amount no record gives. */
+export const NOT_RECORDED_LABEL = "Not recorded";
+
+/** Net Worth Comparison: where a date's balances beside its investments come
+ *  from; null when no year-end is recorded by then. */
+export function comparisonBalancesNote(
+  source: { from: "today" } | { from: "yearEnd"; year: number } | null,
+): string {
+  if (source === null) return "Other balances: no year-end recorded by then";
+  return source.from === "today"
+    ? "Other balances: today"
+    : `Other balances: end of ${source.year}`;
+}
+
+/** Net Worth Comparison's help text, and the notes under its figures. */
+export const COMPARISON_HELP =
+  "Compare your net worth between two dates. Investments come from the nearest snapshot. For a past date, every other balance is the last year-end's.";
+export const COMPARISON_BASIS_NOTES = [
+  "Investments come from the snapshot nearest each date.",
+  "For a past date, home value, cash, mortgage, and other assets and liabilities are as of the last year-end on or before it.",
+];
+
 // ---------------------------------------------------------------------------
 // Milestone statuses (Milestones page)
 // ---------------------------------------------------------------------------

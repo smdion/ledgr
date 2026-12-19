@@ -756,7 +756,7 @@ Portfolio Snapshots + Performance Data + Settings
 
 **Exceptions** (must be documented and justified):
 
-- `computeComparison` uses arbitrary-date snapshots (not year-end aligned)
+- `computeComparison` reads the snapshot nearest each date. Every other balance comes from the last year-end by that date, or from today (`balancesAsOf`)
 - Retirement projection engine uses live data for forward projections
 - Contribution router uses live payroll data (not year-level)
 - Performance router is the source/editor — it writes to the tables that `buildYearEndHistory` reads

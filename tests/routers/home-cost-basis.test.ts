@@ -71,13 +71,20 @@ describe("home improvements in cost basis, none dated this year", () => {
     expect(live?.houseValueCostBasis).toBe(420_000);
   });
 
-  it("the comparison's cost-basis home value counts them", async () => {
+  it("the comparison's cost-basis home value counts them up to each date", async () => {
+    ctx.db
+      .insert(schema.netWorthAnnual)
+      .values({
+        yearEndDate: `${asOfYear - 3}-12-31`,
+        houseValue: "450000",
+        portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+      })
+      .run();
     const comparison = await ctx.caller.netWorth.computeComparison({
       dateFrom: `${asOfYear - 1}-01-01`,
-      dateTo: `${asOfYear}-03-01`,
       useMarketValue: false,
     });
-    expect(comparison.from.homeValue).toBe(420_000);
+    expect(comparison.from.homeValue).toBe(415_000);
     expect(comparison.to.homeValue).toBe(420_000);
   });
 });
@@ -126,10 +133,8 @@ describe.each([
     expect(years.find((y) => y.isCurrent)?.houseValueCostBasis).toBe(0);
     const comparison = await ctx.caller.netWorth.computeComparison({
       dateFrom: `${asOfYear - 1}-01-01`,
-      dateTo: `${asOfYear}-03-01`,
       useMarketValue: false,
     });
-    expect(comparison.from.homeValue).toBe(0);
     expect(comparison.to.homeValue).toBe(0);
   });
 });

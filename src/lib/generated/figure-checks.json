@@ -8,8 +8,8 @@
   "lawExpectedFailures": 14,
   "rulePassingCases": 389,
   "ruleExpectedFailures": 12,
-  "ownRules": 157,
-  "arithmetic": 39,
+  "ownRules": 158,
+  "arithmetic": 38,
   "ownOutputOnly": 122,
   "notModelled": 19
 }

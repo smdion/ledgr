@@ -6,6 +6,11 @@ import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
+import {
+  COMPARISON_BASIS_NOTES,
+  COMPARISON_HELP,
+  NOT_RECORDED_LABEL,
+} from "@/lib/config/display-labels";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { ComparePoint, CompareRow } from "./net-worth-compare-parts";
@@ -29,39 +34,26 @@ function toDateStr(d: Date): string {
   return calendarDateOf(d);
 }
 
-function getPresetDates(preset: PresetKey): { from: string; to: string } {
-  const now = new Date();
-  const to = toDateStr(now);
+/** The day a preset compares today with. */
+function getPresetFrom(preset: PresetKey): string {
+  const d = new Date();
   switch (preset) {
-    case "1m": {
-      const d = new Date(now);
-      d.setMonth(d.getMonth() - 1);
-      return { from: toDateStr(d), to };
-    }
-    case "3m": {
-      const d = new Date(now);
+    case "3m":
       d.setMonth(d.getMonth() - 3);
-      return { from: toDateStr(d), to };
-    }
-    case "6m": {
-      const d = new Date(now);
+      return toDateStr(d);
+    case "6m":
       d.setMonth(d.getMonth() - 6);
-      return { from: toDateStr(d), to };
-    }
-    case "ytd": {
-      return { from: `${now.getFullYear()}-01-01`, to };
-    }
-    case "1y": {
-      const d = new Date(now);
+      return toDateStr(d);
+    case "ytd":
+      return `${d.getFullYear()}-01-01`;
+    case "1y":
       d.setFullYear(d.getFullYear() - 1);
-      return { from: toDateStr(d), to };
-    }
+      return toDateStr(d);
+    case "1m":
     case "custom":
-    default: {
-      const d = new Date(now);
+    default:
       d.setMonth(d.getMonth() - 1);
-      return { from: toDateStr(d), to };
-    }
+      return toDateStr(d);
   }
 }
 
@@ -83,34 +75,30 @@ export function NetWorthCompare({
   }, [availableYears, currentYear]);
 
   const [activePreset, setActivePreset] = useState<PresetKey>("1y");
-  const presetDates = useMemo(
-    () => getPresetDates(activePreset),
-    [activePreset],
-  );
-  const [customFrom, setCustomFrom] = useState(presetDates.from);
-  const [customTo, setCustomTo] = useState(presetDates.to);
+  const presetFrom = useMemo(() => getPresetFrom(activePreset), [activePreset]);
+  const [customFrom, setCustomFrom] = useState(presetFrom);
+  const [customTo, setCustomTo] = useState<string | null>(null);
   const [yoyFrom, setYoyFrom] = useState(
     years.length >= 2 ? years[years.length - 2]! : currentYear - 1,
   );
   const [yoyTo, setYoyTo] = useState(years[years.length - 1]!);
 
+  const browserToday = toDateStr(new Date());
   const dateFrom =
     activePreset === "yoy"
       ? `${yoyFrom}-12-31`
       : activePreset === "custom"
         ? customFrom
-        : presetDates.from;
-  const dateTo =
-    activePreset === "yoy"
-      ? yoyTo === currentYear
-        ? toDateStr(new Date())
-        : `${yoyTo}-12-31`
-      : activePreset === "custom"
-        ? customTo
-        : presetDates.to;
+        : presetFrom;
+  // The chosen end date; null means today, which the server reads as the household's day.
+  let chosenTo: string | null = null;
+  if (activePreset === "custom") chosenTo = customTo;
+  else if (activePreset === "yoy" && yoyTo !== currentYear)
+    chosenTo = `${yoyTo}-12-31`;
+  const dateTo = chosenTo ?? browserToday;
 
   const { data, ...comparison } = trpc.netWorth.computeComparison.useQuery(
-    { dateFrom, dateTo, useMarketValue },
+    { dateFrom, dateTo: chosenTo ?? undefined, useMarketValue },
     { enabled: !!dateFrom && !!dateTo && dateFrom < dateTo },
   );
 
@@ -118,8 +106,7 @@ export function NetWorthCompare({
     <Card
       title={
         <>
-          Net Worth Comparison{" "}
-          <HelpTip text="Compare your net worth between two dates. Portfolio values come from the nearest weekly snapshot. Home value, cash, and other items use current values for both dates." />
+          Net Worth Comparison <HelpTip text={COMPARISON_HELP} />
         </>
       }
       className="mb-8"
@@ -198,7 +185,7 @@ export function NetWorthCompare({
             <input
               aria-label="To"
               type="date"
-              value={customTo}
+              value={dateTo}
               onChange={(e) => setCustomTo(e.target.value)}
               className="border-strong rounded border px-2 py-1 text-sm"
             />
@@ -233,18 +220,24 @@ export function NetWorthCompare({
 
             {/* Change */}
             <div className="flex flex-col items-center justify-center text-center">
-              <p
-                className={`text-xl font-bold ${data.absoluteChange >= 0 ? "text-green-600" : "text-red-600"}`}
-              >
-                {data.absoluteChange >= 0 ? "+" : ""}
-                {formatCurrency(data.absoluteChange)}
-              </p>
-              <p
-                className={`text-sm ${data.absoluteChange >= 0 ? "text-green-500" : "text-red-500"}`}
-              >
-                {data.percentChange >= 0 ? "+" : ""}
-                {formatPercent(data.percentChange, 1)}
-              </p>
+              {data.absoluteChange === null || data.percentChange === null ? (
+                <p className="text-muted text-sm">{NOT_RECORDED_LABEL}</p>
+              ) : (
+                <>
+                  <p
+                    className={`text-xl font-bold ${data.absoluteChange >= 0 ? "text-green-600" : "text-red-600"}`}
+                  >
+                    {data.absoluteChange >= 0 ? "+" : ""}
+                    {formatCurrency(data.absoluteChange)}
+                  </p>
+                  <p
+                    className={`text-sm ${data.absoluteChange >= 0 ? "text-green-500" : "text-red-500"}`}
+                  >
+                    {data.percentChange >= 0 ? "+" : ""}
+                    {formatPercent(data.percentChange, 1)}
+                  </p>
+                </>
+              )}
             </div>
 
             <ComparePoint point={data.to} />
@@ -287,14 +280,11 @@ export function NetWorthCompare({
             </div>
           )}
 
-          {/* Limitations note */}
-          {data.limitations.length > 0 && (
-            <div className="text-caption text-faint border-subtle space-y-0.5 border-t pt-2">
-              {data.limitations.map((l) => (
-                <p key={l}>{l}</p>
-              ))}
-            </div>
-          )}
+          <div className="text-caption text-faint border-subtle space-y-0.5 border-t pt-2">
+            {COMPARISON_BASIS_NOTES.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
         </div>
       )}
     </Card>
