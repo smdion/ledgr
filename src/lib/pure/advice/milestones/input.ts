@@ -7,6 +7,7 @@ import type {
 import {
   getAccountTypeConfig,
   getAllCategories,
+  getLimitGroup,
   isRetirementMoney,
   isRetirementParent,
   isTaxableCategory,
@@ -156,9 +157,8 @@ type LimitAccount = {
   hsaCoverageType?: string | null;
 };
 
-/** Contributions vs IRS limits per person per limit group; a household limit counts once only
- *  when shared (`sharesHouseholdLimit`). Employee money only unless `matchCountsTowardLimit`;
- *  "retirement" when any account is Retirement-parented. */
+/** Contributions vs IRS limits per limit group, a person's or the household's (`isHouseholds`). Only
+ *  employee money unless `matchCountsTowardLimit`; "retirement" when any is Retirement-parented. */
 export function milestoneLimits(
   people: readonly {
     name: string;
@@ -173,21 +173,18 @@ export function milestoneLimits(
   filingStatus = "", // the household's filing status (whether an HSA limit is shared)
 ): MilestoneLimit[] {
   const rows = new Map<string, MilestoneLimit>();
-  // Shared household limits, by limit group, from the spouses' and the joint accounts.
   const pool = people.filter((p) => p.spouse).flatMap((p) => p.accountTypes);
-  const all = [...pool, ...joint];
-  const shared = new Set(
-    all.flatMap((a) => {
-      const group = configOf(a.categoryKey)?.irsLimitGroup;
-      if (!group) return [];
-      const coverages = all
-        .filter((b) => configOf(b.categoryKey)?.irsLimitGroup === group)
-        .map((b) => b.hsaCoverageType ?? null);
-      return sharesHouseholdLimit(a.categoryKey, filingStatus, coverages)
-        ? [group]
-        : [];
-    }),
-  );
+  /** One household limit: a joint account's, with everyone's own money in it, or the spouses'. */
+  const isHouseholds = (a: LimitAccount) => {
+    const inGroup = (b: LimitAccount) =>
+      getLimitGroup(b.categoryKey) === getLimitGroup(a.categoryKey);
+    const coverage = pool.filter(inGroup).map((b) => b.hsaCoverageType ?? null);
+    return (
+      joint.some(inGroup) ||
+      (pool.includes(a) &&
+        sharesHouseholdLimit(a.categoryKey, filingStatus, coverage))
+    );
+  };
   // Through payroll or outside it, from where the money goes today.
   const route = (a: LimitAccount): boolean | null =>
     a.payrollDeductedContrib > 0
@@ -200,8 +197,7 @@ export function milestoneLimits(
     const config = configOf(a.categoryKey);
     // No limit found (IRS limits not entered yet): kept at 0, judged "not enough data".
     if (!config || !config.irsLimitGroup) return;
-    const pooled = shared.has(config.irsLimitGroup) && pool.includes(a);
-    const who = pooled ? "Household" : owner;
+    const who = isHouseholds(a) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
     const contributed = config.matchCountsTowardLimit
       ? a.totalContrib
@@ -210,7 +206,9 @@ export function milestoneLimits(
     const existing = rows.get(key);
     if (existing) {
       existing.contributed += contributed;
-      existing.limit = Math.max(existing.limit, a.limit);
+      // A joint account (added last) brings the household's limit, whatever a person's reads.
+      if (joint.includes(a) || a.limit > existing.limit)
+        existing.limit = a.limit;
       existing.retirement ||= retirement;
       existing.payroll = existing.payroll ?? route(a);
     } else {

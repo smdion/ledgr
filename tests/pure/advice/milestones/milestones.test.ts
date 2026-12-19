@@ -1340,6 +1340,41 @@ describe("input builders", () => {
     ).toMatchObject([{ owner: "Household", contributed: 8_000, limit: 8_750 }]);
   });
 
+  it("counts everyone's money beside a joint account once, against the household's limit", () => {
+    const ira = (employeeContrib: number, limit: number) => ({
+      categoryKey: "ira",
+      accountType: "ira",
+      parentCategory: "Retirement",
+      limit,
+      employeeContrib,
+      totalContrib: employeeContrib,
+      payrollDeductedContrib: 0,
+      nonPayrollContrib: employeeContrib,
+      bonusContrib: 0,
+    });
+    const people = [
+      { name: "Pat", spouse: true, accountTypes: [ira(7_500, 7_500)] },
+      { name: "Sam", spouse: true, accountTypes: [ira(2_000, 7_500)] },
+    ];
+    // A joint IRA's limit is both people's: $15,000, with Pat's and Sam's money in it.
+    expect(milestoneLimits(people, [ira(1_000, 15_000)], "MFJ")).toMatchObject([
+      { owner: "Household", contributed: 10_500, limit: 15_000 },
+    ]);
+    // The joint card's limit stands where a person's reads higher: $0 (not known) when a limit
+    // row is missing, and a part year's HSA.
+    for (const householdLimit of [0, 5_500])
+      expect(
+        milestoneLimits(people, [ira(1_000, householdLimit)], "MFJ"),
+      ).toMatchObject([
+        { owner: "Household", contributed: 10_500, limit: householdLimit },
+      ]);
+    // With no joint account, each limit is a person's own.
+    expect(milestoneLimits(people, [], "MFJ")).toMatchObject([
+      { owner: "Pat", contributed: 7_500, limit: 7_500 },
+      { owner: "Sam", contributed: 2_000, limit: 7_500 },
+    ]);
+  });
+
   it("two self-only HSAs are two limits, not one household limit", () => {
     const hsa = (employeeContrib: number, hsaCoverageType: string | null) => ({
       categoryKey: "hsa",

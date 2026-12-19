@@ -250,7 +250,7 @@
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 380,
     "src/lib/pure/advice/milestones/habits.ts": 385,
     "src/lib/pure/advice/milestones/housing.ts": 135,
-    "src/lib/pure/advice/milestones/input.ts": 640,
+    "src/lib/pure/advice/milestones/input.ts": 638,
     "src/lib/pure/advice/milestones/investing.ts": 212,
     "src/lib/pure/advice/milestones/journey.ts": 158,
     "src/lib/pure/advice/milestones/milestones.ts": 145,
@@ -268,7 +268,7 @@
     "src/lib/pure/contributions/contribution-rows.ts": 105,
     "src/lib/pure/contributions/display-specs.ts": 123,
     "src/lib/pure/contributions/irs-limits.ts": 193,
-    "src/lib/pure/contributions/joint-accounts.ts": 103,
+    "src/lib/pure/contributions/joint-accounts.ts": 100,
     "src/lib/pure/contributions/paycheck-accounts.ts": 142,
     "src/lib/pure/contributions/person-snapshot.ts": 202,
     "src/lib/pure/contributions/profile-contrib-data.ts": 305,
@@ -407,7 +407,7 @@
     "src/server/services/contributions/live-data.ts": 73,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 284,
-    "src/server/services/contributions/summary.ts": 587,
+    "src/server/services/contributions/summary.ts": 581,
     "src/server/services/debts/other-liabilities.ts": 52,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 459,
@@ -982,7 +982,7 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 483,
+      "computeContributionSummary": 477,
       "computeContributionSummary.results.map()": 287
     },
     "src/server/services/demo/demo-seed.ts": {

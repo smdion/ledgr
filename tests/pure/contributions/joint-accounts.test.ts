@@ -67,7 +67,6 @@ function jointMatches(rows: ContributionAccountRow[], names = accountNames) {
     payCalendarDayOf("2026-03-01"),
     new Map(),
     new Map(),
-    40,
     {},
     out,
     single,
@@ -170,7 +169,6 @@ function snapshots(
     asOf,
     actual ? accountMoneyShares(actual, paying).shares : new Map(),
     new Map(),
-    40,
     limits,
     out,
     single,
@@ -246,7 +244,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card!.views.blended.employeeContrib).toBe(5000);
   });
 
-  it("a card's limit reads its rows' coverages combined: Family if any row's is", () => {
+  it("a card's limit coverage is its rows' combined: Family if any row's is", () => {
     const entry = newGroupEntry(contributionGroup(a, "Shared HSA"), a, true);
     const self = row(8, 100, {
       accountType: "hsa",
@@ -260,11 +258,8 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
       "k",
       { entry, rows: [self, family] },
       (r) => r.hsaCoverageType,
-      40,
-      limits,
     );
     expect(card.limitCoverage).toBe("family");
-    expect(card.limit).toBe(8750);
   });
 
   it("never shows more match received than is available, as a person's card", () => {
@@ -276,8 +271,6 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
         rows: [a],
       },
       () => null,
-      40,
-      limits,
     );
     expect([card.employerMatch, card.employerMatchAvailable]).toEqual([
       600, 600,
@@ -305,7 +298,7 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     ]);
   });
 
-  it("adds two unlinked joint HSA rows into one HSA card at their family limit", () => {
+  it("adds two unlinked joint HSA rows into one HSA card", () => {
     const hsa = (id: number, value: number) =>
       row(id, value, {
         accountType: "hsa",
@@ -319,6 +312,5 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(out[0]!.employeeContrib).toBe(1500);
     expect(out[0]!.hsaContrib).toBe(1500);
     expect(out[0]!.limitCoverage).toBe("family");
-    expect(out[0]!.limit).toBe(snapshots([hsa(4, 1000)])[0]!.limit);
   });
 });

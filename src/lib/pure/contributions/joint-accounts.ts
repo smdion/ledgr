@@ -28,7 +28,6 @@ export function jointAccountRows(
   asOfDate: PayCalendarDay,
   contributionActualMap: ReadonlyMap<number, AccountMoney>,
   contributedThrough: Map<number, string>,
-  householdAge: number,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
   cap: Omit<Parameters<typeof personLimitCoverage>[1], "rows" | "personId">,
@@ -97,7 +96,5 @@ export function jointAccountRows(
     r.hsaCoverageType ??
     null;
   for (const [groupKey, g] of groups)
-    jointAccountTypes.push(
-      jointGroupSnapshot(groupKey, g, coverageOf, householdAge, limitsRecord),
-    );
+    jointAccountTypes.push(jointGroupSnapshot(groupKey, g, coverageOf));
 }
