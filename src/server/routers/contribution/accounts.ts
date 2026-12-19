@@ -334,14 +334,14 @@ export const contributionAccountsProcedures = {
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
+          await tx
+            .delete(schema.contributionAccounts)
+            .where(eq(schema.contributionAccounts.id, input.id));
           await dropContributionActiveFields(
             tx,
             "contributionAccounts",
             input.id,
           );
-          await tx
-            .delete(schema.contributionAccounts)
-            .where(eq(schema.contributionAccounts.id, input.id));
         }),
       ),
   }),

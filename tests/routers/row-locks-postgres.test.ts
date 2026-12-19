@@ -113,6 +113,44 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     expect(await second).toEqual({ held: true });
   });
 
+  it("a contribution's delete waiting on a save of its Contribution Profile keeps that save", async () => {
+    const { db, schema, lockedRow } = app;
+    const { dropContributionActiveFields } =
+      await import("@/server/data/delete-references");
+    const root = (entries: object) => ({
+      contributionAccounts: entries,
+      deductions: {},
+    });
+    const { id } = await one(
+      "INSERT INTO contribution_profiles (name, contribution_active_fields) VALUES ('Invented race', $1::jsonb) RETURNING id",
+      [JSON.stringify(root({ 7: { contributionValue: "1" } }))],
+    );
+    let removal: Promise<void> | undefined;
+    await db.transaction(async (tx) => {
+      await lockedRow(tx, schema.contributionProfiles, Number(id));
+      removal = db.transaction((other) =>
+        dropContributionActiveFields(other, "contributionAccounts", 7),
+      );
+      // The delete reaches the held row before this save commits.
+      await new Promise((r) => setTimeout(r, 200));
+      await tx
+        .update(schema.contributionProfiles)
+        .set({
+          contributionActiveFields: root({
+            7: { contributionValue: "1" },
+            8: { contributionValue: "2" },
+          }) as never,
+        })
+        .where(eq(schema.contributionProfiles.id, Number(id)));
+    });
+    await removal;
+    const after = await one(
+      "SELECT contribution_active_fields AS f FROM contribution_profiles WHERE id = $1",
+      [id],
+    );
+    expect(after.f).toEqual(root({ 8: { contributionValue: "2" } }));
+  });
+
   it.each([
     ["a new profile", false],
     ["an existing profile it holds locked", true],

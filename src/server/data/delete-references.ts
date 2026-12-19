@@ -3,13 +3,13 @@
  * deleted row's budget-API mappings and its Contribution Profile active
  * fields. Call inside the delete's transaction.
  */
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { AccountMapping } from "@/lib/db/schema";
 import { mappingWithTypedIds } from "@/lib/pure/sync/account-mapping";
 import type { DbOrTx } from "@/lib/db";
 import { storedActiveFieldsBucket } from "@/lib/db/stored-active-fields";
-import { lockAccountMappings } from "./lock-row";
+import { lockAccountMappings, lockedRow } from "./lock-row";
 
 /** The kind of Ledgr row a mapping can point at. */
 export type MappedRow =
@@ -51,21 +51,21 @@ export async function dropMappingsTo(
   }
 }
 
-/** Removes `id`'s entry under `entityType` from every Contribution Profile. */
+/** Removes `id`'s entry under `entityType` from every Contribution Profile, each read under its
+ *  row lock in id order, so a save of the profile at the same moment stays. */
 export async function dropContributionActiveFields(
-  db: DbOrTx,
+  tx: DbOrTx,
   entityType: "contributionAccounts" | "deductions",
   id: number,
 ): Promise<void> {
-  const profiles = await db
-    .select({
-      id: schema.contributionProfiles.id,
-      contributionActiveFields:
-        schema.contributionProfiles.contributionActiveFields,
-    })
-    .from(schema.contributionProfiles);
+  const profiles = await tx
+    .select({ id: schema.contributionProfiles.id })
+    .from(schema.contributionProfiles)
+    .orderBy(asc(schema.contributionProfiles.id));
   const key = String(id);
-  for (const p of profiles) {
+  for (const { id: profileId } of profiles) {
+    const p = await lockedRow(tx, schema.contributionProfiles, profileId);
+    if (!p) continue;
     // By key, unread: a root or bucket that isn't an object stays as stored,
     // and the write keeps every other entry and key as stored.
     const byEntity = storedActiveFieldsBucket(
@@ -74,7 +74,7 @@ export async function dropContributionActiveFields(
     );
     if (!byEntity || !(key in byEntity)) continue;
     const { [key]: _drop, ...rest } = byEntity;
-    await db
+    await tx
       .update(schema.contributionProfiles)
       .set({
         contributionActiveFields: {

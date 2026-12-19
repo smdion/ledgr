@@ -82,10 +82,10 @@ export const deductionsProcedures = {
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
-          await dropContributionActiveFields(tx, "deductions", input.id);
           await tx
             .delete(schema.paycheckDeductions)
             .where(eq(schema.paycheckDeductions.id, input.id));
+          await dropContributionActiveFields(tx, "deductions", input.id);
         }),
       ),
   }),
