@@ -94,9 +94,13 @@ function LeftOutLoans({
 }: {
   history: { data?: { notes: string[] }; isError: boolean };
 }) {
-  const warnings = history.isError
-    ? ["Couldn't check for loans that net worth leaves out."]
-    : history.data?.notes;
+  // A failed refetch keeps the last good answer, so a loan already known stays named.
+  const warnings = [
+    ...(history.data?.notes ?? []),
+    ...(history.isError
+      ? ["Couldn't check for loans that net worth leaves out."]
+      : []),
+  ];
   return <WarningBox warnings={warnings} className="mx-6 mt-4" />;
 }
 

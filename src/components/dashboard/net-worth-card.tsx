@@ -5,6 +5,7 @@ import React, { useState, memo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -135,6 +136,7 @@ function NetWorthCardImpl() {
           </div>
         )}
       </div>
+      <WarningBox warnings={data.warnings} className="mt-2" />
       {freshnessParts.length > 0 && (
         <p className="text-caption text-faint mt-1">
           {freshnessParts.join(" · ")}

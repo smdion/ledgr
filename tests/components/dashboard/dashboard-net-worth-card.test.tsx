@@ -89,6 +89,17 @@ describe("NetWorthCard smoke", () => {
     expect(screen.getByText("No portfolio snapshot yet.")).toBeInTheDocument();
   });
 
+  it("names a loan net worth leaves out", () => {
+    const warnings = ["Old home loan is inactive with no payoff date"];
+    networth({
+      data: { ...mockData, warnings },
+      isLoading: false,
+      error: null,
+    });
+    render(<NetWorthCard />);
+    expect(screen.getByText(warnings[0]!)).toBeInTheDocument();
+  });
+
   it("renders market net worth, home value, cash, and mortgage rows", () => {
     networth({ data: mockData, isLoading: false, error: null });
     render(<NetWorthCard />);

@@ -203,6 +203,19 @@ describe("FinalizeYearModal", () => {
         screen.getByRole("button", { name: "Finalize 2026" }),
       ).toBeEnabled();
     });
+
+    it("keeps naming a loan it knew when a later check fails", () => {
+      setQuery("netWorth.listHistory", { notes: ["Old loan is inactive"] });
+      setQueryState("netWorth.listHistory", {
+        isLoading: false,
+        isError: true,
+      });
+      show();
+      expect(screen.getByText("Old loan is inactive")).toBeTruthy();
+      expect(
+        screen.getByText("Couldn't check for loans that net worth leaves out."),
+      ).toBeTruthy();
+    });
   });
 
   it.each(["abc", "12,x", ""])(
