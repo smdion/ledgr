@@ -5,18 +5,16 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { SIMULATION_PRESET_LABELS } from "@/lib/config/display-labels/retirement-projection";
-import {
-  GLIDE_PATH_KEYS,
-  type GlidePathKey,
-  type SystemGlidePathKey,
-} from "@/lib/constants/glide-path";
+import { GLIDE_PATH_KEYS, type GlidePathKey } from "@/lib/constants/glide-path";
 import type { GrowthRateSource } from "@/lib/constants/growth-choice";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
-import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import type { Reads } from "@/server/data/request-scope";
-import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import {
+  listAppSettings,
+  loadActiveRetirementProfile,
+} from "@/server/data/active-retirement-profile";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import {
   planEndAge,
@@ -43,10 +41,12 @@ import {
   type GrowthAboveShipped,
   type ReturnBand,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
+import type { MixSource } from "@/lib/config/published-mix";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { firstRow } from "@/lib/utils/first-row";
 import { toNumber } from "@/lib/utils/numbers";
+import { loadBuiltInMix, type LoadedMix } from "./built-in-mix";
 import {
   applyAssetClassOverrides,
   householdAssumptionsFrom,
@@ -91,6 +91,8 @@ export type GrowthModel = FixedRates & {
   /** The mix by age in effect. */
   mix: GlidePathEntry[];
   mixIssue: MixIssue;
+  /** Where a built-in's published mix comes from; null for the household's own numbers. */
+  source: MixSource | null;
   /** Active asset classes as stored. */
   dbAssetClasses: AssetClass[];
   savedAssetOverrides: AssetClassOverride[];
@@ -122,31 +124,25 @@ export function readPick(profile: { glidePath: string } | undefined) {
   };
 }
 
-/** The mix a system glide path holds, and whether its row exists. */
-async function loadSystemMix(db: Db, key: SystemGlidePathKey) {
-  const p = schema.simulationPresets;
-  const row = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
-  if (!row) return { found: false, rows: [] };
-  const g = schema.simulationPresetGlidePaths;
-  const rows = await db.select().from(g).where(eq(g.presetId, row.id));
-  return { found: true, rows };
-}
-
 async function loadCustomMix(db: Db, profileId: number | null) {
   if (profileId === null) return [];
   const c = schema.retirementProfileGlidePaths;
   return db.select().from(c).where(eq(c.profileId, profileId));
 }
 
-/** The rows of a pick: a system glide path's, or the profile's own Custom rows. */
+/** The mix of a pick: a built-in's for this retirement age, or the profile's own Custom rows. */
 async function loadPickMix(
   db: Db,
   key: GlidePathKey,
   profileId: number | null,
-) {
-  return key === "custom"
-    ? { found: true, rows: await loadCustomMix(db, profileId) }
-    : loadSystemMix(db, key);
+  retirementAge: number | null,
+  activeClasses: readonly { id: number; name: string }[],
+): Promise<LoadedMix> {
+  if (key !== "custom")
+    return loadBuiltInMix(db, key, retirementAge, activeClasses);
+  const mix = glidePathFromRows(await loadCustomMix(db, profileId));
+  const active = new Set(activeClasses.map((c) => c.id));
+  return { found: true, mix, mixIssue: mixIssueOf(mix, active), source: null };
 }
 
 /** The household's return % table, by age, and the shipped rule it stands in for. */
@@ -162,14 +158,13 @@ async function loadFixedRates(db: Db): Promise<FixedRates> {
   };
 }
 
-/**
- * Everything a reader needs of one profile's glide path and growth. `profileId` null, or one
- * that names no profile, reads as the default glide path. `previewKey` reads that glide
- * path in place of the profile's pick (a test of one glide path by its key).
- */
+/** Everything a reader needs of one profile's glide path and growth; no such profile reads as the
+ *  default glide path. `retirementAge` is the plan's (null: no plan), which a built-in follows.
+ *  `previewKey` is read in place of the profile's pick (a test of one glide path by its key). */
 export async function loadGrowthModel(
   db: Db,
   profileId: number | null,
+  retirementAge: number | null,
   reads?: GrowthReads,
   previewKey?: GlidePathKey,
 ): Promise<GrowthModel> {
@@ -198,7 +193,13 @@ export async function loadGrowthModel(
   } = assumptions;
   const pick = readPick(profile);
   if (previewKey) pick.glidePath = previewKey;
-  const mixRows = await loadPickMix(db, pick.glidePath, profile?.id ?? null);
+  const { found, mix, mixIssue, source } = await loadPickMix(
+    db,
+    pick.glidePath,
+    profile?.id ?? null,
+    retirementAge,
+    activeClasses,
+  );
   const dbAssetClasses = activeClasses.map((ac) => ({
     id: ac.id,
     name: ac.name,
@@ -209,16 +210,16 @@ export async function loadGrowthModel(
     dbAssetClasses,
     savedAssetOverrides,
   );
-  const mix = glidePathFromRows(mixRows.rows);
   return {
     ...fixedRates,
     profileId: profile?.id ?? null,
     glidePath: pick.glidePath,
     centreOnRateTable,
     label: SIMULATION_PRESET_LABELS[pick.glidePath],
-    found: mixRows.found,
+    found,
     mix,
-    mixIssue: mixIssueOf(mix, new Set(dbAssetClasses.map((c) => c.id))),
+    mixIssue,
+    source,
     dbAssetClasses,
     savedAssetOverrides,
     assetClasses,
@@ -228,7 +229,7 @@ export async function loadGrowthModel(
     returnClampMin: clamp.returnClampMin,
     returnClampMax: clamp.returnClampMax,
     notConfigured: simulationNotConfigured(
-      { found: mixRows.found },
+      { found },
       assetClasses,
       mix,
       correlations,
@@ -240,35 +241,53 @@ export async function loadGrowthModel(
   };
 }
 
-/** The active Retirement Profile's growth model: the one Benchmarks and Investments read. */
-export async function loadActiveGrowthModel(db: Db): Promise<GrowthModel> {
-  return loadGrowthModel(db, await resolveRetirementProfileId(db));
+/** The active Retirement Profile and the plan's retirement age under it (null with no profile or
+ *  no plan). */
+async function activeProfilePlan(db: Db, asOf: Date, reads: Reads) {
+  const profile = await loadActiveRetirementProfile(reads);
+  const plan = profile && (await profilePlanAges(db, asOf, profile.id, reads));
+  return { profile, retirementAge: plan && planRetirementAge(plan) };
 }
 
-/** The active Retirement Profile (id and name) and its glide path alone: its pick, name, mix,
- *  why the mix can't run, the note on a pick this version can't read, and the plan's retirement
- *  age. For a reader that needs no rates or class figures (Benchmarks' target). */
+/** The active Retirement Profile's growth model: the one Investments reads. */
+export async function loadActiveGrowthModel(
+  db: Db,
+  asOf: Date,
+  reads: Reads,
+): Promise<GrowthModel> {
+  const { profile, retirementAge } = await activeProfilePlan(db, asOf, reads);
+  return loadGrowthModel(db, profile?.id ?? null, retirementAge, {
+    allAppSettings: await reads.load(listAppSettings),
+  });
+}
+
+/** The active Retirement Profile (id and name) and its glide path alone, for a reader that needs
+ *  no rates or class figures (Benchmarks' target): its pick, name, mix and source, why the mix
+ *  can't run, the note on a pick this version can't read, and the plan's retirement age. */
 export async function loadActiveMix(
   db: Db,
   asOf: Date,
   reads: Reads,
-  activeClasses: readonly { id: number }[],
+  activeClasses: readonly { id: number; name: string }[],
 ) {
-  const profile = await loadActiveRetirementProfile(reads);
+  const { profile, retirementAge } = await activeProfilePlan(db, asOf, reads);
   const { glidePath, pickNote } = readPick(profile ?? undefined);
-  const [mixRows, plan] = await Promise.all([
-    loadPickMix(db, glidePath, profile?.id ?? null),
-    profile && profilePlanAges(db, asOf, profile.id, reads),
-  ]);
-  const mix = glidePathFromRows(mixRows.rows);
+  const { mix, mixIssue, source } = await loadPickMix(
+    db,
+    glidePath,
+    profile?.id ?? null,
+    retirementAge,
+    activeClasses,
+  );
   return {
     profile: profile && { id: profile.id, name: profile.name },
     glidePath,
     label: SIMULATION_PRESET_LABELS[glidePath],
     mix,
-    mixIssue: mixIssueOf(mix, new Set(activeClasses.map((c) => c.id))),
+    mixIssue,
+    source,
     pickNote,
-    retirementAge: plan && planRetirementAge(plan),
+    retirementAge,
   };
 }
 

@@ -47,7 +47,7 @@ const KEPT = {
     sort_order: p.sort_order,
     is_active: p.is_active,
   })),
-  mixRows: PRESETS.mc_preset_glide_paths.length,
+  mixRows: 1,
 };
 const EXPECTED = { table: false, columns: KEPT_COLUMNS, ...KEPT };
 

@@ -18,7 +18,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "asset_class_correlations",
   "asset_class_buckets",
   "mc_presets",
-  "mc_preset_glide_paths",
   // The household (seedProfile)
   "people",
   "jobs",
@@ -95,6 +94,8 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   state_versions: "saved versions; a demo is rebuilt, never versioned",
   state_version_tables: "saved versions; a demo is rebuilt, never versioned",
   local_admins: "sign-in accounts, not household data",
+  mc_preset_glide_paths:
+    "a household's own version of a built-in mix; a demo runs the published ones",
   glide_path_allocations:
     "retired: the upgrade moves its rows to the profiles' glide paths, and nothing reads or writes it",
 };

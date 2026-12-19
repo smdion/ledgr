@@ -18,6 +18,7 @@ function overview(
       key: "default",
       label: "Moderate",
       mixIssue: "none",
+      source: null,
       profile: { id: 1, name: "Example Profile" },
       pickNote: null,
     },

@@ -22,7 +22,7 @@ describe("computeCurrentStockAllocationPercent (M6)", () => {
       await import("@/server/services/simulation/growth-model");
     // Health's inputs for a household with no profile: Moderate's mix, the mapped classes.
     const inputsOf = async (db: Parameters<typeof fetchRetirementData>[0]) => ({
-      mix: (await loadGrowthModel(db, null)).mix,
+      mix: (await loadGrowthModel(db, null, 65)).mix,
       classBucketRows: (await fetchRetirementData(db)).classBucketRows,
     });
     const sqlite = await import("@/lib/db/schema-sqlite");

@@ -32,7 +32,7 @@ export const OLD_MORE_STOCKS_MIX: Readonly<Record<number, readonly number[]>> =
     85: [0.23, 0.12, 0.3, 0.2, 0.15],
   };
 
-/** The ages this tag changes: each is Balanced plus 2 points of stocks. */
+/** The shares this tag writes, at the only ages it changes. */
 export const NEW_MORE_STOCKS_AGES: Readonly<Record<number, readonly number[]>> =
   {
     65: [0.41, 0.21, 0.23, 0.09, 0.06],
@@ -62,17 +62,40 @@ function byAgeAndClass(
   return byAge;
 }
 
-/** Whether the rows hold exactly the old mix: the same ages, and at each age every class at the
+/** A built-in mix Ledgr shipped, by age, its shares in CLASSES order. */
+export type ShippedMix = Readonly<Record<number, readonly number[]>>;
+
+type Tables = Readonly<Record<string, readonly unknown[] | undefined>>;
+
+/** The rows stored for a built-in preset, by age and class name. */
+export function presetRowsByAge(tables: Tables, key: string) {
+  const preset = rowsOf(tables, "mc_presets").find((p) => p["key"] === key);
+  const rows = preset
+    ? rowsOf(tables, ROWS).filter((r) => r["preset_id"] === preset["id"])
+    : [];
+  const names = new Map(
+    rowsOf(tables, "asset_class_params").map((c) => [
+      String(c["id"]),
+      String(c["name"]),
+    ]),
+  );
+  return byAgeAndClass(
+    rows,
+    (id) => names.get(String(id)) ?? `asset class ${String(id)}`,
+  );
+}
+
+/** Whether the rows hold exactly a shipped mix: the same ages, and at each age every class at the
  *  same share to 6 decimals, a class with no row counting as 0%. */
-function holdsOldMix(byAge: RowsByAge) {
-  const ages = Object.keys(OLD_MORE_STOCKS_MIX).map(Number);
+export function holdsMix(byAge: RowsByAge, mix: ShippedMix) {
+  const ages = Object.keys(mix).map(Number);
   if (byAge.size !== ages.length) return false;
   const zero = stored(0);
   return ages.every((age) => {
     const at = byAge.get(age);
     if (!at) return false;
     const expected = new Map<string, string>(
-      CLASSES.map((c, i) => [c, stored(OLD_MORE_STOCKS_MIX[age]![i])]),
+      CLASSES.map((c, i) => [c, stored(mix[age]![i])]),
     );
     for (const name of new Set([...at.keys(), ...expected.keys()]))
       if ((at.get(name)?.share ?? zero) !== (expected.get(name) ?? zero))
@@ -87,29 +110,13 @@ function holdsOldMix(byAge: RowsByAge) {
 export const MORE_STOCKS_MIX_CONVERTER = {
   tables: ["mc_presets", ROWS, "asset_class_params"],
   runs: "afterSql",
-  convert: (
-    tables: Readonly<Record<string, readonly unknown[] | undefined>>,
-  ) => {
-    const preset = rowsOf(tables, "mc_presets").find(
-      (p) => p["key"] === PRESET_KEY,
-    );
-    const rows = preset
-      ? rowsOf(tables, ROWS).filter((r) => r["preset_id"] === preset["id"])
-      : [];
-    const names = new Map(
-      rowsOf(tables, "asset_class_params").map((c) => [
-        String(c["id"]),
-        String(c["name"]),
-      ]),
-    );
-    const className = (id: unknown) =>
-      names.get(String(id)) ?? `asset class ${String(id)}`;
-    const byAge = byAgeAndClass(rows, className);
-    if (rows.length === 0 || !holdsOldMix(byAge))
+  convert: (tables: Tables) => {
+    const byAge = presetRowsByAge(tables, PRESET_KEY);
+    if (!holdsMix(byAge, OLD_MORE_STOCKS_MIX))
       return {
         updates: [],
         notes: [
-          `More stocks glide path rows changed: 0 (${rows.length === 0 ? "none stored" : "not the old shipped mix"})`,
+          `More stocks glide path rows changed: 0 (${byAge.size === 0 ? "none stored" : "not the old shipped mix"})`,
         ],
       };
 

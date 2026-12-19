@@ -1,6 +1,6 @@
 /**
  * The More stocks mix tag (v0113-more-stocks-mix.ts) as the restore step runs it: More stocks
- * rows that still hold the old shipped mix take the shipped file's rows at 65, 75 and 85; a mix
+ * rows that still hold the old shipped mix take new rows at 65, 75 and 85; a mix
  * the household changed stays as stored; a replay writes nothing. Invented installs only
  * (more-stocks-mix-cases.ts).
  */
@@ -22,9 +22,9 @@ import {
   BALANCED,
   CLASSES,
   EDITED,
+  NEW_MIX,
   OLD_MIX,
   presetTables,
-  shippedMix,
   storedMix,
   TAG,
   withoutZeros,
@@ -50,7 +50,7 @@ describe("the More stocks mix tag", () => {
     expect("rowCounts" in MORE_STOCKS_MIX_CONVERTER).toBe(false);
   });
 
-  it("holds the old mix as shipped, and writes the shipped file's rows at 65, 75 and 85", () => {
+  it("holds the old mix as shipped, and writes the new rows at 65, 75 and 85", () => {
     const names = [
       "US Equities",
       "International Equities",
@@ -66,7 +66,7 @@ describe("the More stocks mix tag", () => {
         ]),
       );
     expect(asMix(OLD_MORE_STOCKS_MIX)).toEqual(OLD_MIX);
-    expect(shippedMix()).toEqual({
+    expect(NEW_MIX).toEqual({
       ...OLD_MIX,
       ...asMix(NEW_MORE_STOCKS_AGES),
     });
@@ -83,7 +83,7 @@ describe("the More stocks mix tag", () => {
         presetTables(OLD_MIX, options),
       );
       const after = rows(tables, "mc_preset_glide_paths");
-      expect(storedMix(after)).toEqual(withoutZeros(shippedMix()));
+      expect(storedMix(after)).toEqual(withoutZeros(NEW_MIX));
       expect(storedMix(after, 2)).toEqual(withoutZeros(BALANCED));
       // Only the 15 rows at 65, 75 and 85 changed; no row was added or removed.
       const before = rows(
@@ -138,7 +138,7 @@ describe("the More stocks mix tag", () => {
     ["0017_v0102_match_value", "postgres"],
     ["0032_v0112_part_d", "postgres"],
   ] as const)(
-    "a backup from %s (%s) restores with the shipped More stocks mix",
+    "a backup from %s (%s) restores on the published More stocks, with nothing set aside",
     (from, dialect) => {
       const benchmarks = Object.entries(OLD_MIX).map(([age, shares]) => ({
         age: Number(age),
@@ -165,9 +165,8 @@ describe("the More stocks mix tag", () => {
         dialect,
         "2026-06-15T12:00:00.000Z",
       );
-      expect(storedMix(rows(tables, "mc_preset_glide_paths"))).toEqual(
-        withoutZeros(shippedMix()),
-      );
+      // A later tag then takes the rows away: the built-ins read their published mixes.
+      expect(rows(tables, "mc_preset_glide_paths")).toEqual([]);
       expect(rows(tables, "retirement_profiles")[0]!["glide_path"]).toBe(
         "aggressive",
       );

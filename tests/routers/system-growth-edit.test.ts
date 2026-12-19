@@ -108,10 +108,14 @@ describe("system glide paths and growth rates, on two classes of the household's
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
-  it("refuses Reset to default while a shipped class is gone", async () => {
+  it("refuses to go back to a published mix while a class it needs is gone", async () => {
     await expect(
       ctx.caller.systemGlidePaths.reset({ key: "default" }),
-    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    ).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message:
+        "Vanguard's mix uses US Equities, International Equities, US Bonds, International Bonds, TIPS, which no longer exists or is turned off.",
+    });
   });
 
   it("the fixed rates start on the rule, a typed table collapses repeats, refuses a stale tab and Reset returns to the rule", async () => {
@@ -189,17 +193,39 @@ describe("system glide paths and growth rates, on two classes of the household's
   });
 });
 
-describe("Reset to default, on the shipped classes", () => {
+describe("the published mixes, on the shipped classes", () => {
   let ctx: Ctx;
   beforeAll(async () => {
     ctx = await createTestCaller(adminSession);
   });
   afterAll(() => ctx.cleanup());
 
-  it("restores a system glide path's shipped rows", async () => {
+  it("with no plan, each built-in reads the age the documents assume", async () => {
+    const list = await ctx.caller.systemGlidePaths.list();
+    for (const p of list)
+      expect(p).toMatchObject({ isShipped: true, mixIssue: "none" });
+    const stocksAt = (path: (typeof list)[number], age: number) =>
+      path.rows
+        .find((r) => r.age === age)!
+        .allocations.filter((a) =>
+          ["US Equities", "International Equities"].includes(
+            path.assetClasses.find((c) => c.id === a.assetClassId)!.name,
+          ),
+        )
+        .reduce((sum, a) => sum + a.share, 0);
+    expect(list.map((p) => stocksAt(p, 70))).toEqual([
+      expect.closeTo(0.6 - (5 / 7) * 0.1, 9),
+      expect.closeTo(0.5 - (5 / 7) * 0.2, 9),
+      expect.closeTo(0.3, 9),
+    ]);
+  });
+
+  it("saves the household's own version, stored as typed, and goes back to the published mix with no rows", async () => {
+    const stored = () =>
+      ctx.db.select().from(sqlite.simulationPresetGlidePaths).all();
+    expect(stored()).toEqual([]);
     const [aggressive] = await ctx.caller.systemGlidePaths.list();
-    expect(aggressive!.isShipped).toBe(true);
-    // Every active class, the first at 100%: the shipped rows leave one class out as 0%.
+    // Every active class, the first at 100%.
     const active = aggressive!.assetClasses.filter((c) => c.isActive);
     const edited = await ctx.caller.systemGlidePaths.save({
       key: "aggressive",
@@ -214,14 +240,16 @@ describe("Reset to default, on the shipped classes", () => {
       ],
     });
     expect(edited.isShipped).toBe(false);
+    expect(edited.rows).toHaveLength(1);
+    expect(stored()).toHaveLength(active.length);
     const reset = await ctx.caller.systemGlidePaths.reset({
       key: "aggressive",
       expectedRevision: edited.revision,
     });
-    expect(reset.isShipped).toBe(true);
-    expect(reset.rows).toEqual(aggressive!.shippedRows);
-    // The shipped rows list every active class (one the file leaves out at 0%), so a save of
-    // them as read passes the same check.
+    expect(reset).toEqual(aggressive);
+    expect(stored()).toEqual([]);
+    // The published rows list every active class (one the mix leaves out at 0%), so a save of
+    // them as read passes the same check, and stores the household's own version.
     for (const r of reset.rows)
       expect(r.allocations).toHaveLength(active.length);
     const again = await ctx.caller.systemGlidePaths.save({
@@ -229,6 +257,6 @@ describe("Reset to default, on the shipped classes", () => {
       rows: reset.rows,
       expectedRevision: reset.revision,
     });
-    expect(again.isShipped).toBe(true);
+    expect(again.isShipped).toBe(false);
   });
 });

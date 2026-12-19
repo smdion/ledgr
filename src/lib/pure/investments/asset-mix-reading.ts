@@ -7,6 +7,7 @@ import type { CompositionBucket } from "@/lib/config/enum-values";
 import { investing } from "@/lib/pure/advice/milestones/investing";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
 import type { MixIssue } from "@/lib/pure/simulation/growth-model";
+import type { MixSource } from "@/lib/config/published-mix";
 import {
   outsideClasses,
   outsideRebalanceBand,
@@ -26,6 +27,8 @@ export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
     key: GlidePathKey;
     label: string;
     mixIssue: MixIssue;
+    /** The published mix it follows; null for the household's own numbers. */
+    source: MixSource | null;
     profile: { id: number; name: string } | null;
     pickNote: string | null;
   };

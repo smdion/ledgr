@@ -32,6 +32,7 @@ import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
+import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { growthModelView, loadGrowthModel } from "./growth-model";
 
 /** What a read needs of the request: its database and scope. */
@@ -132,14 +133,13 @@ export async function getProfileGrowthModel(
     .where(eq(r.id, profileId))
     .then(firstRow);
   if (!row) throw notFound();
-  const [model, stored, { classes, classBucketRows }, plan] = await Promise.all(
-    [
-      loadGrowthModel(db, profileId),
-      customRowsOf(db, profileId),
-      loadClassesWithBuckets(db),
-      profilePlanAges(db, ctx.scope.asOf, profileId, ctx.scope),
-    ],
-  );
+  const plan = await profilePlanAges(db, ctx.scope.asOf, profileId, ctx.scope);
+  const retirementAge = plan && planRetirementAge(plan);
+  const [model, stored, { classes, classBucketRows }] = await Promise.all([
+    loadGrowthModel(db, profileId, retirementAge),
+    customRowsOf(db, profileId),
+    loadClassesWithBuckets(db),
+  ]);
   const custom = wireMix(glidePathFromRows(stored));
   const rows = wireMix(model.mix);
   return {

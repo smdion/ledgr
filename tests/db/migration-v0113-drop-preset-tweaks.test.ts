@@ -102,7 +102,7 @@ describe("the preset tweaks tag through the real migrator (SQLite)", () => {
       sort_order: p.sort_order,
       is_active: p.is_active ? 1 : 0,
     })),
-    mixRows: PRESETS.mc_preset_glide_paths.length,
+    mixRows: 1,
   });
   const expected = () => ({ table: false, columns: KEPT_COLUMNS, ...kept() });
 

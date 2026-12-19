@@ -1,7 +1,7 @@
 /**
- * The household-wide parts of the growth model as Settings reads and edits them: the three
- * system glide paths and the fixed-rate table, each with the profiles on it and "Reset to
- * shipped". Each write checks the read's revision under a row lock and replaces the rows whole.
+ * The household-wide parts of the growth model as Settings reads and edits them: the three system
+ * glide paths and the fixed-rate table, each with a way back to the published one. Each write
+ * checks the read's revision under a row lock and replaces the rows whole.
  */
 import { asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -19,20 +19,21 @@ import {
   type SystemGlidePathKey,
 } from "@/lib/constants/glide-path";
 import type { Db, DbOrTx } from "@/lib/db";
-import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 import * as schema from "@/lib/db/schema";
 import {
   distinctRates,
-  sameMixRows,
   storedMixRows,
   wireMix,
   type WireMixRow,
 } from "@/lib/pure/simulation/growth-edit";
 import { mixIssueOf } from "@/lib/pure/simulation/growth-model";
-import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
+import { builtInMixOf } from "@/lib/pure/simulation/published-mix";
 import { firstRow } from "@/lib/utils/first-row";
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
+import {
+  planRetirementAge,
+  type PlanYears,
+} from "@/lib/pure/household/household-timeline";
 import { ruleLine } from "@/lib/pure/simulation/growth-rule";
 import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
@@ -40,6 +41,7 @@ import { loadActiveRetirementProfile } from "@/server/data/active-retirement-pro
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { upsertSetting } from "@/server/data/settings";
 import { SK_SIMULATION_CENTRE_ON_RATE_TABLE } from "@/lib/constants/settings-keys";
+import { ownVersionRows, publishedMixes, publishedRows } from "./built-in-mix";
 import { readPick } from "./growth-model";
 import { loadHouseholdAssumptions } from "./household-assumptions";
 import {
@@ -52,6 +54,8 @@ import {
 } from "./growth-model-edit";
 
 type Classes = Awaited<ReturnType<typeof loadGrowthClasses>>;
+/** What a read or write needs of the request: its database and scope. */
+type Ctx = { db: Db; scope: RequestScope };
 
 /** Each profile's pick as the readers take it. */
 async function profilePicks(db: DbOrTx) {
@@ -60,72 +64,45 @@ async function profilePicks(db: DbOrTx) {
   return rows.map((row) => readPick(row));
 }
 
-/** The shipped rows of a system glide path, by class name, each age listing every active class
- *  (one the file leaves out at 0%), as a save stores them; `refused` names a shipped class that
- *  is gone or turned off. */
-function shippedMix(key: SystemGlidePathKey, classes: Classes) {
-  const byName = new Map(classes.map((c) => [c.name, c]));
-  const shipped = readSimulationPresetsFile().mc_preset_glide_paths.filter(
-    (r) => r.preset === key,
-  );
-  const refused = shipped.filter((r) => !byName.get(r.asset_class)?.isActive);
-  const rows = shipped.flatMap((r) => {
-    const c = byName.get(r.asset_class);
-    return c
-      ? [{ age: r.age, assetClassId: c.id, allocation: r.allocation }]
-      : [];
-  });
-  const active = [...activeIdsOf(classes)];
-  const mix = glidePathFromRows(rows).map((at) => ({
-    age: at.age,
-    allocations: {
-      ...Object.fromEntries(active.map((id) => [id, 0])),
-      ...at.allocations,
-    },
-  }));
-  return {
-    rows: wireMix(mix),
-    refused: [...new Set(refused.map((r) => r.asset_class))],
-  };
-}
-
-/** A system glide path's stored mix. */
-async function systemMix(db: DbOrTx, key: SystemGlidePathKey) {
-  const p = schema.simulationPresets;
-  const preset = await db.select().from(p).where(eq(p.key, key)).then(firstRow);
-  const g = schema.simulationPresetGlidePaths;
-  const stored = preset
-    ? await db.select().from(g).where(eq(g.presetId, preset.id))
-    : [];
-  return glidePathFromRows(stored);
-}
+const activeOf = (classes: Classes) => classes.filter((c) => c.isActive);
 
 async function systemView(
   db: Db,
   key: SystemGlidePathKey,
   classes: Classes,
   usedBy: number,
+  plan: PlanYears | null,
 ): Promise<SystemGlidePath> {
-  const mix = await systemMix(db, key);
-  const rows = wireMix(mix);
-  const shipped = shippedMix(key, classes);
+  const retirementAge = plan && planRetirementAge(plan);
+  const { mix: own } = await ownVersionRows(db, key);
+  const isOwnVersion = own.length > 0;
+  const published = publishedRows(key, retirementAge, activeOf(classes));
+  const rows = wireMix(isOwnVersion ? own : published.mix);
   return {
     key,
-    assetClasses: editorClasses(classes, rows, shipped.rows),
+    assetClasses: editorClasses(classes, rows),
     rows,
-    shippedRows: shipped.rows,
-    mixIssue: mixIssueOf(mix, activeIdsOf(classes)),
+    shippedRows: wireMix(published.mix),
+    mixIssue: isOwnVersion
+      ? mixIssueOf(own, activeIdsOf(classes))
+      : published.mixIssue,
     usedBy,
-    isShipped: sameMixRows(rows, shipped.rows),
-    revision: revisionOf(rows),
+    isShipped: !isOwnVersion,
+    revision: revisionOf(wireMix(own)),
   };
 }
 
-/** The system glide paths named, in display order, each with the profiles on it. */
-async function systemGlidePaths(db: Db, keys: readonly SystemGlidePathKey[]) {
-  const [classes, picks] = await Promise.all([
+/** The system glide paths named, in display order, each with the profiles on it and, while
+ *  published, its line for the active profile. */
+async function systemGlidePaths(
+  { db, scope }: Ctx,
+  keys: readonly SystemGlidePathKey[],
+) {
+  const profile = await loadActiveRetirementProfile(scope);
+  const [classes, picks, plan] = await Promise.all([
     loadGrowthClasses(db),
     profilePicks(db),
+    profile && profilePlanAges(db, scope.asOf, profile.id, scope),
   ]);
   return Promise.all(
     keys.map((key) =>
@@ -134,29 +111,31 @@ async function systemGlidePaths(db: Db, keys: readonly SystemGlidePathKey[]) {
         key,
         classes,
         picks.filter((p) => p.glidePath === key).length,
+        plan,
       ),
     ),
   );
 }
 
 /** The three system glide paths: More stocks, Balanced, Fewer stocks. */
-export const listSystemGlidePaths = (db: Db) =>
-  systemGlidePaths(db, SYSTEM_GLIDE_PATH_KEYS);
+export const listSystemGlidePaths = (ctx: Ctx) =>
+  systemGlidePaths(ctx, SYSTEM_GLIDE_PATH_KEYS);
 
-async function systemGlidePath(db: Db, key: SystemGlidePathKey) {
-  const [one] = await systemGlidePaths(db, [key]);
+async function systemGlidePath(ctx: Ctx, key: SystemGlidePathKey) {
+  const [one] = await systemGlidePaths(ctx, [key]);
   if (!one) throw new Error(`No glide path read for ${key}`);
   return one;
 }
 
-/** Replaces a system glide path's rows under its preset row's lock. */
+/** Replaces the household's own rows for a system glide path under its preset row's lock; no rows
+ *  leaves the published mix. */
 async function writeSystemRows(
-  db: Db,
+  ctx: Ctx,
   key: SystemGlidePathKey,
   expectedRevision: string | undefined,
   rowsFor: (tx: DbOrTx) => Promise<WireMixRow[]>,
 ) {
-  await db.transaction(async (tx) => {
+  await ctx.db.transaction(async (tx) => {
     const p = schema.simulationPresets;
     const found = await tx
       .select({ id: p.id })
@@ -169,46 +148,45 @@ async function writeSystemRows(
         code: "PRECONDITION_FAILED",
         message: "This glide path is missing. Restart Ledgr to restore it.",
       });
-    checkRevision(
-      expectedRevision,
-      revisionOf(wireMix(await systemMix(tx, key))),
-    );
-    const rows = await rowsFor(tx);
+    const { mix: own } = await ownVersionRows(tx, key);
+    checkRevision(expectedRevision, revisionOf(wireMix(own)));
+    const rows = storedMixRows(await rowsFor(tx));
     const g = schema.simulationPresetGlidePaths;
     await tx.delete(g).where(eq(g.presetId, preset.id));
-    await tx
-      .insert(g)
-      .values(storedMixRows(rows).map((r) => ({ ...r, presetId: preset.id })));
+    if (rows.length > 0)
+      await tx
+        .insert(g)
+        .values(rows.map((r) => ({ ...r, presetId: preset.id })));
   });
-  return systemGlidePath(db, key);
+  return systemGlidePath(ctx, key);
 }
 
-/** Saves a system glide path: every profile on it changes. */
+/** Saves the household's own version of a system glide path: every profile on it changes. */
 export function saveSystemGlidePath(
-  db: Db,
+  ctx: Ctx,
   input: z.infer<typeof saveSystemGlidePathInputSchema>,
 ) {
-  return writeSystemRows(db, input.key, input.expectedRevision, async (tx) => {
+  return writeSystemRows(ctx, input.key, input.expectedRevision, async (tx) => {
     await assertActiveClasses(tx, input.rows);
     return input.rows;
   });
 }
 
-/** Restores a system glide path's shipped rows; refused when one names a class that is gone
- *  or turned off. */
+/** Goes back to the published mix; refused when it names a class that is gone or turned off. */
 export function resetSystemGlidePath(
-  db: Db,
+  ctx: Ctx,
   input: z.infer<typeof resetSystemGlidePathInputSchema>,
 ) {
-  return writeSystemRows(db, input.key, input.expectedRevision, async (tx) => {
-    const shipped = shippedMix(input.key, await loadGrowthClasses(tx));
-    if (shipped.refused.length > 0)
+  return writeSystemRows(ctx, input.key, input.expectedRevision, async (tx) => {
+    const classes = await loadGrowthClasses(tx);
+    const { missing } = publishedRows(input.key, null, activeOf(classes));
+    const { shortName } = builtInMixOf(publishedMixes(), input.key);
+    if (missing.length > 0)
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: `Ledgr's default glide path uses ${shipped.refused.join(", ")}, which no longer exists or is turned off.`,
+        message: `${shortName} uses ${missing.join(", ")}, which no longer exists or is turned off.`,
       });
-    await assertActiveClasses(tx, shipped.rows);
-    return shipped.rows;
+    return [];
   });
 }
 

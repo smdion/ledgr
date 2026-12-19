@@ -124,16 +124,14 @@ export async function buildEnginePayload(
   const primaryPerson = getPrimaryPerson(people);
   if (!primaryPerson) return null;
 
-  // Household assumptions come from the active profile's row, not from
-  // whichever person is primary, so profiles are swappable.
+  // Household assumptions come from the active profile's row, so profiles are swappable.
   const activeProfileId =
     opts.retirementProfileId != null &&
     retProfiles.some((p) => p.id === opts.retirementProfileId)
       ? opts.retirementProfileId
       : resolveRetirementProfileIdFrom(allAppSettings, retProfiles);
-  // pickProfileSettingsRow prefers the PRIMARY person's row in the profile:
-  // every person's row shares the profile id and their household columns can
-  // disagree, so an arbitrary match moves real numbers.
+  // The primary person's row in the profile: each person's row has its own copy of the
+  // household columns, and the copies can disagree.
   const settings = pickProfileSettingsRow(
     retSettings,
     activeProfileId,
@@ -147,9 +145,8 @@ export async function buildEnginePayload(
   );
   if (!profileRows) return null;
 
-  // This year's return, and retirement years' (the profile's, or "Auto" =
-  // this year's) — lib/pure/tax/filing-status.ts. Nothing known: the cautious
-  // fallback, and the household is asked (a recommendation).
+  // This year's return, and retirement years' (the profile's, or "Auto": this year's). Nothing
+  // known: the cautious fallback, and the household is asked (lib/pure/tax/filing-status.ts).
   const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
   const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
@@ -206,7 +203,12 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
-  const growthModel = await loadGrowthModel(db, activeProfileId, data);
+  const growthModel = await loadGrowthModel(
+    db,
+    activeProfileId,
+    planRetirementAge(planDates),
+    data,
+  );
   const growth = planGrowth(growthModel, planDates);
   const paycheckData = await payloadPaycheckData(db, asOfDate, data.readUnder);
   const years = payloadJobYears(
@@ -236,9 +238,8 @@ export async function buildEnginePayload(
       totalComp,
     };
   });
-  // combinedSalary = base salaries, the payroll basis for percent-of-pay
-  // contributions and the match (bonus checks: contributionPay).
-  // totalCompensation includes the formula bonus: the engine's compounding baseline.
+  // Base salaries plus the formula bonus: the engine's compounding baseline. Percent-of-pay
+  // contributions and the match read base pay (contributionPay).
   const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
 
   const {
@@ -312,8 +313,7 @@ export async function buildEnginePayload(
   const soleEarnerId =
     earnerIds.length === 1 ? earnerIds[0]! : primaryPerson.id;
 
-  // Profile-switch overrides vs plain salary overrides: a row is a switch if it
-  // references EITHER axis (Contribution or Salary Profile, independently).
+  // A salary override row that names a Contribution or Salary Profile is a profile switch.
   const plainSalaryOverrides = salaryOverrideRows.filter(
     (o) => !o.contributionProfileId && !o.salaryProfileId,
   );

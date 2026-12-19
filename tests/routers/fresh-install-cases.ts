@@ -51,10 +51,9 @@ const TAX_TABLES = [
   "tax_params",
 ];
 
-/** Simulation presets and the asset classes they draw from. */
+/** Simulation presets and the asset classes they draw from (a built-in's mix is in no table). */
 const PRESET_TABLES = [
   "mc_presets",
-  "mc_preset_glide_paths",
   "asset_class_params",
   "asset_class_correlations",
   "asset_class_buckets",

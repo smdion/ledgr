@@ -66,13 +66,13 @@ describe("glide paths by key", () => {
 
   it("a system glide path: its own rows, the household's clamp and the table's figures", async () => {
     const p = presetOf(
-      await loadGrowthModel(ctx.rawDb, null, undefined, "default"),
+      await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
     );
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.6);
     expect([p.returnClampMin, p.returnClampMax]).toEqual([-0.5, 1]);
     const inputs = simulationInputsOf(
-      await loadGrowthModel(ctx.rawDb, null, undefined, "default"),
+      await loadGrowthModel(ctx.rawDb, null, 65, undefined, "default"),
     );
     const s = inputs.mcAssetClasses.find((c) => c.id === stocks)!;
     expect(s).toMatchObject({ meanReturn: 0.07, stdDev: 0.15 });
@@ -81,7 +81,7 @@ describe("glide paths by key", () => {
 
   it("Custom by its key has no rows without a profile, and never the retired household table", async () => {
     const p = presetOf(
-      await loadGrowthModel(ctx.rawDb, null, undefined, "custom"),
+      await loadGrowthModel(ctx.rawDb, null, 65, undefined, "custom"),
     );
     expect(p.found).toBe(true);
     expect(p.glidePath).toEqual([]);
@@ -90,7 +90,7 @@ describe("glide paths by key", () => {
   it("a glide path the database lacks isn't found, and never borrows another's mix", async () => {
     for (const key of ["aggressive", "conservative"] as const) {
       const p = presetOf(
-        await loadGrowthModel(ctx.rawDb, null, undefined, key),
+        await loadGrowthModel(ctx.rawDb, null, 65, undefined, key),
       );
       expect(p.found, key).toBe(false);
       expect(p.glidePath, key).toEqual([]);
@@ -100,7 +100,7 @@ describe("glide paths by key", () => {
   it("a glide path's name is Ledgr's for its key, whatever name its row stores", async () => {
     const name = async (
       key: "aggressive" | "default" | "conservative" | "custom",
-    ) => (await loadGrowthModel(ctx.rawDb, null, undefined, key)).label;
+    ) => (await loadGrowthModel(ctx.rawDb, null, 65, undefined, key)).label;
     // The row above stores "default" as its name; a stored name is never shown.
     expect(await name("default")).toBe("Balanced");
     expect(await name("conservative")).toBe("Fewer stocks");
@@ -123,7 +123,7 @@ describe("glide paths by key", () => {
 
   it("the glide-path check reads the profile's mix (Moderate with no profile), not the retired table", async () => {
     const { classBucketRows } = await fetchRetirementData(ctx.rawDb);
-    const { mix } = await loadGrowthModel(ctx.rawDb, null);
+    const { mix } = await loadGrowthModel(ctx.rawDb, null, 65);
     expect(
       computeCurrentStockAllocationPercent({ mix, classBucketRows }, 60),
     ).toBeCloseTo(60, 1);

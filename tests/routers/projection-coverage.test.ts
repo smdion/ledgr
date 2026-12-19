@@ -41,6 +41,7 @@ import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { projectionRouter } from "@/server/routers/projection";
 import { retirementRouter } from "@/server/routers/retirement";
 import { ruleRateAtAge } from "@/lib/pure/simulation/growth-rule";
+import { interpolateAllocations } from "@/lib/pure/simulation/random";
 import { shippedGrowthRates } from "@/server/data/shipped-growth-rates";
 
 const createTestCaller = createTestCallerFor({
@@ -65,8 +66,12 @@ const mcRuns = vi.hoisted(() => ({
   engineInputs: [] as {
     retirementYear: number;
     returnRates: { label: string; rate: number }[];
-    stockShareByAge?: unknown;
+    stockShareByAge?: Record<number, number>;
   }[],
+  glidePaths: [] as {
+    age: number;
+    allocations: Record<number, number>;
+  }[][],
 }));
 // Blocks that never read a rate's value (the cache blocks, the strategy
 // comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
@@ -80,6 +85,7 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
     ) => {
       mcRuns.count++;
       mcRuns.engineInputs.push(input.engineInput);
+      mcRuns.glidePaths.push(input.glidePath);
       return calculateMonteCarlo({
         ...input,
         numTrials: Math.min(input.numTrials, mcTrialCap.value),
@@ -2026,7 +2032,8 @@ describe("projection router — MC edge cases", () => {
         await import("@/server/services/simulation/growth-model");
       for (const key of ["aggressive", "default", "conservative"] as const)
         expect(
-          (await loadGrowthModel(rawDb, null, undefined, key)).notConfigured,
+          (await loadGrowthModel(rawDb, null, 65, undefined, key))
+            .notConfigured,
           key,
         ).toBeNull();
     } finally {
@@ -2333,6 +2340,42 @@ describe("projection router — computeStrategyAnalysis", () => {
       for (const { label, rate } of later.returnRates)
         expect(rate).toBe(ruleRateAtAge(rule, 67, ageOf(label)));
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("retire later on a published mix: the draws and VPW's stock share take the later plan's mix", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      mcRuns.engineInputs = [];
+      mcRuns.glidePaths = [];
+      expect(
+        (await caller.projection.computeStrategyAnalysis()).baseline,
+      ).not.toBeNull();
+      const [base] = mcRuns.engineInputs;
+      const i = mcRuns.engineInputs.findIndex(
+        (run) => run.retirementYear === base!.retirementYear + 2,
+      );
+      assert(i > 0);
+      const stockIds = db
+        .select()
+        .from(schema.assetClassParams)
+        .all()
+        .filter((c) => c.name.endsWith("Equities"))
+        .map((c) => c.id);
+      const stocksAt = (run: number, age: number) => {
+        const at = interpolateAllocations(mcRuns.glidePaths[run]!, age);
+        return stockIds.reduce((sum, id) => sum + (at[id] ?? 0), 0);
+      };
+      // Balanced holds 50% at the plan's retirement age: 65, then 67. At 65 the later plan is 2 of
+      // the 5 years from 60% to 50% away, so 54%.
+      expect(stocksAt(0, 65)).toBeCloseTo(0.5, 9);
+      expect(stocksAt(i, 67)).toBeCloseTo(0.5, 9);
+      expect(stocksAt(i, 65)).toBeCloseTo(0.54, 9);
+      expect(base!.stockShareByAge![65]).toBeCloseTo(0.5, 9);
+      expect(mcRuns.engineInputs[i]!.stockShareByAge![65]).toBeCloseTo(0.54, 9);
     } finally {
       cleanup();
     }

@@ -214,6 +214,7 @@ describe("fund facts", () => {
       key: "custom",
       label: "Custom",
       mixIssue: "none",
+      source: null,
       profile: { id: id.profile, name: "Example Plan" },
       pickNote: null,
     });

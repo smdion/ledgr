@@ -147,7 +147,9 @@ export const investmentComparisonRouter = createTRPCRouter({
     .input(z.object({ years: z.array(zYear).max(100) }))
     .query(async ({ ctx, input }) => {
       const [simulation, person] = await Promise.all([
-        loadActiveGrowthModel(ctx.db).then(simulationInputsOf),
+        loadActiveGrowthModel(ctx.db, ctx.scope.asOf, ctx.scope).then(
+          simulationInputsOf,
+        ),
         loadMarkedPrimaryPerson(ctx.scope),
       ]);
       const none = (notConfigured: YearReturnRangesMissing) => ({

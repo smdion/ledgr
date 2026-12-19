@@ -544,11 +544,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `systemGlidePaths`
 
-| Procedure                | Kind     | Auth                 | Source            | Description                                                                                |
-| ------------------------ | -------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
-| `systemGlidePaths.list`  | query    | `protectedProcedure` | `growth-model.ts` | More stocks, Balanced and Fewer stocks, each with its shipped rows and the profiles on it. |
-| `systemGlidePaths.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Restores a system glide path's shipped rows; refused while a shipped class is gone.        |
-| `systemGlidePaths.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Saves a system glide path for every profile on it; a stale revision is a CONFLICT.         |
+| Procedure                | Kind     | Auth                 | Source            | Description                                                                                    |
+| ------------------------ | -------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `systemGlidePaths.list`  | query    | `protectedProcedure` | `growth-model.ts` | More stocks, Balanced and Fewer stocks, each with its published source and the profiles on it. |
+| `systemGlidePaths.reset` | mutation | `adminProcedure`     | `growth-model.ts` | Goes back to a system glide path's published mix; refused while a class it needs is gone.      |
+| `systemGlidePaths.save`  | mutation | `adminProcedure`     | `growth-model.ts` | Saves a system glide path for every profile on it; a stale revision is a CONFLICT.             |
 
 ## `taxBuckets`
 

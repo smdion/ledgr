@@ -52,16 +52,17 @@ export const growthModelRouter = createTRPCRouter({
 });
 
 export const systemGlidePathsRouter = createTRPCRouter({
-  /** More stocks, Balanced and Fewer stocks, each with its shipped rows and the profiles on it. */
-  list: protectedProcedure.query(({ ctx }) => listSystemGlidePaths(ctx.db)),
+  /** More stocks, Balanced and Fewer stocks, each with its published source and the profiles on
+   *  it. */
+  list: protectedProcedure.query(({ ctx }) => listSystemGlidePaths(ctx)),
   /** Saves a system glide path for every profile on it; a stale revision is a CONFLICT. */
   save: adminProcedure
     .input(saveSystemGlidePathInputSchema)
-    .mutation(({ ctx, input }) => saveSystemGlidePath(ctx.db, input)),
-  /** Restores a system glide path's shipped rows; refused while a shipped class is gone. */
+    .mutation(({ ctx, input }) => saveSystemGlidePath(ctx, input)),
+  /** Goes back to a system glide path's published mix; refused while a class it needs is gone. */
   reset: adminProcedure
     .input(resetSystemGlidePathInputSchema)
-    .mutation(({ ctx, input }) => resetSystemGlidePath(ctx.db, input)),
+    .mutation(({ ctx, input }) => resetSystemGlidePath(ctx, input)),
 });
 
 export const growthRatesRouter = createTRPCRouter({

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0046_v0113_fi_spending`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0047_v0113_published_mixes`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                                   | PostgreSQL | SQLite |
 | ---- | -------------------------------------- | ---------- | ------ |
@@ -57,6 +57,7 @@
 | 0044 | v0113_drop_whatif_refinance            | yes        | yes    |
 | 0045 | v0113_fi_rate                          | yes        | yes    |
 | 0046 | v0113_fi_spending                      | yes        | yes    |
+| 0047 | v0113_published_mixes                  | yes        | yes    |
 
 ## Relations
 

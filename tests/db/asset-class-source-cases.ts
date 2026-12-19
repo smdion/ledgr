@@ -22,11 +22,10 @@ export function shippedBeforeTag(file: SimulationPresetsFile) {
       is_active: c.is_active,
     })),
     presets: file.mc_presets,
-    mixes: file.mc_preset_glide_paths,
   };
 }
 
-/** One statement per class, preset and mix row of the old shipped set, ids
+/** One statement per class and preset row of the old shipped set and one mix row, ids
  *  numbered from 1 in file order, in either dialect's placeholders. */
 export function insertsBeforeTag(
   file: SimulationPresetsFile,
@@ -38,10 +37,6 @@ export function insertsBeforeTag(
       dialect === "pg" ? `$${i + 1}` : "?",
     ).join(", ");
   const bool = (b: boolean) => (dialect === "pg" ? b : b ? 1 : 0);
-  const classId = (name: string) =>
-    old.classes.findIndex((c) => c.name === name) + 1;
-  const presetId = (key: string) =>
-    old.presets.findIndex((p) => p.key === key) + 1;
   return [
     ...old.classes.map((c, i) => ({
       sql: `INSERT INTO asset_class_params (id, name, mean_return, std_dev, sort_order, is_active) VALUES (${at(6)})`,
@@ -67,15 +62,11 @@ export function insertsBeforeTag(
         bool(p.is_active),
       ],
     })),
-    ...old.mixes.map((g) => ({
+    // One built-in holds the household's own version, which no later tag takes away.
+    {
       sql: `INSERT INTO mc_preset_glide_paths (preset_id, age, asset_class_id, allocation) VALUES (${at(4)})`,
-      params: [
-        presetId(g.preset),
-        g.age,
-        classId(g.asset_class),
-        g.allocation.toFixed(6),
-      ],
-    })),
+      params: [1, 40, 1, "1.000000"],
+    },
   ];
 }
 

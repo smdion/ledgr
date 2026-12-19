@@ -22,7 +22,8 @@ import {
 } from "@/lib/pure/simulation/monte-carlo";
 import { runTrials } from "@/lib/pure/simulation/trial-run";
 import { yearReturnRanges } from "@/lib/pure/simulation/year-return-range";
-import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
+import type { SystemGlidePathKey } from "@/lib/constants/glide-path";
+import { publishedMix } from "@/lib/pure/simulation/published-mix";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import {
   ASSET_CLASSES,
@@ -228,16 +229,13 @@ describe("the three shipped glide paths, centred", () => {
     })),
   );
   const choleskyL = choleskyDecomposition(shippedCorr);
-  const glidePathOf = (preset: string) =>
-    glidePathFromRows(
-      shipped.mc_preset_glide_paths
-        .filter((g) => g.preset === preset)
-        .map((g) => ({
-          age: g.age,
-          assetClassId: idOf(g.asset_class),
-          allocation: g.allocation,
-        })),
-    );
+  const glidePathOf = (preset: SystemGlidePathKey) =>
+    publishedMix(shipped.built_in_mixes, preset, 65).map((row) => ({
+      age: row.age,
+      allocations: Object.fromEntries(
+        Object.entries(row.shares).map(([name, share]) => [idOf(name), share]),
+      ),
+    }));
   const scalesOn = (
     glidePath: ReturnType<typeof glidePathOf>,
     returnRates: { label: string; rate: number }[],
@@ -268,9 +266,9 @@ describe("the three shipped glide paths, centred", () => {
   ] as const;
 
   it("the file ships exactly these three glide paths", () => {
-    expect(
-      [...new Set(shipped.mc_preset_glide_paths.map((g) => g.preset))].sort(),
-    ).toEqual(MIXES.map(([, key]) => key).sort());
+    expect(shipped.built_in_mixes.map((m): string => m.preset).sort()).toEqual(
+      MIXES.map(([, key]) => key).sort(),
+    );
   });
 
   for (const [name, preset] of MIXES) {

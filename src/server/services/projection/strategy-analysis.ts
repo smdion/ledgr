@@ -465,7 +465,7 @@ export async function analyzeStrategy(
       // Global lever — modify the engine input field directly
       if (lever.field === "retirementAge") {
         // Everyone works the extra years. The payload is rebuilt with the later ages, so
-        // every window tied to the retirement year moves with it, the growth rule's line too.
+        // every window tied to the retirement year moves with it, the growth line and mix too.
         const shifted = await buildEnginePayload(ctx.db, data, {
           ...profiles,
           asOf: ctx.scope.asOf,

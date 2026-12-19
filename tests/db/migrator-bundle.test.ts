@@ -74,6 +74,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/sql-row-counts.ts",
         "src/lib/db/migrate/v0113-drop-preset-tweaks.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",
+        "src/lib/db/migrate/v0113-published-mixes.ts",
         "src/lib/db/migrate/shipped-built-in-mixes.ts",
         "src/lib/db/migrate/v0106-active-fields.ts",
         "src/lib/db/migrate/v0106-performance-category.ts",

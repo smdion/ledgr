@@ -24,11 +24,13 @@ import {
   interpolateAllocations,
   portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
-import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
+import type { GlidePathKey } from "@/lib/constants/glide-path";
+import type { MixSource } from "@/lib/config/published-mix";
 import {
   LAST_MIX_AGE,
   publishedStockShare,
 } from "@/lib/pure/simulation/published-mix";
+import { publishedMixes } from "@/server/services/simulation/built-in-mix";
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { readLatestMarketCloses } from "@/server/services/investments/market-prices";
@@ -59,12 +61,16 @@ async function loadBucketLinks(
 }
 
 /** The share of stocks Vanguard's standard target-date funds hold at each age (0 on), for the plan's
- *  retirement age, to draw beside the glide path. Null with no plan. */
-function vanguardStockLine(retirementAge: number | null): number[] | null {
-  if (retirementAge === null) return null;
-  const mixes = readSimulationPresetsFile().built_in_mixes;
+ *  retirement age, to draw beside the glide path. Null with no plan, or when the glide path is
+ *  published Balanced, which is that line. */
+function vanguardStockLine(
+  shown: { glidePath: GlidePathKey; source: MixSource | null },
+  retirementAge: number | null,
+): number[] | null {
+  const isThatLine = shown.glidePath === "default" && shown.source !== null;
+  if (retirementAge === null || isThatLine) return null;
   return Array.from({ length: LAST_MIX_AGE + 1 }, (_, age) =>
-    publishedStockShare(mixes, "default", retirementAge, age),
+    publishedStockShare(publishedMixes(), "default", retirementAge, age),
   );
 }
 
@@ -88,6 +94,7 @@ async function targetByAssetClass(
     key: model.glidePath,
     label: model.label,
     mixIssue: model.mixIssue,
+    source: model.source,
     profile: model.profile,
     pickNote: model.pickNote,
   };
@@ -102,7 +109,7 @@ async function targetByAssetClass(
       glidePath: usable,
       /** The plan's retirement age under the active profile; null with no plan. */
       retirementAge,
-      vanguardStocks: vanguardStockLine(retirementAge),
+      vanguardStocks: vanguardStockLine(model, retirementAge),
     },
   };
 }

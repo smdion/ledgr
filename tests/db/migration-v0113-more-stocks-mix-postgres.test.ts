@@ -1,8 +1,8 @@
 /**
  * The More stocks mix tag through the real migrator on PostgreSQL (db-migrate.ts's runPostgres,
- * run as the image runs it): More stocks rows that still hold the old shipped mix take the
- * shipped file's rows, and a household's own mix stays; as a pending migration and in a squash
- * replay, twice over. Only when TEST_DATABASE_URL names a throwaway database (CI's PostgreSQL
+ * run as the image runs it): an install whose built-in rows hold mixes Ledgr shipped ends with none
+ * (the published mixes tag runs after this one), and a household's own mix stays; as a pending
+ * migration and in a squash replay, twice over. Only when TEST_DATABASE_URL names a throwaway database (CI's PostgreSQL
  * job): it drops the database's schemas.
  */
 // First: its mocks must be in place before any app module loads.
@@ -23,7 +23,6 @@ import {
   EDITED,
   OLD_MIX,
   presetTables,
-  shippedMix,
   storedMix,
   TAG,
   withoutZeros,
@@ -112,26 +111,27 @@ describe.skipIf(skipWithoutPostgres)(
         )
       ).rows;
 
-    it("an untouched install takes the shipped mix as a pending migration, and a later start writes nothing", async () => {
+    it("an untouched install ends with no rows, so it reads the published mixes, and a later start writes nothing", async () => {
       await installBefore(OLD_MIX);
+      expect(storedMix(await stored())).toEqual(withoutZeros(OLD_MIX));
       migrate();
-      const after = await stored();
-      expect(storedMix(after)).toEqual(withoutZeros(shippedMix()));
+      expect(await stored()).toEqual([]);
       migrate();
-      expect(await stored()).toEqual(after);
+      expect(await stored()).toEqual([]);
     });
 
     it.each(EDITED)("an edited install (%s) keeps its rows", async (_, mix) => {
       await installBefore(mix);
-      const before = await stored();
+      const before = (await stored()).filter((r) => r["preset_id"] === 1);
       migrate();
       expect(await stored()).toEqual(before);
     });
 
-    it("a squash replay (a cleared journal) twice over keeps the shipped mix", async () => {
-      await installBefore(OLD_MIX);
+    it("a squash replay (a cleared journal) twice over keeps the same rows", async () => {
+      await installBefore(EDITED[0]![1]);
       migrate();
       const after = await stored();
+      expect(storedMix(after)).toEqual(withoutZeros(EDITED[0]![1]));
       for (let run = 0; run < 2; run++) {
         await client.query("DELETE FROM drizzle.__drizzle_migrations");
         migrate();

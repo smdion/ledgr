@@ -3,8 +3,6 @@
  * stocks (`aggressive`) rows as Ledgr shipped them before the tag, and households' own edits of
  * them. Shares are written here by hand, not read from the converter.
  */
-import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
-
 export { MORE_STOCKS_MIX_TAG as TAG } from "@/lib/db/migrate/v0113-more-stocks-mix";
 
 type Row = Record<string, unknown>;
@@ -55,17 +53,35 @@ export const OLD_MIX: Mix = {
   85: at(0.23, 0.12, 0.3, 0.2, 0.15),
 };
 
-/** More stocks as the shipped file holds it now. */
-export function shippedMix(key = "aggressive"): Mix {
-  const mix: Mix = {};
-  for (const r of readSimulationPresetsFile().mc_preset_glide_paths)
-    if (r.preset === key)
-      mix[r.age] = { ...mix[r.age], [r.asset_class]: r.allocation };
-  return mix;
-}
+/** More stocks as the tag leaves it. */
+export const NEW_MIX: Mix = {
+  ...OLD_MIX,
+  65: at(0.41, 0.21, 0.23, 0.09, 0.06),
+  75: at(0.38, 0.19, 0.26, 0.1, 0.07),
+  85: at(0.35, 0.17, 0.27, 0.12, 0.09),
+};
 
-/** Balanced as the shipped file holds it; the tag never changes it. */
-export const BALANCED = shippedMix("default");
+/** Balanced as Ledgr shipped it then; the tag never changes it. */
+export const BALANCED: Mix = {
+  25: at(0.6, 0.3, 0.07, 0.02, 0.01),
+  35: at(0.57, 0.3, 0.09, 0.03, 0.01),
+  45: at(0.52, 0.25, 0.15, 0.06, 0.02),
+  55: at(0.42, 0.21, 0.24, 0.08, 0.05),
+  65: at(0.4, 0.2, 0.25, 0.09, 0.06),
+  75: at(0.37, 0.18, 0.27, 0.11, 0.07),
+  85: at(0.33, 0.17, 0.27, 0.13, 0.1),
+};
+
+/** Fewer stocks as Ledgr shipped it then. */
+export const FEWER: Mix = {
+  25: at(0.5, 0.25, 0.15, 0.07, 0.03),
+  35: at(0.48, 0.24, 0.18, 0.06, 0.04),
+  45: at(0.42, 0.2, 0.24, 0.09, 0.05),
+  55: at(0.32, 0.16, 0.3, 0.13, 0.09),
+  65: at(0.23, 0.12, 0.33, 0.19, 0.13),
+  75: at(0.13, 0.07, 0.37, 0.25, 0.18),
+  85: at(0.1, 0.05, 0.35, 0.28, 0.22),
+};
 
 /** One preset's rows (ids from `firstId`): every class the mix names, and with `everyClass` also
  *  each class it leaves out at 0%, as a Settings save stores them. `text`: the allocation as the

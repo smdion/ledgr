@@ -1,8 +1,8 @@
 /**
  * The More stocks mix tag through the real SQLite migrator: an install at the tag before it
- * whose More stocks rows still hold the old shipped mix takes the shipped file's rows, and one
- * whose household changed them keeps them; as a pending migration and in either squash replay,
- * twice over.
+ * whose built-in rows still hold mixes Ledgr shipped ends with none (the published mixes tag runs
+ * after this one), and one whose household changed them keeps them; as a pending migration and in
+ * either squash replay, twice over.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
@@ -15,7 +15,6 @@ import {
   EDITED,
   OLD_MIX,
   presetTables,
-  shippedMix,
   storedMix,
   TAG,
   withoutZeros,
@@ -87,18 +86,18 @@ describe("the More stocks mix tag through the real migrator (SQLite)", () => {
     return rows;
   };
 
-  it("an untouched install takes the shipped mix as a pending migration, and a later start writes nothing", () => {
+  it("an untouched install ends with no rows, so it reads the published mixes, and a later start writes nothing", () => {
     installBefore(OLD_MIX);
+    expect(storedMix(stored())).toEqual(withoutZeros(OLD_MIX));
     runSQLite();
-    const after = stored();
-    expect(storedMix(after)).toEqual(withoutZeros(shippedMix()));
+    expect(stored()).toEqual([]);
     runSQLite();
-    expect(stored()).toEqual(after);
+    expect(stored()).toEqual([]);
   });
 
   it.each(EDITED)("an edited install (%s) keeps its rows", (_, mix) => {
     installBefore(mix);
-    const before = stored();
+    const before = stored().filter((r) => r["preset_id"] === 1);
     runSQLite();
     expect(stored()).toEqual(before);
   });
@@ -109,10 +108,11 @@ describe("the More stocks mix tag through the real migrator (SQLite)", () => {
       "UPDATE __drizzle_migrations SET hash = 'not-a-hash' WHERE id = (SELECT max(id) FROM __drizzle_migrations)",
     ],
     ["a cleared journal", "DELETE FROM __drizzle_migrations"],
-  ])("a squash replay (%s) twice over keeps the shipped mix", (_, damage) => {
-    installBefore(OLD_MIX);
+  ])("a squash replay (%s) twice over keeps the same rows", (_, damage) => {
+    installBefore(EDITED[0]![1]);
     runSQLite();
     const after = stored();
+    expect(storedMix(after)).toEqual(withoutZeros(EDITED[0]![1]));
     for (let run = 0; run < 2; run++) {
       // A new backup file name each run.
       vi.setSystemTime(new Date(`2028-06-15T12:0${run}:00Z`));
