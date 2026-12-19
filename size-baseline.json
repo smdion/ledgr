@@ -11,7 +11,7 @@
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
     "src/app/(dashboard)/budget/budget-content.tsx": 598,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 279,
-    "src/app/(dashboard)/contributions/contributions-content.tsx": 889,
+    "src/app/(dashboard)/contributions/contributions-content.tsx": 838,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
     "src/app/(dashboard)/historical/historical-content.tsx": 931,
     "src/app/(dashboard)/house/house-content.tsx": 725,
@@ -469,8 +469,8 @@
       "useBudgetPageState": 200
     },
     "src/app/(dashboard)/contributions/contributions-content.tsx": {
-      "ContributionsContent": 777,
-      "ContributionsContent.map()": 207,
+      "ContributionsContent": 775,
+      "ContributionsContent.map()": 206,
       "ContributionsContent.map().map()": 160
     },
     "src/app/(dashboard)/data-browser/data-browser-content.tsx": {

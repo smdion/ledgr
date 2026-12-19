@@ -22,8 +22,9 @@ import { savingsRateFrom } from "../savings-rate-mock";
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: () => null,
 }));
+let viewMode: "projected" | "ytd" = "projected";
 vi.mock("@/lib/context/scenario-context", () => ({
-  useScenario: () => ({ viewMode: "projected" as const, isInScenario: false }),
+  useScenario: () => ({ viewMode, isInScenario: false }),
 }));
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "viewer", name: "Test", permissions: [] }),
@@ -104,6 +105,7 @@ const contribsAre = (data: MockOutput<"contribution.computeSummary">) => {
 };
 
 beforeEach(() => {
+  viewMode = "projected";
   resetTrpcMock();
   setQuery("settings.appSettings.list", []);
   holdMutation("settings.appSettings.setDismissal");
@@ -274,6 +276,45 @@ describe("FinancialCheckupCard smoke", () => {
     expect(within(row).getByText("25%")).toBeInTheDocument();
     expect(row.querySelector(".text-green-500")).not.toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Employer match" }));
+  });
+
+  it("says there is no pay yet, with no red light, before the year's first check", () => {
+    withMilestones(makeInput());
+    const totals = (compensation: number) => ({
+      retirementWithoutMatch: 3000,
+      retirementWithMatch: 3000,
+      portfolioWithoutMatch: 0,
+      portfolioWithMatch: 0,
+      compensation,
+    });
+    contribsAre({
+      people: [
+        {
+          person: { id: 1, name: "Alex" },
+          salary: 60000,
+          totalCompensation: 2307.69,
+          result: {},
+          accountTypes: [],
+          totals: {
+            views: {
+              projected: totals(2307.69),
+              blended: totals(2307.69),
+              ytd: totals(0),
+            },
+          },
+        },
+      ],
+    });
+    viewMode = "ytd";
+    render(<FinancialCheckupCard />);
+    const row = screen.getByRole("button", { name: /Savings Rate/ });
+    expect(within(row).getByText("No pay yet")).toBeInTheDocument();
+    expect(row.querySelector(".text-red-500")).toBeNull();
+    // Expanded: the dollars in so far, with no share of pay.
+    fireEvent.click(row);
+    expect(screen.getByText("$3,000.00 so far")).toBeInTheDocument();
+    expect(screen.queryByText("retirement")).toBeNull();
+    expect(screen.queryByText("0%")).toBeNull();
   });
 
   it("expands the Savings Rate row into what it's made of", () => {

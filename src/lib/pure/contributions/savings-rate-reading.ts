@@ -83,11 +83,18 @@ export function savingsRateReadingOf(
       jointPay,
     }),
   });
+  // Year to date, before the first check: pay is still to come this year, and none counts so far.
+  const noPayYet = ({ totals: { views } }: SavingsRatePerson) =>
+    viewMode === "ytd" &&
+    views.ytd.compensation === 0 &&
+    views.blended.compensation > 0;
   const withMatch = side(false);
   const withoutMatch = side(true);
   const kind: keyof typeof SAVINGS_RATE_SENTENCES =
     withMatch.all.compensation === 0
-      ? "noPay"
+      ? people.some(noPayYet)
+        ? "noPayYet"
+        : "noPay"
       : excludeMatch
         ? matchSwitch === "exclude"
           ? "matchLeftOut"
@@ -96,7 +103,11 @@ export function savingsRateReadingOf(
           ? "matchCountedAboveLine"
           : "matchCounted";
   const leads =
-    kind === "noPay" ? "none" : excludeMatch ? "withoutMatch" : "withMatch";
+    kind === "noPay" || kind === "noPayYet"
+      ? "none"
+      : excludeMatch
+        ? "withoutMatch"
+        : "withMatch";
   const bars = savingsRateBarsOf(saved.bars);
   const shown = excludeMatch ? withoutMatch : withMatch;
   return {
@@ -118,6 +129,7 @@ export function savingsRateReadingOf(
     /** Each person's own rate on the side the switches show, joint accounts left out. */
     perPerson: summary.people.map((p) => ({
       personId: p.person.id,
+      noPayYet: noPayYet(p),
       rate: personSavingsRate(personSavedIn(p.totals.views[viewMode]), {
         excludeMatch,
         includePortfolio,

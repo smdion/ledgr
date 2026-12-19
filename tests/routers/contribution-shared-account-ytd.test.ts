@@ -127,6 +127,8 @@ async function household(
   session = adminSession,
   /** Each account's Performance rows this year. "both": a second, inactive one holds $1,000 more. */
   performanceRows: "active" | "inactive" | "both" = "active",
+  /** People with a job and no contribution of their own. */
+  savingNothing: Payer[] = [],
   /** Who also holds a job since Feb 16 with no salary in the Salary Profile. */
   unrecorded?: Payer,
 ) {
@@ -137,7 +139,7 @@ async function household(
     Payer,
     { personId: number; jobId: number; oldJobIds: Map<Row["oldJob"], number> }
   >();
-  for (const { payer } of rows) {
+  for (const payer of [...rows.map((r) => r.payer), ...savingNothing]) {
     if (payer === null || earners.has(payer)) continue;
     const personId = await seedPerson(db, payer, "1988-05-05");
     const oldJobIds = new Map<Row["oldJob"], number>();
@@ -272,7 +274,7 @@ async function household(
     (c) => c.performanceAccountId === performanceAccountId,
   )!;
   const account = liveYearToDate(liveAccount);
-  type View = "ytd" | "blended";
+  type View = "projected" | "ytd" | "blended";
   const personOf = (name: string) =>
     summary.people.find((p) => p.person.name === name)!;
   const reading = (viewMode: View) =>
@@ -332,6 +334,12 @@ async function household(
       const { id } = personOf(name).person;
       const own = reading(view).perPerson.find((p) => p.personId === id)!;
       return roundToCents(own.rate * 100);
+    },
+    /** Why the household's rate reads as it does, and whether a person has no pay yet. */
+    verdict: (view: View) => reading(view).verdict.kind,
+    noPayYet: (name: string, view: View) => {
+      const { id } = personOf(name).person;
+      return reading(view).perPerson.find((p) => p.personId === id)!.noPayYet;
     },
     joint: (view: View) => dollars(summary.jointAccountTypes, view),
     under,
@@ -415,12 +423,12 @@ describe("a person's row with no share, beside Ana's paid 5% payroll row", () =>
       household: { ytd: [3000, 13], yearEnd: [12846.15, 10.71] },
     },
     {
-      // 21 of 26 checks to come: 5% of $60,000 x 21/26. The 4.19% divides by Dee's whole
-      // year's pay, a gap LIM-26 states: pay so far alone gives 13%.
+      // 21 of 26 checks to come: 5% of $60,000 x 21/26. Dee has no pay so far, so the rate so far
+      // is over Ana's alone.
       who: "Dee's payroll row, no check paid yet",
       rows: [payroll("Dee", "5")],
       card: { ytd: [0, 0], yearEnd: [2423.08, 0] },
-      household: { ytd: [3000, 4.19], yearEnd: [10269.23, 6.1] },
+      household: { ytd: [3000, 13], yearEnd: [10269.23, 6.1] },
     },
   ])(
     "$who: $0 so far, and the rest of the year",
@@ -665,7 +673,7 @@ describe("the share of Ben's old job", () => {
 
   it("keeps its line and pay when his current job has no pay recorded", async () => {
     const old = { ...payroll("Cal", "5"), ownAccount: true as const };
-    const h = await household([old], false, adminSession, "active", "Cal");
+    const h = await household([old], false, adminSession, "active", [], "Cal");
     expect(h.pay("Cal")).toEqual([null, null]);
     expect(h.lines("Cal")).toEqual([
       { endedJob: true, planned: 0, soFar: 1500, yearEnd: 1500 },
@@ -759,7 +767,8 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       rows: [payroll("Ana", "5"), oldPayroll("Ben", "5"), joint("500")],
       stored: {
         joint: { ytd: [553.85, 138.46], yearEnd: [5553.85, 138.46] },
-        household: { ytd: [3000, 3.61], yearEnd: [12846.15, 7.14] },
+        // Over Ana's $23,076.92 and Ben's $4,615.38 of new pay and $6,923.08 of old.
+        household: { ytd: [3000, 8.67], yearEnd: [12846.15, 7.14] },
       },
       live: { ytd: [784.62, 138.46], yearEnd: [5284.62, 138.46] },
     },
@@ -794,6 +803,63 @@ describe("a viewer's joint cards, stored figures or live ones", () => {
       live: jointOf(permitted),
     }).toEqual({ stored, live });
   });
+});
+
+describe("pay so far, before a job's first check this year", () => {
+  it("has no rate yet when nobody in the household has been paid", async () => {
+    const h = await household([payroll("Dee", "5")]);
+    // Year-end: $3,000 in and $2,423.08 to come, over 21 checks of $60,000.
+    expect([h.verdict("ytd"), h.verdict("blended")]).toEqual([
+      "noPayYet",
+      "matchCounted",
+    ]);
+    expect([h.total("ytd"), h.rate("blended")]).toEqual([3000, 11.19]);
+  });
+
+  it("is named for the one person, beside a spouse who has been paid", async () => {
+    const h = await household([payroll("Ana", "5"), payroll("Dee", "5")]);
+    expect(h.verdict("ytd")).toBe("matchCounted");
+    expect([h.noPayYet("Dee", "ytd"), h.noPayYet("Ana", "ytd")]).toEqual([
+      true,
+      false,
+    ]);
+    expect(h.noPayYet("Dee", "blended")).toBe(false);
+  });
+
+  it("is never said of a household with no job", async () => {
+    const h = await household([own("Cal")]);
+    expect([h.verdict("ytd"), h.noPayYet("Cal", "ytd")]).toEqual([
+      "noPay",
+      false,
+    ]);
+  });
+
+  it("is never said in Projected of someone whose only job has ended", async () => {
+    const h = await household([payroll("Cal", "5")]);
+    expect([h.verdict("projected"), h.noPayYet("Cal", "projected")]).toEqual([
+      "noPay",
+      false,
+    ]);
+    expect(h.verdict("ytd")).toBe("matchCounted");
+  });
+
+  it.each([
+    // $3,000 over Ana's $23,076.92, then over that and Ben's $11,538.46.
+    { who: "Dee, with no check paid yet", name: "Dee" as const, rate: 13 },
+    { who: "Ben, with 5 checks paid", name: "Ben" as const, rate: 8.67 },
+  ])(
+    "counts for someone who saves nothing as for anyone: $who",
+    async ({ name, rate }) => {
+      const h = await household(
+        [payroll("Ana", "5")],
+        false,
+        adminSession,
+        "active",
+        [name],
+      );
+      expect([h.total("ytd"), h.rate("ytd")]).toEqual([3000, rate]);
+    },
+  );
 });
 
 describe("an account with an inactive Performance row", () => {

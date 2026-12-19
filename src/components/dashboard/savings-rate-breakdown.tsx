@@ -53,7 +53,10 @@ export function SavingsRateBreakdown({
   highIncome,
   highIncomeThreshold,
   targets,
+  noPayYet = false,
 }: {
+  /** No pay to divide by yet this year: the dollars alone, with no shares of it. */
+  noPayYet?: boolean;
   savings: HouseholdSavings;
   viewMode: ViewMode;
   excludeMatch: boolean;
@@ -69,8 +72,9 @@ export function SavingsRateBreakdown({
       <div className="text-muted space-y-1">
         <p>
           {formatCurrency(savings.total)}
-          {VIEW_SUFFIX[viewMode]} of {formatCurrency(savings.compensation)}{" "}
-          {viewMode === "ytd" ? "earned" : "total comp"}
+          {VIEW_SUFFIX[viewMode]}
+          {!noPayYet &&
+            ` of ${formatCurrency(savings.compensation)} ${viewMode === "ytd" ? "earned" : "total comp"}`}
         </p>
         {onToggleMatch && onTogglePortfolio && (
           // What the rate counts — the same household setting and switches
@@ -105,7 +109,7 @@ export function SavingsRateBreakdown({
           {formatCurrency(highIncomeThreshold)} income
         </p>
       )}
-      {savings.groups.map((g) => (
+      {(noPayYet ? [] : savings.groups).map((g) => (
         <div key={g.group}>
           <div className="flex justify-between text-sm">
             <span className="text-muted capitalize">{g.group}</span>

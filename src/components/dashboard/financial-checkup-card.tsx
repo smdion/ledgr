@@ -16,6 +16,7 @@ import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { SavingsRateBreakdown } from "./savings-rate-breakdown";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
+import { NO_PAY_YET } from "@/lib/config/display-labels/savings-rate-sentences";
 
 type CheckupStep = {
   label: string;
@@ -207,11 +208,12 @@ function FinancialCheckupCardImpl() {
   const savingsBreakdown =
     savings.reading.data[excludeMatch ? "withoutMatch" : "withMatch"].counted;
   const [greenThreshold, yellowThreshold] = verdict.bars;
+  const noPayYet = verdict.kind === "noPayYet";
 
   steps.push({
     label: "Savings Rate",
-    status: verdict.level,
-    text: formatSavingsRate(savingsBreakdown.rate),
+    status: noPayYet ? "gray" : verdict.level,
+    text: noPayYet ? NO_PAY_YET : formatSavingsRate(savingsBreakdown.rate),
     subText:
       [
         excludeMatch ? null : "incl. match",
@@ -223,6 +225,7 @@ function FinancialCheckupCardImpl() {
     detail: (
       <SavingsRateBreakdown
         savings={savingsBreakdown}
+        noPayYet={noPayYet}
         viewMode={viewMode}
         excludeMatch={excludeMatch}
         onToggleMatch={savings.toggleMatch}

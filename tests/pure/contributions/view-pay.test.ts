@@ -13,13 +13,17 @@ describe("payByView", () => {
     });
   });
 
-  it("with no check paid yet, reads the ended job's pay alone, or with none the year's pay", () => {
+  it("with no check paid yet, reads the ended job's pay alone, or with none $0", () => {
     const unpaid = { ...current, checksPaid: 0 };
     expect(payByView(unpaid, 6000, true).ytd).toBe(6000);
-    expect(payByView(unpaid, 0, true).ytd).toBe(52000);
+    expect(payByView(unpaid, 0, true)).toEqual({
+      projected: 52000,
+      blended: 52000,
+      ytd: 0,
+    });
   });
 
-  it("with no actual contributions, Year to date reads the Year-end pay", () => {
+  it("where Year to date shows the planned year, reads the Year-end pay", () => {
     expect(payByView(current, 0, false).ytd).toBe(52000);
   });
 });

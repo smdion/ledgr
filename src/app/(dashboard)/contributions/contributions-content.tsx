@@ -22,12 +22,9 @@ import {
   shownPeople,
 } from "@/components/contributions/shown-people";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
+import { PersonSavingsRate, SavingsRateCard } from "./savings-rate-card";
 import { queryPending } from "@/components/ui/query-boundary";
-import {
-  formatCurrency,
-  formatPercent,
-  formatSavingsRate,
-} from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { categoryChartHex, gainLossTextColor } from "@/lib/utils/colors";
 import { useUser, isAdmin } from "@/lib/context/user-context";
@@ -120,11 +117,7 @@ export function ContributionsContent() {
   // Household totals and rates: the savings rate reading's (joint accounts per view; YTD
   // divides by pay earned so far), with and without the match so each card shows both.
   const { withMatch, withoutMatch, perPerson } = savings.reading.data;
-  // Each person's own rate (joint accounts left out); missing until both queries agree.
-  const personRate = (id: number) => {
-    const own = perPerson.find((p) => p.personId === id);
-    return own ? formatSavingsRate(own.rate) : "—";
-  };
+  const noPayYet = savings.reading.data.verdict.kind === "noPayYet";
   const { excludeMatch, includePortfolio } = savings.reading.data.switches;
   const jointAccountTypes = data.jointAccountTypes;
   const jointTotals = {
@@ -285,7 +278,8 @@ export function ContributionsContent() {
               }
             />
           </div>
-          <SummaryCard
+          <SavingsRateCard
+            noPayYet={noPayYet}
             label={`${isBlended ? "Total Savings (Est.)" : "Total Savings"}${includePortfolio ? "" : " — retirement only"}`}
             rate={primary === "without" ? hhRateWithout : hhRateWith}
             rateAlt={primary === "without" ? hhRateWith : hhRateWithout}
@@ -298,7 +292,8 @@ export function ContributionsContent() {
             pl={pl}
             color="bg-blue-500"
           />
-          <SummaryCard
+          <SavingsRateCard
+            noPayYet={noPayYet}
             label={isBlended ? "Retirement (Est.)" : "Retirement"}
             rate={primary === "without" ? retRateWithout : retRateWith}
             rateAlt={primary === "without" ? retRateWith : retRateWithout}
@@ -311,7 +306,8 @@ export function ContributionsContent() {
             pl={pl}
             color="bg-emerald-500"
           />
-          <SummaryCard
+          <SavingsRateCard
+            noPayYet={noPayYet}
             label={isBlended ? "Portfolio (Est.)" : "Portfolio"}
             rate={primary === "without" ? portRateWithout : portRateWith}
             rateAlt={primary === "without" ? portRateWith : portRateWithout}
@@ -668,12 +664,11 @@ export function ContributionsContent() {
                   )}
                 </td>
                 <td colSpan={2} className="text-muted py-2 text-right text-sm">
-                  {person.totals.views[viewMode].compensation > 0 && (
-                    <>
-                      Savings rate: {personRate(person.person.id)} (
-                      {excludeMatch ? "w/o match" : "w/ match"})
-                    </>
-                  )}
+                  <PersonSavingsRate
+                    own={perPerson.find((p) => p.personId === person.person.id)}
+                    pay={person.totals.views[viewMode].compensation}
+                    excludeMatch={excludeMatch}
+                  />
                 </td>
               </tr>
             </tfoot>
@@ -821,12 +816,7 @@ export function ContributionsContent() {
   );
 }
 
-/** A prior-year row's share of its limit, or a dash when it has none. */
-function renderPriorYearShare(priorYear: { amount: number; limit: number }) {
-  const priorYearRatio = safeDivide(priorYear.amount, priorYear.limit, null);
-  return priorYearRatio === null ? "—" : formatPercent(priorYearRatio, 0);
-}
-
+/** The column heads of a person's account table and the joint one. */
 function AccountsTableHead() {
   return (
     <thead>
@@ -841,49 +831,8 @@ function AccountsTableHead() {
   );
 }
 
-function SummaryCard({
-  label,
-  rate,
-  rateAlt,
-  altLabel,
-  amount,
-  pl,
-  color,
-  note,
-}: {
-  label: string;
-  rate: number;
-  rateAlt: number;
-  altLabel: string;
-  amount: number;
-  pl: string;
-  color: string;
-  note?: string;
-}) {
-  return (
-    <Card>
-      <div className="flex flex-col gap-2 py-1">
-        <span className="text-muted text-xs tracking-wide uppercase">
-          {label}
-        </span>
-        <div className="text-3xl font-bold">{formatSavingsRate(rate)}</div>
-        <div className="text-muted text-sm">
-          {formatCurrency(amount)}
-          {pl}
-          {rate !== rateAlt && (
-            <span className="ml-2 text-xs">
-              ({formatSavingsRate(rateAlt)} {altLabel})
-            </span>
-          )}
-        </div>
-        <div className="bg-surface-elevated h-1.5 overflow-hidden rounded-full">
-          <div
-            className={`h-full rounded-full ${color}`}
-            style={{ width: `${Math.min(100, rate * 100)}%` }}
-          />
-        </div>
-        {note && <p className="text-faint text-xs">{note}</p>}
-      </div>
-    </Card>
-  );
+/** A prior-year row's share of its limit, or a dash when it has none. */
+function renderPriorYearShare(priorYear: { amount: number; limit: number }) {
+  const priorYearRatio = safeDivide(priorYear.amount, priorYear.limit, null);
+  return priorYearRatio === null ? "—" : formatPercent(priorYearRatio, 0);
 }

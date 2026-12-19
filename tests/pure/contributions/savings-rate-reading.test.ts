@@ -165,4 +165,29 @@ describe("savingsRateReadingOf", () => {
       verdict: { kind: "noPay", level: "red" },
     });
   });
+
+  it("with no check paid yet this year, says so in Year to date only", () => {
+    const alex = person(1, 120_000, 120_000, 12_000, 3_600);
+    const { views } = alex.totals;
+    const unpaid = {
+      ...alex,
+      totals: {
+        views: { ...views, ytd: { ...views.ytd, compensation: 0 } },
+      },
+    };
+    const read = (viewMode: "ytd" | "blended") =>
+      savingsRateReadingOf({ ...summary, people: [unpaid] }, included, {
+        viewMode,
+      });
+    expect(read("ytd")).toMatchObject({
+      leads: "none",
+      verdict: { kind: "noPayYet" },
+      perPerson: [{ noPayYet: true }],
+    });
+    expect(read("blended")).toMatchObject({
+      leads: "withMatch",
+      verdict: { kind: "matchCounted" },
+      perPerson: [{ noPayYet: false }],
+    });
+  });
 });

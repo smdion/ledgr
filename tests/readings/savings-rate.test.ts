@@ -25,6 +25,7 @@ import {
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
+  seedPerformanceAccount,
   seedPerson,
 } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
@@ -212,6 +213,7 @@ describe("the savings rate reading", () => {
     const whole = await h.caller.projection.readings.getSavingsRate();
     expect(whole.perPerson).toContainEqual({
       personId: h.alex,
+      noPayYet: false,
       rate: own.rate,
     });
   });
@@ -324,6 +326,73 @@ describe("savings_rate meets the reading contract", () => {
         { key: "pay", status: "notEntered", enterOn: { page: "Paycheck" } },
       ],
       notes: [],
+    });
+  });
+
+  it("before a job's first check, says so and asks for no pay to be entered", async () => {
+    const t = await createTestCaller();
+    cleanups.push(t.cleanup);
+    // Ledgr's clock reads Mar 7, 2026: the first check is Mar 13.
+    const dee = await seedPerson(t.db, "Dee", "1988-05-05");
+    seedJob(t.db, dee, {
+      annualSalary: "60000",
+      startDate: "2026-03-05",
+      anchorPayDate: "2026-03-13",
+    });
+    const account = {
+      institution: "Example Bank",
+      accountLabel: "Dee's",
+      parentCategory: "Portfolio",
+    };
+    const performanceAccountId = seedPerformanceAccount(t.db, {
+      ...account,
+      accountType: "brokerage",
+    });
+    t.db
+      .insert(schema.accountPerformance)
+      .values({
+        ...account,
+        year: 2026,
+        beginningBalance: "0",
+        totalContributions: "900",
+        yearlyGainLoss: "0",
+        endingBalance: "900",
+        performanceAccountId,
+      })
+      .run();
+    const own = seedContributionAccount(t.db, {
+      personId: dee,
+      jobId: null,
+      accountType: "brokerage",
+      parentCategory: "Portfolio",
+      taxTreatment: "after_tax",
+      performanceAccountId,
+    });
+    const value = seedContributionProfile(t.db, {
+      contributionActiveFields: {
+        contributionAccounts: {
+          [String(own)]: {
+            contributionMethod: "fixed_monthly",
+            contributionValue: "300",
+          },
+        },
+      },
+    });
+    t.db
+      .insert(schema.appSettings)
+      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
+      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
+      .run();
+    const reading = await t.caller.projection.readings.getSavingsRate({
+      viewMode: "ytd",
+    });
+    expect(reading.verdict.kind).toBe("noPayYet");
+    expect(await envelopeOfReading(reading)).toMatchObject({
+      pageSays: {
+        text: "No pay counts so far this year, so there's no savings rate yet",
+      },
+      answers: [],
+      missing: [],
     });
   });
 });

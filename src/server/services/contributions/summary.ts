@@ -316,7 +316,6 @@ export async function computeContributionSummary(
       );
 
       const { categoryMap } = newCategoryMap();
-
       for (let i = 0; i < accounts.length; i++) {
         const account = accounts[i]!;
         const rawContribution = rawContribs[i]!;
@@ -514,7 +513,8 @@ export async function computeContributionSummary(
             checks: checks.total,
           },
           endedPay.ofPerson(person.id),
-          hasActuals,
+          // With no card of their own, they read as the household's other cards do.
+          accountTypes.length > 0 ? hasActuals : contributionActualMap.size > 0,
         ),
       });
 
