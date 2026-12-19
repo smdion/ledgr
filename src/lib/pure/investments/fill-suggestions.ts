@@ -204,6 +204,8 @@ export function suggestPerformanceRow(
     split.employer += estimate.employer;
   }
   const storedEmployee = r.totalContributions - r.employerContributions;
+  // A feed holds only its latest balance, so it can't say how a past year ended.
+  const yearOver = c.today > yearEnd;
   return {
     accountPerformanceId: r.id,
     performanceAccountId: r.performanceAccountId,
@@ -229,8 +231,10 @@ export function suggestPerformanceRow(
       distributions: roundToCents(r.distributions + t.distributions),
       rollovers: roundToCents(r.rollovers + t.rollovers),
       fees: roundToCents(r.fees + t.fees),
-      endingBalance: feed.balance,
+      endingBalance: yearOver ? null : feed.balance,
     },
+    /** The feed has a balance, but it is from after the year. */
+    balanceTooLate: yearOver && feed.balance !== null,
     counted,
   };
 }

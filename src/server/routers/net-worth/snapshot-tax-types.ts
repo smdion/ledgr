@@ -22,7 +22,7 @@ import type { portfolioSnapshotInput } from "./portfolio-snapshot-input";
  *  type doesn't hold or an owner not among the people; one carried over
  *  from the latest snapshot is not new (`newRows`). */
 export async function createCheckedPortfolioSnapshot(
-  ctx: { db: Db },
+  ctx: { db: Db; scope: { today: string } },
   input: z.infer<typeof portfolioSnapshotInput>,
 ) {
   const rows = input.accounts.map((a) => ({

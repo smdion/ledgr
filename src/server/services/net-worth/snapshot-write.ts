@@ -21,7 +21,7 @@ import {
 } from "@/lib/pure/accounts/portfolio";
 
 export async function createPortfolioSnapshot(
-  ctx: { db: Db },
+  ctx: { db: Db; scope: { today: string } },
   input: {
     snapshotDate: string;
     notes?: string | null;
@@ -38,8 +38,7 @@ export async function createPortfolioSnapshot(
     }[];
   },
 ) {
-  // Friendly pre-check for the `snapshot_date` unique constraint —
-  // the catch below is the authoritative backstop against a race.
+  // A friendly message for a date already taken; the catch below covers a race.
   const existingForDate = await ctx.db
     .select({ id: schema.portfolioSnapshots.id })
     .from(schema.portfolioSnapshots)
@@ -160,8 +159,7 @@ export async function createPortfolioSnapshot(
       return snap;
     })
     .catch((e: unknown) => {
-      // Race backstop for the `snapshot_date` unique constraint —
-      // the pre-check above catches the common case.
+      // Another save took the date after the check above.
       const code =
         e && typeof e === "object" && "code" in e
           ? (e as { code?: string }).code
@@ -176,7 +174,9 @@ export async function createPortfolioSnapshot(
       throw e;
     });
 
-  // Auto-pull portfolio balances from budget API for linked accounts (before push)
+  // The budget app knows today's balances, so a snapshot from an earlier year
+  // neither pulls from it nor pushes to it. Any other pulls first, then pushes.
+  const pastYear = input.snapshotDate.slice(0, 4) < ctx.scope.today.slice(0, 4);
   let apiPullResult: { pulled: number; error?: string } = { pulled: 0 };
   try {
     const {
@@ -185,7 +185,7 @@ export async function createPortfolioSnapshot(
     } = await import("@/lib/budget-api");
     const { getApiAccountBalanceMap: getMapForPull } =
       await import("@/server/services/sync/api-balance-resolution");
-    const activeForPull = await getActiveForPull(ctx.db);
+    const activeForPull = pastYear ? "none" : await getActiveForPull(ctx.db);
     if (activeForPull !== "none") {
       const connForPull = await getConnForPull(ctx.db, activeForPull);
       const pullMappings = (connForPull?.accountMappings ?? []).filter(
@@ -269,14 +269,14 @@ export async function createPortfolioSnapshot(
     };
   }
 
-  // Auto-push to budget API tracking accounts if configured — same
-  // helper the latest-snapshot balance edit uses (mode differs there).
-  const apiSyncResult = await pushSnapshotIfConfigured(ctx.db, {
-    snapshotId: snapshot.id,
-    snapshotDate: input.snapshotDate,
-    mode: "create",
-    asOfDate: new Date(), // after the fetch
-  });
+  const apiSyncResult = pastYear
+    ? { pushed: false, accountsPushed: 0 }
+    : await pushSnapshotIfConfigured(ctx.db, {
+        snapshotId: snapshot.id,
+        snapshotDate: input.snapshotDate,
+        mode: "create",
+        asOfDate: new Date(), // after the fetch
+      });
 
   return { ...snapshot, apiSyncResult, apiPullResult };
 }

@@ -86,7 +86,7 @@
     "src/components/onboarding/wizard-saves.ts": 144,
     "src/components/onboarding/wizard-state.ts": 32,
     "src/components/paycheck/person-paycheck.tsx": 440,
-    "src/components/performance/update-performance-form.tsx": 848,
+    "src/components/performance/update-performance-form.tsx": 847,
     "src/components/performance/year-row.tsx": 736,
     "src/components/portfolio/account-live-data.tsx": 346,
     "src/components/portfolio/new-snapshot-form.tsx": 710,
@@ -364,7 +364,7 @@
     "src/server/data/jobs.ts": 17,
     "src/server/data/retirement-profiles.ts": 18,
     "src/server/data/salaries.ts": 22,
-    "src/server/data/snapshots.ts": 103,
+    "src/server/data/snapshots.ts": 99,
     "src/server/routers/assets.ts": 253,
     "src/server/routers/budget/index.ts": 21,
     "src/server/routers/contribution-profiles.ts": 384,
@@ -687,7 +687,7 @@
     },
     "src/components/performance/update-performance-form.tsx": {
       "AccountFormRow": 307,
-      "UpdatePerformanceForm": 460
+      "UpdatePerformanceForm": 458
     },
     "src/components/performance/year-range-picker.tsx": {
       "YearRangePicker": 158

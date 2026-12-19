@@ -414,6 +414,30 @@ describe("netWorth.portfolioSnapshots.getLatest", () => {
     expect(result!.snapshot.snapshotDate).toBe("2025-12-31");
   });
 
+  it("with a year, returns the last snapshot on or before its Dec 31", async () => {
+    const perfAcctId = seedPerformanceAccount(db, { accountType: "hsa" });
+    seedSnapshot(db, "2026-01-03", [
+      { performanceAccountId: perfAcctId, amount: "999" },
+    ]);
+    const dateFor = async (year?: number) =>
+      (
+        await caller.netWorth.portfolioSnapshots.getLatest(
+          year === undefined ? undefined : { year },
+        )
+      )?.snapshot.snapshotDate;
+
+    expect(await dateFor()).toBe("2026-01-03");
+    expect(await dateFor(2025)).toBe("2025-12-31");
+    expect(await dateFor(2026)).toBe("2026-01-03");
+    // A year with none of its own starts from the last one before it.
+    expect(await dateFor(2027)).toBe("2026-01-03");
+    expect(await dateFor(2024)).toBeUndefined();
+    const closed = await caller.netWorth.portfolioSnapshots.getLatest({
+      year: 2025,
+    });
+    expect(closed!.accounts.map((a) => Number(a.amount))).toEqual([75000]);
+  });
+
   it("returned snapshot has expected shape", async () => {
     const result = await caller.netWorth.portfolioSnapshots.getLatest();
     expect(result).not.toBeNull();

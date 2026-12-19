@@ -7,6 +7,7 @@ import {
   formatDate,
   accountDisplayName,
 } from "@/lib/utils/format";
+import { calendarYear } from "@/lib/utils/date";
 import { computeGainLoss } from "@/lib/pure/investments/returns";
 import { getDisplayConfig } from "@/lib/config/account-types";
 import {
@@ -35,8 +36,12 @@ export function UpdatePerformanceForm({
   onClose,
   onSaved,
 }: UpdatePerformanceFormProps) {
-  const { data: latestSnap, isLoading: loadingSnap } =
-    trpc.netWorth.portfolioSnapshots.getLatest.useQuery();
+  // The rows are filled once, so they wait for a refetch too, not only a first load.
+  const { data: lastSnap, isFetching: loadingSnap } =
+    trpc.netWorth.portfolioSnapshots.getLatest.useQuery({ year: currentYear });
+  // An earlier year's snapshot isn't how this year ended.
+  const snapshotYear = calendarYear(lastSnap?.snapshot.snapshotDate ?? "");
+  const yearSnap = snapshotYear === currentYear ? lastSnap : null;
   const batchMutation = trpc.performance.batchUpdateAccounts.useMutation({
     onSuccess: onSaved,
   });
@@ -62,9 +67,8 @@ export function UpdatePerformanceForm({
   // Build snapshot lookup: performanceAccountId → sum of amounts
   const snapshotByPerfAccount = useRef(new Map<number, number>());
   useEffect(() => {
-    if (!latestSnap?.accounts) return;
     const map = new Map<number, number>();
-    for (const a of latestSnap.accounts) {
+    for (const a of yearSnap?.accounts ?? []) {
       if (a.performanceAccountId) {
         map.set(
           a.performanceAccountId,
@@ -73,9 +77,8 @@ export function UpdatePerformanceForm({
       }
     }
     snapshotByPerfAccount.current = map;
-  }, [latestSnap]);
+  }, [yearSnap]);
 
-  // Initialize form rows from current year account data (once)
   useEffect(() => {
     if (didInit.current || loadingSnap) return;
     didInit.current = true;
@@ -150,7 +153,6 @@ export function UpdatePerformanceForm({
     [],
   );
 
-  // Get the effective ending balance for a row
   const getEndingBalance = useCallback(
     (row: UpdateFormRow): number => {
       if (
@@ -181,10 +183,7 @@ export function UpdatePerformanceForm({
     [getEndingBalance],
   );
 
-  /**
-   * Prefill from SimpleFIN: stored figures plus what no saved fill has
-   * counted yet. Fields already edited in this form keep the edit.
-   */
+  /** Stored figures plus what no saved fill has counted; an edited field stays. */
   const fillFromSimplefin = () => {
     if (!rows || !found) return;
     const byId = new Map(
@@ -263,8 +262,10 @@ export function UpdatePerformanceForm({
               `Ledgr wasn't sure about ${s.uncertainCount} transaction${s.uncertainCount === 1 ? "" : "s"} and used its best guess — adjust the totals if they look off.`,
             s.leftOut &&
               `Left out ${formatCurrency(s.leftOut.amount)} of deposits that look like the money from ${s.leftOut.from} you already recorded under Rollovers.`,
-            s.suggested.endingBalance === null &&
-              "Ending balance: not every part of this account is linked — kept the snapshot.",
+            s.balanceTooLate
+              ? "Ending balance: SimpleFIN's latest balance is from after December 31, so this one was kept."
+              : s.suggested.endingBalance === null &&
+                "Ending balance: not every part of this account is linked — kept the snapshot.",
             kept && "Kept the figures you'd already edited.",
           ]
             .filter(Boolean)
@@ -335,7 +336,6 @@ export function UpdatePerformanceForm({
 
   const currentRows = rows ?? [];
 
-  // Group rows by institution (sorted alphabetically)
   const groups = new Map<string, UpdateFormRow[]>();
   for (const row of currentRows) {
     if (!groups.has(row.institution)) groups.set(row.institution, []);
@@ -352,9 +352,9 @@ export function UpdatePerformanceForm({
     return sum + gl;
   }, 0);
 
-  const snapshotDate = latestSnap?.snapshot.snapshotDate ?? null;
+  const snapshotDate = yearSnap?.snapshot.snapshotDate ?? null;
 
-  if (loadingSnap) {
+  if (!rows) {
     return <p className="text-muted text-sm">Loading snapshot data...</p>;
   }
 
@@ -393,7 +393,7 @@ export function UpdatePerformanceForm({
             className="accent-blue-600"
           />
           <span>
-            From Latest Snapshot
+            From {currentYear}&apos;s last snapshot
             {snapshotDate && (
               <span className="text-faint ml-1">({snapshotDate})</span>
             )}
@@ -461,7 +461,6 @@ export function UpdatePerformanceForm({
         </span>
       </div>
 
-      {/* Actions */}
       <div className="flex items-center gap-3">
         <div className="flex-1" />
         <button
