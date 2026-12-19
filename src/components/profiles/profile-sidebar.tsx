@@ -16,6 +16,8 @@ type ProfileListRowProps = {
   /** The profile being viewed/edited, which need not be the active one (`isActive`). */
   isSelected: boolean;
   isActive: boolean;
+  /** Shown after the ACTIVE badge (What-If's marks). */
+  badges?: React.ReactNode;
   onSelect: () => void;
 
   /** Click-to-edit rename. Omit to render a plain, non-editable name
@@ -41,6 +43,7 @@ export function ProfileListRow({
   name,
   isSelected,
   isActive,
+  badges,
   onSelect,
   onRename,
   onActivate,
@@ -95,6 +98,7 @@ export function ProfileListRow({
               ACTIVE
             </Badge>
           )}
+          {badges}
         </div>
         {hasRowActions && (
           <div

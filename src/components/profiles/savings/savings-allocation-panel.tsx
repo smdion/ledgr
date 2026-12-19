@@ -6,16 +6,20 @@ import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { FormError } from "@/components/ui/form-error";
-import { ProfileViewingBadge } from "../../budget/profile-viewing-badge";
+import { queryPending } from "@/components/ui/query-boundary";
+import { promptNewBudgetProfile } from "@/components/budget/prompt-new-budget-profile";
+import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
+import { hasPermission, useUser } from "@/lib/context/user-context";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
-import { renderStoredTotal } from "./savings-allocation-totals";
-import { ProfileTotals } from "./savings-allocation-totals";
+import { ProfileListRow, ProfileSidebarHeader } from "../profile-sidebar";
+import { ProfileTabLayout, ProfileTabPending } from "../profile-tab-layout";
+import { ProfileTotals, renderStoredTotal } from "./savings-allocation-totals";
 
 /**
  * Savings allocations owned per budget profile (no shared default), using the
- * Budget tab's viewingProfileId; the rail is select-only plus savings totals.
- * Values resolve server-side like computeSummary/pushContributionsToApi.
+ * page's viewed budget profile; rename, duplicate and delete are on the Budget
+ * page. Values resolve server-side like computeSummary/pushContributionsToApi.
  */
 export function SavingsAllocationPanel({
   canEdit,
@@ -34,8 +38,8 @@ export function SavingsAllocationPanel({
   locked: boolean;
   viewingProfileId: number | null;
   onSelectProfile: (id: number) => void;
-  /** Sets the given budget profile as globally active (shown as a visible
-   *  "Activate" button when viewing a non-active profile). */
+  /** Sets the given budget profile as globally active, for a person with the
+   *  `budget` permission. */
   onActivateProfile?: (id: number) => void;
   /** Take-home minus budgeted expenses for the active mode right now: the
    *  live pool goals draw from (vs. the stored per-goal snapshot). Null until
@@ -57,117 +61,123 @@ export function SavingsAllocationPanel({
     value: number | null,
   ) => void;
 }) {
-  const { data: profiles, isLoading: profilesLoading } =
-    useBudgetProfilesList();
+  const profilesQuery = useBudgetProfilesList();
+  const { data: profiles } = profilesQuery;
   const { data: summaries } =
     trpc.savings.goalProfileAllocations.listSummaries.useQuery();
+  const { createProfile } = useBudgetProfileMutations();
+  // Creating and activating write Budget Profiles, so they need the `budget`
+  // permission, which a person who can edit savings can lack.
+  const canEditProfiles = hasPermission(useUser(), "budget") && !sandbox;
 
-  if (profilesLoading) {
-    return (
-      <div className="space-y-2">
-        <div className="bg-surface-elevated h-8 animate-pulse rounded" />
-        <div className="bg-surface-elevated h-32 animate-pulse rounded" />
-      </div>
-    );
-  }
-
+  if (queryPending(profilesQuery))
+    return <ProfileTabPending query={profilesQuery} what="Budget Profiles" />;
   if (!profiles || profiles.length === 0) return null;
 
   const summaryByProfile = new Map(summaries?.map((s) => [s.profileId, s]));
-  const activeProfile = profiles.find((p) => p.isActive) ?? null;
-  const effectiveProfileId = viewingProfileId ?? activeProfile?.id ?? null;
-  const effectiveProfile =
-    profiles.find((p) => p.id === effectiveProfileId) ?? null;
+  const activeProfile = profiles.find((p) => p.isActive);
+  const viewedId = viewingProfileId ?? activeProfile?.id ?? null;
+  const viewed = profiles.find((p) => p.id === viewedId);
+  const activate = canEditProfiles ? onActivateProfile : undefined;
+  const createAndView = (name: string) =>
+    createProfile.mutate(
+      { name },
+      { onSuccess: (created) => onSelectProfile(created.id) },
+    );
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-[220px_1fr]">
-      {/* Left: profile list (select-only, shared selection with Budget Profiles tab) */}
-      <div className="space-y-1">
-        <h3 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-          Profiles
-        </h3>
-        <p className="text-caption text-faint mb-2">
-          Savings allocations follow Budget Profiles — create, rename, or
-          activate one in the Budget Profiles tab.
-          <HelpTip text="'Unspent' is take-home pay minus that profile's own budgeted spending minus its savings allocations. Take-home is resolved under each profile's own per-mode Contribution and Salary Profile selections (and the active Plan's, if any), and weighted profiles blend pay and spending across modes the same way. For the exact figure under the single mode you're viewing, check the Live pool line on the right." />
-        </p>
-        {profiles.map((p) => {
-          const summary = summaryByProfile.get(p.id);
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onSelectProfile(p.id)}
-              className={`w-full rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
-                effectiveProfileId === p.id
-                  ? "text-primary border border-blue-300 bg-blue-50 font-medium"
-                  : "hover:bg-surface-sunken text-secondary border border-transparent"
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="truncate">{p.name}</span>
-                {p.isActive && (
-                  <span className="flex shrink-0 items-center gap-0.5">
-                    <Badge color="green">ACTIVE</Badge>
-                    {sandbox && (
-                      <HelpTip text="This is your household's actual active budget profile — not necessarily the one this What-If preview is showing below." />
-                    )}
-                  </span>
-                )}
-                {sandbox && effectiveProfileId === p.id && (
-                  <Badge
-                    color="blue"
-                    title="The profile this What-If view is currently showing"
-                    className="shrink-0"
-                  >
-                    VIEWING
-                  </Badge>
-                )}
-              </div>
-              {summary && <ProfileTotals profile={p} summary={summary} />}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Right: allocation table for the selected profile */}
-      <div className="md:border-l md:pl-4">
-        {effectiveProfileId !== null ? (
-          <SavingsAllocationTable
-            profileId={effectiveProfileId}
-            profileName={effectiveProfile?.name}
-            isViewingNonActive={effectiveProfileId !== activeProfile?.id}
-            activeProfileName={activeProfile?.name}
-            canEdit={canEdit}
-            locked={locked}
-            onActivate={
-              onActivateProfile
-                ? () => onActivateProfile(effectiveProfileId)
+    <ProfileTabLayout
+      profileName={viewed?.name}
+      activeProfileName={activeProfile?.name}
+      isViewingNonActive={viewedId !== activeProfile?.id}
+      onActivate={activate && viewed ? () => activate(viewed.id) : undefined}
+      help="Each Budget Profile funds the goals its own way: changing a % or $ here never changes another profile. Use the Savings page to pull in new pay or update % from live income."
+      list={
+        <div className="space-y-1.5">
+          <ProfileSidebarHeader
+            help="Savings allocations follow your Budget Profiles. Rename, duplicate or delete one on the Budget page. 'Unspent' is take-home pay minus that profile's own budgeted spending and its savings allocations. Take-home uses each budget mode's own Contribution and Salary Profiles (and the active Plan's, if any). A weighted profile blends pay and spending across its modes. For the one mode you're viewing, see the Live pool line."
+            onCreate={
+              canEditProfiles
+                ? () => promptNewBudgetProfile(createAndView)
                 : undefined
             }
-            livePoolEstimate={livePoolEstimate}
-            livePoolColumnLabel={livePoolColumnLabel}
-            sandbox={sandbox}
-            onLocalChange={onLocalChange}
           />
-        ) : (
-          <div className="text-faint flex h-40 items-center justify-center text-xs">
-            Select a profile
-          </div>
-        )}
-      </div>
-    </div>
+          {profiles.map((p) => {
+            const summary = summaryByProfile.get(p.id);
+            return (
+              <ProfileListRow
+                key={p.id}
+                name={p.name}
+                isSelected={viewedId === p.id}
+                isActive={p.isActive}
+                onSelect={() => onSelectProfile(p.id)}
+                onActivate={activate ? () => activate(p.id) : undefined}
+                badges={
+                  sandbox && (
+                    <SandboxBadges
+                      isActive={p.isActive}
+                      isViewed={viewedId === p.id}
+                    />
+                  )
+                }
+                meta={
+                  summary && <ProfileTotals profile={p} summary={summary} />
+                }
+              />
+            );
+          })}
+        </div>
+      }
+    >
+      {viewedId !== null ? (
+        <SavingsAllocationTable
+          profileId={viewedId}
+          profileName={viewed?.name}
+          canEdit={canEdit}
+          locked={locked}
+          livePoolEstimate={livePoolEstimate}
+          livePoolColumnLabel={livePoolColumnLabel}
+          sandbox={sandbox}
+          onLocalChange={onLocalChange}
+        />
+      ) : (
+        <div className="text-faint text-xs">Select a profile.</div>
+      )}
+    </ProfileTabLayout>
+  );
+}
+
+/** What-If's row marks: what "ACTIVE" means there, and the profile it shows. */
+function SandboxBadges({
+  isActive,
+  isViewed,
+}: {
+  isActive: boolean;
+  isViewed: boolean;
+}) {
+  return (
+    <>
+      {isActive && (
+        <HelpTip text="This is your household's actual active budget profile — not necessarily the one this What-If preview is showing below." />
+      )}
+      {isViewed && (
+        <Badge
+          color="blue"
+          title="The profile this What-If view is currently showing"
+          className="shrink-0"
+        >
+          VIEWING
+        </Badge>
+      )}
+    </>
   );
 }
 
 function SavingsAllocationTable({
   profileId,
   profileName,
-  isViewingNonActive,
-  activeProfileName,
   canEdit,
   locked,
-  onActivate,
   livePoolEstimate,
   livePoolColumnLabel,
   sandbox,
@@ -175,11 +185,8 @@ function SavingsAllocationTable({
 }: {
   profileId: number;
   profileName: string | undefined;
-  isViewingNonActive: boolean;
-  activeProfileName: string | undefined;
   canEdit: boolean;
   locked: boolean;
-  onActivate?: () => void;
   livePoolEstimate?: number | null;
   livePoolColumnLabel?: string;
   sandbox?: boolean;
@@ -288,15 +295,21 @@ function SavingsAllocationTable({
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2">
-        <ProfileViewingBadge
-          profileName={profileName ?? "This profile"}
-          activeProfileName={activeProfileName}
-          isViewingNonActive={isViewingNonActive}
-          onActivate={canEdit ? onActivate : undefined}
-        />
-        <HelpTip text="A goal's %/$ is entirely per budget profile — each profile is its own funding scenario. Use the Savings page to pull in new pay or update % from live income." />
-        {!sandbox && canEdit && !locked && rows.length > 0 && (
+      <div className="text-caption text-muted mb-3 flex items-center gap-2">
+        {livePoolEstimate != null && (
+          <>
+            <span>
+              Live pool{livePoolColumnLabel ? ` (${livePoolColumnLabel})` : ""}:{" "}
+              <span className="text-secondary font-semibold">
+                {formatCurrency(livePoolEstimate)}
+                <span className="text-faint font-normal">/mo</span>
+              </span>
+            </span>
+            {renderStoredTotal(livePoolEstimate, rows)}
+            <HelpTip text="Live pool is take-home pay minus budgeted expenses for the active mode, right now. The %/$ table below is what's stored per goal for this profile — 'Pull In New Pay' recomputes it from the live pool." />
+          </>
+        )}
+        {!sandbox && canEdit && !locked && (
           <button
             type="button"
             onClick={() => {
@@ -314,20 +327,6 @@ function SavingsAllocationTable({
           </button>
         )}
       </div>
-
-      {livePoolEstimate != null && (
-        <div className="text-caption text-muted mb-3 flex items-center gap-2">
-          <span>
-            Live pool{livePoolColumnLabel ? ` (${livePoolColumnLabel})` : ""}:{" "}
-            <span className="text-secondary font-semibold">
-              {formatCurrency(livePoolEstimate)}
-              <span className="text-faint font-normal">/mo</span>
-            </span>
-          </span>
-          {renderStoredTotal(livePoolEstimate, rows)}
-          <HelpTip text="Live pool is take-home pay minus budgeted expenses for the active mode, right now. The %/$ table below is what's stored per goal for this profile — 'Pull In New Pay' recomputes it from the live pool." />
-        </div>
-      )}
 
       <FormError
         error={upsert.error}

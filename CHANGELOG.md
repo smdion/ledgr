@@ -182,6 +182,7 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 ### Changed
 
 - **Pages load faster, and so does the Simulation.** It now runs on every CPU the container can use, up to 8, and shows early results while it runs. Each worker holds about 150 MB of memory and stops after 15 idle minutes. Set a CPU limit on the container to use fewer.
+- **The Salary, Contributions, Savings and Retirement profile tabs look and work alike,** with "+ New" in the same place on each.
 - **Market prices load in the background,** not while a page waits. Holdings show the newest stored price. For about 2 minutes after a restart, Benchmarks shows no benchmarks.
 - **New names for the same things:**
 

@@ -91,6 +91,7 @@ vi.mock("@/components/budget", async (importOriginal) => ({
 }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { UserProvider } from "@/lib/context/user-context";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
@@ -127,9 +128,17 @@ beforeEach(() => {
 
 const renderTab = () =>
   render(
-    <TooltipProvider>
-      <WhatIfTab canDuplicateProfile canCreatePlan canManagePaycheck={false} />
-    </TooltipProvider>,
+    <UserProvider
+      user={{ name: "Alex", role: "viewer", permissions: ["budget"] }}
+    >
+      <TooltipProvider>
+        <WhatIfTab
+          canDuplicateProfile
+          canCreatePlan
+          canManagePaycheck={false}
+        />
+      </TooltipProvider>
+    </UserProvider>,
   );
 
 /** The salary input on a person's row in step 1. */

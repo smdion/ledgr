@@ -14,7 +14,7 @@ import {
 } from "@/lib/config/display-labels";
 import { canTakeStep, useUser } from "@/lib/context/user-context";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { confirm, promptText } from "@/components/ui/confirm-dialog";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { useBudgetProfileTotals } from "@/lib/hooks/use-budget-profile-totals";
 import { planInUseMessage } from "@/lib/pure/household/plans";
@@ -24,6 +24,7 @@ import {
   ProfileSidebarHeader,
 } from "@/components/profiles/profile-sidebar";
 import { Badge } from "@/components/ui/badge";
+import { promptNewBudgetProfile } from "./prompt-new-budget-profile";
 import type { BudgetProfileListEntry } from "./types";
 
 type Props = {
@@ -75,15 +76,7 @@ export function BudgetProfileSidebar({
       <StoredDataNotes notes={markedActiveNotes(profiles, canTake)} />
       <ProfileSidebarHeader
         onCreate={
-          canEdit
-            ? async () => {
-                const name = await promptText(
-                  "New budget profile name:",
-                  "e.g. Aggressive Savings",
-                );
-                if (name) onCreateProfile(name);
-              }
-            : undefined
+          canEdit ? () => promptNewBudgetProfile(onCreateProfile) : undefined
         }
       />
       {profiles.map((p) => {

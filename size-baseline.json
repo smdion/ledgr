@@ -116,7 +116,7 @@
     "src/components/profiles/salary/salary-profile-entry.tsx": 256,
     "src/components/profiles/salary/salary-profile-list.tsx": 138,
     "src/components/profiles/salary/salary-profile-manager.tsx": 150,
-    "src/components/profiles/savings/savings-allocation-panel.tsx": 435,
+    "src/components/profiles/savings/savings-allocation-panel.tsx": 434,
     "src/components/profiles/what-if/use-what-if-sandbox.ts": 251,
     "src/components/profiles/what-if/what-if-budget-step.tsx": 171,
     "src/components/profiles/what-if/what-if-contributions-step.tsx": 93,
@@ -713,7 +713,7 @@
       "RetirementProfileTab": 355
     },
     "src/components/profiles/savings/savings-allocation-panel.tsx": {
-      "SavingsAllocationTable": 273
+      "SavingsAllocationTable": 259
     },
     "src/components/profiles/what-if/use-what-if-sandbox.ts": {
       "useSandboxState": 238

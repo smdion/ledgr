@@ -43,7 +43,7 @@ export function ProfileTotals({
   // modes — both this profile's spending AND its take-home
   // pay are blended the same way, server-side.
   return (
-    <div className="text-caption text-muted mt-0.5 space-y-0.5">
+    <div className="space-y-0.5">
       <div className="flex gap-2">
         <span>
           Allocated: {formatCurrency(summary.totalMonthlyAllocation)}/mo
