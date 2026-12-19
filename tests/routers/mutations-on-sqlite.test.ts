@@ -32,7 +32,6 @@ const NOT_YET_CALLED: Record<string, string> = {
   "settings.taxDataSync.checkNow": "no test yet (found by TS3)",
   "savings.extraPaycheckRouting.setEnabled": "no test yet (found by TS3)",
   "savings.extraPaycheckRouting.saveOverride": "no test yet (found by TS3)",
-  "performance.updateCostBasis": "no test yet (found by TS3)",
   "investments.deleteHoldingPeriod": "no test yet (found by TS3)",
 };
 

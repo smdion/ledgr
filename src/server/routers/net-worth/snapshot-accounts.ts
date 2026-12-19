@@ -13,6 +13,7 @@ import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
+import { writtenRow } from "@/server/data/written-row";
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
@@ -80,7 +81,9 @@ export const snapshotAccountProcedures = {
           await ctx.db
             .update(schema.portfolioAccounts)
             .set(metaUpdates)
-            .where(eq(schema.portfolioAccounts.id, input.id));
+            .where(eq(schema.portfolioAccounts.id, input.id))
+            .returning()
+            .then(writtenRow("Account row"));
         }
         return { amountEdited: false as const };
       }
@@ -123,7 +126,9 @@ export const snapshotAccountProcedures = {
         await tx
           .update(schema.portfolioAccounts)
           .set({ ...metaUpdates, amount: input.amount })
-          .where(eq(schema.portfolioAccounts.id, input.id));
+          .where(eq(schema.portfolioAccounts.id, input.id))
+          .returning()
+          .then(writtenRow("Account row"));
 
         const allRows = await getSnapshotRows(tx, snap.id);
 

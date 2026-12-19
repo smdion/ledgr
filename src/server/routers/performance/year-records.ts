@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
+import { writtenRow } from "@/server/data/written-row";
 import { eq, inArray } from "drizzle-orm";
 import { performanceProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -345,7 +346,9 @@ export const yearRecordProcedures = {
               endingBalance: account.endingBalance,
               yearlyGainLoss: account.yearlyGainLoss,
             })
-            .where(eq(schema.accountPerformance.id, account.id));
+            .where(eq(schema.accountPerformance.id, account.id))
+            .returning()
+            .then(writtenRow("Performance row"));
         }
         for (const b of before) await syncYearRollups(tx, b);
         await stampPerformanceUpdated(tx);
