@@ -107,7 +107,7 @@ Auth.js with Authentik OIDC or a local admin (`local_admins`). Dev Login (any na
 - **Admin**: Full access (implicitly has all permissions)
 - **Viewer**: Read-only baseline
 
-**Permission addons** (independent, mix-and-match via Authentik groups):
+**Permission addons** (independent, mix-and-match via Authentik groups). A group that several permissions name grants all of them:
 
 | Authentik Group              | Permission            | Grants                                                                                                                                                                                     |
 | ---------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -15,32 +15,22 @@ import { readGroupMapping, type Permission } from "@/lib/config/permissions";
  * and the middleware; keep it pinned exact until a stable v5 ships.
  */
 
-/** What sign-in looks groups up in: the admin group, and each group's permission. */
-function groupLookup(rows: Parameters<typeof readGroupMapping>[0]) {
-  const { adminGroup, permissions } = readGroupMapping(rows);
-  const groupToPermission: Record<string, Permission> = {};
-  for (const { group, permission } of permissions)
-    groupToPermission[group] = permission;
-  return { adminGroup, groupToPermission };
-}
+type GroupMapping = ReturnType<typeof readGroupMapping>;
 
 /**
- * Build the group→permission mapping from app_settings overrides (rbac_admin_group,
+ * The admin group and each permission's group, from app_settings overrides (rbac_admin_group,
  * rbac_group_*) + defaults. Exported so tests can call it with a mocked db.
  */
-export async function loadPermissionGroups(): Promise<{
-  adminGroup: string;
-  groupToPermission: Record<string, Permission>;
-}> {
+export async function loadPermissionGroups(): Promise<GroupMapping> {
   try {
-    return groupLookup(await db.select().from(appSettings));
+    return readGroupMapping(await db.select().from(appSettings));
   } catch (err) {
     // DB unavailable (e.g. during build) — use defaults
     log("warn", "rbac_db_unavailable", {
       error: err instanceof Error ? err.message : String(err),
       message: "Falling back to default RBAC groups",
     });
-    return groupLookup([]);
+    return readGroupMapping([]);
   }
 }
 
@@ -106,10 +96,7 @@ export async function assignRoleAndPermissions(
   token: Record<string, unknown>,
   user: unknown,
   account: { provider?: string } | null | undefined,
-  loadGroups: () => Promise<{
-    adminGroup: string;
-    groupToPermission: Record<string, Permission>;
-  }> = loadPermissionGroups,
+  loadGroups: () => Promise<GroupMapping> = loadPermissionGroups,
 ): Promise<Record<string, unknown> | null> {
   // No user object means this is a refresh, not a sign-in: keep the token
   // only if a known provider signed it in.
@@ -130,19 +117,20 @@ export async function assignRoleAndPermissions(
   // OIDC (Authentik): map groups to permissions.
   if (account?.provider === "authentik") {
     token.authMethod = "oidc";
-    const groups = (user as Record<string, unknown>).groups;
-    const { adminGroup, groupToPermission } = await loadGroups();
-    if (Array.isArray(groups) && groups.includes(adminGroup)) {
+    const claim = (user as Record<string, unknown>).groups;
+    // Only a list is matched: a string's `includes` would match part of a name.
+    const groups: string[] = Array.isArray(claim) ? claim : [];
+    const { adminGroup, permissions } = await loadGroups();
+    if (groups.includes(adminGroup)) {
       token.role = "admin";
       token.permissions = [];
       token.adminGroups = keptGroups(groups);
     } else {
       token.role = "viewer";
-      token.permissions = groups
-        ? (groups as string[])
-            .map((g) => groupToPermission[g])
-            .filter((p): p is Permission => p !== undefined)
-        : [];
+      // A group that several permissions name grants all of them.
+      token.permissions = permissions
+        .filter(({ group }) => groups.includes(group))
+        .map(({ permission }) => permission);
     }
     return token;
   }

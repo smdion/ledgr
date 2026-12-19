@@ -78,7 +78,7 @@ export function RbacGroupsSettings() {
           <li>
             Permissions are additive &mdash; a user in both{" "}
             <strong>Plan</strong> and <strong>Portfolio</strong> groups can
-            manage both. Admin implicitly has all permissions.
+            manage both. A group that several permissions name grants them all.
           </li>
           <li>Users not in any group are read-only viewers.</li>
           <li>
