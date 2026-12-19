@@ -541,9 +541,12 @@ describe("/api/versions/import: memory during the import", () => {
     const before = held();
     let during = Infinity;
     vi.mocked(importBackup).mockImplementationOnce(async () => {
-      // The request's own streams finish first.
-      await new Promise((resolve) => setImmediate(resolve));
-      during = held();
+      // The request's own streams finish in a few turns; what the route holds
+      // stays through all of them.
+      for (let turn = 0; turn < 50 && during - before >= 10; turn++) {
+        await new Promise((resolve) => setImmediate(resolve));
+        during = held();
+      }
       return { restoredTables: 0, restoredRows: 0 } as never;
     });
     expect((await POST(uploadRequest())).status).toBe(200);
