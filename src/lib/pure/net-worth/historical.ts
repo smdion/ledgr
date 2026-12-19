@@ -88,11 +88,11 @@ export function computeHomeImpCumulative(
 }
 
 /**
- * One year-end row's asset figures. A year with line items takes their
- * totals; a year without keeps the row's stored figure.
+ * One year-end row's line items, and its other assets: the items' total in a
+ * year that has them, else the row's stored figure.
  */
 export function resolveYearAssets(
-  row: { year: number; homeImprovements: number; otherAssets: number },
+  row: { year: number; otherAssets: number },
   homeImprovements: {
     id: number;
     year: number;
@@ -105,10 +105,6 @@ export function resolveYearAssets(
   const items = homeImprovements.filter((hi) => hi.year === row.year);
   const other = resolveOtherAssetsForYear(otherAssets, row.year);
   return {
-    homeImprovements:
-      items.length > 0
-        ? computeHomeImpCumulative(homeImprovements, row.year)
-        : row.homeImprovements,
     homeImprovementItems: items.map((i) => ({
       id: i.id,
       year: i.year,

@@ -153,7 +153,7 @@ export async function computeAssetSummary(
     isCurrent: row.isCurrent,
     cash: row.cash,
     houseValue: row.houseValue,
-    homeImprovements: assets.homeImprovements,
+    homeImprovements: row.homeImprovements,
     homeImprovementItems: assets.homeImprovementItems,
     otherAssets: assets.otherAssets,
     otherAssetItems: assets.otherAssetItems,

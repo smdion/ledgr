@@ -119,7 +119,6 @@ export const historicalRouter = createTRPCRouter({
 
         return {
           ...row,
-          homeImprovements: assets.homeImprovements,
           homeImprovementItems: assets.homeImprovementItems,
           otherAssets: assets.otherAssets,
           otherAssetItems: assets.otherAssetItems,
