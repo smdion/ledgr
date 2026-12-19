@@ -123,13 +123,15 @@ export type StoredAssetClass = {
   storedReturn: number;
   stdDev: number;
   kind: ReturnFigureKind;
+  /** The row names no published source: its figures are the household's own. */
+  ownFigures: boolean;
 };
 
 /** A stored row as a class. A row with no kind holds an arithmetic mean. */
 export const storedAssetClass = (
   row: Pick<
     typeof schema.assetClassParams.$inferSelect,
-    "id" | "name" | "meanReturn" | "stdDev" | "kind"
+    "id" | "name" | "meanReturn" | "stdDev" | "kind" | "source"
   >,
 ): StoredAssetClass => ({
   id: row.id,
@@ -137,6 +139,7 @@ export const storedAssetClass = (
   storedReturn: toNumber(row.meanReturn),
   stdDev: toNumber(row.stdDev),
   kind: row.kind ?? "arithmetic",
+  ownFigures: row.source === null,
 });
 
 /** An engine class with the rate it compounds at: the return a screen shows, as forecasts state it. */

@@ -14,6 +14,7 @@ import {
   type AssetClassOverride,
 } from "@/server/services/simulation/household-assumptions";
 import { assertActiveAssetClasses } from "./asset-class-overrides";
+import { classFigures } from "./class-figures";
 import {
   calculateMonteCarlo,
   simulationNotConfigured,
@@ -249,9 +250,7 @@ export async function computeMonteCarloProjection(
       decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
-      hasAssetClassOverrides:
-        model.savedAssetOverrides.length > 0 ||
-        (input.assetClassOverrides?.length ?? 0) > 0,
+      ...classFigures(model, input.assetClassOverrides),
       correlations: mcCorrelations,
       returnClampMin,
       returnClampMax,

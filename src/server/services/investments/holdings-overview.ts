@@ -234,13 +234,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
     loadAccounts(db, reads),
     getSecContact(db),
     db
-      .select({
-        id: schema.assetClassParams.id,
-        name: schema.assetClassParams.name,
-        meanReturn: schema.assetClassParams.meanReturn,
-        stdDev: schema.assetClassParams.stdDev,
-        kind: schema.assetClassParams.kind,
-      })
+      .select()
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))
       .orderBy(schema.assetClassParams.sortOrder),

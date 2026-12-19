@@ -23,10 +23,11 @@ describe("glide paths by key", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
   let stocks: number;
   let bonds: number;
-  const classes = (kind: "arithmetic" | "compounded" = "arithmetic") => [
-    { id: stocks, name: "Stocks", storedReturn: 0.1, stdDev: 0.2, kind },
-    { id: bonds, name: "Bonds", storedReturn: 0.04, stdDev: 0.05, kind },
-  ];
+  const classes = (kind: "arithmetic" | "compounded" = "arithmetic") =>
+    [
+      { id: stocks, name: "Stocks", storedReturn: 0.1, stdDev: 0.2 },
+      { id: bonds, name: "Bonds", storedReturn: 0.04, stdDev: 0.05 },
+    ].map((c) => ({ ...c, kind, ownFigures: true }));
 
   beforeAll(async () => {
     ctx = await createTestCaller();

@@ -17,6 +17,7 @@ import { SimulationAssumptions } from "@/components/retirement-projection/simula
 import { InflationRiskRow } from "@/components/retirement-projection/simulation/mc-scenario-inputs";
 import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
 import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
+import { CLASS_FORECAST_SOURCE } from "@/lib/config/class-forecasts";
 import { ANCHOR_RATE_TIP } from "@/lib/config/display-labels/withdrawal";
 import type {
   AssetClassOverride,
@@ -79,6 +80,7 @@ function baseInputs(
     withdrawalRate: 0.04,
     taxMode: "simple",
     hasAssetClassOverrides: false,
+    classFigures: { published: CLASS_FORECAST_SOURCE, own: [] },
     correlations: [],
     returnClampMin: -1,
     returnClampMax: 1,
@@ -249,6 +251,36 @@ describe("Simulation settings save a typed percent from its digits", () => {
     expect(onChange).toHaveBeenCalledWith([
       { id: 1, compoundedReturn: 0.011, stdDev: 0.393 },
     ]);
+  });
+});
+
+describe("where the asset class table's figures come from", () => {
+  const shown = (classFigures: SimulationInputs["classFigures"]) =>
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({ classFigures })}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    ).container;
+
+  it("names and links Vanguard's forecast, with its date", () => {
+    const page = shown({ published: CLASS_FORECAST_SOURCE, own: [] });
+    expect(
+      screen.getByRole("link", {
+        name: "Vanguard's forecasts of asset class performance",
+      }),
+    ).toHaveAttribute("href", CLASS_FORECAST_SOURCE.url);
+    expect(page).toHaveTextContent("October 31, 2026.");
+    expect(page).not.toHaveTextContent("Your own numbers");
+  });
+
+  it("names the household's own classes, and no source when all are", () => {
+    expect(
+      shown({ published: null, own: ["US Stock", "Cash"] }),
+    ).toHaveTextContent("Your own numbers: US Stock, Cash.");
+    expect(screen.queryByText(/Source:/)).toBeNull();
   });
 });
 
