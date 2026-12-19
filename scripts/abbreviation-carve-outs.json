@@ -150,7 +150,7 @@
   "projection_cache_expires_at_idx",
   "projection_cache_hash_version_idx",
   "projection_overrides_type_idx",
-  "property_taxes_loan_year_idx",
+  "property_taxes_year_idx",
   "rawContribs",
   "relocationContribProfile",
   "retirement_budget_changes_profile_id_idx",

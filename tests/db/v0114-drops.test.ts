@@ -15,13 +15,17 @@ const KEPT_YEAR = { id: 3, year: 2024, category: "HSA", is_finalized: true };
 const KEPT_PRESET = { id: 2, key: "default", label: "Example", sort_order: 2 };
 const KEPT_SETTINGS = { id: 4, person_id: 1, profile_id: 1 };
 
+const KEPT_TAX = { id: 5, year: 2024, tax_amount: "4000.00", note: null };
+
 const older = (): Record<string, unknown[]> => ({
+  property_taxes: [{ ...KEPT_TAX, loan_id: 9 }],
   annual_performance: [{ ...KEPT_YEAR, is_immutable: true }],
   mc_presets: [{ ...KEPT_PRESET, default_trials: 1000 }],
   retirement_scenarios: [{ id: 2, name: "Example", is_selected: true }],
   retirement_settings: [{ ...KEPT_SETTINGS, withdrawal_rate: "0.035" }],
 });
 const restored = {
+  property_taxes: [KEPT_TAX],
   annual_performance: [KEPT_YEAR],
   mc_presets: [KEPT_PRESET],
   retirement_settings: [KEPT_SETTINGS],
@@ -50,6 +54,7 @@ describe("what v0.11.4's tags drop", () => {
     );
     expect(tables["annual_performance"]).toEqual(restored.annual_performance);
     expect(tables["mc_presets"]).toEqual(restored.mc_presets);
+    expect(tables["property_taxes"]).toEqual(restored.property_taxes);
     expect(tables).not.toHaveProperty("retirement_scenarios");
     expect(tables["retirement_settings"]![0]).not.toHaveProperty(
       "withdrawal_rate",

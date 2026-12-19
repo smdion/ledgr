@@ -631,21 +631,18 @@ export const earlyRetirementProfile: DemoProfile = {
 
   propertyTaxes: [
     {
-      loanName: "Condo",
       year: 2023,
       assessedValue: "350000",
       taxAmount: "4200",
       note: null,
     },
     {
-      loanName: "Condo",
       year: 2024,
       assessedValue: "365000",
       taxAmount: "4380",
       note: null,
     },
     {
-      loanName: "Condo",
       year: 2025,
       assessedValue: "375000",
       taxAmount: "4500",

@@ -269,10 +269,8 @@ export async function finalizePerformanceYear(
 
     const homeImprovements = computeHomeImpCumulative(homeImpItems, year);
 
-    const propertyTaxes = propTaxRows.reduce(
-      (sum, pt) => sum + toNumber(pt.taxAmount),
-      0,
-    );
+    // At most one row: the table is unique by year.
+    const propertyTaxes = toNumber(propTaxRows[0]?.taxAmount);
 
     const mortgageBalance = computeMortgageBalance(
       mortgageLoans,

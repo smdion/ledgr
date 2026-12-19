@@ -1,4 +1,4 @@
-/** What the tags after the squashed baseline drop, on restore: their SQL drops it with no
+/** What the tags after the squashed baseline drop, on restore: their SQL drops it, not a
  *  converter, so a restore strips it from an older backup. */
 import { isRow } from "./converter-rows";
 
@@ -12,6 +12,7 @@ const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   mc_presets: ["default_trials"],
   // Tag 0045's converter first copies it to each Retirement Profile's FI rate.
   retirement_settings: ["withdrawal_rate"],
+  property_taxes: ["loan_id"],
 };
 
 /** Restore, after every converter has read them: an older backup loses what the tags drop. */

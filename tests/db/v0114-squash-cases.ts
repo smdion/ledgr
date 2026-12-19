@@ -12,6 +12,12 @@ import { snapshotColumns, UpgradePathError } from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
 import { addInventedTag, withoutColumn } from "./invented-tag";
+import {
+  centsByYear,
+  ENTRIES,
+  LOAN_IDS,
+  MERGED,
+} from "./property-tax-years-cases";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -157,6 +163,40 @@ export function squashCases(db: SquashDatabase): void {
         { key: "active_salary_profile_id" },
       ]);
       expect(db.backups()).toEqual([]);
+    });
+
+    it("a v0.11.3 install's property tax becomes one entry a year, the same total, kept when its loan goes", async () => {
+      await install(lineHashes);
+      const text = (v: string | null) => (v === null ? "NULL" : `'${v}'`);
+      for (const id of LOAN_IDS)
+        await db.exec(
+          `INSERT INTO "mortgage_loans" ("id", "name", "refinanced_from_id", "principal_and_interest", "interest_rate", "term_years", "original_loan_amount", "first_payment_date", "property_value_purchase") VALUES (${id}, 'Example ${id}', ${id === 10 ? 9 : "NULL"}, '1000.00', '0.050000', 30, '200000.00', '2020-01-01', '300000.00')`,
+        );
+      for (const e of ENTRIES)
+        await db.exec(
+          `INSERT INTO "property_taxes" ("id", "loan_id", "year", "assessed_value", "tax_amount", "note") VALUES (${e.id}, ${e.loan_id}, ${e.year}, ${text(e.assessed_value)}, '${e.tax_amount}', ${text(e.note)})`,
+        );
+      const stored = () =>
+        db.rows(
+          `SELECT "id", "year", "assessed_value", "tax_amount", "note" FROM "property_taxes" ORDER BY "year"`,
+        );
+      await db.migrate();
+      expect(await stored()).toEqual(MERGED);
+      expect(centsByYear(MERGED)).toEqual(centsByYear(ENTRIES));
+      expect((await db.columns()).get("property_taxes")).not.toContain(
+        "loan_id",
+      );
+      const indexes = await db.indexes();
+      expect(indexes).toContain("property_taxes_year_idx");
+      expect(indexes).not.toContain("property_taxes_loan_year_idx");
+      await expect(
+        db.exec(
+          `INSERT INTO "property_taxes" ("year", "tax_amount") VALUES (2021, '1.00')`,
+        ),
+      ).rejects.toThrow(/unique/i);
+      await db.exec(`DELETE FROM "mortgage_loans"`);
+      await db.migrate();
+      expect(await stored()).toEqual(MERGED);
     });
 
     it("a v0.11.3 install moves onto the journal, backed up, every row kept; a second start changes nothing", async () => {

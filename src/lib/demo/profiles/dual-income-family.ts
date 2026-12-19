@@ -743,21 +743,18 @@ export const dualIncomeFamilyProfile: DemoProfile = {
 
   propertyTaxes: [
     {
-      loanName: "Primary Residence",
       year: 2023,
       assessedValue: "380000",
       taxAmount: "4560",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2024,
       assessedValue: "395000",
       taxAmount: "4740",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2025,
       assessedValue: "410000",
       taxAmount: "4920",

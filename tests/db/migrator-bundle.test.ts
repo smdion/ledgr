@@ -76,6 +76,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v09-line-migrations.json",
         "src/lib/db/migrate/v0113-drop-preset-tweaks.ts",
         "src/lib/db/migrate/v0114-drops.ts",
+        "src/lib/db/migrate/v0114-property-tax-years.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",
         "src/lib/db/migrate/v0113-published-mixes.ts",
         "src/lib/db/migrate/shipped-built-in-mixes.ts",

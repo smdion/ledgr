@@ -1,16 +1,15 @@
 /** Asset management router covering home improvements, other assets, year-end history, and historical notes with API sync status. */
 import { calendarYear } from "@/lib/utils/date";
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
-import { toNumber } from "@/lib/utils/numbers";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
-import { withHistoryYears } from "@/lib/pure/net-worth/property-tax-list";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { getPropertyTaxList } from "@/server/data/property-tax-list";
 import { writtenRow } from "@/server/data/written-row";
 import { computeAssetSummary } from "@/server/services/net-worth/year-assets";
 
@@ -159,70 +158,46 @@ export const assetsRouter = createTRPCRouter({
 
   // --- Property Taxes ---
 
-  /** Property taxes by year, newest first: every loan's stored rows, where a year with no stored row shows year-end history's figure (no id or loan). */
-  listPropertyTaxes: protectedProcedure.query(async ({ ctx }) => {
-    const rows = await ctx.db
-      .select()
-      .from(schema.propertyTaxes)
-      .orderBy(desc(schema.propertyTaxes.year));
+  /** Property taxes by year, newest first, one row a year: a year with no stored row shows year-end history's figure (no id). */
+  listPropertyTaxes: protectedProcedure.query(({ ctx }) =>
+    getPropertyTaxList(ctx.db),
+  ),
 
-    const stored = rows.map((r) => ({
-      ...r,
-      assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
-      taxAmount: toNumber(r.taxAmount),
-    }));
-    const annualRows = await ctx.db
-      .select({
-        yearEndDate: schema.netWorthAnnual.yearEndDate,
-        propertyTaxes: schema.netWorthAnnual.propertyTaxes,
-      })
-      .from(schema.netWorthAnnual)
-      .orderBy(desc(schema.netWorthAnnual.yearEndDate));
-
-    const history = annualRows
-      .filter((r) => r.propertyTaxes != null)
-      .map((r) => ({
-        id: null,
-        loanId: null,
-        year: calendarYear(r.yearEndDate),
-        assessedValue: null,
-        taxAmount: toNumber(r.propertyTaxes!),
-        note: "From historical records",
-      }));
-    return withHistoryYears(stored, history);
-  }),
-
-  /** Set a loan's property tax for a year, keyed by loan and year. */
+  /** Set a year's property tax. A year already in the list is replaced only by an edit of it (`replace`). */
   upsertPropertyTax: adminProcedure
     .input(
       z.object({
-        loanId: zId,
         year: zYear,
+        replace: z.boolean().optional(),
         assessedValue: zMoneyNumber.nullable().optional(),
         taxAmount: zMoneyNumber,
         note: z.string().nullable().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await ctx.db
+      const { year } = input;
+      const values = {
+        assessedValue:
+          input.assessedValue != null ? String(input.assessedValue) : null,
+        taxAmount: String(input.taxAmount),
+        note: input.note ?? null,
+      };
+      const insert = ctx.db
         .insert(schema.propertyTaxes)
-        .values({
-          loanId: input.loanId,
-          year: input.year,
-          assessedValue:
-            input.assessedValue != null ? String(input.assessedValue) : null,
-          taxAmount: String(input.taxAmount),
-          note: input.note ?? null,
-        })
-        .onConflictDoUpdate({
-          target: [schema.propertyTaxes.loanId, schema.propertyTaxes.year],
-          set: {
-            assessedValue:
-              input.assessedValue != null ? String(input.assessedValue) : null,
-            taxAmount: String(input.taxAmount),
-            note: input.note ?? null,
-          },
+        .values({ year, ...values });
+      if (input.replace) {
+        await insert.onConflictDoUpdate({
+          target: schema.propertyTaxes.year,
+          set: values,
         });
+        return { ok: true };
+      }
+      if ((await getPropertyTaxList(ctx.db)).some((t) => t.year === year))
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `${year} is already in the list. Click its row to change it.`,
+        });
+      await insert;
       return { ok: true };
     }),
 

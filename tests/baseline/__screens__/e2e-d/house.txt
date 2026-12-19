@@ -1,4 +1,12 @@
 House
 Home value, mortgage summary, property taxes, and improvements
 No house data yet
-Add a mortgage on the Liabilities page, or record home improvements below to get started.
+Add a mortgage on the Liabilities page, or record property taxes or home improvements below to get started.
+Property Taxes
+No property tax records yet.
+Utilities
+Gas, water & electric cost and usage history
+View tracker →
+Home Improvements ($0.00 total)
++ Add
+No home improvements recorded.

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0005_v0114_unknown_gross_income`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0006_v0114_property_tax_years`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                            | PostgreSQL | SQLite |
 | ---- | ------------------------------- | ---------- | ------ |
@@ -16,6 +16,7 @@
 | 0003 | v0114_drop_default_trials       | yes        | yes    |
 | 0004 | v0114_drop_withdrawal_rate      | yes        | yes    |
 | 0005 | v0114_unknown_gross_income      | yes        | yes    |
+| 0006 | v0114_property_tax_years        | yes        | yes    |
 
 ## Relations
 
@@ -554,8 +555,7 @@ erDiagram
   }
   property_taxes {
     serial id PK
-    integer loan_id FK
-    integer year
+    integer year UK
     numeric_14_2 assessed_value
     numeric_14_2 tax_amount
     text note
@@ -964,7 +964,6 @@ erDiagram
   portfolio_accounts }o--|| portfolio_snapshots : "snapshot_id"
   portfolio_accounts }o--o| people : "owner_person_id"
   portfolio_accounts }o--o| performance_accounts : "performance_account_id"
-  property_taxes }o--|| mortgage_loans : "loan_id"
   retirement_budget_changes }o--|| retirement_profiles : "profile_id"
   retirement_profile_glide_paths }o--|| retirement_profiles : "profile_id"
   retirement_profile_glide_paths }o--|| asset_class_params : "asset_class_id"
@@ -1760,16 +1759,13 @@ erDiagram
 
 ### property_taxes
 
-| Column         | Type           | Not null | Default | Notes                                      |
-| -------------- | -------------- | -------- | ------- | ------------------------------------------ |
-| id             | serial         | yes      |         | PK                                         |
-| loan_id        | integer        | yes      |         | FK → mortgage_loans.id (on delete cascade) |
-| year           | integer        | yes      |         |                                            |
-| assessed_value | numeric(14, 2) |          |         |                                            |
-| tax_amount     | numeric(14, 2) | yes      |         |                                            |
-| note           | text           |          |         |                                            |
-
-- Unique: (loan_id, year)
+| Column         | Type           | Not null | Default | Notes  |
+| -------------- | -------------- | -------- | ------- | ------ |
+| id             | serial         | yes      |         | PK     |
+| year           | integer        | yes      |         | unique |
+| assessed_value | numeric(14, 2) |          |         |        |
+| tax_amount     | numeric(14, 2) | yes      |         |        |
+| note           | text           |          |         |        |
 
 ### relocation_scenarios
 

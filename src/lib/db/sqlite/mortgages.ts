@@ -142,17 +142,12 @@ export const propertyTaxes = sqliteTable(
   "property_taxes",
   {
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    loanId: integer("loan_id")
-      .notNull()
-      .references(() => mortgageLoans.id, { onDelete: "cascade" }),
     year: integer("year").notNull(),
     assessedValue: decimalText("assessed_value"),
     taxAmount: decimalText("tax_amount").notNull(),
     note: text("note"),
   },
-  (table) => [
-    uniqueIndex("property_taxes_loan_year_idx").on(table.loanId, table.year),
-  ],
+  (table) => [uniqueIndex("property_taxes_year_idx").on(table.year)],
 );
 
 // Utility services — one row per metered house utility (gas / water / electric).

@@ -388,14 +388,12 @@ export const debtPayoffProfile: DemoProfile = {
 
   propertyTaxes: [
     {
-      loanName: "Primary Residence",
       year: 2024,
       assessedValue: "245000",
       taxAmount: "3200",
       note: null,
     },
     {
-      loanName: "Primary Residence",
       year: 2025,
       assessedValue: "255000",
       taxAmount: "3350",

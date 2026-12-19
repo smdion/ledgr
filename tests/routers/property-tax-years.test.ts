@@ -1,7 +1,6 @@
 /**
- * A year's property tax outlives the loan it was entered under (v0.11.4 F2):
- * entering a year again after a refinance replaces it, and deleting a loan
- * keeps it. Each expected failure has today's result pinned beside it.
+ * A year has one property tax entry, whatever its loans: after a refinance
+ * the year is edited, not entered twice, and deleting a loan keeps it.
  */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
@@ -32,7 +31,7 @@ const loan = {
   propertyValuePurchase: "350000",
 };
 
-/** 2024 entered as $4,000 under a loan, then as $4,200 under its refinance. */
+/** 2024 entered as $4,000 under a loan, then edited to $4,200 after its refinance. */
 async function refinancedYear() {
   const { caller, db, cleanup } = await createTestCaller(adminSession);
   try {
@@ -41,20 +40,16 @@ async function refinancedYear() {
       isActive: false,
       paidOffDate: "2024-06-01",
     });
-    await caller.assets.upsertPropertyTax({
-      loanId: first!.id,
-      year: 2024,
-      taxAmount: 4000,
-    });
-    const second = await caller.mortgage.mortgageLoans.create({
+    await caller.assets.upsertPropertyTax({ year: 2024, taxAmount: 4000 });
+    await caller.mortgage.mortgageLoans.create({
       ...loan,
       name: "Refinanced Loan",
       refinancedFromId: first!.id,
       firstPaymentDate: "2024-07-01",
     });
     await caller.assets.upsertPropertyTax({
-      loanId: second!.id,
       year: 2024,
+      replace: true,
       taxAmount: 4200,
     });
     const listed = (await caller.assets.listPropertyTaxes()).map(
@@ -90,16 +85,12 @@ async function refinancedYear() {
   }
 }
 
-/** The years listed after the loan they were entered under is deleted. */
+/** The years listed after the household's loan is deleted. */
 async function yearsAfterLoanDeleted() {
   const { caller, cleanup } = await createTestCaller(adminSession);
   try {
     const { id } = (await caller.mortgage.mortgageLoans.create(loan))!;
-    await caller.assets.upsertPropertyTax({
-      loanId: id,
-      year: 2023,
-      taxAmount: 3900,
-    });
+    await caller.assets.upsertPropertyTax({ year: 2023, taxAmount: 3900 });
     await caller.mortgage.mortgageLoans.delete({ id });
     return (await caller.assets.listPropertyTaxes()).map((t) => [
       t.year,
@@ -110,30 +101,15 @@ async function yearsAfterLoanDeleted() {
   }
 }
 
-describe("a year's property tax after a refinance", () => {
-  it.fails(
-    "v0.11.4 F2: a year entered again under the new loan is listed and finalized once",
-    async () => {
-      expect(await refinancedYear()).toEqual({
-        listed: [4200],
-        finalized: [["2024-12-31", 4200]],
-      });
-    },
-  );
-
-  it("today, wrong until v0.11.4 F2: the year is listed twice and finalizing adds both", async () => {
-    const { listed, finalized } = await refinancedYear();
-    expect([...listed].sort()).toEqual([4000, 4200]);
-    expect(finalized).toEqual([["2024-12-31", 8200]]);
+describe("a year's property tax", () => {
+  it("is listed and finalized once after a refinance", async () => {
+    expect(await refinancedYear()).toEqual({
+      listed: [4200],
+      finalized: [["2024-12-31", 4200]],
+    });
   });
-});
 
-describe("a year's property tax after its loan is deleted", () => {
-  it.fails("v0.11.4 F2: the year is still listed", async () => {
+  it("is still listed after the loan is deleted", async () => {
     expect(await yearsAfterLoanDeleted()).toEqual([[2023, 3900]]);
-  });
-
-  it("today, wrong until v0.11.4 F2: the year goes with the loan", async () => {
-    expect(await yearsAfterLoanDeleted()).toEqual([]);
   });
 });

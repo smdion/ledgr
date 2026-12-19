@@ -297,7 +297,6 @@ describe("assets router", () => {
         expect(await ctx.caller.assets.listPropertyTaxes()).toEqual([
           {
             id: null,
-            loanId: null,
             year: 2019,
             assessedValue: null,
             taxAmount: 3100,
@@ -313,45 +312,19 @@ describe("assets router", () => {
   // ── PROPERTY TAX CRUD ──
 
   describe("property tax CRUD", () => {
-    // Property taxes require a mortgageLoans row due to the loanId foreign key.
-    // We seed a mortgage loan directly via the db before running these tests.
-    let loanId: number;
     let taxId: number;
     let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
 
     beforeAll(async () => {
-      // Access the raw db to seed a mortgage loan for FK satisfaction
+      // Its own database, with no loan: property tax needs none.
       const ctx = await createTestCaller();
-      // We need a shared caller that has the seeded loan — re-use the suite's caller
-      // but we need the db handle. Re-create a fresh context for this nested suite.
-      // Since we need the db handle, we create a separate context here.
-      // NOTE: This is a separate db from the outer suite — property tax tests are self-contained.
       caller = ctx.caller;
       db = ctx.db;
       cleanup = ctx.cleanup;
-
-      // Seed a mortgage loan so upsertPropertyTax FK constraint is satisfied
-      const { mortgageLoans } = await import("@/lib/db/schema-sqlite");
-      const row = db
-        .insert(mortgageLoans)
-        .values({
-          name: "Test Loan",
-          isActive: true,
-          interestRate: "6.5",
-          termYears: 30,
-          originalLoanAmount: "300000",
-          principalAndInterest: "1896",
-          firstPaymentDate: "2020-02-01",
-          propertyValuePurchase: "380000",
-        })
-        .returning({ id: mortgageLoans.id })
-        .get();
-      loanId = row.id;
     });
 
     it("upserts a property tax record (create)", async () => {
       const result = await caller.assets.upsertPropertyTax({
-        loanId,
         year: 2023,
         assessedValue: 360000,
         taxAmount: 4200,
@@ -370,10 +343,18 @@ describe("assets router", () => {
       taxId = found!.id!;
     });
 
+    it("refuses to add a year that is stored, and leaves it as it was", async () => {
+      const before = await caller.assets.listPropertyTaxes();
+      await expect(
+        caller.assets.upsertPropertyTax({ year: 2023, taxAmount: 1 }),
+      ).rejects.toThrow("2023 is already in the list.");
+      expect(await caller.assets.listPropertyTaxes()).toEqual(before);
+    });
+
     it("upserts the same record (update)", async () => {
       const result = await caller.assets.upsertPropertyTax({
-        loanId,
         year: 2023,
+        replace: true,
         assessedValue: 365000,
         taxAmount: 4350,
         note: "Revised",
@@ -419,9 +400,13 @@ describe("assets router", () => {
             portfolioByTaxLocation: { retirement: {}, portfolio: {} },
           })
           .run();
+      // The list shows 2024 from history, so only an edit replaces it.
+      await expect(
+        caller.assets.upsertPropertyTax({ year: 2024, taxAmount: 4500 }),
+      ).rejects.toThrow("2024 is already in the list.");
       await caller.assets.upsertPropertyTax({
-        loanId,
         year: 2024,
+        replace: true,
         assessedValue: null,
         taxAmount: 4500,
         note: null,

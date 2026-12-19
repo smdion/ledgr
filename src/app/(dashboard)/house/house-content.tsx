@@ -3,7 +3,6 @@
 /** Displays home value, improvement history, and equity estimates with links to the liabilities page for mortgage context. */
 import { WarningBox } from "@/components/ui/warning-lines";
 import { loanFeedIsStale } from "@/lib/pure/sync/simplefin-feeds";
-import * as taxList from "@/lib/pure/net-worth/property-tax-list";
 import { useState } from "react";
 import { HouseQueryBoundary } from "./house-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -48,7 +47,7 @@ export function HouseContent() {
   const [taxAssessed, setTaxAssessed] = useState("");
   const [taxAmount, setTaxAmount] = useState("");
   const [taxNote, setTaxNote] = useState("");
-  const [editingTax, setEditingTax] = useState<string | null>(null); // propertyTaxRowKey
+  const [editingTax, setEditingTax] = useState<number | null>(null); // its year
   const [taxLocked, setTaxLocked] = useState(true);
   const { drafts: taxDraft, setDraft: setTaxDraft } = useDraftCommit();
 
@@ -115,21 +114,76 @@ export function HouseContent() {
   const hiYears = Array.from(hiByYear.keys()).sort((a, b) => b - a);
   const hiTotal = homeImprovements.reduce((s, hi) => s + hi.cost, 0);
 
-  const loanId = activeLoan?.id;
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="House"
+        subtitle="Home value, mortgage summary, property taxes, and improvements"
+      />
+      <WarningBox warnings={assetData?.warnings} />
+      {current?.hasHouse && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card
+            title={
+              <>
+                Home Value{" "}
+                {current.houseValueSynced && (
+                  <SyncBadge source={activeBudgetApi ?? ""} />
+                )}
+              </>
+            }
+          >
+            <Metric
+              value={formatCurrency(current.houseValue)}
+              label={
+                activeLoan
+                  ? `Purchase: ${formatCurrency(Number(activeLoan.propertyValuePurchase))}`
+                  : undefined
+              }
+            />
+          </Card>
 
-  // Use the server-side hasHouse flag (accounts for mortgage loans + improvements)
-  const hasAnyData = assetData?.current.hasHouse ?? false;
+          <Card title="Mortgage Balance">
+            <Metric value={formatCurrency(current.mortgageBalance)} />
+            {loanResult?.apiBalance != null && (
+              <SyncBadge source={balanceSource} />
+            )}
+            {feedAsOf && (
+              <p
+                className={`text-caption mt-1 ${
+                  loanFeedIsStale(feedAsOf, new Date())
+                    ? "text-amber-600"
+                    : "text-muted"
+                }`}
+              >
+                As of {formatDate(feedAsOf)}
+              </p>
+            )}
+          </Card>
 
-  if (!hasAnyData) {
-    return (
-      <div className="space-y-6">
-        <PageHeader
-          title="House"
-          subtitle="Home value, mortgage summary, property taxes, and improvements"
-        />
+          <Card title="Equity">
+            <Metric
+              value={formatCurrency(current.houseEquity)}
+              label={
+                loanResult
+                  ? `${formatPercent(1 - safeDivide(current.mortgageBalance, current.houseValue, 0)!, 1)} equity`
+                  : undefined
+              }
+            />
+          </Card>
+
+          <Card title="Home Improvements">
+            <Metric
+              value={formatCurrency(hiTotal)}
+              label={`${homeImprovements.length} items`}
+            />
+          </Card>
+        </div>
+      )}
+      {!current?.hasHouse && !taxes.data?.length && (
         <Card>
           <div className="py-12 text-center">
-            <p className="text-muted">No house data yet</p>
+            <h2 className="text-muted">No house data yet</h2>
             <p className="text-faint mt-2 text-sm">
               Add a mortgage on the{" "}
               <Link
@@ -138,78 +192,12 @@ export function HouseContent() {
               >
                 Liabilities
               </Link>{" "}
-              page, or record home improvements below to get started.
+              page, or record property taxes or home improvements below to get
+              started.
             </p>
           </div>
         </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="House"
-        subtitle="Home value, mortgage summary, property taxes, and improvements"
-      />
-      <WarningBox warnings={assetData?.warnings} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card
-          title={
-            <>
-              Home Value{" "}
-              {current?.houseValueSynced && (
-                <SyncBadge source={activeBudgetApi ?? ""} />
-              )}
-            </>
-          }
-        >
-          <Metric
-            value={formatCurrency(current?.houseValue ?? 0)}
-            label={
-              activeLoan
-                ? `Purchase: ${formatCurrency(Number(activeLoan.propertyValuePurchase))}`
-                : undefined
-            }
-          />
-        </Card>
-
-        <Card title="Mortgage Balance">
-          <Metric value={formatCurrency(current?.mortgageBalance ?? 0)} />
-          {loanResult?.apiBalance != null && (
-            <SyncBadge source={balanceSource} />
-          )}
-          {feedAsOf && (
-            <p
-              className={`text-caption mt-1 ${
-                loanFeedIsStale(feedAsOf, new Date())
-                  ? "text-amber-600"
-                  : "text-muted"
-              }`}
-            >
-              As of {formatDate(feedAsOf)}
-            </p>
-          )}
-        </Card>
-
-        <Card title="Equity">
-          <Metric
-            value={formatCurrency(current?.houseEquity ?? 0)}
-            label={
-              loanResult && current
-                ? `${formatPercent(1 - safeDivide(current.mortgageBalance, current.houseValue, 0)!, 1)} equity`
-                : undefined
-            }
-          />
-        </Card>
-
-        <Card title="Home Improvements">
-          <Metric
-            value={formatCurrency(hiTotal)}
-            label={`${homeImprovements.length} items`}
-          />
-        </Card>
-      </div>
+      )}
 
       {loanResult && activeLoan && (
         <Card
@@ -305,7 +293,7 @@ export function HouseContent() {
                 <LockOpen className="h-3.5 w-3.5" />
               )}
             </button>
-            {loanId && !taxLocked && (
+            {!taxLocked && (
               <button
                 onClick={() => setAddingTax((p) => !p)}
                 className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong rounded px-2 py-1 font-medium transition-colors"
@@ -316,7 +304,7 @@ export function HouseContent() {
           </span>
         }
       >
-        {addingTax && loanId && (
+        {addingTax && (
           <div className="mb-2 flex items-center gap-2 border-b py-2">
             <input
               aria-label="Year"
@@ -356,7 +344,6 @@ export function HouseContent() {
               onClick={() => {
                 if (taxAmount && taxYear) {
                   upsertTaxMutation.mutate({
-                    loanId,
                     year: Number(taxYear),
                     assessedValue: taxAssessed ? Number(taxAssessed) : null,
                     taxAmount: Number(taxAmount),
@@ -372,11 +359,7 @@ export function HouseContent() {
         )}
 
         {!taxes.data || taxes.data.length === 0 ? (
-          <p className="text-faint text-sm">
-            {loanId
-              ? "No property tax records yet."
-              : "No active mortgage loan."}
-          </p>
+          <p className="text-faint text-sm">No property tax records yet.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -391,9 +374,9 @@ export function HouseContent() {
             </thead>
             <tbody>
               {taxes.data.map((pt) =>
-                editingTax === taxList.propertyTaxRowKey(pt) ? (
+                editingTax === pt.year ? (
                   <tr
-                    key={taxList.propertyTaxRowKey(pt)}
+                    key={pt.year}
                     className="border-subtle border-b bg-blue-50/30"
                   >
                     <td className="py-1.5 font-medium">{pt.year}</td>
@@ -435,11 +418,10 @@ export function HouseContent() {
                         size="xs"
                         onClick={() => {
                           const amount = taxDraft.amount ?? "";
-                          const rowLoanId = pt.loanId ?? loanId;
-                          if (amount && rowLoanId) {
+                          if (amount) {
                             upsertTaxMutation.mutate({
-                              loanId: rowLoanId,
                               year: pt.year,
+                              replace: true,
                               assessedValue: taxDraft.assessed
                                 ? Number(taxDraft.assessed)
                                 : null,
@@ -462,11 +444,11 @@ export function HouseContent() {
                   </tr>
                 ) : (
                   <tr
-                    key={taxList.propertyTaxRowKey(pt)}
+                    key={pt.year}
                     className={`group border-subtle hover:bg-surface-sunken border-b ${taxLocked ? "" : "cursor-pointer"}`}
                     onClick={() => {
                       if (taxLocked) return;
-                      setEditingTax(taxList.propertyTaxRowKey(pt));
+                      setEditingTax(pt.year);
                       setTaxDraft(
                         "assessed",
                         pt.assessedValue != null
@@ -494,7 +476,7 @@ export function HouseContent() {
                           )
                         : "—"}
                     </td>
-                    <td className="text-muted max-w-[120px] truncate py-1.5 pl-4 text-xs">
+                    <td className="text-muted max-w-xs min-w-[120px] py-1.5 pl-4 text-xs break-words">
                       {pt.note ?? ""}
                     </td>
                     <td className="py-1.5">

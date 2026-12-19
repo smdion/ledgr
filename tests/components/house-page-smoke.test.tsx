@@ -51,21 +51,9 @@ describe("House page", () => {
     ]);
   });
 
-  it("saves an edited property tax row under its own loan, and shows the year alone", async () => {
+  it("saves an edited property tax year as a replacement", async () => {
     const { caller } = page.household();
-    const paidOff = await caller.mortgage.mortgageLoans.create({
-      name: "Paid-Off Loan",
-      isActive: false,
-      paidOffDate: "2019-06-01",
-      interestRate: "0.05",
-      termYears: 30,
-      originalLoanAmount: "200000",
-      firstPaymentDate: "2010-01-01",
-      principalAndInterest: "1073.64",
-      propertyValuePurchase: "250000",
-    } as never);
     await caller.assets.upsertPropertyTax({
-      loanId: paidOff!.id,
       year: 2018,
       taxAmount: 3000,
     });
@@ -79,15 +67,24 @@ describe("House page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(mutationCalls("assets.upsertPropertyTax")).toEqual([
       {
-        loanId: paidOff!.id,
         year: 2018,
+        replace: true,
         assessedValue: null,
         taxAmount: 3100,
         note: null,
       },
     ]);
     expect(screen.getByRole("cell", { name: "2018" })).toBeTruthy();
-    expect(screen.queryByText(/Paid-Off Loan/)).toBeNull();
+  });
+
+  it("shows a property tax note whole", async () => {
+    const note = "2017 had 2 entries, now added together: $4,000.00, $200.00.";
+    await page
+      .household()
+      .caller.assets.upsertPropertyTax({ year: 2017, taxAmount: 4200, note });
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText(note).className).not.toContain("truncate");
   });
 
   it("shows Net Worth's mortgage balance and equity when two loans are owed", async () => {
@@ -141,17 +138,16 @@ describe("House page", () => {
 });
 
 describe("House page with no loan", () => {
-  /** What saving an edit to a year that comes from year-end history sends. */
-  async function savedHistoryYear() {
-    const { caller, db } = page.household();
+  /** The household without its loan; it has no improvement either. */
+  async function withoutLoan() {
+    const { db } = page.household();
     const schema = await import("@/lib/db/schema-sqlite");
     db.delete(schema.mortgageLoans).run();
-    // The page shows no table for a household with neither loan nor improvement.
-    await caller.assets.addHomeImprovement({
-      year: 2015,
-      description: "New roof",
-      cost: 9000,
-    });
+    return { db, schema };
+  }
+
+  it("saves an edit to a year from year-end history", async () => {
+    const { db, schema } = await withoutLoan();
     db.insert(schema.netWorthAnnual)
       .values({
         yearEndDate: "2015-12-31",
@@ -169,24 +165,35 @@ describe("House page with no loan", () => {
     page.fresh();
     await page.mount();
     fireEvent.click(screen.getByTitle("Unlock to edit"));
+    // No house value is known, so none shows as $0.
+    expect(screen.queryByRole("heading", { name: "Equity" })).toBeNull();
+    expect(screen.queryByText("No house data yet")).toBeNull();
     fireEvent.click(screen.getByText("$2,750.00"));
     fireEvent.change(screen.getByLabelText("Tax Amount"), {
       target: { value: "2800" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    return mutationCalls("assets.upsertPropertyTax");
-  }
+    expect(mutationCalls("assets.upsertPropertyTax")).toEqual([
+      expect.objectContaining({ year: 2015, replace: true, taxAmount: 2800 }),
+    ]);
+  });
 
-  it.fails(
-    "v0.11.4 F2: saves an edit to a year from year-end history",
-    async () => {
-      expect(await savedHistoryYear()).toEqual([
-        expect.objectContaining({ year: 2015, taxAmount: 2800 }),
-      ]);
-    },
-  );
-
-  it("today, wrong until v0.11.4 F2: that Save sends nothing", async () => {
-    expect(await savedHistoryYear()).toEqual([]);
+  it("adds a first property tax year, and never sends an add as a replacement", async () => {
+    const { db, schema } = await withoutLoan();
+    db.delete(schema.propertyTaxes).run();
+    db.update(schema.netWorthAnnual).set({ propertyTaxes: null }).run();
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText("No house data yet")).toBeTruthy();
+    expect(screen.getByText("No property tax records yet.")).toBeTruthy();
+    fireEvent.click(screen.getByTitle("Unlock to edit"));
+    fireEvent.click(screen.getAllByRole("button", { name: "+ Add" })[0]!);
+    fireEvent.change(screen.getByLabelText("Tax Amount"), {
+      target: { value: "2900" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("assets.upsertPropertyTax")).toEqual([
+      { year: 2026, assessedValue: null, taxAmount: 2900, note: null },
+    ]);
   });
 });

@@ -43,6 +43,13 @@
       "when": 1797725091488,
       "tag": "0005_v0114_unknown_gross_income",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797726942665,
+      "tag": "0006_v0114_property_tax_years",
+      "breakpoints": true
     }
   ]
 }

@@ -91,7 +91,7 @@ function performance() {
 }
 
 describe("homeFiguresByYear", () => {
-  it("accumulates home improvements through each year and sums property taxes", () => {
+  it("accumulates home improvements through each year and reads each year's property tax", () => {
     const { homeImprovementsCumulativeByYear, propTaxByYear } =
       homeFiguresByYear(
         [
@@ -100,8 +100,8 @@ describe("homeFiguresByYear", () => {
         ],
         [{ yearEndDate: "2024-12-31" }],
         [
-          { year: 2024, taxAmount: "100" },
-          { year: 2024, taxAmount: "50" },
+          { year: 2023, taxAmount: "100" },
+          { year: 2024, taxAmount: "150" },
         ],
       );
     expect([...homeImprovementsCumulativeByYear]).toEqual([
@@ -109,7 +109,10 @@ describe("homeFiguresByYear", () => {
       [2024, 1000],
       [2025, 1500],
     ]);
-    expect(propTaxByYear.get(2024)).toBe(150);
+    expect([...propTaxByYear]).toEqual([
+      [2023, 100],
+      [2024, 150],
+    ]);
   });
 });
 

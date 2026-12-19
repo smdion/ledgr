@@ -230,8 +230,6 @@ export type DemoProfile = {
   }[];
 
   propertyTaxes: {
-    /** References mortgageLoans by name */
-    loanName: string;
     year: number;
     assessedValue: string | null;
     taxAmount: string;

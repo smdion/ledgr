@@ -81,6 +81,7 @@ import { ASSET_CLASS_SOURCE_TAG_CONVERTERS } from "./v0113-asset-class-source";
 import { FI_RATE_CONVERTER, FI_RATE_TAG } from "./v0113-fi-rate";
 import { PUBLISHED_MIXES_TAG_CONVERTERS } from "./v0113-published-mixes";
 import { VANGUARD_RETURNS_TAG_CONVERTERS } from "./v0113-vanguard-returns";
+import { PROPERTY_TAX_YEARS_TAG_CONVERTERS } from "./v0114-property-tax-years";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -152,6 +153,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [FI_RATE_TAG]: FI_RATE_CONVERTER,
   ...PUBLISHED_MIXES_TAG_CONVERTERS,
   ...VANGUARD_RETURNS_TAG_CONVERTERS,
+  ...PROPERTY_TAX_YEARS_TAG_CONVERTERS,
 };
 
 type Phase = DataConverter["runs"];
@@ -210,8 +212,7 @@ export function tagConverters(
   return list;
 }
 
-/** A deep copy no converter can change in place: what it reads is input
- *  only, on every path. */
+/** A frozen deep copy: what a converter reads is input only, on every path. */
 function frozenCopy(rows: readonly unknown[]): unknown[] {
   const freeze = (v: unknown): unknown => {
     if (typeof v === "object" && v !== null && !Object.isFrozen(v)) {

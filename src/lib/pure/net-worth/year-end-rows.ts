@@ -149,13 +149,9 @@ export function homeFiguresByYear(
       ),
   );
 
-  const propTaxByYear = new Map<number, number>();
-  for (const pt of propTaxRows) {
-    propTaxByYear.set(
-      pt.year,
-      (propTaxByYear.get(pt.year) ?? 0) + toNumber(pt.taxAmount),
-    );
-  }
+  const propTaxByYear = new Map(
+    propTaxRows.map((pt) => [pt.year, toNumber(pt.taxAmount)] as const),
+  );
   return { homeImprovementsCumulativeByYear, propTaxByYear };
 }
 

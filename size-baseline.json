@@ -14,7 +14,7 @@
     "src/app/(dashboard)/contributions/contributions-content.tsx": 831,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 788,
     "src/app/(dashboard)/historical/historical-content.tsx": 881,
-    "src/app/(dashboard)/house/house-content.tsx": 725,
+    "src/app/(dashboard)/house/house-content.tsx": 707,
     "src/app/(dashboard)/networth/networth-content.tsx": 297,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 797,
@@ -240,10 +240,10 @@
     "src/lib/db/pg/api-sync.ts": 550,
     "src/lib/db/pg/retirement.ts": 329,
     "src/lib/db/shapes/json-schemas.ts": 340,
-    "src/lib/demo/profiles/debt-payoff.ts": 446,
-    "src/lib/demo/profiles/dual-income-family.ts": 838,
-    "src/lib/demo/profiles/early-retirement.ts": 666,
-    "src/lib/demo/profiles/recently-retired.ts": 932,
+    "src/lib/demo/profiles/debt-payoff.ts": 444,
+    "src/lib/demo/profiles/dual-income-family.ts": 835,
+    "src/lib/demo/profiles/early-retirement.ts": 663,
+    "src/lib/demo/profiles/recently-retired.ts": 928,
     "src/lib/demo/profiles/single-income.ts": 475,
     "src/lib/pure/accounts/eligibility.ts": 315,
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 269,
@@ -337,7 +337,7 @@
     "src/lib/pure/investments/year-close.ts": 93,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 94,
-    "src/lib/pure/net-worth/year-end-rows.ts": 514,
+    "src/lib/pure/net-worth/year-end-rows.ts": 510,
     "src/lib/pure/paycheck/bonus.ts": 173,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
@@ -365,7 +365,7 @@
     "src/server/data/retirement-profiles.ts": 18,
     "src/server/data/salaries.ts": 22,
     "src/server/data/snapshots.ts": 99,
-    "src/server/routers/assets.ts": 253,
+    "src/server/routers/assets.ts": 228,
     "src/server/routers/budget/index.ts": 21,
     "src/server/routers/contribution-profiles.ts": 384,
     "src/server/routers/demo.ts": 65,
@@ -410,7 +410,7 @@
     "src/server/services/contributions/profile.ts": 284,
     "src/server/services/contributions/summary.ts": 578,
     "src/server/services/debts/other-liabilities.ts": 52,
-    "src/server/services/demo/demo-seed.ts": 424,
+    "src/server/services/demo/demo-seed.ts": 413,
     "src/server/services/investments/current-balances.ts": 459,
     "src/server/services/investments/sec-facts.ts": 576,
     "src/server/services/net-worth/other-assets.ts": 88,
@@ -420,7 +420,7 @@
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 246,
     "src/server/services/paycheck/summary.ts": 305,
-    "src/server/services/performance/finalize-year.ts": 370,
+    "src/server/services/performance/finalize-year.ts": 368,
     "src/server/services/performance/summary.ts": 147,
     "src/server/services/profiles/first-retirement-profile.ts": 76,
     "src/server/services/profiles/retirement-year.ts": 48,
@@ -486,7 +486,7 @@
       "HistoricalTable.map()": 314
     },
     "src/app/(dashboard)/house/house-content.tsx": {
-      "HouseContent": 700
+      "HouseContent": 683
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
       "LiabilitiesContent": 186
@@ -987,7 +987,7 @@
       "computeContributionSummary.results.map()": 281
     },
     "src/server/services/demo/demo-seed.ts": {
-      "seedProfile": 407
+      "seedProfile": 396
     },
     "src/server/services/investments/current-balances.ts": {
       "computeCurrentBalances": 369
@@ -1009,8 +1009,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 320,
-      "finalizePerformanceYear.transaction()": 309
+      "finalizePerformanceYear": 318,
+      "finalizePerformanceYear.transaction()": 307
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 194
