@@ -136,22 +136,16 @@ export function IncomeSection({
           </span>
           <div className="font-medium">
             <InlineEdit
+              type="dollars"
               value={
-                settings.salaryCap
-                  ? String(Math.round(parseFloat(settings.salaryCap)))
-                  : ""
+                settings.salaryCap ? String(parseFloat(settings.salaryCap)) : ""
               }
-              onSave={(v) => {
-                const val = v.replace(/[^0-9]/g, "");
+              onSave={(v) =>
                 upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    salaryCap: val === "" ? null : val,
-                  }),
-                );
-              }}
+                  buildSettingsPatch(settings, { salaryCap: v || null }),
+                )
+              }
               formatDisplay={(v) => (v ? formatCurrency(Number(v)) : "None")}
-              parseInput={(v) => v.replace(/[^0-9]/g, "")}
-              type="number"
               className="text-sm"
               isEditable={isEditable}
             />

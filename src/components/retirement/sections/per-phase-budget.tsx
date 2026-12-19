@@ -129,16 +129,12 @@ export function PerPhaseBudgetSection({
           </span>
           <div className="flex items-center gap-1 font-medium">
             <InlineEdit
+              type="dollars"
               value={decumulationExpenseOverride ?? ""}
-              onSave={(v) => {
-                const cleaned = v.replace(/[^0-9]/g, "");
-                setDecumulationExpenseOverride(cleaned || null);
-              }}
+              onSave={(v) => setDecumulationExpenseOverride(v || null)}
               formatDisplay={(v) =>
                 v ? `${formatCurrency(Number(v))}/yr` : "None (using budget)"
               }
-              parseInput={(v) => v.replace(/[^0-9]/g, "")}
-              type="number"
               className="text-sm"
               isEditable={isEditable}
             />

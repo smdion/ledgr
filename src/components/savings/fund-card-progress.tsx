@@ -60,9 +60,9 @@ export function FundMonthlySaving({
         <span className="text-muted text-xs">Saving</span>
         {canEdit !== false ? (
           <InlineEdit
+            type="dollars"
             value={String(projection.monthlyAllocation)}
-            onSave={(v) => {
-              const dollar = v.replace(/[^0-9.]/g, "");
+            onSave={(dollar) => {
               // Typing $ keeps the goal's kind: a % goal stores its new percent too.
               const fields = poolEditFields(pool, projection.goalId, {
                 dollars: Number(dollar),
@@ -74,8 +74,6 @@ export function FundMonthlySaving({
               }
             }}
             formatDisplay={(v) => `${formatCurrency(Number(v))}/mo`}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-            type="number"
             className="text-sm font-bold text-green-600"
           />
         ) : (
@@ -255,6 +253,7 @@ export function FundBalanceHeadline({
                   <span className="text-faint text-lg">/</span>
                   {canEdit !== false ? (
                     <InlineEdit
+                      type="dollars"
                       value={String(savingsGoal.target)}
                       onSave={(v) =>
                         onGoalUpdate(projection.goalId, "targetAmount", v)
@@ -264,8 +263,6 @@ export function FundBalanceHeadline({
                           ? "$0 — set target"
                           : formatCurrency(Number(v))
                       }
-                      parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-                      type="number"
                       className="text-muted text-xl"
                     />
                   ) : (

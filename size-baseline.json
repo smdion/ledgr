@@ -206,7 +206,7 @@
     "src/components/savings/extra-paycheck-rules-editor.tsx": 631,
     "src/components/savings/extra-paycheck-rules.tsx": 314,
     "src/components/savings/fund-card-menu.tsx": 136,
-    "src/components/savings/fund-card-progress.tsx": 288,
+    "src/components/savings/fund-card-progress.tsx": 285,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 135,
     "src/components/savings/fund-card.tsx": 538,
@@ -778,7 +778,7 @@
       "ProfileSettingsBand": 249
     },
     "src/components/retirement/sections/income.tsx": {
-      "IncomeSection": 162
+      "IncomeSection": 156
     },
     "src/components/retirement/sections/rmd-handling.tsx": {
       "RmdHandlingSection": 219

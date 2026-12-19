@@ -154,7 +154,7 @@ describe("RetirementProfileTab smoke", () => {
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
   });
 
-  it("the Retirement budget's set amount opens and saves unchanged as whole dollars", async () => {
+  it("the Retirement budget's set amount opens unchanged and saves as typed, cents included", async () => {
     setQuery("projection.getProjectionMetadata", {
       ...mockProjectionData,
       budgetProfileSummaries: [
@@ -169,23 +169,23 @@ describe("RetirementProfileTab smoke", () => {
         },
       ],
       // The server's read of the stored money column.
-      decumulationExpenseOverride: 90_000,
+      decumulationExpenseOverride: 90_000.25,
     } as MockOutput<"projection.getProjectionMetadata">);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const view = within(
       render(<RetirementProfileTab locked={false} />).container,
     );
-    fireEvent.click(view.getByText("$90,000.00/yr"));
-    fireEvent.blur(view.getByDisplayValue("90000"));
+    fireEvent.click(view.getByText("$90,000.25/yr"));
+    fireEvent.blur(view.getByDisplayValue("90000.25"));
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([]);
-    fireEvent.click(view.getByText("$90,000.00/yr"));
-    fireEvent.change(view.getByDisplayValue("90000"), {
-      target: { value: "80000" },
+    fireEvent.click(view.getByText("$90,000.25/yr"));
+    fireEvent.change(view.getByDisplayValue("90000.25"), {
+      target: { value: "5000.50" },
     });
-    fireEvent.blur(view.getByDisplayValue("80000"));
+    fireEvent.blur(view.getByDisplayValue("5000.50"));
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
-      { id: 1, retirementBudgetAmount: 80_000 },
+      { id: 1, retirementBudgetAmount: 5_000.5 },
     ]);
   });
 

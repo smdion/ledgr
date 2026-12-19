@@ -40,9 +40,9 @@ export function useRetirementBudget(
     (p) => p.id === viewed?.settings.profileId,
   );
   return {
-    /** The typed yearly amount as whole-dollar digits (the editor's form),
-     *  or null for none or one that can't be read (the projection notes it). */
-    amount: typed === null ? null : String(Math.round(typed)),
+    /** The typed yearly amount as the editor's text, cents included, or
+     *  null for none or one that can't be read (the projection notes it). */
+    amount: typed === null ? null : String(typed),
     setAmount: (value: string | null) =>
       save({ retirementBudgetAmount: value === null ? null : Number(value) }),
     setProfileId: (id: number | null) =>
