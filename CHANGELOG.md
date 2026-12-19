@@ -246,8 +246,8 @@ v0.11.3 fixes a critical Node.js security flaw, so update soon. It adds an optio
 - **Typed percentages save and show exactly.** A 7% match cap showed as 7.000000000000001.
 - **Opening a saved negative number and leaving the field no longer turns it positive.** A saved -1% became +1%, for example. A field you don't change now saves nothing.
   - You can type a negative for inflation, raises, growth rates and manual cash.
-  - Contributions, deductions, account balances, other debts, tax limits and Social Security amounts refuse one. Pay and savings amounts still ignore a typed minus sign.
-- **The salary cap and the Retirement budget's set amount keep their decimal point.** Typing 5000.50 saved 500050.
+  - Contributions, deductions, account balances, other debts, tax limits, Social Security amounts, the salary cap, the Retirement budget's set amount, and a fund's monthly saving and target refuse one. Pay amounts still ignore a typed minus sign.
+- **The salary cap and the Retirement budget's set amount keep the cents you type.** Typing 5000.50 saved 500050. These two, and a fund's monthly saving and target, now refuse an amount with more than 2 decimals and say so.
 - **A refused old backup now says how to restore it.** This is for a backup whose pay entries Ledgr can't read. One from before v0.7.6 needs its own install upgraded to v0.7.11 first. The old message gave steps that didn't work for it.
 - **The Simulation no longer stops with an error** for some couples with Roth conversions and RMD smoothing on.
 - **Two accounts with one name no longer merge into one contribution card.** The card adds the institution when the names match.
