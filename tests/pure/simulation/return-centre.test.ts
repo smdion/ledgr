@@ -211,7 +211,8 @@ describe("centred draws", () => {
   });
 });
 
-describe("the three shipped glide paths, centred", () => {
+// Over a million draws a test: 12 to 16 seconds on a slow CI machine, past the default limit.
+describe("the three shipped glide paths, centred", { timeout: 60_000 }, () => {
   const shipped = readSimulationPresetsFile();
   const classes = shipped.asset_class_params.map((c) => ({
     id: c.sort_order,
